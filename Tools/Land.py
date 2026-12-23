@@ -297,11 +297,15 @@ LAY(2,smoothstep(.22,.62,wood)*lerp(.25,1.,smoothstep(.40,.56,a2.b*.7+near*.3)))
 LAY(10,smoothstep(.25,.6,wood)*smoothstep(.52,.36,a2.b*.7+near*.3)*.75*lush)
 LAY(2,smoothstep(.62,.9,wood*.72+mid*.42)*.8*step(.05,map.g))
 LAY(10,smoothstep(.60,.80,a1.g)*smoothstep(.3,.6,wood)*.85*lush)
-LAY(4,smoothstep(.13,.24,steep+(near-.5)*.10+(fine-.5)*.05)*.8)
+// Woods and grass hold their ground: roots keep earth and leaves on a slope of thirty-five degrees, and also high up as long as trees or turf stand there. Without this every wood on a hill and everything
+// above two hundred metres lay on gravel (natuur-noord). The rock comes through in some places, as it does in the mountains. 1 meadow, 2 wood, 3 pines, 9 heath, 10 blossom, 13 giants, 16 steppe.
+#define HELD(k) ((k)==1||(k)==2||(k)==3||(k)==9||(k)==10||(k)==13||(k)==16?1.:0.)
+float held=lerp(HELD(first),HELD(second),other)*(mud?0.:1.)*(1.-.75*smoothstep(.60,.76,a2.b*.55+mid*.45));
+LAY(4,smoothstep(.13+.13*held,.24+.15*held,steep+(near-.5)*.10+(fine-.5)*.05)*.8)
 LAY(4,path*.94)
 LAY(4,smoothstep(.45,-.35,road)*.9)
 LAY(11,smoothstep(-.35,-1.05,road)*.85*(1.-field))
-float bare=VC.r+(near-.5)*.16+(a2.g-.5)*.10;
+float bare=lerp(VC.r,min(VC.r,steep*1.55+.03),held)+(near-.5)*.16+(a2.g-.5)*.10;
 LAY(11,smoothstep(.30,.46,bare)*kind.w)
 float stone=smoothstep(.40,.58,bare+(fine-.5)*.05);
 float flatrock=smoothstep(.30,.16,steep);

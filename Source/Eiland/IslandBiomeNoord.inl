@@ -315,7 +315,7 @@ constexpr Soil NoordSoils[]={
     {.biome=Biome::Pine,.floor=5,.patch=3,.patches=.45,.shade=5,.wet=3,.earth=5,.rock=10,.rock2=19,.grass={.78f,.90f,.76f},.wild=.4,.snow=360.},
     {.biome=Biome::Snow,.floor=12,.patch=16,.patches=.50,.shade=12,.wet=7,.earth=7,.rock=10,.rock2=16,.sand=7,.grass={.80f,.86f,.80f},.dirt={.78f,.84f,.92f},.wild=.2,.snow=-10.},
     {.biome=Biome::Tundra,.floor=20,.patch=19,.patches=.30,.shade=20,.wet=3,.earth=7,.rock=10,.rock2=19,.sand=7,.grass={.96f,.86f,.72f},.wild=.35,.snow=640.},
-    {.biome=Biome::Wood,.floor=6,.patch=1,.patches=.40,.shade=6,.wet=3,.earth=4,.rock=10,.rock2=11,.grass={.88f,1.0f,.80f},.wild=.45,.snow=440.},
+    {.biome=Biome::Wood,.floor=6,.patch=5,.patches=.45,.shade=5,.wet=3,.earth=4,.rock=10,.rock2=11,.grass={.88f,1.0f,.80f},.dirt={.90f,.82f,.74f},.wild=.45,.snow=440.},
     {.biome=Biome::Meadow,.floor=1,.patch=0,.patches=.40,.shade=1,.wet=3,.earth=4,.rock=10,.rock2=11,.wild=.65,.snow=430.},
     {.biome=Biome::Steppe,.floor=2,.patch=4,.patches=.25,.shade=2,.wet=1,.earth=4,.rock=10,.rock2=7,.grass={1.52f,1.13f,1.80f},.dirt={1.05f,.98f,.86f},.wild=.9,.snow=500.},
 };

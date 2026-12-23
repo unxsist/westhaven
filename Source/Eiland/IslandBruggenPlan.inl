@@ -17,6 +17,9 @@ void Fjordbrug(Bouw& b)
             b.Lamp(t-3.6,k*8.7,9.2,5200.f,46.f,1.f,.58f,.22f); b.Lamp(t+3.6,k*8.7,9.2,5200.f,46.f,1.f,.58f,.22f);
         }
         b.Muur(t,0.,4.3,12.6,-40.,-1.2); b.p.muur.back().low=diep-3.;
+        // Where he sails and wades it is wider, with round noses: as wide as it is drawn at the water.
+        { constexpr double F[5]={0.,.44,.45,.79,.80},Op_[5]={12.2,12.6,13.0,14.0,14.6},Langs[5]={4.0,4.4,4.7,5.2,5.8}; const double f=std::clamp((w.z-3.2-1.)/v.sz,0.,.99); int i=0; while(i<4 && F[i+1]<=f) i++; const double hx=i<4?Meng(Op_[i],Op_[i+1],(f-F[i])/(F[i+1]-F[i])):14.8,hy=i<4?Meng(Langs[i],Langs[i+1],(f-F[i])/(F[i+1]-F[i])):6.;
+          b.Muur(t,0.,hy,hx-.65*hy,diep-3.-w.z,3.5-w.z); b.Muur(t,0.,.72*hy,hx-.3*hy,diep-3.-w.z,3.5-w.z); }
         b.Muur(t,0.,1.9,8.,9.9,18.5); b.Muur(t,0.,1.5,8.,27.6,38.);                      // the wall over the gate and the hall: for whoever flies
         // Dragons on the ends of both roofs, and the ship that turns with the wind.
         for(double k:{-1.,1.}) { Stuk& d=b.Zet("Draak",t,k*6.1,36.9,k*90.); d.sx=d.sy=d.sz=1.25; Stuk& e=b.Zet("Draak",t,k*6.7,18.15,k*90.); e.sx=e.sy=e.sz=.8; }
@@ -321,6 +324,7 @@ void Tunnel(Bouw& b,const char* begin,const char* eind,double top=12.4)
         const bool smal=!e && !std::strcmp(begin,"BergPoortSmal"); for(double z:{-1.,1.}) { const double breed=smal && z>0.?4.6:W-H; b.Muur(s+in*8.1,z*(H+.15+breed*.5),2.6,breed*.5,-7.,top-1.); }
         if(smal) { b.Muur(13.4,11.2,2.8,2.0,-7.,8.6); b.Muur(18.2,11.4,2.2,2.2,-5.,8.6); b.Muur(22.8,11.0,2.6,1.8,-3.,8.); }
         b.Muur(s+in*8.1,0.,2.6,H+.3,7.3,top); b.Vrij(s+in*8.,0.,14.,H+9.);
+        if(!std::strcmp(e?eind:begin,"DasPoort")) for(double z:{-1.,1.}) { b.Muur(s+in*3.,z*12.1,2.8,1.7,-3.,6.); b.Muur(s-in*1.6,z*11.2,2.3,2.2,-3.,1.9); }      // the arms and the paws of the badger
         for(double z:{-1.,1.}) b.Lamp(s-in*1.5,z*(H+1.6),4.6,1500.f,20.f,1.f,.80f,.55f);
     }
 }
