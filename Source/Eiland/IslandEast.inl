@@ -294,9 +294,5 @@ void FIslandBuilder::Plaza(const island::wijk::Patch& F)
         else if(k%4==1 && R>18.) { const FVector2D Q=Mid+Dir(A)*(R-5.); if(Fits(Q,2.6)) Loose(*FString::Printf(TEXT("Terras%d"),1+k%3),Brittle::Parasol,Q.X,Q.Y,Top,Deg(A)+180.); }
         else if(Fits(P,1.)) Loose(TEXT("Bank"),Brittle::Bench,P.X,P.Y,Top,Deg(A)+180.,.4,.6);
     }
-    // The ice stall has a cone of eleven metres on its roof: it goes where the deck of the high station leaves room for that, else it stands nowhere.
-    double Turn=2.9; const auto At=[&] { return Mid+Dir(Turn)*FMath::Min(14.,Round-3.); };
-    const auto Roomy=[&] { return !bPort || island::RailCeiling(At().X,At().Y,3.4)>Top+11.2; };
-    if(bPort) for(int k=0;k<24 && !(Roomy() && Fits(At(),2.));k++) Turn+=PI/12.;
-    if(bWater || bPort || bChurch) { const FVector2D P=At(); if(Roomy() && Fits(P,2.)) Loose(bPort?TEXT("IJskiosk"):TEXT("Kiosk"),Brittle::Stall,P.X,P.Y,Top,Deg(Turn)+180.,1.6,2.6); }
+    if(bWater || bPort || bChurch) { const FVector2D P=Mid+Dir(2.9)*FMath::Min(14.,Round-3.); if(Fits(P,2.)) Loose(bPort?TEXT("IJskiosk"):TEXT("Kiosk"),Brittle::Stall,P.X,P.Y,Top,Deg(2.9)+180.,1.6,2.6); }
 }

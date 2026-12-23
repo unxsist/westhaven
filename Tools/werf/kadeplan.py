@@ -40,18 +40,6 @@ def plan():
         top = cy - 6.18
         stairs.append((cx - .5, top + RUN, n * BH, cx - .5, top, (n + 1) * BH, WIDE))
         pieces.append(("SM_WerfKadeTrapKort", False, cx - .5, top + RUN, n * BH, -PI / 2))
-    for p, q in list(zip(CHUTE, CHUTE[1:]))[2:]:                                              # the chute itself, closed to the ground where he would walk through it; its end stays free
-        if math.dist(q, CHUTE[-1]) < 1.0:
-            continue
-        n = max(1, round(math.dist(p, q) / 1.1))
-        for k in range(n):
-            e, f = [[p[i] + (q[i] - p[i]) * (k + o) / n for i in range(3)] for o in (0, 1)]
-            d = math.dist(e[:2], f[:2]) or 1.0
-            u, v = abs(f[0] - e[0]) / d, abs(f[1] - e[1]) / d
-            hx, hy, top = d / 2 * u + .78 * v, d / 2 * v + .78 * u, min(e[2], f[2]) - .06
-            low = top - .3 if top - .3 > .55 else -.1
-            if top > .1:
-                s((e[0] + f[0]) / 2 - hx, (e[0] + f[0]) / 2 + hx, (e[1] + f[1]) / 2 - hy, (e[1] + f[1]) / 2 + hy, low, top)
     pieces.extend([("SM_WerfBakHol", False, x, y, 0, PI), ("SM_WerfKoker", False, 0, 0, 0, 0)])
     # rails on the highest box, open at the chute and at the steps
     cx, cy, n = CLIMB[2]

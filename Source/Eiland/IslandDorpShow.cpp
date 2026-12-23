@@ -63,7 +63,7 @@ bool AIslandPilot::DressDorp()
     S.Smokes.Add({FVector(TreasureX+dorp::KampX,TreasureY+dorp::KampY,Ground+.05),2,0.});            // the fire of the pirates
     S.Smokes.Add({FVector(SummitX-19.,SummitY+28.,SummitTop+.05),2,0.});                 // the fire on the summit
     using namespace dorpshow;
-    S.Smokes.Add({FVector(WestX+75.,WestY+36.,WestHigh+.05),2,0.});                       // the fire of the diggers
+    S.Smokes.Add({FVector(WestX+80.,WestY+36.,WestHigh+.05),2,0.});                       // the fire of the diggers
     for(int i=0;i<2;i++) S.Wheel[i]=One(TEXT("Schachtrad"),FVector(ShaftX+(i?.31:-.31),ShaftY,Terrain(ShaftX,ShaftY)+14.8),180.,60000.f);
     S.Vane=One(TEXT("Windkop"),FVector(WindX,WindY,WestHigh+11.6),0.,60000.f);
     S.Sails=One(TEXT("Windrad"),FVector(WindX,WindY,WestHigh+11.6),0.,60000.f);

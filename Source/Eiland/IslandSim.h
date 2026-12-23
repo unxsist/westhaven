@@ -245,9 +245,7 @@ struct Block
     bool deck=false;          // a floor of a place he can walk around in, made to be stepped onto
     Askew turn{};             // halfX lies along this direction. Zero: along the axes, and then its corners are square for whoever
                               // comes close; a turned one is round at the corners, so that a row of them makes a smooth bend.
-    bool firm=false;          // got its wall at the very end (IslandSolid.cpp): the map passes over it, and so does the lens, unless
-    bool stays=false;         // it is a part of something too large to go out of the picture (Stays there): a rock face, a market hall
-    bool goes=false;          // and a part of something that does go out of the picture as a whole when it stands before him: a boulder, a stall
+    bool firm=false;          // a small thing that got its wall at the very end (IslandSolid.cpp): the lens and the map pass over it
     bool At(double z,double tall=1.6) const { return z<top && z+tall>low; }
     // A place in its own directions, from its middle: u along halfX, v along halfY. And back.
     void Own(double x_,double y_,double& u,double& v) const { const double dx=x_-x,dy=y_-y; u=dx*turn.c+dy*turn.s; v=dy*turn.c-dx*turn.s; }

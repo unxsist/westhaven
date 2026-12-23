@@ -31,10 +31,10 @@ void FIslandBuilder::StreetTree(double X,double Y,double Z,double Tall,FRandomSt
     static const struct { const TCHAR* Id; double Tall; bool bBloom; } Kinds[]={{TEXT("nature/tree_apple_a"),5.4,true},{TEXT("nature/tree_apple_b"),5.9,true},{TEXT("nature/tree_lime_a"),20.1,false},{TEXT("nature/tree_oak_a"),15.2,false}};
     const auto& Kind=Kinds[Dice.FRand()<.62?Dice.RandRange(0,1):Dice.RandRange(2,3)];
     double Size=Tall/Kind.Tall*Dice.FRandRange(.9,1.12); const double Turn=Dice.FRandRange(0.,360.);
-    // Beside the railway its crown keeps out of the way of the train; under a viaduct, the deck of a high station and its stairs it stays below. Where that leaves no tree, none stands there; the dice fall as they always did.
-    {
-        const double High=Size*Kind.Tall*1.08,Crown=High*.54; double Fit=FMath::Min(1.,(island::RailCeiling(X,Y,Crown)-.3-Z)/High);
-        if(double Along=0.,Side=0.,Rails=0.;island::RailNear(X,Y,16.,Along,Side,Rails) && Rails+5.>Z) Fit=FMath::Min(Fit,FMath::Max((FMath::Abs(Side)-(island::RailSpanAt(Along)?3.6:2.5))/Crown,(Rails-2.6-Z)/High));
+    // Beside the railway its crown keeps out of the way of the train, and under a viaduct it stays below the deck. Where that leaves no tree, none stands there; the dice fall as they always did.
+    if(double Along=0.,Side=0.,Rails=0.;island::RailNear(X,Y,16.,Along,Side,Rails) && Rails+5.>Z) {
+        const double High=Size*Kind.Tall*1.08,Crown=High*.54,Room=FMath::Abs(Side)-(island::RailSpanAt(Along)?3.6:2.5);
+        const double Beside=Room/Crown,Below=(Rails-2.6-Z)/High,Fit=FMath::Min(1.,FMath::Max(Beside,Below));
         if(Fit*High<3.6) { Dice.RandRange(0,3); return; }
         Size*=Fit; Tall*=Fit;
     }

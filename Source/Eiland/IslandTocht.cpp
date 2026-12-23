@@ -20,7 +20,7 @@ bool Tocht::Use(Game& g)
     Kern& k=*kern; Pose& p=g.fleet[size_t(Foot)];
     switch(k.Wat(g)) {
     case Aanbod::Niets: return k.on!=Rit::Geen;
-    case Aanbod::Uitstappen: if(k.since>(k.on==Rit::Touw?1.2:.5)) Drop(g); return true;      // who took the rope in his run and presses as well does not let go of it
+    case Aanbod::Uitstappen: if(k.since>.5) Drop(g); return true;
     case Aanbod::Instappen: {
         Berg& b=k.berg; double d=1.e9;
         for(int i=0;i<Berg::Plaatsen;i++) { const V q=b.InKar(i/2,0.,i%2?.42:-.42,.6).at; double e=std::hypot(p.x-q.x,p.y-q.y); for(const V& o:k.anderen) if(std::hypot(o.x-q.x,o.y-q.y)<.5) e+=50.; if(e<d) { d=e; b.plaats=i; } }
@@ -36,7 +36,7 @@ bool Tocht::Use(Game& g)
     case Aanbod::Pak: k.lucht.Op(k,g,Doek::Pak,0,{p.x,p.y,p.z+1.4},std::atan2(Lucht::Route(0).Op(60.).at.y-p.y,Lucht::Route(0).Op(60.).at.x-p.x),17.,11.); return true;
     case Aanbod::Scherm: k.lucht.Op(k,g,Doek::Scherm,0,{p.x,p.y,p.z+1.4},std::atan2(Lucht::Route(0).Op(60.).at.y-p.y,Lucht::Route(0).Op(60.).at.x-p.x),11.,8.); return true;
     case Aanbod::Kanon: { Kanon& q=k.kanon; for(int i=0;i<Kanon::Stuks;i++) if(std::hypot(p.x-Kanon::Van(i).at.x,p.y-Kanon::Van(i).at.y)<4. && std::abs(p.z-Kanon::Van(i).at.z)<3.) { q.welk=i; q.tijd=0.; q.los=false; q.plaats=g.words.on?g.words.me:0; k.Stap(g,Rit::Kogel); k.Tell(Zeg::Stap,{p.x,p.y,p.z}); break; } return true; }
-    case Aanbod::Touw: for(int i=0;i<Boom::Touwen;i++) if(const V& a=Boom::Lijn(i).van;std::hypot(p.x-a.x,p.y-a.y)<2.6 && std::abs(p.z+3.3-a.z)<1.5) { k.boom.Pakt(k,g,i,0.,2.2); break; } return true;
+    case Aanbod::Touw: for(int i=0;i<Boom::Touwen;i++) if(const V& a=Boom::Lijn(i).van;std::hypot(p.x-a.x,p.y-a.y)<2.6 && std::abs(p.z+3.3-a.z)<1.5) { k.boom.touw=i; k.boom.t=0.; k.boom.v=2.2; k.boom.wieg=k.boom.vwieg=0.; k.Stap(g,Rit::Touw); k.Tell(Zeg::Rol,a); k.Tell(Zeg::Lach,a); break; } return true;
     case Aanbod::Schommel: { int best=0; double d=1.e9; for(int i=0;i<Boom::Zwaaien;i++) { const auto& q=Boom::Zwaai(i); double e=std::hypot(p.x-q.haak.x,p.y-q.haak.y); for(const V& o:k.anderen) if(std::hypot(o.x-q.haak.x,o.y-q.haak.y)<1. ) e+=9.; if(e<d) { d=e; best=i; } } k.boom.zwaai=best; k.boom.hoek=-.35; k.boom.vhoek=.3; k.boom.zwier=0.; k.Stap(g,Rit::Schommel); return true; }
     case Aanbod::Springen: { // off the swing at its highest: a long arc out over the bay
         const Zit q=k.boom.Zitten(k); const auto& s=Boom::Zwaai(k.boom.zwaai); const double vh=k.boom.vhoek*s.lang; k.boom.vrij[size_t(k.boom.zwaai)]=k.boom.hoek; k.boom.vvrij[size_t(k.boom.zwaai)]=k.boom.vhoek; k.boom.zwaai=-1; draagt=false; k.Tell(Zeg::Juich,q.at); k.juich=2.; k.Los(g,Plus(q.at,{std::cos(s.yaw)*.6,std::sin(s.yaw)*.6,0.}),s.yaw,std::max(4.5,std::abs(vh)*std::cos(k.boom.hoek)+2.),std::max(3.,vh*std::sin(k.boom.hoek)+4.)); return true; }

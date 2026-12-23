@@ -39,16 +39,9 @@ void Wild(const Game& g,const Pencil& all,Dream& d)
     const Spec& s=Of(sort);
     {
         Luck luck{seed*2654435761u+k*7919u+13u}; for(int i=0;i<4;i++) luck(0.,1.);
-        // He has to see it come. It begins before him, at one side of what he sees, and runs across to the other. Between houses there is no room for that:
-        // then it begins close by and runs away from him, up over the roofs. Only when nothing fits there it may be elsewhere.
-        const bool away=k>8 && k<14,past=k>=14;
-        struct Out1 { double ahead,aside,turn; };
-        const Out1 out=sort==Sort::Road?Out1{17.,9.,.8}:sort==Sort::Rainbow?Out1{34.,24.,.95}:sort==Sort::Zip?Out1{15.,9.,.35}:sort==Sort::Lamps?Out1{24.,12.,1.3}:sort==Sort::Hill?Out1{52.,30.,1.45}:Out1{40.,27.,1.45};
-        const double hand=((seed>>4)^k)&1?1.:-1.,look=Way(yaw+(past?luck(-1.2,1.2)+(k>15?Turn1*.5:0.):luck(-.12,.12)*(1.+.18*k)));
-        const double ahead=away?std::max(14.,out.ahead*.6)*luck(.9,1.5):out.ahead*luck(.85,1.25)*(k>4?luck(.75,1.4):1.),aside=-hand*(away?luck(1.,6.):out.aside*(k>4?luck(.3,.9):luck(.7,1.1)));
-        Turtle t; t.yaw=Way(look+hand*(away?luck(.05,.5):out.turn*luck(.8,1.12)));
-        t.x=x+std::cos(look)*ahead-std::sin(look)*aside; t.y=y+std::sin(look)*ahead+std::cos(look)*aside; t.z=t.Land(t.x,t.y)+1.;
-        // But it does not begin on a road, in a house or against a rock: there he has to be able to get in. And low as it still is there, no road crosses
+        Turtle t; t.yaw=Way(yaw+(k?luck(-1.2,1.2):0.)+(k>8?Turn1*.5:0.));
+        t.x=x+std::cos(t.yaw)*9.-std::sin(t.yaw)*4.; t.y=y+std::sin(t.yaw)*9.+std::cos(t.yaw)*4.; t.z=t.Land(t.x,t.y)+1.;
+        // It begins beside him, but not on a road, in a house or against a rock: there he has to be able to get in. And low as it still is there, no road crosses
         // the first metres, nor the last ones on the way home.
         const auto poor=[&](double px,double py,double at) {
             int worse=0;
@@ -62,11 +55,9 @@ void Wild(const Game& g,const Pencil& all,Dream& d)
             }
             return worse;
         };
-        int trouble=poor(t.x,t.y,t.yaw); const double front=t.yaw,bx0=t.x,by0=t.y;
-        for(int i=1;i<44 && trouble>0;i++) {
-            static const double Bends[4]={0.,.7,-.7,Turn1*.5};
-            const double a=front+i*2.399,far=3.+i*1.3,at=Way(front+Bends[i%4]),px=bx0+std::cos(a)*far,py=by0+std::sin(a)*far;
-            if(std::hypot(px-x,py-y)<11. || (!past && std::abs(Way(std::atan2(py-y,px-x)-yaw))>.56)) continue;
+        int trouble=poor(t.x,t.y,t.yaw); const double front=t.yaw;
+        for(int i=1;i<28 && trouble>0;i++) {
+            const double a=front+i*2.399,far=8.+i*1.4,at=Way(front+(i%4)*Turn1*.25),px=x+std::cos(a)*far,py=y+std::sin(a)*far;
             if(const int now=poor(px,py,at);now<trouble) { trouble=now; t.x=px; t.y=py; t.yaw=at; t.z=t.Land(px,py)+1.; }
         }
         const double sx=t.x,sy=t.y,syaw=t.yaw;
@@ -81,8 +72,8 @@ void Wild(const Game& g,const Pencil& all,Dream& d)
             const int parts=5+int(luck(0.,6.));
             for(int i=0;i<parts && t.out.size()<420;i++) {
                 const bool back=i>=parts/2; const double turn=back?home(1.9):luck(-1.6,1.6),land=t.Land(t.x,t.y);
-                const double ax=t.x+std::cos(t.yaw)*70.,ay=t.y+std::sin(t.yaw)*70.,rises=t.Land(ax,ay),deep=Surface(ax,ay);
-                if(rises>land+14. && t.z<rises && !slide) { const double far=luck(120.,170.); t.Go(far,std::min(t.z,rises-9.),0.,true); joy+=9.; continue; }       // right through the hill
+                const double ax=t.x+std::cos(t.yaw)*70.,ay=t.y+std::sin(t.yaw)*70.,ahead=t.Land(ax,ay),deep=Surface(ax,ay);
+                if(ahead>land+14. && t.z<ahead && !slide) { const double far=luck(120.,170.); t.Go(far,std::min(t.z,ahead-9.),0.,true); joy+=9.; continue; }       // right through the hill
                 if(deep<-8. && t.z<40. && t.z>9. && !slide) { t.Go(45.,-3.6,0.,true); t.Go(34.,-4.2,turn*.3,true); t.Go(45.,12.,turn*.3,true); joy+=12.; continue; }  // into the sea and out again
                 const double pick=luck(0.,1.);
                 if(t.z>land+16.) {
@@ -133,32 +124,12 @@ void Wild(const Game& g,const Pencil& all,Dream& d)
             const int tops=1+int(luck(0.,2.99)); t.Go(18.,t.Land(t.x,t.y)+2.,0.);
             for(int i=0;i<=tops;i++) { const double high=i==tops?luck(18.,25.):luck(7.,13.),far=high*1.5+8.; t.Go(far,t.Land(t.x+std::cos(t.yaw)*far,t.y+std::sin(t.yaw)*far)+high,luck(-.5,.5)); t.Go(far*.9,t.Land(t.x+std::cos(t.yaw)*far,t.y+std::sin(t.yaw)*far)+(i==tops?1.:4.),luck(-.7,.7)); joy+=4.; }
         }
-        else { const double r=away?luck(7.,11.):luck(14.,26.); for(int i=0;i<6;i++) t.Go(r*Turn1/6.,t.Land(t.x,t.y)+2.,Turn1/6.+(i%2?.35:-.35)); }
-        // A rainbow becomes a bow, high over houses and streets (Weave does that): so it has to be judged, not as the flat line it is drawn with.
-        std::vector<Raw> bow; const bool arch=sort==Sort::Rainbow && t.out.size()>2;
-        if(arch) {
-            bow=t.out; const size_t last=bow.size()-1; double length=0.; for(size_t i=1;i<=last;i++) length+=std::hypot(bow[i].x-bow[i-1].x,bow[i].y-bow[i-1].y);
-            const double high1=std::clamp(length*.17,2.,46.),low1=bow.front().z,end1=bow.back().z;
-            for(size_t i=0;i<=last;i++) { const double part=double(i)/double(last); bow[i].z=std::max(bow[i].z,low1+(end1-low1)*part+high1*4.*part*(1.-part)); }
-        }
-        const std::vector<Raw>& line=arch?bow:t.out;
-        // How much of it he sees from where he stands: not beside the picture, not behind a house or a hill.
-        const double eye=t.Land(x,y)+2.4;
-        const auto seen=[&](const Raw& r) {
-            const double dx=r.x-x,dy=r.y-y,off=std::hypot(dx,dy); if(off<9. || off>300. || std::abs(Way(std::atan2(dy,dx)-yaw))>.60 || r.z-eye>off*.52) return false;
-            bool free=true;
-            for(int i=1;i<9 && free;i++) {
-                const double q=i/9.,ax=x+dx*q,ay=y+dy*q,az=eye+(r.z-eye)*q; free=Surface(ax,ay)+all.Raise(ax,ay)<az;
-                if(free) g.crash.Walls(g.walls).Near(ax,ay,1.,[&](int w) { const Block& b=g.walls[size_t(w)]; free=free && !((b.halfX>.8 || b.halfY>.8) && b.top>az && b.low<az && b.Touches(ax,ay)); });
-            }
-            return free;
-        };
-        int shown=0; for(size_t i=0;i<line.size() && i<110;i+=2) shown+=seen(line[i]);
+        else { const double r=luck(14.,26.); for(int i=0;i<6;i++) t.Go(r*Turn1/6.,t.Land(t.x,t.y)+2.,Turn1/6.+(i%2?.35:-.35)); }
         // What it meets.
         double far=0.,high=0.; int inside=0,near=0;
-        for(size_t i=0;i<line.size();i++) {
-            const Raw& r=line[i];
-            if(i) far+=std::hypot(r.x-line[i-1].x,r.y-line[i-1].y);
+        for(size_t i=0;i<t.out.size();i++) {
+            const Raw& r=t.out[i];
+            if(i) far+=std::hypot(r.x-t.out[i-1].x,r.y-t.out[i-1].y);
             // Low over a street is where a lorry drives through his train.
             if(double h=0.;sort!=Sort::Road && sort!=Sort::Hill && all.Table().world.Road(r.x,r.y,s.half+.4,h) && r.z>h-2. && r.z<h+5.2+s.heart+s.below) inside+=far<40.?4:1;
             if(std::abs(r.x)>world::HalfX-240. || std::abs(r.y)>world::HalfY-240.) inside+=50;
@@ -169,7 +140,7 @@ void Wild(const Game& g,const Pencil& all,Dream& d)
             if(room.low>r.z+9.) inside++;
             if(!room.through) g.crash.Walls(g.walls).Near(r.x,r.y,16.,[&](int q) { near+=g.walls[size_t(q)].top>r.z && near<60; });
         }
-        const double worth=joy+std::min(far,900.)*.012-inside*2.4+std::min(near,30)*.12-(far>1700.?8.:0.)+std::min(shown,30)*.55+(seen(line.front())?7.:0.)-(shown<10?3.*(10-shown):0.);
+        const double worth=joy+std::min(far,900.)*.012-inside*2.4+std::min(near,30)*.12-(far>1700.?8.:0.);
         if(worth>d.most && t.out.size()>5) { d.most=worth; d.best=t.out; }
     }
 }

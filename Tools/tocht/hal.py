@@ -5,7 +5,7 @@ VLOER, LAVA, HOOG = MAAT["vloer"], MAAT["lava"], MAAT["hoog"]
 KRATER = 242.
 PIJP = 7.6
 DELEN = 8
-ROTS, ROTS2, DONKER, GLOED, ROEST = "#4a4246", "#655b5c", "#1b181d", "#ff6a1c", "#74412f"
+ROTS, ROTS2, DONKER, GLOED, ROEST = "#6b5a55", "#8a7468", "#33282a", "#ff6a1c", "#a8583a"
 POORT = math.degrees(MAAT["poort"])
 
 
@@ -31,7 +31,7 @@ def rotskleur(P, N, op, seed, warm):
     c = c * (1 + .16 * r(P, .9, 2) + .10 * r(P + 3., .3))[:, None]
     c = meng(c, kleur(DONKER), np.clip((1 - op) * .85, 0, .85))
     as_ = ramp(N[:, 2], .45, .9)
-    c = meng(c, kleur("#6f6764"), as_ * .45)
+    c = meng(c, kleur("#8d817a"), as_ * .45)
     c = meng(c, kleur(GLOED), np.clip(warm, 0, 1))
     return np.column_stack([np.clip(c, 0, 1), 1 - np.clip(warm, 0, 1) * .95]).astype(np.float32)
 
@@ -127,7 +127,7 @@ def wand(k):
     for _ in range(5):
         zacht[1:-1] = (zacht[:-2] + zacht[2:] + 2 * zacht[1:-1]) / 4; zacht[:, 1:-1] = (zacht[:, :-2] + zacht[:, 2:] + 2 * zacht[:, 1:-1]) / 4
     op = np.clip(1 - (U - zacht).ravel() * .9, 0, 1)
-    warm = aders(V, 12., .80, 5) * ramp(z, 46., 15.) * np.clip(.05 + 1.7 * r(V + 300., 21., 2), 0, 1) * (1 - orgel * .7)      # few cracks, and only low: the vault is for the dark
+    warm = aders(V, 9., .55, 5) * ramp(z, 62., 18.) * np.clip(.3 + 1.6 * r(V + 300., 21., 2), 0, 1) * (1 - orgel * .6)
     p = Part()
     huid(p, "rots", V2, T, Nn, rotskleur(V2, Nn, op, 32, warm))
     # Stalactites and crystals that hang from the vault and stick out of the wall.
@@ -193,9 +193,9 @@ def ring():
     T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     N = geo.vertex_normals(V, T)
     if N[:, 2].sum() < 0: T, N = T[:, ::-1], -N
-    warm = naad * ramp(r - ov, 7.5, 1.5) * np.clip(.5 + 1.3 * n(V + 80., 7., 2), 0, 1) + ramp(z, LAVA + .70, LAVA + .15) * .8
+    warm = naad * ramp(r - ov, 7.5, 1.5) * np.clip(.5 + 1.3 * n(V + 80., 7., 2), 0, 1) + ramp(z, LAVA + 1.3, LAVA + .3) * .8
     C = rotskleur(V, N, 1 - .75 * naad, 42, np.clip(warm, 0, 1))
-    C[:, :3] = np.clip(meng(C[:, :3], kleur("#5d5453") * (1 + .14 * n(V, 1.4, 2))[:, None], .45 * droog), 0, 1)
+    C[:, :3] = np.clip(meng(C[:, :3], kleur("#7d6f68") * (1 + .14 * n(V, 1.4, 2))[:, None], .45 * droog), 0, 1)
     p = Part(); huid(p, "grond", V, T, N, C)
     # The pad where most feet go: trodden sand from the tunnel to the bridge and round to her nose.
     g_ = np.random.default_rng(5)
@@ -242,7 +242,7 @@ def eiland():
     T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     N = geo.vertex_normals(V, T)
     if N[:, 2].sum() < 0: T, N = T[:, ::-1], -N
-    C = rotskleur(V, N, 1 - .8 * naad, 52, np.clip(naad * ramp(r, 8.5, 12.) + ramp(z, LAVA + .70, LAVA + .15), 0, 1))
+    C = rotskleur(V, N, 1 - .8 * naad, 52, np.clip(naad * ramp(r, 8.5, 12.) + ramp(z, LAVA + 1.4, LAVA + .2), 0, 1))
     p = Part(); huid(p, "grond", V, T, N, C)
     g_ = np.random.default_rng(6)
     # A ring of carved stones round the lift, with runes that glow, and crystals between them.
@@ -273,12 +273,12 @@ def brug():
             e = .022
             P = np.array([[a + e, w + e, za], [b - e, w + e, zb], [b - e, w1 - e, zb], [a + e, w1 - e, za]]) + (0, 0, g.uniform(-.02, .02))
             L = P - (0, 0, .55)
-            k = np.array([*np.clip(kleur("#7d726e") * g.uniform(.78, 1.12), 0, 1), 1.], np.float32)
+            k = np.array([*np.clip(kleur("#8f7f76") * g.uniform(.78, 1.12), 0, 1), 1.], np.float32)
             F_ = [[0, 1, 2], [0, 2, 3]]; q.add("rots", np.concatenate([P, L]), F_ + [[4, 6, 5], [4, 7, 6]] + [t for i in range(4) for t in ([i, i + 4, (i + 1) % 4], [(i + 1) % 4, i + 4, (i + 1) % 4 + 4])], None, None, k)
             w = w1
         for zij in (-1, 1):
             w0 = zij * 2.32; h = .55 + .10 * math.sin(a * 2.2)
-            q.boxes([[a + .02, b - .02, min(w0, w0 + zij * .5), max(w0, w0 + zij * .5), (za + zb) / 2 - 1.0, (za + zb) / 2 + h]], "rots", np.array([*np.clip(kleur("#665b59") * g.uniform(.8, 1.12), 0, 1), 1.], np.float32), .07)
+            q.boxes([[a + .02, b - .02, min(w0, w0 + zij * .5), max(w0, w0 + zij * .5), (za + zb) / 2 - 1.0, (za + zb) / 2 + h]], "rots", np.array([*np.clip(kleur("#7a6a62") * g.uniform(.8, 1.12), 0, 1), 1.], np.float32), .07)
         # The arch below.
         th = lambda r: min(z_(r) - .55, LAVA + 4.6 * math.sin(PI * min(1, max(0, (r - 15) / 35.))) + 0.) if 15 < r < 50 else LAVA - 1.
         za2, zb2 = th(a), th(b)
@@ -336,25 +336,18 @@ def pijp():
 
 
 def kegel():
-    """The little cone in the crater lake, out of which the stone comes up: black crust in broken plates, with six threads of fire that run down it between banks of their own making."""
-    n = Ruis(71); G = np.linspace(0, 360, 541)[:-1]; A = np.radians(G); t = np.linspace(0, 1, 118)[1:]
-    pr = np.array([(25., 237.6), (22., 242.1)] + [(22. - 13.8 * q, KRATER + .35 + (251.6 - KRATER - .35) * (.72 * q + .28 * q * q * (3 - 2 * q))) for q in t] + [(7.9, 251.62), (7.6, 251.55), (7.1, 251.2), (6.8, 250.4), (6.6, 249.)])
+    """The little cone in the crater lake, out of which the stone comes up: seen from the air."""
+    n = Ruis(71); G = np.linspace(0, 360, 121)[:-1]; A = np.radians(G)
+    pr = np.array([(25., 237.6), (22., 242.1)] + [(22. - 13.8 * t, KRATER + .35 + (251.6 - KRATER - .35) * (.72 * t + .28 * t * t * (3 - 2 * t))) for t in (np.arange(1, 25) / 24)] + [(7.6, 251.55), (7.1, 251.2), (6.8, 250.4), (6.6, 249.)])
     R_ = pr[None, :, 0] * np.ones((len(G), 1)); V = np.stack([R_ * np.cos(A)[:, None], R_ * np.sin(A)[:, None], np.broadcast_to(pr[None, :, 1], R_.shape)], 2).reshape(-1, 3)
-    AA = np.repeat(A, len(pr)); D = np.stack([np.cos(AA), np.sin(AA), 0 * AA], 1); r = np.hypot(V[:, 0], V[:, 1]); z = V[:, 2]; buiten = ramp(r, 7.5, 8.6)
-    a, b, wie, scheef = cellen(V / (2.7, 2.7, 2.) + .16 * np.stack([n(V, 2.4), n(V + 50., 2.4), n(V + 90., 2.4)], 1), 5, True); a2, b2, _ = cellen(V / (.9, .9, .8), 6); naad = 1 - ramp(b - a, 0, .09)
-    stroom, bank = np.zeros(len(V)), np.zeros(len(V))
-    for k in range(6):
-        h = k * 1.047 + .35 * math.sin(k * 2.3); eind = (241., 241., 245.4, 241., 243.8, 241.)[k]; loop = h + .13 * np.sin(z * .75 + k * 1.9) + .05 * np.sin(z * 2.1 + k); d = np.abs((AA - loop + PI) % (2 * PI) - PI) * r + .10 * n(V, .9, 2)
-        w = (.34 + .42 * ramp(z, 251., 242.5)) * ramp(z, eind, eind + 1.6); stroom = np.maximum(stroom, ramp(d, w, w * .30) * (w > .05)); bank = np.maximum(bank, np.exp(-((d - w * 1.5) / .30) ** 2) * (w > .05))
-    uit = (.62 * scheef + .28 * n(V, 1.1, 2) + .10 * n(V, .4, 2) - .30 * naad - .10 * (1 - ramp(b2 - a2, 0, .12))) * (1 - .8 * stroom) + .22 * bank - .22 * stroom
-    V = V + (D * .75 + np.array([0, 0, .6])) * (uit * buiten)[:, None]
+    D = np.stack([np.cos(np.repeat(A, len(pr))), np.sin(np.repeat(A, len(pr))), 0 * np.repeat(A, len(pr))], 1); r = np.hypot(V[:, 0], V[:, 1])
+    V = V + D * (n(V, 2.6, 2) * .5 * (r > 7.4))[:, None]; V[:, 2] += .16 * n(V, 1.7, 2) * (r > 7.8)
     n_, m_ = len(G), len(pr); i, j = np.meshgrid(np.arange(n_), np.arange(m_ - 1), indexing="ij"); i, j = i.ravel(), j.ravel(); i1 = (i + 1) % n_
     q = np.stack([i * m_ + j, i * m_ + j + 1, i1 * m_ + j + 1, i1 * m_ + j], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     N = geo.vertex_normals(V, T)
     if (N[:, 2] * (r > 7.8)).sum() < 0: T, N = T[:, ::-1], -N
-    warm = np.maximum(stroom, .75 * naad * ramp(z, 245.5, 242.2) * np.clip(.3 + 1.4 * n(V + 20., 4.), 0, 1)); warm = np.maximum(warm, np.maximum(ramp(z, 242.75, 242.3) * ramp(z, 241.2, 241.9) * .8, ramp(7.35 - r, 0, .4) * .8))
-    c = meng(kleur("#2b272b"), kleur("#4b4446"), np.clip(.5 + .7 * n(V, 2.2, 3) + .25 * scheef, 0, 1)) * (1 - .55 * naad)[:, None]; c = meng(c, kleur("#5f3a2c"), np.clip(n(V + 70., 5., 2) * 1.2 - .25, 0, .5)); c = meng(c, kleur(GLOED), np.clip(warm, 0, 1))
-    p = Part(); huid(p, "grond", V, T, N, np.column_stack([np.clip(c, 0, 1), 1 - np.clip(warm, 0, 1) * .97])); return p
+    warm = np.maximum(aders(V, 3., .45, 17) * ramp(V[:, 2], 251., 244.), ramp(V[:, 2], 243.2, 242.2)); warm = np.maximum(warm, ramp(7.2 - r, 0, .4) * .8)
+    p = Part(); huid(p, "rots", V, T, N, rotskleur(V, N, np.ones(len(V)), 72, warm)); return p
 
 
 def krater():

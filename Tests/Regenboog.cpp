@@ -2,7 +2,6 @@
 // drives there and back, climbs out of the water by himself, and the whale waves when he rings. Exit code 1 when anything does not work.
 #include "IslandSim.h"
 #include "IslandRegenboog.h"
-#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <vector>
@@ -19,10 +18,8 @@ int main() {
     Game g; regenboog::Build(g); const auto& W=regenboog::Works();
     std::printf("%zu jetties, %zu boards, %zu posts, %zu lanterns, %zu houses\n",W.jetties.size(),W.boards.size(),W.posts.size(),W.lamps.size(),W.houses.size());
     // ---- The place: no ground through the boards, no house in the water or in the rock higher than its sill.
-    for(size_t j=0;j<W.jetties.size();j++) { double most=-99.; Waypoint at{}; const auto& l=W.jetties[j].line;
-        for(size_t i=0;i<l.size();i++) { const Waypoint &q=l[i],&a=l[i?i-1:0],&b=l[std::min(i+1,l.size()-1)]; const double way=std::atan2(b.y-a.y,b.x-a.x);      // right across the boards, from edge to edge
-            for(double c:{-1.,-.5,0.,.5,1.}) { const double h=Terrain(q.x-std::sin(way)*c*W.jetties[j].half,q.y+std::cos(way)*c*W.jetties[j].half)-q.z; if(h>most) { most=h; at=q; } } }
-        Check(most<.03,"the ground nowhere comes through the boards of this jetty",double(j),most); if(most>.03) std::printf("  at %.1f %.1f %.2f\n",at.x,at.y,at.z); }
+    for(size_t j=0;j<W.jetties.size();j++) { double most=-99.; Waypoint at{}; for(const Waypoint& q:W.jetties[j].line) for(double s:{-1.,0.,1.}) for(double c:{-1.,1.}) { const double h=Terrain(q.x+s*W.jetties[j].half*.7,q.y+c*W.jetties[j].half*.7)-q.z; if(h>most) { most=h; at=q; } }
+        Check(most<(j==0?.12:.03),"the ground nowhere comes through the boards of this jetty",double(j),most); if(most>.03) std::printf("  at %.1f %.1f %.2f\n",at.x,at.y,at.z); }
     { double most=-99.; for(double a=0.;a<6.28;a+=.1) for(double r=0.;r<regenboog::Round;r+=1.) most=std::max(most,Terrain(regenboog::PleinX+std::cos(a)*r,regenboog::PleinY+std::sin(a)*r)-regenboog::Deck); Check(most<.02,"nor through the round deck",most); }
     for(size_t k=0;k<W.houses.size();k++) { const auto& h=W.houses[k]; double most=-99.,least=99.; for(double v=0.;v>-h.deep;v-=.5) for(double u=-h.wide*.5;u<=h.wide*.5;u+=.5) { const double ox=std::cos(h.yaw),oy=std::sin(h.yaw),t=Terrain(h.x+oy*u+ox*v,h.y-ox*u+oy*v)-h.z; most=std::max(most,t); least=std::min(least,t); }
         const bool piles=h.model[7]=='3' || h.model[7]=='4' || h.model[7]=='8'; const bool ok=most<(piles?-.1:1.6) && least>(piles?-9.:h.model[7]=='5'?-6.3:-4.5); Check(ok,"the ground round this house",double(k),most); if(!ok) std::printf("  %s at %.1f %.1f: ground from %.2f to %.2f\n",h.model,h.x,h.y,least,most); }

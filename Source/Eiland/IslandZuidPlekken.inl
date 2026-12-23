@@ -180,7 +180,7 @@
     {Find::Geyser,"spuitgat",1045.7,2710.8,1.33,0.000,0.98,0.00,0.00},      // the sea blows through the rock
     {Find::Model,"stone_rots_spuitgat",1343.7,1988.0,1.52,2.822,1.00,0.00,0.00},      // a shelf of black rock with a hole in it
     {Find::Geyser,"spuitgat",1343.7,1988.0,2.37,0.000,0.81,0.00,0.00},      // the sea blows through the rock
-    {Find::Model,"stone_rots_lavabuis",752.5,2229.9,239.60,2.354,1.25,0.00,0.00},      // a pipe the lava ran through; it lies on the lake of the crater (242.35), not under it
+    {Find::Model,"stone_rots_lavabuis",752.5,2229.9,237.08,2.354,1.25,0.00,0.00},      // a pipe the lava ran through
     {Find::Model,"stone_rots_basalt_a",872.9,2677.0,20.34,-0.028,1.20,0.00,0.00},      // an organ of basalt
     {Find::Model,"stone_rots_basalt_a",1156.1,2239.5,64.10,-0.285,1.20,0.00,0.00},      // an organ of basalt
     {Find::Model,"stone_rots_basalt_a",741.7,2254.8,238.16,1.645,1.20,0.00,0.00},      // an organ of basalt

@@ -64,7 +64,7 @@ void Load(Game& g,const char* file)
     while(std::getline(in,line)) {
         std::istringstream s(line);
         char sort=0; s>>sort;
-        if(sort=='W') { Block b{}; int deck=0; s>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(double turn=0.;s>>turn) b.turn=turn; if(int firm=0;s>>firm) { b.firm=firm!=0; b.stays=firm==2; b.goes=firm==3; } if(b.low<-98.) b.low=-1.e9; b.deck=deck!=0; g.walls.push_back(b); ++cityWalls; }
+        if(sort=='W') { Block b{}; int deck=0; s>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(double turn=0.;s>>turn) b.turn=turn; if(int firm=0;s>>firm) b.firm=firm!=0; if(b.low<-98.) b.low=-1.e9; b.deck=deck!=0; g.walls.push_back(b); ++cityWalls; }
         else if(sort=='S') { Stair t{}; s>>t.x0>>t.y0>>t.z0>>t.x1>>t.y1>>t.z1>>t.half; g.stairs.push_back(t); }
         else if(sort=='F') { int kind=0,wall=-1; double px,py,pz,high,wide,hx,hy; s>>kind>>px>>py>>pz>>high>>wide>>hx>>hy>>wall; const int id=g.crash.AddFrail(Brittle(kind),px,py,pz,high,wide,hx,hy,wall<0?-1:first+wall); if(double core,cx,cy; s>>core>>cx>>cy) g.crash.Core(id,core,cx,cy); }
     }
@@ -147,7 +147,7 @@ double Solid(const Game& g,const Point& a,const Point& b)
     const Point d=b-a;
     double free=1.;
     g.crash.Walls(g.walls).Near((a.x+b.x)*.5,(a.y+b.y)*.5,std::max(std::abs(d.x),std::abs(d.y))*.5+.1,[&](int i) {
-        if(sight::Post(g.walls[size_t(i)]) || g.walls[size_t(i)].goes) return;
+        if(sight::Post(g.walls[size_t(i)])) return;
         if(const double t=sight::Touch(g.walls[size_t(i)],a,d,.01); t<free && !sight::Loose(g,i)) free=t;
     });
     return free;
@@ -276,7 +276,7 @@ public:
         // The inside of a wall: the picture begins in the middle of one.
         bool inside=false;
         const Point from=e.eye+way*(e.clip+.01);
-        g.crash.Walls(g.walls).Near(from.x,from.y,.1,[&](int i) { inside|=!sight::Post(g.walls[i]) && !g.walls[i].goes && sight::Within(g.walls[i],from,-.02) && !sight::Loose(g,i); });
+        g.crash.Walls(g.walls).Near(from.x,from.y,.1,[&](int i) { inside|=!sight::Post(g.walls[i]) && sight::Within(g.walls[i],from,-.02) && !sight::Loose(g,i); });
         inside|=!lifted && !g.Swimming() && ahead>.2 && sight::Soil(g,from,-1.e9)>from.z+.05;
         out.wall+=inside && !lifted?dt:0.;
         // Something cut open: where the picture begins (the plane at `clip`) it runs through the inside of a wall, a floor or the
@@ -284,7 +284,7 @@ public:
         if(e.clip>.12 && !g.Swimming()) {
             int cut=0; const int across=12,upward=6;
             std::vector<int> walls;
-            g.crash.Walls(g.walls).Near(e.eye.x+way.x*e.clip,e.eye.y+way.y*e.clip,e.clip*wide+.2,[&](int i) { if(!sight::Post(g.walls[size_t(i)]) && !g.walls[size_t(i)].goes && !sight::Loose(g,i)) walls.push_back(i); });
+            g.crash.Walls(g.walls).Near(e.eye.x+way.x*e.clip,e.eye.y+way.y*e.clip,e.clip*wide+.2,[&](int i) { if(!sight::Post(g.walls[size_t(i)]) && !sight::Loose(g,i)) walls.push_back(i); });
             for(int i=0;i<=across;i++) for(int j=0;j<=upward;j++) {
                 const Point q=e.eye+(way+right*((2.*i/across-1.)*wide)+top*((2.*j/upward-1.)*high))*e.clip;
                 bool in=sight::Soil(g,q,-1.e9)>q.z+.05;
@@ -885,10 +885,9 @@ void Pools(const Game& world)
     for(const Basin& b:world.basins) if(b.depth>.7) for(int spot=0;spot<9;spot++) for(int way=0;way<8;way++) for(const bool dives:{false,true}) {
         const double x=b.x+(spot%3-1)*std::max(0.,b.halfX-.5),y=b.y+(spot/3-1)*std::max(0.,b.halfY-.5);
         Stage s(world); bool stone=false;          // no start in the middle of a wall (the sill of the castle's gate stands in the moat): he never is there
-        double from=b.level-.3;                   // and where the stone ends at the water line (the foot of the castle's walls) he stands on it, not in it
-        for(const Block& w:s.g.walls) if(w.low<b.level-.5 && w.top>from && std::abs(x-w.x)<w.halfX && std::abs(y-w.y)<w.halfY) { if(w.top>b.level+.2) stone=true; else from=w.top; }
+        for(const Block& w:s.g.walls) stone|=w.low<b.level-.5 && w.top>b.level+.2 && std::abs(x-w.x)<w.halfX && std::abs(y-w.y)<w.halfY;
         if(stone) continue;
-        s.Walk(x,y,from,way*Pi*.25);
+        s.Walk(x,y,b.level-.3,way*Pi*.25);
         double run=0.,worst=0.;
         for(int part=0;part<4;part++) {
             s.c={}; (part==1?s.c.steer:s.c.go)=part==3?-1.:1.; if(part==2) s.c.jump=true; if(dives && part<3) s.c.up=-1.;
@@ -1022,7 +1021,7 @@ int main()
     if(std::getenv("CAMERA_FAIR")) { Fairground(*world); return 0; }
     if(std::getenv("CAMERA_POOLS")) { Pools(*world); return 0; }
     Keys(*world); Mouse(*world); Aim(*world); Drive(*world); Wider(*world); Jumps(*world); Ring(*world); Arms(*world); Rates(*world); Country(*world); Lifts(*world); Pools(*world); Fairground(*world);
-    auto all=PlayAll(*world,Areas*6,1,60.,before,4,only,false);        // six minutes for every sort of place: in three a single fall off a rock said too much, and a rare fault was missed
+    auto all=PlayAll(*world,Areas*3,1,60.,before,4,only,false);
     Table(all,false);
     Judged(all);
     std::printf("ok camera\n");

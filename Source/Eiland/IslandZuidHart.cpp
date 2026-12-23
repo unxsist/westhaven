@@ -68,24 +68,20 @@ const std::vector<Wonder>& Wonders()
 const std::vector<Wonder>& Shapes() { static const std::vector<Wonder> all=[] { std::vector<Wonder> v; for(const Wonder& w:Wonders()) if(w.what==Find::Pool || w.what==Find::Dune || w.what==Find::Hole) v.push_back(w); return v; }(); return all; }
 double Dunes(double x,double y) { double top=0.; for(const Wonder& w:Shapes()) if(w.what==Find::Dune && std::abs(x-w.x)<w.size*3.) top=std::max(top,Barchan(w,x,y)); return top; }
 bool Bare=false;
-double Basins(double x,double y,double h)
-{
-    if(Bare) return h;
-    for(const Wonder& w:Shapes()) if(w.what==Find::Pool) {
-        const double dx=x-w.x,dy=y-w.y; if(std::abs(dx)>w.size+9. || std::abs(dy)>w.size+9.) continue;
-        const double d=std::hypot(dx,dy),rim=w.size*(1.+.06*std::sin(3.*std::atan2(dy,dx)+w.x)); if(d>=rim+8.) continue;
-        h=d<rim?w.z-w.a*Soft((rim-d)/(rim*.62)):w.z+(h-w.z)*Soft((d-rim)/8.);
-    }
-    return h;
-}
 double Relief(double x,double y,double h)
 {
     if(Bare) return h;
-    h=Basins(x,y,h);
-    for(const Wonder& w:Shapes()) if(w.what==Find::Hole) { const double d=std::hypot(x-w.x,y-w.y); if(d<w.size) h=std::min(h,h-w.a*Soft((w.size-d)/(w.size*.30))); }
+    for(const Wonder& w:Shapes()) {
+        if(w.what==Find::Pool) {
+            const double dx=x-w.x,dy=y-w.y; if(std::abs(dx)>w.size+9. || std::abs(dy)>w.size+9.) continue;
+            const double d=std::hypot(dx,dy),rim=w.size*(1.+.06*std::sin(3.*std::atan2(dy,dx)+w.x)); if(d>=rim+8.) continue;
+            h=d<rim?w.z-w.a*Soft((rim-d)/(rim*.62)):w.z+(h-w.z)*Soft((d-rim)/8.);
+        } else if(w.what==Find::Hole) {
+            const double d=std::hypot(x-w.x,y-w.y); if(d<w.size) h=std::min(h,h-w.a*Soft((w.size-d)/(w.size*.30)));
+        }
+    }
     return h+Dunes(x,y);
 }
-double Margin(double x,double y,double h,double kept) { return Bare?h:Basins(x,y,h)+Dunes(x,y)*(1.-kept); }
 bool Reaches(double x,double y,double within) { if(Bare) return false; for(const Wonder& w:Shapes()) { const double far=within+(w.what==Find::Pool?1.5*w.size+13.:w.what==Find::Dune?4.3*w.size:w.size); if(std::abs(x-w.x)<far && std::abs(y-w.y)<far) return true; } return false; }
 bool Mine(double x,double y) { for(const Wonder& w:Wonders()) if(w.what==Find::Pool && std::abs(w.x-x)<1. && std::abs(w.y-y)<1.) return true; return false; }
 

@@ -60,7 +60,7 @@ bool Mount(Game& g,int who,const char* name)
     if(!d.Busy()) { Must(false,std::string(name)+" lets him on"); std::printf("     he is at %.1f %.1f %.1f, it at %.1f %.1f %.1f doing %d, swims %d\n",p.x,p.y,p.z,b.x,b.y,b.z,int(b.what),int(g.swim)); return false; }
     double t=0.; while(d.Busy() && !d.Rides() && t<8.) { Tick(g,{}); t+=Frame; }
     Must(d.Rides(),std::string(name)+" stands up with him"); if(loud) std::printf("  %s: he sits after %.1f s\n",name,t);
-    Must(t<(who==Dieren::Lang || who==Dieren::Olifant?5.6:3.2),std::string(name)+" takes too long");
+    Must(t<(who==Dieren::Lang?5.2:3.2),std::string(name)+" takes too long");
     return d.Rides();
 }
 // And off again, wherever he is.
@@ -105,9 +105,8 @@ void Straight(Game& g,int posts,const char* name)
 
 int main()
 {
-    std::setvbuf(stdout,nullptr,_IONBF,0);      // not _IOLBF with 0: Windows stops the program for that, without a word
+    std::setvbuf(stdout,nullptr,_IOLBF,0);
     loud=std::getenv("DIEREN_TRACE")!=nullptr; const char* env=std::getenv("DIEREN_MINUTES"); const double minutes=env?std::atof(env):6.; const char* only=std::getenv("DIEREN_WHO"); const char* one=std::getenv("DIEREN_SEED");
-    const char* stuk=std::getenv("DIEREN_PART"); const int deel=stuk?std::atoi(stuk):0;      // 1 the rides, 2 the egg and the whistle, 3 behind a friend and what it costs; 0 everything
     auto master=Build(); master->weather.hour=.45;
     // ---- What he keeps.
     {
@@ -118,7 +117,7 @@ int main()
     int many=0; for(int i=0;i<Dieren::Count;i++) many+=Dieren::Er(i); const double each=std::max(12.,minutes*60./many);
     std::map<int,Toll> all;
     for(int i=0;i<Dieren::Count;i++) {
-        if(!Dieren::Er(i) || deel>1 || (only && std::atoi(only)!=i)) continue;
+        if(!Dieren::Er(i) || (only && std::atoi(only)!=i)) continue;
         const int rides=std::max(1,int(each/45.)); 
         for(int n=0;n<rides;n++) {
             const unsigned seed=one?unsigned(std::atoi(one)):unsigned(100*i+n+1);
@@ -134,21 +133,19 @@ int main()
         Must(s.leap<(i==Dieren::Lang?1.5:1.1),std::string(Dieren::Van(i).name)+": he jumps in his seat");
     }
     // ---- The egg.
-    if(!only && (deel==0 || deel==2)) {
+    if(!only) {
         auto g=std::make_unique<Game>(*master); Dieren& d=g->dieren; Tick(*g,{}); const auto& e=d.all[size_t(Dieren::Klein)]; Pose& p=g->fleet[Foot]; g->SetActiveForTest(Foot); p.x=e.x+1.2; p.y=e.y; p.z=g->Floor(p.x,p.y,e.z+1.); p.yaw=3.1; Must(e.what==Doet::Ei,"the egg lies there"); std::printf("the egg lies at %.1f %.1f %.1f\n",e.x,e.y,e.z);
         for(int n=0;n<60;n++) Tick(*g,{});
         Control c; c.use=true; Tick(*g,c); Must(d.Held(),"he picks it up"); double t=0.; while(!d.uit && t<30.) { Control w; w.go=int(t)%4<2?.4:0.; w.viewYaw=t*.3; w.use=std::fmod(t,2.)<Frame; Tick(*g,w); t+=Frame; } Must(d.uit,"it hatches"); std::printf("it hatched after %.1f s\n",t);
         double far=0.; int trips=0; double was=0.; for(double s=0.;s<60.;s+=Frame) { Control w; w.go=std::fmod(s,12.)<9.?1.:0.; w.viewYaw=.35*std::floor(s/12.)*3.; Tick(*g,w); far=std::max(far,s>6.?std::hypot(e.x-p.x,e.y-p.y):0.); trips+=e.trip>0. && was<=0.; was=e.trip; }
         std::printf("it walked along: at most %.1f m behind, fell %d times, grew to %.2f\n",far,trips,d.groei); Must(far<30.,"the little one keeps up"); 
-        for(int n=0;n<40 && d.groei<Dieren::Groot;n++) { p.speed=0.; if(loud && n%5==0) { int who=-1; const int o=int(d.Near(*g,&who)); std::printf("  growing %d: he %.1f %.1f %.1f in %d, swims %d, up %d, riding %d; it %.1f %.1f %.1f does %d, asleep %.0f, trip %.1f, stroke %.1f; offer %d of %d; grown %.2f\n",n,p.x,p.y,p.z,int(g->active),int(g->Swimming()),int(g->airborne),g->riding,e.x,e.y,e.z,int(e.what),e.feel.sleep,e.trip,e.stroke,o,who,d.groei); } for(int k=0;k<600;k++) { Control w; int who=-1; if(k%90==0 && d.Near(*g,&who)==Dieren::Offer::Stroke) w.use=true; if(std::hypot(e.x-p.x,e.y-p.y)>3.) { w.go=1.; w.viewYaw=std::atan2(e.y-p.y,e.x-p.x); } Tick(*g,w); } }
+        for(int n=0;n<40 && d.groei<Dieren::Groot;n++) { p.speed=0.; for(int k=0;k<600;k++) { Control w; int who=-1; if(k%90==0 && d.Near(*g,&who)==Dieren::Offer::Stroke) w.use=true; if(std::hypot(e.x-p.x,e.y-p.y)>3.) { w.go=1.; w.viewYaw=std::atan2(e.y-p.y,e.x-p.x); } Tick(*g,w); } }
         std::printf("after %.0f s it is %.2f grown, size %.2f\n",g->time,d.groei,e.scale); Must(d.groei>=Dieren::Groot,"it grows until he can ride it");
         // Whistling brings whom he rode last.
-        for(int dak=0;dak<2;dak++) {       // once in the street, and once from the roof of a house: then it waits at the foot of it
-        d.last=Dieren::Ren; d.kent|=1u<<Dieren::Ren; double X=60.,Y=-60.; for(int n=0;n<4000;n++) { const double a=n*2.39996,r=1.5*std::sqrt(double(n)),x=60.+r*std::cos(a),y=-60.+r*std::sin(a),land=Terrain(x,y),f=g->Floor(x,y,land+40.); if(dak?f<land+7.:f>land+.6 || g->Obstructed(x,y,f+.1,1.2,1.8)) continue; X=x; Y=y; break; }
-        { auto& r=d.all[size_t(Dieren::Ren)]; r.x=X+700.; r.y=Y; r.what=Doet::Staat; } p.x=X; p.y=Y; p.z=g->Floor(p.x,p.y,Terrain(X,Y)+40.); p.speed=0.; for(int n=0;n<60;n++) Tick(*g,{}); Control w; w.whistle=true; Tick(*g,w); const auto& b=d.all[size_t(Dieren::Ren)]; double s=0.; if(loud) { int laag=0,hoog=0,vol=0; for(int k=0;k<120;k++) { const double q=k*.7,r=30.+22.*(k%7)/7.,X=p.x+r*std::cos(q),Y=p.y+r*std::sin(q),f=g->Floor(X,Y,p.z+1.); if(f<.4) ++laag; else if(std::abs(f-p.z)>9.) ++hoog; else if(g->Obstructed(X,Y,f+.3,.9,1.8)) ++vol; } std::printf("  he whistles at %.1f %.1f %.1f, land %.1f; round him of 120 places %d in the water, %d too high or low, %d taken; it does %d at %.1f %.1f\n",p.x,p.y,p.z,Terrain(p.x,p.y),laag,hoog,vol,int(b.what),b.x,b.y); } const double dicht=dak?60.:6.5; while(s<14. && std::hypot(b.x-p.x,b.y-p.y)>dicht) { Tick(*g,{}); s+=Frame; } std::printf("the runner came after %.1f s, it is %.1f m away\n",s,std::hypot(b.x-p.x,b.y-p.y)); Must(s<14.,dak?"it comes to the foot of the house when he whistles on the roof":"whom he rode last comes when he whistles"); }
+        d.last=Dieren::Ren; d.kent|=1u<<Dieren::Ren; p.x=60.; p.y=-60.; p.z=g->Floor(p.x,p.y,40.); p.speed=0.; for(int n=0;n<60;n++) Tick(*g,{}); Control w; w.whistle=true; Tick(*g,w); const auto& b=d.all[size_t(Dieren::Ren)]; double s=0.; while(s<14. && std::hypot(b.x-p.x,b.y-p.y)>6.5) { Tick(*g,{}); s+=Frame; } std::printf("the runner came after %.1f s, it is %.1f m away\n",s,std::hypot(b.x-p.x,b.y-p.y)); Must(s<14.,"whom he rode last comes when he whistles");
     }
     // ---- Behind a friend: his animal walks along a line, he climbs on, holds on, and steps off.
-    if(!only && (deel==0 || deel==3)) {
+    if(!only) {
         auto g=std::make_unique<Game>(*master); Dieren& d=g->dieren; Tick(*g,{}); g->SetActiveForTest(Foot); Pose& p=g->fleet[Foot]; const double x0=p.x,y0=p.y; double x=x0+2.2,far=0.,hop=0.,lx=0.,ly=0.; bool sat=false;
         for(int n=0;n<900;n++) {
             const double v=n<200?0.:5.; x+=v*Frame; d.vrienden.assign(1,{3,Dieren::Drie,0u,x,y0,g->Floor(x,y0,p.z+2.),0.,v,0.,1.}); g->dieren.Show(*g,Frame);
@@ -159,7 +156,7 @@ int main()
         d.vrienden.assign(1,{3,Dieren::Drie,0u,p.x+2.2,p.y,p.z,0.,0.,0.,1.}); for(int n=0;n<30;n++) { d.Show(*g,Frame); Tick(*g,{}); } Control c; c.use=true; Tick(*g,c); const bool on=d.Busy(); d.vrienden.clear(); for(int n=0;n<120;n++) { d.Show(*g,Frame); Tick(*g,{}); } Must(on && !d.Busy(),"his friend is gone: he stands on his feet again");
     }
     // ---- What it costs: the whole of it, with one of them under him.
-    if(!only && (deel==0 || deel==3)) {
+    if(!only) {
         auto g=std::make_unique<Game>(*master); Tick(*g,{}); if(Mount(*g,Dieren::Drie,"triceratops")) {
             using Clock=std::chrono::steady_clock; double sum=0.; int n=0; Control c; c.go=1.; for(int k=0;k<1200 && g->dieren.Busy();k++) { c.steer=k%400<100?1.:0.; const auto a=Clock::now(); for(int q=0;q<2;q++) g->dieren.Step(*g,c,Frame*.5); g->dieren.Show(*g,Frame); sum+=std::chrono::duration<double,std::milli>(Clock::now()-a).count(); ++n; g->time+=Frame; }
             std::printf("it costs %.3f ms a picture here\n",sum/std::max(1,n)); }

@@ -86,8 +86,6 @@ void FIslandBuilder::Stadium()
     Plek(TEXT("KopEind"),West.At(43.,0.,G),West.Yaw); Plek(TEXT("KopEind"),West.At(-43.35,0.,G),West.Yaw);
     auto* Front=KitPiece(nullptr,Kit,TEXT("Voorkant"),FVector(West.X,0.,G),West.Yaw);
     // Behind the glass: the fan shop, the cafe, the cups, the stairs (Tools/stadion/kamers.py) instead of the cabins of the ship.
-    // Sixteen rooms lie on one sheet, so the engine thinks a quarter of it is enough: in the package it was a blur behind the glass. Always all of it.
-    if(auto* Sheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Stadion/T_StadionKamer_D.T_StadionKamer_D"),nullptr,LOAD_NoWarn|LOAD_Quiet)) Sheet->bForceMiplevelsToBeResident=true;
     const auto Rooms=[](UPrimitiveComponent* Of,const TCHAR* Which) {
         auto* Skin=LoadObject<UMaterialInterface>(nullptr,Which,nullptr,LOAD_NoWarn|LOAD_Quiet); const int Slot=Of&&Skin?Of->GetMaterialIndex(TEXT("kamer")):-1; if(Slot>=0) Of->SetMaterial(Slot,Skin);
     };

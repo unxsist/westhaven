@@ -370,21 +370,14 @@ OWN_={"Halo":{"led":DEST+"/MI_StadionRing"}}
 
 
 # ------------------------------------------------------------------ models
-def import_mesh(file,scale,where=None):
+def import_mesh(file,scale):
     opts=u.FbxImportUI()
     for k,v in dict(import_mesh=True,import_as_skeletal=False,import_materials=False,import_textures=False,automated_import_should_detect_type=False,
                     mesh_type_to_import=u.FBXImportType.FBXIT_STATIC_MESH).items(): opts.set_editor_property(k,v)
     data=opts.get_editor_property("static_mesh_import_data")
     for k,v in dict(combine_meshes=True,auto_generate_collision=False,generate_lightmap_u_vs=False,import_uniform_scale=scale,normal_import_method=u.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS,
                     vertex_color_import_option=u.VertexColorImportOption.REPLACE).items(): data.set_editor_property(k,v)
-    return bring(file,opts,where or DEST)
-def bring(file,options,where):
-    task=u.AssetImportTask()
-    for k,v in dict(filename=str(file),destination_path=where,automated=True,replace_existing=True,save=False,options=options).items(): task.set_editor_property(k,v)
-    tools.import_asset_tasks([task])
-    paths=task.get_editor_property("imported_object_paths")
-    if not paths: raise RuntimeError("BOUW_FAILED import "+str(file))
-    return lib.load_asset(paths[0])
+    return bring(file,opts)
 def off(model,want):
     b=model.get_bounding_box()
     return max(abs(g-100.*w) for g,w in zip((b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z),want))
@@ -392,25 +385,23 @@ def off(model,want):
 
 stats=json.loads((ART/"stats.json").read_text(encoding="utf8"))
 count=0
-ELDERS=("VlagMast","Kassa")                                # better ones of the great buildings, in their own place: what the game knows of them (walls, cuts) stays true
 for name,plan in sorted(stats.items()):
-    where,mesh=(PLEK,"SM_Plek"+name) if name in ELDERS else (DEST,"SM_Stadion"+name)
-    path=where+"/"+mesh
+    mesh,path="SM_Stadion"+name,DEST+"/SM_Stadion"+name
     file=ART/(mesh+".fbx")
     if not file.exists():
         problems.append("%s is missing"%file); continue
     wear=dict(WEAR,**OWN_.get(name,{}))
     mark=digest(plan["digest"],sorted((s,wear.get(s,"")) for s in plan["slots"]),"2")
-    if marks.get(mesh)==mark and lib.does_asset_exist(path):
+    if fresh(mesh,mark):
         count+=1; continue
     if lib.does_asset_exist(path) and not lib.delete_asset(path):
         problems.append("%s: the old mesh could not be removed"%mesh); continue
     want=plan["box"]
-    model=import_mesh(file,1.,where)
+    model=import_mesh(file,1.)
     if off(model,want)>2.:
         b=model.get_bounding_box()
         span,real=max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z),max(want[i+3]-want[i] for i in range(3))*100.
-        model=import_mesh(file,real/span,where)
+        model=import_mesh(file,real/span)
     miss=off(model,want)
     if miss>2.: problems.append("%s lies %.0f cm from where the plan wants it"%(mesh,miss))
     entries=model.get_editor_property("static_materials")

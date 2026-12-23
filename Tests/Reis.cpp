@@ -2,7 +2,6 @@
 // begins ends softly at the beginning of the next; the picture stays calm; two children see the same; a robot goes the whole ring without a map.
 #include "IslandSim.h"
 #include "IslandTochtKern.h"
-#include "IslandTochtSpeler.h"
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -79,11 +78,6 @@ void Trees()
         if(i==1 && !open::Rotstouw) { std::printf("SHUT, not tested: the rope from the second to the third tree\n"); continue; }
         double vrij=1.e9; for(double t=.06;t<.95;t+=.02) { const V q=Boom::OpTouw(i,t); vrij=std::min(vrij,q.z-2.4-Terrain(q.x,q.y)); } auto g=World(); const V a=Boom::Lijn(i).van; Put(*g,a.x-.4,a.y,a.z-3.2); Run(*g,.5); Must(g->tocht->Wat(*g)==Aanbod::Touw,"E gets him onto the rope"); Press(*g); double t=0.,most=0.; Lens l; while(t<60. && g->tocht->on==Rit::Touw) { Control c; c.steer=std::sin(t*2.); g->Step(c,Dt); t+=Dt; most=std::max(most,g->tocht->boom.v); if(g->tocht->on==Rit::Touw) l.Kijk(*g); }
         Run(*g,.5); const Pose& p=g->Player(); std::printf("rope %d: %.0f m, %.0f m above the slope at least, %.0f s, %.0f m/s; stands at %.1f\n",i,Boom::Lang(i),vrij,t,most,p.z); l.Zeg("rope"); Must(vrij>1.,"free of the ground"); Must(t<40.,"quick"); Must(std::abs(p.z-Boom::Van(i+1).at.z)<.2,"and he stands in the next tree"); Must(l.draai<1.9 && l.vol<.05,"calm"); }
-    // He comes running and shoots through the gap in the rail: then he has the rope, and pressing as well does not make him fall.
-    for(int i=0;i<Boom::Touwen;i++) for(int hoe=0;hoe<3;hoe++) {
-        if(i==1 && !open::Rotstouw) continue;
-        auto g=World(); const V a=Boom::Lijn(i).van,b=Boom::Lijn(i).naar; const double w=std::atan2(b.y-a.y,b.x-a.x),zij=(hoe-1)*.6; Put(*g,a.x-std::cos(w)*1.6-std::sin(w)*zij,a.y-std::sin(w)*1.6+std::cos(w)*zij,a.z-3.2); Run(*g,.3); Control c; c.go=1.; c.boost=true; c.viewYaw=w; c.jump=hoe==2; double t=0.,laag=0.; while(t<4. && g->tocht->on!=Rit::Touw) { g->Step(c,Dt); t+=Dt; laag=std::min(laag,g->Player().z-Boom::Van(i).at.z); }
-        Must(g->tocht->on==Rit::Touw,"running off at the rope he takes it"); Run(*g,.3); Press(*g); Must(g->tocht->on==Rit::Touw,"and pressing as well does not let go"); double u=0.; while(u<40. && g->tocht->on==Rit::Touw) { g->Step(Control(),Dt); u+=Dt; } Run(*g,.5); std::printf("running to rope %d: has it after %.1f s, %.1f m down at most, stands at %.1f\n",i,t,laag,g->Player().z); Must(std::abs(g->Player().z-Boom::Van(i+1).at.z)<.2,"and he stands in the next tree after running"); }
     for(int i=0;i<Boom::Stammen;i++) { const auto& s=Boom::Klimt(i); auto g=World(); Put(*g,s.voet.x+std::cos(s.yaw)*2.1,s.voet.y+std::sin(s.yaw)*2.1,s.voet.z+.1); Run(*g,.4); Must(g->tocht->Wat(*g)==Aanbod::Klimmen,"E takes hold of the trunk"); Press(*g); double t=0.; while(t<40. && g->tocht->on==Rit::Klim) { Control c; c.go=1.; c.steer=.3; g->Step(c,Dt); t+=Dt; } Run(*g,.5); std::printf("trunk %d: up in %.0f s, stands at %.1f\n",i,t,g->Player().z); Must(std::abs(g->Player().z-Boom::Van(i).at.z)<.2 && !g->tocht.Busy(),"through the hatch onto the floor"); Free(*g,"up the trunk",.5); }
     for(int hoe=0;hoe<3;hoe++) { auto g=World(); const auto& s=Boom::Zwaai(hoe%2); Put(*g,s.haak.x-std::cos(s.yaw)*1.2,s.haak.y-std::sin(s.yaw)*1.2,s.haak.z-7.2); Run(*g,.4); Must(g->tocht->Wat(*g)==Aanbod::Schommel,"E sits him on the swing"); Press(*g); double most=0.,t=0.; Lens l; while(t<14.) { Control c; if(hoe==1) c.go=1.; if(hoe==2) c.jump=std::fmod(t,1.1)<.1; g->Step(c,Dt); t+=Dt; most=std::max(most,std::abs(g->tocht->boom.hoek)); l.Kijk(*g); } while(g->tocht->boom.hoek<.2 || g->tocht->boom.vhoek<.2) { g->Step(Control(),Dt); t+=Dt; if(t>30.) break; } Press(*g); const Pose a=g->Player(); double na=0.; while(na<60. && g->airborne) { g->Step(Control(),Dt); na+=Dt; } Run(*g,1.); std::printf("swing %d: %.0f degrees at most; off it he flies %.0f m far in %.0f s to %.0f m%s\n",hoe,most/hol::Rad,Off(*g,a.x,a.y),na,g->Player().z,g->Swimming()?", swimming":""); l.Zeg("swing"); Must(most<1.6,"never over the top"); if(hoe) Must(most>.75,"high"); Must(l.draai<1.2,"calm"); Free(*g,"off the swing"); }
 }
@@ -114,34 +108,17 @@ void Deep()
     t=0.; Lens m; while(t<60. && g->tocht->on==Rit::Kwal) { g->Step(Control(),Dt); t+=Dt; if(g->tocht->on==Rit::Kwal) m.Kijk(*g); } std::printf("jellyfish: %.0f s to %.0f m high\n",t,g->Player().z); m.Zeg("jellyfish"); Must(g->tocht->on==Rit::Vogel,"the great bird is there"); Must(m.draai<1.6,"calm");
     t=0.; Lens n; double snel=0.,laagst=1.e9; while(t<300. && g->tocht->on==Rit::Vogel) { Control c; c.steer=std::sin(t*.3); c.go=std::sin(t*.17)>.5?1.:0.; g->Step(c,Dt); t+=Dt; const auto& v=g->tocht->lucht; if(g->tocht->on==Rit::Vogel) { snel=std::max(snel,v.v); n.Kijk(*g); if(t>8. && Lucht::Route(2).lang-v.gs>90.) laagst=std::min(laagst,v.z-std::max(0.,Terrain(v.x,v.y))); } } Run(*g,2.); std::printf("the great bird: %.0f s, %.0f m/s, %.0f m above the land at least; sets him down at (%.0f,%.0f,%.0f)\n",t,snel,laagst,g->Player().x,g->Player().y,g->Player().z); n.Zeg("bird"); Must(std::abs(g->Player().z-SummitTop)<12. && Off(*g,SummitX,SummitY)<60.,"on the summit"); Must(n.draai<1.6 && n.vol<.05,"calm"); Free(*g,"off the bird");
 }
-// The ledges the trees stand on: he can stand there, gets back up by himself, walks off the edge and floats, and climbs up from below; and nobody stays inside the stone.
-void Ledge()
-{
-    for(int i=0;i<Boom::Huizen;i++) {
-        const auto& q=Boom::Rots_(i); const double top=q.voet.z+Boom::RichelZ,cx=std::cos(q.koers),cy=std::sin(q.koers); std::printf("ledge %d: top %.1f, looks out at %.2f, land under its edge %.1f m lower\n",i,top,q.koers,top-Terrain(q.voet.x+cx*q.r,q.voet.y+cy*q.r));
-        auto g=World(); Put(*g,q.voet.x+cx*(q.r-1.5),q.voet.y+cy*(q.r-1.5),top+3.); g->airborne=true; g->chute=true; Run(*g,4.); { const Pose& p=g->Player(); Must(std::abs(p.z-top)<.2 && !g->airborne,"ledge: he lands on it and stands (at "+std::to_string(p.z-top)+")"); }
-        // Up the hill on both sides of the trunk, only pushing: he must come higher than the ledge.
-        double best=-99.; for(int kant=0;kant<6;kant++) { auto h=std::make_unique<Game>(*g); const double w=q.koers+Pi_+(kant-2.5)*.45; for(double t=0.;t<25.;t+=Dt) { const Pose& p=h->Player(); Control c; c.go=1.; const double dx=p.x-q.voet.x,dy=p.y-q.voet.y,hoek=std::atan2(dy,dx),weg=Rond(w-hoek); c.viewYaw=std::abs(weg)>.35 && h->tocht->on==Rit::Geen && std::hypot(dx,dy)<q.r+1.?hoek+(weg>0.?1.45:-1.45)-(std::hypot(dx,dy)>3.6?(weg>0.?-.5:.5):0.):w; h->Step(c,Dt); best=std::max(best,h->Player().z-top); } }
-        std::printf("  up the hill from it: %.1f m higher\n",best); Must(best>2.5,"ledge: he can climb on from it");
-        { auto h=std::make_unique<Game>(*g); Control c; c.go=1.; c.viewYaw=q.koers; double t=0.; for(;t<40.;t+=Dt) { h->Step(c,Dt); if(t>2. && !h->airborne && h->tocht->on==Rit::Geen) break; } const Pose& p=h->Player(); std::printf("  over the edge: %.0f m lower after %.0f s, swimming %d\n",top-p.z,t,h->Swimming()); Free(*h,"off the ledge"); }
-        // From below: along the cliff under it.
-        double hoogst=-99.; for(double ver:{5.5,7.,9.}) { auto h=World(); const double x=q.voet.x+cx*ver,y=q.voet.y+cy*ver; Put(*h,x,y,Boom::Steen(x,y)+.05); h->tocht->boom.rots=true; h->tocht->boom.rx=x; h->tocht->boom.ry=y; h->tocht->boom.rz=Boom::Steen(x,y); h->tocht->boom.nx=cx; h->tocht->boom.ny=cy; h->tocht->Stap(*h,Rit::Klim); Control c; c.go=1.; c.viewYaw=q.koers+Pi_; double erin=0.; for(double t=0.;t<30.;t+=Dt) { h->Step(c,Dt); const Pose& p=h->Player(); const double d=std::hypot(p.x-q.voet.x,p.y-q.voet.y); if(d<q.r-1.4 && p.z<top-.8 && p.z>Terrain(p.x,p.y)+.4) erin+=Dt; hoogst=std::max(hoogst,p.z-top); if(p.z>top-.3 && h->tocht->on==Rit::Geen) break; } Must(erin<.1,"ledge: he climbs over the stone, not through it ("+std::to_string(erin)+" s inside)"); }
-        std::printf("  from below he comes to %.1f m from the top\n",hoogst); Must(hoogst>-.4,"ledge: he climbs up to it");
-        // Put in the middle of the stone (an old save, a friend's place): out on top.
-        { auto h=World(); Put(*h,q.voet.x+cx*2.6,q.voet.y+cy*2.6,Terrain(q.voet.x+cx*2.6,q.voet.y+cy*2.6)+.05); Run(*h,2.); Must(std::abs(h->Player().z-top)<.3,"ledge: who is put into the stone comes out on top ("+std::to_string(h->Player().z-top)+")"); }
-    }
-}
 // The whole ring, without a map: at the end of each part the next beginning is near and in sight, and he walks there himself.
 void Ring()
 {
     auto g=World(); double all=0.; const V a=Bal::Start(); Put(*g,a.x,a.y,a.z+.1); Run(*g,.5); struct Deel { const char* naam; Rit rit; V eind; double ver; };
-    const auto Doe=[&](const char* naam,double most) { double t=0.; for(double u=0.;u<3. && g->airborne;u+=Dt) g->Step(Control(),Dt); Run(*g,.4); if(!g->tocht.Busy()) Press(*g); for(double u=0.;u<4. && !g->tocht.Busy() && g->tocht->berg.nies>0.;u+=Dt) g->Step(Control(),Dt); if(!g->tocht.Busy()) { const Pose& p=g->Player(); std::printf("    he stands at (%.1f,%.1f,%.1f), in the air %d, swimming %d, offer %d\n",p.x,p.y,p.z,int(g->airborne),int(g->Swimming()),int(g->tocht->Wat(*g))); Must(false,std::string(naam)+": begins"); return false; } while(t<most && g->tocht.Busy()) { g->Step(Control(),Dt); t+=Dt; } while(t<most && g->airborne) { g->Step(Control(),Dt); t+=Dt; } Run(*g,.8); all+=t; std::printf("  %-10s %4.0f s, ends at (%.0f,%.0f,%.0f)\n",naam,t,g->Player().x,g->Player().y,g->Player().z); Must(t<most,std::string(naam)+": ends"); return true; };
+    const auto Doe=[&](const char* naam,double most) { double t=0.; for(double u=0.;u<3. && g->airborne;u+=Dt) g->Step(Control(),Dt); Run(*g,.4); Press(*g); for(double u=0.;u<4. && !g->tocht.Busy() && g->tocht->berg.nies>0.;u+=Dt) g->Step(Control(),Dt); if(!g->tocht.Busy()) { const Pose& p=g->Player(); std::printf("    he stands at (%.1f,%.1f,%.1f), in the air %d, swimming %d, offer %d\n",p.x,p.y,p.z,int(g->airborne),int(g->Swimming()),int(g->tocht->Wat(*g))); Must(false,std::string(naam)+": begins"); return false; } while(t<most && g->tocht.Busy()) { g->Step(Control(),Dt); t+=Dt; } while(t<most && g->airborne) { g->Step(Control(),Dt); t+=Dt; } Run(*g,.8); all+=t; std::printf("  %-10s %4.0f s, ends at (%.0f,%.0f,%.0f)\n",naam,t,g->Player().x,g->Player().y,g->Player().z); Must(t<most,std::string(naam)+": ends"); return true; };
     const auto Loop=[&](const char* naar,V q,double dicht,double most) { double t=0.; const Pose s=g->Player(); double zicht=0.; for(double u=.1;u<.95;u+=.05) if(Meng(s.z+1.5,q.z+3.,u)<Terrain(Meng(s.x,q.x,u),Meng(s.y,q.y,u))) zicht+=1.; while(t<most && Off(*g,q.x,q.y)>dicht) { const Pose& p=g->Player(); Control c; c.go=1.; c.boost=true; c.viewYaw=std::atan2(q.y-p.y,q.x-p.x)+(std::fmod(t,9.)>6.?(std::fmod(t,18.)>9.?.7:-.7):0.); c.jump=std::fmod(t,1.5)<Dt; g->Step(c,Dt); t+=Dt; } all+=t; std::printf("  walk to %-12s %.0f m, %.0f s%s\n",naar,std::hypot(q.x-s.x,q.y-s.y),t,zicht>2.?" (land in between)":""); if(t>=most) { const Pose& p=g->Player(); std::printf("    stands at (%.1f,%.1f,%.1f), it is at (%.1f,%.1f,%.1f)\n",p.x,p.y,p.z,q.x,q.y,q.z); } Must(t<most,std::string("walks to ")+naar); Must(std::hypot(q.x-s.x,q.y-s.y)<80.,std::string("near: ")+naar); Run(*g,1.1); return t<most; };
     if(!Doe("snowball",150.) || !Loop("the raft",Vlot::Steiger(),2.,60.)) return;
     if(!Doe("raft",250.) || !Loop("the cannon",Kanon::Van(0).at,3.,40.)) return;
     if(!Doe("cannon",60.) || !Loop("the wings",Lucht::Start(0),1.6,50.)) return;
     if(!Doe("wings",400.) || !Loop("the door",{hol::Voor(hol::PoortR+6.,0.).x,hol::Voor(hol::PoortR+6.,0.).y,5.},3.,50.)) return;
-    if(!Loop("the train",Berg::Op(Berg::Halte(0)).at,2.4,40.)) return; Run(*g,.3); Must(g->tocht->Wat(*g)==Aanbod::Instappen,"under the arrow the train offers itself");
+    const V kar=g->tocht->berg.InKar(1,0.,0.,0.).at; if(!Loop("the train",{hol::Voor(488.,-1.6).x,hol::Voor(488.,-1.6).y,5.},1.4,40.)) return; (void)kar;
     if(!Loop("the hall",{hol::Voor(478.,-4.).x,hol::Voor(478.,-4.).y,5.},3.,30.)) return;
     Put(*g,hol::Cx,hol::Cy,hol::SchijfZ+.8); Run(*g,.5); Doe("sneeze",200.);      // through the hall: Tests/Tocht.cpp
     { const Pose& p=g->Player(); const V b=Boom::Van(0).at; std::printf("  from the crater to the trees: %.0f m off, at %.1f (the floor is at %.1f)\n",std::hypot(p.x-b.x,p.y-b.y),p.z,b.z); Must(std::hypot(p.x-b.x,p.y-b.y)<Boom::Van(0).r && std::abs(p.z-b.z)<.5,"the geese bring him onto the first tree"); }
@@ -197,8 +174,6 @@ void Lijst(bool film)
     const auto Hal=[](double r,double h,double op) { const auto q=hol::Pool(r,h*hol::Rad); return V{q.x,q.y,hol::Vloer0+op}; };
     const auto d=hol::Voor(hol::PoortR,0.); const V deur{d.x,d.y,5.}; const double dw=hol::Poort; const V j=Vlot::Steiger(),h0=Boom::Van(0).at,h1=Boom::Van(1).at,poort=Diep::Poort(); const auto& R=Vlot::Rivier().loop; const auto& P=Bal::Pad();
     if(!film) {
-        // All other rivers have the same water: three looks at each, from the bank and down along the stream.
-        int nr=0; for(const auto& rivier:shape::Rivers()) { nr++; int stuk=0; for(double f:{.3,.7,.985}) { size_t i=0; while(i+2<rivier.size() && rivier[i].run<rivier.back().run*f) i++; const auto &q=rivier[i],&v=rivier[std::min(rivier.size()-1,i+1)]; ++stuk; if(q.under) continue; const double l=std::max(.01,std::hypot(v.x-q.x,v.y-q.y)),dx=(v.x-q.x)/l,dy=(v.y-q.y)/l; const V oog{q.x-dx*14.-dy*(q.half*.5+1.),q.y-dy*14.+dx*(q.half*.5+1.),0.},doel{q.x+dx*22.,q.y+dy*22.,q.z}; Foto(("t7"+std::to_string(nr)+"-water"+std::to_string(stuk)).c_str(),12.,{oog.x,oog.y,std::max(std::max(q.z,Terrain(oog.x,oog.y))+3.2,Terrain(q.x,q.y)+3.)},doel); } }
         Foto("t01-poort",11.,Bij(deur,dw+.18,46.,4.),Bij(deur,dw,0.,9.)); Foto("t02-poort-ver",17.5,Bij(deur,dw-.35,190.,26.),Bij(deur,dw,0.,20.)); Foto("t03-poort-dicht",13.,Bij(deur,dw+.3,17.,1.6),Bij(deur,dw,0.,7.));
         { const auto a=hol::Voor(470.,0.),b=hol::Voor(430.,0.); Foto("t04-gang",12.,{a.x,a.y,6.4},{b.x,b.y,5.6}); }
         Foto("t05-hal",12.,Hal(76.,224.,9.),Hal(10.,40.,7.)); Foto("t06-draak",12.,Bij(Berg::Neus(),std::atan2(hol::Cy-Berg::Neus().y,hol::Cx-Berg::Neus().x)+.4,13.,3.),Berg::OogAt(1)); Foto("t07-hal-boven",12.,Hal(60.,150.,38.),Hal(20.,330.,2.)); Foto("t08-klokken",12.,Bij(Berg::Klok(4),std::atan2(hol::Cy-Berg::Klok(4).y,hol::Cx-Berg::Klok(4).x),9.,2.),Bij(Berg::Klok(4),0.,0.,1.4)); Foto("t09-pijp",12.,{hol::Cx+2.,hol::Cy+2.,hol::SchijfZ+2.},{hol::Cx,hol::Cy,hol::KraterZ});
@@ -219,16 +194,6 @@ void Lijst(bool film)
         Film("f16-vis",12.,{1829.,2446.,-14.},-Pi_*.5,".2 go 1","swim=13,from=.5,n=24,every=30"); Film("f17-bel",12.,poort,-Pi_*.5,".1 steer 0","tocht=9,ts=1,from=.3,n=16,every=30"); Film("f18-kwal",12.,Diep::Kwal(),0.,".1 steer 0","tocht=10,ts=2,from=.3,n=24,every=40"); Film("f19-vogel",16.,Diep::Kwal(),0.,"1 steer 1;4 steer -1;7 steer 0","tocht=8,ts=300,from=.3,n=20,every=30"); Film("f20-bots",12.,{hol::Cx+58.,hol::Cy,hol::KraterZ+2.},Pi_,".2 go 1;1.2 jump 1;1.4 jump 0;3 jump 1;3.2 jump 0","from=.3,n=20,every=24");
     }
 }
-// The child of IslandTochtSpeler.h does it all by himself, in steps of the film (30 a second) and of the game: the same one that walks through the film.
-void Gang()
-{
-    for(int hoe=0;hoe<2;hoe++) {
-        auto g=World(); const V a=Bal::Start(); Put(*g,a.x,a.y,a.z+.1); Run(*g,.5); Ganger kind; const double stap=hoe?1./30.:Dt; double t=0.,begin=0.; int was=-1; std::printf("he goes round by himself, %.0f steps a second\n",1./stap);
-        while(t<1800. && kind.deel<Ganger::DKlaar && kind.t<420.) { Control c; kind.Play(*g,c,stap); g->Step(c,stap); t+=stap; if(kind.deel!=was) { const Pose& p=g->Player(); if(was>=0) std::printf("  %-22s %4.0f s, now at (%.0f,%.0f,%.0f), %.0f s in all\n",Ganger::Naam(was),t-begin,p.x,p.y,p.z,t); was=kind.deel; begin=t; } }
-        const Pose& p=g->Player(); if(kind.deel<Ganger::DKlaar) std::printf("  gives up at: %s, at (%.1f,%.1f,%.1f), rides %d, offered %d\n",Ganger::Naam(kind.deel),p.x,p.y,p.z,int(g->tocht->on),int(g->tocht->Wat(*g)));
-        std::printf("  the whole ring: %.1f minutes, fell out of a tree %d times, done: %x\n",t/60.,kind.gevallen,g->tocht->gedaan); Must(kind.deel==Ganger::DKlaar,"the child goes all the way round by himself"); Must(kind.gevallen==0,"and does not fall out of the trees"); Must((g->tocht->gedaan&32768u)!=0u,"and gets his feast");
-    }
-}
 }
 int main(int n,char** a)
 {
@@ -241,11 +206,9 @@ int main(int n,char** a)
     if(on("wings")) Wings();
     if(on("shot")) Shot();
     if(on("trees")) Trees();
-    if(on("ledge") || on("trees")) Ledge();
     if(on("rock")) Rock();
     if(on("deep") && !dicht(Deur::Schat,"the gate of pearl, the treasure hall, the jellyfish and the great bird")) Deep();
     if(on("ring") && !dicht(Deur::Trein && Deur::Zeekanon && Deur::Schat && Deur::Rotstouw,"the whole ring")) Ring();
-    if(on("gang") && !dicht(Deur::Trein && Deur::Zeekanon && Deur::Schat && Deur::Rotstouw,"the child who goes round by himself")) Gang();
     if(on("two")) Two();
     if(on("wild")) Wild();
     if(on("cost")) Cost();

@@ -45,11 +45,10 @@ if(N>.503) {
 }
 // Rain makes everything a little darker, and the sea a little greyer.
 g=lerp(g,lerp(grey.xxx,g,N<.5?.72:.92)*.84,Wet);
-// The night: blue, with moonlight on whatever is light, a golden glow over every town and the lamps and windows themselves.
-grey=dot(g,float3(.30,.59,.11));
-g=lerp(g,g*float3(.16,.25,.50)+grey*grey*float3(.03,.10,.15),Night);
-g=lerp(g,float3(.90,.50,.13),smoothstep(0.,.17,Haze)*.72*Night);
-g=lerp(g,float3(1.,.83,.40),saturate(Lit*1.35)*Night);
+// The night, and what gives light in it.
+float glow=max(saturate(Lit*1.25),saturate(Haze*3.2)*.62);
+float3 dark=g*float3(.22,.28,.53),lamp=float3(1.,.80,.42)*.75+g*.25;
+g=lerp(g,lerp(dark,lamp,glow),Night);
 return pow(saturate(g),Krom);""",{"Look":(look,"RGB"),"N":(look,"A"),"Lit":(lit,"R"),"Haze":(haze,"R"),"T":clock,"Night":number("Night",0.),"Snow":number("Snow",0.),"Wet":number("Wet",0.),"Krom":number("Krom",1.)})
     prop(inked,MP.MP_EMISSIVE_COLOR); prop((dye,"A"),MP.MP_OPACITY)
     end()

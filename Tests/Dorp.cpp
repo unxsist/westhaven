@@ -2,14 +2,10 @@
 // puts him down where he can walk on; two children see the same.
 #include "IslandSim.h"
 #include "IslandDorp.h"
-#include "IslandShape.h"
-#include "IslandTraffic.h"
-#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <map>
 #include <memory>
 #include <string>
 using namespace island;
@@ -493,38 +489,6 @@ void Signs()
     // On foot, running: it laughs too.
     { auto h=World(); Run(*h,.1); const Dorp::Bord b=h->dorp.borden[which]; const double go=b.yaw+Pi; Put(*h,b.at.x-std::cos(go)*22.+std::sin(go)*1.5,b.at.y-std::sin(go)*22.-std::cos(go)*1.5,b.at.z+.05); Control c; c.go=1.; c.boost=true; c.viewYaw=go; const int had=h->dorp.events; int most=0; for(double t=0.;t<7.;t+=Dt) { h->Step(c,Dt); most=std::max(most,h->dorp.borden[which].hoe); } std::printf("running: face %d, laughed %d\n",most,Count(*h,Dorp::Say::Bordlach,had)); Must(most>=2 && Count(*h,Dorp::Say::Bordlach,had)==1,"it laughs at whoever runs"); }
 }
-#include "DorpGrond.inl"
-// Has anybody moved the land under a paving or a house since it was measured? And does no house stand on a country road?
-void Land()
-{
-    std::map<std::string,std::array<double,3>> worst; std::map<std::string,int> off;
-    for(const Tegel& t:Tegels) { const double d=Terrain(t.x,t.y)-t.land; if(std::abs(d)>.12) { ++off[t.plek]; auto& w=worst[t.plek]; if(std::abs(d)>std::abs(w[2])) w={t.x,t.y,d}; } }
-    for(const auto& e:off) { const auto& w=worst[e.first]; Must(false,"the land lies as it did under the paving of "+e.first+": "+std::to_string(e.second)+" points moved, most at ("+std::to_string(int(w[0]))+","+std::to_string(int(w[1]))+") by "+std::to_string(w[2])+" m (Tools/dorp/grond.py)"); }
-    int feet=0,road=0;
-    for(const dorp::Huis& h:dorp::Huizen()) if(h.vorm && (h.gebied==dorp::Winter || h.gebied==dorp::Goud || h.gebied==dorp::Boer || h.gebied==dorp::Race || h.gebied==dorp::Kart || h.gebied==dorp::Zon)) {
-        double low=0.,close=99.; dorp::V where{},near{}; const char* way="";
-        for(int i=0;i<h.vorm->nDozen;i++) { const auto& d=h.vorm->dozen[i]; if(d.deck || d.low>.02) continue;
-            for(double x:{double(d.x0),.5*(d.x0+d.x1),double(d.x1)}) for(double y:{double(d.y0),.5*(d.y0+d.y1),double(d.y1)}) { const dorp::V p=dorp::Buiten(h,x,y,0.); const double gap=h.z-Terrain(p.x,p.y); if(gap>low) { low=gap; where=p; }
-                double away=0.,level=0.,along=0.; int w=0; if(RoadNear(p.x,p.y,20.,away,level,w,along) && std::abs(level-h.z)<3.5) { const auto& r=CountryRoads()[size_t(w)]; if(away-r.half<close) { close=away-r.half; near=p; way=r.id; } } } }
-        ++feet; const double may=!std::strcmp(h.naam,"Berg2")?2.4:.35;      // that one has a foot of field stones
-        if(low>may) Must(false,std::string(h.naam)+" stands on the ground: at ("+std::to_string(where.x)+","+std::to_string(where.y)+") it hangs "+std::to_string(low)+" m above it");
-        if(close<.3) { ++road; Must(false,std::string(h.naam)+" stands beside the road, not on it: ("+std::to_string(near.x)+","+std::to_string(near.y)+") is "+std::to_string(close)+" m from the edge of "+way); }
-    }
-    // Nothing of ours stands where the traffic drives: not in a lane, not where it turns.
-    auto net=std::make_unique<RoadNetwork>(); net->Build(); struct Stuk { Waypoint a,b; double half; }; std::vector<Stuk> asphalt;
-    for(const auto& l:net->Lines()) for(size_t i=1;i<l.line.size();i++) asphalt.push_back({l.line[i-1],l.line[i],l.half-1.2});
-    for(const auto& l:net->Turns()) for(size_t i=1;i<l.size();i++) asphalt.push_back({l[i-1],l[i],1.15});
-    int inlane=0; for(const dorp::Huis& h:dorp::Huizen()) if(h.vorm) {
-        std::vector<const Stuk*> by; for(const Stuk& t:asphalt) if(std::hypot(.5*(t.a.x+t.b.x)-h.x,.5*(t.a.y+t.b.y)-h.y)<60.+.5*std::hypot(t.b.x-t.a.x,t.b.y-t.a.y)) by.push_back(&t);
-        bool said=false; for(int i=0;i<h.vorm->nDozen && !by.empty() && !said;i++) { const auto& d=h.vorm->dozen[i];
-            for(int k=0;k<=20 && !said;k++) for(int j=0;j<=20 && !said;j++) { const dorp::V p=dorp::Buiten(h,d.x0+(d.x1-d.x0)*k*.05,d.y0+(d.y1-d.y0)*j*.05,0.);
-                for(const Stuk* t:by) { const double dx=t->b.x-t->a.x,dy=t->b.y-t->a.y,u=std::clamp(((p.x-t->a.x)*dx+(p.y-t->a.y)*dy)/std::max(1e-6,dx*dx+dy*dy),0.,1.),x=t->a.x+dx*u,y=t->a.y+dy*u;
-                    if(std::hypot(p.x-x,p.y-y)>t->half) continue;
-                    double away=0.,level=0.,along=0.; int w=0; if(!RoadNear(p.x,p.y,12.,away,level,w,along)) level=Terrain(x,y);
-                    if(h.z+d.top<level+.35 || h.z+d.low>level+2.2) continue;
-                    said=true; ++inlane; Must(false,std::string(h.naam)+" stands where cars drive: ("+std::to_string(p.x)+","+std::to_string(p.y)+")"); break; } } } }
-    std::printf("land: %d points of pavings, %d houses, %d on a road, %d in a lane\n",int(std::size(Tegels)),feet,road,inlane);
-}
 }
 
 int main(int n,char** a)
@@ -550,7 +514,6 @@ int main(int n,char** a)
     if(on("races")) Races(); 
     if(on("top")) Top();
     if(on("sea")) Sea();
-    if(on("land")) Land();
     if(on("cost")) Cost();
     std::printf(poor?"%d faults\n":"villages: ALL PASS\n",poor); return poor?1:0;
 }

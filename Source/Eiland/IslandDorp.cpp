@@ -287,9 +287,7 @@ void Muren(std::vector<Block>& walls)
     const auto Add=[&](V at,double hx,double hy,double yaw,double low,double top,bool deck) { Block b{at.x,at.y,hx,hy,top,low}; b.turn=yaw; b.deck=deck; walls.push_back(b); };
     for(const Huis& h:Huizen()) if(h.vorm) for(int i=0;i<h.vorm->nDozen;i++) {
         const Doos& d=h.vorm->dozen[i]; const V m=Buiten(h,.5*(d.x0+d.x1),.5*(d.y0+d.y1),0.);
-        // A mountain house at the edge of the level ground stands with its back over the slope: its walls go down to the land.
-        double foot=d.low<.02?.6:0.; if(foot>0. && !d.deck && h.gebied==Winter) for(double x:{d.x0,d.x1}) for(double y:{d.y0,d.y1}) { const V q=Buiten(h,x,y,0.); foot=std::max(foot,std::min(3.,h.z-Terrain(q.x,q.y)+.3)); }
-        Add(m,.5*(d.x1-d.x0),.5*(d.y1-d.y0),h.yaw-PIE*.5,h.z+d.low-foot,h.z+d.top,d.deck);
+        Add(m,.5*(d.x1-d.x0),.5*(d.y1-d.y0),h.yaw-PIE*.5,h.z+d.low-(d.low<.02?.6:0.),h.z+d.top,d.deck);
     }
     for(const Klomp& k:Rots) if(k.top>0.f) { Block b{k.x,k.y,k.hx,k.hy,k.top}; walls.push_back(b); }
     const auto& r=Rope(); for(int i=1;i+1<Masts;i++) { const Mast& m=r[size_t(i)]; Add(m.foot,1.3,1.3,std::atan2(r[Masts-1].foot.y-r[0].foot.y,r[Masts-1].foot.x-r[0].foot.x),m.foot.z-2.,m.rope+1.2,false); }
@@ -981,21 +979,6 @@ void Dorp::Schateiland(Game& g,double dt)
 }
 // The laughing signs: where they stand follows from the roads, so that they move along when a road does.
 static const struct { const char* weg; double langs; int heen; } Bordplek[]={{"ring",90.,1},{"pas",90.,1},{"pas",1320.,1},{"pas",1920.,-1},{"hoog",1120.,1},{"hoog",1920.,1},{"hoog",2720.,1},{"hoog",3150.,-1},{"goud-2",90.,1},{"goud-2",960.,1},{"goud-2",520.,-1},{"kust",90.,1},{"kust",890.,1},{"dorp",230.,1},{"dorp",670.,-1},{"raket",890.,1},{"race",540.,1},{"race",1340.,1},{"race",1890.,-1},{"zuid",120.,1},{"zuid",920.,1},{"kart",90.,1},{"kart",520.,-1},{"loch",90.,1},{"loch",1020.,1},{"reus-2",580.,1},{"reus-2",1410.,1},{"kaap",190.,1},{"kaap",620.,-1},{"vuur",120.,1},{"vuur",920.,1},{"vuur",1770.,1},{"heuvel",90.,1},{"heuvel",900.,1},{"rondweg",520.,1}};
-// The lines from the driving seat to every sign, from sixty metres away until he is nearly there. No tree may take root on them.
-const std::vector<Zicht>& dorp::Bordzicht()
-{
-    static const std::vector<Zicht> all=[] { std::vector<Zicht> l;
-        for(const auto& w:Bordplek) for(const auto& r:CountryRoads()) if(!std::strcmp(r.id,w.weg)) {
-            double yaw=0.; const Waypoint p=RoadAt(r,w.langs,&yaw); const double go=w.heen>0?yaw:yaw+PIE,off=r.half+1.9,sx=p.x-std::sin(go)*off,sy=p.y+std::cos(go)*off;
-            for(double ver=12.;ver<=60.;ver+=8.) {
-                const double s=w.langs-w.heen*ver; if(s<0. || s>RoadLength(r)) break;
-                double hier=0.; const Waypoint q=RoadAt(r,s,&hier); if(w.heen<0) hier+=PIE; l.push_back({q.x-std::sin(hier)*r.half*.45,q.y+std::cos(hier)*r.half*.45,sx,sy});
-            }
-            break;
-        }
-        return l; }();
-    return all;
-}
 void Dorp::Bordjes(Game& g,double dt)
 {
     if(borden.empty()) for(const auto& w:Bordplek) for(const auto& r:CountryRoads()) if(!std::strcmp(r.id,w.weg)) {

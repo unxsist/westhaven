@@ -3,7 +3,6 @@
 #include "IslandFittings.h"
 #include "IslandPotloodShow.h"
 #include "IslandLock.h"
-#include "IslandWay.h"
 #include "IslandSamenBank.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -189,18 +188,9 @@ void AIslandPilot::UpdateRigs(double Dt)
             const bool Waiting=!Active && Range<230. && Distance(V,Game.base[Slot])<3.;
             if(Arrow->IsVisible()!=Waiting) Arrow->SetVisibility(Waiting);
             if(Waiting) {
-                // Under a roof it stays under that roof, smaller and lower: over his garage it came up through the floor of the secret cave.
-                // The rooms of a house are only there when he is near, so it is measured again now and then.
-                static float Roof[VehicleCount]{}; static double Next[VehicleCount]{};
-                if(T>=Next[Slot] || Next[Slot]>T+9.) { Roof[Slot]=float(Headroom(Game,V,.9,14.)); Next[Slot]=T+(Range<60.?2.:6.)+.03*(Slot%30); }
-                const double Top=Type.beacon[2]>0.?Type.beacon[2]:1.5, Room=Roof[Slot], Tall=1.7;
-                const bool In=Room<13.9;
-                const double Size=In?FMath::Clamp((Room-Top-.75)/Tall,.35,.8):FMath::Clamp(Range/55.,.92,2.1);
-                double Lift=FMath::Max(3.4,Type.kind==Kind::Plane?5.5:Type.length*.42);
-                if(In) Lift=FMath::Min(Lift,FMath::Max(Top+.25,Room-Tall*Size-.45));
-                Lift+=(In?.15:.45)*FMath::Sin(T*3.+Slot);
+                const double Lift=FMath::Max(3.4,Type.kind==Kind::Plane?5.5:Type.length*.42)+.45*FMath::Sin(T*3.+Slot);
                 Arrow->SetRelativeLocationAndRotation(WorldPoint(V)+FVector(0,0,Lift*100.),FRotator(0.,T*90.+Slot*40.,0.));
-                Arrow->SetRelativeScale3D(FVector(Size*(1.-FMath::SmoothStep(190.,229.,Range))));
+                Arrow->SetRelativeScale3D(FVector(FMath::Clamp(Range/55.,.92,2.1)*(1.-FMath::SmoothStep(190.,229.,Range))));
             }
         }
         // Far away nothing moves. Lights that still burned when he travelled off go out first.

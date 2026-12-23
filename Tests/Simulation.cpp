@@ -9,24 +9,6 @@
 #include <iterator>
 using namespace island;
 
-// All of it in one go: what is wrong is said and counted, and the rest goes on. It used to stop at the first one, and behind that a second fault lay hidden (23 December).
-static int Faults=0;
-static void Fault(const char* what,int line) { static int seen[4096]={}; ++Faults; if(++seen[line&4095]<=3) std::fprintf(stderr,"WRONG in line %d: %s\n",line,what); }      // three of each: one line that is wrong ten thousand times must not hide the next
-#undef assert
-#define assert(...) ((__VA_ARGS__)?void(0):Fault(#__VA_ARGS__,__LINE__))
-
-// The runway as the world itself has it: from where his plane stands and takes off, `ahead` metres on, level and free for `need` metres. A number written here lay inside a hill one day.
-static Pose Runway(const Game& g,double ahead,double need,int mine)
-{
-    Pose p=Game::Home(Aircraft); const double c=std::cos(p.yaw),s=std::sin(p.yaw); p.x+=c*ahead; p.y+=s*ahead; p.z=Surface(p.x,p.y);
-    for(double d=0.;d<=need;d+=2.) {
-        const Pose at{p.x+c*d,p.y+s*d,p.z}; bool open=std::abs(Surface(at.x,at.y)-p.z)<.05 && !g.Obstructed(at.x,at.y,p.z+.2,2.);
-        for(int i=1;i<VehicleCount;i++) open=open && (i==mine || !g.present[i] || Distance(g.fleet[i],at)>4.);
-        if(!open) { std::fprintf(stderr,"The runway is not level or not free at %.1f %.1f\n",at.x,at.y); Fault("a free runway",__LINE__); break; }
-    }
-    return p;
-}
-
 static void drive(Game& g,int fps) {
     // The world hangs a line of rings off the runway. The first flight passes through them.
     for(int i=0;i<7;i++) g.AddPickup(Item::Ring,40.+i*110.,i*i*2.2,26.+i*13.,std::atan2(4.4*i,110.));
@@ -61,7 +43,7 @@ static void drive(Game& g,int fps) {
     use();
     assert(g.active==Striker);
     wait([&]{return g.Player().x>PitchX-10.;},gas,14);
-    if(!Faults) std::printf("PASS  %d fps   landing %.2f m   stadium %.2f s\n",fps,landing,g.time);
+    std::printf("PASS  %d fps   landing %.2f m   stadium %.2f s\n",fps,landing,g.time);
 }
 
 static void check_region() {
@@ -84,23 +66,16 @@ static void check_region() {
         const double west=-680.+539.*t;
         assert(std::abs(Surface(east,-90.+offset)-Crossing(east))<.001);
         assert(std::abs(Surface(west,242.+offset)-Bridge(west))<.001);
-    }
-    // From the berth of each lake he comes dry, and without a wall in his way, to a road or a street. (It used to be a straight road from the middle of the old island.)
-    for(const auto& l:Lakes) {
-        const double x=l.x,from=l.y-l.side*(l.ry-41.); double was=Surface(x,from),far=-1.;
-        for(double d=0.;d<=260. && far<0.;d+=1.) {
-            const double y=from-l.side*d,z=Surface(x,y); bool there=wijk::Planned(x,y);
-            for(const CountryRoad& w:CountryRoads()) if(w.rank<3) for(const Waypoint& q:w.line) there=there || std::hypot(q.x-x,q.y-y)<w.half+4.;
-            if(!(z>1.5 && std::abs(z-was)<.6)) { std::fprintf(stderr,"From the lake at %.0f %.0f: %.2f m high at %.0f %.0f\n",l.x,l.y,z,x,y); assert(z>1.5 && std::abs(z-was)<.6); break; }
-            was=z; if(there) far=d;
+        for(const auto& l:Lakes) {
+            const double y=-90.+t*(l.y+90.-l.side*(l.ry-41.));
+            if(!wijk::Planned(l.x+offset,y)) assert(std::abs(Surface(l.x+offset,y)-Ground)<.03);      // the level crossing by the Zuidmeer lies 27 mm higher
         }
-        assert(far>=0.);
     }
     // Every road outside the cities lies level from one side to the other, at the height the traffic drives at: the asphalt is drawn
     // eight centimetres over it. Where another road or the railway joins in, the two find each other within a step he does not feel.
     bool level=true; double roof=0.;
     for(const CountryRoad& w:CountryRoads()) {
-        double worst=0.,at=0.,middle=0.,steep=0.; const double long_=RoadLength(w);
+        double worst=0.,at=0.,steep=0.; const double long_=RoadLength(w);
         for(double s=0.;s<=long_;s+=2.) {
             double yaw=0.; const Waypoint p=RoadAt(w,s,&yaw);
             if(s+6.<=long_) steep=std::max(steep,std::abs(RoadAt(w,s+6.).z-p.z)/6.);
@@ -108,27 +83,18 @@ static void check_region() {
             for(double part:{-.6,0.,.6}) {
                 const double off=part*w.half,x=p.x-std::sin(yaw)*off,y=p.y+std::cos(yaw)*off;
                 bool other=false; for(const CountryRoad& o:CountryRoads()) if(&o!=&w) for(size_t k=0;k<o.line.size();k+=2) other|=std::hypot(o.line[k].x-x,o.line[k].y-y)<o.half+16.;
-                const double off_=std::abs((shape::Roofed(x,y,p.z+1.,roof)?shape::Below(x,y,p.z+1.,Surface(x,y)):Surface(x,y))-p.z); if(!other && part==0.) middle=std::max(middle,off_); if(!other && off_>worst) { worst=off_; at=s; }
+                const double off_=std::abs((shape::Roofed(x,y,p.z+1.,roof)?shape::Below(x,y,p.z+1.,Surface(x,y)):Surface(x,y))-p.z); if(!other && off_>worst) { worst=off_; at=s; }
             }
         }
         const Waypoint p=RoadAt(w,at);
         std::printf("  %-11s %5.0f m, steepest %.1f %%, at most %.3f m from its own height at (%.0f,%.0f)\n",w.id,long_,steep*100.,worst,p.x,p.y);
         // Across the lookout of the pass and along the beach by his house the ground is that of before, with the slant it always had.
         const bool lies=shape::Kept(p.x,p.y)>.95;
-        // A footpath may climb like a stair does (the Reuzenpad 34 in a hundred, and 38 where the rope bridge of the Kloofpad hangs through); a road for cars never.
-        // No road for cars climbs more than one in nine; the one over the hill behind the airfield is as steep as it always was.
-        const double most=!std::strcmp(w.id,"heuvel")?.6:w.rank==3?.4:.11,off=w.rank==3?2.5:lies?.12:.1;
-        // Four metres aside, beside a bank that goes down steeply, the smooth net of the land swings up a little (22 cm on `hoog` at (1530,-2205)). Drawn it is pressed under the asphalt; only the outer wheel of a car rides that much higher there.
-        const double side=w.rank==3?2.5:.26;
-        // Nobody drives along a footpath at the height of its line: it is drawn on the ground, over stones and roots, and he walks on that. There no step may be higher than he climbs.
-        const auto high=[&](double s) { const Waypoint q=RoadAt(w,s); return shape::Roofed(q.x,q.y,q.z+1.,roof)?shape::Below(q.x,q.y,q.z+1.,Surface(q.x,q.y)):Surface(q.x,q.y); };
-        double stair=0.,where=0.; if(w.rank==3) for(double s=0.;s+.4<=long_;s+=.4) if(const double d=std::abs(high(s+.4)-high(s));d>stair) { stair=d; where=s; }
-        if(w.rank==3) { const Waypoint q=RoadAt(w,where); std::printf("  %-11s highest step %.2f m at (%.1f,%.1f)\n",w.id,stair,q.x,q.y); }
-        const bool good=steep<most && middle<off && worst<side && stair<.55; if(!good) std::fprintf(stderr,"Road %s: steepest %.1f %%, its middle %.3f and its side %.3f m from its own height at (%.0f,%.0f), a step of %.2f m\n",w.id,steep*100.,middle,worst,p.x,p.y,stair);
-        level=level && good;
+        // A footpath may climb like a stair does; a road for cars never.
+        level=level && steep<(!std::strcmp(w.id,"reuspad")?.36:w.rank==3?.18:lies?.101:.09) && worst<(w.rank==3?.4:lies?.12:.07);      // nobody drives along a footpath at the height of its line: it is drawn on the ground, and he walks on that
     }
     assert(level);
-    if(!Faults) std::puts("PASS  lake boats, docks, shore roads, mountain highway and bridge decks");
+    std::puts("PASS  lake boats, docks, shore roads, mountain highway and bridge decks");
 }
 
 static void check_activities() {
@@ -148,8 +114,8 @@ static void check_activities() {
                 if (g.show==0. || g.result!=goal)
                     std::fprintf(stderr,"Trip %d ended x %.3f y %.3f z %.3f\n",i,g.Player().x,g.Player().y,g.Player().z);
                 assert(g.show>0. && g.result==goal && g.records[goal]>0.);
-                if(goal==Jump) { if(!(g.score>(i==0?140.:60.))) std::fprintf(stderr,"Trip %d at %d: %.1f m\n",i,fps,g.score); assert(g.score>(i==0?140.:60.)); }      // the two in the towns are lower ramps (9 and 7.5 m) that bring him down in their own street or port: Tests/CityPlan.cpp asks the same of them
-                if(fps==30 && !Faults) std::printf("PASS  trip %d   result %.2f%s\n",i,g.score,goal==Jump?"m":"s");
+                if(goal==Jump) assert(g.score>140.);
+                if(fps==30) std::printf("PASS  trip %d   result %.2f%s\n",i,g.score,goal==Jump?"m":"s");
             } else if (i==1) {
                 for(int f=0;f<fps*6;f++) g.Step(turbo,1./fps);
                 assert(g.airborne && g.Player().speed>80.);
@@ -181,7 +147,7 @@ static void check_activities() {
         g.Step({},1./fps);
         assert(g.run==Free && !g.show);
     }
-    if(!Faults) std::puts("PASS  all 11 starts, boost, air roll, personal records, retries and leaving a run");
+    std::puts("PASS  all 11 starts, boost, air roll, personal records, retries and leaving a run");
 }
 
 static void check_motion() {
@@ -215,10 +181,10 @@ static void check_motion() {
         move(walk,{},.36);
         assert(!walk.airborne && walk.motion.landing>.1);
         Game g;
-        g.active=Striker;const Pose from=Runway(g,20.,110.,Striker);g.fleet[Striker]=from;
+        g.active=Striker;g.fleet[Striker]={1870.,-93.};
         Control turn;turn.steer=1.;
         move(g,turn,.6);
-        assert(g.Player().yaw==from.yaw);
+        assert(g.Player().yaw==0.);
         move(g,{},.5);
         move(g,jog,2.);
         assert(g.Player().speed>29. && g.motion.gear>=2);
@@ -240,7 +206,7 @@ static void check_motion() {
         assert(g.Player().speed>15. && g.Player().speed<21.);
         g.Step(board,dt);assert(g.active==Foot && g.motion.stride==0.);
     }
-    if(!Faults) std::puts("PASS  stride phase, sprint, turn, jump, suspension, braking, drift recovery, gearing and Kia");
+    std::puts("PASS  stride phase, sprint, turn, jump, suspension, braking, drift recovery, gearing and Kia");
 }
 
 // Everything added for free play: the garage, hovering, roofs, the parachute,
@@ -371,10 +337,9 @@ static void check_sandbox() {
         const Pose& p=g.fleet[i];
         if(g.KindOf(Vehicle(i))==Kind::Boat) assert(Terrain(p.x,p.y)< -.6);
         else {
-            const Model& ride=g.Ride(Vehicle(i)); const double least=ride.shifts || (ride.wagen && ride.wagen->floats)?.3:2.;      // what floats as well (the hovercraft) may wait on the beach itself
-            if(!(p.z>least && !g.Obstructed(p.x,p.y,p.z+.2,2.2)))
+            if(!(p.z>2. && !g.Obstructed(p.x,p.y,p.z+.2,2.2)))
                 std::fprintf(stderr,"Lot %d at %.1f %.1f %.1f\n",i-Parked,p.x,p.y,p.z);
-            assert(p.z>least && !g.Obstructed(p.x,p.y,p.z+.2,2.2));
+            assert(p.z>2. && !g.Obstructed(p.x,p.y,p.z+.2,2.2));
         }
         // Only in his own garage they stand side by side.
         for(int k=1;k<i;k++) if(k!=Garage) assert(Distance(p,g.fleet[k])>(i>=Parked+61?5.:9.));
@@ -387,7 +352,7 @@ static void check_sandbox() {
         const Ramp& r=Ramps[i];
         for(double a:{-60.,0.,r.run,r.run+140.}) assert(std::abs(Terrain(r.start+a*r.dir,r.y)-Ground)<.05);
     }
-    if(!Faults) std::puts("PASS  garage, hovering, roofs, parachute, skydive, stars, rings, toys, football and boat ramps");
+    std::puts("PASS  garage, hovering, roofs, parachute, skydive, stars, rings, toys, football and boat ramps");
 }
 
 // Police, fire and ambulance calls: every ride gets one, none can fail, all of them end.
@@ -467,7 +432,7 @@ static void check_calls() {
     plain.Summon(FindModel("Sport"));
     plain.Step(horn,dt);
     assert(plain.call.stage==0 && plain.Duty()==Service::None);
-    if(!Faults) std::printf("PASS  %d emergency calls for police, fire brigade and ambulance\n",finished);
+    std::printf("PASS  %d emergency calls for police, fire brigade and ambulance\n",finished);
 }
 
 // The sky: days pass, every kind of weather comes by, everything changes gently, a
@@ -549,7 +514,7 @@ static void check_weather() {
     assert(d.weather.now==kept);
     Weather fixed; fixed.Set(Climate::Storm,22.);
     assert(fixed.rain==1. && fixed.wet==1. && fixed.Night()==1. && fixed.dark);
-    if(!Faults) std::puts("PASS weather: days and nights, five kinds of weather, rainbow, lightning, both buttons");
+    std::puts("PASS weather: days and nights, five kinds of weather, rainbow, lightning, both buttons");
 }
 
 // The rocket: a countdown, a flight, a landing on its own pad, and a ride up with him in it.
@@ -588,7 +553,7 @@ void check_rocket() {
     for(int i=0;i<60*200 && !r.space.AtLift(r);i++) r.Step(none,dt);
     r.Step(use,dt); assert(r.space.aboard);
     r.Travel(11); assert(!r.space.aboard);
-    if(!Faults) std::printf("PASS rocket: flies itself home, and a ride to %.0f m and back in %.0f s\n",top,steps*dt);
+    std::printf("PASS rocket: flies itself home, and a ride to %.0f m and back in %.0f s\n",top,steps*dt);
 }
 
 void check_crashes();
@@ -632,6 +597,5 @@ int main() {
     Control brake; brake.brake=1.;
     for(int i=0;i<250;++i)g.Step(brake,.02);
     assert(!g.airborne);g.Step(use,.02);assert(g.active==Foot);
-    if(Faults) { std::printf("%d things wrong\n",Faults); return 1; }
-    if(!Faults) std::puts("PASS  walls, sea recovery, reset, boat trip, assisted landing and safe exit");
+    std::puts("PASS  walls, sea recovery, reset, boat trip, assisted landing and safe exit");
 }

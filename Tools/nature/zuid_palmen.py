@@ -81,11 +81,7 @@ def schelpen(p,i):
 def noten(p,i):
     """Nuts in the sand: one still green, one that has sprouted into a little palm."""
     r=p.rng
-    # Round as a nut is: narrow at the stalk, full in the middle, with three soft ribs; a five-cornered one lay there like a cut stone.
-    for m,(x,y,s,c) in enumerate(((0,0,.12,"coconut"),(.34,.16,.13,"thatch"),(-.22,.30,.12,"coconut"),(.12,-.36,.13,"oerjong"))):
-        ax=unit(np.array([x+.2,y,.6])); t=np.linspace(.04,np.pi-.04,15); rad=s*np.sin(t)**.86*(1-.10*np.cos(t)); up=s*1.18*np.cos(t)+s*.14*np.maximum(np.cos(t),0)**6; path=np.array([x,y,s*.72])+up[:,None]*ax
-        loft(p,path[::-1],rad[::-1],"grow",22,lambda q,a,m=m:1+.030*np.cos(a*3+m)+.008*np.sin(a*17+q*60),paint=c,light=lambda q,a,S:np.clip(.55+(S-1)*6+.10*np.sin(a*23+q*40),.15,.95),ao=lambda q,a:.9+0*q+0*a)
-        A,B=frame(ax[None]); p.lathe([(s*.24,s*1.20,.25),(s*.20,s*1.30,.4),(0,s*1.33,.5)],"cocoa",(x,y,s*.72),10,ax)
+    for x,y,s,c in ((0,0,.12,"coconut"),(.34,.16,.13,"thatch"),(-.22,.30,.12,"coconut"),(.12,-.36,.13,"oerjong")): p.lathe([(.01,s*1.2,.35),(s*.62,s*.9,.5),(s,s*.2,.7),(s*.9,-s*.5,.5),(0,-s*1.1,.3)],c,(x,y,s*.62),12,unit(np.array([x+.2,y,.6])),wob=.05)
     for k in range(4): o=ring(k*1.6); c=bezier(np.array([.34,.16,.18]),np.array([.34,.16,.50])+o*.06,np.array([.34,.16,.62])+o*.30,7); pane(p,c,.055*np.sin(np.linspace(.15,1,7)*np.pi*.95)**.7+.004,"oerjong",fold=.4,curl=.1,veins=3.,cross=3)
 @model("leaves_wier")
 def wier(p,i):

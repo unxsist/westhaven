@@ -44,9 +44,6 @@ void Toren::Stand(Game& g)
     Floor(LiftX,LiftY,.95,.95,Deck,.14); Wall(LiftX,LiftY+1.02,1.0,.05,Deck+1.05,Deck-.1);                 // he steps out of it onto something
     { Chute c; c.id="torenlift2"; c.line={{LiftX,LiftY,Below+.02},{LiftX,LiftY,Deck}}; c.far={0.,Deck-Below-.02}; c.speed=4.6; c.lift=true; g.chutes.push_back(std::move(c)); }
     for(int lane=0;lane<2;lane++) { Chute c; c.id=lane?"torenglij1":"torenglij0"; double far_=0.; V was{}; constexpr int N=54; for(int i=0;i<=N;i++) { const V p=Down(lane,double(i)/N); if(i) far_+=std::sqrt((p.x-was.x)*(p.x-was.x)+(p.y-was.y)*(p.y-was.y)+(p.z-was.z)*(p.z-was.z)); c.line.push_back({p.x,p.y,p.z}); c.far.push_back(far_); was=p; } c.speed=8.; c.lift=false; g.chutes.push_back(std::move(c)); }
-    // The slide is something: a floor under both lanes from below the door to a metre before the mat, closed to the ground where he would walk through it.
-    for(int k=3;k<50;k++) { const V a=Down(0,k/52.),b=Down(1,k/52.),c=Down(0,(k+1)/52.),d=Down(1,(k+1)/52.); const double x=(a.x+b.x+c.x+d.x)*.25,y=(a.y+b.y+c.y+d.y)*.25,dx=(c.x+d.x-a.x-b.x)*.5,dy=(c.y+d.y-a.y-b.y)*.5,z=std::min(a.z,c.z)-.10,low=z-.60;
-        if(z>Below+.05) Wall(x,y,std::hypot(dx,dy)*.5+.04,1.95,z,low>Below+.55?low:Below-.2,std::atan2(dy,dx)); }
     for(double u:{.47,.66}) { const V p=Down(0,u),q=Down(1,u); Wall(p.x,(p.y+q.y)*.5,.55,1.5,p.z-1.,Below-.2); }                                                                                                           // what holds it up
     // The two engines, each at its own side of the runway.
     for(double s:{-1.,1.}) Wall(GateX,s*(GateY+.4),1.42,3.8,Below+3.2,Below-.2);

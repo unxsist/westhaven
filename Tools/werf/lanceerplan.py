@@ -43,25 +43,12 @@ LONG = [(112.0 + 9.0 * k, -108.0, -64.0) for k in range(3)]        # lying tanks
 WATER = (-44.0, -58.0)                                             # the water tower that is a whale
 MASTS = [(-50.0, 40.0), (52.0, 44.0), (52.0, -66.0)]
 CIRCLES = [(112.0, 205.0), (112.0, 285.0)]                         # Spaceport::PadX, PadY
-CIRCLE_R, CIRCLE_FOOT = 17.0, (-1.8, -4.6)        # the shore runs away under them: how far down their sides go
-APRON = (92.0, 100.0, 189.6, 200.0)                                # from the end of the path to the first circle
-WALKWAY = (109.0, 115.0, 221.7, 268.3)                             # over the water from the one to the other
-LEGS_AT = (233.4, 245.0, 256.6)
-SEA_STEPS = (87.9, 95.1, 285.0, 2.2, -.75, G + .014, 20)           # x of the foot, of the top, middle y, half its width, height of the foot, of the top, how many
-BALL_STEPS, BALL_OUT = 10, .85                                                    # the winding steps round the great balls, in straight bits
-OVER = (52.0, 54.4)                                                # x from, to: here he steps over the pipes
 CUSHION = (-88.0, 58.0, 17.0, 2.4)                                 # Spaceport::LandX, LandY
 DISH = (-200.0, 200.0)
 GARDEN = [(-216.0, 172.0, 1.7, 26.0), (-196.0, 166.0, 1.3, 20.0), (-178.0, 174.0, 1.9, 31.0), (-160.0, 166.0, 1.1, 15.0), (-142.0, 173.0, 1.5, 23.0)]
 BOARD = (-120.0, -34.0)
 
 SLABS, STAIRS_, GLIDES, PIECES, DOORS, LAMPS, NOOKS = [], [], [], [], [], [], []
-
-
-def ball_deck(x, y, r):
-    """The place at the waist of a great ball, at the end of its steps."""
-    a = PI * .15
-    return x + (r + 1.45) * math.cos(a), y + (r + 1.45) * math.sin(a) + 1.0
 
 
 def slab(x0, x1, y0, y1, low, top, tag=""):
@@ -205,11 +192,6 @@ def mission():
         slab(HALL_X0 + WALL, x1 - WALL, a, b, F, top, "tier")
         for d0, d1 in ((HALL_X0 + 2.2, 6.0), (12.0, x1 - 2.4)):
             slab(d0, d1, a + .6, a + 1.8, top, top + .85, "desk")
-            k = 0
-            while d0 + .5 + 1.6 * k < d1 - .8 - 1e-6:                       # the chairs of who sits there
-                cx = d0 + 1.0 + 1.6 * k
-                slab(cx - .26, cx + .26, a + 2.18, a + 2.70, top, top + .50, "chair")
-                k += 1
     bx0, bx1, by0, by1, top = BUTTON_DESK
     slab(bx0, bx1, by0, by1, F, top, "desk")
     nook("vluchtkoek", HALL_X0 + WALL + 1.6, 138.6, F, W, 1.5)
@@ -301,8 +283,6 @@ def hall():
     x_, y_, z_ = line[-1]
     line += [(x_ + 3.0, y_, z_ - .55), (x_ + 5.0 - .6, y_ + .4, F + .25)]
     globals()["SLIDE"] = line
-    tube(line, .80, F)
-    slab(cx2 - .42, cx2 + .42, cy2 - .42, cy2 + .42, F, gz + 1.5, "pole")
     GLIDES.append(dict(id="raketglijbaan", line=line, speed=11.0, lift=False))
     nook("hal", -15.0, y1 + 10.0, G, N, 3.0)
     nook("galerij", -15.0, gy0 + 4.0, gz, S, 3.0)
@@ -322,66 +302,6 @@ PAW, SUN, MOON = (-185.0, 92.0), (-185.0, -108.0), (104.0, 58.0)   # pictures of
 STAND = (-221.6, -234.4, -34.0, 23.0, 3.6)       # the stand for whoever comes to watch: x of its front, of its back, middle y, half its width, height
 
 
-def tube(line, half, floor, skip=2, end=1.0):
-    """What an open slide is made of: a floor under its line all the way, closed to the ground where he would walk through it. The last bit stays free."""
-    pts = [tuple(p) for p in line]
-    far = [0.0]
-    for a, b in zip(pts, pts[1:]):
-        far.append(far[-1] + math.dist(a, b))
-    for k in range(skip, len(pts) - 1):
-        a, b = pts[k], pts[k + 1]
-        if far[-1] - far[k + 1] < end:
-            continue
-        x, y, z = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, min(a[2], b[2]) - .06
-        d = math.dist(a[:2], b[:2]) or 1.0
-        c, s = abs(b[0] - a[0]) / d, abs(b[1] - a[1]) / d
-        hx, hy = d / 2 * c + half * s, d / 2 * s + half * c
-        low = z - .30 if z - .30 > floor + .55 else floor
-        if z > low + .02:
-            slab(x - hx, x + hx, y - hy, y + hy, low, z, "slide")
-
-
-def lying(path, r, z0, z1, tag="pipe"):
-    """A pipe over the ground: upright boxes along its line."""
-    for (xa, ya), (xb, yb) in zip(path, path[1:]):
-        n = max(1, int(math.dist((xa, ya), (xb, yb)) / 1.2)) if xa != xb and ya != yb else 1
-        for k in range(n):
-            x0, x1 = xa + (xb - xa) * k / n, xa + (xb - xa) * (k + 1) / n
-            y0, y1 = ya + (yb - ya) * k / n, ya + (yb - ya) * (k + 1) / n
-            slab(min(x0, x1) - r, max(x0, x1) + r, min(y0, y1) - r, max(y0, y1) + r, z0, z1, tag)
-
-
-def round_(x, y, r, low, top, n, tag):
-    """A great round floor: strips over equal angles, so that they follow the edge everywhere."""
-    for s in (-1, 1):
-        for k in range(n):
-            a, b = PI / 2 * k / n, PI / 2 * (k + 1) / n
-            w = r * math.cos((a + b) / 2)
-            slab(x - w, x + w, y + s * r * math.sin(a), y + s * r * math.sin(b), low, top, tag)
-
-
-def landen():
-    """The landing circles stand on the beach and in the sea: floors he walks and drives on, a walkway between them, steps out of the water."""
-    top = G + .014
-    for (x, y), foot in zip(CIRCLES, CIRCLE_FOOT):
-        round_(x, y, CIRCLE_R + .1, foot, top, 13, "landing")
-    x0, x1, y0, y1 = APRON
-    slab(x0, x1, y0, y1, -1.6, top, "landing")
-    x0, x1, y0, y1 = WALKWAY
-    slab(x0, x1, y0 - .4, y1 + .4, G - .6, top, "walkway")
-    for x in (x0, x1):
-        rail(x, y0, x, y1, G)
-    for y in LEGS_AT:
-        for x in ((x0 + x1) / 2 - 2.1, (x0 + x1) / 2 + 2.1):
-            slab(x - .58, x + .58, y - .58, y + .58, -4.6, G - .6, "leg")
-        slab(x0 + .25, x1 - .25, y - .7, y + .7, G - .98, G - .6, "leg")
-    xa, xb, y, w, za, zb, n = SEA_STEPS
-    STAIRS_.append((xa, y, za, xb, y, zb, w))
-    for k in range(4, n, 2):                                                # closed under the steps
-        a = xa + (xb - xa) * k / n
-        slab(a, a + (xb - xa) * 2 / n, y - w, y + w, za - 1.6, za + (zb - za) * k / n - .12, "steps")
-
-
 def outside():
     a, b, y, h, high = STAND
     STAIRS_.append((a, y, G, b, y, G + high, h))
@@ -394,34 +314,7 @@ def outside():
     for py in (y - h + 1.0, y - 7.4, y + 7.4, y + h - 1.0):
         slab(b - 4.4, b - 3.8, py - .3, py + .3, G + high, G + high + 6.0, "post")
     for x, y, r in TANKS:
-        cz = G + r + 2.2
-        round_(x, y, r * .80, G, G + 2 * r + 2.5, 3, "tank")
-        round_(x, y, r * .93, cz - r * .36, cz + r * .36, 4, "tank")
-        for k in range(8):                                                # its legs
-            a = PI / 8 + k * PI / 4
-            lx, ly = x + r * .99 * math.cos(a), y + r * .99 * math.sin(a)
-            slab(lx - .24, lx + .24, ly - .24, ly + .24, G, cz - r * .36, "leg")      # a round leg of .34: its square corners would stand on the steps
-        P = [(x + (r + BALL_OUT) * math.cos(a), y + (r + BALL_OUT) * math.sin(a)) for a in [-PI * .55 + PI * .70 * k / BALL_STEPS for k in range(BALL_STEPS + 1)]]
-        for k in range(BALL_STEPS):                                       # the steps that wind up round it, to a place at its waist
-            z0, z1 = G + (cz + .2 - G) * k / BALL_STEPS, G + (cz + .2 - G) * (k + 1) / BALL_STEPS
-            STAIRS_.append((P[k][0], P[k][1], z0, P[k + 1][0], P[k + 1][1], z1, .62))
-        bx, by = ball_deck(x, y, r)
-        slab(bx - 1.3, bx + 1.3, by - 1.3, by + 1.3, cz - .05, cz + .2, "lookout")
-        rail(bx + 1.3, by - 1.3, bx + 1.3, by + 1.3, cz + .2)
-        rail(bx - .9, by + 1.3, bx + 1.3, by + 1.3, cz + .2)
-    # the pipes from the tanks to the platform, with one place where he steps over them, and the thick one from the whale
-    lying([(81.0, -56.0), (81.0, -29.2), (31.0, -29.2)], 1.35, G, G + 1.36)
-    a, b = OVER
-    STAIRS_.append(((a + b) / 2, -24.4, G, (a + b) / 2, -27.4, G + 1.62, (b - a) / 2))
-    STAIRS_.append(((a + b) / 2, -34.0, G, (a + b) / 2, -31.0, G + 1.62, (b - a) / 2))
-    slab(a, b, -31.0, -27.4, G + 1.40, G + 1.62, "over")
-    for q in (a, b):
-        rail(q, -31.0, q, -27.4, G + 1.62, .95)
-    for d0, d1 in ((4.0, 2.9), (2.9, 1.9)):                                 # closed under the steps, everywhere lower than the slope
-        for s in (-1, 1):
-            slab(a, b, -29.2 + s * d0, -29.2 + s * d1, G, G + 1.62 * (4.8 - d0) / 3.0 - .06, "over")
-    x, y = WATER
-    lying([(x + .9, y), (x + 9, y), (x + 12.0, y + 3), (x + 13.2, y + 14), (x + 13.2, y + 21.5)], .5, G, G + 1.5)
+        disc(x, y, r * .82, G, G + 2 * r + 2.5, 5, "tank")
     for x, a, b in LONG:
         slab(x - 2.6, x + 2.6, a, b, G, G + 6.6, "tank")
     x, y = WATER
@@ -432,24 +325,13 @@ def outside():
     for x, y in MASTS:
         slab(x - 1.6, x + 1.6, y - 1.6, y + 1.6, G, G + 24.0, "mast")
     x, y, r, h = CUSHION
-    round_(x, y, r - 1.2, G, G + h, 9, "cushion")                           # its outermost edge is the end of the slope below
+    disc(x, y, r - 1.2, G, G + h, 7, "cushion")                           # its outermost edge is the end of the slope below
     for k in range(3):                                                    # the soft tubes round it, under the slope that he climbs up on any side
-        c, top, most = r + .5 + .55 * k, 1.5 - .55 * k, r + .4 + h - (1.5 - .55 * k) - .06     # most: so far out the slope is still higher than this step
-        for q in range(32):
-            a = 2 * PI * (q + .5) / 32
-            u, v, w = abs(math.cos(a)), abs(math.sin(a)), PI * c / 32
-            x0, x1, y0, y1 = c * u - v * w - u * .45, c * u + v * w + u * .45, c * v - u * w - v * .45, c * v + u * w + v * .45
-            over = 0.0
-            while math.hypot(x1 - over, y1 - over) > most:                 # on the slanting sides the corner of a square block sticks out
-                over += .01
-            x1, y1 = max(x1 - over, x0 + .1), max(y1 - over, y0 + .1)
-            i, j = math.copysign(1, math.cos(a)), math.copysign(1, math.sin(a))
-            slab(x + i * x0, x + i * x1, y + j * y0, y + j * y1, G, G + top, "step")
+        ring(x, y, r + .5 + .55 * k, G, G + 1.5 - .55 * k, .9, 20, "step")
     n, foot, top = 16, r + 2.3, r + .4
     for k in range(n):
         c, d = math.cos(2 * PI * k / n), math.sin(2 * PI * k / n)
         STAIRS_.append((x + foot * c, y + foot * d, G + .5, x + top * c, y + top * d, G + h, foot * math.tan(PI / n), 4.0))
-    landen()
     x, y = DISH
     disc(x, y, 5.0, G, G + 6.0, 5, "dish")
     for gx, gy, h, high in GARDEN:

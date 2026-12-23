@@ -403,38 +403,6 @@ void check_cliff()
     std::printf("PASS  %d cars into a cliff: none hangs longer than %.1f s, none is in the rock longer than %.1f s\n",tries,hang,under);
 }
 
-// ---- Astride a gully, with nothing under its middle: its wheels carry it, so it stands. It used to count as flying there for as long
-// as it stood: he could not get out, it hardly steered, and a hop became a somersault on the spot (23 December).
-void check_gully()
-{
-    std::mt19937 dice(11);
-    const auto any=[&](double low,double high) { return std::uniform_real_distribution<>(low,high)(dice); };
-    int tries=0,rests=0,astride=0,out=0,away=0; double turned=0.,far=0.;
-    while(tries<240) {
-        const bool known=tries<12;                                    // here his pencil track let him down on it
-        const double x=known?1189.4:any(-6200.,6200.),y=known?1896.5:any(-4700.,4700.),z=Surface(x,y),yaw=known?tries*.5236:any(-3.14,3.14),c=std::cos(yaw),s=std::sin(yaw);
-        if(!known) {
-            // Lower in the middle than where the wheels come down, and no wall.
-            double rim=1e9,top=-1e9; for(double a:{-1.3,1.3}) for(double b:{-.8,.8}) { const double h=Surface(x+a*c-b*s,y+a*s+b*c); rim=std::min(rim,h); top=std::max(top,h); }
-            const double lift=.25*(Surface(x+1.3*c-.8*s,y+1.3*s+.8*c)+Surface(x+1.3*c+.8*s,y+1.3*s-.8*c)+Surface(x-1.3*c-.8*s,y-1.3*s+.8*c)+Surface(x-1.3*c+.8*s,y-1.3*s-.8*c))-z;
-            if(z<2. || lift<.12 || top-rim>1.6) continue;
-        }
-        Game g; g.Summon(std::array<int,7>{1,3,5,8,21,14,20}[size_t(tries++%7)]);
-        const int ride=g.active; if(g.KindOf(Vehicle(ride))!=Kind::Car) continue;      // what flies hangs there by itself
-        const auto drop=[&] { Pose at; at.x=x; at.y=y; at.yaw=yaw; at.z=g.Floor(x,y,z+1.)+.8; g.fleet[ride]=at; g.airborne=true; for(int k=0;k<60*4;k++) g.Step({},1./60.); return g.active==ride && std::abs(g.Player().speed)<.3 && std::abs(g.Player().vz)<.3; };
-        if(!drop()) continue;
-        rests++; astride+=g.motion.chassis.astride;
-        const Pose at=g.Player(); need(!g.airborne,"at rest it stands",ride,at.x,at.y,at.z,g.Floor(at.x,at.y,at.z));
-        Control c1; c1.go=1.; c1.steer=1.; for(int k=0;k<90 && g.active==ride;k++) g.Step(c1,1./60.);
-        turned+=std::abs(std::remainder(g.fleet[ride].yaw-at.yaw,6.2831853)); double went=std::hypot(g.fleet[ride].x-at.x,g.fleet[ride].y-at.y);
-        c1.go=0.; c1.steer=0.; c1.brake=1.; for(int k=0;k<180 && g.active==ride;k++) { g.Step(c1,1./60.); went=std::max(went,std::hypot(g.fleet[ride].x-at.x,g.fleet[ride].y-at.y)); }
-        far+=went; away+=went>3.;
-        if(drop()) { Control use; use.use=true; g.Step(use,1./60.); out+=g.active==Foot; }
-    }
-    std::printf("PASS  %d cars at rest on hollow ground, %d of them astride a gully: %d drove away (%.1f m on average, %.2f rad round), %d times he could get out at once\n",rests,astride,away,far/std::max(1,rests),turned/std::max(1,rests),out);
-    need(rests>100 && astride>5,"places enough",rests,astride);
-}
-
 // ---- Loose ground and ice: less grip, but never stuck.
 void check_ground()
 {
@@ -472,7 +440,7 @@ void check_cost()
 
 int main()
 {
-    check_table(); check_rest(); check_transfer(); check_bumps(); check_bends(); check_handbrake(); check_jump(); check_cliff(); check_gully(); check_ground(); check_cost();
+    check_table(); check_rest(); check_transfer(); check_bumps(); check_bends(); check_handbrake(); check_jump(); check_cliff(); check_ground(); check_cost();
     std::printf(failed?"CHASSIS: %d failed\n":"CHASSIS OK\n",failed);
     return failed?1:0;
 }

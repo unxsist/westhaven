@@ -142,7 +142,7 @@ void AIslandPilot::ChaseCamera(double Dt)
         PenShow->Ride(Dt,Before,Angle);
         FTransform Sits; if(PenShow->Seat(Sits)) {
             const FVector At=Sits.GetLocation()*.01,Ahead=Sits.GetUnitAxis(EAxis::X),Up=Sits.GetUnitAxis(EAxis::Z);
-            PerchCamera({300+Game.pencil.rides,{At.X,At.Y,At.Z},{Ahead.X,Ahead.Y,Ahead.Z},{Up.X,Up.Y,Up.Z},.62*FMath::Min(HeroTall,1.3)},0,Dt);
+            PerchCamera({300+Game.pencil.rides,{At.X,At.Y,At.Z},{Ahead.X,Ahead.Y,Ahead.Z},{Up.X,Up.Y,Up.Z}},0,Dt);
         }
     }
     if(!Game.werf.Busy() && !Waves) WerfShow.bRiding=false;

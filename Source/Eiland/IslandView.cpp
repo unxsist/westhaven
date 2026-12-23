@@ -14,7 +14,7 @@ namespace lens
 constexpr double Pi=3.14159265358979;
 constexpr double Curve=1.05;       // rad/s: forward and aside together is a bend, like a car's, not a new straight line
 constexpr double Idle=.075;        // rad: a mouse that is only nudged (a millimetre or two on the table) does nothing
-constexpr double Near=1.72;        // metres: no closer behind him than this for a wall, it looks through the wall instead
+constexpr double Near=1.6;         // metres: no closer behind him than this for a wall, it looks through the wall instead
 constexpr double Thin=.25;         // metres: half of a pole
 constexpr double Brow=.35;         // metres: with nothing in between the picture begins this near (what hangs there is gone as a whole: IslandVeil.cpp)
 constexpr double Honour=.9;        // seconds of walking or driving that a look of his own counts
@@ -48,7 +48,7 @@ double Between(const Game& g,const Point& him,const Point& eye,bool land,double 
     double free=1.;
     g.crash.Walls(g.walls).Near((him.x+eye.x)*.5,(him.y+eye.y)*.5,std::max(std::abs(d.x),std::abs(d.y))*.5+.2,[&](int i) {
         const Block& b=g.walls[i];
-        if(Small(b) || Post(b)) return;
+        if(b.firm || Post(b)) return;
         // Past a wall it has to be past what hangs on it as well, also when it looks along it: hence wider than what blocks.
         if(Touch(b,him,d,.04)<.998 && !Loose(g,i)) free=std::min(free,Touch(b,him,d,.32));
     });
@@ -71,7 +71,7 @@ double Edge(const Game& g,const std::vector<Crate>& rides,const Point& from,cons
     const Point d=to-from;
     double free=1.;
     g.crash.Walls(g.walls).Near((from.x+to.x)*.5,(from.y+to.y)*.5,std::max(std::abs(d.x),std::abs(d.y))*.5+.1,[&](int i) {
-        if(!Small(g.walls[i]) && !Post(g.walls[i])) free=std::min(free,Touch(g.walls[i],from,d,.02));
+        if(!g.walls[i].firm && !Post(g.walls[i])) free=std::min(free,Touch(g.walls[i],from,d,.02));
     });
     for(const Crate& c:rides) free=std::min(free,Touch(c,from,d,.15));
     const auto over=[&](const Point& q) { return q.z-std::max(g.Floor(q.x,q.y,from.z),Soil(g,q,water))-.3; };
@@ -238,7 +238,7 @@ Point Chase::Swing(const Game& g,const Boom& b,bool snap,double dt)
         const Point d=pivot+Along(yaw+turned,pitch-crane)*-(b.range*arm)-chest;
         bool hides=false;
         g.crash.Walls(g.walls).Near(chest.x+d.x*.5,chest.y+d.y*.5,std::max(std::abs(d.x),std::abs(d.y))*.5+.1,[&](int i) {
-            const Block& w=g.walls[i]; hides|=w.firm && !w.goes && !Post(w) && Touch(w,chest,d,.05)<.97 && !Loose(g,i);
+            const Block& w=g.walls[i]; hides|=w.firm && !Post(w) && Touch(w,chest,d,.05)<.97 && !Loose(g,i);
         });
         return hides;
     };
@@ -373,7 +373,7 @@ double Chase::Through(const Game& g,const Point& eye,const Point& him,double tal
     if(need>.12 && most>need+.05 && !g.Lifting()) {
         const Point mid=eye+way*most;
         std::array<int,48> near; size_t many=0;
-        g.crash.Walls(g.walls).Near(mid.x,mid.y,most*(1.+wide),[&](int i) { if(many<near.size() && !Small(g.walls[i]) && !Post(g.walls[i]) && !Loose(g,i)) near[many++]=i; });
+        g.crash.Walls(g.walls).Near(mid.x,mid.y,most*(1.+wide),[&](int i) { if(many<near.size() && !g.walls[i].firm && !Post(g.walls[i]) && !Loose(g,i)) near[many++]=i; });
         double best=1.e9,to=need;
         for(int k=0;k<=6;k++) {
             const double at0=need+(most-need)*k/6.;
@@ -518,7 +518,7 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     spot=here; ride=g.active; fresh=false;
     const auto filter=[&](double& value,double goal,double rate) { value+=(goal-value)*(cut?1.:Part(rate,dt)); };
     const auto settle=[&](double& value,double goal,double rate) { value+=(goal-value)*(cut || swap?1.:Part(rate,dt)); };
-    if(cut) { turn.rate=nod.rate=0.; looks=scene.snap?looks:0.; ease=1.; carried=1.; adopted=false; tumbled=9.; drive=0.; turning=0.; hauls=0.; if(!scene.snap) yaw=frame=p.yaw; }
+    if(cut) { turn.rate=nod.rate=0.; looks=scene.snap?looks:0.; ease=1.; carried=1.; adopted=false; tumbled=9.; drive=0.; turning=0.; if(!scene.snap) yaw=frame=p.yaw; }
     if(yaw!=seen && !cut) { frame=yaw; turn.rate=0.; }
     // How fast he turns himself.
     if(!cut && !swap) turning+=(std::clamp(Wrap(p.yaw-wasYaw)/dt,-12.,12.)-turning)*Part(14.,dt); else turning=0.;
@@ -571,14 +571,11 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
         else if(aboard) {
             // Along with the train round the bends, and back to the front after he looked around.
             const double rail=g.rail.aboard>=0?RailAt(g.rail.trains[size_t(g.rail.aboard)].s-g.rail.seat).yaw:p.yaw;
-            // But he grabs a rope or a ladder and lets go of it from one picture to the next: the view gathers that speed, it does not have it at once.
-            const double bends=dt>0. && railYaw<1.e8 && std::abs(Wrap(rail-railYaw))<.2?Wrap(rail-railYaw)/dt:0.;
-            if(railYaw<1.e8) hauls+=lens::Keep(bends-hauls,.5*TurnKick*dt); else hauls=0.;
-            yaw=Wrap(yaw+hauls*dt);
+            if(railYaw<1.e8 && std::abs(Wrap(rail-railYaw))<.2) yaw=Wrap(yaw+Wrap(rail-railYaw));
             railYaw=rail; goalYaw=rail; k=.7; most=.5;
         } else if(falling) { goalYaw=p.yaw; k=1.6; most=1.1; }
         else if(g.hoist<=0.) { goalYaw=p.yaw; k=(swims?2.6:3.3)*Soft(0.,1.,drive); }
-        if(!aboard) { railYaw=1.e9; turn.rate+=hauls; hauls=0.; }
+        if(!aboard) railYaw=1.e9;
     } else {
         // His ride spins or rolls over: it tumbles, the picture does not.
         const bool wild=car && (g.flip || std::abs(turning)>3.4 || std::abs(Wrap(p.bank))>.8);
@@ -796,12 +793,9 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     }
     // However he falls or flies up, he stays in the picture.
     const double away=std::hypot(x.at-eye.x,y.at-eye.y),half=std::atan(High(fov));
-    // Thrown up in the air he is past the lens before that has begun to follow, and then the lens is past him; and on a steep slope the lens
-    // climbs over the hill behind him faster than he walks. It aims at where he will be a moment later.
-    const double soon=foot && !falling && !swims?lens::Keep(((g.airborne?p.vz:z.vel)-tail.vel)*(hillside>.2?.32:.14),hillside>.2?5.:2.5):0.;
-    const double aimed=std::atan2(p.z+soon+std::min(level*.8,foot?1.2:1.e9)-eye.z,std::max(1.,away)),shows=aimed-(pitch-crane-bowed);
+    const double aimed=std::atan2(p.z+std::min(level*.8,foot?1.2:1.e9)-eye.z,std::max(1.,away)),shows=aimed-(pitch-crane-bowed);
     bowed-=std::clamp(shows-std::clamp(shows,-.6*half,.55*half),-1.,1.)*(1.-calm);
-    if(cut) { dip=bowed; tip.rate=0.; } else dip+=tip.Step(bowed-dip,7.,std::clamp((foot && hillside>.2?.7:1.2)-std::abs(nod.rate-bow.rate),.12,.7),NodKick,dt);      // together with the rest never too fast
+    if(cut) { dip=bowed; tip.rate=0.; } else dip+=tip.Step(bowed-dip,7.,std::clamp((foot && hillside>.2?.66:1.2)-std::abs(nod.rate-bow.rate),.12,.7),NodKick,dt);      // together with the rest never too fast
     out.eye=eye; out.yaw=Wrap(yaw+share*bend); out.pitch=pitch-crane-dip; out.fov=fov; out.cut=cut;
     filter(roll,car?lens::Keep(-m.lean*.35*Degree*60.,TiltMost*.8):flying && g.roll==0.?lens::Keep(p.bank*.06,TiltMost):0.,3.);
     out.roll=roll;

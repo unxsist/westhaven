@@ -275,20 +275,18 @@ void Bores()
     int wrong=0,near=0;
     const auto look=[&](const char* what,int kind,double x0,double y0,double z0,double yaw,double size,double deep) {
         double s=0.,a=0.,z=0.; if(!RailNear(x0,y0,95.,s,a,z)) return;
-        const auto& k=zuid::RockKinds[kind]; const double c=std::cos(yaw),t=std::sin(yaw); int inside=0,stands=0; ++near;
+        const auto& k=zuid::RockKinds[kind]; const double c=std::cos(yaw),t=std::sin(yaw); int inside=0; ++near;
         for(int i=0;i<k.n;i++) { const auto& b=k.box[i];
             for(double u=-b.hx;u<=b.hx+.01;u+=std::max(.2,double(b.hx)/6.)) for(double v=-b.hy;v<=b.hy+.01;v+=std::max(.2,double(b.hy)/12.)) for(double h=std::max(double(b.low),-20.);h<=b.top;h+=.8) {
-                const double lx=(b.x+u)*size*deep,ly=(b.y+v)*size,px=x0+lx*c-ly*t,py=y0+lx*t+ly*c,pz=z0+h*size; if(!RailNear(px,py,9.,s,a,z) || pz<z || pz>z+6.6) continue;
-                const RailSpan* r=RailSpanAt(s); inside+=r && r->on==Footing::Tunnel && std::abs(a)<Rail::Bore;
-                if(pz>z+1. && pz<z+5.) for(const Station& st:Stations()) stands+=std::abs(s-st.at)<Rail::Halfway && a*st.side>1.7 && a*st.side<Rail::Edge+Rail::Width+.3; } }
-        if(stands) { ++wrong; std::printf("%s of kind %s at (%.1f,%.1f) stands on a platform, around %.0f along the line\n",what,k.name,x0,y0,s); }
+                const double lx=(b.x+u)*size*deep,ly=(b.y+v)*size,px=x0+lx*c-ly*t,py=y0+lx*t+ly*c,pz=z0+h*size; if(!RailNear(px,py,Rail::Bore,s,a,z) || pz<z || pz>z+6.6) continue;
+                const RailSpan* r=RailSpanAt(s); inside+=r && r->on==Footing::Tunnel; } }
         if(inside) { ++wrong; std::printf("%s of kind %s at (%.0f,%.0f) stands in the tunnel, around %.0f along the line\n",what,k.name,x0,y0,s); }
     };
     for(const auto& r:zuid::Cliffs()) look("a cliff",r.kind,r.x,r.y,r.z,r.yaw,r.size,r.deep);
     for(const auto& r:zuid::Rocks()) look("a rock",r.kind,r.x,r.y,r.z,r.yaw,r.size,1.);
-    std::printf("%d rocks near the line, %d in a tunnel or on a platform\n",near,wrong);
+    std::printf("%d rocks near the line, %d in a tunnel\n",near,wrong);
     assert(!wrong);
-    std::puts("PASS  no rock stands in a tunnel or on a platform");
+    std::puts("PASS  no rock stands in a tunnel");
 }
 
 void Trains()

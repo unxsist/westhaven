@@ -9,59 +9,13 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "plek")]
 import basis
 from basis import *
-from stadion import rows, reclame, balustrade, dakplaat, spant, gevel, schild, upright_x, SEAT, DARK_, ster
+from stadion import rows, reclame, balustrade, dakplaat, spant, gevel, schild, upright_x, SEAT, DARK_, voetbal, ster
 
 ART = HERE.parents[1] / "Art" / "Stadion" / "Bouw"
 basis.OWN.update(led="#ffffff", rug="#17191c", keus="#d8b040", hem="#f3f4f2", ijs="#d8eef6", straal="#ffffff", kaart="#ffffff", slinger="#ffffff", gras="#3f8a20")
 GOUD, ROOD = "#f2c21a", "#d8242b"
 # to the right for whoever looks at a wall that faces this way (the axes of the game are left-handed)
 R_ = {"+y": RIGHT, "-y": -RIGHT, "+x": np.array([0, -1.0, 0]), "-x": np.array([0, 1.0, 0])}
-
-
-def patches():
-    """The 32 patches of a football as corners on the unit ball: twelve black fives and twenty white sixes, each round its middle seen from outside."""
-    g = (1 + math.sqrt(5)) / 2
-    ico = np.array([(0, a, b * g) for a in (-1, 1) for b in (-1, 1)] + [(a, b * g, 0) for a in (-1, 1) for b in (-1, 1)] + [(b * g, 0, a) for a in (-1, 1) for b in (-1, 1)], float)
-    near = [[j for j in range(12) if j != i and abs(np.linalg.norm(ico[i] - ico[j]) - 2) < .01] for i in range(12)]
-    out = [(BLACK, np.array([ico[i] * 2 + ico[j] for j in near[i]]) / 3) for i in range(12)]
-    for i in range(12):
-        for j in near[i]:
-            for k in near[i]:
-                if i < j < k and k in near[j]:
-                    t = [ico[i], ico[j], ico[k]]
-                    out.append(("#ffffff", np.array([t[a] * 2 + t[b] for a in range(3) for b in range(3) if a != b]) / 3))
-    for n, (col, P) in enumerate(out):
-        c = P.mean(0)
-        u = unit(P[0] - c)
-        v = np.cross(unit(c), u)
-        out[n] = (col, P[np.argsort(np.arctan2((P - c) @ v, (P - c) @ u))])
-    return out
-
-
-PATCHES = patches()
-
-
-def voetbal(part, at, r, seg=48, rows=24, mat="gloss"):
-    """A football with clean patches (that of basis.py colours the squares of a globe: teeth along every black patch). `seg` says how round, as there."""
-    k = 2 if seg <= 24 else 3 if seg <= 36 else 4
-    V, T, C = [], [], []
-    for col, P in PATCHES:
-        m, c, at0 = len(P) * k, P.mean(0), len(V)
-        rim = np.concatenate([P[i] + (P[(i + 1) % len(P)] - P[i]) * np.linspace(0, 1, k + 1)[:-1, None] for i in range(len(P))])
-        V += [unit(c)] + list(unit(c + (rim - c) * .55)) + list(unit(rim))
-        for i in range(m):
-            j = (i + 1) % m
-            a, b, d, e = at0 + 1 + i, at0 + 1 + j, at0 + 1 + m + i, at0 + 1 + m + j
-            T += [(at0, a, b), (a, d, e), (a, e, b)]
-            C += [rgb(col)] * 3
-    V, T = np.array(V), np.array(T)
-    _, one, back = np.unique(np.round(V, 5), axis=0, return_index=True, return_inverse=True)      # the edges of neighbours are the same points
-    V, T = V[one], back.reshape(-1)[T]
-    part.add(mat, V * r + np.array(at, float), T, V[T], None, np.array(C))
-    return part
-
-
-basis.voetbal = voetbal                                      # avond.py and plein.py, which are read after this
 
 
 def turned(part, q, at, face):
@@ -1043,64 +997,9 @@ def tvcamera():
 
 
 CHROOM_ = "#e9edf0"
-
-
-def vlagmast():
-    """The tall flagpoles before the front (Tools/plek/stadion.py), with a star that is cut into the cloth instead of a blob of squares."""
-    from mathutils import Vector
-    from mathutils.geometry import delaunay_2d_cdt
-    p = Part()
-    p.lathe([(.34, 0), (.34, .3), (.12, .5), (0, .5)], "stone", "#a7abad", 20)
-    p.cyl((0, 0, .4), (0, 0, 14.5), .085, "gloss", SNOWY, 12, r2=.05)
-    p.ball((0, 0, 14.6), .15, "gloss", GOUD, 16, 10)
-    w, h, n, m = 4.6, 2.8, 21, 12
-    gold, dark = ster(.98, .5), ster(1.24, .53)
-    P = [(w * i / n, h * j / m) for i in range(n + 1) for j in range(m + 1)]
-    E = [(i * (m + 1) + j, i * (m + 1) + j + 1) for i in range(0, n + 1, 3) for j in range(m)]          # the seams of the stripes
-    for s in (dark, gold):
-        a = len(P)
-        for q0, q1 in zip(s, np.roll(s, -1, 0)):
-            P += [tuple(q0 + (q1 - q0) * t + (w / 2, h / 2)) for t in (0, 1 / 3, 2 / 3)]
-        E += [(a + i, a + (i + 1) % 30) for i in range(30)]
-    V, _, T, *_ = delaunay_2d_cdt([Vector(q) for q in P], E, [], 0, 1e-5)
-    V, T = np.array([tuple(q) for q in V]), np.array([tuple(t) for t in T])
-
-    def inside(s, q):
-        q = q - (w / 2, h / 2)
-        hit = False
-        for a, b in zip(s, np.roll(s, -1, 0)):
-            if (a[1] > q[1]) != (b[1] > q[1]) and q[0] < a[0] + (q[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]):
-                hit = not hit
-        return hit
-    mid = V[T].mean(1)
-    col = [GOUD if inside(gold, q) else BLACK if inside(dark, q) or int(q[0] / w * 7) % 2 == 0 else SNOWY for q in mid]
-    uv = np.stack([V[:, 0] / w, 1 - V[:, 1] / h], 1)
-    pts = np.stack([.06 + V[:, 0], 0 * V[:, 0], 14.3 - h + V[:, 1]], 1)
-    T = T[:, ::-1]
-    p.add("doek", pts, T, np.broadcast_to(np.array([0, 1.0, 0]), (len(T), 3, 3)), uv[T], np.array([rgb(c) for c in col]))
-    return p
-
-
-def kassa():
-    """The booth of Tools/plek/stadion.py with these footballs: the big one on its roof and five on the counter."""
-    import stadion
-    old, stadion.voetbal = stadion.voetbal, voetbal
-    try:
-        return stadion.kassa()
-    finally:
-        stadion.voetbal = old
-
-
-ELDERS = ("VlagMast", "Kassa")                               # they take the place of SM_Plek<Name> (StadionBouw.py), so that everything the game knows about them stays true
-
-
-def file_of(name):
-    return ("SM_Plek" if name in ELDERS else "SM_Stadion") + name
-
-
 MAKE = dict(Trom=grotetrom, TvPoot=tvpoot, TvCamera=tvcamera, Beker=beker, Tunnel=tunnel, Binnen=binnen, Keuze=keuzebord, HendelVoet=hendelvoet, Hendel=hendel, Halo=halo, Led10=lambda: ledlang(10.),
             Led11=lambda: ledlang(10.667), SjaalHek=sjaalhek, DraaiHek=draaihek, DraaiArm=draaiarm, DraaiBoog=poortboog, Bus=bus, Snack=snack, IJskraam=lambda: snack(True), LampBoog=lampboog,
-            Sokkel=sokkel, Pop0=lambda: pop(0), Pop1=lambda: pop(1), Pop2=lambda: pop(2), Straal=straal, Kaart=kaart, Slinger=slinger, Gras=gras, VlagMast=vlagmast, Kassa=kassa)
+            Sokkel=sokkel, Pop0=lambda: pop(0), Pop1=lambda: pop(1), Pop2=lambda: pop(2), Straal=straal, Kaart=kaart, Slinger=slinger, Gras=gras)
 import avond
 import plein
 import fans
@@ -1115,7 +1014,7 @@ def alle(parts, only=None):
             parts[name] = make()
 
 
-LOOSE = ("VlagMast", "Trom", "TvPoot", "TvCamera", "SjaalHek", "Halo", "Led10", "Led11", "Keuze", "Bus", "Pop0", "Pop2", "Straal", "Kaart", "Slinger", "Gras", "Beker", "Binnen", "Tunnel", "DraaiBoog") + tuple(avond.MAKE) + tuple(plein.MAKE) + tuple(fans.MAKE) + tuple(fans.PROEF)
+LOOSE = ("Trom", "TvPoot", "TvCamera", "SjaalHek", "Halo", "Led10", "Led11", "Keuze", "Bus", "Pop0", "Pop2", "Straal", "Kaart", "Slinger", "Gras", "Beker", "Binnen", "Tunnel", "DraaiBoog") + tuple(avond.MAKE) + tuple(plein.MAKE) + tuple(fans.MAKE) + tuple(fans.PROEF)
 
 
 def export(parts, loose=()):
@@ -1127,7 +1026,7 @@ def export(parts, loose=()):
     stats = json.loads(file.read_text()) if file.exists() else {}
     for name in sorted(parts):
         p = parts[name].pack()
-        ob = to_blender(p, file_of(name), basis.material)
+        ob = to_blender(p, "SM_Stadion" + name, basis.material)
         P = np.concatenate([c[0][np.unique(c[1])] for l in p.mats.values() for c in l])
         h = hashlib.sha1()
         for m in sorted(p.mats):
@@ -1139,7 +1038,7 @@ def export(parts, loose=()):
         old = stats.get(name, {}).get("digest")
         stats[name] = dict(tris=p.tris(), slots=sorted(p.mats), box=[round(float(v), 3) for v in (*P.min(0), *P.max(0))], digest=h.hexdigest())
         print("PART %-18s %8d tris  %s  %s" % (name, p.tris(), " ".join(sorted(p.mats)), stats[name]["box"]), flush=True)
-        path = ART / (file_of(name) + ".fbx")
+        path = ART / ("SM_Stadion%s.fbx" % name)
         if old != stats[name]["digest"] or not path.exists():
             bpy.ops.object.select_all(action="DESELECT")
             ob.select_set(True)
