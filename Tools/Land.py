@@ -278,6 +278,9 @@ LAY(1,smoothstep(1.02-kind.x,1.30-kind.x,a2.r*.62+near*.26+a3.b*.34)*.92*smooths
 #define WOODS(q) (abs(q-4.)<.5||abs(q-5.)<.5||abs(q-6.)<.5||abs(q-25.)<.5?1.:0.)
 float glade=lerp(WOODS(s0a.x),WOODS(s0b.x),other)*smoothstep(.36,.03,map.g+(near-.5)*.36+(fine-.5)*.14)*smoothstep(.22,.44,a2.r*.5+near*.3+a3.b*.2+.10);
 LAY(9,glade*.92*(mud?0.:1.))
+// Not one even lawn in there: cushions of moss, and the litter of the wood that blew in (natuur-noord).
+LAY(10,glade*smoothstep(.52,.66,a1.g*.55+near*.45)*.72*(mud?0.:1.))
+LAY(0,glade*smoothstep(.54,.70,a2.g*.50+a1.g*.22+(1.-near)*.28)*.78*(mud?0.:1.))
 float tidy=smoothstep(.56,.32,wild)*kind.y;
 // Narrow paths that sheep, deer and horses keep open in the open country of the north (natuur-noord; the same lines as noord::Track in IslandNoordHart.cpp: there nothing grows). Two families of long bent lines that meet and split.
 float path=0.; { float gone=first==9?-.75:first==10?-.4:first==16?-.35:first==1||first==2?-.2:first==15?-.1:first==13?0.:first==3?.1:9.;

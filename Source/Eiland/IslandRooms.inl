@@ -19,7 +19,7 @@ void Game::Furnish(const Inside& place)
     for(int i=0;i<place.slabCount;i++) {
         const Slab& s=place.slabs[i];
         Block whole{s.x+place.x,s.y+place.y,s.halfX,s.halfY,s.top+place.z,s.low+place.z};
-        whole.deck=(s.halfX>=2.2 && s.halfY>=2.2) || (moat && s.top<0.);       // the foot of the castle's walls is narrow, but he can come down on it: then he stands on it, not in it
+        whole.deck=s.halfX>=2.2 && s.halfY>=2.2;
         // A pool is a hole in every floor it lies in. The moat of the castle lies in the ground: what stands in it (the sill of the
         // gate, the feet of the walls, the head of the bridge) stays whole.
         std::vector<Block> parts{whole};

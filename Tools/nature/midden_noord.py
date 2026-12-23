@@ -41,7 +41,7 @@ def wilgenroos(p,i):
 @model("grass_pol_a","grass_pol_b")
 def pol(p,i):
     """The tall tussock of the steppe: a fountain higher than he is, with pale plumes that catch the light. b is an old low one."""
-    r=p.rng; n=(420,260)[i]; H=(1.05,.62)[i]; o=way(r,n); d=np.sqrt(r.random(n))*(.17,.15)[i]; p.blades(o*d[:,None]-UP*.04,unit(o+way(r,n)*.35),H*r.uniform(.55,1.12,n)*(1.1-.9*d),r.uniform(.007,.011,n),(["dune","meadow","straw"],["straw","dune","thatch"])[i],r.uniform(.35,1.05,n),4,lo=.15,hi=.95)
+    r=p.rng; n=(420,260)[i]; H=(1.05,.62)[i]; o=way(r,n); d=np.sqrt(r.random(n))*(.17,.15)[i]; p.blades(o*d[:,None]-UP*.04,unit(o+way(r,n)*.35),H*r.uniform(.55,1.12,n)*(1.1-.9*d),r.uniform(.007,.011,n),(["goudgras","dune","dune"],["straw","dune","thatch"])[i],r.uniform(.35,.95,n),4,lo=.08,hi=.70)
     k=(46,15)[i]; o=way(r,k); s=o*r.uniform(0,.13,k)[:,None]; h=(1.62,.95)[i]*r.uniform(.78,1.08,k); lean=r.uniform(.10,.46,k)*(1.,.7)[i]; E=[];G=[];Z=[]
     for a,b,w,z in zip(s,o,lean,h): c=bezier(a,a+UP*z*.72+b*w*.12,a+UP*z+b*w,8); p.tube(c,np.linspace(.0042,.0016,8),3,"grow",paint="straw",lo=.35,hi=.8,sway=.85); m=20; t=np.linspace(0,1,m); u,g=along(c,.80+.20*t); E.append(u);G.append(g);Z.append(t)
     E,G,Z=map(np.concatenate,(E,G,Z)); m=len(E); o=way(r,m); p.leaves(E,unit(G+o*(.42*(1-.6*Z))[:,None]),o,.088*(1.15-.6*Z),.017,["veer","veer","straw"],1.,unit(UP+o*.4),.4,.1,.18,.45,1.,.45,flutter=1.)

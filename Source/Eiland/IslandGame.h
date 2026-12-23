@@ -655,6 +655,7 @@ private:
     struct FAir {
         USceneComponent* Ship[2]{}; UTextRenderComponent* Words[2]{}; std::string Name="?";
         UProceduralMeshComponent* Wings=nullptr; TArray<FVector> Homes; bool bWings=false;
+        struct FFlyer { UInstancedStaticMeshComponent* Part=nullptr; TArray<FTransform> Now,Was; } Flyers[9]; bool bFlyers=false;      // four real kinds, left and right wing, and the bodies (natuur-noord)
         island::Squares Trees; bool bTrees=false; TArray<int32> Tops;
         double Leaf=0., Whirl=0., Fluff=0., Flake=0., Dust=0., Kicked=-9., Hummed=-9.; bool bAloft=false;
         // Somebody in the street who says hello: who, what, and how long the balloon stays.
@@ -1810,7 +1811,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     // ---- The play meadow opposite the fair (IslandSpelWeide.h; built by IslandSpelWeide.inl, moved by IslandSpelWeideShow.cpp).
     struct FWeideParts {
         UStaticMeshComponent *Ball=nullptr,*Handle=nullptr,*Rubber[2]={},*Board=nullptr,*Plank=nullptr,*Disc=nullptr,*Thrown=nullptr,*Squirt=nullptr,*Water=nullptr,*Knot=nullptr,*Pails[2]={},*Small[2]={};
-        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1,PinWalls=-1;
+        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1;
     } WeideParts;
     TSharedPtr<struct FWeideShow> Wei;
     // ---- The kart track (IslandSpelKart.h, drawn by IslandSpelKartShow.cpp).

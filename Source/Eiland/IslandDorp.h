@@ -84,8 +84,6 @@ constexpr double SchedelY=-64.,KabelX=84.,KabelY=3.,KabelZ=2.5;      // its teet
 V Kabel(double u);                                       // a place on the line his feet follow under the rope, u from 0 to 1
 bool Schatvrij(double x,double y);                       // here no palm may grow: the skull, the way to its mouth, the rope to the ship, the crosses
 const std::vector<V>& Fakkels();                         // where a flame burns: along the way from the jetty, beside the mouth, in the chamber
-struct Zicht { double x0,y0,x1,y1; };
-const std::vector<Zicht>& Bordzicht();                              // from the driving seat to every laughing sign: nothing grows there
 constexpr double KampX=-24.,KampY=-101.;                 // the camp fire of the pirates
 constexpr double GoudWijd=3.7,GoudHoog=1.75,TongHalf=1.95;       // the heap of gold in it; half as wide as the tongue
 // ---- The volcano (Tools/dorp/vulkaan.py): the cabin that never leans, up to a deck on the rim; the spare one waits behind the stop in a shed.

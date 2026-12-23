@@ -11,13 +11,14 @@ def prik(p,i):
 @model("flowers_zeekraal_a","flowers_zeekraal_b")
 def zeekraal(p,i):
     """Glasswort: little candlesticks of glass, green in summer and crimson in autumn, always the first that dares to grow on bare mud."""
-    r=p.rng; n=(150,84)[i]; q=np.concatenate([litter(r,n,1.05)[:,:2],np.full((n,1),-.015)],1); H=r.uniform(.10,.21,n); names=(["lime","rood_mos","tulip_red","lime"],["rood_mos","tulip_red","dwerg"])[i]
-    B=[q,q];D=[np.tile(UP,(n,1))]*2;L=[H,H];X=[np.tile([1.,0,0],(n,1)),np.tile([0,1.,0],(n,1))];K=[np.arange(n)]*2
-    for f in (.30,.50):
-        o=way(r,n)
-        for s in (-1,1): B.append(q+UP*(H*f)[:,None]); D.append(unit(o*s*.55+UP)); L.append(H*(.62-.45*f)); X.append(np.stack([-o[:,1],o[:,0],0*o[:,0]],1)); K.append(np.arange(n))
-    B,D,L,X,K=[np.concatenate(a) for a in (B,D,L,X,K)]
-    for c in range(len(names)): m=K%len(names)==c; p.leaves(B[m],D[m],X[m],L[m],.0125,names[c],r.uniform(.75,1.,m.sum()),unit(X[m]+UP*.4),.9,.05,0.,.35,1.,.5,flutter=.15)
+    r=p.rng; n=(120,70)[i]; q=np.concatenate([litter(r,n,1.05)[:,:2],np.full((n,1),-.015)],1); H=r.uniform(.07,.17,n); names=(["salal","wijn","rood_mos","kelp"],["rood_mos","dwerg","kelp"])[i]
+    # Every stem a string of beads: thick at each joint, narrow between. Side shoots stand up close along it, in pairs, each pair a quarter turn on.
+    bead=np.array([1.,.62,1.,.60,.94,.52,.55,.08]); at=np.array([0,.26,.30,.52,.56,.80,.90,1.])
+    for b,h in zip(q,H):
+        c=names[int(r.integers(len(names)))]; lean=way(r,1)[0]*r.uniform(0,.22); top=b+UP*h+lean*h; k=r.uniform(0,3.14); p.tube(b+(top-b)*at[:,None],.0044*bead,5,"grow",paint=c,lo=.18,hi=.72,sway=.25)
+        for f in (.16,.34,.52,.70):
+            k+=1.57; o=np.array([np.cos(k),np.sin(k),0])
+            for s in (-1,1): w=b+(top-b)*(f+r.uniform(-.03,.03)); L=h*(.60-.55*f)*r.uniform(.75,1.15); d=unit(o*s*.42+UP); e=np.array([w,w+o*s*.012+UP*L*.25,w+o*s*.012+d*L*.65,w+o*s*.012+d*L]); p.tube(e,[.0026,.0036,.0033,.0008],4,"grow",paint=c,lo=.25,hi=.85,sway=.3)
 @model("flowers_lamsoor_a","flowers_lamsoor_b")
 def lamsoor(p,i):
     """Sea lavender: a violet haze over the highest mud in high summer; broad leaves flat on the ground."""
