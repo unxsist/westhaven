@@ -104,6 +104,17 @@ static void Streekplek(const Game& g,int i,double& x,double& y)
         x=px; y=py; return;
     }
 }
+// And those of the sea: as near as can be to the place in the table, deep enough, with nothing built there, and open water on at least half its sides.
+static void Zeeplek(const Game& g,const Dieren::Aard& a,double k,double& x,double& y)
+{
+    const double diep=-(a.hang+a.tall)*k-.8,wijd=a.half*k+.8,x0=x,y0=y;
+    for(double r=0.;r<320.;r+=8.) for(int q=0;q<(r<1.?1:16);q++) {
+        const double px=x0+r*std::cos(q*.3927+r),py=y0+r*std::sin(q*.3927+r); if(Terrain(px,py)>diep || g.Obstructed(px,py,-.4,wijd+a.front*k,1.)) continue;
+        int open=0; for(int n=0;n<8;n++) { bool vrij=true; for(double d:{9.,18.,30.}) { const double ox=px+d*std::cos(n*.7854),oy=py+d*std::sin(n*.7854); vrij=vrij && Terrain(ox,oy)<diep && !g.Obstructed(ox,oy,-.4,wijd,1.); } open+=vrij; }
+        if(open<4) continue;
+        x=px; y=py; return;
+    }
+}
 // Everybody where he belongs: at home, or on the meadow when he knows him.
 void Dieren::Thuis(const Game& g,Dier& b,int i,bool far)
 {
@@ -113,6 +124,7 @@ void Dieren::Thuis(const Game& g,Dier& b,int i,bool far)
     else if(a.waar!=Waar::Zee && i!=Drie && i!=Lang && i!=Klein) { auto& q=streek[size_t(i)]; if(q.z<1.) { Streekplek(g,i,x,y); q={x,y,1.}; } x=q.x; y=q.y; }
     else if(i==Drie || i==Lang) { x=WeiX; y=WeiY; Plek(x,y); x+=a.weiX; y+=a.weiY; b.range=15.; }
     if(a.waar==Waar::Zee && Kent(i)) { x=-575.+14.*(i-Dolfijn); y=640.+22.*(i-Dolfijn); Plek(x,y); b.range=i==Walvis?70.:45.; }
+    if(a.waar==Waar::Zee) { auto& q=streek[size_t(i)]; const double welk=Kent(i)?2.:1.; if(q.z!=welk) { zelf=i; Zeeplek(g,a,b.scale,x,y); zelf=-1; q={x,y,welk}; } x=q.x; y=q.y; }
     if(i==Klein) { x=NestX; y=NestY; Plek(x,y); b.range=9.; }
     b.hx=x; b.hy=y;
     if(!far) return;
@@ -647,13 +659,14 @@ void Dieren::Haal(Game& g,int who)
     if(d<7.) { b.met=0.; b.joy=1.5; b.call=-.3; return; }
     if(a.waar==Waar::Zee && d>140. && Terrain(him.x,him.y)>.4) return;
     if(d>75.) {
-        // Out of sight, at the end of a free way to him.
-        bool found=false;
-        for(int n=0;n<40 && !found;n++) {
-            const double way=him.yaw+Pi+(Rand()-.5)*(n<20?2.4:6.),r=30.+22.*Rand()+(a.waar==Waar::Lucht?25.:0.),x=him.x+r*std::cos(way),y=him.y+r*std::sin(way);
+        // Out of sight, at the end of a free way to him. Not on his own height (a roof, a tower): then at the foot of it.
+        bool found=false; const double voet=std::max(.4,Terrain(him.x,him.y)); const int keer=him.z-voet>5.?80:40;
+        for(int n=0;n<keer && !found;n++) {
+            const double grond=n<40?him.z:voet,way=him.yaw+Pi+(Rand()-.5)*(n%40<12?2.4:6.),r=30.+22.*Rand()+(a.waar==Waar::Lucht?25.:0.),x=him.x+r*std::cos(way),y=him.y+r*std::sin(way);
             if(a.waar==Waar::Zee) { if(Terrain(x,y)>-(a.hang+a.tall)*b.scale-1.) continue; b.x=x; b.y=y; b.z=-a.hang*b.scale-1.5; b.deep=1.5; b.swims=true; found=true; break; }
-            const double f=Hoog(g,b,x,y,him.z+1.); if(f<.4 || std::abs(f-him.z)>9.) continue;
+            const double f=Hoog(g,b,x,y,grond+1.); if(f<.4 || std::abs(f-grond)>9.) continue;
             Dier t=b; t.x=x+300.; t.y=y; t.z=f; t.yaw=way+Pi; if(Vol(g,t,x,y,way+Pi,f)) continue;
+            if(n%40<30 && a.waar==Waar::Land) { t.x=x; if(Vrij(g,t,way+Pi,r-5.)<r-8.) continue; }          // a way without a house in it goes before one round the corner
             b.x=x; b.y=y; b.z=f+(a.waar==Waar::Lucht?26.:0.); b.air=a.waar==Waar::Lucht; b.flap=b.air?1.:0.; found=true;
         }
         if(!found) return;
@@ -714,7 +727,7 @@ void Dieren::Leeft(Game& g,Dier& b,int i,double dt)
     if(b.what==Doet::Komt) {
         const double pace=std::clamp(d*.55,a.walk,a.fast*.9); b.feel.happy=d<14.?1.:0.; look();
         // Somebody who knows him goes round a corner by himself when nobody sees it.
-        if(b.stuck>1.6 && d>9.) { b.x+=(him.x-b.x)*.06; b.y+=(him.y-b.y)*.06; b.z=Hoog(g,b,b.x,b.y,him.z+1.); b.gz=b.z; b.stuck=.8; }
+        if(b.stuck>1.6 && d>9.) { b.x+=(him.x-b.x)*.06; b.y+=(him.y-b.y)*.06; b.z=Hoog(g,b,b.x,b.y,std::min(him.z,b.z+4.)+1.); b.gz=b.z; b.stuck=.8; }
         if(Loop(g,b,him.x,him.y,pace,a.front*b.scale+1.5,dt) || b.clock>25.) { b.what=Doet::Volgt; b.clock=0.; b.wait=30.; b.joy=3.; }
         return;
     }
@@ -895,7 +908,7 @@ void Dieren::Kleine(Game& g,Dier& b,double dt)
     const bool dog=g.pet.met && std::hypot(g.pet.x-b.x,g.pet.y-b.y)<18. && std::sin(clock*.13+1.)>.1 && him.speed<1.5;
     const double keep=1.5+.55*b.scale; double x=him.x-std::cos(him.yaw)*keep,y=him.y-std::sin(him.yaw)*keep,pace=std::clamp((d-keep)*1.6,.9,Van(Klein).fast*std::sqrt(b.scale/1.2));
     if(dog) { const double w=clock*1.15; x=him.x+(3.4+.6*b.scale)*std::cos(w); y=him.y+(3.4+.6*b.scale)*std::sin(w); pace=3.4*std::sqrt(b.scale); b.feel.happy=1.; b.met+=dt; if(b.met>9.) { b.met=0.; Groeit(.03); } }
-    else if(d<keep+1.2 && him.speed<.7) { Halt(g,b,dt); b.feel.happy=std::sin(clock*.7)>.1?1.:0.; if(b.call==0. && Rand()<dt*.16) { b.call=2.; b.feel.open=1.; Tell(Zeg::Zacht,b.x,b.y,b.z+.4,b.scale,Klein); } return; }
+    else if(d<keep+(std::abs(b.speed)<.05?1.2:.25) && him.speed<.7) { Halt(g,b,dt); b.feel.happy=std::sin(clock*.7)>.1?1.:0.; if(b.call==0. && Rand()<dt*.16) { b.call=2.; b.feel.open=1.; Tell(Zeg::Zacht,b.x,b.y,b.z+.4,b.scale,Klein); } return; }
     else if(him.speed>4.) { b.met+=dt; if(b.met>14.) { b.met=0.; Groeit(.03); } }
     if(b.swims) pace=std::min(pace,4.);
     Loop(g,b,x,y,pace,.5,dt);
