@@ -574,11 +574,17 @@ void Pencil::Swap(Game& g,Job& job)
     if(job.made.nodes.size()<9) { Erase(g,i); return; }
     if(Dream& d=desk->dream;d.id==l.id && d.again<3 && Of(job.made.sort).cars>1 && l.nodes.empty()) {
         // A surprise that came out so low over a street that a lorry would drive through its train: he never sees it, it thinks up another one.
-        const Spec& t=Of(job.made.sort); bool low=false; double h=0.;
-        for(const Node& q:job.made.nodes) low=low || (desk->world.Road(q.x,q.y,0.,h) && q.z>h-1.8 && q.z-t.heart-t.below-h<3.3);
+        // The same when the place where a round closes came out as a bend that is too sharp.
+        const Spec& t=Of(job.made.sort); bool low=false,rings=false; double h=0.,sharp=0.; const size_t many=job.made.nodes.size();
+        for(size_t k=0;k<many;k++) {
+            const Node& q=job.made.nodes[k]; low=low || (desk->world.Road(q.x,q.y,0.,h) && q.z>h-1.8 && q.z-t.heart-t.below-h<3.5);
+            rings=rings || (q.tag&Looping); if(k+1==many && !job.made.closed) break;
+            const Node& w=job.made.nodes[(k+1)%many]; sharp=std::max(sharp,std::acos(std::clamp(q.fx*w.fx+q.fy*w.fy+q.fz*w.fz,-1.,1.)));
+        }
+        low=low || (!rings && sharp>1.4/std::min({t.radius,t.hill,t.dale}));
         if(low) {
             const Dream was=d; char bit[24]; std::snprintf(bit,sizeof bit,"R %x",unsigned(l.key)); Word(bit); Erase(g,i);
-            d=Dream{}; d.left=14; d.again=was.again+1; d.seed=was.seed*31u+7u; d.sort=was.sort; d.x=was.x; d.y=was.y; d.yaw=was.yaw;
+            d=Dream{}; d.left=18; d.again=was.again+1; d.seed=was.seed*31u+7u; d.sort=was.sort; d.x=was.x; d.y=was.y; d.yaw=was.yaw;
             return;
         }
     }
@@ -672,7 +678,7 @@ bool Pencil::Surprise(Game& g,uint32_t seed)
     if(int(lines.size())>=Most || Metres()>MostNodes) { Tell(Did::Full,p.x,p.y,p.z); return false; }
     Dream& d=desk->dream;
     if(d.left>0) return false;
-    d=Dream{}; d.left=14; d.seed=seed; d.sort=sort; d.x=p.x; d.y=p.y; d.yaw=p.yaw;
+    d=Dream{}; d.left=18; d.seed=seed; d.sort=sort; d.x=p.x; d.y=p.y; d.yaw=p.yaw;
     Tell(Did::Wild,p.x,p.y,p.z+1.5);
     return true;
 }

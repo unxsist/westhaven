@@ -4,6 +4,7 @@
 // in IslandView.h, played in Tests/Beside.cpp). Walls, floors, houses and the ground are not here: the camera itself stays out
 // of those (IslandView.cpp).
 #include "IslandGame.h"
+#include "IslandSolid.h"
 #include "IslandView.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -60,7 +61,7 @@ void AIslandPilot::WeaveVeil()
         for(const auto* Each:ToyMesh) bToy|=Each==Row;
         for(const auto* Each:Making.Row) bToy|=Each==Row;
         if(bToy) continue;
-        const FString Name=Mesh->GetName();
+        const FString Name=Mesh->GetName(); const std::string Known(TCHAR_TO_ANSI(*Name));
         if(Name.Contains(TEXT("grass_")) || Name.Contains(TEXT("flowers_"))) continue;
         // What is low or bends away by itself (Tools/Land.py, M_Grow) needs no help.
         bool bLow=false;
@@ -79,9 +80,8 @@ void AIslandPilot::WeaveVeil()
             const FIntVector Foot(FMath::RoundToInt(Home.GetLocation().X),FMath::RoundToInt(Home.GetLocation().Y),FMath::RoundToInt(Home.GetLocation().Z));
             if(bTree || bBush) { if(const int32* Found=Trees.Find(Foot)) Id=*Found; }
             else {
-                // Not a wall, not a floor and nothing as big as a house; a thin thing (a fence, a sign) may be longer.
-                const double Short=FMath::Min(Size.X,Size.Y),Long=FMath::Max(Size.X,Size.Y);
-                if(Long>(Short<.5 || Name.Contains(TEXT("rock_")) || Name.StartsWith(TEXT("SM_stone_")) || Name.Contains(TEXT("_prop_")) || Name.Contains(TEXT("haystack"))?4.6:2.6) || Size.Z>16. || (!Set && (Wide.Z<.12 || FMath::Max3(Size.X,Size.Y,Size.Z)<.06))) continue;
+                // Nothing as big as a house: by the same rule the lens knows what it has to stay in front of.
+                if(Stays(Known,Size.X,Size.Y,Size.Z) || (!Set && (Wide.Z<.12 || FMath::Max3(Size.X,Size.Y,Size.Z)<.06))) continue;
                 if(Set) if(const int32* Found=Whole.Find(*Set)) Id=*Found;
             }
             if(Id==INDEX_NONE) {

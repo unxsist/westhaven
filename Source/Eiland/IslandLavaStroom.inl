@@ -12,16 +12,16 @@ void FIslandBuilder::LavaWeg()
         if(F.sea && I+1==F.line.size()) Berg.Seas.Add(FVector(S.x,S.y,0.));
     }
     const auto& Lake=island::stroom::Crater();
-    for(int J=0;J<Lake.ny;J+=2) for(int I=0;I<Lake.nx;I+=2) { const double X=Lake.x0+I*Lake.step,Y=Lake.y0+J*Lake.step; if(Lake.in[size_t(J*Lake.nx+I)] && Lake.Wet(I,J,Terrain(X,Y))) Mark(X,Y,2.6,2.6,0.,2); }
+    for(int J=0;J<Lake.ny;J+=3) for(int I=0;I<Lake.nx;I+=3) { const double X=Lake.x0+I*Lake.step,Y=Lake.y0+J*Lake.step; if(Lake.Wet(I,J,Terrain(X,Y))) Mark(X,Y,3.8,3.8,0.,2); }
 }
-// The lake in the crater lies in the hollows of the floor as it is drawn. (It was a round disc once, and since the new land that hung over his head as a yellow ceiling.)
+// The lake in the crater, from shore to shore round the little cone, as high as it carries him. (It has the skin of M_Lavameer; the ring that came with the cone is no longer drawn.)
 void FIslandBuilder::LavaMeer()
 {
     const auto& Lake=island::stroom::Crater(); TArray<FVector> P,N; TArray<FVector2D> UV; TArray<int32> I,Corner; TArray<double> Land; Corner.Init(-1,Lake.nx*Lake.ny); Land.Init(0.,Lake.nx*Lake.ny);
-    for(int J=0;J<Lake.ny;J++) for(int K=0;K<Lake.nx;K++) if(Lake.in[size_t(J*Lake.nx+K)]) Land[J*Lake.nx+K]=Drawn(Lake.x0+K*Lake.step,Lake.y0+J*Lake.step);
-    const auto Wet=[&](int K,int J) { return Lake.in[size_t(J*Lake.nx+K)] && Lake.Wet(K,J,Land[J*Lake.nx+K]); };
+    for(int J=0;J<Lake.ny;J++) for(int K=0;K<Lake.nx;K++) Land[J*Lake.nx+K]=Drawn(Lake.x0+K*Lake.step,Lake.y0+J*Lake.step);
+    const auto Wet=[&](int K,int J) { return Lake.Wet(K,J,Land[J*Lake.nx+K]); };
     const auto At=[&](int K,int J) {
-        int32& C=Corner[J*Lake.nx+K]; if(C>=0) return C; const double X=Lake.x0+K*Lake.step,Y=Lake.y0+J*Lake.step; if(!Lake.in[size_t(J*Lake.nx+K)]) Land[J*Lake.nx+K]=Drawn(X,Y);
+        int32& C=Corner[J*Lake.nx+K]; if(C>=0) return C; const double X=Lake.x0+K*Lake.step,Y=Lake.y0+J*Lake.step;
         C=P.Add(Point(X,Y,Lake.Top(K,J,Land[J*Lake.nx+K]))); N.Add(FVector(0.,0.,1.)); UV.Add({X-VolcanoX,Y-VolcanoY}); return C;
     };
     for(int J=0;J+1<Lake.ny;J++) for(int K=0;K+1<Lake.nx;K++) if(Wet(K,J) || Wet(K+1,J) || Wet(K,J+1) || Wet(K+1,J+1)) {
