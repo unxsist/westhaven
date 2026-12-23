@@ -1189,7 +1189,6 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
 
     USceneComponent* Rides[island::VehicleCount]{};
     FIslandRoadDeck RoadDeck;
-    double FloorDrawn(double X,double Y,double Z) const { const double F=Game.Floor(X,Y,Z); return F+RoadDeck.Rise(X,Y,F); }      // the tiles as they are drawn: in the towns up to sixteen centimetres above the ground that Game knows
     double TyreLift[island::VehicleCount]{};
     double DeckTilt[2]{};                    // how the asphalt under his wheels leans more than the ground below it
     double DeckLeft[6]{};                    // and what is left of that for each wheel
@@ -1407,7 +1406,6 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
         double Shy=0.;                            // too close to the lens: not drawn for a moment
         double RunLeft=0., RunSpeed=0., Calm=0., Hop=0., Frame=0., LastFrame=0., Blend=1.;
         double Pace=0., Swivel=0.;                // how fast he walks and turns at this moment: nobody starts or stops at once
-        double Lift=0., LiftTo=0.;                // stands on something flat that is drawn a hand higher than the ground he knows
         double Beat=1., LastBeat=1.; bool bMood=false;     // how fast his clip runs and how fast the one before it still goes on; bMood: he only shifts from one leg to the other
         // The people of the town (IslandTownsfolk.cpp): who it is, the clip he stands in, walks in and does, what he holds and what he rolls with.
         int16 Person=-1; uint8 Rest=0, Goes=0, Does=0, Holds=255, Rolls=255, Say=0; bool bFaces=true;
@@ -1810,7 +1808,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     // ---- The play meadow opposite the fair (IslandSpelWeide.h; built by IslandSpelWeide.inl, moved by IslandSpelWeideShow.cpp).
     struct FWeideParts {
         UStaticMeshComponent *Ball=nullptr,*Handle=nullptr,*Rubber[2]={},*Board=nullptr,*Plank=nullptr,*Disc=nullptr,*Thrown=nullptr,*Squirt=nullptr,*Water=nullptr,*Knot=nullptr,*Pails[2]={},*Small[2]={};
-        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1,PinWalls=-1;
+        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1;
     } WeideParts;
     TSharedPtr<struct FWeideShow> Wei;
     // ---- The kart track (IslandSpelKart.h, drawn by IslandSpelKartShow.cpp).

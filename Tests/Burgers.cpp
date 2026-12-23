@@ -17,21 +17,6 @@
 #include <string>
 #include <unordered_map>
 
-#ifdef _WIN32
-extern "C" __declspec(dllimport) void* __stdcall GetCurrentThread(); extern "C" __declspec(dllimport) int __stdcall QueryThreadCycleTime(void*,unsigned long long*); extern "C" __declspec(dllimport) int __stdcall GetThreadTimes(void*,unsigned long long*,unsigned long long*,unsigned long long*,unsigned long long*);
-#endif
-// Seconds of the processor this thread has had. (std::clock is the clock on the wall with Windows: on a busy PC everything was too slow.)
-static double Own()
-{
-#ifdef _WIN32
-    // The cycles are exact but do not say how long one is; the times say that, in steps of 16 ms: so one is measured with the other, over all there has been.
-    unsigned long long c=0,made=0,left=0,kernel=0,user=0; QueryThreadCycleTime(GetCurrentThread(),&c); GetThreadTimes(GetCurrentThread(),&made,&left,&kernel,&user);
-    static double rate=0.; if(rate==0. && kernel+user>10000000ull) rate=double(kernel+user)*1e-7/double(c); return rate>0.?double(c)*rate:double(kernel+user)*1e-7;
-#else
-    return double(std::clock())/CLOCKS_PER_SEC;
-#endif
-}
-
 using namespace island;
 constexpr double Pi=3.14159265358979323846;
 using B=Burgers;
@@ -157,10 +142,9 @@ int main(int argc,char** argv)
         people.Step(0.,see); for(int k=0;k<30;k++) { see.now+=1./30.; people.Step(1./30.,see); }
         struct Old { double x,y,z; bool seen; B::Does does; }; std::vector<Old> old(p.all.size()); for(size_t i=0;i<p.all.size();i++) old[i]={p.all[i].x,p.all[i].y,p.all[i].z,p.all[i].seen,p.all[i].does};
         double close=0.,wide=0.,worst=0.,cost=0.,most=0.; long frames=0,leaps=0,gone=0,touch=0,doors=0,zebras=0; std::map<int,double> doing;
-        struct Pair { const B::One *a,*b; double x,y; B::Does da,db; }; std::map<std::pair<int,int>,std::vector<Pair>> pairs;
         for(double t=0.;t<seconds;t+=1./30.,frames++) {
             see.now+=1./30.; if(w.walks) { see.him.x=w.x+18.*std::cos(t*.07); see.him.y=w.y+18.*std::sin(t*.07); }
-            const double a=Own(); people.Step(1./30.,see); const double ms=(Own()-a)*1e3;      // its own time on the processor, not that of whatever else runs
+            const std::clock_t a=std::clock(); people.Step(1./30.,see); const double ms=double(std::clock()-a)*1e3/CLOCKS_PER_SEC;      // its own time on the processor, not that of whatever else runs
             cost+=ms; most=std::max(most,ms);
             doors+=long(people.leaves.size()); zebras+=long(people.walked.size());
             std::vector<const B::One*> here;
@@ -171,14 +155,11 @@ int main(int argc,char** argv)
                 if(o.seen!=old[i].seen && d<120.) { double door=1e9; for(const auto& f:people.leaves) door=std::min(door,std::hypot(p.spots[size_t(f.spot)].x-o.x,p.spots[size_t(f.spot)].y-o.y)); if(door>1.6) { gone++; if(gone<4) std::printf("  gone at %.1f %.1f, door %.1f, does %d\n",o.x,o.y,door,int(o.does)); } }
                 old[i]={o.x,o.y,o.z,o.seen,o.does};
             }
-            for(size_t a1=0;a1<here.size();a1++) for(size_t b1=a1+1;b1<here.size();b1++) if(here[a1]->group!=here[b1]->group) { if(std::hypot(here[a1]->x-here[b1]->x,here[a1]->y-here[b1]->y)<.38 && std::abs(here[a1]->z-here[b1]->z)<1.) { touch++; pairs[{here[a1]->group,here[b1]->group}].push_back({here[a1],here[b1],here[a1]->x,here[a1]->y,here[a1]->does,here[b1]->does}); } }
+            for(size_t a1=0;a1<here.size();a1++) for(size_t b1=a1+1;b1<here.size();b1++) if(here[a1]->group!=here[b1]->group) { if(std::hypot(here[a1]->x-here[b1]->x,here[a1]->y-here[b1]->y)<.38 && std::abs(here[a1]->z-here[b1]->z)<1.) touch++; }
         }
         std::printf("%-26s %5.1f people within 60 m, %5.1f within 150 m; %.1f doors open, %.1f zebras; leaps %ld (worst %.1f m/s at %.1f %.1f), vanished %ld, in each other %.2f people; %.3f ms, at most %.2f; does",w.name,close/frames,wide/frames,double(doors)/frames,double(zebras)/frames,leaps,worst,wx,wy,gone,2.*double(touch)/frames,cost/frames,most);
         for(auto& d:doing) std::printf(" %d:%.1f",d.first,d.second/frames);
         std::printf("\n");
-        // Who they are: the five couples that stand in each other longest.
-        { std::vector<const std::pair<const std::pair<int,int>,std::vector<Pair>>*> long1; for(const auto& q:pairs) long1.push_back(&q); std::sort(long1.begin(),long1.end(),[](auto* a,auto* b) { return a->second.size()>b->second.size(); });
-          for(size_t k=0;k<long1.size() && k<5;k++) { const auto& q=long1[k]->second; const Pair& m=q[q.size()/2]; std::printf("    %.1f s at %.1f %.1f: does %d and %d, kin %d and %d, groups of %d and %d\n",double(q.size())/30.,m.x,m.y,int(m.da),int(m.db),int(p.groups[size_t(m.a->group)].kin),int(p.groups[size_t(m.b->group)].kin),p.groups[size_t(m.a->group)].count,p.groups[size_t(m.b->group)].count); } }
         need(leaps<=frames/300,"leaps",double(leaps),wx,wy); need(gone==0,"vanished before his eyes",double(gone)); need(2.*double(touch)/frames<.6,"walk through each other",2.*double(touch)/frames);
         need(cost/frames<.35,"too slow",cost/frames);
         need(close/frames>w.least,"an empty street",close/frames);
