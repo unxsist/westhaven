@@ -1,7 +1,7 @@
 // The magic pencil. Whatever he scribbles can be ridden: never too steep, no bend too sharp, never in the ground, never through a
 // road with cars; it never stops half way and always lets him out. What he drew stays, small, and is the same tomorrow.
 //   Potlood            all checks
-//   Potlood teken DIR  writes the test lines to DIR, for a picture (work/potlood/teken.py)
+//   Potlood teken DIR  writes the test lines to DIR, for a picture
 #include "IslandSim.h"
 #include "IslandCityPlaces.h"
 #include "IslandAtlas.h"

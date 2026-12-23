@@ -385,6 +385,13 @@ def berg2():
         g.wand(np.array(a) + t, np.array(b) + t, 0, H, [muurvak("wood", tone(hout, .62), [((k + l) / 2 - d / 2, l - k, m, n) for k, l, m, n in z_])], 0, 1)
     balkenmuur(p, (w / 2, y0 - d), (-w / 2, y0 - d), .08, H, [(3.9, 5.7, .85, 2.05)], rng, .145, hout)
     g.wand((w / 2, y0 - d + .06), (-w / 2, y0 - d + .06), 0, H, [muurvak("wood", tone(hout, .62), [(0, 1.8, .85, 2.05)])], 0, 1)
+    # on a slope the back stands free: a foot of field stones down to the land (out of sight on level ground)
+    p.box(-w / 2 + .03, w / 2 - .03, y0 - d + .03, y0 - .03, -2.6, .06, "stone", "#8d867b", 0)
+    p.box(-w / 2 - .06, w / 2 + .06, y0 - .03, .0, -1.4, .04, "wood", tone(hout, .5), 0)
+    voet = Part()
+    for a, b in (((w / 2, y0), (w / 2, y0 - d)), ((w / 2, y0 - d), (-w / 2, y0 - d)), ((-w / 2, y0 - d), (-w / 2, y0))):
+        keien(voet, a, b, 2.5, rng)
+    p.put(voet, [(0, 0, -2.45)])
     # the roof: ridge along the front, deeper on the side of the porch
     ym, half = y0 - d / 2, d / 2
     kapdak(p, -w / 2, w / 2, y0 - d, y0, H, h, "x", "wood", "#6b4630", "wood", tone(hout, .86), .35, .85, CREME, None, rng, False, tone(hout, .7))
