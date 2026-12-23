@@ -17,7 +17,7 @@ void AIslandPilot::TogetherOnFilm(FPuppet& One,EDuo What,double Big,double Dt)
     static duo::Spot From[2]; static double Began=-1.; const bool bAsks=FilmKey(TEXT("duob"),0.)>.5; const double Lets=FilmKey(TEXT("los"),1.e9);
     const double Long=What==EDuo::Ball?1.9:duo::Long(What)>0.?duo::Long(What):1.e9, Starts=1.; double T=Game.time-Starts;
     const bool bGoes=What==EDuo::Hands || What==EDuo::Piggyback; const duo::Spot Here=DuoHere();
-    const auto By=[&](double Left,double Ahead,double Turn) { const duo::Dot D=duo::Of(Here,Left/Here.tall,Ahead/Here.tall,0.); duo::Spot S; S.x=D.x; S.y=D.y; S.z=FloorDrawn(D.x,D.y,Here.z+.5); S.yaw=Here.yaw+Turn; S.tall=Big; return S; };
+    const auto By=[&](double Left,double Ahead,double Turn) { const duo::Dot D=duo::Of(Here,Left/Here.tall,Ahead/Here.tall,0.); duo::Spot S; S.x=D.x; S.y=D.y; S.z=Game.Floor(D.x,D.y,Here.z+.5); S.yaw=Here.yaw+Turn; S.tall=Big; return S; };
     if(Dt<=0. || Began<0. || T<0.) {
         Began=0.; From[0]=Here; const double Far=What==EDuo::Ball?FilmKey(TEXT("ver"),3.):What==EDuo::Swing?.5:.95;
         From[1]=bGoes || What==EDuo::Selfie?By(.55,0.,0.):By(0.,Far,What==EDuo::Swing?0.:PI);

@@ -330,19 +330,6 @@ def Gans():
     a=np.linspace(0,2*PI,25)[:-1]; p.pipe(np.stack([.655+.0*a,.092*np.cos(a),.185+.085*np.sin(a)],1),.013,"mat","#7a4a24",7,True); boog(p,[(.52+.0*k,.0,.0) for k in (0,)]*2,.001,"mat",W) if False else None
     t=np.linspace(0,2*PI,21)[:-1]; p.pipe(np.stack([.43+.02*np.cos(t),.078*np.cos(t),.105+.078*np.sin(t)],1),.030,"mat",TINT(),9,True); boog(p,[(.42,-.08,.10),(.22,-.15,.14),(.05,-.17,.10),(-.12,-.20,.15)],.030,"mat",TINT(),8); return p
 @deel
-def GansZit():
-    """The same goose at rest in the grass: neck up, wings folded, her feet just in sight. The ground is z 0."""
-    p=Part(); W="#fdfbf4"; huid(p,lambda P: samen(.10,bol(P,(-.05,0,.175),(.35,.185,.165)),bol(P,(.17,0,.205),(.15,.145,.155)),staaf(P,(-.28,0,.21),(-.52,0,.30),.085,.030)),(0,0,.19),.9,60,34,"mat",W)
-    huid(p,lambda P: samen(.06,staaf(P,(.19,0,.25),(.285,0,.42),.090,.060),staaf(P,(.285,0,.42),(.30,0,.57),.060,.053),bol(P,(.335,0,.64),(.112,.085,.085))),(.293,0,.47),.5,44,40,"mat",W)
-    huid(p,lambda P: samen(.02,bol(P,(.465,0,.622),(.085,.050,.026)),bol(P,(.435,0,.633),(.05,.045,.035))),(.445,0,.627),.3,22,12,"glans","#ff9a2e")
-    for s in (1,-1): q=Part(); q.lathe([(.034,-.01),(.046,.0),(.034,.012)],"glans","#7a4a24",18); q.lathe([(.01,.006),(.036,.004)],"glans","#bfe8ff",16); p.put(q,[(.375,.078*s,.67)],R=along((0,0,0),unit(np.array([.45,1.*s,.1])))); p.ball((.390,.082*s,.67),.014,"glans",ZWART,8,6)
-    a=np.linspace(0,2*PI,25)[:-1]; p.pipe(np.stack([.330+.0*a,.092*np.cos(a),.655+.085*np.sin(a)],1),.013,"mat","#7a4a24",7,True)
-    p.pipe(np.stack([.290+.080*np.cos(a),.080*np.sin(a),.435-.022*np.cos(a)],1),.030,"mat",TINT(),9,True); boog(p,[(.355,-.045,.420),(.372,-.080,.345),(.352,-.110,.262),(.325,-.128,.205)],.029,"mat",TINT(),8)
-    for s in (1,-1):
-        huid(p,lambda P,s=s: samen(.04,bol(P,(-.08,.150*s,.215),(.235,.050,.118)),staaf(P,(-.22,.150*s,.235),(-.46,.075*s,.285),.060,.018)),(-.10,.150*s,.215),.6,40,20,"mat","#f3f0e8")
-        [boog(p,[(-.26,(.178-.012*k)*s,.255-.040*k),(-.40,(.138-.012*k)*s,.268-.034*k),(-.535+.03*k,(.085-.006*k)*s,.290-.030*k)],.017,"mat","#5a6070",7) for k in range(3)]; huid(p,lambda P,s=s: bol(P,(.27,.080*s,.018),(.085,.050,.020)),(.27,.080*s,.018),.3,18,8,"glans","#ff9a2e")
-    return p
-@deel
 def GansVleugel():
     """Hinge at the origin, 0.95 along +y; the same in front and behind."""
     p=Part(); t=np.linspace(0,1,19); br=.17*(1-t**2.6*.72); P=[]
@@ -403,4 +390,4 @@ def Kaars():
 def Vlam():
     p=Part(); huid(p,lambda P: samen(.03,bol(P,(0,0,.055),.05),staaf(P,(0,0,.08),(.01,0,.19),.032,.003)),(0,0,.06),.3,20,18,"licht","#ff9a2a"); huid(p,lambda P: samen(.02,bol(P,(.012,0,.048),(.045,.034,.034)),staaf(P,(.02,0,.06),(.015,0,.12),.02,.003)),(.012,0,.05),.2,16,14,"licht","#fff0a0"); return p
 
-if __name__=="__main__": go(parts,dict(Zet="#bfe0ff",WolkSip="#a8b4c4",WolkBlij="#f8f4fa",Brievenbus="#ff3a3a",Locje="#4ab0f0",Wagonnetje="#ffc22e",Slak="#ff4a5a",Pinguin="#ff4a5a",Koffer="#3aa8ff",Bloempjes="#ff86c0",Vis="#ff8a2e",Gans="#e8463c",GansZit="#e8463c",Kaars="#3aa8ff",Brief="#ffc22e",Blaadje="#5ad05a"))
+if __name__=="__main__": go(parts,dict(Zet="#bfe0ff",WolkSip="#a8b4c4",WolkBlij="#f8f4fa",Brievenbus="#ff3a3a",Locje="#4ab0f0",Wagonnetje="#ffc22e",Slak="#ff4a5a",Pinguin="#ff4a5a",Koffer="#3aa8ff",Bloempjes="#ff86c0",Vis="#ff8a2e",Gans="#e8463c",Kaars="#3aa8ff",Brief="#ffc22e",Blaadje="#5ad05a"))

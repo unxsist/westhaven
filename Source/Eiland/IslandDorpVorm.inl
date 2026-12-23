@@ -170,12 +170,6 @@ constexpr Plek PZonnestation[]={{"Perronbel",1.5f,1.f,0.82f},{"Perron",2.f,3.2f,
 constexpr Doos DZonnetoren[]={{-4.2f,-1.7f,-10.4f,-9.45f,0.f,7.6f,false},{-4.2f,-3.25f,-10.4f,-7.9f,0.f,7.6f,false},{-4.2f,-1.7f,-2.95f,-2.f,0.f,7.6f,false},{-4.2f,-3.25f,-4.5f,-2.f,0.f,7.6f,false},{1.7f,4.2f,-10.4f,-9.45f,0.f,7.6f,false},{3.25f,4.2f,-10.4f,-7.9f,0.f,7.6f,false},{1.7f,4.2f,-2.95f,-2.f,0.f,7.6f,false},{3.25f,4.2f,-4.5f,-2.f,0.f,7.6f,false},{-4.2f,4.2f,-10.4f,-2.f,5.1f,12.f,false},{-3.1f,-2.5f,0.5f,1.1f,0.f,1.05f,false},{2.5f,3.1f,0.5f,1.1f,0.f,1.05f,false}};
 constexpr Licht LZonnetoren[]={{0.f,-6.2f,4.4f,700.f,1.f,0.752f,0.431f,0.4f},{0.f,-1.f,11.4f,520.f,1.f,0.723f,0.359f,0.3f},{0.f,-6.2f,23.2f,420.f,1.f,0.666f,0.259f,0.3f}};
 constexpr Plek PZonnetoren[]={{"Slinger0",2.8f,0.8f,0.02f},{"Slinger1",-2.8f,0.8f,0.02f},{"Draai",2.8f,0.8f,1.46f},{"Optocht",0.f,-6.2f,8.55f},{"Wijzer",0.f,-6.2f,16.6f},{"Top",0.f,-6.2f,32.6f}};
-constexpr Doos DZonrug1[]={{-0.66f,0.66f,0.04f,0.94f,0.f,0.22f,true},{-0.66f,0.66f,0.04f,0.64f,0.25f,0.47f,true},{-0.66f,0.66f,0.04f,0.34f,0.5f,0.72f,true},{2.22f,2.46f,0.f,0.22f,0.f,2.2f,false}};
-constexpr Doos DZonrug2[]={{-2.75f,2.75f,0.f,1.05f,3.083f,3.243f,true},{-2.75f,2.75f,0.96f,1.05f,3.243f,4.193f,false},{-2.75f,-2.66f,0.f,1.05f,3.243f,4.193f,false},{2.66f,2.75f,0.f,1.05f,3.243f,4.193f,false},{-3.11f,-2.39f,0.19f,0.91f,0.f,0.58f,false},{-2.82f,-2.68f,0.48f,0.62f,0.f,1.7f,false},{2.39f,3.11f,0.19f,0.91f,0.f,0.58f,false},{2.68f,2.82f,0.48f,0.62f,0.f,1.7f,false},{-0.8f,0.8f,0.16f,0.64f,0.f,0.47f,true},{-0.8f,0.8f,0.12f,0.2f,0.f,0.92f,false}};
-constexpr Doos DZonrug3[]={{-0.8f,0.8f,0.16f,0.64f,0.f,0.47f,true},{-0.8f,0.8f,0.12f,0.2f,0.f,0.92f,false},{-2.47f,-1.03f,0.12f,0.64f,0.f,0.42f,false},{1.08f,2.52f,0.12f,0.64f,0.f,0.42f,false}};
-constexpr Doos DZonrug4[]={{0.52f,0.98f,0.22f,0.62f,0.f,0.45f,false},{0.58f,0.9f,0.26f,0.58f,0.45f,0.8f,false},{-2.41f,-0.49f,0.14f,0.66f,0.f,0.42f,false}};
-constexpr Doos DZonrug5[]={{-3.2f,3.2f,0.f,2.9f,0.f,0.04f,true},{-3.07f,-2.93f,0.21f,0.35f,0.f,2.4f,false},{-3.07f,-2.93f,2.48f,2.62f,0.f,2.4f,false},{2.93f,3.07f,0.21f,0.35f,0.f,2.4f,false},{2.93f,3.07f,2.48f,2.62f,0.f,2.4f,false},{-3.1f,3.1f,0.f,2.9f,2.4f,2.62f,true},{-0.45f,0.45f,0.965f,1.865f,0.f,0.78f,false},{-1.08f,-0.62f,1.19f,1.64f,0.f,0.48f,false},{0.62f,1.08f,1.19f,1.64f,0.f,0.48f,false},{-0.23f,0.23f,0.34f,0.79f,0.f,0.48f,false},{3.33f,3.57f,0.f,0.22f,0.f,2.2f,false}};
-constexpr Doos DZonrug6[]={{-0.65f,0.65f,0.16f,0.64f,0.f,0.47f,true},{-0.65f,0.65f,0.12f,0.2f,0.f,0.92f,false},{-3.08f,-2.12f,0.1f,0.62f,0.f,0.42f,false},{2.12f,3.08f,0.1f,0.62f,0.f,0.42f,false}};
 constexpr Vorm Vormen[]={
     {"Badhuis",9.f,11.5f,DBadhuis,10,LBadhuis,1,PBadhuis,1,nullptr,0},
     {"Bakker",12.2f,12.6f,DBakker,2,LBakker,3,PBakker,4,nullptr,0},
@@ -244,13 +238,7 @@ constexpr Vorm Vormen[]={
     {"Wisselplaats",9.2f,8.4f,DWisselplaats,5,LWisselplaats,1,PWisselplaats,5,nullptr,0},
     {"Zeeprieel",11.6f,11.6f,DZeeprieel,31,LZeeprieel,1,PZeeprieel,1,nullptr,0},
     {"Zonnestation",16.f,6.4f,DZonnestation,34,LZonnestation,3,PZonnestation,3,nullptr,0},
-    {"Zonnetoren",13.f,13.f,DZonnetoren,11,LZonnetoren,3,PZonnetoren,6,nullptr,0},
-    {"Zonrug1",5.6f,1.2f,DZonrug1,4,nullptr,0,nullptr,0,nullptr,0},
-    {"Zonrug2",6.4f,1.3f,DZonrug2,10,nullptr,0,nullptr,0,nullptr,0},
-    {"Zonrug3",7.2f,1.2f,DZonrug3,4,nullptr,0,nullptr,0,nullptr,0},
-    {"Zonrug4",5.2f,1.2f,DZonrug4,3,nullptr,0,nullptr,0,nullptr,0},
-    {"Zonrug5",8.f,2.9f,DZonrug5,11,nullptr,0,nullptr,0,nullptr,0},
-    {"Zonrug6",6.8f,1.2f,DZonrug6,4,nullptr,0,nullptr,0,nullptr,0}};
+    {"Zonnetoren",13.f,13.f,DZonnetoren,11,LZonnetoren,3,PZonnetoren,6,nullptr,0}};
 struct Plaats { const char* naam; double x,y,z,yaw; int gebied; };
 const Plaats Plaatsen[]={
     {"Herberg",WinterX+(-56),WinterY+(10),WinterHigh,0.00000,Winter},
@@ -343,24 +331,6 @@ const Plaats Plaatsen[]={
     {"Zonnetoren",VillageX+(-6.2),VillageY+(0),Ground+0.06,3.14159,Zon},
     {"Zonnestation",VillageX+(-12),VillageY+(-96.4),Ground+0,4.71239,Zon},
     {"Tankplek",VillageX+(22),VillageY+(-123),Ground+0.08,4.74730,Zon},
-    {"Zonrug5",VillageX+(-24.147),VillageY+(34.376),Ground+0.05,1.96350,Zon},
-    {"Zonrug2",VillageX+(-17.495),VillageY+(37.132),Ground+0.05,1.96350,Zon},
-    {"Zonrug1",VillageX+(-11.951),VillageY+(39.428),Ground+0.05,1.96350,Zon},
-    {"Zonrug3",VillageX+(-34.223),VillageY+(24.516),Ground+0.05,2.74889,Zon},
-    {"Zonrug6",VillageX+(-36.902),VillageY+(18.049),Ground+0.05,2.74889,Zon},
-    {"Zonrug4",VillageX+(-39.198),VillageY+(12.506),Ground+0.05,2.74889,Zon},
-    {"Zonrug6",VillageX+(-34.147),VillageY+(-24.701),Ground+0.05,3.53429,Zon},
-    {"Zonrug5",VillageX+(-36.978),VillageY+(-17.864),Ground+0.05,3.53429,Zon},
-    {"Zonrug4",VillageX+(-39.504),VillageY+(-11.767),Ground+0.05,3.53429,Zon},
-    {"Zonrug2",VillageX+(-24.886),VillageY+(-34.07),Ground+0.05,4.31969,Zon},
-    {"Zonrug3",VillageX+(-18.603),VillageY+(-36.672),Ground+0.05,4.31969,Zon},
-    {"Zonrug1",VillageX+(-12.691),VillageY+(-39.121),Ground+0.05,4.31969,Zon},
-    {"Zonrug3",VillageX+(24.516),VillageY+(-34.223),Ground+0.05,5.10509,Zon},
-    {"Zonrug5",VillageX+(17.495),VillageY+(-37.132),Ground+0.05,5.10509,Zon},
-    {"Zonrug4",VillageX+(11.397),VillageY+(-39.657),Ground+0.05,5.10509,Zon},
-    {"Zonrug6",VillageX+(34.147),VillageY+(-24.701),Ground+0.05,5.89049,Zon},
-    {"Zonrug2",VillageX+(36.672),VillageY+(-18.603),Ground+0.05,5.89049,Zon},
-    {"Zonrug1",VillageX+(38.968),VillageY+(-13.06),Ground+0.05,5.89049,Zon},
     {"Schedel",TreasureX+(0),TreasureY+(-64),Ground,4.71239,Buit},
     {"Vuurdal",VolcanoX+(170),VolcanoY+(-216),0.+109,-1.29181,Vulkaan},
     {"Vuurtop",VolcanoX+(112.246),VolcanoY+(-14.387),0.+331,1.84979,Vulkaan},
