@@ -41,9 +41,9 @@ def keep(name, im):
 def photos():
     """Travel pictures: photographs out of the game (Art/Interface/Trip*.png); without those the paintings of the billboards, the fair and the story book."""
     if not (ART / "Interface" / "Trip27.png").exists():
-        from_ = [("Stad/Tex/T_StadBord_D.jpg", 2, 5, .82), ("Park/T_ParkPictures.jpg", 4, 2, 1.), ("Wonder/boekje/muur_0.png", 1, 1, 1.), ("Wonder/boekje/muur_1.png", 1, 1, 1.), ("Wonder/boekje/muur_2.png", 1, 1, 1.), ("Stadion/Bouw/Tex/T_StadionKeus.png", 4, 2, 1.)]; got = []
-        for file, nx, ny, high in from_:
-            im = Image.open(ART / file).convert("RGB"); w, h = im.width / nx, im.height * high / ny
+        from_ = [("Stad/Tex/T_StadBord_D.jpg", 2, 5, 0., 1.), ("Park/T_ParkPictures.jpg", 3, 1, .5, .945), ("Wonder/boekje/muur_0.png", 1, 1, 0., 1.), ("Wonder/boekje/muur_1.png", 1, 1, 0., 1.), ("Wonder/boekje/muur_2.png", 1, 1, 0., 1.), ("Stadion/Bouw/Tex/T_StadionKeus.png", 4, 2, 0., 1.)]; got = []
+        for file, nx, ny, top, low in from_:
+            im = Image.open(ART / file).convert("RGB"); im = im.crop((0, int(im.height * top), im.width, int(im.height * low))); w, h = im.width / nx, im.height / ny
             got += [im.crop((int(x * w), int(y * h), int((x + 1) * w), int((y + 1) * h))) for y in range(ny) for x in range(nx)]
         for i in range(28):
             keep("trip%d" % i, ImageOps.fit(got[(i * 11) % len(got)], (384, 256), Image.LANCZOS))
@@ -470,7 +470,7 @@ def rug():
 
 
 def screen():
-    im = Image.open(ART / "Interface/Trip16.png").convert("RGB").resize((1024, 520), Image.LANCZOS).crop((0, 0, 1024, 520)); im = ImageOps.autocontrast(im, cutoff=.3); f = Image.new("RGB", (1024, 576), "#0a1626"); f.paste(im, (0, 0)); d = ImageDraw.Draw(f, "RGBA")
+    trip = ART / "Interface/Trip16.png"; im = (Image.open(trip) if trip.exists() else ITEMS["trip16"]).convert("RGB").resize((1024, 520), Image.LANCZOS).crop((0, 0, 1024, 520)); im = ImageOps.autocontrast(im, cutoff=.3); f = Image.new("RGB", (1024, 576), "#0a1626"); f.paste(im, (0, 0)); d = ImageDraw.Draw(f, "RGBA")
     d.rectangle((0, 500, 1024, 576), fill="#c8342b"); text(d, 30, 538, "HET PIRATENSCHIP", 52, "#fff", True, "lm"); text(d, 994, 538, "WESTHAVEN TV", 34, "#ffe27a", False, "rm")
     d.ellipse((452, 190, 572, 310), fill=(255, 255, 255, 215)); d.polygon([(492, 218), (492, 282), (546, 250)], fill="#c8342b"); f.save(OUT / "T_Screen.jpg", quality=92)
 
