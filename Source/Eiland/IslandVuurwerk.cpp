@@ -73,6 +73,7 @@ UStaticMesh* MakeSheet(int Quads)
     auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
     Mesh->NeverStream=true;
     Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr,Slot));
+    Mesh->GetStaticMaterials().Last().UVChannelData=FMeshUVChannelInfo(1.f);      // else the texture streaming stops over it at the first picture: 1.3 s
     UStaticMesh::FBuildMeshDescriptionsParams How;
     How.bFastBuild=true; How.bMarkPackageDirty=false; How.bBuildSimpleCollision=false; How.bCommitMeshDescription=false;
     How.PerLODOverrides.SetNum(1); How.PerLODOverrides[0].bUseFullPrecisionUVs=true;
@@ -148,6 +149,7 @@ UStaticMesh* FIslandWreck::Splinter(bool bStone)
     auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
     Mesh->NeverStream=true;
     Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr,Slot));
+    Mesh->GetStaticMaterials().Last().UVChannelData=FMeshUVChannelInfo(1.f);      // else the texture streaming stops over it at the first picture: 1.3 s
     UStaticMesh::FBuildMeshDescriptionsParams How;
     How.bFastBuild=true; How.bMarkPackageDirty=false; How.bBuildSimpleCollision=false; How.bCommitMeshDescription=false;
     Mesh->BuildFromMeshDescriptions({&Desc},How);
