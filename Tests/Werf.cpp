@@ -35,7 +35,7 @@ int main(int count,char** word)
                 if(!there || !high) return; ++good;
             }
             // The flights to the bridge lie over each other: down he goes over the rail, with a jump, and lands softly.
-            if(leap) { const double from=g.fleet[Foot].z; double t=0.; for(;t<25. && !(g.fleet[Foot].z<from-6. && !g.airborne);t+=Frame) { Control c; c.go=1.; c.up=std::fmod(t,1.2)<.3?1.:0.; c.viewYaw=3.14159265; g.Step(c,Frame); }
+            if(leap) { const double from=g.fleet[Foot].z; double t=0.; for(;t<25. && !(g.fleet[Foot].z<from-6. && !g.airborne);t+=Frame) { Control c; c.go=1.; c.jump=std::fmod(t,1.2)<.02; c.viewYaw=3.14159265; g.Step(c,Frame); }
                 Must(g.fleet[Foot].z<from-6. && !g.airborne,std::string(what)+": he does not get down from the bridge, he is at "+std::to_string(g.fleet[Foot].x-place.x)+" "+std::to_string(g.fleet[Foot].y-place.y)+" "+std::to_string(g.fleet[Foot].z)); }
             std::printf("PASS %s: %d goals reached on foot\n",what,good);
         };

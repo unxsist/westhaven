@@ -94,7 +94,12 @@ def plan():
     s(-11.4, -HOUSE[2], 78.0, 84.0, UP[4] - .25, UP[4])
     for k in range(4):                                                                     # the zigzag at the side of the quay
         a, b = (78.2, 83.0) if k % 2 == 0 else (83.0, 78.2)
-        stairs.append((SX, a, UP[k], SX, b, UP[k + 1], SW))
+        # The flights lie over each other. Where the next one begins it hangs so low over this one that he could neither step onto it nor
+        # go on below it (Floor offers 0.60 m, his step takes 0.55): its first half metre is flat, and from there it is out of his reach.
+        c = a + (.46 if b > a else -.46)
+        if k:
+            stairs.append((SX, a, UP[k], SX, c, UP[k], SW))
+        stairs.append((SX, c if k else a, UP[k] + (.36 if k else 0), SX, b, UP[k + 1], SW))
         if k < 3:
             y0, y1 = (83.0, 84.7) if k % 2 == 0 else (76.5, 78.2)
             s(HOUSE[2], SX + SW, y0, y1, UP[k + 1] - .14, UP[k + 1])

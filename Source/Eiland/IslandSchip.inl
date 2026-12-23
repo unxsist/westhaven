@@ -33,7 +33,8 @@ inline constexpr Slab Slabs[]={
 inline constexpr Stair Stairs[]={
     {-9.7,-64.1,3.6,-9.7,-70.1,6.2,0.85},{9.7,-64.1,3.6,9.7,-70.1,6.2,0.85},{-7.65,-64.,0.2,-7.65,-52.6,4.5,0.62},{-7.65,-12.,0.2,-7.65,-0.6,4.5,0.62},
     {10.1,13.6,3.6,8.2,13.6,4.5,0.8},{-10.1,13.6,3.6,-8.2,13.6,4.5,0.8},{10.1,72.,3.6,8.2,72.,4.5,0.8},{13.55,9.,3.09,10.75,9.,3.6,0.85},
-    {9.85,78.2,3.6,9.85,83.,6.3,0.62},{9.85,83.,6.3,9.85,78.2,9.,0.62},{9.85,78.2,9.,9.85,83.,11.7,0.62},{9.85,83.,11.7,9.85,78.2,14.4,0.62},
+    {9.85,78.2,3.6,9.85,83.,6.3,0.62},{9.85,83.,6.3,9.85,82.54,6.3,0.62},{9.85,82.54,6.66,9.85,78.2,9.,0.62},{9.85,78.2,9.,9.85,78.66,9.,0.62},
+    {9.85,78.66,9.36,9.85,83.,11.7,0.62},{9.85,83.,11.7,9.85,82.54,11.7,0.62},{9.85,82.54,12.06,9.85,78.2,14.4,0.62},
 };
 inline constexpr Piece Pieces[]={
     {"SM_WerfSchip",false,0.,0.,0.,0.},{"SM_WerfSchipHuis",false,0.,0.,0.,0.},{"SM_WerfSchipGlas",false,0.,0.,0.,0.},{"SM_WerfSchipBrug",true,0.,0.,0.,0.},
@@ -49,5 +50,5 @@ inline constexpr Nook Nooks[]={
 };
 inline constexpr double Deck=3.6,Hatch=4.5,HoldFloor=0.2,HoldWide=8.5,BridgeZ=14.4,FunnelY=87.7,FunnelZ=21.8;
 }
-inline constexpr Inside SchipInside{"dolfijn",PortEdge-13.,PortY,0.,schip_::Slabs,92,schip_::Stairs,12,nullptr,0,nullptr,0,schip_::Pieces,4,schip_::Doors,2,schip_::Lamps,3,schip_::Nooks,2};
+inline constexpr Inside SchipInside{"dolfijn",PortEdge-13.,PortY,0.,schip_::Slabs,92,schip_::Stairs,15,nullptr,0,nullptr,0,schip_::Pieces,4,schip_::Doors,2,schip_::Lamps,3,schip_::Nooks,2};
 }
