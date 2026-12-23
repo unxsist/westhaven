@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -126,7 +127,7 @@ bool Load(const std::string& dir,Game& g)
         } else if(line[0]=='w') {
             Block b{}; int deck=0,firm=0; double turn=0.;
             if(std::sscanf(line,"w %lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm)<7) continue;
-            b.firm=firm!=0;
+            b.firm=firm!=0; b.stays=firm==2; b.goes=firm==3;
             if(b.low<-99.) b.low=-1.e9;
             b.deck=deck; if(turn!=0.) b.turn=turn;
             g.walls.push_back(b);
@@ -140,7 +141,7 @@ bool Load(const std::string& dir,Game& g)
         const int first=planned=int(g.walls.size());
         while(std::fgets(line,sizeof line,w)) {
             Block b{}; Stair s{}; int deck=0,firm=0; double turn=0.;
-            if(line[0]=='W' && std::sscanf(line,"W %lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm)>=7) { if(b.low<-98.) b.low=-1.e9; b.deck=deck; if(turn!=0.) b.turn=turn; b.firm=firm!=0; g.walls.push_back(b); }
+            if(line[0]=='W' && std::sscanf(line,"W %lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm)>=7) { if(b.low<-98.) b.low=-1.e9; b.deck=deck; if(turn!=0.) b.turn=turn; b.firm=firm!=0; b.stays=firm==2; b.goes=firm==3; g.walls.push_back(b); }
             else if(line[0]=='F') { int kind=0,wall=-1; double x,y,z,high,wide,hx,hy; if(std::sscanf(line,"F %d %lf %lf %lf %lf %lf %lf %lf %d",&kind,&x,&y,&z,&high,&wide,&hx,&hy,&wall)==9) g.crash.AddFrail(Brittle(kind),x,y,z,high,wide,hx,hy,wall<0?-1:first+wall); }
             else if(line[0]=='S' && std::sscanf(line,"S %lf %lf %lf %lf %lf %lf %lf",&s.x0,&s.y0,&s.z0,&s.x1,&s.y1,&s.z1,&s.half)==7) g.stairs.push_back(s);
         }
@@ -209,6 +210,8 @@ struct Reach {
     }
 };
 // What the builder does at the end (IslandSolid.cpp), on this dump. SOLID_PLAN=file writes the walls it gave as lines for Tests/World.txt.
+std::vector<std::array<int,2>> Began;                      // the first piece of each thing that came to the builder, and which thing
+std::function<void(Game&,const Firm&,const std::vector<const std::string*>&,size_t)> After;      // for whoever wants to look at them with their names: the walls from this number on
 void Harden(Game& g,const double* box)
 {
     const auto start=std::chrono::steady_clock::now();
@@ -230,37 +233,38 @@ void Harden(Game& g,const double* box)
         for(int k=0;k<3;k++) { d.ax[k][0]=t.ax[k].x; d.ax[k][1]=t.ax[k].y; d.ax[k][2]=t.ax[k].z; }
         d.cuts=m.name=="Cube"?&CutsOf(Round::Box):m.name=="Cylinder"?&CutsOf(Round::Cylinder):m.name=="Cone"?&CutsOf(Round::Cone):m.name=="Sphere"?&CutsOf(Round::Ball):t.sort=='s'?PlugsOf(m.name,d):CutsOf(m.name);
         if(!d.cuts) continue;
-        d.wild=m.name.find("SM_stone_")==0;
+        d.wild=m.name.find("SM_stone_")==0; if(t.sort=='i') { const double hx=std::abs((m.hi.x-m.lo.x)*.5*t.scale.x),hy=std::abs((m.hi.y-m.lo.y)*.5*t.scale.y); d.stays=Stays(m.name,hx,hy,std::abs((m.hi.z-m.lo.z)*.5*t.scale.z)); d.goes=!d.stays && Goes(hx,hy); }
         if(weak) { firm.Weak(wall,d); continue; }
         const auto put=names.emplace(m.name+"/"+m.skin,int(names.size())); if(put.second) { name.push_back(&put.first->first); by.push_back({}); }
-        ++by[size_t(put.first->second)][Firm::Whys]; firm.Add(d,put.first->second);
+        ++by[size_t(put.first->second)][Firm::Whys]; Began.push_back({int(firm.pieces.size()),int(&t-things.data())}); firm.Add(d,put.first->second);
     }
     const auto laid=std::chrono::steady_clock::now();
     const int jobs=std::getenv("SOLID_JOBS")?std::atoi(std::getenv("SOLID_JOBS")):3;
     firm.Settle([&](int n,const std::function<void(int)>& one) { std::atomic<int> next{0}; std::vector<std::thread> crew; for(int i=0;i<jobs;i++) crew.emplace_back([&] { for(int k;(k=next++)<n;) one(k); }); for(std::thread& c:crew) c.join(); });
     for(const Firm::Piece& p:firm.pieces) ++by[size_t(p.tag)][p.why];
-    static const char* Why[]={"added","flat","known","out of reach","floor or step","on a road","on the rails","somebody stands there"};
+    static const char* Why[]={"added","flat","known","out of reach","floor or step","on a road","on the rails","somebody stands there","a room of its owner"};
     std::printf("firm: %d things of %zu pieces, put down in %.2f s, asked in %.1f s:",firm.things,firm.pieces.size(),std::chrono::duration<double>(laid-start).count(),std::chrono::duration<double>(std::chrono::steady_clock::now()-laid).count());
     for(int k=0;k<Firm::Whys;k++) std::printf(" %s %d,",Why[k],firm.count[k]);
     std::printf(" %d halves beside a road, %d walls of loose things made larger, %d rails as thick as their posts\n",firm.halves,firm.grown,firm.flush);
     std::vector<std::pair<int,size_t>> v; for(size_t i=0;i<by.size();i++) if(by[i][Firm::Added]) v.push_back({by[i][Firm::Added],i});
     std::sort(v.rbegin(),v.rend()); for(size_t i=0;i<std::min<size_t>(v.size(),std::getenv("SOLID_GIVEN")?9999:25);i++) std::printf("   %5d walls  %s of %d\n",v[i].first,name[v[i].second]->c_str(),by[v[i].second][Firm::Whys]);
-    for(size_t i=0;i<by.size();i++) for(const int k:{int(Firm::Road),int(Firm::Taken)}) if(by[i][size_t(k)]) std::printf("   %s, left out: %d %s\n",Why[k],by[i][size_t(k)],name[i]->c_str());
+    for(size_t i=0;i<by.size();i++) for(const int k:{int(Firm::Road),int(Firm::Taken),int(Firm::Hall)}) if(by[i][size_t(k)]) std::printf("   %s, left out: %d %s\n",Why[k],by[i][size_t(k)],name[i]->c_str());
     // SOLID_WHY="x y": what was asked round there, and what came of it.
     if(const char* s=std::getenv("SOLID_WHY")) {
         double x=0.,y=0.,r=2.; const char* at=s; int used=0;
         while(std::sscanf(at,"%lf %lf%n",&x,&y,&used)==2) { at+=used; std::printf("--- %.1f %.1f\n",x,y);
             for(const Firm::Piece& p:firm.pieces) if(p.b.Away(x,y)<r) std::printf("   %-22s %s at %.2f %.2f half %.2f %.2f turn %.2f z %.2f..%.2f land %.2f floor %.2f\n",Why[p.why],name[size_t(p.tag)]->c_str(),p.b.x,p.b.y,p.b.halfX,p.b.halfY,p.b.turn.angle,p.b.low,p.b.top,Terrain(p.b.x,p.b.y),g.Floor(p.b.x,p.b.y,p.b.top-.3)); }
     }
+    if(After) After(g,firm,name,had);
     if(const char* out=std::getenv("SOLID_PLAN")) if(FILE* w=std::fopen(out,"wb")) {
-        for(size_t i=had;i<g.walls.size();i++) { const Block& b=g.walls[i]; std::fprintf(w,"W %.3f %.3f %.3f %.3f %.3f %.3f 0",b.x,b.y,b.halfX,b.halfY,b.top,std::max(b.low,-99.)); std::fprintf(w," %.5f 1\n",b.turn.angle); }
+        for(size_t i=had;i<g.walls.size();i++) { const Block& b=g.walls[i]; std::fprintf(w,"W %.3f %.3f %.3f %.3f %.3f %.3f 0",b.x,b.y,b.halfX,b.halfY,b.top,std::max(b.low,-99.)); std::fprintf(w," %.5f %d\n",b.turn.angle,b.stays?2:b.goes?3:1); }
         // And the trees that only fall over, which the plan did not have.
         for(const Frail& f:g.crash.frails) if(f.core>0.) std::fprintf(w,"F %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f -1 %.3f %.3f %.3f\n",int(f.kind),f.x,f.y,f.z,f.high,f.wide,f.halfX,f.halfY,f.core,f.coreX,f.coreY);
         std::fclose(w);
     }
     // SOLID_WORLD=file: the whole of Tests/World.txt again, with these walls: for CHILD_WORLD, Tests/Reach.cpp and the rest.
     if(const char* out=std::getenv("SOLID_WORLD")) if(FILE* w=std::fopen(out,"wb")) {
-        for(size_t i=size_t(planned);i<g.walls.size();i++) { const Block& b=g.walls[i]; std::fprintf(w,"W %.3f %.3f %.3f %.3f %.3f %.3f %d",b.x,b.y,b.halfX,b.halfY,b.top,std::max(b.low,-99.),int(b.deck)); if(b.firm || b.turn.angle!=0.) std::fprintf(w," %.5f",b.turn.angle); std::fputs(b.firm?" 1\n":"\n",w); }
+        for(size_t i=size_t(planned);i<g.walls.size();i++) { const Block& b=g.walls[i]; std::fprintf(w,"W %.3f %.3f %.3f %.3f %.3f %.3f %d",b.x,b.y,b.halfX,b.halfY,b.top,std::max(b.low,-99.),int(b.deck)); if(b.firm || b.turn.angle!=0.) std::fprintf(w," %.5f",b.turn.angle); std::fputs(b.firm?b.stays?" 2\n":b.goes?" 3\n":" 1\n":"\n",w); }
         for(const Frail& f:g.crash.frails) { std::fprintf(w,"F %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d",int(f.kind),f.x,f.y,f.z,f.high,f.wide,f.halfX,f.halfY,f.wall<0?-1:f.wall-planned); if(f.core>0.) std::fprintf(w," %.3f %.3f %.3f",f.core,f.coreX,f.coreY); std::fputs("\n",w); }
         std::ifstream in(std::getenv("SOLID_WALLS")?std::getenv("SOLID_WALLS"):"Tests/World.txt"); std::string l;
         while(std::getline(in,l)) if(!l.empty() && l[0]!='W' && l[0]!='F') std::fprintf(w,"%s\n",l.c_str());

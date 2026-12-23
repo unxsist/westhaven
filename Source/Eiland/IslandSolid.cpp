@@ -40,7 +40,7 @@ template<size_t N> Shapes Sorted(const Cut* row,const Owned (&names)[N])
     for(const Owned& o:names) { auto& its=all[o.mesh]; its.insert(its.end(),row,row+o.count); row+=o.count; }
     return all;
 }
-const Shapes& Table() { static const Shapes all=Sorted(CutRows,CutNames); return all; }
+const Shapes& Table() { static const Shapes all=[] { Shapes made=Sorted(CutRows,CutNames); for(auto& [mesh,cuts]:made) OwnPlan(mesh,cuts); return made; }(); return all; }
 double Brink(double half) { return half-std::min(.1,half*.3); }
 struct Trunk { const char* mesh; float radius,x,y; };
 const Trunk Trunks[]={
@@ -80,7 +80,7 @@ static const std::vector<Cut>& Finer(bool ball,double rx,double ry)
 const std::vector<Cut>* CutsOf(const std::string& mesh)
 {
     const auto at=Table().find(mesh);
-    return at==Table().end()?nullptr:&at->second;
+    return at==Table().end() || at->second.empty()?nullptr:&at->second;
 }
 const std::vector<Cut>* PlugsOf(const std::string& mesh,Firm::Drawn& drawn)
 {
@@ -106,6 +106,15 @@ bool GiantTree(const std::string& mesh)
     if(mesh.find("SM_tree_")!=0) return false;
     double x=0.,y=0.; return TrunkOf(mesh,x,y)<=0. && CutsOf(mesh);
 }
+bool Stays(const std::string& mesh,double halfX,double halfY,double halfZ)
+{
+    // A giant tree goes only when the lens comes into its crown, and that begins metres above his head: down here its trunk is a wall.
+    if(GiantTree(mesh)) return true;
+    // Not a wall, not a floor and nothing as big as a house goes away; a thin thing (a fence, a sign) may be longer.
+    const auto has=[&](const char* s) { return mesh.find(s)!=std::string::npos; };
+    const double thin=std::min(halfX,halfY),wide=std::max(halfX,halfY);
+    return wide>(thin<.5 || has("rock_") || has("Rock_") || mesh.find("SM_stone_")==0 || has("_prop_") || has("haystack") || has("Haystack")?4.6:2.6) || halfZ>16.;
+}
 bool Yields(const std::string& path,const std::string& skin)
 {
     const auto has=[](const std::string& a,const char* b) { return a.find(b)!=std::string::npos; };
@@ -116,6 +125,7 @@ bool Yields(const std::string& path,const std::string& skin)
     for(const char* s:{"SM_Pad","SM_Hoop","SM_Football","SM_BeachBall","SM_Duck","SM_Pin","SM_Tyre"}) if(name==s) return true;      // he goes over them, through them or kicks them
     if(has(name,"SM_StadToy")) return true;                 // crates, bales and barrels: those are the toy box's, he runs them over
     if(name=="SM_StadTrampoline") return true;              // has a deck of its own at the height he bounces from
+    if(name=="SM_WerfAardePijp") return true;               // he jumps into it: measured, its hole has a lid
     for(const char* s:{"Zacht","Lava","Water","M_Pool","water","Foam","Glow","Light","Beam","Leaf","Cloth","Flag","Banner","Rope","Smoke","Halo","Shadow","Shade"}) if(has(skin,s)) return true;
     return false;
 }
@@ -209,7 +219,7 @@ void Firm::Add(const Drawn& t,int tag)
             const double turn=std::atan2(dy,dx),quarter=std::floor(turn/Right+.5),rest=turn-quarter*Right;
             if(std::abs(rest)*std::max(halfU,halfV)<.012) { if(int(quarter)&1) std::swap(b.halfX,b.halfY); }
             else b.turn=turn;
-            b.firm=true;
+            b.firm=true; b.stays=t.stays; b.goes=t.goes;
             pieces.push_back({b,tag,Flat,float(std::abs(e[along].z)*2./bits),t.wild});
         }
     }
@@ -398,7 +408,7 @@ bool Firm::Stands(const Block& b) const
 
 // A rock in the land. It lies in the side of a mountain up to its middle, and all that matters is where it comes out of the grass, and
 // whether he can stand there: ten thousand of them hang in cliffs.
-Firm::Why Firm::Wild(const Block& b) const
+Firm::Why Firm::Wild(Block& b) const
 {
     if(b.top<-.5 || (b.halfX<.05 && b.halfY<.05)) return Flat;
     double lie[3][3],least=1e9,most=-1e9;
@@ -415,7 +425,7 @@ Firm::Why Firm::Wild(const Block& b) const
     if(Already(b,.45)) return Known;
     double s=0.,side=0.,z=0.;
     if(RailNear(b.x,b.y,12.,s,side,z) && std::abs(side)<2.4+std::min(b.halfX,b.halfY) && b.low<z+4.4 && b.top>z-.5) return Rails;
-    return Stands(b)?Taken:keep && keep(b)?Road:Added;
+    return Room(b,true)?Hall:Stands(b)?Taken:keep && keep(b)?Road:Added;
 }
 
 Firm::Why Firm::Judge(Block& b,double land,double rise) const
@@ -465,7 +475,7 @@ Firm::Why Firm::Judge(Block& b,double land,double rise) const
             const double f=g.Floor(x,y,b.top-.6);
             if(f<b.low-.75 || f>b.top-.2 || f<Terrain(x,y)+2. || g.Obstructed(x,y,b.top+.02,.05)) return Reachless;
         }
-        return Stands(b)?Taken:keep && keep(b)?Road:Added;
+        return Room(b,false)?Hall:Stands(b)?Taken:keep && keep(b)?Road:Added;
     }
     // A floor, a step or the filling below one: his feet go over it. (Something tall that only touches a roof is no floor.)
     // And a ramp with whatever fills it up from below: the nose of a car is there before its wheels are, and would drive against it.
@@ -494,8 +504,53 @@ Firm::Why Firm::Judge(Block& b,double land,double rise) const
     if(!Open(b)) return Known;                                          // solid already, by whatever else there is: all of it
     double s=0.,side=0.,z=0.;
     if(RailNear(b.x,b.y,12.,s,side,z) && std::abs(side)<2.4+std::min(b.halfX,b.halfY) && b.low<z+4.4 && b.top>z-.5) return Rails;
+    if(Room(b,false)) return Hall;
     if(Stands(b)) return Taken;
     return keep && keep(b) && !Backed(b)?Road:Added;
+}
+
+// What its owner laid out to walk on stays open. The table knows a house as he meets it from the street: whatever is shut in at the height of his knees is solid,
+// from there up to the roof, also when there is a hall behind the door or a terrace on top of it. The owner's own floors and walls know better. So a block as large
+// as a room that would swallow a floor of his, with room above it, goes no higher than that floor, and where he has put his own walls round a place and left it open
+// none of mine fills it. Rather a hole than a shut door: he has to be able to go in. True: nothing is left of it.
+bool Firm::Room(Block& b,bool wild) const
+{
+    const double thin=std::min(b.halfX,b.halfY);
+    if(thin<(wild?.3:.5) || b.top-b.low<1.) return false;
+    const double sx=b.SpanX(),sy=b.SpanY(); std::vector<int> stairs;
+    for(size_t i=0;i<g.stairs.size();i++) { const Stair& e=g.stairs[i]; if(std::min(e.x0,e.x1)-e.half<b.x+sx && std::max(e.x0,e.x1)+e.half>b.x-sx && std::min(e.y0,e.y1)-e.half<b.y+sy && std::max(e.y0,e.y1)+e.half>b.y-sy && std::max(e.z0,e.z1)>b.low-1.4 && std::min(e.z0,e.z1)<b.top) stairs.push_back(int(i)); }
+    // Laid by somebody: a deck, a stair, a floor of one of his own rules. Not the land, a road, or the top of something solid.
+    const auto laid=[&](double x,double y,double f) {
+        bool deck=false,roof=false;
+        g.crash.Walls(g.walls).Near(x,y,0.,[&](int i) { const Block& w=g.walls[size_t(i)]; if(w.firm || std::abs(w.top-f)>.03 || !w.Touches(x,y,1.e-4)) return; (w.deck?deck:roof)=true; });
+        return deck || !roof;
+    };
+    const int nx=std::clamp(int(std::ceil(b.halfX/.45)),1,14),ny=std::clamp(int(std::ceil(b.halfY/.45)),1,14); const double cell=4.*b.halfX*b.halfY/(nx*ny);
+    std::vector<double> floors; int open=0; double lowest=0.;
+    for(int i=0;i<nx;i++) for(int j=0;j<ny;j++) {
+        double x,y; b.Out(b.halfX*((2.*i+1.)/nx-1.),b.halfY*((2.*j+1.)/ny-1.),x,y); const double land=std::max(-.6,Surface(x,y)); double from=b.top-.45;
+        for(int k=0;k<9;k++) {
+            const double f=g.Floor(x,y,from-.6); if(f<-.6 || f<b.low-1.4) break;
+            const bool free=f<b.top-.45 && !g.Obstructed(x,y,f+.02,.28);
+            if(free && f>land+.04 && laid(x,y,f)) floors.push_back(f);
+            if(f<=land+.04 || f<b.low+.5) { if(free) { ++open; lowest+=f; } break; }
+            from=f-.9;
+        }
+    }
+    const double enough=std::min(.8,.4*4.*b.halfX*b.halfY);
+    if(!floors.empty()) {
+        // The lowest one that is more than a ledge.
+        std::sort(floors.begin(),floors.end()); size_t last=0;
+        for(size_t i=0;i<floors.size();i++) { while(floors[i]-floors[last]>1.2) ++last; if(double(i-last+1)*cell<enough) continue;
+            const double at=floors[last]; if(at<b.low+1.1) { if(at>b.low+.5 || wild) return true; break; }          // one that stands on that floor, and not round it: a stall, a kiosk
+            b.top=at-.12; break; }
+    }
+    if(wild || !open || thin<.9 || b.top-b.low<2.2 || double(open)<.3*nx*ny) return false;
+    // A room at the foot of it: how much of its edge has a wall of the owner?
+    const double f=lowest/open; const int ex=std::max(3,nx),ey=std::max(3,ny); int all=0,closed=0;
+    const auto edge=[&](double u,double v) { double x,y; b.Out(u,v,x,y); ++all; closed+=g.Obstructed(x,y,f+.02,.5); };
+    for(double side:{-1.,1.}) { for(int i=0;i<ex;i++) edge(b.halfX*((2.*i+1.)/ex-1.),side*b.halfY); for(int j=0;j<ey;j++) edge(side*b.halfX,b.halfY*((2.*j+1.)/ey-1.)); }
+    return closed*5>=all*2;
 }
 
 // A panel on the front of a building that stands along the strip already: whoever is there has met the building itself by then.
