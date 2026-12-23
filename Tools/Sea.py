@@ -163,7 +163,10 @@ float3 v=normalize(V),h=normalize(v+SunWay.xyz);
     float2 p=WP.xy*.01;
     float2 need=h.xy/max(h.z,.05)+Lean;
     float wide=Lost*.5+.0035,chance=exp(-dot(need,need)/(2.*wide));
-    [branch] if(chance>.004) {
+    // From the air every flash was a white crumb as large as a ship: there they melt into the one soft light they are together (.111: what the loop below gives on average).
+    float melt=smoothstep(45.,180.,D*.01*abs(v.z));
+    o+=chance*.111*melt;
+    [branch] if(chance>.004 && melt<1.) {
         float size=log2(max(sqrt(length(ddx(p))*length(ddy(p)))*Fine,.02)),base=floor(size),blend=size-base;
         for(int k=0;k<2;k++) {
             float cell=exp2(base+k); float2 g=p/cell,c=floor(g),f=g-c-.5;
@@ -171,10 +174,10 @@ float3 v=normalize(V),h=normalize(v+SunWay.xyz);
             float beat=T*(1.1+1.7*r.x)+r.y*9.,turn=floor(beat),on=frac(beat);
             float luck=frac(sin(dot(float2(r.z*91.7+turn*3.17,r.w*57.3+turn*1.93),float2(12.9898,78.233)))*43758.5453);
             float flash=step(1.-chance*.3,luck)*sin(on*3.14159)*saturate(1.6-length(f)*2.6);
-            o+=flash*(k==0?1.-blend:blend);
+            o+=flash*(k==0?1.-blend:blend)*(1.-melt);
         }
-        o*=SunTint.rgb*Glint*(1.-saturate(F*2.))*saturate(D/6000.);
     }
+    o*=SunTint.rgb*Glint*(1.-saturate(F*2.))*saturate(D/6000.);
 }
 [branch] if(Night>.02 && Glow>0.) {
     float ring=0.;
