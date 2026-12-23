@@ -16,13 +16,19 @@ struct Cut { float x,y,halfX,halfY,low,high,turn; };
 enum class Round : uint8_t { Box, Cylinder, Cone, Ball };
 const std::vector<Cut>& CutsOf(Round shape);                          // a cube, cylinder, cone or ball of one metre
 const std::vector<Cut>* CutsOf(const std::string& mesh);              // by the last part of its name; null: nothing to bump into, or not known
+void OwnPlan(const std::string& mesh,std::vector<Cut>& cuts);         // of a building with a plan of its own (IslandGevelVrij.cpp): takes out what would close its doors, halls, stairs, lifts
 double TrunkOf(const std::string& mesh,double& x,double& y);          // how thick the trunk of a tree is, and where it stands; 0 when it is not known
+bool GiantTree(const std::string& mesh);                                  // a tree nothing brings down: a wall as it is drawn
+// Is it so large that it is always drawn, also between him and the lens? Half sizes in metres. Whatever is smaller goes out of the picture as a
+// whole there (IslandVeil.cpp, by this same rule). Then the lens has to stay in front of it, as in front of a wall.
+bool Stays(const std::string& mesh,double halfX,double halfY,double halfZ);
+inline bool Goes(double halfX,double halfY) { return (halfX<halfY?halfX:halfY)>.25; }          // of those: also when it only stands in between. A sign or a pole stays
 bool Yields(const std::string& path,const std::string& skin);         // leaves, water, ropes, flags, people: he goes through those
 
 struct Firm
 {
     enum Why : uint8_t { Added, Flat, Known, Reachless, Tread, Road, Rails, Taken, Whys, Second };   // Second: to be put down in the second round
-    struct Drawn { const std::vector<Cut>* cuts=nullptr; double x=0.,y=0.,z=0.; double ax[3][3]={{1,0,0},{0,1,0},{0,0,1}}; double size[3]={1,1,1}; bool wild=false; };      // wild: a rock in the land, there are twenty thousand of them; only the land itself is asked
+    struct Drawn { const std::vector<Cut>* cuts=nullptr; double x=0.,y=0.,z=0.; double ax[3][3]={{1,0,0},{0,1,0},{0,0,1}}; double size[3]={1,1,1}; bool wild=false; bool stays=false,goes=false; };      // stays, goes: see Stays; wild: a rock in the land, there are twenty thousand of them; only the land itself is asked
     using Many=std::function<void(int,const std::function<void(int)>&)>;    // does something so many times, in any order: over all cores
     explicit Firm(Game& game);
     void Add(const Drawn& thing,int tag=0);                            // everything that is drawn, one after the other

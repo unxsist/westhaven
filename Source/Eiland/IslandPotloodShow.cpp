@@ -6,6 +6,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 
@@ -20,7 +21,9 @@ void UIslandPenShow::Ready(AIslandPilot* Owner)
     static const TCHAR* Names[Skins]={TEXT("gloss"),TEXT("steel"),TEXT("wood"),TEXT("glow"),TEXT("fall"),TEXT("asphalt"),TEXT("glowpaint"),TEXT("concrete"),TEXT("tubeglass")};
     for(const TCHAR* Each:Names) {
         const FString Asset=FString::Printf(TEXT("/Game/Ship/MI_Ship_%s.MI_Ship_%s"),Each,Each);
-        Skin.Add(LoadObject<UMaterialInterface>(nullptr,*Asset));
+        auto* Paint=LoadObject<UMaterialInterface>(nullptr,*Asset); Skin.Add(Paint);
+        // The rainbow is matt and hardly glows by day: with the shine of paint the sun washed half of it white.
+        if(Paint && Skin.Num()-1==Shine) { auto* Matt=UMaterialInstanceDynamic::Create(Paint,this); Matt->SetScalarParameterValue(TEXT("Rough"),4.f); Matt->SetScalarParameterValue(TEXT("Dayglow"),.12f); Skin.Last()=Matt; }
         if(!Skin.Last()) UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_PENCIL_MISSING %s"),Each);
     }
     static const TCHAR* Kit[ShapeCount]={TEXT("Head"),TEXT("CarA"),TEXT("CarB"),TEXT("Tail"),TEXT("MineHead"),TEXT("MineCar"),TEXT("MineTail"),TEXT("Duck"),TEXT("Flamingo"),TEXT("Cloud"),TEXT("Bee"),TEXT("Gum"),nullptr};
@@ -200,7 +203,8 @@ void UIslandPenShow::Slab(UProceduralMeshComponent* Mesh,const Line& L,int First
             break; }
         case pen::Sort::River: {
             // A bed that is sandy at its edges and deep blue in the middle, the water over it, and banks: grass on top, stone where it hangs in the air.
-            const double Top=-pen::Of(L.sort).heart,Low=-pen::Bed(L.sort); const FLinearColor Shoal=Dye(0xe9d9a0),Mid=Dye(0x35b4dc),Deep=Dye(0x1477c4),Green=Dye(0x6cbf3f),Moss=Dye(0x57a136),Wall=Dye(0xd8d2c6),Wall2=Dye(0xb9b2a6);
+            const double Top=-pen::Of(L.sort).heart,Low=-pen::Bed(L.sort); const FLinearColor Shoal=Dye(0xe9d9a0),Mid=Dye(0x35b4dc),Deep=Dye(0x1477c4),Green=Dye(0x93dd52),Moss=Dye(0x76c545);
+            const auto Chance=[&](int k,int j) { uint32 H=uint32(k%n+L.look*977)*374761393u+uint32(j)*668265263u; H=(H^(H>>13))*1274126177u; return double((H^(H>>16))&0xffff)/65535.; };
             const FRim Bottom[]={{-3.35,Top+.05,.6,.8,Shoal},{-2.7,Low+.10,.5,.86,Mid},{-1.5,Low,.1,1.,Deep},{0.,Low-.02,0.,1.,Deep},{1.5,Low,-.1,1.,Deep},{2.7,Low+.10,-.5,.86,Mid},{3.35,Top+.05,-.6,.8,Shoal}};
             Pull(S[Gloss],L,A,B,Bottom);
             const FLinearColor Flow=Dye(0xbfefff),Froth=Dye(0xffffff);
@@ -211,14 +215,23 @@ void UIslandPenShow::Slab(UProceduralMeshComponent* Mesh,const Line& L,int First
                 if(E>0.) for(const FRim& Each:Edge) Bank.Add(Each); else for(int i=int(UE_ARRAY_COUNT(Edge))-1;i>=0;i--) { FRim Each=Edge[i]; Each.Off=-Each.Off; Each.Nx=-Each.Nx; Bank.Add(Each); }
                 Pull(S[Stone],L,A,B,Bank);
             }
-            const FRim Hull[]={{4.2,Top-.15,1.,0.,Wall},{4.0,Low-.35,.9,-.3,Wall},{3.0,Low-.75,.4,-.9,Wall2},{0.,Low-.95,0.,-1.,Wall2},{-3.0,Low-.75,-.4,-.9,Wall2},{-4.0,Low-.35,-.9,-.3,Wall},{-4.2,Top-.15,-1.,0.,Wall}};
-            Pull(S[Stone],L,A,B,Hull);
+            // From below it is a ribbon of rock, torn out of the land with everything that grows on it: rough, warm, no two metres the same.
+            constexpr int Ribs=8; static const double Across[Ribs+1]={4.22,3.95,3.0,1.6,0.,-1.6,-3.0,-3.95,-4.22}; const double Deep1[Ribs+1]={Top-.12,Low-.05,Low-.62,Low-1.05,Low-1.3,Low-1.05,Low-.62,Low-.05,Top-.12};
+            const auto Rock=[&](int k,int i) { const Node& Q=Along(k); const bool bRim=i==0 || i==Ribs; return At(Q)+Side(Q)*Across[i]*(bRim?1.:1.+(Chance(k,i+420)-.5)*.18)+High(Q)*(Deep1[i]-(bRim?0.:(Chance(k,i+400)-.30)*(i==1 || i==Ribs-1?.45:1.25))); };
+            for(int k=A;k<B;k+=2) for(int i=0;i<Ribs;i++) {
+                const int k2=FMath::Min(k+2,B); const FVector P[4]={Rock(k,i),Rock(k,i+1),Rock(k2,i),Rock(k2,i+1)}; const Node& Q=Along(k); const FVector Out1=(P[0]+P[3])*.5-At(Q)-High(Q)*(Low+.3);
+                FVector Face=FVector::CrossProduct(P[1]-P[0],P[2]-P[0]).GetSafeNormal(); if((Face|Out1)<0.) Face=-Face;
+                const double Tone=.80+.34*Chance(k,i+440); const FLinearColor Color(float(.70*Tone),float(.58*Tone),float(.45*Tone),1.f); FSheet& T=S[Stone]; const int q=T.P.Num();
+                for(int m=0;m<4;m++) T.Add(P[m],Face,(m&1)*.8,(m>>1)*.8,Color); T.Quad(q,q+1,q+2,q+3);
+            }
+            // Its grass hangs over the edge.
+            const auto Blade=[&](const FVector& Foot1,const FVector& Head1,const FVector& Wide1,const FVector& Lit1,const FLinearColor& Color) { FSheet& T=S[Stone]; const int q=T.P.Num(); T.Add(Foot1-Wide1,Lit1,0.,0.,Color); T.Add(Foot1+Wide1,Lit1,.1,0.,Color); T.Add(Head1,Lit1,.05,.3,Color); T.I.Append({q,q+1,q+2,q,q+2,q+1}); };
+            if(!bFar) for(int k=A;k<B;k++) for(int i=0;i<4;i++) { const Node& Q=Along(k); const double E=i%2?1.:-1.,Long1=.35+.95*FMath::Square(Chance(k,i+460)); const FVector P=At(Q)+Side(Q)*E*4.24+High(Q)*(Top-.12)+Way(Q)*Chance(k,i+470); Blade(P,P-High(Q)*Long1+Side(Q)*E*.10,Way(Q)*(.16+.14*Chance(k,i+480)),(Side(Q)*E+High(Q)*.9).GetSafeNormal(),i<2?Moss:Green); }
             // Boulders, reeds and flowers along the banks, never the same twice.
-            const auto Chance=[&](int k,int j) { uint32 H=uint32(k+L.look*977)*374761393u+uint32(j)*668265263u; H=(H^(H>>13))*1274126177u; return double((H^(H>>16))&0xffff)/65535.; };
             if(!bFar) for(int k=A;k<B;k++) for(int j=0;j<2;j++) {
                 const Node& Q=Along(k); const double E=j?1.:-1.,Luck=Chance(k,j); const FVector P=At(Q)+Side(Q)*E*(3.45+.35*Chance(k,j+7))+High(Q)*(Top+.16)+Way(Q)*Chance(k,j+11);
                 if(Luck<.22) { const double Big=.16+.26*Chance(k,j+3); const FVector T1=(Way(Q)*(Chance(k,j+5)-.5)+Side(Q)*(Chance(k,j+6)-.5)).GetSafeNormal(); const double Tone=.52+.2*Chance(k,j+9); Bar(S[Stone],P-T1*Big*1.1,P+T1*Big*1.1,High(Q)+Side(Q)*.3,Big,Big*.62,FLinearColor(float(Tone),float(Tone*.97),float(Tone*.92),1.f)); }
-                else if(Luck<.36) for(int i=0;i<5;i++) { const FVector F1=P+Side(Q)*(Chance(k,j+20+i)-.5)*.5+Way(Q)*(Chance(k,j+30+i)-.5)*.6; Bar(S[Wood],F1,F1+High(Q)*(.55+.55*Chance(k,j+40+i))+Side(Q)*E*(.12*Chance(k,j+50+i)),Way(Q),.02,.02,Dye(i%2?0x5aa03a:0x7fbf4a)); if(i%2) Bar(S[Wood],F1+High(Q)*.75,F1+High(Q)*1.0,Way(Q),.045,.045,Dye(0x8a5a34)); }
+                else if(Luck<.40) for(int i=0;i<9;i++) { const FVector F1=P+Side(Q)*(Chance(k,j+20+i)-.5)*.5+Way(Q)*(Chance(k,j+30+i)-.5)*.7; const double Turn1=Chance(k,j+50+i)*3.; Blade(F1,F1+High(Q)*(.28+.42*Chance(k,j+40+i))+Side(Q)*(.22*(Chance(k,j+90+i)-.5))+Way(Q)*(.22*(Chance(k,j+100+i)-.5)),(Way(Q)*FMath::Cos(Turn1)+Side(Q)*FMath::Sin(Turn1))*.045,High(Q),Dye(i%2?0x86d048:0xa9e25e)); }
                 else if(Luck<.5) { static const uint32 Petals[]={0xffe14a,0xff7fb0,0xffffff,0xff5a4a,0xb08aff}; for(int i=0;i<3;i++) { const FVector F1=P+Side(Q)*(Chance(k,j+60+i)-.5)*.5+Way(Q)*(Chance(k,j+70+i)-.5)*.8; Bar(S[Wood],F1,F1+High(Q)*.26,Way(Q),.012,.012,Dye(0x5aa03a)); Bar(S[Gloss],F1+High(Q)*.25,F1+High(Q)*.31,Way(Q),.085,.085,Dye(Petals[int(Chance(k,j+80+i)*4.99)])); } }
             }
             break; }
@@ -347,6 +360,12 @@ void UIslandPenShow::Stakes()
             }
         }
         if(L.sort==pen::Sort::Road) for(int k=8,j=0;k+6<n;k+=24,j++) { const Node& Q=L.nodes[size_t(k)]; if(Q.tag&(pen::Tunnel|pen::Wet|pen::Air)) continue; const double E=j%2?1.:-1.; Stand(Lamp,At(Q)+Side(Q)*E*3.6+High(Q)*.1,Way(Q)*(E>0.?-1.:1.),1.,When1(double(k)/n)); }
+        // A river comes out of a cloud: his own little one, that hangs there and never runs dry.
+        if(L.sort==pen::Sort::River && !L.closed) {
+            const Node& Q=L.nodes[0]; const FVector Back=V(-Q.fx,-Q.fy,0.).GetSafeNormal(),R=Level(Q),O=At(Q)-V(0.,0.,pen::Of(L.sort).heart+.9);
+            const double Put1[][4]={{.4,0.,.1,1.9},{-.6,3.7,-.1,1.45},{-.6,-3.7,-.1,1.45},{1.7,1.9,.5,1.35},{1.7,-1.9,.5,1.35}};
+            for(const auto& Each:Put1) { FVector Spot=O+Back*Each[0]+R*Each[1]+V(0.,0.,Each[2]); Spot.Z=FMath::Max(Spot.Z,FMath::Max(0.,Surface(Spot.X,Spot.Y))-.2); Stand(Puff,Spot,Each[1]<0.?-Back:Back,Each[3],When1(0.)); }
+        }
         if(L.sort==pen::Sort::Rainbow && !L.closed) for(int End=0;End<2;End++) {
             const Node& Q=L.nodes[size_t(End?n-1:0)]; if(Q.z-FMath::Max(0.,Surface(Q.x,Q.y))>5.) continue;
             const FVector Out=V(Q.fx,Q.fy,0.).GetSafeNormal()*(End?1.:-1.);
@@ -524,14 +543,15 @@ void UIslandPenShow::Trains(double Dt)
 void UIslandPenShow::Point(double Dt)
 {
     const auto& P=Pawn->Game.pencil;
-    const bool On=P.open && P.tip && !P.Busy();
+    // In a car it runs before him, over the roll the road comes off; it never stands in the car itself.
+    const bool bAhead=P.carpet.on && bRolls,On=P.open && !P.Busy() && (bAhead || (P.tip && !P.carpet.on && !(Pawn->Game.Driving() && pen::Deck(P.sort))));
     auto* Stick=Sticks[0].Get(); if(Stick->IsVisible()!=On) Stick->SetVisibility(On);
     // The pencils of whoever draws along.
     const auto& Others=P.Table().drafts;
     for(int i=1;i<Sticks.Num();i++) { const bool Seen=int(Others.size())>=i; if(Sticks[i]->IsVisible()!=Seen) Sticks[i]->SetVisibility(Seen); if(!Seen) continue; const auto& D=Others[size_t(i-1)]; const double A=Pawn->Game.time*5.+i; Sticks[i]->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(V(.45*FMath::Cos(A),.45*FMath::Sin(A),1.)).ToQuat(),V(D.x,D.y,D.z)*100.,FVector(1.6))); }
     if(!On) return;
-    const FVector Tip=V(P.tipX,P.tipY,P.tipZ+.05),Eye=Pawn->Camera->GetComponentLocation()*.01;
-    const double Far=FVector::Dist(Tip,Eye),Size=FMath::Clamp(Far*.075,.75,9.),T=Pawn->Game.time;
+    const double T=Pawn->Game.time; const FVector Tip=bAhead?RollTop+RollSide*(2.7*FMath::Sin(T*4.6)):V(P.tipX,P.tipY,P.tipZ+.05),Eye=Pawn->Camera->GetComponentLocation()*.01;
+    const double Far=FVector::Dist(Tip,Eye),Size=FMath::Clamp(Far*(bAhead?.085:.075),.75,9.);
     Turn+=Dt*(P.draws?5.:1.2);
     // It leans back towards him, and wriggles while it writes.
     const FVector Right=Pawn->Camera->GetRightVector();
@@ -553,7 +573,7 @@ void UIslandPenShow::Point(double Dt)
 void UIslandPenShow::Trail(double Dt)
 {
     const auto& P=Pawn->Game.pencil; const Line* L=P.draws && P.Table().mine>=0?P.Find(P.Table().mine):nullptr;
-    const int n=L?int(L->nodes.size()):0; const bool On=n>5;
+    const int n=L?int(L->nodes.size()):0; const bool On=n>5 && !P.carpet.on;       // behind a car it was only a white beam
     if(Comet->IsVisible()!=On) Comet->SetVisibility(On);
     if(!On || Dt<=0.) return;
     FSheet S; const int A=FMath::Max(0,n-18); constexpr int Parts=8; static const FLinearColor Cold=Dye(0x2fd8ff),Hot=Dye(0xffffff);

@@ -126,7 +126,7 @@ bool Load(const std::string& dir,Game& g)
         } else if(line[0]=='w') {
             Block b{}; int deck=0,firm=0; double turn=0.;
             if(std::sscanf(line,"w %lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm)<7) continue;
-            b.firm=firm!=0;
+            b.firm=firm!=0; b.stays=firm==2; b.goes=firm==3;
             if(b.low<-99.) b.low=-1.e9;
             b.deck=deck; if(turn!=0.) b.turn=turn;
             g.walls.push_back(b);
@@ -140,7 +140,7 @@ bool Load(const std::string& dir,Game& g)
         const int first=planned=int(g.walls.size());
         while(std::fgets(line,sizeof line,w)) {
             Block b{}; Stair s{}; int deck=0,firm=0; double turn=0.;
-            if(line[0]=='W' && std::sscanf(line,"W %lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm)>=7) { if(b.low<-98.) b.low=-1.e9; b.deck=deck; if(turn!=0.) b.turn=turn; b.firm=firm!=0; g.walls.push_back(b); }
+            if(line[0]=='W' && std::sscanf(line,"W %lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm)>=7) { if(b.low<-98.) b.low=-1.e9; b.deck=deck; if(turn!=0.) b.turn=turn; b.firm=firm!=0; b.stays=firm==2; b.goes=firm==3; g.walls.push_back(b); }
             else if(line[0]=='F') { int kind=0,wall=-1; double x,y,z,high,wide,hx,hy; if(std::sscanf(line,"F %d %lf %lf %lf %lf %lf %lf %lf %d",&kind,&x,&y,&z,&high,&wide,&hx,&hy,&wall)==9) g.crash.AddFrail(Brittle(kind),x,y,z,high,wide,hx,hy,wall<0?-1:first+wall); }
             else if(line[0]=='S' && std::sscanf(line,"S %lf %lf %lf %lf %lf %lf %lf",&s.x0,&s.y0,&s.z0,&s.x1,&s.y1,&s.z1,&s.half)==7) g.stairs.push_back(s);
         }
@@ -165,6 +165,13 @@ void Thin(Form& f)
         const int bits=std::clamp(int(std::ceil(std::max({Len(b-a),Len(c-a),Len(c-b)})/cell)),1,2000);
         for(int u=0;u<=bits;u++) for(int v=0;v<=bits-u;v++) put(a+(b-a)*(double(u)/bits)+(c-a)*(double(v)/bits));
     }
+}
+
+// A shape as it is needed: what stands nowhere in this part of the land is thrown away, and of what became points the triangles too.
+void Shape(Form& f)
+{
+    if(f.uses>10 && f.tri.size()>3000) Thin(f);
+    if(!f.uses || !f.cloud.empty()) { std::vector<V>().swap(f.at); std::vector<int>().swap(f.tri); }
 }
 
 // Can he get to this place, or is it the inside of something closed? From there he walks on until he is far enough away, or until
@@ -196,6 +203,7 @@ struct Reach {
                 been.push_back(key); todo.push_back({qx,qy,f});
             }
         }
+        if(said.size()>1500000) said.clear();              // what it remembers is only there to be quick; of the whole land it became gigabytes
         for(long long key:been) said[key]=out;
         return out;
     }
@@ -216,12 +224,13 @@ void Harden(Game& g,const double* box)
         if(m.soft || Has(m.name,"SM_Build") || Has(m.name,"SM_Kerst") || (t.sort!='i' && (t.sort!='s' || std::getenv("SOLID_PLUG"))) || (std::getenv("SOLID_NOLAND") && Has(m.path,"/Land/")) || Yields(m.path,m.skin) || t.hi.x<box[0] || t.lo.x>box[2] || t.hi.y<box[1] || t.lo.y>box[3]) continue;
         const V mid=(t.lo+t.hi)*.5; bool weak=false; int wall=-1;
         g.crash.Posts(mid.x,mid.y,.3,[&](int,const Frail& f) { if(std::abs(mid.x-f.x)<f.halfX+.25 && std::abs(mid.y-f.y)<f.halfY+.25 && t.lo.z>f.z-.6 && t.hi.z<f.z+f.high+.3) { weak=true; if(f.kind!=Brittle::Tree && f.kind!=Brittle::Oak) wall=f.wall; } });
+        if(weak && wall<0 && GiantTree(m.name)) weak=false;
         if(weak && wall<0) continue;
         Firm::Drawn d; d.x=t.at.x; d.y=t.at.y; d.z=t.at.z; d.size[0]=t.scale.x; d.size[1]=t.scale.y; d.size[2]=t.scale.z;
         for(int k=0;k<3;k++) { d.ax[k][0]=t.ax[k].x; d.ax[k][1]=t.ax[k].y; d.ax[k][2]=t.ax[k].z; }
         d.cuts=m.name=="Cube"?&CutsOf(Round::Box):m.name=="Cylinder"?&CutsOf(Round::Cylinder):m.name=="Cone"?&CutsOf(Round::Cone):m.name=="Sphere"?&CutsOf(Round::Ball):t.sort=='s'?PlugsOf(m.name,d):CutsOf(m.name);
         if(!d.cuts) continue;
-        d.wild=m.name.find("SM_stone_")==0;
+        d.wild=m.name.find("SM_stone_")==0; if(t.sort=='i') { const double hx=std::abs((m.hi.x-m.lo.x)*.5*t.scale.x),hy=std::abs((m.hi.y-m.lo.y)*.5*t.scale.y); d.stays=Stays(m.name,hx,hy,std::abs((m.hi.z-m.lo.z)*.5*t.scale.z)); d.goes=!d.stays && Goes(hx,hy); }
         if(weak) { firm.Weak(wall,d); continue; }
         const auto put=names.emplace(m.name+"/"+m.skin,int(names.size())); if(put.second) { name.push_back(&put.first->first); by.push_back({}); }
         ++by[size_t(put.first->second)][Firm::Whys]; firm.Add(d,put.first->second);
@@ -244,14 +253,14 @@ void Harden(Game& g,const double* box)
             for(const Firm::Piece& p:firm.pieces) if(p.b.Away(x,y)<r) std::printf("   %-22s %s at %.2f %.2f half %.2f %.2f turn %.2f z %.2f..%.2f land %.2f floor %.2f\n",Why[p.why],name[size_t(p.tag)]->c_str(),p.b.x,p.b.y,p.b.halfX,p.b.halfY,p.b.turn.angle,p.b.low,p.b.top,Terrain(p.b.x,p.b.y),g.Floor(p.b.x,p.b.y,p.b.top-.3)); }
     }
     if(const char* out=std::getenv("SOLID_PLAN")) if(FILE* w=std::fopen(out,"wb")) {
-        for(size_t i=had;i<g.walls.size();i++) { const Block& b=g.walls[i]; std::fprintf(w,"W %.3f %.3f %.3f %.3f %.3f %.3f 0",b.x,b.y,b.halfX,b.halfY,b.top,std::max(b.low,-99.)); std::fprintf(w," %.5f 1\n",b.turn.angle); }
+        for(size_t i=had;i<g.walls.size();i++) { const Block& b=g.walls[i]; std::fprintf(w,"W %.3f %.3f %.3f %.3f %.3f %.3f 0",b.x,b.y,b.halfX,b.halfY,b.top,std::max(b.low,-99.)); std::fprintf(w," %.5f %d\n",b.turn.angle,b.stays?2:b.goes?3:1); }
         // And the trees that only fall over, which the plan did not have.
         for(const Frail& f:g.crash.frails) if(f.core>0.) std::fprintf(w,"F %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f -1 %.3f %.3f %.3f\n",int(f.kind),f.x,f.y,f.z,f.high,f.wide,f.halfX,f.halfY,f.core,f.coreX,f.coreY);
         std::fclose(w);
     }
     // SOLID_WORLD=file: the whole of Tests/World.txt again, with these walls: for CHILD_WORLD, Tests/Reach.cpp and the rest.
     if(const char* out=std::getenv("SOLID_WORLD")) if(FILE* w=std::fopen(out,"wb")) {
-        for(size_t i=size_t(planned);i<g.walls.size();i++) { const Block& b=g.walls[i]; std::fprintf(w,"W %.3f %.3f %.3f %.3f %.3f %.3f %d",b.x,b.y,b.halfX,b.halfY,b.top,std::max(b.low,-99.),int(b.deck)); if(b.firm || b.turn.angle!=0.) std::fprintf(w," %.5f",b.turn.angle); std::fputs(b.firm?" 1\n":"\n",w); }
+        for(size_t i=size_t(planned);i<g.walls.size();i++) { const Block& b=g.walls[i]; std::fprintf(w,"W %.3f %.3f %.3f %.3f %.3f %.3f %d",b.x,b.y,b.halfX,b.halfY,b.top,std::max(b.low,-99.),int(b.deck)); if(b.firm || b.turn.angle!=0.) std::fprintf(w," %.5f",b.turn.angle); std::fputs(b.firm?b.stays?" 2\n":b.goes?" 3\n":" 1\n":"\n",w); }
         for(const Frail& f:g.crash.frails) { std::fprintf(w,"F %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d",int(f.kind),f.x,f.y,f.z,f.high,f.wide,f.halfX,f.halfY,f.wall<0?-1:f.wall-planned); if(f.core>0.) std::fprintf(w," %.3f %.3f %.3f",f.core,f.coreX,f.coreY); std::fputs("\n",w); }
         std::ifstream in(std::getenv("SOLID_WALLS")?std::getenv("SOLID_WALLS"):"Tests/World.txt"); std::string l;
         while(std::getline(in,l)) if(!l.empty() && l[0]!='W' && l[0]!='F') std::fprintf(w,"%s\n",l.c_str());
@@ -273,10 +282,15 @@ int main(int argc,char** argv)
     const char* only=std::getenv("SOLID_ONLY"); const char* part=std::getenv("SOLID_PART"); const bool every=std::getenv("SOLID_ALL")!=nullptr;
     // Tests/World.txt has no trees without a wall: they come out of the dump, as Breakable() makes them.
     if(std::getenv("SOLID_WALLS")) for(const Thing& th:things) {
-        const Mesh& m=meshes[size_t(th.mesh)]; double x=0.,y=0.; const double r=TrunkOf(m.name,x,y); if(r<=0. || th.sort!='i') continue;
-        bool known=false; g.crash.Posts(th.at.x,th.at.y,.5,[&](int,const Frail& f) { known|=(f.kind==Brittle::Tree || f.kind==Brittle::Oak) && std::hypot(f.x-th.at.x,f.y-th.at.y)<.4; });
-        if(known) continue;
-        const V c=th.at+th.ax[0]*(x*th.scale.x)+th.ax[1]*(y*th.scale.y); const int id=g.crash.AddFrail(th.hi.z-th.lo.z>12.?Brittle::Oak:Brittle::Tree,th.at.x,th.at.y,th.lo.z,th.hi.z-th.lo.z,.55);
+        const Mesh& m=meshes[size_t(th.mesh)]; double x=0.,y=0.; double r=TrunkOf(m.name,x,y); if(th.sort!='i') continue;
+        const bool giant=GiantTree(m.name); if(giant) { const Cut& in=CutsOf(m.name)->front(); x=in.x; y=in.y; r=.05/th.scale.x; }      // as Breakable() does
+        if(r<=0.) continue;
+        int post=-1; g.crash.Posts(th.at.x,th.at.y,.5,[&](int i,const Frail& f) { if((f.kind==Brittle::Tree || f.kind==Brittle::Oak) && std::hypot(f.x-th.at.x,f.y-th.at.y)<.4) post=i; });
+        const V c=th.at+th.ax[0]*(x*th.scale.x)+th.ax[1]*(y*th.scale.y);
+        if(post>=0) { g.crash.Core(post,r*th.scale.x,c.x-th.at.x,c.y-th.at.y); continue; }
+        // One without a post stands on a cliff or in an avenue: that one is a wall (IslandSolids.inl).
+        if(CutsOf(m.name)) continue;
+        const int id=g.crash.AddFrail(th.hi.z-th.lo.z>12.?Brittle::Oak:Brittle::Tree,th.at.x,th.at.y,th.lo.z,th.hi.z-th.lo.z,.55);
         g.crash.Core(id,r*th.scale.x,c.x-th.at.x,c.y-th.at.y);
     }
     g.crash.Walls(g.walls);                                // built once, before the others look things up in it
@@ -360,7 +374,7 @@ int main(int argc,char** argv)
         const std::lock_guard<std::mutex> hold(gate); gaps.insert(gaps.end(),own.begin(),own.end());
     };
     std::vector<std::thread> crew; const int jobs=std::getenv("SOLID_JOBS")?std::atoi(std::getenv("SOLID_JOBS")):3;
-    { std::atomic<size_t> k{0}; for(int i=0;i<jobs;i++) crew.emplace_back([&] { for(size_t n;(n=k++)<forms.size();) if(forms[n].uses>10 && forms[n].tri.size()>3000) Thin(forms[n]); }); for(std::thread& c:crew) c.join(); crew.clear(); }
+    { std::atomic<size_t> k{0}; for(int i=0;i<jobs;i++) crew.emplace_back([&] { for(size_t n;(n=k++)<forms.size();) Shape(forms[n]); }); for(std::thread& c:crew) c.join(); crew.clear(); }
     const double thinned=gone();
     for(int i=0;i<jobs;i++) crew.emplace_back(work);
     for(std::thread& t:crew) t.join();

@@ -308,11 +308,11 @@ def kolf(p,i):
     r=p.rng
     for (x,y,s) in ((0,0,1.),(.42,.25,.75),(-.35,.38,.62)):
         b=np.array([x,y,-.03])
-        for k in range(8):
-            a=k*2.4+x; o=np.array([np.cos(a),np.sin(a),0]); l=s*r.uniform(.55,.85); d=unit(o*.65+UP*.85); p.leaves(np.array([b+o*.04,]),d[None],unit(np.cross(np.cross(d,UP),d))[None],l,l*.36,["salal","bush2"],.75,unit(o*.4+UP)[None],.4,.12,.32,.32,.85,.48,.3,detail=True)
+        for k in range(11):
+            a=k*2.4+x; o=np.array([np.cos(a),np.sin(a),0]); l=s*r.uniform(.42,.80); d=unit(o*r.uniform(.45,.80)+UP*.85); blad(p,np.array([b+o*.05,]),d[None],unit(np.cross(np.cross(d,UP),d))[None],l,l*.50,["salal","bush2","zuring"],.85,unit(o*.4+UP)[None],.34,.78,droop=.42,wave=.05,fold=.13,fat=.60)
         for k in range(2):
             a=1.+k*2.7+x; o=np.array([np.cos(a),np.sin(a),0]); q=b+o*.10*s; h=.34*s; p.tube(np.stack([q,q+UP*h*.6,q+UP*h]),[.014*s,.017*s,.006*s],7,"grow",paint="honey",lo=.6,hi=1.)
-            for g in np.linspace(-1.25,1.25,7): w=a+3.14+g; e=np.array([np.cos(w),np.sin(w),0]); p.leaves((q+UP*.05*s-e*.0)[None],unit(UP*1.+e*(.22+.05*abs(g)))[None],e[None]*-1,.40*s*(1-.13*abs(g)),.15*s,"kolf",1.,unit(e+UP*.3)[None],.5,.10,-.10,.45,.95,.52,.2,detail=True)
+            kap(p,q+UP*.02*s,s,a)
 @model("mushroom_gloei_a","mushroom_gloei_b")
 def gloei(p,i):
     """Small bells on thin legs, in families. By day pale, at night they are lamps (slot gloei, see suits-noord.json)."""
@@ -322,15 +322,18 @@ def gloei(p,i):
         p.lathe([(R*.12,.006*s,.55),(R*.90,-.012*s,.85)],tone,t,12,ax,slot="gloei"); p.lathe([(R*.94,-.012*s,.95),(R*1.0,-.004*s,.75),(R*.86,.012*s,.62),(R*.50,.026*s,.55),(0,.033*s,.60)],tone,t,14,ax,slot="gloei")
 @model("grass_mos_a","grass_mos_b")
 def mosplek(p,i):
-    """Hummocks of moss, some with spore stalks: the carpet of the giant forest."""
-    r=p.rng; m=(11,7)[i]; c=[]
-    for k in range(60):
-        q=r.uniform(-1.,1.,2); s=r.uniform(.15,.44)
-        if len(c)<m and all(np.hypot(*(q-w[:2]))>.72*(s+w[2]) for w in c): c.append((*q,s))
-    c=np.array(c); h=c[:,2]*r.uniform(.34,.55,len(c))
-    for (x,y,s),hh in zip(c,h): u=np.linspace(0,1.45,7); p.lathe([(s*np.cos(q)*1.02,hh*np.sin(q)-.03,.10+.45*np.sin(q)) for q in u]+[(0,hh-.02,.6)],"mos",(x,y,0),13,wob=.08)
-    n=(1900,1250)[i]; k=r.integers(0,len(c),n); a=r.uniform(0,6.28,n); el=np.arcsin(r.uniform(0,1,n)); s=c[k,2]; Q=np.stack([c[k,0]+np.cos(a)*np.cos(el)*s,c[k,1]+np.sin(a)*np.cos(el)*s,h[k]*np.sin(el)-.03],1); O=unit(np.stack([np.cos(a)*np.cos(el),np.sin(a)*np.cos(el),.5+np.sin(el)],1))
-    p.leaves(Q,unit(O+r.normal(0,.55,(n,3))),unit(np.cross(O,r.normal(0,1,(n,3)))),r.uniform(.040,.075,n),r.uniform(.022,.036,n),["mos","mos","mos","lime"],np.clip(.35+.65*np.sin(el),0,1),O,.75,.1,.1,.25,.95,slot="grow",flutter=.05)
+    """Hummocks of moss, some with spore stalks: the carpet of the giant forest. Low and deep green, grown into each other, yellow only at the tips (they were bright smooth pillows)."""
+    r=p.rng; m=(17,12)[i]; c=[]
+    for k in range(400):
+        q=way(r,1)[0]*np.sqrt(r.random())*(1.05,.85)[i]; s=r.uniform(.12,.40)*(1.-.35*np.hypot(*q[:2]))
+        if len(c)<m and all(np.hypot(*(q[:2]-w[:2]))>.52*(s+w[2]) for w in c): c.append((q[0],q[1],s))
+    c=np.array(c); h=c[:,2]*r.uniform(.24,.44,len(c)); ph=r.uniform(0,6.28,(len(c),2))
+    lump=lambda k,a:1+.11*np.sin(a*2+ph[k,0])+.08*np.sin(a*3+ph[k,1])
+    for k,((x,y,s),hh) in enumerate(zip(c,h)):
+        u=np.linspace(0,1.5,8)
+        p.lathe([(s*np.cos(q)*.93,hh*np.sin(q)*.86-.03,.16+.34*np.sin(q)) for q in u]+[(0,hh*.86-.03,.50)],"zwaard",(x,y,0),16,wob=.08)
+    n=(8200,8800)[i]; w=c[:,2]**2; k=r.choice(len(c),n,p=w/w.sum()); a=r.uniform(0,6.28,n); el=np.arcsin(r.uniform(0,1,n)); s=c[k,2]*lump(k,a); Q=np.stack([c[k,0]+np.cos(a)*np.cos(el)*s,c[k,1]+np.sin(a)*np.cos(el)*s,h[k]*np.sin(el)-.03],1); O=unit(np.stack([np.cos(a)*np.cos(el),np.sin(a)*np.cos(el),.6+np.sin(el)],1))
+    dale=np.sin(Q[:,0]*5.1+ph[0,0])+np.sin(Q[:,1]*4.3+ph[0,1]); p.leaves(Q-O*.006,unit(O*.75+r.normal(0,.75,(n,3))),O,r.uniform(.020,.036,n)*(1.,1.28)[i],r.uniform(.011,.018,n)*(1.,1.3)[i],["zwaard","zwaard","reus_jong","mos"],np.clip(.42+.36*np.sin(el)+.10*dale,.25,.92),O,.85,.1,.1,.18,.70,slot="grow",flutter=.05)
     if i==0:
         q=Q[(el>.6)][:70]; w=q+UP*r.uniform(.04,.085,len(q))[:,None]; [p.tube(np.stack([x,y]),[.0014,.0012],3,"grow",paint="leaf_brown",sway=.6) for x,y in zip(q,w)]; [p.lathe([(.001,-.004,.4),(.0035,0,.6),(.001,.009,.8)],"honey",y,5) for y in w]
 

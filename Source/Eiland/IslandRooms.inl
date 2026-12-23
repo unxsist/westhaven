@@ -7,6 +7,7 @@ void Game::Furnish(const Inside& place)
     const int firstPool=int(basins.size());
     const size_t firstWall=walls.size();
     const bool liner=!std::strcmp(place.id,"schip");
+    const bool moat=!std::strcmp(place.id,"kasteel");
     if(liner) { berth.wall[0]=int(walls.size()); berth.stair[0]=int(stairs.size()); berth.basin[0]=firstPool; berth.chute[0]=int(chutes.size()); berth.spot[0]=int(spots.size()); }
     for(int i=0;i<place.basinCount;i++) {
         Basin b=place.basins[i];
@@ -18,10 +19,11 @@ void Game::Furnish(const Inside& place)
     for(int i=0;i<place.slabCount;i++) {
         const Slab& s=place.slabs[i];
         Block whole{s.x+place.x,s.y+place.y,s.halfX,s.halfY,s.top+place.z,s.low+place.z};
-        whole.deck=s.halfX>=2.2 && s.halfY>=2.2;
-        // A pool is a hole in every floor it lies in.
+        whole.deck=(s.halfX>=2.2 && s.halfY>=2.2) || (moat && s.top<0.);       // the foot of the castle's walls is narrow, but he can come down on it: then he stands on it, not in it
+        // A pool is a hole in every floor it lies in. The moat of the castle lies in the ground: what stands in it (the sill of the
+        // gate, the feet of the walls, the head of the bridge) stays whole.
         std::vector<Block> parts{whole};
-        for(int k=firstPool;k<int(basins.size());k++) {
+        for(int k=firstPool;k<int(basins.size()) && !moat;k++) {
             const Basin& b=basins[k];
             const double bottom=b.level-b.depth;
             std::vector<Block> left;

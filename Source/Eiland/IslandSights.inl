@@ -111,6 +111,10 @@ void FIslandBuilder::Airfield()
     Put(Box,werfgrond::Plaat,{X,33.,2.93},{196.,27.,.16}); Mark(X,44.,100.,26.,0.,3);
     for(double S:{-1.,1.}) Put(Box,Yellow,{X,33.+S*13.,3.02},{196.,.28,.025});
     Centre(TEXT("airport/terminal_2000_a"),X+8.,56.,Z,-90.);
+    // Its street side has one black slab, 24 m wide: windows with what goes along on a journey stand before it (Tools/werf/toren.py, pui).
+    KitPiece(nullptr,TEXT("Werf"),TEXT("Pui"),{X+8.,56.,Z},0.); Wall(X+8.,63.99,24.2,1.36,Z+3.36);
+    if(auto* Panes=KitPiece(nullptr,TEXT("Werf"),TEXT("PuiGlas"),{X+8.,56.,Z},0.)) { Panes->SetCastShadow(false); Panes->SetCullDistance(20000.f); }
+    for(double S:{-1.,1.}) Lantern({X+8.+S*6.4,64.3,Z+2.75},FLinearColor(1.f,.84f,.60f),420.,.3);
     Centre(TEXT("airport/hangar_1960_a"),X-74.,55.,Z,-90.,.82); Centre(TEXT("airport/hangar_1930_a"),X+62.,56.,Z,-90.);
     Centre(TEXT("airport/airport_windsock_a"),X+92.,48.,Z,0.);
     Put(Box,0x14306b,{X+8.,45.2,Z+12.6},{27.,.5,3.}); Label(TEXT("VLIEGVELD"),{X+8.,44.9,Z+12.6},2.2,-90.); Label(TEXT("VLIEGVELD"),{X+8.,45.5,Z+12.6},2.2,90.);
@@ -137,7 +141,7 @@ void FIslandBuilder::Airfield()
     }
     Centre(TEXT("prop/prop_air_fuel_a"),X-12.,40.,Z+.1,0.); Centre(TEXT("prop/prop_air_tug_a"),X+24.,38.,Z+.1,-60.); Centre(TEXT("prop/prop_air_cart_a"),X+24.,42.5,Z+.1,-60.);
     Centre(TEXT("prop/prop_air_stairs_a"),X+51.,38.,Z+.1,0.); Centre(TEXT("prop/prop_air_uld_a"),X+76.,42.,Z+.1,0.); Centre(TEXT("prop/prop_air_uld_a"),X+79.,42.,Z+.1,0.);
-    for(int i=0;i<4;i++) { const double Lx=X-72.+i*48.; Centre(TEXT("prop/prop_air_floodlight_a"),Lx,45.5,Z,-90.,1.,true); Lantern({Lx,43.,Z+18.},FLinearColor(1.f,.93f,.82f),9000.,1.); }
+    for(int i=0;i<4;i++) { const double Lx=X-72.+i*48.; Centre(TEXT("prop/prop_air_floodlight_a"),Lx,45.5,Z,-90.,1.,true); Lantern({Lx,43.,Z+18.},FLinearColor(1.f,.93f,.82f),5600.,1.); }
     for(int i=0;i<8;i++) if(Roomy(X-30.+i*9.,45.5,.8)) Pawn->AddFolk(EFigure::Travel,i*3,X-30.+i*9.,45.,Z+.1,-90.,i%2?8.:0.);
     Motor(4,X+40.,43.5,Z+.1,180.,2); Motor(2,X-92.,40.,Z+.1,90.,0);
     for(int i=0;i<3;i++) Pawn->AddFolk(EFigure::Crew,i*5,X-66.+i*46.,40.5,Z+.1,-90.,0.,true);

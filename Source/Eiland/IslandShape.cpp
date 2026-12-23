@@ -764,11 +764,13 @@ double Washed(double x,double y)
     return w;
 }
 // What the land has to do for them: open up at a mouth, close over the rest, and make bowls for the small lakes.
-double Hollows(double x,double y,double h,bool shaped)
+// kept above 0: the strip round an old place. There only the pools are dug (without their hollows the water lay on the grass as a flat disc) and the dunes run out (they were cut off like a wall).
+double Hollows(double x,double y,double h,bool shaped,double kept=0.)
 {
-    const double was=h; h=noord::Relief(x,y,h);
-    if(shaped) h=zuid::Relief(x,y,h);
+    const double was=h; const bool margin=kept>0.; if(!margin) h=noord::Relief(x,y,h);
+    if(shaped) h=margin?zuid::Margin(x,y,h,kept):zuid::Relief(x,y,h);
     if(Flowing f;h>was+.01 && River_(x,y,f) && !f.under && f.d<f.half*1.9) h=was+(h-was)*Ease((f.d/f.half-1.2)/.7);      // a pond beside a river does not dam it
+    if(margin) return h;
     for(const Bowl& w:Bowls) if(!w.cave && std::abs(x-w.x)<w.r+7. && std::abs(y-w.y)<w.r+7.) { const double d=std::hypot(x-w.x,y-w.y); if(d<w.r+7.) h=d<w.r?w.z-w.deep*Ease((w.r-d)/(w.r*.62)):w.z+(h-w.z)*Ease((d-w.r)/7.); }
     Hole o; if(!Hollow_(x,y,14.,o) || !o.in->cave) return h;
     const double out=std::max(0.,-o.room);
@@ -870,7 +872,7 @@ Square_* Make(int tx,int ty)
         for(int n=0;n<flat;n++) if(plots[size_t(n)]->early) level(*plots[size_t(n)]);
         if((h>.4 || inland>0. || (k<=0.f && !roads.empty() && Carries(x,y,roads))) && !((stony || sandy) && k>=1.f)) h=Graded(x,y,h,k<1.f?inland:1.e4,k,roads);      // (the squares beside a shelf leave the old land alone altogether: no step between them)
         if(k<1.f) h=Rebed(x,y,h,k,roads);
-        if(k<=0.) h=Hollows(x,y,h,shaped);
+        if(k<=0. || (shaped && k<1.)) h=Hollows(x,y,h,shaped,k);
         for(int n=0;n<flat;n++) if(!plots[size_t(n)]->early) level(*plots[size_t(n)]);
         if(sandy) { double off; const double bar=Bar_(x,y,off); if(bar>h) { h=bar; barred=true; heaped[j*Wide_+i]=true; } }
         if(stony) { const double was=h; bool on=false; h=Shelved_(x,y,h,on); barred|=on; heaped[j*Wide_+i]=std::abs(h-was)>.004; }
@@ -1021,6 +1023,9 @@ double Below(double x,double y,double z,double floor)
 bool Roofed(double x,double y,double z,double& top) { Hole h; if(!Hollow_(x,y,1.,h) || z>=h.top+.4 || z<h.floor-3.) return false; top=h.top; return true; }
 bool Vault(double x,double y,double& top) { Hole h; if(!Hollow_(x,y,1.,h)) return false; top=h.top; return true; }
 bool Mouth(double x,double y,double z) { Hole h; return Hollow_(x,y,.1,h) && h.edge>(h.in->cave?5.:7.) && h.edge<36. && z>h.floor-.35 && z<h.top+.6; }
+// The first metres of a road tunnel, from the mouth to where the hill is cut away (Mouth: 7 m; not further, or a slit opens above the front): here the land is drawn no higher than the road (z). Only for GroundMesh() in IslandWorld.cpp, which declares it itself.
+bool Sill(double x,double y,double& z);
+bool Sill(double x,double y,double& z) { Hole h; if(!Hollow_(x,y,1.5,h) || h.in->cave || h.edge>7.2) return false; z=h.floor; return true; }
 // ---- Guard rails: where the land falls away beside a road, and all along the outside of a sharp bend that has anything lower behind it.
 const std::vector<Guard>& Guards()
 {

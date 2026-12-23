@@ -57,6 +57,7 @@ struct Baan1
     double Near(const P3& p,double reach,double* aside=nullptr,double* above=nullptr) const;       // metres along it, or below zero
 };
 const Baan1& Huisbaan();
+double Zijruimte(double s,double w);                      // how far the middle of a car may go to the side of w before that side is in something; 9 where the road itself is the end of it
 struct Snoepje { double s,w; };                            // a lump of sugar on the course: one push in the back
 const std::vector<Snoepje>& Snoepjes();
 
@@ -91,11 +92,13 @@ struct Rit
     int ander=-1; double wachtte=0.;                       // the car in which a friend drives here with him: he moves it, I only show it. And how long I have waited for him at the start
     void Mee(const Game& g);
     void Opzij(Pose& p) const;                             // a car that stands there is something to walk round, or to climb on
+    // In a race nobody is out: whoever drives off the table is carried back the way he came, to where he left the road, and the race goes on.
+    struct Spoor1 { P3 at,ahead,up; }; std::vector<Spoor1> spoor; double weg=-1.,wegw=0.,wege=0.,wegt=0.,zweef=0.,duur=1.,vast=0.,sinds=99.; int eraf=0,gered=0;     // weg: where on the road he left it, or below zero; zweef: how long he has been on his way back; vast: the road holds him for a moment
 private:
     void Los(const Game& g,Auto1& a,double gas,double stuur,bool boost,bool hopt,double dt);
     void Baanrit(Auto1& a,double gas,double stuur,bool boost,bool hopt,double dt);
     void Anderen(double dt);
-    void Wedstrijd(const Game& g,double dt); void Aan(const Game& g);
+    void Wedstrijd(const Game& g,double dt); void Aan(const Game& g); void Terug(Auto1& a,double dt); void Buiten(double dt);
 };
 
 // ---- Whatever else carries him (IslandKleinDier.cpp). `at` is the top of the seat; everybody who draws him or follows him with the lens looks here.
@@ -245,7 +248,7 @@ struct Kijker1
     void Step(const Game& g,double dx,double dy,double dt,bool fresh,double heading);
     void InHand(const Game& g,double dt);                  // from wherever the lens is to that near look, while he stands still with somebody in his hand. On his own size too
 private:
-    double klein1=1.,rust=0.;                              // how big it is that sits there; how long he stands still
+    double klein1=1.,rust=0.,nieuw1=9.;                              // how big it is that sits there; how long he stands still
     double opzij=0.,omhoog=0.; P3 van{},naar{},op{0.,0.,1.};  // the hand on the mouse while he drives; the lens and what it looks at, seen from the car
     void Achter(const Game& g,double dx,double dy,double dt,bool fresh);
 };

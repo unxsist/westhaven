@@ -29,8 +29,8 @@ struct Layout
     bool hall;                                  // the great hall also stands on the far side of the rails
 };
 constexpr Layout Layouts[]={
-    {"oosterstad",0,8,4,6,7, 13.75,22.1,0.,1., 9.,28.6,0.,1., -1.e9, 0.,0.,0.,0., true},
-    {"zuidmeer",  1,8,4,0,0,  8.25,27.0,0.,1., -1.5,28.6,0.,1., -1.e9, 0.,0.,0.,0., false},
+    {"oosterstad",0,8,4,0,0, 22.,23.7,1.,0., -1.5,28.6,0.,1., -1.e9, 0.,0.,0.,0., true},          // between the houses as they stand now (23 December, counted with the walls of the game: tmp/rots/trap.cpp)
+    {"zuidmeer",  1,8,4,0,0,-13.5,27.0,0.,1., -1.5,28.6,0.,1., -1.e9, 0.,0.,0.,0., false},
     {"westerstad",2,8,4,0,0, -22.,22.1,-1.,0., -14.,28.6,0.,1., 1.2, -44.,8.,31.85,1.65, false}};
 constexpr double Cell=5.5,Row=4.9,First=7.4;
 
@@ -165,6 +165,25 @@ bool RailRoom(double x,double y)
         if(c>-3. && c<8. && e<4.) return true;
     }
     return false;
+}
+
+// How high something may stand here (`room` metres round its middle) under the decks of the high stations, their stairs and lifts; 1e9: nothing hangs over it.
+double RailCeiling(double x,double y,double room)
+{
+    double top=1.e9;
+    for(int k=0;k<StationCount;k++) if(LayoutOf(k)) {
+        const Axes ax(Stations()[size_t(k)]); double u,v; ax.Own(x,y,u,v);
+        if(abs(u)>90. || abs(v)>90.) continue;
+        const RailDeck& d=*RailDeckAt(k);
+        if(abs(u)<d.half+room && v>0. && v<d.out+room) top=min(top,d.top-1.);
+        if(abs(u)<Rail::Halfway+room && v>0. && v<Rail::Edge+Rail::Width+room) top=min(top,d.top-1.);
+        for(const auto& f:d.flights) {
+            const double a=(u-f.u)*d.du+(v-f.v)*d.dv,b=abs((u-f.u)*d.dv-(v-f.v)*d.du);
+            if(a>-room && a<RailDeck::Run+RailDeck::Rest+room && b<RailDeck::Half+room) top=min(top,f.z-f.fall*std::clamp((a+room)/RailDeck::Run,0.,1.)-.6);
+        }
+        for(const Waypoint& q:{Waypoint{d.foot.x+d.du*1.5,d.foot.y+d.dv*1.5,d.foot.z},Waypoint{d.lift.x+d.fu,d.lift.y+d.fv,d.lift.z}}) if(std::hypot(u-q.x,v-q.y)<3.2+room) top=min(top,q.z);
+    }
+    return top;
 }
 
 // The floors he walks on, the railings that keep him there, the stairs, the lift and the legs.

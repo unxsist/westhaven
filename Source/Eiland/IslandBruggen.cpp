@@ -23,13 +23,19 @@ struct Bouw {
         const double dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,vlak=std::hypot(dx,dy),lang=std::sqrt(vlak*vlak+dz*dz);
         p.stuk.push_back({mesh,(a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5,std::atan2(dy,dx)*Graad,std::atan2(dz,vlak)*Graad,0.,lang,maat,maat}); p.stuk.back().ver=float(ver); return p.stuk.back(); }
     // A row of parts of `stap` metres along the road, each on its own slope, from van to tot.
-    void Rij(const char* mesh,double van,double tot,double stap,double zij=0.,double op=0.,double ver=0.,double draai=0.,bool wissel=false) {      // wissel: every other one the other way round
+    void Rij(const char* mesh,double van,double tot,double stap,double zij=0.,double op=0.,double ver=0.,double draai=0.) {
         const int n=std::max(1,int(std::lround((tot-van)/stap)));
         for(int i=0;i<n;i++) {
             const double a=Meng(van,tot,double(i)/n),b=Meng(van,tot,double(i+1)/n); const Waypoint A=l.Op(a,zij,op),B=l.Op(b,zij,op);
             const double dx=B.x-A.x,dy=B.y-A.y,dz=B.z-A.z,vlak=std::hypot(dx,dy);
-            Stuk q{mesh,(A.x+B.x)*.5,(A.y+B.y)*.5,(A.z+B.z)*.5,std::atan2(dy,dx)*Graad+draai,(draai>90.?-1.:1.)*std::atan2(dz,vlak)*Graad}; if(wissel && i%2) { q.yaw+=180.; q.pitch=-q.pitch; } q.sx=std::sqrt(vlak*vlak+dz*dz)/stap*1.002; q.ver=float(ver); p.stuk.push_back(q);
+            Stuk q{mesh,(A.x+B.x)*.5,(A.y+B.y)*.5,(A.z+B.z)*.5,std::atan2(dy,dx)*Graad+draai,(draai>90.?-1.:1.)*std::atan2(dz,vlak)*Graad}; q.sx=std::sqrt(vlak*vlak+dz*dz)/stap*1.002; q.ver=float(ver); p.stuk.push_back(q);
         }
+    }
+    // The lining of a tunnel, wall H metres from the middle: in a bend or a dip two pieces open on the outside, so each reaches as far over its neighbours as that takes. All the same way round: the relief of both ends only fits on itself.
+    void Ringen(const char* mesh,double van,double tot,double stap,double H) {
+        const size_t eerst=p.stuk.size(); Rij(mesh,van,tot,stap); const size_t n=p.stuk.size();
+        std::vector<double> over(n-eerst,0.); for(size_t i=eerst;i+1<n;i++) { const Stuk &a=p.stuk[i],&c=p.stuk[i+1]; const double open=(std::abs(std::remainder(c.yaw-a.yaw,360.))*(H+1.)+std::abs(c.pitch-a.pitch)*7.6)/Graad*.5; for(size_t k:{i,i+1}) over[k-eerst]=std::max(over[k-eerst],open); }
+        for(size_t i=eerst;i<n;i++) { p.stuk[i].sx+=over[i-eerst]*2./stap; p.stuk[i].z+=(i-eerst)%2?.004:0.; }      // (a hair higher: where two lie over each other their paint does not flicker)
     }
     int Los_(const char* mesh,double s,double zij,double op,double draai=0.,double ver=0.) {
         const Waypoint w=l.Op(s,zij,op); Los q; q.mesh=mesh; q.x=w.x; q.y=w.y; q.z=w.z; q.yaw=l.Koers(s)+draai; q.ver=float(ver); q.Rust(); p.los.push_back(q); return int(p.los.size())-1; }

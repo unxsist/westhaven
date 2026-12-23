@@ -114,7 +114,8 @@ Perched Weide::Seat(Toy t,int place) const
             if(l.phase==Lane::Ready) { x=-back; z=l.sim.ballR; }
             else if(l.phase==Lane::Back) {
                 // Home along the side, in its own gutter, while the pins jump up again.
-                const double k=Ease(0.,1.,s/Lasts(l,true,Lane::Back)),far=l.sim.End()-l.sim.ballR; x=far*(1.-k); y=6.*std::min(1.,3.2*std::min(k,1.-k))+l.sim.ball.at.y*std::max(0.,1.-k*4.); z=l.sim.ballR; way=Pi*Ease(0.,.12,k)*(1.-Ease(.9,1.,k));
+                // From where the ball came to rest: against pins that lie there that is up to a metre before the curtain.
+                double bx=0.,by=0.,bz=0.; Ball(l,bx,by,bz); const double k=Ease(0.,1.,s/Lasts(l,true,Lane::Back)),rest=std::max(0.,1.-k*4.); x=bx*(1.-k); y=6.*std::min(1.,3.2*std::min(k,1.-k))+by*rest; z=l.sim.ballR+(bz-l.sim.ballR)*rest; way=Pi*Ease(0.,.12,k)*(1.-Ease(.9,1.,k));
             } else Ball(l,x,y,z);
             z-=.82;                                                       // he stands on the inside of the ball
         } else if(l.phase==Lane::Ready) x=-back-1.75; else x=-1.75-(4.2*l.drawn+.5*std::min(1.,s*4.))*(1.-Ease(.9,2.4,now-l.thrown));       // he is thrown back when he lets go, and then runs to the line to see it

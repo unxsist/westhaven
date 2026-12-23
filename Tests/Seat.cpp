@@ -214,6 +214,9 @@ void Judge2(std::vector<Tally>& all)
 
 int main()
 {
+    // What stops it outside MUST (no memory left on a full machine) would leave no word behind: said here, and nothing stays in the buffer.
+    std::setvbuf(stdout,nullptr,_IONBF,0);
+    std::set_terminate([] { try { if(auto e=std::current_exception()) std::rethrow_exception(e); std::puts("seat: stopped without a reason"); } catch(const std::exception& e) { std::printf("seat: stopped by %s\n",e.what()); } catch(...) { std::puts("seat: stopped by something unknown"); } std::abort(); });
     setenv("CAMERA_SEAT","1",1);
     const auto number=[](const char* name,double otherwise) { const char* s=std::getenv(name); return s?std::atof(s):otherwise; };
     const std::unique_ptr<Game> world=Build();

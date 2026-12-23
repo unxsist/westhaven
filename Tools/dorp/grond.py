@@ -11,7 +11,7 @@ from shapely.geometry import LineString, Polygon, Point, box
 from shapely.ops import unary_union
 from shapely import affinity
 HIER = Path(__file__).resolve().parents[2]
-MIDDEN = {"winter": (-1000., -2034., 190., "berg"), "goud": (2380., -2080., 58., "goud"), "boer": (-1750., -480., 3., "boer"), "race": (4250., -1430., 3., "baan"), "kart": (-2450., -120., 3., "kart"), "top": (-1190., -2760., 650., "topplein"), "zon": (2350., 2250., 3., "zon")}
+MIDDEN = {"winter": (-1000., -2034., 190., "winter1"), "goud": (2380., -2080., 58., "goud1"), "boer": (-1750., -480., 3., "boer"), "race": (4250., -1430., 3., "baan"), "kart": (-2450., -120., 3., "kart"), "top": (-1190., -2760., 650., "topplein"), "zon": (2350., 2250., 3., "zon")}
 AARD = {                                                   # profile of the edge: metres out, height, and how much both vary
     "winter": dict(dik=.035, rand=((0., .0), (.16, .13), (.40, .30), (.75, .38), (1.15, .30), (1.65, .12), (2.2, -.10)), wissel=.45, glad=1.6),
     "top": dict(dik=.035, rand=((0., .0), (.16, .10), (.40, .24), (.75, .30), (1.15, .24), (1.65, .10), (2.2, -.10)), wissel=.45, glad=1.4),
@@ -184,6 +184,27 @@ def beeld(naam, P, T, C, huizen, p, map_):
 
 
 plan = json.loads((Path(__file__).with_name("plan.json")).read_text())
-for naam in MIDDEN:
-    if naam in plan:
+import os
+for naam in MIDDEN:                                          # ALLEEN="goud winter": only these
+    if naam in plan and naam in os.environ.get("ALLEEN", naam).split():
         plek(naam, plan[naam])
+
+
+def proef():
+    """Tests/DorpGrond.inl: points of every paving with the land it was made for. When somebody changes the land under it, `Dorp land` says so."""
+    uit = ["// Made by Tools/dorp/grond.py: a paving, a point on it (world) and the height of the land it was laid on.", "struct Tegel { const char* plek; float x, y, land; };", "constexpr Tegel Tegels[]={"]
+    for naam, (mx, my, mz, kaart) in MIDDEN.items():
+        f = HIER / "Art/Dorp/ruw" / (naam + ".npz")
+        if naam not in plan or not f.exists():
+            continue
+        P = np.load(f)["P"].astype(float)
+        vak = {}
+        for x, y in P[:, :2]:
+            vak.setdefault((int(x // 6), int(y // 6)), (x, y))
+        q = np.array(list(vak.values()))
+        z = lees(kaart)(np.column_stack([q[:, 1] + my, q[:, 0] + mx]))
+        uit.append(" ".join('{"%s",%.1ff,%.1ff,%.2ff},' % (naam, x + mx, y + my, h) for (x, y), h in zip(q, z)))
+    (HIER / "Tests/DorpGrond.inl").write_text("\n".join(uit) + "\n};\n")
+
+
+proef()
