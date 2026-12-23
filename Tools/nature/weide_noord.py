@@ -49,10 +49,22 @@ def boter(p,q,s=1.):
     r=p.rng; n=len(q); H,ax=op_steel(r,q,r.uniform(.22,.48,n)*s,.35); stengel(p,q,H,ax,.0026,loof=0); krans(p,H,ax,5,r.uniform(.017,.023,n),1.12,"yellow",open_=.62,rise=.05,start=.04,turn=r.uniform(0,6.28,n),lo=.62,hi=.99,cup=.35,drop=-.12,tone=.22); hart(p,H+ax*.003,ax,.0052,"clover",.8,6); meeldraad(p,H+ax*.002,ax,9,.0085,"honey",.0014,.9)
     k=n*3; Q=np.repeat(q,3,0)+np.repeat(H-q,3,0)*np.array([.3,.3,1.])*r.uniform(.05,.55,(k,1)); o=way(r,k)          # leaves cut in three, each part again a narrow leaf
     for b in (-.75,0.,.75): d=unit(o*np.cos(b)+np.cross(UP,o)*np.sin(b)+UP*.45); p.leaves(Q+o*.012,d,np.tile(UP,(k,1)),r.uniform(.030,.055,k),.012,["clover","stem"],.75,np.tile(UP,(k,1)),.5,.15,.2,.35,.8,.55,flutter=.5,detail=True)
+def zijde(p,H,ax,R,ph,names,up=.55,wide=1.25,lo=.45,hi=.92,na=7,nr=6):
+    """One petal of a poppy for every flower: a broad round bowl of silk, with slow folds that run out from the heart and an edge that is never quite even."""
+    r=p.rng; n=len(H); ax=unit(ax); A,B=frame(ax); d=np.cos(ph)[:,None]*A+np.sin(ph)[:,None]*B; S=np.cross(ax,d); col,shade=p.paint(names,n,lo,hi); f1,f2,f3=r.uniform(0,6.28,(3,n)); V=[];A0=[];U=[];C=[]
+    for i in range(nr):
+        t=i/(nr-1)
+        for j in range(na):
+            s=-1+2*j/(na-1); w=np.sin(np.pi*min(1.,.12+.62*t)); edge=1-.20*abs(s)**2.4*t+.035*t*np.sin(f3+s*5.); out=R*t*edge*np.cos(s*.30); side=R*s*wide*.62*w*(.30+.70*t**.6)
+            rise=R*(up*(t**1.5)*(1-.42*t)+.20*s*s*t)+R*.055*t*(np.sin(f1+s*4.6+t*1.4)+.6*np.sin(f2+s*8.3)); V.append(H+d*out[:,None]+S*(side*np.ones(n))[:,None]+ax*rise[:,None]); A0.append(np.stack([col,np.clip(shade+.30*(t-.55)+(-.30 if t<.15 else 0.)+.05*np.sin(f1+s*9.),.01,.99)],1)); U.append(np.tile([.5+.5*s,1-t],(n,1))); C.append(np.stack([np.full(n,.70+.30*t),np.full(n,1.-.55*t)],1))
+    G=np.stack(V,1).reshape(n,nr,na,3); N=unit(np.cross(np.gradient(G,axis=2),np.gradient(G,axis=1))); N=N*np.sign((N*ax[:,None,None]).sum(-1,keepdims=True)+1e-6); N=unit(N+ax[:,None,None]*.35); F=[]
+    for i in range(nr-1):
+        for j in range(na-1): c=i*na+j; F+=[[c,c+1,c+na],[c+1,c+na+1,c+na]]
+    q=lambda X:np.stack(X,1).reshape(n*nr*na,-1); p.add("grow",G.reshape(-1,3),(np.array(F)[None]+np.arange(n)[:,None,None]*nr*na).reshape(-1,3),N.reshape(-1,3),q(A0),q(U),q(C))
 def klaproos(p,q,s=1.):
-    r=p.rng; n=len(q); H,ax=op_steel(r,q,r.uniform(.36,.66,n)*s,.40); stengel(p,q,H,ax,.0030,"stem",3,.10,.026); R=r.uniform(.040,.054,n); f=r.uniform(0,6.28,n)
-    krans(p,H,ax,2,R,1.55,"poppy",open_=.60,rise=.08,start=.02,turn=f,across=5,lo=.50,hi=.92,cup=.30,drop=-.10,tone=.30,ruche=.045,round_=1.); krans(p,H+ax*.002,ax,2,R*.92,1.50,"poppy",open_=.48,rise=.08,start=.02,turn=f+1.57,across=5,lo=.45,hi=.88,cup=.34,drop=-.08,tone=.32,ruche=.05,round_=1.)
-    hart(p,H+ax*.004,ax,.0078,"clover",1.25,7,.3,.6); meeldraad(p,H+ax*.002,ax,16,.017,"cocoa",.0016,1.,"zwart" if "zwart" in grow.COLUMN else "cocoa")
+    r=p.rng; n=len(q); H,ax=op_steel(r,q,r.uniform(.36,.66,n)*s,.40); stengel(p,q,H,ax,.0030,"stem",3,.10,.026); R=r.uniform(.034,.044,n); f=r.uniform(0,6.28,n); up=r.uniform(.35,.85,n)
+    for k,(z,w) in enumerate(((0.,1.),(3.1416,1.),(1.5708,.93),(4.7124,.93))): zijde(p,H+ax*(.0015*(k>1)),ax,R*w,f+z,"poppy",up*(1. if k<2 else 1.18))
+    hart(p,H+ax*.004,ax,.0070,"clover",1.25,7,.3,.6); meeldraad(p,H+ax*.002,ax,16,.014,"cocoa",.0014,1.,"zwart" if "zwart" in grow.COLUMN else "cocoa")
 def koren(p,q,s=1.):
     """Cornflower: a scaly bud, and round it trumpets that are torn into teeth."""
     r=p.rng; n=len(q); H,ax=op_steel(r,q,r.uniform(.34,.60,n)*s,.35); stengel(p,q,H-ax*.014,ax,.0028,"stem",3,.105,.010,("stem","bush2")); hart(p,H-ax*.013,ax,.0078,"stem",1.9,7,.3,.7); hart(p,H-ax*.012,-ax,.0074,"stem",.9,7,.25,.5); A,B=frame(ax); ph=r.uniform(0,6.28,n); u=np.repeat(ax,5,0); L=r.uniform(.019,.025,n)
