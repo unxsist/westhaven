@@ -27,7 +27,7 @@ struct Ganger
         case DVlot: q=Vlot::Steiger(); return true;
         case DKanon: q=Kanon::Van(0).at; dicht=2.8; return true;
         case DVleugels: q=Lucht::Start(0); dicht=1.6; return true;
-        case DMijn: { const hol::Plat a=punt?hol::Voor(488.,-1.6):hol::Voor(hol::PoortR+6.,0.); q={a.x,a.y,p.z}; dicht=punt?1.4:3.; return punt>0; }
+        case DMijn: { const hol::Plat a=hol::Voor(hol::PoortR+6.,0.); const V b=Berg::Op(Berg::Halte(0)).at; q=punt?V{b.x,b.y,p.z}:V{a.x,a.y,p.z}; dicht=punt?2.3:3.; return punt>0; }      // through the mouth, then to the arrow over the carts
         case DSteen: {      // round over the ring to the foot of the bridge, and over the bridge to the stone in the middle
             const double dx=p.x-hol::Cx,dy=p.y-hol::Cy,r=std::hypot(dx,dy),h=std::atan2(dy,dx),weg=Rond(hol::Poort-h); hol::Plat a{hol::Cx,hol::Cy}; const bool brug=std::abs(weg)*r<1.6 || r<13.;
             if(!brug) a=std::abs(weg)<.06?hol::Voor(58.,0.):hol::Pool(61.,h+std::clamp(weg,-.22,.22)); q={a.x,a.y,p.z}; dicht=brug?1.5:.6; return brug; }

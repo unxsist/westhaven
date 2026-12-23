@@ -76,10 +76,14 @@ void FIslandBuilder::TochtReis()
     for(int I=0;I<Kanon::Stuks;I++) { const auto& P=Kanon::Van(I); if(auto* Row=TochtRij(TEXT("KanonVoet"),900.f)) Row->AddInstance(Zet(Hier(P.at),P.yaw)); if(P.soort==0) { Kaal(P.at.x,P.at.y,7.); Kaal(P.at.x-FMath::Cos(P.yaw)*7.,P.at.y-FMath::Sin(P.yaw)*7.,5.); } }
 
     // The climbing trees: real giants of the jungle, each turned so that a gap between its roots lies where the strip with the handholds comes down.
-    UInstancedStaticMeshComponent *Greep=TochtRij(TEXT("Grepen"),350.f),*Luik=TochtRij(TEXT("Luik"),250.f),*Touw=TochtRij(TEXT("Touw"),500.f);
+    UInstancedStaticMeshComponent *Greep=TochtRij(TEXT("Grepen"),350.f),*Luik=TochtRij(TEXT("Luik"),250.f),*Touw=TochtRij(TEXT("Touw"),500.f),*Voet=TochtRij(TEXT("Rotsvoet"),0.f);
     for(int I=0;I<Boom::Huizen;I++) {
         const auto& H=Boom::Van(I); const auto& T=Boom::Klimt(I); const bool bEen=I%2==0; const FString Boom_=bEen?TEXT("tree_kapok_a"):TEXT("tree_kapok_b"); bool bAny=false;
-        double Laag=1.e9; for(int A=0;A<8;A++) Laag=FMath::Min(Laag,island::Terrain(H.at.x+FMath::Cos(A*.785)*1.9,H.at.y+FMath::Sin(A*.785)*1.9));
+        // On a slope as steep as this half of its roots would hang over the edge: it stands on a ledge of the cliff that is solid as well (Boom::Rots_).
+        const auto& Steen=Boom::Rots_(I); const double Laag=Steen.voet.z+.35; if(Voet) Voet->AddInstance(Zet({H.at.x,H.at.y,Steen.voet.z},Steen.koers+(I%3-1)*.5,FVector(Steen.r/5.,Steen.r/5.*(I%2?-1.:1.),1.)));
+        for(int K=0;K<9;K++) {      // what grows on the ledge: along its edge, not where he walks round the trunk
+            static const TCHAR* Groen[]={TEXT("fern_reus_a"),TEXT("bush_woud_b"),TEXT("fern_reus_a"),TEXT("bush_heliconia_a"),TEXT("bush_paraplu_b")}; const FString Plant=Groen[(K+I)%5]; const double W=Steen.koers+(K-4)*.36+.13*FMath::Sin(K*7.1+I),R=Steen.r-.75-.45*(K%3==1),X=H.at.x+FMath::Cos(W)*R,Y=H.at.y+FMath::Sin(W)*R,Top=FMath::Max(Steen.voet.z+Boom::RichelZ,island::Terrain(X,Y)); if(Top>Steen.voet.z+Boom::RichelZ+1.5) continue;
+            for(const TCHAR* Deel:{TEXT(""),TEXT("_foliage"),TEXT("_wood")}) if(AIslandPilot::LandModel(Plant+Deel)) if(auto* Row=Bed(Plant+Deel,true,0.f)) Row->AddInstance(Zet({X,Y,Top-.10},K*2.4+I,FVector(.50+.10*((K*5+I)%4)))); }
         const FTransform At=Zet({H.at.x,H.at.y,Laag-.35},T.yaw-(bEen?1.05:.62)); for(const TCHAR* Deel:{TEXT("_wood"),TEXT("_foliage")}) if(AIslandPilot::LandModel(Boom_+Deel)) if(auto* Row=Bed(Boom_+Deel,true,0.f)) { Row->AddInstance(At); bAny=true; }
         if(!bAny) UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MODEL_MISSING tocht %s"),*Boom_);
         TochtStuk(*FString::Printf(TEXT("Vloer%d"),I),Hier(H.at),0.,900.f);

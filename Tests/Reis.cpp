@@ -114,6 +114,23 @@ void Deep()
     t=0.; Lens m; while(t<60. && g->tocht->on==Rit::Kwal) { g->Step(Control(),Dt); t+=Dt; if(g->tocht->on==Rit::Kwal) m.Kijk(*g); } std::printf("jellyfish: %.0f s to %.0f m high\n",t,g->Player().z); m.Zeg("jellyfish"); Must(g->tocht->on==Rit::Vogel,"the great bird is there"); Must(m.draai<1.6,"calm");
     t=0.; Lens n; double snel=0.,laagst=1.e9; while(t<300. && g->tocht->on==Rit::Vogel) { Control c; c.steer=std::sin(t*.3); c.go=std::sin(t*.17)>.5?1.:0.; g->Step(c,Dt); t+=Dt; const auto& v=g->tocht->lucht; if(g->tocht->on==Rit::Vogel) { snel=std::max(snel,v.v); n.Kijk(*g); if(t>8. && Lucht::Route(2).lang-v.gs>90.) laagst=std::min(laagst,v.z-std::max(0.,Terrain(v.x,v.y))); } } Run(*g,2.); std::printf("the great bird: %.0f s, %.0f m/s, %.0f m above the land at least; sets him down at (%.0f,%.0f,%.0f)\n",t,snel,laagst,g->Player().x,g->Player().y,g->Player().z); n.Zeg("bird"); Must(std::abs(g->Player().z-SummitTop)<12. && Off(*g,SummitX,SummitY)<60.,"on the summit"); Must(n.draai<1.6 && n.vol<.05,"calm"); Free(*g,"off the bird");
 }
+// The ledges the trees stand on: he can stand there, gets back up by himself, walks off the edge and floats, and climbs up from below; and nobody stays inside the stone.
+void Ledge()
+{
+    for(int i=0;i<Boom::Huizen;i++) {
+        const auto& q=Boom::Rots_(i); const double top=q.voet.z+Boom::RichelZ,cx=std::cos(q.koers),cy=std::sin(q.koers); std::printf("ledge %d: top %.1f, looks out at %.2f, land under its edge %.1f m lower\n",i,top,q.koers,top-Terrain(q.voet.x+cx*q.r,q.voet.y+cy*q.r));
+        auto g=World(); Put(*g,q.voet.x+cx*(q.r-1.5),q.voet.y+cy*(q.r-1.5),top+3.); g->airborne=true; g->chute=true; Run(*g,4.); { const Pose& p=g->Player(); Must(std::abs(p.z-top)<.2 && !g->airborne,"ledge: he lands on it and stands (at "+std::to_string(p.z-top)+")"); }
+        // Up the hill on both sides of the trunk, only pushing: he must come higher than the ledge.
+        double best=-99.; for(int kant=0;kant<6;kant++) { auto h=std::make_unique<Game>(*g); const double w=q.koers+Pi_+(kant-2.5)*.45; for(double t=0.;t<25.;t+=Dt) { const Pose& p=h->Player(); Control c; c.go=1.; const double dx=p.x-q.voet.x,dy=p.y-q.voet.y,hoek=std::atan2(dy,dx),weg=Rond(w-hoek); c.viewYaw=std::abs(weg)>.35 && h->tocht->on==Rit::Geen && std::hypot(dx,dy)<q.r+1.?hoek+(weg>0.?1.45:-1.45)-(std::hypot(dx,dy)>3.6?(weg>0.?-.5:.5):0.):w; h->Step(c,Dt); best=std::max(best,h->Player().z-top); } }
+        std::printf("  up the hill from it: %.1f m higher\n",best); Must(best>2.5,"ledge: he can climb on from it");
+        { auto h=std::make_unique<Game>(*g); Control c; c.go=1.; c.viewYaw=q.koers; double t=0.; for(;t<40.;t+=Dt) { h->Step(c,Dt); if(t>2. && !h->airborne && h->tocht->on==Rit::Geen) break; } const Pose& p=h->Player(); std::printf("  over the edge: %.0f m lower after %.0f s, swimming %d\n",top-p.z,t,h->Swimming()); Free(*h,"off the ledge"); }
+        // From below: along the cliff under it.
+        double hoogst=-99.; for(double ver:{5.5,7.,9.}) { auto h=World(); const double x=q.voet.x+cx*ver,y=q.voet.y+cy*ver; Put(*h,x,y,Boom::Steen(x,y)+.05); h->tocht->boom.rots=true; h->tocht->boom.rx=x; h->tocht->boom.ry=y; h->tocht->boom.rz=Boom::Steen(x,y); h->tocht->boom.nx=cx; h->tocht->boom.ny=cy; h->tocht->Stap(*h,Rit::Klim); Control c; c.go=1.; c.viewYaw=q.koers+Pi_; double erin=0.; for(double t=0.;t<30.;t+=Dt) { h->Step(c,Dt); const Pose& p=h->Player(); const double d=std::hypot(p.x-q.voet.x,p.y-q.voet.y); if(d<q.r-1.4 && p.z<top-.8 && p.z>Terrain(p.x,p.y)+.4) erin+=Dt; hoogst=std::max(hoogst,p.z-top); if(p.z>top-.3 && h->tocht->on==Rit::Geen) break; } Must(erin<.1,"ledge: he climbs over the stone, not through it ("+std::to_string(erin)+" s inside)"); }
+        std::printf("  from below he comes to %.1f m from the top\n",hoogst); Must(hoogst>-.4,"ledge: he climbs up to it");
+        // Put in the middle of the stone (an old save, a friend's place): out on top.
+        { auto h=World(); Put(*h,q.voet.x+cx*2.6,q.voet.y+cy*2.6,Terrain(q.voet.x+cx*2.6,q.voet.y+cy*2.6)+.05); Run(*h,2.); Must(std::abs(h->Player().z-top)<.3,"ledge: who is put into the stone comes out on top ("+std::to_string(h->Player().z-top)+")"); }
+    }
+}
 // The whole ring, without a map: at the end of each part the next beginning is near and in sight, and he walks there himself.
 void Ring()
 {
@@ -124,7 +141,7 @@ void Ring()
     if(!Doe("raft",250.) || !Loop("the cannon",Kanon::Van(0).at,3.,40.)) return;
     if(!Doe("cannon",60.) || !Loop("the wings",Lucht::Start(0),1.6,50.)) return;
     if(!Doe("wings",400.) || !Loop("the door",{hol::Voor(hol::PoortR+6.,0.).x,hol::Voor(hol::PoortR+6.,0.).y,5.},3.,50.)) return;
-    const V kar=g->tocht->berg.InKar(1,0.,0.,0.).at; if(!Loop("the train",{hol::Voor(488.,-1.6).x,hol::Voor(488.,-1.6).y,5.},1.4,40.)) return; (void)kar;
+    if(!Loop("the train",Berg::Op(Berg::Halte(0)).at,2.4,40.)) return; Run(*g,.3); Must(g->tocht->Wat(*g)==Aanbod::Instappen,"under the arrow the train offers itself");
     if(!Loop("the hall",{hol::Voor(478.,-4.).x,hol::Voor(478.,-4.).y,5.},3.,30.)) return;
     Put(*g,hol::Cx,hol::Cy,hol::SchijfZ+.8); Run(*g,.5); Doe("sneeze",200.);      // through the hall: Tests/Tocht.cpp
     { const Pose& p=g->Player(); const V b=Boom::Van(0).at; std::printf("  from the crater to the trees: %.0f m off, at %.1f (the floor is at %.1f)\n",std::hypot(p.x-b.x,p.y-b.y),p.z,b.z); Must(std::hypot(p.x-b.x,p.y-b.y)<Boom::Van(0).r && std::abs(p.z-b.z)<.5,"the geese bring him onto the first tree"); }
@@ -224,6 +241,7 @@ int main(int n,char** a)
     if(on("wings")) Wings();
     if(on("shot")) Shot();
     if(on("trees")) Trees();
+    if(on("ledge") || on("trees")) Ledge();
     if(on("rock")) Rock();
     if(on("deep") && !dicht(Deur::Schat,"the gate of pearl, the treasure hall, the jellyfish and the great bird")) Deep();
     if(on("ring") && !dicht(Deur::Trein && Deur::Zeekanon && Deur::Schat && Deur::Rotstouw,"the whole ring")) Ring();

@@ -142,5 +142,23 @@ def schommel():
     return p
 
 
+def rotsvoet():
+    """The ledge a climbing tree stands on: a block of the cliff itself that sticks out, broken in layers, moss on its top. Middle of the trunk at the origin, the foot of the tree
+    at z 0; its top lies on 1.1 so that the walls of root go into the stone; x points out over the edge. What lies on the side of the hill is inside the hill."""
+    n = Ruis(83); G = np.linspace(0, 360, 361)[:-1]; A = np.radians(G)
+    pr = np.array([(r, 1.12 - .05 * (r / 4.6) ** 2) for r in np.linspace(1.25, 4.5, 14)] + [(4.8, 1.0), (5.02, .82), (5.16, .55), (5.22, .2)] + [(5.22 - .95 * ramp(z, 0, -13.) - .25 * math.sin(-z * .8) * ramp(z, 0, -2.), z) for z in np.linspace(-.15, -16., 58)])
+    R_ = pr[None, :, 0] * np.ones((len(G), 1)); V = np.stack([R_ * np.cos(A)[:, None], R_ * np.sin(A)[:, None], np.broadcast_to(pr[None, :, 1], R_.shape)], 2).reshape(-1, 3)
+    AA = np.repeat(A, len(pr)); D = np.stack([np.cos(AA), np.sin(AA), 0 * AA], 1); z = V[:, 2].copy(); r = np.hypot(V[:, 0], V[:, 1]); rand = .075 * np.sin(AA * 3 + .8) + .05 * np.sin(AA * 5 + 2.6) + .035 * np.sin(AA * 8 + 1.1); V[:, :2] *= (1 + rand * ramp(r, 1.6, 4.4))[:, None]; zij = ramp(r, 4.3, 5.1) * ramp(z, 1.1, .5); W = V + .30 * np.stack([n(V, 3.), n(V + 50., 3.), n(V + 90., 3.)], 1)
+    a, b, wie, scheef = cellen(W / (2.6, 2.6, 1.15), 7, True); a2, b2, _, s2 = cellen(W / (.95, .95, .5), 8, True); naad = 1 - ramp(b - a, 0, .10); naad2 = 1 - ramp(b2 - a2, 0, .12)
+    uit = .52 * scheef + .16 * s2 + .22 * n(V, 2.4, 2) + .05 * n(V, .4, 2) - .26 * naad - .07 * naad2
+    V = V + D * (np.clip(uit, -.75, .62) * zij)[:, None]; V[:, 2] += (1 - zij) * ramp(z, .3, .8) * (.09 * n(V, 1.7, 2) + .035 * n(V, .45, 2)) + zij * (.10 * n(V + 30., 1.2, 2) - .55 * ramp(z, .2, 1.) * ramp(n(V + 60., 1.8, 1), .05, .45))
+    n_, m_ = len(G), len(pr); i, j = np.meshgrid(np.arange(n_), np.arange(m_ - 1), indexing="ij"); i, j = i.ravel(), j.ravel(); i1 = (i + 1) % n_
+    q = np.stack([i * m_ + j, i * m_ + j + 1, i1 * m_ + j + 1, i1 * m_ + j], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); N = geo.vertex_normals(V, T)
+    if (N * D).sum() < 0: T, N = T[:, ::-1], -N
+    c = meng(kleur("#565f68"), kleur("#8d9290"), np.clip(.45 + .5 * n(V, 2.2, 3) + .25 * scheef, 0, 1)); c = meng(c, kleur("#7c6b58"), np.clip(n(V + 70., 4., 2) * 1.2 - .30, 0, .45)); c = c * (1 - .50 * naad * zij - .25 * naad2)[:, None]
+    mos = ramp(N[:, 2] + .55 * n(V, 1.3, 3), .55, .85); c = meng(c, meng(kleur("#3f5f22"), kleur("#6d8f35"), .5 + .5 * n(V, .7, 2)), .92 * mos)
+    p = Part(); huid(p, "rots", V, T, N, np.column_stack([np.clip(c, 0, 1), np.ones(len(V))])); return p
+
+
 def maak():
-    d = {"Vloer%d" % i: (lambda i=i: vloer(i)) for i in range(4)}; d.update(Grepen=grepen, Luik=luik, Zitje=zitje, Slinger=slinger, Touw=touw, Tak=tak, Schommel=schommel); return d
+    d = {"Vloer%d" % i: (lambda i=i: vloer(i)) for i in range(4)}; d.update(Grepen=grepen, Luik=luik, Zitje=zitje, Slinger=slinger, Rotsvoet=rotsvoet, Touw=touw, Tak=tak, Schommel=schommel); return d

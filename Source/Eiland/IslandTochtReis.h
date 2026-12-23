@@ -81,6 +81,8 @@ struct Boom
     int zwaai=-1; double hoek=0.,vhoek=0.,zwier=0.; std::array<double,size_t(Zwaaien)> vrij{},vvrij{};      // how the empty ones hang
     struct Open_ { double hoek,half; }; static const std::vector<Open_>& Open(int i);      // where the rail of a floor is open (Tools/tocht/boom.py draws the same)
     struct Hut { int huis; double hoek,ver,diep,wijd; }; static constexpr int Hutten=2; static constexpr Hut Hut_[]={{0,.10,4.05,1.50,1.65},{2,.55,3.55,1.20,1.45}};      // on which floor, which way from the trunk, how far, half as deep and half as wide
+    // The ledge of rock each tree stands on: v.z is where the foot of the tree is set, the stone goes on over it to RichelZ; koers looks out over the edge. Steen: the land with those ledges on it.
+    struct Richel { V voet; double r,koers; }; static constexpr double RichelZ=1.08; static const Richel& Rots_(int i); static double Steen(double x,double y); static bool AanRichel(double x,double y,double z);      // at its side: rock like any other, he may climb it
     static double Vloer(double x,double y,double z,double f); static bool Vast(double x,double y,double z,double radius);
     Zit Zitten(const Kern& k) const;
     void Pakt(Kern& k,Game& g,int nr,double begin,double vaart);      // takes hold of a rope

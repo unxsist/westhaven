@@ -89,6 +89,10 @@ def beeld_boom():
     q.put(d["Grepen"](), [(0, 0, 0)], yaw=-1.2); q.put(d["Luik"](), [(0, 0, 0)], yaw=-1.2); q.put(d["Tak"](), [(-17, 60, 1.)]); q.put(d["Zitje"](), [(-1.6, 5.7, 3.3)]); q.put(d["Schommel"](), [(-17 - 5.75, 59.6, 8.4)], yaw=3.05); T = d["Touw"](); q.put(T, [(-1.6 - .272 * k, 5.7 + .962 * k, 3.3 - .02 * k) for k in range(20)], yaw=1.8469)
     schrijf(P, fbx=False); zon((-.5, .35, -.75), 3.)
     schiet("boom-vloer", (-9.5, -9, 6.5), (.6, 0, .6), 55); schiet("boom-hut", (-2.6, -1.9, 1.7), (4, .4, 1.2), 72); schiet("boom-touw", (3.4, 1.8, 2.4), (-2.4, 7.5, 2.0), 62); schiet("boom-onder", (6.0, -14, -10), (0, 0, -3), 55); schiet("boom-zwaai", (-11, 71, 5), (-19, 60, 4.5), 62); schiet("boom-hut2", (-2.5, -30, 3.2), (1.8, -21.4, 1.6), 50)
+def beeld_voet():
+    import boom as m
+    q = Part(); k = m.rotsvoet(); q.put(k, [(0, 0, 0)]); schrijf(dict(voet=q), fbx=False); regels.append("sky .5") if "snel" in los else None; zon((-.7, .45, -.6), 3.)
+    schiet("voet-voor", (17, -6, 1), (0, 0, -4), 55); schiet("voet-boven", (9, 8, 8), (0, 0, 0), 60)
 def beeld_stad():
     import stad as m
     d = m.maak(); P = dict(grond=vlak(0., 90., (.62, .56, .40))); q = P.setdefault("alles", Part()); B = [r.split("},{") for r in [open(HIER.parents[1] / "Source/Eiland/IslandTochtStad.inl").read()]][0]; maat = (8.5, 15., 9., 8.6, 8., 7.5, 1.6, 12.)
