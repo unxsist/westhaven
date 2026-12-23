@@ -136,7 +136,7 @@ class FIslandBuilder
     void LavaWeg(); void LavaStroom(); void LavaMeer();                   // the streams of lava on the volcano (IslandLavaStroom.inl)
     void Waterkraag(const FVector& Brim,double R,double Down);      // water that falls from the brim of a bowl (there too)
     // The library models in use, one instanced component each.
-    struct FStock { UInstancedStaticMeshComponent* Group=nullptr; FVector Lo=FVector::ZeroVector,Hi=FVector::ZeroVector; const struct FRoof* Shape=nullptr; };
+    struct FStock { UInstancedStaticMeshComponent* Group=nullptr; FVector Lo=FVector::ZeroVector,Hi=FVector::ZeroVector; const struct FRoof* Shape=nullptr; FTransform Own; };       // Own: how a stand-in stands in for it (StandIn)
     // The highest standing place of every large building: a flat deck, or the top of its last block.
     struct FTop { FVector At; double Half; bool bFlat; };
     TArray<FTop> Tops;
