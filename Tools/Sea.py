@@ -163,9 +163,9 @@ float3 v=normalize(V),h=normalize(v+SunWay.xyz);
     float2 p=WP.xy*.01;
     float2 need=h.xy/max(h.z,.05)+Lean;
     float wide=Lost*.5+.0035,chance=exp(-dot(need,need)/(2.*wide));
-    // From the air every flash was a white crumb as large as a ship: there they melt into the one soft light they are together (.111: what the loop below gives on average).
+    // From the air every flash was a white crumb as large as a ship: there they melt into the one soft light they are together (.111 is what the loop below gives on average; half of that, or it lies on the blue like patches of fog).
     float melt=smoothstep(45.,180.,D*.01*abs(v.z));
-    o+=chance*.111*melt;
+    o+=chance*.055*melt;
     [branch] if(chance>.004 && melt<1.) {
         float size=log2(max(sqrt(length(ddx(p))*length(ddy(p)))*Fine,.02)),base=floor(size),blend=size-base;
         for(int k=0;k<2;k++) {
