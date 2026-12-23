@@ -287,7 +287,9 @@ void Muren(std::vector<Block>& walls)
     const auto Add=[&](V at,double hx,double hy,double yaw,double low,double top,bool deck) { Block b{at.x,at.y,hx,hy,top,low}; b.turn=yaw; b.deck=deck; walls.push_back(b); };
     for(const Huis& h:Huizen()) if(h.vorm) for(int i=0;i<h.vorm->nDozen;i++) {
         const Doos& d=h.vorm->dozen[i]; const V m=Buiten(h,.5*(d.x0+d.x1),.5*(d.y0+d.y1),0.);
-        Add(m,.5*(d.x1-d.x0),.5*(d.y1-d.y0),h.yaw-PIE*.5,h.z+d.low-(d.low<.02?.6:0.),h.z+d.top,d.deck);
+        // A mountain house at the edge of the level ground stands with its back over the slope: its walls go down to the land.
+        double foot=d.low<.02?.6:0.; if(foot>0. && !d.deck && h.gebied==Winter) for(double x:{d.x0,d.x1}) for(double y:{d.y0,d.y1}) { const V q=Buiten(h,x,y,0.); foot=std::max(foot,std::min(3.,h.z-Terrain(q.x,q.y)+.3)); }
+        Add(m,.5*(d.x1-d.x0),.5*(d.y1-d.y0),h.yaw-PIE*.5,h.z+d.low-foot,h.z+d.top,d.deck);
     }
     for(const Klomp& k:Rots) if(k.top>0.f) { Block b{k.x,k.y,k.hx,k.hy,k.top}; walls.push_back(b); }
     const auto& r=Rope(); for(int i=1;i+1<Masts;i++) { const Mast& m=r[size_t(i)]; Add(m.foot,1.3,1.3,std::atan2(r[Masts-1].foot.y-r[0].foot.y,r[Masts-1].foot.x-r[0].foot.x),m.foot.z-2.,m.rope+1.2,false); }

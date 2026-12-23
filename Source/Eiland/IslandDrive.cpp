@@ -436,7 +436,7 @@ void Game::Springs(double under,const WheelStance* stood,double dt)
     const double G=wheels::Weight;
     const std::array<double,6> before=b.ground;
     // ---- The ground each wheel touches
-    const double flat=std::tan(std::clamp(p.pitch,-1.,1.)),slant=airborne?0.:-std::tan(std::clamp(p.bank,-1.,1.))/std::cos(p.pitch);
+    double flat=std::tan(std::clamp(p.pitch,-1.,1.)),slant=airborne?0.:-std::tan(std::clamp(p.bank,-1.,1.))/std::cos(p.pitch);
     if(airborne) {
         const bool near=b.z-under<3.+.1*pace;
         for(int i=0;i<f.wheels;i++) {
@@ -447,6 +447,9 @@ void Game::Springs(double under,const WheelStance* stood,double dt)
             b.ground[i]=crash.Hump(*this,at,Floor(x,y,std::max(h,under)+.2),true);
             b.held[i]=b.ground[i]<h+.9;
         }
+        if(b.astride && b.held[0] && b.held[1] && b.held[2] && b.held[3]) {
+            flat=(b.ground[0]+b.ground[1]-b.ground[2]-b.ground[3])/(2.*(f.front+f.rear)); slant=(b.ground[1]+b.ground[3]-b.ground[0]-b.ground[2])/(4.*f.half);
+        } else if(b.astride) { flat=b.nose; slant=b.side; }
     } else {
         const WheelStance stance=stood?*stood:StandOnWheels(*this,p,Ride(),under);
         for(int i=0;i<4;i++) { b.held[i]=stance.held[i]; b.ground[i]=stance.ground[i]; }
@@ -511,7 +514,7 @@ void Game::Springs(double under,const WheelStance* stood,double dt)
     }
     // ---- The body
     const double longer=f.longWay*f.longWay,wider=f.sideWay*f.sideWay,flying=lift<=0.;
-    const double slopeSide=airborne?0.:G*std::sin(p.bank);           // what the tyres hold on a slant, and the body feels
+    const double slopeSide=airborne && !b.astride?0.:G*std::sin(p.bank);           // what the tyres hold on a slant, and the body feels
     const double coming=b.vz;
     b.vz+=(lift-G)*dt;
     b.nod+=(nods+b.pull*f.high)/longer*dt;
@@ -538,7 +541,7 @@ void Game::Springs(double under,const WheelStance* stood,double dt)
     b.nod=std::clamp(b.nod,-3.2,3.2); b.rock=std::clamp(b.rock,-3.6,3.6);
     b.z+=b.vz*dt; b.nose+=b.nod*dt; b.side+=b.rock*dt;
     // A tall one may lift its inner wheels. Further than that the weight in its floor pulls it back.
-    if(!airborne) {
+    if(!airborne || b.astride) {
         const double lean=b.side-slant,far=std::abs(lean)-.2;
         if(far>0.) b.rock+=(-(lean<0.?-1.:1.)*far*160.-b.rock*6.)*dt;
         const double dive=b.nose-flat,deep=std::abs(dive)-.3;
@@ -596,9 +599,21 @@ bool Game::Roll(const Pose& prev,double floor,double gas,double steer,double dt)
         b.z+=by;
         for(double& foot:b.foot) foot+=by;
     }
-    if(airborne && (!held || std::abs(prev.vz-b.vz)>1e-6)) b.vz=prev.vz;
+    // Astride a gully its wheels stand on both sides and its middle never comes down. For him and for everybody else that is a car on the
+    // ground: it steers, it hops, he can get out. Only in here it goes on like one that hangs, with each wheel on the ground it finds.
+    if(airborne || !held) { if(b.astride || !held) b.rest=0.; b.astride=false; }
+    const bool astride=b.astride;
+    if(astride) airborne=true;
+    if(airborne && !astride && (!held || std::abs(prev.vz-b.vz)>1e-6)) b.vz=prev.vz;
     if(m.springSpeed!=0.) { b.vz-=.6*m.springSpeed; m.springSpeed=0.; }      // a knock on the roof or against the nose
 
+    // Do its wheels carry it, in front and behind, and does it go along with the ground?
+    const auto carried=[&] {
+        const Undercart& f=UndercartOf(Ride());
+        double fore=0.,aft=0.;
+        for(int i=0;i<f.wheels;i++) (f.a[i]>0.?fore:aft)+=b.load[i];
+        return fore>.1*wheels::Weight && aft>.1*wheels::Weight && fore+aft>.5*wheels::Weight && std::abs(b.vz-p.speed*b.nose)<1.;
+    };
     WheelStance stance;
     bool stands=false,scales=false;
     if(!airborne) {
@@ -685,16 +700,20 @@ bool Game::Roll(const Pose& prev,double floor,double gas,double steer,double dt)
             const double up=std::min(under+.08,16.*dt);
             b.z+=up; b.vz=std::max(b.vz,0.); p.z=b.z; p.vz=b.vz;
             p.speed*=std::exp(-dt*3.);
-        } else if(b.z<=floor) {
+        } else if(b.z<=floor || (astride && b.z<floor+.05)) {
             // Down. What is left of the fall is for the springs.
             if(flip) { flip=false; ++flips; }
             const double fall=-b.vz;
-            airborne=false; heave=0.; p.z=floor; p.vz=0.;
+            airborne=b.astride=false; b.rest=0.; heave=std::max(0.,b.z-floor); p.z=floor+heave; p.vz=0.;
             stance=StandOnWheels(*this,p,Ride(),floor);
             // Down on a steep rock it comes to lie against it, not all at once.
             if(std::abs(stance.pitch-p.pitch)+std::abs(Wrap(stance.bank-p.bank))<.25 || std::max(std::abs(stance.pitch),std::abs(stance.bank))<.45) { p.pitch=stance.pitch; p.bank=stance.bank; }
             if(fall>8. && b.nick<=0.) { b.nick=.3; sound=Cue::Thud; }
             if(fall>5.) m.landing=.39;
+        } else if(!flip) {
+            b.rest=std::clamp(b.rest+(carried()?dt:-2.*dt),0.,.15);
+            b.astride=b.rest>(astride?0.:.12);
+            if(b.astride) { airborne=false; heave=p.z-floor; p.vz=0.; }
         }
     } else {
         const Undercart& f=UndercartOf(Ride());
@@ -719,8 +738,10 @@ bool Game::Roll(const Pose& prev,double floor,double gas,double steer,double dt)
             const double rise=p.speed*std::tan(std::clamp(stance.pitch,-1.,1.)),away=b.vz-rise;
             if(away>0.) b.vz-=std::min(away,std::min(75.,1.5*std::abs(p.speed))*inner::Ease(least/.1)*dt);
             if((least>.12 && away>1.2) || over>.24) {
-                airborne=true; heave=0.;
-                p.z=b.z; p.vz=b.vz; p.pitch=std::atan(b.nose); p.bank=-std::atan(b.side*std::cos(p.pitch));
+                p.z=b.z; p.pitch=std::atan(b.nose); p.bank=-std::atan(b.side*std::cos(p.pitch));
+                b.astride=carried();
+                if(b.astride) { b.rest=.15; heave=p.z-floor; p.vz=0.; }
+                else { airborne=true; heave=0.; p.vz=b.vz; }
             }
         }
     }
@@ -736,13 +757,14 @@ void Game::Shown()
     Motion& m=motion;
     const Chassis& b=m.chassis;
     const Undercart& f=UndercartOf(Ride());
-    if(airborne) { m.compression=m.squat=m.lean=0.; }
+    const bool hangs=airborne || b.astride;                            // its pose is that of its body, not of the ground under it
+    if(hangs) { m.compression=m.squat=m.lean=0.; }
     else {
         m.compression=p.z-b.z;
         m.squat=std::atan(b.nose)-p.pitch;
         m.lean=Wrap(-std::atan(b.side*std::cos(std::atan(b.nose)))-p.bank);
     }
-    const double nose=airborne?b.nose:std::tan(p.pitch),side=airborne?b.side:-std::tan(p.bank)/std::cos(p.pitch);
+    const double nose=hangs?b.nose:std::tan(p.pitch),side=hangs?b.side:-std::tan(p.bank)/std::cos(p.pitch);
     for(int i=0;i<f.wheels;i++) m.hub[i]=b.foot[i]-(p.z+f.a[i]*nose+f.b[i]*side);
 }
 }

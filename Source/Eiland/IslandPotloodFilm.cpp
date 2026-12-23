@@ -60,7 +60,7 @@ bool UIslandPenShow::FilmStep(const FString& Channel,double Value,double Second,
         auto& L=P.lines.back(); double Lo=0.,Hi=L.lasts; for(int i=0;i<30;i++) { const double M=(Lo+Hi)*.5; if(pen::When(L,M)<Value) Lo=M; else Hi=M; }
         L.train.phase=pen::Train::Goes; L.train.clock=Lo;
     }
-    else if(Channel==TEXT("peneyes")) { View.own=Value>0.; View.zoom=Value>0.?.72:1.; }
+    else if(Channel==TEXT("peneyes")) Pawn->OwnPerch.wish[0]=Value>0.;            // the same as his own button (Q)
     else if(Channel==TEXT("penlook")) { RobotLookX=Value; RobotLookY=Second; }
     else UE_LOG(LogTemp,Warning,TEXT("ISLAND_FILM does not know %s"),*Channel);
     return true;
@@ -101,5 +101,5 @@ void UIslandPenShow::FilmStart()
 {
     auto& P=Pawn->Game.pencil;
     P.Read(Pawn->Game,""); P.open=false; P.sort=pen::Sort::Coaster;
-    Mate1.Figure=-1; RobotFigure=-1; bRobotTrail=false; RobotLookX=RobotLookY=0.; View.own=false; View.zoom=1.;
+    Mate1.Figure=-1; RobotFigure=-1; bRobotTrail=false; RobotLookX=RobotLookY=0.; View.own=false; View.zoom=1.; Pawn->OwnPerch.wish[0]=false;
 }

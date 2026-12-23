@@ -69,6 +69,8 @@ constexpr double ShaftCell=7.; bool Shafted(int cx,int cy,Shaft& out);
 struct Crack { struct Dot { float x,y,wide,hot; }; std::vector<Dot> line; };
 std::vector<Crack> Cracks();
 bool Reaches(double x,double y,double within);                 // does anything of Relief come within so many metres of here?
+double Basins(double x,double y,double h);                      // of these only the pools
+double Margin(double x,double y,double h,double kept);          // in the margin of an old place (0 < kept < 1): the pools, and the dunes run out to nothing
 double Relief(double x,double y,double h);                      // what my pools, dunes and the blue hole do to the land: called once by shape::Hollows
 bool Mine(double x,double y);                                   // is this pool one of mine? Then I draw it
 double Dunes(double x,double y);                                // how much sand of a dune lies here, metres

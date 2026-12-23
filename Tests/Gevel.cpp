@@ -3,6 +3,7 @@
 // top of every slide, to the lift, and out again from wherever he got? Exit code 1 when not. `Gevel <Name> <z>` prints one of them as a map.
 // LAAG=1.0 before it: the street lies so much lower than its floor, as on a slope, with the stone steps that the game lays before its doors.
 #include "IslandSim.h"
+#include "IslandSolid.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -22,7 +23,7 @@ int main(int argc,char** argv)
 {
     Game g;
     constexpr double S=.35,High=400.; const char* low_=std::getenv("LAAG"); const double Drop=low_?std::atof(low_):0.;
-    int bad=0,n=0,halls=0,bells=0,slides=0,roofs=0,lifts=0; size_t all=0;
+    int laid=0,bad=0,n=0,halls=0,bells=0,slides=0,roofs=0,lifts=0; size_t all=0;
     for(const gevel::FShape& H:gevel::Shapes) {
         const int nth=n++;
         if(argc>1 && std::strcmp(argv[1],H.Id)) continue;
@@ -43,6 +44,10 @@ int main(int argc,char** argv)
             const double X=above->X,Y=above->Y,T=above->Z; lifts++;
             bar(X-1.45,X+1.45,Y-1.6,Y+1.4,T,High+T-.3,true); bar(X-1.5,X+1.5,Y+1.36,Y+1.5,T+1.15,High+T-.2,false);
             for(double E:{-1.,1.}) bar(X+E*1.52-.07,X+E*1.52+.07,Y-1.5,Y+1.5,T+1.15,High+T-.2,false);
+        }
+        // And the walls that the game lays at the very end wherever something looks solid (IslandSolid.cpp): one block too many would close a hall.
+        if(const auto* cuts=CutsOf(std::string("SM_Gevel")+H.Id)) {
+            Firm firm(g); Firm::Drawn d; d.cuts=cuts; d.x=cx; d.y=cy; d.z=High; d.ax[0][0]=sx; d.ax[0][1]=sy; d.ax[1][0]=ox; d.ax[1][1]=oy; firm.Add(d); laid+=firm.Settle();
         }
         std::map<Cell,int> seen; std::vector<Node> nodes; std::deque<int> todo;
         const auto add=[&](const Pose& p,int from) {
@@ -104,6 +109,6 @@ int main(int argc,char** argv)
         if(argc>2) { const double z=std::atof(argv[2]);                                                                                     // a floor as a map
             for(double y=6.;y>-H.Deep-3.;y-=S) { for(double x=-H.Front*.5-3.;x<H.Front*.5+3.;x+=S) { const auto it=seen.find({int(std::lround(x/S)),int(std::lround(y/S)),int(std::lround(z/.3))}); std::putchar(it==seen.end()?'#':home[size_t(it->second)]?'.':'!'); } std::putchar('\n'); } }
     }
-    std::printf("%d buildings, %zu places: %d front doors, %d halls, %d slides, %d lifts, %d roofs he can walk to\n%s\n",n,all,bells,halls,slides,lifts,roofs,bad?"NOT YET":"DOORS OK");
+    std::printf("%d buildings, %zu places: %d front doors, %d halls, %d slides, %d lifts, %d roofs he can walk to; %d walls laid at the end\n%s\n",n,all,bells,halls,slides,lifts,roofs,laid,bad?"NOT YET":"DOORS OK");
     return bad?1:0;
 }
