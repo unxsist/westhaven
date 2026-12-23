@@ -995,7 +995,7 @@ private:
     void Ripple(double X,double Y,double Power);
     double PuddleAt(double X,double Y,double Z) const;
     // The distance (IslandVerte.cpp): the air between him and what is far away, mist in the valleys, and the dials of living materials for a list of pictures.
-    struct FVerte { TArray<class UStaticMeshComponent*> Banks; TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Skeins; double Deep=-1.,Shade=-1.,Most=-1.,Mist=0.; TArray<FLantern> Kust; int KustUit=-1; bool bMistless=false; TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Seas; int Skins=-1; FLinearColor Rose=FLinearColor(-1.f,0.f,0.f); } Verte;      // the components are held by the pilot itself
+    struct FVerte { TArray<class UStaticMeshComponent*> Banks; TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Skeins; double Deep=-1.,Shade=-1.,Most=-1.,Mist=0.; float Dim=0.f; TArray<FLantern> Kust; int KustUit=-1; bool bMistless=false; TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Seas; int Skins=-1; FLinearColor Rose=FLinearColor(-1.f,0.f,0.f); } Verte;      // the components are held by the pilot itself
     void VerteLucht(double Dt,double Day,double Dark,double Low);
     void VerteKnoppen(const TMap<FString,double>& Keys);
     void VerteLichten(const FVector& EyeM,double Lit);

@@ -66,6 +66,7 @@ void AIslandPilot::VerteLucht(double Dt,double Day,double Dark,double Low)
     // horizon. On a clear day it may take no more than a small part of what is far away; close by nothing changes, nor do the sunbeams. In mist and rain it does its own work.
     const double Fog=FMath::Max(Vloei(.05,.5,W.mist),.8*Vloei(.1,.7,W.rain)), Most=FMath::Lerp(IslandTune(TEXT("dek"),.14),1.,Fog);
     if(FMath::Abs(Most-V.Most)>.01) { V.Most=Most; H.Haze->SetFogMaxOpacity(float(Most)); }
+    if(H.Vapour) if(const float Dim=float(Vloei(.05,.5,W.mist)*IslandTune(TEXT("wolkmist"),1.)); FMath::Abs(Dim-V.Dim)>.004f) { V.Dim=Dim; H.Vapour->SetScalarParameterValue(TEXT("Dim"),Dim); }      // and the clouds near the horizon get none either: they go
     if(H.Dome) {      // the sky itself gets no mist from the engine: how much of it hangs between him and the far sky (see M_Firmament), of both layers together. From higher up it stays as it is at sixty metres, or the white sea ended against a dark sky
         const auto Pile=[&](double Dense,double Fall) { return Dense/FMath::Max(Fall,.001)*FMath::Pow(2.,-FMath::Clamp(High,0.,60.)*Fall*.1); };
         const double Hangs=Fog<.01?0.:Fog*(Pile(H.Haze->FogDensity,H.Haze->FogHeightFalloff)+Pile(H.Haze->SecondFogData.FogDensity,H.Haze->SecondFogData.FogHeightFalloff))*IslandTune(TEXT("sluier"),1.);

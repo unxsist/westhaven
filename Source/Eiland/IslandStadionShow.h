@@ -102,7 +102,7 @@ private:
     void MakeFilm(); void MakeLens(); int Warm=0;
     void Shoot(const FVector& From,const FVector& To,double Fov);
     void FeastFire();
-    void PaintBack(); bool Paint(UTextureRenderTarget2D*& Into,const FString& Name,int Number);
+    void PaintBack(); bool Paint(UTextureRenderTarget2D*& Into,const FString& Name,int Number); static bool Sharp(UTexture2D* Picture);
     struct FFellow { int Mark=0; UTextureRenderTarget2D* Back=nullptr; } Fellows[8];
     void Statue(double Dt);
     TSharedPtr<struct FBusShow> Bus;                  // the coach that brings the substitutes (IslandStadionBus.cpp)
