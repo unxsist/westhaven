@@ -311,37 +311,6 @@ static void Edge(Game& g,const Pencil& all,double dt)
     if(out>-.05) { const double along=std::cos(v.yaw)*fx+std::sin(v.yaw)*fy>=0.?1.:-1.,aim=std::atan2(fy*along-ry*.10*sign,fx*along-rx*.10*sign); v.yaw=Wrap(v.yaw+Wrap(aim-v.yaw)*(1.-std::exp(-dt*(2.+std::min(6.,std::abs(v.speed)*.6))))); }
 }
 
-// A ride he left on one of his roads is not left hanging in the sky when that road goes: it comes down like a feather. And what stands on ground that rises goes up with it.
-static void Bears(Game& g,const Pencil& all,Desk& desk,double dt)
-{
-    if(all.lines.empty() && desk.mounds.empty() && desk.carried.empty()) return;
-    const auto floats=[&](int v) { const Kind k=g.KindOf(Vehicle(v)); return k==Kind::Boat || k==Kind::Walk; };
-    const auto held=[&](const Pose& p) {
-        bool on=all.Raise(p.x,p.y,true)>.05 || all.Raise(p.x,p.y)>.05;
-        if(!on) all.Around(p.x,p.y,5.,[&](const Line& l,size_t i) { const Node& q=l.nodes[i]; on=on || (Deck(l.sort) && std::abs(q.z-Bed(l.sort)-p.z)<2.2 && std::hypot(q.x-p.x,q.y-p.y)<Of(l.sort).half+1.5); });
-        return on;
-    };
-    desk.count-=dt;
-    if(desk.count<=0.) {
-        desk.count=.25;
-        for(int v=0;v<VehicleCount;v++) if(v!=Foot && g.present[size_t(v)] && !floats(v) && std::find(desk.carried.begin(),desk.carried.end(),v)==desk.carried.end() && held(g.fleet[size_t(v)])) desk.carried.push_back(v);
-    }
-    for(size_t k=desk.carried.size();k-->0;) {
-        const int v=desk.carried[k]; Pose& p=g.fleet[size_t(v)];
-        if(v==g.active) continue;
-        bool gone=!g.present[size_t(v)] || floats(v);
-        if(!gone) {
-            const double floor=g.Floor(p.x,p.y,p.z+.5);
-            if(p.z>floor+.03) {
-                p.z=std::max(floor,p.z-dt*std::min(7.,1.5+(p.z-floor)*1.2)); const double ease=std::exp(-dt*2.); p.pitch*=ease; p.bank*=ease; p.speed=p.vz=0.;
-                if(p.z<=floor+.03 && floor<.05) { p.z=0.; p=g.Place(g.KindOf(Vehicle(v)),p); p.pitch=p.bank=p.speed=p.vz=0.; }           // nothing but water there: it stands on the nearest shore
-            } else if(p.z<floor) p.z=floor;
-            gone=std::abs(p.z-floor)<.03 && !held(p);
-        }
-        if(gone) { desk.carried[k]=desk.carried.back(); desk.carried.pop_back(); }
-    }
-}
-
 // ---- The point of the pencil.
 bool Pencil::Point(const Game& g,const Hand& h,double& x,double& y,double& z)
 {
@@ -741,7 +710,6 @@ void Pencil::Step(Game& g,const Control& c,double dt)
     Labour(g,2);
     Yield(g,lines,*desk);
     Heap(g,*this,*desk,dt,8);
-    Bears(g,*this,*desk,dt);
     if(shares) WordTrains(dt);
     if(h.take) {
         if(open) { if(carpet.on && !carpet.waits) carpet.home=true; else Lift(g); open=false; Tell(Did::Away,tipX,tipY,tipZ); }       // up there the road first brings him down
@@ -825,7 +793,7 @@ void Pencil::Step(Game& g,const Control& c,double dt)
     };
     if(h.undo && !draws && (stroke(aimed>=0?aimed:desk->last))) {}
     else if(h.undo && !draws) { if(aimed>=0) Rub(g,Index(aimed)); else if(desk->fresh && desk->last>=0) Rub(g,Index(desk->last)); else if(!desk->rubbed.empty()) Back(g); else if(desk->last>=0) Rub(g,Index(desk->last)); }
-    if(h.wild && !draws && Surprise(g,uint32_t(desk->ids*7919+int(g.time*60.)+1)) && h.aimed) desk->dream.yaw=std::atan2(h.line[1],h.line[0]);       // where he looks, there it comes
+    if(h.wild && !draws) Surprise(g,uint32_t(desk->ids*7919+int(g.time*60.)+1));
     if(h.clear>1.4 && !draws) { if(!desk->cleared && !lines.empty()) Clear(g); desk->cleared=true; } else if(h.clear<=0.) desk->cleared=false;
 }
 
@@ -881,7 +849,6 @@ bool Pencil::Board(Game& g,int index)
     const Node d=Car(l,place/std::max(1,Of(l.sort).seats));
     Tell(Did::Board,d.x,d.y,d.z,l.id);
     g.sound=Cue::Switch;
-    if(g.toast==Toast::Landed) g.toastTime=0.;                              // that was about his parachute; this is a new ride
     Carry(g);
     return true;
 }

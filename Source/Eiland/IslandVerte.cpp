@@ -98,7 +98,7 @@ void AIslandPilot::VerteLucht(double Dt,double Day,double Dark,double Low)
             Fog->SetCollisionEnabled(ECollisionEnabled::NoCollision); Fog->SetCanEverAffectNavigation(false); Fog->SetCastShadow(false); Fog->bReceivesDecals=false; Fog->bVisibleInReflectionCaptures=false;
             Fog->bAffectDynamicIndirectLighting=false; Fog->bAffectDistanceFieldLighting=false; Fog->bVisibleInRayTracing=false; Fog->TranslucencySortPriority=-20; Fog->ComponentTags.Add(TEXT("Zacht"));
             Fog->SetUsingAbsoluteLocation(true); Fog->SetUsingAbsoluteRotation(true); Fog->SetUsingAbsoluteScale(true);
-            Fog->SetWorldScale3D(FVector(B.reach*2.,B.reach*2.,210.)); Fog->SetWorldLocation(FVector(B.x,B.y,B.z+67.)*100.);
+            Fog->SetWorldScale3D(FVector(B.reach*2.,B.reach*2.,150.)); Fog->SetWorldLocation(FVector(B.x,B.y,B.z+40.)*100.);
             Skein->SetVectorParameterValue(TEXT("Bank"),FLinearColor(float(B.x),float(B.y),float(B.z),float(B.reach)));
             Fog->SetVisibility(false); Fog->RegisterComponent(); V.Banks.Add(Fog); V.Skeins.Add(Skein);
         }
@@ -111,7 +111,7 @@ void AIslandPilot::VerteLucht(double Dt,double Day,double Dark,double Low)
         if(!On) continue;
         // After so many metres half of what is behind it is gone. It breathes: very slowly up and down, each valley in its own time.
         const double Lift=3.*FMath::Sin(Game.time*.05+i*1.9)+IslandTune(TEXT("nevelop"),4.);
-        Skein->SetVectorParameterValue(TEXT("Much"),FLinearColor(float(Thick*.69/IslandTune(TEXT("nevelver"),100.)),float(IslandTune(TEXT("nevelhoog"),32.)),float(Lift),float(IslandTune(TEXT("neveldik"),.85))));
+        Skein->SetVectorParameterValue(TEXT("Much"),FLinearColor(float(Thick*.69/IslandTune(TEXT("nevelver"),150.)),float(IslandTune(TEXT("nevelhoog"),24.)),float(Lift),float(IslandTune(TEXT("neveldik"),.78))));
     }
 }
 

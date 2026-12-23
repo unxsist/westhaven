@@ -1046,31 +1046,8 @@ void Dieren::Step(Game& g,const Control& c,double dt)
 }
 
 // Once for every picture: where they are goes to the bones, and what is solid is measured again.
-// ---- The line from the lens to him (IslandDieren.h).
-void Dieren::Kijkt(double x,double y,double z) { wild->lens={x,y,z}; wild->lensOud=0.; }
-double Dieren::Lijn(double x,double y,double z,V3& op,V3& langs,double& deel) const
-{
-    const V3& lens=wild->lens;
-    const V3 b{him.x-lens.x,him.y-lens.y,him.z+.8-lens.z}; const double len=std::sqrt(b.x*b.x+b.y*b.y+b.z*b.z); langs=len>1.e-6?V3{b.x/len,b.y/len,b.z/len}:V3{0.,0.,0.};
-    const double t=std::clamp((x-lens.x)*langs.x+(y-lens.y)*langs.y+(z-lens.z)*langs.z,0.,len); deel=len>1.e-6?t/len:0.; op={lens.x+langs.x*t,lens.y+langs.y*t,lens.z+langs.z*t};
-    return std::sqrt((x-op.x)*(x-op.x)+(y-op.y)*(y-op.y)+(z-op.z)*(z-op.z));
-}
-double Dieren::Lijn(double x,double y,double z) const { V3 op,langs; double t=0.; return wild->lensOud>.5?1.e9:Lijn(x,y,z,op,langs,t); }
-void Dieren::Ruimt(double& x,double& y,double& z,double r) const
-{
-    if(wild->lensOud>.5 || r<=.01) return;
-    V3 op,a; double t=0.; const double d=Lijn(x,y,z,op,a,t),ver=1.3*r; if(d>=ver) return;
-    // From the edge inwards everything is squeezed into the rim; whoever comes right at the line goes over it.
-    const V3 n=d>1.e-9?V3{(x-op.x)/d,(y-op.y)/d,(z-op.z)/d}:V3{0.,0.,0.}; const double wil=r+(ver-r)*d/ver,weg=wil-d,zij=std::min(1.,d/(.5*r));
-    V3 v{d*n.x+weg*n.x*zij,d*n.y+weg*n.y*zij,d*n.z+weg*(.6+.4*(1.-zij))};
-    const double gaatmee=v.x*a.x+v.y*a.y+v.z*a.z; if((t>0. && t<1.) || (t>=1. && gaatmee<0.) || (t<=0. && gaatmee>0.)) v={v.x-gaatmee*a.x,v.y-gaatmee*a.y,v.z-gaatmee*a.z};
-    double l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z); if(l<1.e-6) { const double q=std::hypot(a.x,a.y); v=q>1.e-3?V3{-a.y/q,a.x/q,0.}:V3{1.,0.,0.}; l=1.; }
-    x=op.x+v.x*wil/l; y=op.y+v.y*wil/l; z=op.z+v.z*wil/l;
-}
-
 void Dieren::Show(Game& g,double dt)
 {
-    wild->lensOud+=dt;
     if(!awake) return;
     if(mount<0 && wild->leen>=0) wild->Terug(g,*this);
     blobs.clear(); beatAt++;
@@ -1085,7 +1062,6 @@ void Dieren::Show(Game& g,double dt)
             dino::Place p=b.at; p.x=b.x; p.y=b.y; p.z=b.z-a.low*k; p.yaw=b.yaw; p.scale=k; p.speed=b.speed; p.pitch=b.pitch; p.bank=b.bank; p.flying=(b.air && !(i==Rendier && wild->zweef>0.)) || (b.swims && a.waar==Waar::Land);
             dino::Feel feel=b.feel;
             if(a.waar==Waar::Lucht) { p.flying=true; feel.flap=b.air?b.flap:0.; feel.fold=b.air?0.:.82; }
-            if(i!=mount && b.air && a.waar==Waar::Lucht) Ruimt(p.x,p.y,p.z,(Vrijuit+a.half*k)*(him.flies?1.:std::clamp((b.z-him.z)/3.,0.,1.)));       // it comes down round him, not past the lens
             if(i==Draak) { p.flying=b.air; feel.fold=b.air || feel.rise>0.?0.:b.joy>0. || feel.happy>.95?.35:1.; if(feel.rise>0.) feel.flap=.5; }
             if(i==Lang) { const bool eats=b.what==Doet::Eet && b.at.reach>0.; const bool sleeps=b.what==Doet::Slaapt; if(!eats && !sleeps) { p.reach=1.; p.nose=.06; p.to=b.body.Out(b.top); p.watching=false; } }
             if(b.air && a.waar==Waar::Land) p.speed=.35*b.speed;

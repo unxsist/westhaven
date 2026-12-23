@@ -136,9 +136,8 @@ float2 bump=-w*(s1*.20*n1+s2*.055*n2+s3*.085*n3)*lay+v*tongue*.30*lee+(f-.5)*.05
 // His furrow: pressed down, darker and rough at its edges.
 float2 tr=track.rg*2.-1.; float went=saturate(max(track.b,track.a)); bump+=(b-.5)*went*.7; bump*=lerp(1.,.6,went);
 Out=normalize(n+float3(bump,0.));
-float crest=smoothstep(.12,.02,abs(down-.06))*smoothstep(2.,7.,UV.x); float fine=Noise.Sample(NoiseSampler,float2(dot(p,w)/3.1-t*.9+(a-.5)*.45,dot(p,v)/.7+(patchy-.5)*1.6)).r*.55+Noise.Sample(NoiseSampler,float2(dot(p,w)/1.05-t*2.1,dot(p,v)/.19)).g*.45; float blows=smoothstep(.50,.92,fine)*saturate(.15+1.3*patchy)*lay*(.35+.65*crest)*(1.-saturate(Wet*3.))*n2;      // a thin veil of grains in threads, never a patch with an edge
-
-float3 c=lerp(Low,High_,saturate(.56+.35*(big-.5)+.07*(a-.5)+.18*s1*n1*lay+.10*s2*n2*lay+.09*s3*n3*lay)); c=lerp(c,High_*1.14,blows*.30); c*=lerp(1.,.80,went*.7); c*=lerp(.94,1.06,f);
+float crest=smoothstep(.12,.02,abs(down-.06))*smoothstep(2.,7.,UV.x); float fine=Noise.Sample(NoiseSampler,float2(dot(p,w)/3.1-t*.9,dot(p,v)/.7)).r; float blows=smoothstep(.60,.82,fine)*lay*(.35+crest)*(1.-saturate(Wet*3.))*n2;
+float3 c=lerp(Low,High_,saturate(.56+.35*(big-.5)+.07*(a-.5)+.18*s1*n1*lay+.10*s2*n2*lay+.09*s3*n3*lay)); c=lerp(c,High_*1.18,blows*.55); c*=lerp(1.,.80,went*.7); c*=lerp(.94,1.06,f);
 c*=lerp(1.,.55,saturate(Wet)); Rgh=lerp(.94,.6,saturate(Wet));
 return lerp(c,dot(c,float3(.3,.59,.11))*float3(.76,.93,1.1),Night*.45);""",{"UV":node("TextureCoordinate",coordinate_index=0),"WP":node("WorldPosition"),"N":node("VertexNormalWS"),"Cam":node("CameraPositionWS"),"Noise":sheet(NOISE),"Trail":sheet(TRAIL,"Trail"),"Him":(spot("Him"),""),"Wind":number("Wind",.43),"Low":colour("Low",.43,.155,.062),"High_":colour("High",.72,.335,.160),"Wet":dial("Wet"),"Night":dial("Night")},3,{"Alpha":1,"Rgh":1,"Out":3})
     prop((c,"return"),MP.MP_BASE_COLOR); prop((c,"Alpha"),MP.MP_OPACITY_MASK); prop((c,"Rgh"),MP.MP_ROUGHNESS); prop(number("Specular",.22),MP.MP_SPECULAR); prop((c,"Out"),MP.MP_NORMAL)

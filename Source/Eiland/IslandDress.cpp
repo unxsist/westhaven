@@ -132,7 +132,7 @@ void AIslandPilot::BrowseWardrobe(double Dt,APlayerController* PC,FVector2D Step
     for(double* Age:{&W.Swap,&W.Cheer,&W.Denied}) *Age+=Dt;
     const auto Turned=[&] { W.Swap=0.; ButtonAge=0.; Sounds.Play(Sounds.Or(ESound::kleren,ESound::pop),.4,0.,Sounds.Has(ESound::kleren)?1.:1.1); };
     const int Last=Game.pet.on?Tabs:Tabs-1;             // the dog comes with the house
-    const auto Tab=[&](int To) { W.Tab=(To+Last)%Last; W.Row=0; W.Key=bPad && W.Tab==3?LetterCount-1:0; ButtonAge=0.; Sounds.Play(ESound::whoosh,.2,0.,1.5); if(W.Tab==3) Voice.Say(TEXT("naam"),40.,3.); if(W.Tab==4) { Voice.Say(TEXT("hond_kiezen"),40.,3.); Sounds.Play(ESound::dog_bark,.25,0.,1.1); } };
+    const auto Tab=[&](int To) { W.Tab=(To+Last)%Last; W.Row=0; W.Key=0; ButtonAge=0.; Sounds.Play(ESound::whoosh,.2,0.,1.5); if(W.Tab==3) Voice.Say(TEXT("naam"),40.,3.); if(W.Tab==4) { Voice.Say(TEXT("hond_kiezen"),40.,3.); Sounds.Play(ESound::dog_bark,.25,0.,1.1); } };
     if(bClick && Target.Act==EAct::Tab) Tab(Target.Value);
     if(TabStep) Tab(W.Tab+TabStep);
     auto Rows=WardrobeRows();
@@ -327,7 +327,7 @@ void FSketch::Closet()
         const double X=Mid, Y=H-46.;
         const bool Over=Spot(EAct::Ready,0,X,Y,250.,70.);
         const double K=Lift(EAct::Ready,0,Over,.05)*(1.+.012*Beat);
-        const TCHAR* Button=!Pad?TEXT("Enter"):C.Tab==3 && C.Key<AIslandPilot::LetterCount-1?TEXT("Menu"):TEXT("A"); const double Cap=KeyWide(Button,32.);
+        const TCHAR* Button=Pad?TEXT("A"):TEXT("Enter"); const double Cap=KeyWide(Button,32.);
         Soft(X,Y,240.*K,64.*K,32.); Plate(X,Y,240.*K+8.,64.*K+8.,White,36.); Plate(X,Y,240.*K,64.*K,Over?Ink(0x5cf08c):Grass,32.); Shine(X,Y,240.*K,64.*K,32.);
         Key(Button,X-106.+Cap*.5,Y-1.,32.); Label(Last?TEXT("Klaar!"):TEXT("Verder"),X-106.+Cap+(216.-Cap)*.5,Y-1.,26.,Navy,true,116.);
     }

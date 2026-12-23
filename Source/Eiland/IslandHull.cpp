@@ -496,9 +496,7 @@ bool Game::Wallow(const Control& c,const Pose& prev,double floor,double dt)
         if(std::hypot(p.x-ashoreX,p.y-ashoreY)>2.5) { ashoreX=p.x; ashoreY=p.y; ashore=0.; }
         ashore=std::min(3.,ashore+dt);
     }
-    else if(!Is(Kind::Boat) || std::hypot(p.x-ashoreX,p.y-ashoreY)>2.5) { ashoreX=p.x; ashoreY=p.y; ashore=0.; }
-    // A long boat touches the beach with its bow while its middle still lies in deep water: that counts as well, or he pushes against the sand for ever.
-    else if(const double tip=(c.brake>.03?-.5:.5)*m.length+(c.brake>.03?-1.:1.);!airborne && c.go+c.brake>.1 && std::abs(p.speed)<3. && Terrain(p.x+dx*tip,p.y+dy*tip)>-.08) ashore=std::min(3.,ashore+dt);
+    else if(!Is(Kind::Boat) || std::hypot(p.x-ashoreX,p.y-ashoreY)>2.5) ashore=0.;
     else if(ashore>0.) ashore=std::min(3.,ashore+dt);
     if(ashore>.8 && Is(Kind::Boat) && c.go+c.brake>.1) {
         // In a nook of the shore he may push whichever way he likes: after a moment the waves lift it off, and the bow comes round to the deepest water.
@@ -514,7 +512,7 @@ bool Game::Wallow(const Control& c,const Pose& prev,double floor,double dt)
             }
             const double off=Wrap(std::atan2(oy,ox)+(astern<0.?inner::Tau*.5:0.)-p.yaw); p.yaw=Wrap(p.yaw+std::clamp(off,-2.2*much*dt,2.2*much*dt));
             // As long as it still looks at the land the screw only churns up sand.
-            if(std::cos(off)<.6 && p.speed*astern>0.) p.speed*=std::exp(-(6.+30.*std::clamp(ashore-1.4,0.,1.))*much*dt);      // and after a second and a half, in a notch where it cannot turn, not even that: first it goes out backwards
+            if(std::cos(off)<.6 && p.speed*astern>0.) p.speed*=std::exp(-6.*much*dt);
         }
     }
     p.z-=fathoms;

@@ -5,9 +5,6 @@
 #define main SolidMain
 #include "Solid.cpp"
 #undef main
-#ifdef DUMP_Ghost
-#define main CompareMain                              // lopend/dump.cpp gives it its settings as words
-#endif
 namespace
 {
 constexpr double Tile=160.,Fine=4.;                        // cells of 25 cm, half a metre high

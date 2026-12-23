@@ -17,7 +17,6 @@ enum class Round : uint8_t { Box, Cylinder, Cone, Ball };
 const std::vector<Cut>& CutsOf(Round shape);                          // a cube, cylinder, cone or ball of one metre
 const std::vector<Cut>* CutsOf(const std::string& mesh);              // by the last part of its name; null: nothing to bump into, or not known
 double TrunkOf(const std::string& mesh,double& x,double& y);          // how thick the trunk of a tree is, and where it stands; 0 when it is not known
-bool GiantTree(const std::string& mesh);                                  // a tree nothing brings down: a wall as it is drawn
 bool Yields(const std::string& path,const std::string& skin);         // leaves, water, ropes, flags, people: he goes through those
 
 struct Firm

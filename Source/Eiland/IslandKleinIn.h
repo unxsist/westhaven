@@ -177,7 +177,7 @@ struct Tuin1
 // ---- As big as a tower (IslandKleinReus.cpp). His feet take a rectangle of the ground: ahead and behind as far as a step reaches, and half as wide as he stands.
 constexpr double VoetLang=6.4,VoetBreed=2.8;
 constexpr double Past=6.;                                  // so many times smaller, and somebody fits in his hand: a boy with a giant, a mouse with his father
-inline bool VaderPakt=false;                               // his father on his own size takes a mouse in his hand: shut until its test (Tests/Klein vader) is green on the joint tree
+constexpr bool VaderPakt=false;                            // his father on his own size takes a mouse in his hand: shut until its test (Tests/Klein vader) is green on the joint tree
 struct Reus
 {
     // A car in his hand. `til`: 0 on the ground, 1 in his hand. It goes back into its lane by itself; `los`: put down, and waiting for a gap.
@@ -223,7 +223,7 @@ struct Wereld
     Wissel wissel; Lijf lijf; Rit rit; Zit1 zit; Hond1 hond; Beesten beesten; Huis1 huis; Tuin1 tuin; Reus reus; Samen1 samen;
     double klok=0.;                                        // his own seconds since he is another size
     double groei=1.;                                       // how tall he is for his size, told by whoever draws him (his father is taller): where his hand is, and his feet
-    Drank mee{{"mee",0.,0.,0.,false},Fles::Gewoon,1.}; bool heeft=false; double staat=0.,zee=0.;      // the green bottle that is always near him, on his own size
+    Drank mee{{"mee",0.,0.,0.,false},Fles::Gewoon,1.}; bool heeft=false; double staat=0.;      // the green bottle that is always near him, on his own size
     void Step(Game& g,const Control& c,double dt);
     bool Use(Game& g);
     void Begin(Game& g,double naar);

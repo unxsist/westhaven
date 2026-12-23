@@ -87,7 +87,6 @@ const RailDeck* RailDeckAt(int station);                    // null: this statio
 int RailDeckReach(int station,double& half);                // only how far it goes along the platform, and its manner; -1: none. Cheap
 void RailDecks(Game& g);                                    // their floors, railings, stairs and lifts, for him
 bool RailRoom(double x,double y);                           // nothing may be built here: the line, and the decks with their stairs
-double RailCeiling(double x,double y,double room);            // how high something may stand here under the decks of the high stations; 1e9: nothing hangs over it
 
 // Where a road crosses the line. `yaw` is the way the road runs; `half` half its width.
 struct LevelCrossing { double at,yaw,half; };

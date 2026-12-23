@@ -51,7 +51,7 @@ struct FRegieShow
     UPointLightComponent* Lamps[regieshow::Lamps1]{}; double Lit[regieshow::Lamps1]{};
     RegieView View; bool bRiding=false; int Seated=-1; double In=0.,FromFov=72.,HandX=0.,HandY=0.,Arms=0.; FVector From=FVector::ZeroVector; FQuat FromTurn=FQuat::Identity;
     regie::Scene Sky; double NextSky=0.,Bright=0.; int Asked=0,AskWait=0,AskLeft=0,Did=0; bool bWas=false;
-    bool bLaid=false,bStood=false; TStrongObjectPtr<UTexture2D> Sheet; int SheetOf=-1,Turned=-1,Scratch=-1; double TurnedAt=-9.;      // the little book (FSketch::Boekje)
+    bool bLaid=false; TStrongObjectPtr<UTexture2D> Sheet; int SheetOf=-1,Turned=-1,Scratch=-1; double TurnedAt=-9.;      // the little book (FSketch::Boekje)
 };
 
 // They are added to the people of the island after everybody else: whoever has a number keeps it.
@@ -134,12 +134,8 @@ void AIslandPilot::AnimateRegie(double Dt)
         S.Did=Did; G.gifts=(uint64_t(1)<<FMath::Min(Did,int(Regie::Gift::Count)))-1; auto& W=*G.weet; W.deeds=Did; W.painted.fill(FMath::Max(1,Did-1)); W.statues=Did>=9?15u:Did>=5?1u:0u; W.tree=Did*14.;
     }
     if(G.geheim && G.geheim->Ready() && !S.bLaid) { S.bLaid=true; int Lies=0,Feasts=0; const int All=Geheim::Chains()*Geheim::Chain; for(int k=0;k<int(G.geheim->spots.size());k++) (k<All?Lies:Feasts)+=G.geheim->spots[size_t(k)].here; UE_LOG(LogTemp,Display,TEXT("ISLAND_GEHEIM %d of %d lie on the island, %d feasts"),Lies,All,Feasts); }
-    // Where what the island remembers stands: once in the log, so that a film can be sent there.
-    if(G.weet && G.weet->Ready() && !S.bStood) { S.bStood=true; static const TCHAR* Kinds[]={TEXT("wall"),TEXT("statue"),TEXT("stall"),TEXT("gate"),TEXT("tree"),TEXT("book"),TEXT("toy")}; for(const auto& T:G.weet->things) UE_LOG(LogTemp,Display,TEXT("ISLAND_WEET %s %d %s %.1f %.1f %.1f yaw %.3f"),Kinds[FMath::Clamp(int(T.kind),0,6)],T.nth,T.here?TEXT("at"):TEXT("nowhere"),T.x,T.y,T.z,T.yaw); }
 
     const bool bShown=!bGarage && !bDress;
-    // What he wears now: out of his own cupboard, for there is not always a line to the other children (in a film there is none).
-    samen::Face Own; { const auto& L=Saga.look; Own.head=uint8(L.head); Own.outfit=uint8(L.outfit); Own.hat=uint8(L.hat); Own.skin=uint8(L.skin); Own.hair=uint8(L.hair); Own.top=uint8(L.top); Own.lower=uint8(L.lower); Own.shoes=uint8(L.shoes); Own.hatTint=uint8(L.hatTint); }
     // ---- The pictures he made in the sky with his stars: they stay there, every clear night, each on a side of its own.
     {
         const double Want=bShown && Game.Roof(Game.Player().x,Game.Player().y,Game.Player().z)>Game.Player().z+30.?FMath::Clamp((Game.weather.Night()-.45)*2.4,0.,1.)*FMath::Clamp(1.4-2.*Game.weather.rain,0.,1.):0.;
@@ -157,7 +153,7 @@ void AIslandPilot::AnimateRegie(double Dt)
         for(auto& R:S.Rows) R.Used=0;
         // The colours that somebody wears (regie::Wears): the doll of him has his own cap.
         const auto Worn=[&](uint32 Tint) {
-            const int Part=int(Tint>>8&7u),Slot=int(Tint&255u); const samen::Face Is=!Samen || Slot==regie::Me(Game) || Slot>=samen::Most?Own:Samen->Buddies[Slot].Face; using namespace IslandHero;
+            const int Part=int(Tint>>8&7u),Slot=int(Tint&255u); const samen::Face Is=!Samen?samen::Face():Slot==regie::Me(Game) || Slot>=samen::Most?Samen->Link.face:Samen->Buddies[Slot].Face; using namespace IslandHero;
             const auto Of=[](uint32 C) { return FLinearColor(float(C>>16&255u)/255.f,float(C>>8&255u)/255.f,float(C&255u)/255.f); }; const auto Own=[](const FLinearColor& C) { return FLinearColor(FMath::Pow(C.R,1.f/2.2f),FMath::Pow(C.G,1.f/2.2f),FMath::Pow(C.B,1.f/2.2f)); };
             const FPart& Suit=Outfits[FMath::Clamp(int(Is.outfit),0,int(EOutfit::Count)-1)]; const FPart& Hat=Hats[FMath::Clamp(int(Is.hat),0,int(EHat::Count)-1)];
             switch(Part) { case 0: return Of(Dye(EDye::Skin,Is.skin)); case 1: return Of(Dye(EDye::Hair,Is.hair)); case 2: return Is.top>0?Of(Dye(EDye::Top,Is.top)):Own(Suit.Tint[0]); case 3: return Is.lower>0?Of(Dye(EDye::Lower,Is.lower)):Own(Suit.Tint[1]); default: return Is.hat==0?Of(Dye(EDye::Hair,Is.hair)):Is.hatTint>0?Of(Dye(EDye::Hat,Is.hatTint)):Own(Hat.Tint[0]); }
@@ -215,8 +211,8 @@ void AIslandPilot::AnimateRegie(double Dt)
     // He himself, as large as a house.
     {
         S.SelfClock+=Dt; int n=0;
-        if(bShown) for(const auto& A:Stage.actors) if(A.who==regie::Role::Self && n<2) {
-            using IslandHero::EClip; auto& One=S.Selves[n]; const samen::Face Is=A.nth<0 || A.nth==regie::Me(Game) || !Samen?Own:Samen->Buddies[A.nth&7].Face;
+        if(bShown && Samen) for(const auto& A:Stage.actors) if(A.who==regie::Role::Self && n<2) {
+            using IslandHero::EClip; auto& One=S.Selves[n]; const samen::Face& Is=A.nth<0 || A.nth==regie::Me(Game)?Samen->Link.face:Samen->Buddies[A.nth&7].Face;
             if(!S.bDressed[n] || !(S.Worn[n]==Is) || S.bStone[n]!=A.stone) {
                 SamenDress(One,Is); S.Worn[n]=Is; S.bDressed[n]=true; S.bStone[n]=A.stone;
                 // Of stone: every colour of him the same grey, a little darker in his hair and his trousers.
@@ -274,7 +270,7 @@ void AIslandPilot::RegieMurals(bool bShown)
                 M.Skin=UMaterialInstanceDynamic::Create(Paint,this); M.Body->SetMaterial(0,M.Skin); M.Body->RegisterComponent();
             }
             // The plane of the engine lies flat with its picture to the sky: here it stands, its face along `yaw`.
-            const FVector Out(FMath::Cos(W.yaw),FMath::Sin(W.yaw),0.),Right(Out.Y,-Out.X,0.);      // to the right for whoever stands before it: then its rows run down
+            const FVector Out(FMath::Cos(W.yaw),FMath::Sin(W.yaw),0.),Right(-Out.Y,Out.X,0.);
             M.Body->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Right,Out).ToQuat(),regieshow::At3(W.at)*100.,FVector(4.4,3.,1.))); M.bUsed=true;
             UTexture *Now1=Photo(W.wall,W.deed),*Below=Photo(W.wall,W.under);
             if(Now1 && M.Shown!=Now1) { M.Shown=Now1; M.Skin->SetTextureParameterValue(TEXT("Foto"),Now1); } if(Below && M.Below!=Below) { M.Below=Below; M.Skin->SetTextureParameterValue(TEXT("Onder"),Below); }

@@ -316,11 +316,6 @@ bool AIslandPilot::KleinFilm(const FString& Word,double Value,double Second)
     if(!Word.StartsWith(TEXT("klein"))) return false;
     if(Word==TEXT("klein")) { Game.klein.Drink(Game,Value<.5?klein::Fles::Gewoon:Value<1.5?klein::Fles::Klein:klein::Fles::Groot); return true; }
     if(Word==TEXT("kleinmaat")) { Game.klein.Drink(Game,Value<1.?klein::Fles::Klein:klein::Fles::Groot); if(Game.klein.in) for(int i=0;i<700 && Game.klein.in->wissel.bezig;i++) Game.klein.Step(Game,Control{},1./120.); if(KleinShow) KleinShow->Op=1.; return true; }      // at once
-    if(Word==TEXT("kleinpak") && Game.klein.size>2. && Game.crash.roads) {     // the giant behind the nearest car, and up it goes
-        Pose& P=Game.fleet[Foot]; const Pose* Best=nullptr; double Near=700.; for(const auto& One:Game.crash.roads->Cars()) if(!One.loose && One.p.z>.5 && FMath::Abs(One.p.z-Surface(One.p.x,One.p.y))<.6) if(const double D=FMath::Sqrt(FMath::Square(One.p.x-P.x)+FMath::Square(One.p.y-P.y));D<Near) { Near=D; Best=&One.p; }
-        if(Best) { P.x=Best->x-7.*FMath::Cos(P.yaw); P.y=Best->y-7.*FMath::Sin(P.yaw); P.z=Surface(P.x,P.y); Game.klein.in->reus.Use(Game); }
-        CameraWait=1.35; return true;
-    }
     if(!Game.klein.Muisje() || !Game.klein.in) return true;
     auto& R=Game.klein.in->rit; if(R.vers) R.Zet(Game);
     if(Word==TEXT("kleinauto")) R.Instap(Game,FMath::Clamp(int(Value),0,klein::Autos-1));

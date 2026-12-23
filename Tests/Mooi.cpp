@@ -4,7 +4,6 @@
 #include "IslandShape.h"
 #include <algorithm>
 #include <chrono>
-#include <ctime>
 #include <cmath>
 #include <cstdio>
 using namespace island;
@@ -13,8 +12,8 @@ static int bad=0;
 int main()
 {
     LandShape(0.,0.);
-    const auto t0=std::chrono::steady_clock::now(); const std::clock_t c0=std::clock(); const auto& all=nevel::Banks(); const double ms=1000.*double(std::clock()-c0)/CLOCKS_PER_SEC,wall=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count();      // processor time: with fifty others on the machine the clock on the wall measures the queue
-    std::printf("%zu banks of mist, found in %.0f ms of processor time (%.0f on the clock)\n",all.size(),ms,wall);
+    const auto t0=std::chrono::steady_clock::now(); const auto& all=nevel::Banks(); const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count();
+    std::printf("%zu banks of mist, found in %.0f ms\n",all.size(),ms);
     SAY(all.size()>=10 && int(all.size())<=nevel::Most,"%zu banks",all.size());
     SAY(ms<900.,"looking for them takes %.0f ms",ms);
     int giants=0;

@@ -144,8 +144,7 @@ void Giraffes(std::vector<Spot>& out)
 // One wonder of each kind, the one nearest to where it lay when this was written. Who found the spots keeps them (IslandNoordPlekken.inl, IslandZuidPlekken.inl).
 template<class List> void Wonder(std::vector<Spot>& out,const List& all,const char* model,const char* name,double x,double y,double away,Sort sort,int mark)
 {
-    // The one nearest to where it used to stand, however far that is: when a landscape moves, its place goes along and does not fall off the map.
-    double least=1.e9; int best=-1;
+    double least=900.; int best=-1;
     for(size_t i=0;i<all.size();i++) if(!std::strcmp(all[i].name,model)) if(const double d=std::hypot(all[i].x-x,all[i].y-y);d<least) { least=d; best=int(i); }
     if(best<0) return;
     if(const Spot at=Before(name,all[size_t(best)].x,all[size_t(best)].y,away,sort,2,mark);at.mark>=0) out.push_back(at);

@@ -8,7 +8,6 @@
 #include "IslandHavens.h"
 #include "IslandCityPlan.h"
 #include "IslandOutline.h"
-#include "IslandTochtHol.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -838,11 +837,8 @@ struct Refuge
         const double e=foot?.5:2.,drop=foot?.5:1.1;
         double h[4];
         for(int k=0;k<4;k++) {
-            const double qx=x+(k==0?e:k==1?-e:0.),qy=y+(k==2?e:k==3?-e:0.);
-            h[k]=g.Floor(qx,qy,z+.2);
+            h[k]=g.Floor(x+(k==0?e:k==1?-e:0.),y+(k==2?e:k==3?-e:0.),z+.2);
             if(abs(h[k]-z)>drop) return false;
-            // Not on the bank of a moat with its wheels under the water that begins right beside it.
-            if(!foot) if(const Basin* q=g.Pool(qx,qy,h[k]+.1);q && !q->lake && z<q->level-.3) return false;
         }
         if(abs(h[0]-h[1])>.8*e || abs(h[2]-h[3])>.8*e) return false;
         for(double s:{-1.,1.}) if(reach>3.5 && (g.Floor(x+s*reach,y,z+.2)<.6 || g.Floor(x,y+s*reach,z+.2)<.6)) return false;
@@ -925,7 +921,7 @@ struct Refuge
             const double far=lane<run?0.:kind==Kind::Heli?Air(x,y,z,turned(k),most):Run(x,y,z,turned(k),most,here?beam:min(radius,1.9));
             if(far>best+(k?3.:0.)) { best=far; way=turned(k); }
         }
-        if(best<(mover<0?0.:kind==Kind::Heli?0.:kind==Kind::Plane?run:here?nose+1.:max(nose+5.,10.))) return false;      // ten metres to drive off, or it waits further on: not between the benches of a hall
+        if(best<(mover<0?0.:kind==Kind::Heli?0.:kind==Kind::Plane?run:here?nose+1.:nose+5.)) return false;
         if(kind==Kind::Car && !(wings && Sky(x,y,z,here)) && !Leads(x,y,z)) return false;
         if(Crowded(x,y,z,way)) return false;
         yaw=way;
@@ -2290,7 +2286,7 @@ void Game::Move(const Control& c,double dt)
         motion.gait+=(pace-motion.gait)*(1.-std::exp(-dt*18.));
         if(!airborne) motion.stride+=walked/(1.15+.95*Ease((pace-1.4)/2.4)+.8*Ease((pace-4.)/3.4));
         const Basin* pool=Pool(p.x,p.y,p.z);
-        const double level=pool?pool->level:tocht::hol::Droog(p.x,p.y,p.z)?-1.e3:0.;      // in the treasure hall under the sunken city it is dry
+        const double level=pool?pool->level:0.;
         const double bed=pool?PoolBed(*pool,p.x,p.y,p.z):p.z<1.?Bed(p.x,p.y):Surface(p.x,p.y);
         if (bed<level-Chest && p.z<level-(airborne?.35:Chest) && (!airborne || p.vz<=0.)) { tide=level; Plunge(airborne?-p.vz:0.); return; }
         const double was=wade;

@@ -21,10 +21,9 @@ struct Zwaai
     struct V { double x=0.,y=0.,z=0.; };
     struct Body { V at; double yaw=0.,pitch=0.,roll=0.; };                            // pitch above zero: its nose up
     // ---- The field: a round floor of concrete beside the taxiway of the old town. North is where he stands, so that he looks over the plane at the runway.
-    // It lies between the taxiway (its edge at y -35.5) and the boulevard (its edge at y -78.3): he and the picture behind him stay clear of the traffic.
-    static constexpr double X=-124.,Y=-53.,Round=18.4,Room=15.2,Floor=3.06,SpotX=X,SpotY=Y-Round-1.6,ManX=X+3.4,ManY=SpotY-.4,HomeX=X,HomeY=Y+2.;
+    static constexpr double X=-124.,Y=-66.,Round=24.,Room=17.,Floor=3.06,SpotX=X,SpotY=Y-Round-1.6,ManX=X+3.4,ManY=SpotY-.4,HomeX=X,HomeY=Y+2.;
     static constexpr double PinX=X+11.,PinY=Y+3.,BallX=X-10.,BallY=Y+4.,StripY=-6.,Sky=15.;       // the pins, the great ball, over which line it does its tricks, and how high above the ground
-    static constexpr double Nose=2.75,Half=1.0,High=2.3,ShedX=X+27.,ShedY=Y-6.,BenchX=X+13.,BenchY=SpotY+.2;
+    static constexpr double Nose=2.75,Half=1.0,High=2.3,ShedX=X+33.,ShedY=Y-6.,BenchX=X+13.,BenchY=SpotY+.2;
     static void Stand(Game& g);                                                        // the floor, the shed, the seat: what he stands on and bumps into
 
     // ---- On the ground.
@@ -64,7 +63,7 @@ struct Zwaai
     int place=0; std::array<int8_t,8> mates{-1,-1,-1,-1,-1,-1,-1,-1}; double alone=0.;
     bool Other(int which) const { for(int8_t m:mates) if(m==which) return true; return false; }
     V Point(const Body& b,double x,double y,double z) const;                          // from the plane to the world
-    V Sits(int which) const { return Point(plane,which?-.95:.12,0.,which?1.63:1.80); }
+    V Sits(int which) const { return Point(plane,which?-.95:.12,0.,1.28); }
     V Calm(double at) const;                                                           // where it is without the loops and the rolls: for whoever films it
 
     enum class Say : uint8_t { Take, Give, Point, Nod, Rev, Off, Trick, Low, Land, Home, Pins, Ball, Aboard, Out, Toot, Swap, Set };

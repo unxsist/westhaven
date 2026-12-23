@@ -55,10 +55,10 @@ void FIslandBuilder::Solids()
         const std::vector<Cut>* Cuts=CutsFor(Name);
         if(!Cuts) continue;
         const int Tag=Names.Add(FString(Name.c_str())+TEXT("/")+Skin(Row).c_str());
-        const bool bWild=Name.find("SM_stone_")==0,bGiant=GiantTree(Name);
+        const bool bWild=Name.find("SM_stone_")==0;
         for(int32 i=0;i<Row->GetInstanceCount();i++) {
             FTransform At;
-            if(!Row->GetInstanceTransform(i,At,true) || At.GetLocation().Z<-2000. || (!bGiant && Weak.Contains({Row,i}))) continue;
+            if(!Row->GetInstanceTransform(i,At,true) || At.GetLocation().Z<-2000. || Weak.Contains({Row,i})) continue;
             Firm::Drawn D=Place(Cuts,At); D.wild=bWild;
             const int32 Before=int32(All.pieces.size());
             All.Add(D,Tag);

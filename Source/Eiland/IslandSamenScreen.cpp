@@ -154,7 +154,6 @@ void FSketch::SamenHeads() const
     const FSamen& M=*Pawn->Samen; const auto& L=M.Link;
     if(L.In()) {
         const FVector Eye=Pawn->Camera->GetComponentLocation(), Ahead=Pawn->Camera->GetForwardVector();
-        TArray<double,TInlineAllocator<8>> Lined[2];
         for(int i=0;i<samen::Most;i++) {
             const auto& B=M.Buddies[i];
             if(!B.bHere || !B.bKnown || (B.Now.mode==samen::Mode::Guest && int(B.Now.host)==L.slot)) continue;
@@ -181,10 +180,7 @@ void FSketch::SamenHeads() const
                 // Out of the picture: he waits at the edge, on the side where he is.
                 const double Way=FMath::Atan2(N.y-Pawn->Game.Player().y,N.x-Pawn->Game.Player().x)-Pawn->ViewYaw;
                 const double Side=FMath::Sin(Way), Back=FMath::Cos(Way);
-                // Never on the pause button (left) or on the picture of the other ride (right), and never on another friend.
-                const int Right=Side>=0.?1:0; const double X=Right?W-46.:46.; double Y=FMath::Clamp(H*.46-Back*H*.20,150.,H-(Right?346.:312.));
-                for(int K=0;K<Lined[Right].Num();K++) if(FMath::Abs(Lined[Right][K]-Y)<48.) { Y=Lined[Right][K]-50.; K=-1; }
-                Lined[Right].Add(Y);
+                const double X=Side>=0.?W-46.:46., Y=FMath::Clamp(H*.46-Back*H*.20+i*3.,150.,H-260.);
                 Kid(B.Face,i,X,Y,46.,1.,Asleep);
                 if(B.Waves>0.) Mark(Dash::Play::Hand,X+(Side>=0.?-44.:44.),Y-4.,44.,44.,20.*FMath::Sin(Now*11.));
                 const double Turn=Side>=0.?0.:180.; Stamp(Dash::Nav,X+(Side>=0.?1.:-1.)*(31.+2.*Beat),Y,22.,22.,Lemon,Turn+90.);
@@ -233,7 +229,7 @@ void FSketch::SamenHeads() const
         const TCHAR* Words=N.Sort==FSamen::Left?TEXT("Dag!"):N.Sort==FSamen::Trouble?TEXT("Nieuwe versie nodig"):N.Sort==FSamen::Rides?TEXT("Rijdt mee!"):N.Sort==FSamen::Asked1?TEXT("Geroepen"):N.Sort==FSamen::Comes?TEXT("Ik kom!"):N.Sort==FSamen::Wheel?TEXT("Gewisseld!"):N.Sort==FSamen::Came?TEXT("Doet mee!"):TEXT("Samen!");
         Card(X,Y,256.,70.,N.Sort==FSamen::Trouble?White:Glass,32.);
         if(N.Sort==FSamen::Trouble) Mark(Dash::Play::Gear,X-88.,Y,48.,48.,Now*40.); else Kid(F,Self?L.slot:N.Who,X-88.,Y,54.);
-        Label(Words,X+6.,Y,19.,N.Sort==FSamen::Trouble?Navy:White,false,110.); Mark(Picture,X+98.,Y-3.,54.,54.,Beat*4.);
+        Label(Words,X+14.,Y,19.,N.Sort==FSamen::Trouble?Navy:White,false,118.); Mark(Picture,X+98.,Y-3.,54.,54.,Beat*4.);
         Y+=80.;
     }
     // A friend calls him: one press and he is there.

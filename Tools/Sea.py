@@ -173,7 +173,7 @@ float3 v=normalize(V),h=normalize(v+SunWay.xyz);
     float m=dot(-v,SunAt.xyz),near_=pow(saturate(m*.5+.5),3.),off=D/(Haze*100000.);
     o+=dot(Air,float3(.3,.55,.15))*(Gold.rgb*(near_*1.5+pow(saturate(m),24.)*2.2)+Rose.rgb*(1.1-.7*near_))*(1.-exp(-off*off))*Gloam;
 }
-return o;""",wade({"WP":wp,"T":t,"D":away,"V":look,"Air":node("SkyAtmosphereViewLuminance"),"Rose":colour("Rose",0,0,0),"Gold":colour("Gold",0,0,0),"SunAt":(colour("SunAt",0,0,1),"RGBA"),"Haze":number("Haze",18.),"Gloam":number("Gloam",4.8),"Lean":sea["Lean"],"Lost":sea["Lost"],"Tongue":sea["Tongue"],"F":white,"Front":(foam,"Front"),"SunWay":dial("SunWay"),"SunTint":dial("SunTint"),
+return o;""",wade({"WP":wp,"T":t,"D":away,"V":look,"Air":node("SkyAtmosphereViewLuminance"),"Rose":colour("Rose",0,0,0),"Gold":colour("Gold",0,0,0),"SunAt":(colour("SunAt",0,0,1),"RGBA"),"Haze":number("Haze",18.),"Gloam":number("Gloam",1.6),"Lean":sea["Lean"],"Lost":sea["Lost"],"Tongue":sea["Tongue"],"F":white,"Front":(foam,"Front"),"SunWay":dial("SunWay"),"SunTint":dial("SunTint"),
         "Night":dial("Night"),"Glint":number("Glint",9.),"Fine":number("Fine",1.7),"Glow":number("Glow",.6)})),MP.MP_EMISSIVE_COLOR)
     end()
 
@@ -277,13 +277,13 @@ if(t1<=t0) return 0.;
 float step_=(t1-t0)/8.,sum=0.;
 [unroll] for(int k=0;k<8;k++) {
     float3 q=eye+d*(t0+step_*(k+.5)); float2 r=(q.xy-Bank.xy)/reach; float edge=saturate(1.-dot(r,r));
-    float n=Plan.SampleLevel(PlanSampler,q.xy/float2(410.,300.)+T*float2(.0011,.0016),3.6).r;      // smooth: with the fine grain of the sheet it had threads like wool
+    float n=Plan.SampleLevel(PlanSampler,q.xy/float2(410.,300.)+T*float2(.0011,.0016),1.).r;
     float up=max(q.z-floor_-(n-.5)*tall*.9,0.);
     sum+=exp(-up/tall)*edge*edge*(.45+1.1*smoothstep(.3,.7,n));
 }
 A=min(1.-exp(-sum*step_*Much.x),Much.w);
 float to=saturate(dot(d,SunWay.xyz));
-return float3(.95,.98,1.01)*(SkyTint.rgb+SunTint.rgb*(.62+.9*pow(to,7.)));      // white in the sun, like a cloud: with a quarter of the sun it was a grey veil""",{"WP":node("WorldPosition"),"Cam":node("CameraPositionWS"),"Side":node("TwoSidedSign"),"Behind":node("SceneDepth"),"D":node("PixelDepth"),"T":node("Time"),
+return float3(.93,.97,1.02)*(SkyTint.rgb*.92+SunTint.rgb*(.26+.9*pow(to,7.)));""",{"WP":node("WorldPosition"),"Cam":node("CameraPositionWS"),"Side":node("TwoSidedSign"),"Behind":node("SceneDepth"),"D":node("PixelDepth"),"T":node("Time"),
         "Bank":(colour("Bank",0,0,0),"RGBA"),"Much":(colour("Much",0,24,0),"RGBA"),"Plan":thing("SkyPlan"),"SunWay":dial("SunWay"),"SunTint":dial("SunTint"),"SkyTint":dial("SkyTint")},3,{"A":1})
     prop((mist,"return"),MP.MP_EMISSIVE_COLOR); prop((mist,"A"),MP.MP_OPACITY)
     end()

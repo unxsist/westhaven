@@ -946,10 +946,7 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
         }
         // vlucht=t: the rocket left t seconds ago without him; landt=t: its body comes down to the arms, t seconds on; kleur=k the colour of its smoke;
         // vriend=1: a friend sits in it (raket) or comes home (capsuleziet=t) while he looks on.
-        if(Has(TEXT("muts"))) {
-            Spaceport& Port=Game.space; Port.hat=FMath::Clamp(int(Tune(TEXT("muts"),0.)),0,6);
-            if(!Has(TEXT("raket")) && !Has(TEXT("vlucht")) && !Has(TEXT("landt"))) { Port.trip=Spaceport::Grounded; Port.aboard=false; Port.stage=Spaceport::Waiting; Port.made=Spaceport::Building; Port.clock=Spaceport::Rest; Port.height=Port.speed=0.; Port.apart=-1.; }      // it stands there to wear it
-        }
+        if(Has(TEXT("muts"))) Game.space.hat=FMath::Clamp(int(Tune(TEXT("muts"),0.)),0,6);
         if(Has(TEXT("kleur"))) Game.space.smoke=FMath::Clamp(int(Tune(TEXT("kleur"),0.)),0,5);
         if(Has(TEXT("vlucht")) || Has(TEXT("landt"))) {
             Spaceport& Port=Game.space; Port.trip=Spaceport::Grounded; Port.aboard=false; const bool bUp=Has(TEXT("vlucht")); const double At=Tune(bUp?TEXT("vlucht"):TEXT("landt"),6.);

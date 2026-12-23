@@ -96,15 +96,8 @@ const std::vector<Cut>* PlugsOf(const std::string& mesh,Firm::Drawn& drawn)
 }
 double TrunkOf(const std::string& mesh,double& x,double& y)
 {
-    static const std::unordered_map<std::string,const Trunk*> all=[] { std::unordered_map<std::string,const Trunk*> to; for(const Trunk& t:Trunks) to[t.mesh]=&t; return to; }();
-    const auto at=all.find(mesh); if(at==all.end()) return 0.;
-    x=at->second->x; y=at->second->y; return at->second->radius;
-}
-// A tree that nothing he drives brings down: as thick as a house, hollow, on roots like boards, or a trunk that lies. Those are walls as they are drawn; all others are posts.
-bool GiantTree(const std::string& mesh)
-{
-    if(mesh.find("SM_tree_")!=0) return false;
-    double x=0.,y=0.; return TrunkOf(mesh,x,y)<=0. && CutsOf(mesh);
+    for(const Trunk& t:Trunks) if(mesh==t.mesh) { x=t.x; y=t.y; return t.radius; }
+    return 0.;
 }
 bool Yields(const std::string& path,const std::string& skin)
 {

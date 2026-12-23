@@ -216,7 +216,6 @@ void Harden(Game& g,const double* box)
         if(m.soft || Has(m.name,"SM_Build") || Has(m.name,"SM_Kerst") || (t.sort!='i' && (t.sort!='s' || std::getenv("SOLID_PLUG"))) || (std::getenv("SOLID_NOLAND") && Has(m.path,"/Land/")) || Yields(m.path,m.skin) || t.hi.x<box[0] || t.lo.x>box[2] || t.hi.y<box[1] || t.lo.y>box[3]) continue;
         const V mid=(t.lo+t.hi)*.5; bool weak=false; int wall=-1;
         g.crash.Posts(mid.x,mid.y,.3,[&](int,const Frail& f) { if(std::abs(mid.x-f.x)<f.halfX+.25 && std::abs(mid.y-f.y)<f.halfY+.25 && t.lo.z>f.z-.6 && t.hi.z<f.z+f.high+.3) { weak=true; if(f.kind!=Brittle::Tree && f.kind!=Brittle::Oak) wall=f.wall; } });
-        if(weak && wall<0 && GiantTree(m.name)) weak=false;
         if(weak && wall<0) continue;
         Firm::Drawn d; d.x=t.at.x; d.y=t.at.y; d.z=t.at.z; d.size[0]=t.scale.x; d.size[1]=t.scale.y; d.size[2]=t.scale.z;
         for(int k=0;k<3;k++) { d.ax[k][0]=t.ax[k].x; d.ax[k][1]=t.ax[k].y; d.ax[k][2]=t.ax[k].z; }
@@ -274,15 +273,10 @@ int main(int argc,char** argv)
     const char* only=std::getenv("SOLID_ONLY"); const char* part=std::getenv("SOLID_PART"); const bool every=std::getenv("SOLID_ALL")!=nullptr;
     // Tests/World.txt has no trees without a wall: they come out of the dump, as Breakable() makes them.
     if(std::getenv("SOLID_WALLS")) for(const Thing& th:things) {
-        const Mesh& m=meshes[size_t(th.mesh)]; double x=0.,y=0.; double r=TrunkOf(m.name,x,y); if(th.sort!='i') continue;
-        const bool giant=GiantTree(m.name); if(giant) { const Cut& in=CutsOf(m.name)->front(); x=in.x; y=in.y; r=.05/th.scale.x; }      // as Breakable() does
-        if(r<=0.) continue;
-        int post=-1; g.crash.Posts(th.at.x,th.at.y,.5,[&](int i,const Frail& f) { if((f.kind==Brittle::Tree || f.kind==Brittle::Oak) && std::hypot(f.x-th.at.x,f.y-th.at.y)<.4) post=i; });
-        const V c=th.at+th.ax[0]*(x*th.scale.x)+th.ax[1]*(y*th.scale.y);
-        if(post>=0) { g.crash.Core(post,r*th.scale.x,c.x-th.at.x,c.y-th.at.y); continue; }
-        // One without a post stands on a cliff or in an avenue: that one is a wall (IslandSolids.inl).
-        if(CutsOf(m.name)) continue;
-        const int id=g.crash.AddFrail(th.hi.z-th.lo.z>12.?Brittle::Oak:Brittle::Tree,th.at.x,th.at.y,th.lo.z,th.hi.z-th.lo.z,.55);
+        const Mesh& m=meshes[size_t(th.mesh)]; double x=0.,y=0.; const double r=TrunkOf(m.name,x,y); if(r<=0. || th.sort!='i') continue;
+        bool known=false; g.crash.Posts(th.at.x,th.at.y,.5,[&](int,const Frail& f) { known|=(f.kind==Brittle::Tree || f.kind==Brittle::Oak) && std::hypot(f.x-th.at.x,f.y-th.at.y)<.4; });
+        if(known) continue;
+        const V c=th.at+th.ax[0]*(x*th.scale.x)+th.ax[1]*(y*th.scale.y); const int id=g.crash.AddFrail(th.hi.z-th.lo.z>12.?Brittle::Oak:Brittle::Tree,th.at.x,th.at.y,th.lo.z,th.hi.z-th.lo.z,.55);
         g.crash.Core(id,r*th.scale.x,c.x-th.at.x,c.y-th.at.y);
     }
     g.crash.Walls(g.walls);                                // built once, before the others look things up in it

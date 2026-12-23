@@ -71,11 +71,7 @@ void Tocht::Drop(Game& g)
 double Tocht::Floor(double x,double y,double z,double f) const
 {
     f=Boom::Vloer(x,y,z,f); if(z<hol::SchatVloer+14.) f=Diep::Vloer(x,y,z,f);
-    if(std::abs(x+1420.)<60. && std::abs(y+3400.)<60.) {
-        if(const V j=Vlot::Steiger();std::hypot(x-j.x,y-j.y)<2.6 && j.z>f && j.z<=z+.8) f=j.z;
-        // One raft always lies at the jetty: who runs and jumps lands on its logs, not in the river under it.
-        const Punt q=Vlot::Rivier().loop.Op(Vlot::Begin); const double rx=x-q.at.x,ry=y-q.at.y,dek=q.at.z+.40; if(std::abs(rx*q.ahead.x+ry*q.ahead.y)<2.4 && std::abs(ry*q.ahead.x-rx*q.ahead.y)<1.6 && dek>f && dek<=z+.8) f=dek;
-    }
+    if(std::abs(x+1420.)<60. && std::abs(y+3400.)<60.) if(const V j=Vlot::Steiger();std::hypot(x-j.x,y-j.y)<2.6 && j.z>f && j.z<=z+.8) f=j.z;
     const double dx=x-hol::Cx,dy=y-hol::Cy; if(dx*dx+dy*dy>7200.) return f;
     if(const double r=std::hypot(dx,dy);z>hol::KraterZ-3. && r<62.) {      // in the crater: the lake, the cone, and the stone when it lies on top of the chimney
         if(const double k=hol::KraterVloer(r);k>f && k<=z+(r<hol::KegelR?.7:3.)) f=k;
@@ -141,7 +137,7 @@ Aanbod Kern::Wat(const Game& g) const
     if(g.active!=Foot || g.Hauled() || g.airborne) return Aanbod::Niets;
     const Pose& p=g.fleet[size_t(Foot)]; const V me{p.x,p.y,p.z};
     // The beginnings of the journey (what is far away costs one comparison each).
-    if(std::abs(me.x+1420.)<40. && std::abs(me.y+3400.)<40.) if(const V j=Vlot::Steiger();std::hypot(me.x-j.x,me.y-j.y)<(me.z<j.z-.8?10.:5.4) && me.z<j.z+2.6 && me.z>j.z-6.) return Aanbod::Vlot;      // also for who fell in beside it
+    if(std::abs(me.x+1420.)<40. && std::abs(me.y+3400.)<40.) if(const V j=Vlot::Steiger();std::hypot(me.x-j.x,me.y-j.y)<4.6 && std::abs(me.z-j.z)<2.) return Aanbod::Vlot;
     if(g.Swimming()) return Aanbod::Niets;
     if(std::abs(me.x-SummitX)<90. && std::abs(me.y-SummitY)<90.) { if(const V b=Bal::Start();std::hypot(me.x-b.x,me.y-b.y)<3.4 && std::abs(me.z-b.z)<3.) return Aanbod::Bal; for(int d=0;d<2;d++) if(const V a=Lucht::Start(d);std::hypot(me.x-a.x,me.y-a.y)<3.2 && std::abs(me.z-a.z)<3.) return d?Aanbod::Scherm:Aanbod::Pak; }
     for(int i=0;i<(open::Zeekanon?Kanon::Stuks:1);i++) if(const V& a=Kanon::Van(i).at;std::hypot(me.x-a.x,me.y-a.y)<3.4 && std::abs(me.z-a.z)<2.5) return Aanbod::Kanon;

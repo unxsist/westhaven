@@ -52,8 +52,6 @@ struct Dieren::Wild
     std::array<Vogel,Vogels> vogels;
     // The toucans of the jungle, three of them. The bite one of them took out of his hand: in its bill, thrown up, and gone (maat 0: not there).
     struct Hapje { int wie=-1; double t=0.,x=0.,y=0.,z=0.,maat=0.; } hapje;
-    dino::V3 lens; double lensOud=9.;                  // where the camera stands, and how long ago that was (Dieren::Kijkt)
-    bool opSchouder=false;                             // owls and toucans on his shoulder: off, they hid him from himself
     bool oerwoud=false; double oerKijkt=0.,schouderRust=20.; int toekWie=0,schouderWie=0;      // is he in their country; whose turn it is; and when one may sit on his shoulder again
     // He falls and whistles: how he falls, and from where it comes to him.
     bool vangt=false; double valX=0.,valY=0.,valZ=0.,vanX=0.,vanY=0.,vanZ=0.;

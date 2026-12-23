@@ -102,5 +102,3 @@ def beeld_schat():
     schrijf(P, fbx=False); regels.append("sky .45") if "snel" in los else None; zon((.1, .1, -1), 0.)
     licht((0, 0, 11), 5000, (1, .9, .75)); licht((-8, 6, 7), 1500, (1, .8, .4)); licht((0, -13, 6), 1800, (1, .7, .9)); licht((9, 3, 6), 1200, (.8, .6, 1.)); licht((0, 20, 8), 1500, (.5, .9, 1))
     schiet("schat-in", (0, 20, 2.2), (0, -6, 3), 74); schiet("schat-goud", (-1, 1.5, 2.2), (-8, 5, 1.6), 60); schiet("schat-troon", (2.4, -6, 2.4), (0, -14, 1.6), 56); schiet("schat-kwal", (1, 6, 2), (9, 3, 3), 62)
-    licht((0, 33, 21), 900, (1, .85, .9)); licht((0, 26, 11), 700, (.7, .95, 1)); licht((9, 3, 17), 700, (.8, .8, 1.))
-    schiet("schat-gate", (1.5, 45, 25), (0, 36, 21.5), 66); schiet("schat-schacht", (0, 38.5, 23.4), (0, 30, 15), 80); schiet("schat-uit", (0, 27, 11), (0, 12, 2), 80); schiet("schat-gat", (6, -1, 3), (9, 3, 13), 80); schiet("schat-omhoog", (8.4, 2., 11.5), (9, 3.4, 20), 84)

@@ -181,12 +181,6 @@ struct Dieren
     bool Duwt(Duw& q) const;
     void Opweg(const Game& g,std::vector<Pose>& to) const;   // the animals that stand or walk on the road, for the cars: they wait and go round
     const Zicht& Hem() const { return him; }             // he, as the animals see him
-    // The line from the lens to him. Whatever flies keeps two metres away from it, so that he can always see himself. Kijkt: here is the lens, for every
-    // picture; Lijn: how far something is from the line; Ruimt: moves something that flies out of it, without a jerk. No lens: no line.
-    static constexpr double Vrijuit=2.;
-    void Kijkt(double x,double y,double z);
-    double Lijn(double x,double y,double z) const;
-    void Ruimt(double& x,double& y,double& z,double r=Vrijuit) const;
     double Tijd() const { return clock; }
 
     // It knows the way (IslandDierenPad.cpp): he does nothing for a while, and it walks on by itself to something worth seeing. A key, and he rides again.
@@ -200,7 +194,6 @@ struct Dieren
 
 private:
     Zicht him;
-    double Lijn(double x,double y,double z,dino::V3& op,dino::V3& langs,double& deel) const;
     struct Blob { double x,y,r,low,high; int who; };
     std::vector<Blob> blobs;
     struct Kar { double x,y,z,cs,sn,halfL,halfW,high; };

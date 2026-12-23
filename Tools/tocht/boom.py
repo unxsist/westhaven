@@ -2,9 +2,9 @@
 trunk, the hatch, the ropes with their seat, the bough with the swings. A floor lies with its planks at z 0, its axes are those of the world."""
 from basis import *
 from water import stam, wikkel, TOUW, HOUT
-PLEK = [(2641.5, 2731.9, 6.6), (2634.8, 2785.9, 5.2), (2621.8, 2837.9, 5.2), (2591.5, 2722.5, 6.4)]                 # as in Boom::Van; the places come from tmp/zoek2.py on the land of 23 Dec 16:45
+PLEK = [(2660., 2740., 6.6), (2643., 2800., 5.2), (2612., 2848., 5.2), (2592., 2722., 6.4)]                       # as in Boom::Van
 def naar(i, j): return math.atan2(PLEK[j][1] - PLEK[i][1], PLEK[j][0] - PLEK[i][0])
-KANON = math.atan2(2462. - 2722.5, 1836. - 2591.5); ZWAAI = 3.05
+KANON = math.atan2(2462. - 2722., 1836. - 2592.); ZWAAI = 3.05
 # Where the rail is open (angle, half as wide in metres): the ropes out and in, the swings, the cannon, where the geese set him down. The same list stands in Boom::Open.
 OPEN = [[(naar(0, 1), 1.1), (3.41, 1.6)], [(naar(1, 0), 1.4), (naar(1, 2), 1.1), (ZWAAI, 2.1)], [(naar(2, 1), 1.4), (naar(2, 3), 1.1)], [(naar(3, 2), 1.4), (KANON, 1.5)]]
 HUT = {0: (.10, 4.05, 1.50, 1.65), 2: (.55, 3.55, 1.20, 1.45)}                                                         # angle, how far, half deep, half wide: as in Boom::Hut

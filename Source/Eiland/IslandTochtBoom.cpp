@@ -6,14 +6,14 @@ namespace island::tocht
 {
 const Boom::Huis& Boom::Van(int nr)
 {
-    static const std::array<Huis,size_t(Huizen)> all=[] { static const double k[Huizen][4]={{2641.5,2731.9,13.5,6.6},{2634.8,2785.9,12.6,5.2},{2621.8,2837.9,13.3,5.2},{2591.5,2722.5,12.7,6.4}}; std::array<Huis,size_t(Huizen)> v; for(int i=0;i<Huizen;i++) v[size_t(i)]={{k[i][0],k[i][1],Terrain(k[i][0],k[i][1])+k[i][2]},k[i][3]}; return v; }();
+    static const std::array<Huis,size_t(Huizen)> all=[] { static const double k[Huizen][4]={{2660.,2740.,12.5,6.6},{2643.,2800.,13.,5.2},{2612.,2848.,12.,5.2},{2592.,2722.,10.,6.4}}; std::array<Huis,size_t(Huizen)> v; for(int i=0;i<Huizen;i++) v[size_t(i)]={{k[i][0],k[i][1],Terrain(k[i][0],k[i][1])+k[i][2]},k[i][3]}; return v; }();
     return all[size_t(std::clamp(nr,0,Huizen-1))];
 }
 constexpr double StamR=1.35;
 const Boom::Stam& Boom::Klimt(int nr)
 {
-    // On the side where the ground is highest, so that he stands there well and has the shortest way up; but not where he would come up against the wall of the hut.
-    static const std::array<Stam,size_t(Stammen)> all=[] { std::array<Stam,size_t(Stammen)> v; for(int i=0;i<Stammen;i++) { const V m=Van(i).at; double best=-1.e9,w=0.; for(int a=0;a<24;a++) { bool hut=false; for(const Hut& q:Hut_) hut=hut || (q.huis==i && std::abs(Rond(a*.2618-q.hoek))<1.05); if(hut) continue; if(const double h=Terrain(m.x+std::cos(a*.2618)*2.1,m.y+std::sin(a*.2618)*2.1);h>best) { best=h; w=a*.2618; } } v[size_t(i)]={{m.x,m.y,best},StamR,m.z-best,w}; } return v; }();
+    // On the side where the ground is highest, so that he stands there well and has the shortest way up.
+    static const std::array<Stam,size_t(Stammen)> all=[] { std::array<Stam,size_t(Stammen)> v; for(int i=0;i<Stammen;i++) { const V m=Van(i).at; double best=-1.e9,w=0.; for(int a=0;a<24;a++) if(const double h=Terrain(m.x+std::cos(a*.2618)*2.1,m.y+std::sin(a*.2618)*2.1);h>best) { best=h; w=a*.2618; } v[size_t(i)]={{m.x,m.y,best},StamR,m.z-best,w}; } return v; }();
     return all[size_t(std::clamp(nr,0,Stammen-1))];
 }
 const Boom::Touw& Boom::Lijn(int nr)
@@ -109,8 +109,7 @@ void Boom::Rots(Kern& k,Game& g,const Control& c,double dt)
     }
     if(k.on!=Rit::Klim || !rots) return;
     double gx,gy; const double s=Kant(rx,ry,gx,gy); if(s>.2) { const double e=Traag(dt,6.); nx+=(-gx/s-nx)*e; ny+=(-gy/s-ny)*e; const double l=std::max(.01,std::hypot(nx,ny)); nx/=l; ny/=l; }
-    const double op=c.go-c.brake,zij=std::clamp(c.steer,-1.,1.); const double ox=rx,oy=ry,oz=rz; rz+=op*(2.3+2.7*Zacht((rz-duikt-12.)/40.))*dt*(s<1.3?std::max(.35,s/1.3):1.);      // up a high wall he gets quicker and quicker, like a gecko
-    rx+=-ny*-zij*1.5*dt; ry+=nx*-zij*1.5*dt;
+    const double op=c.go-c.brake,zij=std::clamp(c.steer,-1.,1.); const double ox=rx,oy=ry,oz=rz; rz+=op*2.3*dt*(s<1.3?std::max(.35,s/1.3):1.); rx+=-ny*-zij*1.5*dt; ry+=nx*-zij*1.5*dt;
     for(int i=0;i<4;i++) { const double te=rz-Terrain(rx,ry); if(std::abs(te)<.01) break; const double stap=std::clamp(te/std::max(.8,s),-.12,.12); rx-=nx*stap; ry-=ny*stap; }
     if((greep-=(std::abs(op)+std::abs(zij))*dt*2.3)<=0.) { greep=.66; k.Tell(Zeg::Greep,{rx,ry,rz+1.2}); }
     const double nu=Terrain(rx,ry); if(std::abs(nu-rz)>1.6) { rz=Naar(oz,nu,3.*dt); rx=ox; ry=oy; moe+=dt; } else moe=std::max(0.,moe-dt);

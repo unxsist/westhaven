@@ -711,10 +711,10 @@ const std::vector<Bore>& Bores_()
 {
     static const std::vector<Bore> all=[] {
         std::vector<Bore> out;
-        const auto smooth=[](Bore& b,const Cavern* c,int n,double even=0.) {      // even: how much of the climb goes straight on from knot to knot (rails do not go in waves)
+        const auto smooth=[](Bore& b,const Cavern* c,int n) {
             for(int i=0;i+1<n;i++) for(int k=0;k<8;k++) { const Cavern &p=c[std::max(0,i-1)],&q=c[i],&r=c[i+1],&s=c[std::min(n-1,i+2)]; const double t=k/8.;
                 const auto f=[&](double e,double u,double v,double z) { return .5*(2.*u+(v-e)*t+(2.*e-5.*u+4.*v-z)*t*t+(3.*u-e-3.*v+z)*t*t*t); };
-                b.line.push_back({f(p.x,q.x,r.x,s.x),f(p.y,q.y,r.y,s.y),Mix(q.z,r.z,Mix(Ease(t),t,even))}); b.half.push_back(Mix(q.half,r.half,Ease(t))); b.high.push_back(Mix(q.high,r.high,Ease(t))); }
+                b.line.push_back({f(p.x,q.x,r.x,s.x),f(p.y,q.y,r.y,s.y),Mix(q.z,r.z,Ease(t))}); b.half.push_back(Mix(q.half,r.half,Ease(t))); b.high.push_back(Mix(q.high,r.high,Ease(t))); }
             b.line.push_back({c[n-1].x,c[n-1].y,c[n-1].z}); b.half.push_back(c[n-1].half); b.high.push_back(c[n-1].high); };
         for(const auto& c:Caverns) { Bore b; b.name="grot"; b.cave=true; b.open0=1.; b.open1=c.through?1.:0.; int n=0; while(n<8 && c.line[size_t(n)].half>0.) n++; smooth(b,c.line.data(),n); b.Close(); out.push_back(b); }
         const Paths& p=Laid();
@@ -724,12 +724,9 @@ const std::vector<Bore>& Bores_()
             b.Close(); out.push_back(b);
         }
         // The volcano (IslandTochtHol.h): from the door to the hall, and where the mine train goes up.
-        const auto berg=[&](const auto& knik,const char* name,double open,double even) { Bore b; b.name=name; b.cave=true; b.open0=open; b.open1=0.; std::vector<Cavern> c; for(const auto& k:knik) { const tocht::hol::Plat q=tocht::hol::Voor(k.r,k.w); c.push_back({q.x,q.y,k.z,k.half,k.high}); } smooth(b,c.data(),int(c.size()),even); b.Close(); out.push_back(b); };
-        berg(tocht::hol::Gang,"vuurberg",1.,0.); 
-        // The floor of the climb lies thirty centimetres under the rails, a knot every fourteen metres (reckoned from them: the same list as KLIM in Tools/tocht/gang.py).
-        constexpr std::array<tocht::hol::Knik,31> Klimvloer{{{470,11.2,5,3.4,5.6},{463,11.6,5.27,3.3,5.5},{456,12,5.6,3.2,5.4},{448,12.44,6.3,3.2,5.4},{434,13.22,8.05,3.2,5.4},{420,14,9.63,3.2,5.4},{406,14.73,11.52,3.2,5.4},{392,15.47,13.96,3.2,5.4},{378,16.2,16.67,3.2,5.4},{364,16.94,19.33,3.2,5.4},{350,17.68,21.65,3.2,5.4},{336,18.41,23.49,3.2,5.4},{322,19.16,25.6,3.2,5.4},{308,19.91,28.18,3.2,5.4},{294,20.65,30.98,3.2,5.4},{280,21.4,33.77,3.2,5.4},{266,22.15,36.29,3.2,5.4},{252,22.89,38.31,3.2,5.4},{238,23.64,40,3.2,5.4},{224,24.39,42.06,3.2,5.4},{210,25.13,44.41,3.2,5.4},{196,25.88,46.84,3.2,5.4},{182,26.63,49.13,3.2,5.4},{168,27.37,51.07,3.2,5.4},{154,28.12,52.46,3.22,5.45},{140,28.88,53.91,3.28,5.56},{126,29.64,55.5,3.34,5.67},{112,30.39,56.75,3.39,5.78},{98,31.16,57.27,3.78,6.31},{84,31.94,57.75,4.22,6.89},{72,32.6,58,4.6,7.4}}};
-        berg(Klimvloer,"vuurklim",0.,1.);
-        { Bore b; b.name="vuurschat"; b.cave=true; b.open0=1.; b.open1=0.; std::vector<Cavern> c; for(const auto& t:tocht::hol::Schacht) c.push_back({tocht::hol::SchatX,t.y,t.z,t.half,t.high}); smooth(b,c.data(),int(c.size())); b.Close(); out.push_back(b); }      // the treasure hall under the sunken city
+        const auto berg=[&](const auto& knik,const char* name,double open) { Bore b; b.name=name; b.cave=true; b.open0=open; b.open1=0.; std::vector<Cavern> c; for(const auto& k:knik) { const tocht::hol::Plat q=tocht::hol::Voor(k.r,k.w); c.push_back({q.x,q.y,k.z,k.half,k.high}); } smooth(b,c.data(),int(c.size())); b.Close(); out.push_back(b); };
+        berg(tocht::hol::Gang,"vuurberg",1.); berg(tocht::hol::Klim,"vuurklim",0.);
+        { Bore b; b.name="vuurschat"; b.cave=true; b.open0=b.open1=0.; using namespace tocht::hol; const std::vector<Cavern> c={{SchatX,SchatN-3.,SchatVloer,3.6,6.},{SchatX,SchatN-13.,SchatVloer,12.5,12.},{SchatX,SchatZ_,SchatVloer,14.5,13.5},{SchatX,SchatZ_-15.,SchatVloer,12.5,12.},{SchatX,SchatZ_-25.,SchatVloer,3.6,6.}}; smooth(b,c.data(),int(c.size())); b.Close(); out.push_back(b); }      // the treasure hall under the sunken city
         return out;
     }();
     return all;
@@ -1021,9 +1018,6 @@ double Below(double x,double y,double z,double floor)
 bool Roofed(double x,double y,double z,double& top) { Hole h; if(!Hollow_(x,y,1.,h) || z>=h.top+.4 || z<h.floor-3.) return false; top=h.top; return true; }
 bool Vault(double x,double y,double& top) { Hole h; if(!Hollow_(x,y,1.,h)) return false; top=h.top; return true; }
 bool Mouth(double x,double y,double z) { Hole h; return Hollow_(x,y,.1,h) && h.edge>(h.in->cave?5.:7.) && h.edge<36. && z>h.floor-.35 && z<h.top+.6; }
-// The first metres of a road tunnel, from the mouth to where the hill is cut away (Mouth: 7 m; not further, or a slit opens above the front): here the land is drawn no higher than the road (z). Only for GroundMesh() in IslandWorld.cpp, which declares it itself.
-bool Sill(double x,double y,double& z);
-bool Sill(double x,double y,double& z) { Hole h; if(!Hollow_(x,y,1.5,h) || h.in->cave || h.edge>7.2) return false; z=h.floor; return true; }
 // ---- Guard rails: where the land falls away beside a road, and all along the outside of a sharp bend that has anything lower behind it.
 const std::vector<Guard>& Guards()
 {

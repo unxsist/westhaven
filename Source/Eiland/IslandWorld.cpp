@@ -606,11 +606,9 @@ public:
     void Signs();
     void Finds();
     void Palm(double X,double Y,double H=1.) {
-        // The draw comes first, so every other palm keeps its place. None of them stands in the sea, or on a country road (the ring round the kart track is older than the road through it).
-        const double Turn=Random.FRandRange(0,360),Land=Terrain(X,Y);
-        if(Land<1.5) return;
-        double Away=0.,Level=0.,Along=0.; int Which=0;
-        if(RoadNear(X,Y,10.,Away,Level,Which,Along) && Away<CountryRoads()[size_t(Which)].half+1.6 && FMath::Abs(Land-Level)<3.) return;
+        // The draw comes first, so every other palm keeps its place. None of them stands in the sea.
+        const double Turn=Random.FRandRange(0,360);
+        if(Terrain(X,Y)<1.5) return;
         Weak(Brittle::Tree,[&]{ Put(PalmTree,0,{X,Y,Terrain(X,Y)-.1},FVector(H),FRotator(0,Turn,0)); });
     }
     void Beam(FVector A,FVector B,double Width,int Tint,double Depth=-1.) {
@@ -772,7 +770,7 @@ public:
             S(Paddock),S(Airfield),S(SunVillage),S(Farm),S(OldTown),S(Harbour),S(Frontier),S(OilField),S(WinterVillage),S(RocketBase),S(Wreckers),S(Playground),S(Raceway),S(Residences),S(Storyland),
             S(Railroad),S(SpaceCentre),S(Toybox),S(Yards),S(KerstVillage),S(KerstDress),S(WonderParts),S(Dinoland),
             // The land last but for what grows on it: it has to stay under every road and floor.
-            S(GroundMesh),S(RiverWater),S(Hamlets),S(Lagune),S(Regenboog),S(Koepel),S(Quays),S(Gardens),S(Kabels),S(Lines),S(Flanks),S(Sandpits),S(People),S(KeepLanes),S(Canopy),S(NoordVoor),S(ZuidVoor),S(Nature),S(Noord),S(Zuid),S(Undergrowth),S(DinoGreen),S(Meadow),S(Wrecks),
+            S(GroundMesh),S(Hamlets),S(Lagune),S(Regenboog),S(Koepel),S(Quays),S(Gardens),S(Kabels),S(Lines),S(Flanks),S(Sandpits),S(People),S(KeepLanes),S(Canopy),S(NoordVoor),S(ZuidVoor),S(Nature),S(Noord),S(Zuid),S(Undergrowth),S(DinoGreen),S(Meadow),S(Wrecks),
             // The newest stars after all others: the save counts them in this order. Last of all, so that every plant knows what stands where.
             S(LateStars),S(RoofLife),S(RailCrew),
             // And when everything stands: a wall for whatever looks solid and has none.
@@ -1104,7 +1102,6 @@ void FIslandBuilder::Roadbed()
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_LAND %d floors, %d points pressed down, %d road banks"),Laid.Num(),Pressed,Banks);
 }
 
-namespace island::shape { bool Sill(double x,double y,double& z); }      // IslandShape.cpp
 void FIslandBuilder::GroundMesh()
 {
     Pawn->ShowLoading(.36);
@@ -1113,7 +1110,6 @@ void FIslandBuilder::GroundMesh()
     const auto Coordinate=[](int I) { return LandAt(I); };
     const auto Height=[](double Wx,double Wy) {
         double H=TownLand(Wx,Wy,Sunken(Wx,Wy,Terrain(Wx,Wy)));
-        if(double Road=0.;shape::Sill(Wx,Wy,Road)) H=FMath::Min(H,Road-.06);      // (bruggen: points of rock stood on the road in the mouth of the Dassentunnel)
         // Recess the coarse meadow grid under the driveways, including the
         // vertices just outside the edges of the asphalt on a cross slope.
         if(Wx>-790. && Wx<-130. && Wy>230. && Wy<566.) {
@@ -1577,7 +1573,7 @@ void FIslandBuilder::Village()
         const double Length=X<0?218.:248.;
         for(int i=0;i<12 && X<0.;i++) {                                  // the asphalt and its paint: WerfField
             const double M=X-Length*.5+(i+.5)*Length/12.;
-            if(i%3==0 && FMath::Abs(M-Windhal::X)>14. && FMath::Abs(M-Zwaai::X)>9.) Weak(Brittle::Sign,[&]{      // none in the door of the wind hall, none on the field of ZOEF
+            if(i%3==0 && FMath::Abs(M-Windhal::X)>14.) Weak(Brittle::Sign,[&]{      // none in the door of the wind hall
                 Put(Box,0x3e4547,{M,-34.8,3.62},{2.54,.43,1.15});
                 Put(Box,0xd99627,{M,-34.56,3.62},{2.3,.07,.85});
             });

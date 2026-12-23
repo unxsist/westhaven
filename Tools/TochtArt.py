@@ -276,38 +276,6 @@ return C*(.45+1.5*f+1.8*G+.55*ring*ring);""",{"C":(c,"return"),"G":(c,"Gloed"),"
     prop((s,"return"),MP.MP_EMISSIVE_COLOR); prop((s,"Dicht"),MP.MP_OPACITY)
 
 
-@material("M_Rivier",nanite=False,tangent_space_normal=False,blend_mode=u.BlendMode.BLEND_MASKED)
-def _():
-    """The water of the rivers of the big island (IslandRivers.inl): clear over gravel, fine lines along the stream, white only where it hurries, a strip of foam along the bank, and an edge that fades over wet stones.
-    First UV: across 0..1, metres from the spring. Second UV: metres of water above the ground as it is drawn, metres from the middle. Worked out as a picture in tmp/riv/proef.py."""
-    c=code("""
-float t=View.GameTime, across=D2.y, run=UV.y, deep=D2.x; float2 M=WP.xy*.01;
-float fast=smoothstep(.010,.11,1.-N.z);
-// Slow bends in the lines, so that nothing runs like a comb; then two streams of their own pace, mixed by how steep it is.
-float x=across+(Noise.SampleLevel(NoiseSampler,float2(across/31.+.13,run/47.-t*.006),3.5).r-.5)*1.6, y1=run-t*1.25, y2=run-t*3.1;
-#define STROOM(u,v,s1,s2,o1,o2) lerp(Noise.Sample(NoiseSampler,float2(u,y1+v)/s1+o1).g,Noise.Sample(NoiseSampler,float2(u,y2+v)/s2+o2).g,fast)
-float a=STROOM(x,0.,float2(9.,27.),float2(10.,24.),0.,.2), b=STROOM(x,0.,float2(3.1,7.9),float2(3.4,7.1),.3,.5), f=Noise.Sample(NoiseSampler,float2(x,y2)/float2(1.1,2.3)+.6).g;
-float2 g=float2(STROOM(x+.05,0.,float2(3.1,7.9),float2(3.4,7.1),.3,.5)-b,STROOM(x,.05,float2(3.1,7.9),float2(3.4,7.1),.3,.5)-b);
-float d=deep+(b-.5)*.07+(f-.5)*.03;
-// The bottom, seen through the water and moving with the ripples; the deeper, the more it is green and blue.
-float3 V=normalize(Cam-WP); float2 low=M-V.xy/max(.35,V.z)*min(deep,1.)*.45+g*.35;
-float3 bed=TA.Sample(TASampler,float3(low/2.6,7)).rgb; float thick=1.-exp(-max(d,0.)*1.35);
-float3 c=lerp(bed*float3(.62,.66,.58)*lerp(1.,1.35,thick),Deep.rgb,thick*.86); c*=1.+.35*(a-.5)*(1.-fast*.5);
-// White: along the bank, in caps where it hurries, and a few thin threads where it is quiet.
-float strip=smoothstep(.02,.07,d)*smoothstep(.30,.12,d)*smoothstep(.36,.62,a*.35+b*.65);
-float caps=smoothstep(.64,.90,a*.52+b*.33+f*.15+fast*.12)*fast;
-float thread=smoothstep(.90,.99,1.-abs(a-.5)*2.)*smoothstep(.52,.75,b)*.30*smoothstep(.25,.6,deep);
-float white=saturate(max(max(caps,strip*(.45+.4*fast)),thread*(1.-fast*.6))*(.72+.56*f));
-c=lerp(c,float3(.76,.86,.89),white);
-Rough=lerp(lerp(.30,.07,smoothstep(.03,.14,d)),.55,white);
-Out=normalize(N+float3(-g*1.2*(1.-white*.5),0.));
-// Its edge: dots that change every frame, so that it melts over the last hand of water into the ground.
-float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy+5.588238*View.StateFrameIndexMod8,float2(.06711056,.00583715))));
-Alpha=saturate(smoothstep(.0,.07,d)*1.02-grain*.66);
-return lerp(c,dot(c,float3(.3,.59,.11))*float3(.76,.93,1.1),Night*.45);""",{"UV":node("TextureCoordinate",coordinate_index=0),"D2":node("TextureCoordinate",coordinate_index=1),"N":node("VertexNormalWS"),"WP":node("WorldPosition"),"Cam":node("CameraPositionWS"),"TA":beeld("/Game/Land/TA_Ground"),"Noise":beeld("/Game/Land/Sheets/Noise"),"Deep":colour("Deep",.020,.125,.135),"Night":dial("Night")},3,{"Alpha":1,"Rough":1,"Out":3})
-    prop((c,"return"),MP.MP_BASE_COLOR); prop((c,"Alpha"),MP.MP_OPACITY_MASK); prop((c,"Rough"),MP.MP_ROUGHNESS); prop(number("Specular",.55),MP.MP_SPECULAR); prop((c,"Out"),MP.MP_NORMAL)
-
-
 # --------------------------------------------------------------- what the parts of a model wear
 for name in BOOK: make(name)
 def instance(name,parent,scalars={},maps={},vectors={}):
