@@ -311,7 +311,7 @@ constexpr Soil NoordSoils[]={
     // Ground pictures: 0 lawn, 1 meadow, 2 dry meadow, 3 moss, 4 bare earth, 5 needles, 6 leaves, 7 gravel, 8 sand, 9 fine sand, 10 and 11 rock, 12 snow; mine: 16 blue ice, 17 floor of the heath, 18 mud flat, 19 scree, 20 red moss of the tundra, 21 deep moss.
     {.biome=Biome::Giants,.floor=5,.patch=21,.patches=.55,.shade=5,.wet=3,.earth=21,.rock=10,.rock2=11,.grass={.66f,.88f,.60f},.dirt={.92f,.84f,.76f},.wild=.45,.snow=420.},
     {.biome=Biome::Flowers,.floor=0,.patch=1,.patches=.35,.shade=0,.wet=3,.earth=4,.rock=10,.rock2=7,.grass={1.05f,1.02f,1.0f},.wild=.25,.snow=430.},
-    {.biome=Biome::Heath,.floor=17,.patch=9,.patches=.14,.shade=5,.wet=3,.earth=9,.rock=10,.rock2=7,.sand=9,.grass={.92f,.86f,.80f},.wild=.4,.snow=460.},
+    {.biome=Biome::Heath,.floor=17,.patch=9,.patches=.14,.shade=5,.wet=3,.earth=9,.rock=10,.rock2=7,.sand=9,.grass={1.02f,.74f,1.20f},.wild=.4,.snow=460.},
     {.biome=Biome::Pine,.floor=5,.patch=3,.patches=.45,.shade=5,.wet=3,.earth=5,.rock=10,.rock2=19,.grass={.78f,.90f,.76f},.wild=.4,.snow=360.},
     {.biome=Biome::Snow,.floor=12,.patch=16,.patches=.50,.shade=12,.wet=7,.earth=7,.rock=10,.rock2=16,.sand=7,.grass={.80f,.86f,.80f},.dirt={.78f,.84f,.92f},.wild=.2,.snow=-10.},
     {.biome=Biome::Tundra,.floor=20,.patch=19,.patches=.30,.shade=20,.wet=3,.earth=7,.rock=10,.rock2=19,.sand=7,.grass={.96f,.86f,.72f},.wild=.35,.snow=640.},

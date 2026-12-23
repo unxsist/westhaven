@@ -1,4 +1,5 @@
 #include "IslandSolid.h"
+#include "IslandKoepel.h"
 #include "IslandDinoLand.h"
 #include "IslandRail.h"
 #include "IslandTraffic.h"
@@ -40,7 +41,7 @@ template<size_t N> Shapes Sorted(const Cut* row,const Owned (&names)[N])
     for(const Owned& o:names) { auto& its=all[o.mesh]; its.insert(its.end(),row,row+o.count); row+=o.count; }
     return all;
 }
-const Shapes& Table() { static const Shapes all=Sorted(CutRows,CutNames); return all; }
+const Shapes& Table() { static const Shapes all=[] { Shapes made=Sorted(CutRows,CutNames); for(auto& [mesh,cuts]:made) { OwnPlan(mesh,cuts); OwnTown(mesh,cuts); } return made; }(); return all; }
 double Brink(double half) { return half-std::min(.1,half*.3); }
 struct Trunk { const char* mesh; float radius,x,y; };
 const Trunk Trunks[]={
@@ -80,7 +81,7 @@ static const std::vector<Cut>& Finer(bool ball,double rx,double ry)
 const std::vector<Cut>* CutsOf(const std::string& mesh)
 {
     const auto at=Table().find(mesh);
-    return at==Table().end()?nullptr:&at->second;
+    return at==Table().end() || at->second.empty()?nullptr:&at->second;
 }
 const std::vector<Cut>* PlugsOf(const std::string& mesh,Firm::Drawn& drawn)
 {
@@ -106,6 +107,15 @@ bool GiantTree(const std::string& mesh)
     if(mesh.find("SM_tree_")!=0) return false;
     double x=0.,y=0.; return TrunkOf(mesh,x,y)<=0. && CutsOf(mesh);
 }
+bool Stays(const std::string& mesh,double halfX,double halfY,double halfZ)
+{
+    // A giant tree goes only when the lens comes into its crown, and that begins metres above his head: down here its trunk is a wall.
+    if(GiantTree(mesh)) return true;
+    // Not a wall, not a floor and nothing as big as a house goes away; a thin thing (a fence, a sign) may be longer.
+    const auto has=[&](const char* s) { return mesh.find(s)!=std::string::npos; };
+    const double thin=std::min(halfX,halfY),wide=std::max(halfX,halfY);
+    return wide>(thin<.5 || has("rock_") || has("Rock_") || mesh.find("SM_stone_")==0 || has("_prop_") || has("haystack") || has("Haystack")?4.6:2.6) || halfZ>16.;
+}
 bool Yields(const std::string& path,const std::string& skin)
 {
     const auto has=[](const std::string& a,const char* b) { return a.find(b)!=std::string::npos; };
@@ -124,6 +134,7 @@ Firm::Firm(Game& game):g(game)
 {
     for(const Spot3& s:g.spots) free.push_back({s.x,s.y,s.z});
     for(const Pickup& p:g.pickups) free.push_back({p.x,p.y,p.z});
+    for(const Waypoint& p:koepel::Stands()) free.push_back({p.x,p.y,p.z});
     for(const Chute& c:g.chutes) if(!c.line.empty()) { free.push_back({c.line.front().x,c.line.front().y,c.line.front().z}); free.push_back({c.line.back().x,c.line.back().y,c.line.back().z}); }
 }
 
@@ -209,7 +220,7 @@ void Firm::Add(const Drawn& t,int tag)
             const double turn=std::atan2(dy,dx),quarter=std::floor(turn/Right+.5),rest=turn-quarter*Right;
             if(std::abs(rest)*std::max(halfU,halfV)<.012) { if(int(quarter)&1) std::swap(b.halfX,b.halfY); }
             else b.turn=turn;
-            b.firm=true;
+            b.firm=true; b.stays=t.stays; b.goes=t.goes;
             pieces.push_back({b,tag,Flat,float(std::abs(e[along].z)*2./bits),t.wild});
         }
     }
