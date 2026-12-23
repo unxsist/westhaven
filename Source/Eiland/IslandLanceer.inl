@@ -56,7 +56,7 @@ void FIslandBuilder::RocketBase()
         {1.,146.,36.2,27.2},{-43.,100.,6.2,67.},{-88.,58.,29.,29.},{-204.,200.,17.,13.},{-181.,175.,50.,14.},{68.,153.,30.,2.4},{95.,170.,2.4,19.},{-112.,-34.,15.,13.}};
     for(const auto& P:Paved) Mark(X+P[0],Y+P[1],P[2],P[3],0.,3);
     Mark(X-118.,Y+174.,68.,5.4,-10.,3); Mark(X-66.,Y+20.,206.,192.,0.,8); RocketGarden();
-    for(int k=0;k<2;k++) Mark(Spaceport::PadX[k],Spaceport::PadY[k],22.,22.,0.,3);
+    for(int k=0;k<2;k++) Mark(Spaceport::PadX[k],Spaceport::PadY[k],22.,22.,0.,3); Mark(Spaceport::PadX[0],Spaceport::PadY[0]+40.,5.,24.,0.,3); Mark(Spaceport::PadX[1]-20.5,Spaceport::PadY[1],5.,4.,0.,3);      // the walkway between them, the steps out of the sea
     RaketParts();
     // The gate burns with little lamps; round the platform three masts, and lamps in the colour of a warm evening along the avenue.
     Lantern({Spaceport::LiftX,Spaceport::LiftY,Z+7.6},FLinearColor(1.f,.72f,.42f),2600.,.5);

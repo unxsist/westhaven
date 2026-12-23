@@ -165,7 +165,7 @@ void AIslandPilot::RaketColumn(double Dt)
         FLinearColor C=Tint(One,Age); C.A*=float(FMath::SmoothStep(1.2,3.,Far/W));                 // never a wall before his eyes
         const FVector L=B-Across,Q=B+Across;
         // Where it is far wider than one step is long, the picture of the ribbon is pressed flat and looks combed from the side: there the billows do it alone.
-        const double Step=bFirst?W:FMath::Max(1.,FVector::Dist(A,B)),Flat=FMath::SmoothStep(1.1,2.6,W/Step); const FLinearColor Lint(C.R,C.G,C.B,C.A*float(1.-Flat));
+        const double Step=bFirst?W:FMath::Max(1.,FVector::Dist(A,B)),Flat=FMath::SmoothStep(.55,1.45,W/Step); const FLinearColor Lint(C.R,C.G,C.B,C.A*float(1.-Flat));
         if(!bFirst && (Lint.A>.01f || Before.A>.01f)) Effects.Cloud.Quad(LeftA,RightA,Q,L,Before,Lint,Mask::Trail);
         // By night the flame shines through it from below, and at dusk the last sun stands on its top: light of its own, for the smoke itself is as dark as the sky.
         const double Up1=FMath::SmoothStep(300.,2300.,B.Z)*Dusk,Fire1=Burns?FMath::Exp(-FVector::Dist(B,Tail)/(120.+220.*Night))*Night:0.,Glow1=FMath::Min(.8,.62*Fire1+.30*Up1+.05*Night);
