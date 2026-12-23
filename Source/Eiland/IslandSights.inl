@@ -63,8 +63,8 @@ void FIslandBuilder::Paddock()
     }
     for(int i=0;i<6;i++) {
         const double Lx=X-125.+i*50.;
-        Centre(TEXT("building/prop_light_mast_1975_a"),Lx,Y+92.,Z,90.,.8,true); Lantern({Lx,Y+96.,Z+22.},FLinearColor(.94f,.97f,1.f),15000.,1.2);
-        Centre(TEXT("building/prop_light_mast_1975_a"),Lx,Y-92.,Z,-90.,.8,true); Lantern({Lx,Y-96.,Z+22.},FLinearColor(.94f,.97f,1.f),15000.,1.2);
+        Centre(TEXT("building/prop_light_mast_1975_a"),Lx,Y+92.,Z,90.,.8,true); Lantern({Lx,Y+92.88,Z+21.8},FLinearColor(.94f,.97f,1.f),15000.,1.2);
+        Centre(TEXT("building/prop_light_mast_1975_a"),Lx,Y-92.,Z,-90.,.8,true); Lantern({Lx,Y-92.88,Z+21.8},FLinearColor(.94f,.97f,1.f),15000.,1.2);
     }
     Mill(X+2.,Y+70.5,58.,2.4,16,.4,EFigure::Town,Random);
 }
@@ -141,7 +141,7 @@ void FIslandBuilder::Airfield()
     }
     Centre(TEXT("prop/prop_air_fuel_a"),X-12.,40.,Z+.1,0.); Centre(TEXT("prop/prop_air_tug_a"),X+24.,38.,Z+.1,-60.); Centre(TEXT("prop/prop_air_cart_a"),X+24.,42.5,Z+.1,-60.);
     Centre(TEXT("prop/prop_air_stairs_a"),X+51.,38.,Z+.1,0.); Centre(TEXT("prop/prop_air_uld_a"),X+76.,42.,Z+.1,0.); Centre(TEXT("prop/prop_air_uld_a"),X+79.,42.,Z+.1,0.);
-    for(int i=0;i<4;i++) { const double Lx=X-72.+i*48.; Centre(TEXT("prop/prop_air_floodlight_a"),Lx,45.5,Z,-90.,1.,true); Lantern({Lx,43.,Z+18.},FLinearColor(1.f,.93f,.82f),5600.,1.); }
+    for(int i=0;i<4;i++) { const double Lx=X-72.+i*48.; Centre(TEXT("prop/prop_air_floodlight_a"),Lx,45.5,Z,-90.,1.,true); Lantern({Lx,44.85,Z+18.3},FLinearColor(1.f,.93f,.82f),5600.,1.); }
     for(int i=0;i<8;i++) if(Roomy(X-30.+i*9.,45.5,.8)) Pawn->AddFolk(EFigure::Travel,i*3,X-30.+i*9.,45.,Z+.1,-90.,i%2?8.:0.);
     Motor(4,X+40.,43.5,Z+.1,180.,2); Motor(2,X-92.,40.,Z+.1,90.,0);
     for(int i=0;i<3;i++) Pawn->AddFolk(EFigure::Crew,i*5,X-66.+i*46.,40.5,Z+.1,-90.,0.,true);
