@@ -380,8 +380,8 @@ void Firm::Unfill(size_t first)
             const Block& w=g.walls[size_t(i)]; if(size_t(i)==n || w.low>=d.top+1.6 || w.top<=d.top+.02 || !w.Touches(d.x,d.y,far)) return;
             if(w.firm && size_t(i)>=first) { if(w.top>d.top+Knee-.02) { on.push_back(i); all+=4.*(w.halfX+.28)*(w.halfY+.28); } } else if(!w.deck || w.top>d.top+.55) his.push_back(i);
         });
-        if(on.empty() || all<area*.4) continue;
-        const int nx=std::clamp(int(std::ceil(d.halfX/.3)),1,40),ny=std::clamp(int(std::ceil(d.halfY/.3)),1,40); int was=0,left=0; std::vector<open::Place> shut; std::vector<int> by;
+        if(on.empty() || all<(area>150.?area*.4:std::min(area*.4,1.5))) continue;
+        const int nx=std::clamp(int(std::ceil(d.halfX/.18)),1,60),ny=std::clamp(int(std::ceil(d.halfY/.18)),1,60); int was=0,left=0; std::vector<open::Place> shut; std::vector<int> by;
         for(int i=0;i<nx;i++) for(int j=0;j<ny;j++) {
             double x,y; d.Out(d.halfX*((2.*i+1.)/nx-1.),d.halfY*((2.*j+1.)/ny-1.),x,y);
             if(std::any_of(his.begin(),his.end(),[&](int k) { return g.walls[size_t(k)].Touches(x,y,.28); })) continue;
@@ -389,7 +389,7 @@ void Firm::Unfill(size_t first)
             if(!hit) { ++left; continue; }
             open::Place at{}; at.x=x; at.y=y; at.z=d.top; shut.push_back(at);
         }
-        if(was-left<4 || left*2>=was) continue;
+        if(was-left<4 || left*5>=was*3) continue;
         for(const open::Place& at:shut) { plots[PlotOf(at.x,at.y)].push_back(int(free.size())); free.push_back(at); }
         for(const int k:by) { const auto known=cut.emplace(k,d.top); if(!known.second) known.first->second=std::min(known.first->second,d.top); }
     }
@@ -749,7 +749,10 @@ bool Lanes::Touches(const Block& b) const
         double px=b.x,py=b.y,s=0.;
         for(int n=0;n<16;n++) { const double was=s; s=std::clamp(((px-l.x0)*dx+(py-l.y0)*dy)/sq,0.,1.); b.Nearest(l.x0+dx*s,l.y0+dy*s,px,py); if(n>2 && std::abs(s-was)*sq<1.e-4) break; }
         const double z=l.z0+(l.z1-l.z0)*s;
-        if(b.low<z+3.4 && b.top>z-.6 && std::hypot(px-l.x0-dx*s,py-l.y0-dy*s)<l.half) return true;
+        if(b.low>z+5. || b.top<z-2.2 || std::hypot(px-l.x0-dx*s,py-l.y0-dy*s)>=l.half) continue;
+        // The line of a road runs straight from point to point, up to a metre above or below the road itself, and on a slope one side of it lies lower.
+        double least=z,most=z; for(const double road:{Surface(l.x0+dx*s,l.y0+dy*s),Surface(px,py),Terrain(px,py)}) if(std::abs(road-z)<1.6) { least=std::min(least,road); most=std::max(most,road); }
+        if(b.low<most+3.4 && b.top>least-.6) return true;
     }
     Pose p; p.x=b.x; p.y=b.y; p.z=b.low; p.yaw=b.turn.angle;
     return traffic.Touches(p,b.halfX,b.halfY);

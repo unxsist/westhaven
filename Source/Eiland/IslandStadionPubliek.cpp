@@ -36,7 +36,7 @@ void FStadionShow::PaintTifo()
         Volk.Tifo->InitAutoFormat(2048,128); Volk.Tifo->UpdateResourceImmediate(true); Volk.Tifo->AddToRoot();
     }
     if(!Letters) { Letters=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Plek/T_PlekLetters.T_PlekLetters")); if(Letters) { Letters->AddToRoot(); Letters->SetForceMipLevelsToBeResident(1.e7f); } }
-    if(!Volk.Tifo->GetResource() || !Letters || !Letters->GetResource() || !Letters->IsFullyStreamedIn()) return;       // painted once, so only when they are sharp
+    if(!Volk.Tifo->GetResource() || !Sharp(Letters)) return;       // painted once, so only when they are sharp
     FCanvas Canvas(Volk.Tifo->GameThread_GetRenderTargetResource(),nullptr,Pawn.GetWorld(),GMaxRHIFeatureLevel);
     Canvas.Clear(FLinearColor::Black);
     constexpr int Halves=26; constexpr double Vak=2048./Halves, Hoog=160.;
