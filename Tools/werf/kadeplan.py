@@ -29,11 +29,11 @@ def plan():
     nooks.append(("bakeend", x - 3.6, y, .165, 0, 1.6))
     lamps.append((x + 1.0, y, BH - .35, 8, 1, .82, .55, 45))
     for cx, cy, n in CLIMB:
-        s(cx - 1.22, cx + 1.22, cy - 6.1, cy + 6.1, -1, n * BH)
+        s(cx - 1.22, cx + 1.22, cy - 6.1, cy + 6.2, -1, n * BH)                              # up to the last step of the flight that ends there
     # flight one stands in the street beside the first box; two and three on the boxes
     x0, y0 = CLIMB[0][0] - 1.22 - .64, CLIMB[0][1] + 4.6
     stairs.append((x0, y0, 0, x0, y0 - RUN, BH, WIDE))
-    s(x0 - WIDE, x0 + WIDE, y0 - RUN - 1.1, y0 - RUN, BH - .12, BH)
+    s(x0 - WIDE, x0 + WIDE + .10, y0 - RUN - 1.1, y0 - RUN, BH - .12, BH)                     # against the box, without a gap
     pieces.append(("SM_WerfKadeTrap", False, x0, y0, 0, -PI / 2))
     for k in (0, 1):
         cx, cy, n = CLIMB[k]
