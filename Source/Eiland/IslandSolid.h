@@ -4,8 +4,10 @@
 // into and is not solid yet gets a Block of its own, as large as it is drawn (IslandSolid.cpp).
 #include "IslandSim.h"
 #include "IslandAtlas.h"
+#include "IslandOpen.h"
 #include <functional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace island
@@ -37,13 +39,20 @@ struct Firm
     void Weak(int wall,const Drawn& part);
     int Settle(const Many& many={});                                   // and then once: gives the walls. How many
     std::function<bool(const Block&)> keep;                            // must stay free: a road, a landing strip, a race line
-    struct Piece { Block b; int tag; Why why=Flat; float rise=0.f; bool wild=false; int wall=-1,walls=0; };     // rise: how much a slanting one climbs from its one end to the other; wall: the first one it got in Game::walls, and how many
+    struct Piece { Block b; int tag; Why why=Flat; float rise=0.f; bool wild=false; int wall=-1,walls=0; std::vector<Block> rest{}; };     // rise: how much a slanting one climbs from its one end to the other; wall: the first one it got in Game::walls, and how many; rest: what is left of one that shut something
     std::vector<Piece> pieces;                                         // what was asked, and why it got a wall or not
-    int count[Whys]={}, things=0, grown=0, halves=0, flush=0, second=0;
+    int count[Whys]={}, things=0, grown=0, halves=0, flush=0, second=0, unbarred=0;
 private:
     Why Judge(Block& b,double land,double rise) const;          // may make it lower: a pier up to the road it carries
     Why Wild(Block& b) const;
-    bool Room(Block& b,bool wild) const;                        // would it fill a room or bury a floor of the owner? Lowers it to below that floor, or true: it has to go
+    Why End(Block& b,bool wild) const;                          // it is solid to the eye and to nobody else. Does it shut something that has to stay open?
+    enum Fill : uint8_t { None, Under, Over, Hollow };
+    Fill Room(Block& b,bool wild,bool part=false,double* share=nullptr) const;        // would it bury a floor of the owner (Under: lowered to below that floor; Over: nothing is left of it) or fill a room he left open (Hollow)?
+    void Rest(const Block& b,bool wild,std::vector<Block>& out) const;     // of one that shuts something: the parts that do not
+    bool Kept(const Block& b) const;                            // does anything have to stay free there: a road, a stair, the rails, somebody's place?
+    bool Bars(const Block& b) const;                            // does it close a stair?
+    bool OnRails(const Block& b) const;
+    bool Parked(const Block& b) const;                          // a ride, or right in front of one?
     bool Already(const Block& b,double ribs) const;
     bool Open(const Block& b) const;
     struct Whole { int first,count; double x,y; bool small; };
@@ -52,9 +61,13 @@ private:
     std::vector<Large> larges;
     bool Stands(const Block& b) const;                                 // does somebody have to be able to stand there?
     void Flush(size_t first);
+    void Unbar(size_t first);
+    void Unfill(size_t first);
+    void Carve(int wall,double floor);
     bool Backed(const Block& b) const;                                 // a thin panel against the wall of a building?
     Game& g;
-    std::vector<body::Vec> free;                                       // places he has to be able to stand: where he arrives, gets in, or picks something up
+    std::vector<open::Place> free;                                     // places where somebody has to be able to stand or go by (IslandOpen.h)
+    std::unordered_map<int,std::vector<int>> plots;                    // and which of them are in a square of 16 m
 };
 
 const std::vector<Cut>* PlugsOf(const std::string& mesh,Firm::Drawn& at);    // of the ship, his house and other models that stand there once: what their plan left open

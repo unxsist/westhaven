@@ -245,7 +245,7 @@ void Harden(Game& g,const double* box)
     static const char* Why[]={"added","flat","known","out of reach","floor or step","on a road","on the rails","somebody stands there","a room of its owner"};
     std::printf("firm: %d things of %zu pieces, put down in %.2f s, asked in %.1f s:",firm.things,firm.pieces.size(),std::chrono::duration<double>(laid-start).count(),std::chrono::duration<double>(std::chrono::steady_clock::now()-laid).count());
     for(int k=0;k<Firm::Whys;k++) std::printf(" %s %d,",Why[k],firm.count[k]);
-    std::printf(" %d halves beside a road, %d walls of loose things made larger, %d rails as thick as their posts\n",firm.halves,firm.grown,firm.flush);
+    std::printf(" %d parts of one that shut something, %d taken off a stair, %d walls of loose things made larger, %d rails as thick as their posts\n",firm.halves,firm.unbarred,firm.grown,firm.flush);
     std::vector<std::pair<int,size_t>> v; for(size_t i=0;i<by.size();i++) if(by[i][Firm::Added]) v.push_back({by[i][Firm::Added],i});
     std::sort(v.rbegin(),v.rend()); for(size_t i=0;i<std::min<size_t>(v.size(),std::getenv("SOLID_GIVEN")?9999:25);i++) std::printf("   %5d walls  %s of %d\n",v[i].first,name[v[i].second]->c_str(),by[v[i].second][Firm::Whys]);
     for(size_t i=0;i<by.size();i++) for(const int k:{int(Firm::Road),int(Firm::Taken),int(Firm::Hall)}) if(by[i][size_t(k)]) std::printf("   %s, left out: %d %s\n",Why[k],by[i][size_t(k)],name[i]->c_str());
