@@ -162,7 +162,7 @@ void AIslandPilot::AnimateBells(double Dt)
         };
         const auto Hide=[&](std::initializer_list<const TCHAR*> Names) { for(const TCHAR* N:Names) if(auto* C=Body(N)) if(C->IsVisible()) C->SetVisibility(false); };
         const auto Spray_=[&](const FVector& At,const FVector& Way,const FLinearColor& Tint,EIslandMask Mask,double Life,double R,double Grow,double Fall,double Spin=0.) { if(Near>.02) Effects.Emit(At,Way,Tint,Mask,Life,R,Grow,Fall,Spin); };
-        const auto Under=[&](double X,double Y,double From) { const FVector W=On(X,Y,From); return Y<.02?0.:Game.Floor(W.X,W.Y,W.Z+.32)-B.At.Z; };
+        const auto Under=[&](double X,double Y,double From) { const FVector W=On(X,Y,From); return Y<.02?0.:FloorDrawn(W.X,W.Y,W.Z+.32)-B.At.Z; };
         const bool bEnd=S>=L+.55;
         // A tour out of the door, once round him and back in: distance along it to a place and a heading (degrees from straight out).
         if(!V.bSet) { V.bSet=true; V.Mx=FMath::Clamp(Mx,-1.1,1.1); V.My=FMath::Clamp(My,1.15,2.3); if(Far>6.) { V.Mx=0.; V.My=1.9; } }
@@ -413,7 +413,7 @@ void AIslandPilot::AnimateBells(double Dt)
                 K.Go.X+=Out.X*2.2*H; K.Go.Y+=Out.Y*2.2*H;
             } else {
                 if(Game.Obstructed(Next.X,Next.Y,K.At.Z-K.R+.12,K.R*.8,K.R*1.4)) { Next.X=K.At.X; Next.Y=K.At.Y; K.Go.X*=-.45; K.Go.Y*=-.45; }
-                Low=Game.Floor(Next.X,Next.Y,K.At.Z+.05);
+                Low=FloorDrawn(Next.X,Next.Y,K.At.Z+.05);
             }
             if(Next.Z<Low+K.R) {
                 Next.Z=Low+K.R;

@@ -15,7 +15,7 @@ constexpr Licht LBank[]={{-1.5f,1.2f,3.6f,200.f,1.f,0.659f,0.33f,0.3f},{1.5f,1.2
 constexpr Doos DBerg1[]={{-5.82f,5.82f,-12.12f,0.07f,0.f,7.7f,false},{-5.72f,5.72f,0.f,1.35f,2.75f,2.97f,true},{-5.6f,-3.9f,0.f,0.68f,0.f,1.4f,false},{0.85f,2.35f,0.2f,0.95f,0.f,0.5f,true}};
 constexpr Licht LBerg1[]={{-2.6f,0.9f,2.3f,260.f,1.f,0.659f,0.33f,0.3f},{1.5f,1.1f,2.4f,160.f,1.f,0.659f,0.33f,0.3f}};
 constexpr Plek PBerg1[]={{"Rook0",2.2f,-6.6f,10.5f}};
-constexpr Doos DBerg2[]={{-4.8f,4.8f,-10.2f,-2.f,0.f,4.45f,false},{-4.9f,4.9f,-2.f,0.05f,0.f,0.14f,true},{-4.9f,-1.55f,-0.16f,0.02f,0.f,1.05f,false},{1.55f,4.9f,-0.16f,0.02f,0.f,1.05f,false},{-4.7f,-2.3f,-2.f,-1.26f,0.f,0.75f,false}};
+constexpr Doos DBerg2[]={{-5.92f,5.92f,-11.32f,-10.14f,-2.9f,-0.12f,true},{4.74f,5.92f,-10.23f,-0.03f,-2.9f,-0.12f,true},{-5.92f,-4.74f,-10.23f,-0.03f,-2.9f,-0.12f,true},{-4.8f,4.8f,-10.2f,-2.f,0.f,4.45f,false},{-4.9f,4.9f,-2.f,0.05f,0.f,0.14f,true},{-4.9f,-1.55f,-0.16f,0.02f,0.f,1.05f,false},{1.55f,4.9f,-0.16f,0.02f,0.f,1.05f,false},{-4.7f,-2.3f,-2.f,-1.26f,0.f,0.75f,false}};
 constexpr Licht LBerg2[]={{0.f,-0.9f,2.2f,260.f,1.f,0.659f,0.33f,0.3f}};
 constexpr Plek PBerg2[]={{"Schommel",3.1f,-0.95f,2.57f},{"Rook0",-2.7f,-6.7f,7.25f}};
 constexpr Doos DBerg3[]={{0.35f,2.65f,0.f,0.85f,0.f,0.12f,true},{-4.55f,4.55f,-10.55f,0.f,0.f,9.85f,false},{-4.45f,4.45f,0.f,1.3f,5.55f,5.77f,true}};
@@ -183,7 +183,7 @@ constexpr Vorm Vormen[]={
     {"Bandentent",9.6f,6.6f,DBandentent,14,LBandentent,2,nullptr,0,nullptr,0},
     {"Bank",9.8f,11.8f,DBank,7,LBank,2,nullptr,0,nullptr,0},
     {"Berg1",13.8f,14.f,DBerg1,4,LBerg1,2,PBerg1,1,nullptr,0},
-    {"Berg2",11.2f,10.8f,DBerg2,5,LBerg2,1,PBerg2,2,nullptr,0},
+    {"Berg2",11.2f,10.8f,DBerg2,8,LBerg2,1,PBerg2,2,nullptr,0},
     {"Berg3",11.2f,12.4f,DBerg3,3,LBerg3,1,PBerg3,1,nullptr,0},
     {"Bloemen",7.8f,10.3f,DBloemen,10,LBloemen,1,nullptr,0,nullptr,0},
     {"Brood",7.6f,10.9f,DBrood,10,LBrood,1,nullptr,0,nullptr,0},

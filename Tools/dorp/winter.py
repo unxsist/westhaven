@@ -35,7 +35,7 @@ def dakvacht(p, x0, x1, y0, y1, z, h, rng, uit=1.0, kop=1.4, dik=.40, langs_="y"
 
 
 def sneeuwrand(p, pts, rng, b=.75, h=.42, z=0.):
-    """A bank of snow along a wall or a path: pts (x, y) with the wall on their left hand."""
+    """A bank of snow along a wall or a path: pts (x, y) with the wall on their right hand."""
     q = np.asarray(pts, float)
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
     n = max(4, int(L[-1] / .45))
@@ -43,7 +43,7 @@ def sneeuwrand(p, pts, rng, b=.75, h=.42, z=0.):
     m = np.column_stack([np.interp(t, L, q[:, 0]), np.interp(t, L, q[:, 1])])
     r = np.gradient(m, axis=0)
     r /= np.linalg.norm(r, axis=1)[:, None] + 1e-9
-    nn = np.column_stack([r[:, 1], -r[:, 0]])              # away from the wall
+    nn = np.column_stack([-r[:, 1], r[:, 0]])              # away from the wall
     fa = rng.uniform(0, 6.28, 3)
     prof = np.array([(-.10, .92), (.10, 1.), (.32, .90), (.55, .62), (.78, .28), (1., -.08)])
     P = np.zeros((n, len(prof), 3))
@@ -53,7 +53,7 @@ def sneeuwrand(p, pts, rng, b=.75, h=.42, z=0.):
         hh, bb = h * k * math.sqrt(max(.0, 1 - (1 - eind) ** 2)), b * (1 + .22 * math.sin(t[i] * 1.9 + fa[2])) * (.55 + .45 * eind)
         for j, (u, v) in enumerate(prof):
             P[i, j] = (*(m[i] + nn[i] * u * bb), z + (v * hh if v > 0 else v))
-    p.sheet(P, "sneeuw", SNEEUW, None, flip=True)
+    p.sheet(P, "sneeuw", SNEEUW, None)
 
 
 # ------------------------------------------------------------------ walls
@@ -385,13 +385,17 @@ def berg2():
         g.wand(np.array(a) + t, np.array(b) + t, 0, H, [muurvak("wood", tone(hout, .62), [((k + l) / 2 - d / 2, l - k, m, n) for k, l, m, n in z_])], 0, 1)
     balkenmuur(p, (w / 2, y0 - d), (-w / 2, y0 - d), .08, H, [(3.9, 5.7, .85, 2.05)], rng, .145, hout)
     g.wand((w / 2, y0 - d + .06), (-w / 2, y0 - d + .06), 0, H, [muurvak("wood", tone(hout, .62), [(0, 1.8, .85, 2.05)])], 0, 1)
-    # on a slope the back stands free: a foot of field stones down to the land (out of sight on level ground)
-    p.box(-w / 2 + .03, w / 2 - .03, y0 - d + .03, y0 - .03, -2.6, .06, "stone", "#8d867b", 0)
+    # on a slope the back stands free: a foot of field stones down to the land, wide enough for the snow along the wall to lie on (out of sight on level ground)
+    r = 1.15                                                # how far the foot stands out
+    p.box(-w / 2 + .03, w / 2 - .03, y0 - d + .03, y0 - .03, -2.9, .06, "stone", "#8d867b", 0)
+    for x0_, x1_, y0_, y1_ in ((-w / 2 - r + .06, w / 2 + r - .06, y0 - d - r + .06, y0 - d + .03), (w / 2 - .03, w / 2 + r - .06, y0 - d, -.06), (-w / 2 - r + .06, -w / 2 + .03, y0 - d, -.06)):
+        p.box(x0_, x1_, y0_, y1_, -2.9, -.13, "stone", "#8d867b", 0)
+        g.doos(x0_ - .03, x1_ + .03, y0_ - .03, y1_ + .03, -.12, -2.9, True)
     p.box(-w / 2 - .06, w / 2 + .06, y0 - .03, .0, -1.4, .04, "wood", tone(hout, .5), 0)
-    voet = Part()
-    for a, b in (((w / 2, y0), (w / 2, y0 - d)), ((w / 2, y0 - d), (-w / 2, y0 - d)), ((-w / 2, y0 - d), (-w / 2, y0))):
+    voet, om = Part(), [(w / 2, 0.), (w / 2 + r, 0.), (w / 2 + r, y0 - d - r), (-w / 2 - r, y0 - d - r), (-w / 2 - r, 0.), (-w / 2, 0.)]
+    for a, b in zip(om, om[1:]):
         keien(voet, a, b, 2.5, rng)
-    p.put(voet, [(0, 0, -2.45)])
+    p.put(voet, [(0, 0, -2.88)])                             # their uneven top stays below the snow of level ground
     # the roof: ridge along the front, deeper on the side of the porch
     ym, half = y0 - d / 2, d / 2
     kapdak(p, -w / 2, w / 2, y0 - d, y0, H, h, "x", "wood", "#6b4630", "wood", tone(hout, .86), .35, .85, CREME, None, rng, False, tone(hout, .7))
