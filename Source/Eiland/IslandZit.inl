@@ -90,12 +90,32 @@ struct FSeated
     static FVector3f Along(const FSaddle& S,double X,double Y,double Z) { return Into(S,S.X+X*.01*S.Big,S.Y+Y*.01*S.Big,S.Z+Z*.01*S.Big)-FVector3f(0.f,0.f,S.bUp?0.f:IslandHero::SeatHeight); }
 
     struct FGrip { FVector3f At,Thumb,Him; };                  // where he holds it, which way his thumb points, and which way is towards him
-    // Of the wheel in his movement (IslandHero::WheelAt), straight ahead.
-    static FGrip Made(int e)
+    // His hand closed round it. In the hand itself, as it is made: which way his fingers go, what his palm looks at, and where a bar lies in his fist.
+    static FVector3f Fingers(int e) { return FVector3f(e?-.7071f:.7071f,0.f,-.7071f); }
+    static FVector3f Palm(int e) { return FVector3f(e?.7071f:-.7071f,0.f,-.7071f); }
+    static FVector3f Inside(int e) { return Fingers(e)*5.2f+Palm(e)*1.9f+FVector3f(0.f,.4f,0.f); }
+    static constexpr double Slant=14.;                         // degrees: a bar lies aslant through a fist, from the root of his first finger to the heel of his hand
+    static FVector3f Through(int e,double Degrees) { const float A=float(FMath::DegreesToRadians(Degrees)); return FVector3f(0.f,FMath::Cos(A),0.f)+Fingers(e)*FMath::Sin(A); }
+    struct FFist { FQuat4f Hand; FVector3f Wrist; };
+    // From: about where his elbow is. His fist goes round the bar, and the bar aslant in his fist, until his wrist is as straight as it can be.
+    // bRim: of a wheel, his palm a little on top of it. Fixed: always as aslant as that, for what he carries.
+    static FFist Fist(int e,const FGrip& On,const FVector3f& From,bool bRim=false,const double* Fixed=nullptr)
     {
-        const float Sg=e?-1.f:1.f,A=float(FMath::DegreesToRadians(76.))*Sg,T=float(FMath::DegreesToRadians(double(IslandHero::WheelTilt))),Sa=float(FMath::Sin(A)),Ca=float(FMath::Cos(A)),St=float(FMath::Sin(T)),Ct=float(FMath::Cos(T));
-        const FVector3f L(1.f,0.f,0.f),U(0.f,St,Ct);
-        return {IslandHero::WheelAt+(L*Sa+U*Ca)*IslandHero::WheelRadius,(L*Ca-U*Sa)*-Sg,FVector3f(0.f,-Ct,St)};
+        const float Sg=e?-1.f:1.f; FVector3f T=On.Thumb,N=On.Him,Arm=From-On.At; T.Normalize(); N=N-T*(N|T); N.Normalize(); Arm.Normalize();
+        const double Along=FMath::Clamp(double(-(Arm|T)),-1.,1.), Level=FMath::RadiansToDegrees(FMath::Atan2(Along,FMath::Sqrt(FMath::Max(0.,1.-Along*Along))));      // as aslant as that his wrist would be straight
+        const double Tilts=Fixed?*Fixed:Slant+32.*(1.-2./(1.+FMath::Exp((Level-Slant)/17.3)));
+        if(bRim) { const double A=FMath::DegreesToRadians(12.+15.*double(N.Z)); N=N*float(FMath::Cos(A))-(T^N)*(Sg*float(FMath::Sin(A))); }
+        N=N*(bRim?1.f:.45f)+(Arm-T*(Arm|T))*.8f; if(!N.Normalize()) N=On.Him;
+        const FQuat4f Hand=Aim(Through(e,Tilts),Through(e,Tilts-90.),T,N);
+        return {Hand,On.At-Hand.RotateVector(Inside(e))};
+    }
+    // The other way round: where a bar is that this fist holds like that, and which way its top is.
+    static void Held(const FBody& Bones,int e,FVector3f& At,FVector3f& Up,double Tilts=Slant) { const int H=e?B::HandR:B::HandL; Up=Bones.G[H].RotateVector(Through(e,Tilts)); At=Bones.P[H]+Bones.G[H].RotateVector(Inside(e)); }
+    // Hands that hold something: the fingers of the movement at the wheel, and the thumb over it.
+    static void Shuts(FStance& St,int e,const FStance* Like=nullptr)
+    {
+        if(Like) for(int i=0;i<Kinds;i++) if(const int K=B::Keep[i].Bone; e?K>B::HandR && K<=B::Pi2R:K>B::HandL && K<=B::Pi2L) St.Turn[i]=Like->Turn[i];
+        const float Sg=e?-1.f:1.f; const FVector3f Y(0.f,1.f,0.f); auto &T1=St.Turn[Place(e?B::Th1R:B::Th1L)],&T2=St.Turn[Place(e?B::Th2R:B::Th2L)]; T1=About(Y,Sg*38.f)*T1; T2=About(Y,Sg*22.f)*T2;
     }
     // Turned: degrees, + = to the right.
     static FGrip Real(const FGrasp& H,const FSaddle& S,int e,double Turned)
@@ -113,8 +133,10 @@ struct FSeated
         const FVector3f Top=Along(S,FMath::Sin(T),0.,FMath::Cos(T)), Him=Along(S,-FMath::Cos(T),0.,FMath::Sin(T)), Mid=Into(S,H.X,H.Y,H.Z);
         if(H.Kind==EGrasp::Stick) return {Mid,Top,Him};
         if(H.Kind==EGrasp::Levers) return {Mid+L*float(Sg*H.R*100./S.Big),Top,Him};
-        // The flatter the wheel, the nearer to him he takes it.
-        const double A=Sg*FMath::DegreesToRadians(S.bUp?52.:70.+.55*H.Tilt)-FMath::DegreesToRadians(Turned),Sa=FMath::Sin(A),Ca=FMath::Cos(A);
+        // The flatter the wheel, the nearer to him he takes it, a little. And his hands do not go all the way round with it: the one that comes
+        // towards him would have to break its wrist, so there the rim slips through his fist, on a flat wheel sooner than on one that stands.
+        const double Goes1=-Sg*Turned,Most=Goes1>0.?FMath::Max(10.,44.-.5*H.Tilt):90.-.9*FMath::Min(double(H.Tilt),75.),Gone=Most*(1.-2./(1.+FMath::Exp(2.*Goes1/Most)));
+        const double A=Sg*FMath::DegreesToRadians((S.bUp?52.:70.+.2*H.Tilt)+Gone),Sa=FMath::Sin(A),Ca=FMath::Cos(A);
         return {Mid+(L*float(Sa)+Top*float(Ca))*(H.R*100.f/float(S.Big)),(L*float(Ca)-Top*float(Sa))*float(-Sg),Him};
     }
     static FQuat4f Aim(const FVector3f& T0,const FVector3f& N0,const FVector3f& T1,const FVector3f& N1)
@@ -122,6 +144,15 @@ struct FSeated
         const FQuat4f A=FQuat4f::FindBetweenVectors(T0,T1); const FVector3f M=A.RotateVector(N0),Across=T1^M;
         const float Angle=FMath::Atan2(N1|Across,N1|M);
         return FQuat4f(T1,Angle)*A;
+    }
+    // The side his elbows are on: they hang down and out; over wide bars more out.
+    static FVector3f OutWay(const FGrasp& H,int e) { const float Sg=e?-1.f:1.f; return H.Kind==EGrasp::Bars?FVector3f(Sg*.75f,-.6f,.30f):FVector3f(Sg*.55f,-.25f,-.8f); }
+    // Where his elbow comes with his fist there, about.
+    static FVector3f Elbow(const FBody& B0,int e,const FVector3f& At,const FVector3f& Way)
+    {
+        constexpr float L1=18.f,L2=21.f; const FVector3f A=B0.P[e?B::UarmR:B::UarmL]; FVector3f D=At-A; const float L=FMath::Clamp(D.Size(),6.f,(L1+L2)*.97f); D.Normalize();
+        const float X=(L1*L1-L2*L2+L*L)/(2.f*L); const FVector3f Out=Way-D*(Way|D);
+        return A+D*X+Out*(FMath::Sqrt(FMath::Max(0.f,L1*L1-X*X))/FMath::Max(Out.Size(),.55f));
     }
     static void Keep(FStance& St,const FBody& B0,int Bone,const FQuat4f& G) { const int i=Place(Bone); St.Turn[i]=B0.G[B::Keep[i].Parent].Inverse()*G; St.Turn[i].Normalize(); }
     static void All(const FStance& St,FBody& Out) { for(int i=0;i<Kinds;i++) Joint(St,i,Out); }
@@ -214,9 +245,7 @@ struct FSeated
                 for(int e=0;e<2;e++) for(const double Part:{0.,H->Kind!=EGrasp::Bars?.6:bHips?.35:0.,H->Kind!=EGrasp::Bars?-.6:bHips?-.35:0.}) {
                     if(Alone>=0 && e!=Alone) continue;
                     const int A=e?B::UarmR:B::UarmL,M=e?B::FarmR:B::FarmL,E=e?B::HandR:B::HandL;
-                    const FGrip G0=Made(e),G1=Real(*H,S,e,Part*Most2); const FQuat4f R=Aim(G0.Thumb,G0.Him,G1.Thumb,G1.Him);
-                    static FStance Plain; static FBody Straight; Read(EClip::Drive,0.,Plain); All(Plain,Straight);
-                    const FVector3f Wrist=G1.At+R.RotateVector(Straight.P[E]-G0.At);
+                    const FGrip On=Real(*H,S,e,Part*Most2); const FVector3f Wrist=Fist(e,On,Elbow(Him,e,On.At,OutWay(*H,e)),H->Kind==EGrasp::Wheel).Wrist;
                     if(bHips) { FQuat4f Shrugs; const double Arm=double((Him.P[M]-Him.P[A]).Size()+(Him.P[E]-Him.P[M]).Size()); Most=FMath::Max(Most,(Shoulder(Him,e,Wrist,Shrugs)-.945)*Arm); continue; }
                     Most=FMath::Max(Most,double((Wrist-Him.P[A]).Size()-((Him.P[M]-Him.P[A]).Size()+(Him.P[E]-Him.P[M]).Size())*.925f));
                 }
@@ -259,8 +288,8 @@ struct FSeated
         if(!H) { Sways(1.); if(S.bUp) Plant(St,Bones,Stood); return; }
         // ---- His hands.
         static FStance Plain; static FBody Straight; Read(EClip::Drive,0.,Plain); All(Plain,Straight);
-        struct FHold { FQuat4f R; FVector3f Goal; } Holds[2];
-        const auto Hold=[&](int e,double Turned) { const FGrip G0=Made(e),G1=Real(*H,S,e,Turned); auto& O=Holds[e]; O.R=Aim(G0.Thumb,G0.Him,G1.Thumb,G1.Him); O.Goal=G1.At+O.R.RotateVector(Straight.P[e?B::HandR:B::HandL]-G0.At); };
+        struct FHold { FQuat4f Hand; FVector3f Goal; } Holds[2];
+        const auto Hold=[&](int e,double Turned) { const FGrip On=Real(*H,S,e,Turned); const FFist F=Fist(e,On,Elbow(Bones,e,On.At,OutWay(*H,e)),H->Kind==EGrasp::Wheel); Holds[e]={F.Hand,F.Wrist}; };
         const auto Short=[&](int e,double Part) {
             const int A=e?B::UarmR:B::UarmL,M=e?B::FarmR:B::FarmL,E=e?B::HandR:B::HandL;
             return double((Holds[e].Goal-Bones.P[A]).Size()-((Bones.P[M]-Bones.P[A]).Size()+(Bones.P[E]-Bones.P[M]).Size())*float(Part));
@@ -302,17 +331,14 @@ struct FSeated
         // Not from one picture to the next: his arms can be at their end for one picture only.
         Given=bFirst || Dt<=0.?Gives:FMath::Clamp(Gives,Given-14.*Dt,Given+6.*Dt); Sways(Given);
         for(int e=0;e<2;e++) {
-            const int A=e?B::UarmR:B::UarmL,M=e?B::FarmR:B::FarmL,E=e?B::HandR:B::HandL; const float Sg=e?-1.f:1.f;
-            FQuat4f R=Holds[e].R,Hand; FVector3f Goal=Holds[e].Goal;
-            if(Alone>=0 && e!=Alone) Knee(Bones,e,17.,R,Goal);
-            Hand=R*Straight.G[E];
-            // His elbows hang down and out; over wide bars more out.
-            const FVector3f Pole=H->Kind==EGrasp::Bars?FVector3f(Sg*.75f,-.6f,.30f):FVector3f(Sg*.55f,-.25f,-.8f);
+            const int A=e?B::UarmR:B::UarmL,M=e?B::FarmR:B::FarmL,E=e?B::HandR:B::HandL;
+            const bool bHolds=Alone<0 || e==Alone; FQuat4f R,Hand=Holds[e].Hand; FVector3f Goal=Holds[e].Goal;
+            if(bHolds) Shuts(St,e); else { Knee(Bones,e,17.,R,Goal); Hand=R*Straight.G[E]; }
             if(FQuat4f Shrugs; Shoulder(Bones,e,Goal,Shrugs)>0. && Shrugs.W<1.f) { const int C=e?B::ClavR:B::ClavL; Keep(St,Bones,C,Shrugs*Bones.G[C]); All(St,Bones); }
-            Far=FMath::Max(Far,double(Reach(St,Bones,A,M,E,Goal,Pole)));
+            Far=FMath::Max(Far,double(Reach(St,Bones,A,M,E,Goal,OutWay(*H,e))));
             // Half of what his wrist has to turn about his arm is done by the arm itself.
             FVector3f Arm=Bones.P[E]-Bones.P[M]; Arm.Normalize();
-            FQuat4f Left=Hand*(Bones.G[M]*Straight.G[M].Inverse()*Straight.G[E]).Inverse(); if(Left.W<0.f) Left=FQuat4f(-Left.X,-Left.Y,-Left.Z,-Left.W);
+            FQuat4f Left=Hand*(bHolds?Bones.G[M]:Bones.G[M]*Straight.G[M].Inverse()*Straight.G[E]).Inverse(); if(Left.W<0.f) Left=FQuat4f(-Left.X,-Left.Y,-Left.Z,-Left.W);
             const float Twist=2.f*FMath::Atan2(FVector3f(Left.X,Left.Y,Left.Z)|Arm,Left.W);
             Bones.G[M]=FQuat4f(Arm,FMath::Clamp(Twist*.55f,-1.2f,1.2f))*Bones.G[M]; Keep(St,Bones,M,Bones.G[M]);
             Bones.G[E]=Hand; Keep(St,Bones,E,Hand);
