@@ -123,6 +123,8 @@ Double-click `Import cars.bat`. An album opens.
 | ![The album: drawings of cars on a road, one with a button that says Get it](docs/img/importer-1.webp) | ![Three files are being made into rides](docs/img/importer-2.webp) | ![A yellow hot rod that you can turn round](docs/img/importer-3.webp) |
 | The page of its maker opens. Press Download there. | Drop what you downloaded in the window, just as it is. One file, ten, or a whole folder. | It sees which ride it is, makes a model and puts it in the game. |
 
+*The two rides in these pictures are community mods, imported on our own PC: [Go-kart](https://www.gta5-mods.com/vehicles/gokart) by kjb33 and [1934 Ford Hot/Rat Rod](https://www.gta5-mods.com/vehicles/ford-hot-rat-rod-34-add-on-lods) by GreenAid. They do not come with this project. The drawings in the album are our own.*
+
 It speaks English and Dutch. It finds Unreal, Visual Studio and Blender by itself and tells you when one is missing. A ride that is not in the album works too: then it asks for a name, a kind and a colour. Nothing in a download is ever started, nothing leaves your PC, and you can take a ride out again with one click. How it works, and what it cannot do, is in [Tools/Importer](Tools/Importer/README.md).
 
 **How far it is:** opening, recognising and converting were tried with real downloads on one Windows PC. Putting them in the game needs the art of the game, which is not here yet, so the last step has only been tried with a stand-in.
