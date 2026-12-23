@@ -69,7 +69,7 @@ std::vector<Where> Places()
 int main(int n,char** a)
 {
     const auto on=[&](const char* one) { if(n<2) { std::printf("== %s\n",one); return true; } for(int i=1;i<n;i++) if(!std::strcmp(a[i],one)) return true; return false; };
-    std::setvbuf(stdout,nullptr,_IOLBF,0); int part=0,parts=1; for(int i=1;i<n;i++) std::sscanf(a[i],"%d/%d",&part,&parts);      // "vriend 0/4": the first quarter of the places
+    std::setvbuf(stdout,nullptr,_IONBF,0); int part=0,parts=1; for(int i=1;i<n;i++) std::sscanf(a[i],"%d/%d",&part,&parts);      // "vriend 0/4": the first quarter of the places
     const Control none;
     if(on("glijden")) for(const Inside* in:{&HouseInside,&ShipInside}) for(int k=0;k<in->glideCount;k++) {
         const Glide& G=in->glides[k]; const Waypoint s=G.line[0];

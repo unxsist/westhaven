@@ -275,24 +275,6 @@ return lerp(a.rgb,a2.rgb,.6)*Korst*lerp(.35,1.15,Hoog)*lerp(.45,1.,Rand);""", {
     prop((lake, "return"), MP.MP_BASE_COLOR); prop((lake, "Glow"), MP.MP_EMISSIVE_COLOR); prop((lake, "Lean"), MP.MP_NORMAL); prop((lake, "Rough"), MP.MP_ROUGHNESS)
 
 
-def kegel():
-    """The little cone in the lake of the crater (Tools/vuur/kegel.hlsl): the same rock, black, with the fire running down in its cracks. UV0: metres from its middle."""
-    land = [node("TextureObject", texture=lib.load_asset("/Game/Land/" + n) or fail(n), sampler_type=k) for n, k in (("TA_Ground", u.MaterialSamplerType.SAMPLERTYPE_COLOR), ("TA_GroundN", u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR))]
-    rock = code("""
-float Px=UV.x, Py=UV.y, Klok=View.GameTime, Ver=length(Cam-WP)*.01; float2 rots=UV;
-float4 a4=TA.Sample(TASampler,float3(rots/6.5,24.)), b4=TB.Sample(TBSampler,float3(rots/6.5,24.)), a2=TA.Sample(TASampler,float3(rots.yx/2.3+.37,24.)), b2=TB.Sample(TBSampler,float3(rots.yx/2.3+.37,24.));
-float Ruw=saturate((a2.a-.5)*1.6+.5), Hoog=saturate(a2.a*.6+a4.a*.4);
-float3 Gloed; float Korst,Rood;
-""" + (HERE / "vuur" / "kegel.hlsl").read_text(encoding="utf8") + """
-Glow=Gloed*Kracht;
-float2 lean=(b4.rg*2.-1.)*.5+(b2.gr*2.-1.)*.9; Lean=normalize(normalize(N)+float3(lean*Korst*1.2,0.));
-Rough=lerp(.6,lerp(b4.b,b2.b,.5),Korst);
-return lerp(a4.rgb,a2.rgb,.6)*Korst*lerp(.30,1.15,Hoog)*lerp(float3(.62,.62,.62),float3(.80,.40,.30),Rood);""", {
-        "UV": node("TextureCoordinate", coordinate_index=0), "WP": node("WorldPosition"), "Cam": node("CameraPositionWS"), "N": node("VertexNormalWS"), "TA": land[0], "TB": land[1],
-        "Kracht": node("ScalarParameter", parameter_name="Kracht", default_value=1.2)}, 3, {"Glow": 3, "Lean": 3, "Rough": 1})
-    prop((rock, "return"), MP.MP_BASE_COLOR); prop((rock, "Glow"), MP.MP_EMISSIVE_COLOR); prop((rock, "Lean"), MP.MP_NORMAL); prop((rock, "Rough"), MP.MP_ROUGHNESS)
-
-
 def stroom():
     """The streams that run down the volcano (IslandLavaStroom.inl, Tools/vuur/stroom.hlsl). UV0: across (1 is where the fire ends) and how far along, less what green says (steps of four:
     these coordinates have only half the figures); UV1: half the width and how steep; vertex colour red: how hot. The black blocks are the lava ground of the land itself (number 24 of its sixteen), so that nobody sees where one ends."""
@@ -337,7 +319,6 @@ SLOTS = {"M_Vonk": (vonk, dict(two_sided=True, blend_mode=u.BlendMode.BLEND_ADDI
          "M_Gloed": (gloed, dict(two_sided=True, blend_mode=u.BlendMode.BLEND_ADDITIVE, shading_model=u.MaterialShadingModel.MSM_UNLIT), ()),
          "M_Spoor": (spoor, dict(material_domain=u.MaterialDomain.MD_DEFERRED_DECAL, blend_mode=u.BlendMode.BLEND_TRANSLUCENT), ()),
          "M_Lavameer": (meer, dict(used_with_instanced_static_meshes=True, tangent_space_normal=False), ("meer",)),
-         "M_Lavakegel": (kegel, dict(tangent_space_normal=False), ("kegel",)),
          "M_LavaStroom": (stroom, dict(two_sided=True, blend_mode=u.BlendMode.BLEND_MASKED, tangent_space_normal=False), ("stroom",)),
          "M_Kraag": (kraag, dict(two_sided=True, blend_mode=u.BlendMode.BLEND_TRANSLUCENT, shading_model=u.MaterialShadingModel.MSM_UNLIT), ("kraag",))}
 for name, (build, props, texts) in SLOTS.items():

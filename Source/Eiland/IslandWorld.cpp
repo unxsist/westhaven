@@ -12,7 +12,6 @@
 #include "IslandLines.h"
 #include "IslandFlank.h"
 #include "IslandLavaStroom.h"
-#include "IslandTochtHol.h"
 #include "IslandRail.h"
 #include "IslandStride.h"
 #include "IslandBurgersFront.h"
@@ -130,7 +129,7 @@ class FIslandBuilder
     void Dinoland();
     void DinoGreen();
     void DinoFalls();
-    void LavaWeg(); void LavaStroom(); void LavaMeer(); void LavaKegel();                   // the streams of lava on the volcano (IslandLavaStroom.inl)
+    void LavaWeg(); void LavaStroom(); void LavaMeer();                   // the streams of lava on the volcano (IslandLavaStroom.inl)
     void Waterkraag(const FVector& Brim,double R,double Down);      // water that falls from the brim of a bowl (there too)
     // The library models in use, one instanced component each.
     struct FStock { UInstancedStaticMeshComponent* Group=nullptr; FVector Lo=FVector::ZeroVector,Hi=FVector::ZeroVector; const struct FRoof* Shape=nullptr; };
@@ -607,9 +606,11 @@ public:
     void Signs();
     void Finds();
     void Palm(double X,double Y,double H=1.) {
-        // The draw comes first, so every other palm keeps its place. None of them stands in the sea.
-        const double Turn=Random.FRandRange(0,360);
-        if(Terrain(X,Y)<1.5) return;
+        // The draw comes first, so every other palm keeps its place. None of them stands in the sea, or on a country road (the ring round the kart track is older than the road through it).
+        const double Turn=Random.FRandRange(0,360),Land=Terrain(X,Y);
+        if(Land<1.5) return;
+        double Away=0.,Level=0.,Along=0.; int Which=0;
+        if(RoadNear(X,Y,10.,Away,Level,Which,Along) && Away<CountryRoads()[size_t(Which)].half+1.6 && FMath::Abs(Land-Level)<3.) return;
         Weak(Brittle::Tree,[&]{ Put(PalmTree,0,{X,Y,Terrain(X,Y)-.1},FVector(H),FRotator(0,Turn,0)); });
     }
     void Beam(FVector A,FVector B,double Width,int Tint,double Depth=-1.) {
@@ -1290,7 +1291,7 @@ void FIslandBuilder::GroundMesh()
     TArray<float> Sunk; Sunk.SetNumUninitialized(Z.Num());
     for(int k=0;k<Z.Num();k++) {
         Sunk[k]=float(FMath::Max(-2.,-Z[k]));
-        const double X=Coordinate(k%Stride-NX/2),Y=Coordinate(k/Stride-NY/2),Calm=dino::Near(X,Y)?dino::Calm(X,Y):Z[k]<.5?shape::Calm(X,Y):0.;      // and the rivers of the big island
+        const double X=Coordinate(k%Stride-NX/2),Y=Coordinate(k/Stride-NY/2),Calm=FMath::Max(shape::Shelved(X,Y),dino::Near(X,Y)?dino::Calm(X,Y):Z[k]<.5?shape::Calm(X,Y):0.);      // and the rivers of the big island, and the pools in the rocks at the edge of the sea: white slabs of surf lay in them
         // So are the canals of the city, and their banks are walls: no beach, no foam.
         if(wijk::Planned(X,Y) && wijk::Canalside(wijk::Of(wijk::TownAt(X,Y)),X,Y,40.)<36.) { Sunk[k]=float(FMath::Max(2.2,-Z[k])); Shore[k]=FMath::Max(90.f,Shore[k]); }
         if(Calm>0.) { Sunk[k]=float(FMath::Lerp(double(Sunk[k]),FMath::Max(1.25,-Z[k]),Calm)); Shore[k]=float(FMath::Lerp(double(Shore[k]),FMath::Max(60.,double(Shore[k])),Calm)); }

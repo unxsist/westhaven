@@ -46,8 +46,8 @@ int main()
         if((i+j*3)%23==0 && !g->Obstructed(x,y,lake.level+.2,.6)) {
             tried++; g->Teleport(x,y,0.); Pose& p=g->fleet[Foot]; p.x=x; p.y=y; p.z=lake.level+1.; p.vz=0.; g->airborne=true; double high=0.,low=1e9; Control none;
             for(int k=0;k<90;k++) { g->Step(none,1./30.); const Pose& q=g->Player(); high=std::max(high,q.z); low=std::min(low,q.z); }
-            Check(low>lake.level-.6,"he goes through the lava",x,y,low-lake.level); // (On a ledge of a rock that comes just out of the lava he stands still.)
-            const Pose& q=g->Player(); if(g->Floor(q.x,q.y,lake.level+1.2)>lake.level+.1) rock++; else if(stroom::InLake(q.x,q.y)) Check(high>lake.level+1.5,"he does not bounce on the lava",x,y,high-lake.level);
+            Check(low>lake.level-.6,"he goes through the lava",x,y,low-lake.level); // (On a ledge of a rock that comes just out of the lava he stands still, and in the shallows along the shore, less than 25 cm deep, he walks.)
+            const Pose& q=g->Player(); if(g->Floor(q.x,q.y,lake.level+1.2)>lake.level+.1 || Terrain(q.x,q.y)>=hol::KraterZ+.1) rock++; else if(stroom::InLake(q.x,q.y)) Check(high>lake.level+1.5,"he does not bounce on the lava",x,y,high-lake.level);
         }
     }
     Check(wet>1200,"there is a lake in the crater",wet); Check(!under && !sunk,"it does not carry him everywhere",under,sunk); Check(tried-rock>40,"he tried it",tried,rock);
@@ -57,6 +57,6 @@ int main()
     }
     Check(finds>=2,"what stands in the crater was looked at",finds);
     for(const Spot& s:Atlas::Spots()) if(std::hypot(s.x-hol::Cx,s.y-hol::Cy)<160.) { std::printf("  %s: he stands at %.0f %.0f, height %.1f, %.0f m from it\n",s.name,s.x,s.y,Terrain(s.x,s.y),std::hypot(s.x-s.lookX,s.y-s.lookY)); Check(!stroom::InLake(s.x,s.y,2.),s.name,s.x,s.y); }
-    std::printf("the lake in the crater: %d corners, level %.2f, %d finds, tried %d times; %d of them on a rock; without a shore %d corners, at most %.2f high at %.0f %.0f\n",wet,lake.level,finds,tried,rock,open,out,outX,outY);
+    std::printf("the lake in the crater: %d corners, level %.2f, %d finds, tried %d times; %d of them on a rock or in the shallows; without a shore %d corners, at most %.2f high at %.0f %.0f\n",wet,lake.level,finds,tried,rock,open,out,outX,outY);
     std::printf("%s LAVASTROOM: %zu streams, %.0f m, %d into the sea\n",wrong?"FAIL":"PASS",all.size(),metres,sea); return wrong?1:0;
 }

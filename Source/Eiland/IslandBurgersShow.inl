@@ -138,7 +138,7 @@ void AIslandPilot::StepBurgers(double Dt)
         F.Home={O.x,O.y}; F.Z=F.ZEnd=O.z; F.Along=0.; F.Reach=0.; F.Heading=FMath::RadiansToDegrees(O.yaw);
         if(bWas) { F.Spot=F.Home; F.Off=FVector2D::ZeroVector; F.Face=F.Heading; F.Height=O.z; F.RunLeft=F.SayLeft=F.Calm=F.GuestLeft=0.; F.Swivel=0.; }
         // On stairs and slopes his feet are where the floor is.
-        if(G.near && O.seen && O.pace>.1 && FMath::Abs(O.x-Hx)<55. && FMath::Abs(O.y-Hy)<55.) if(const double Soil=Game.Floor(O.x,O.y,O.z+.4);FMath::Abs(Soil-O.z)<.45) F.Z=F.ZEnd=FMath::Abs(Soil-F.Height)<.6?FMath::Lerp(F.Height,Soil,FMath::Min(1.,Dt*14.)):Soil;
+        if(G.near && O.seen && O.pace>.1 && FMath::Abs(O.x-Hx)<55. && FMath::Abs(O.y-Hy)<55.) if(const double Soil=FloorDrawn(O.x,O.y,O.z+.4);FMath::Abs(Soil-O.z)<.45) F.Z=F.ZEnd=FMath::Abs(Soil-F.Height)<.6?FMath::Lerp(F.Height,Soil,FMath::Min(1.,Dt*14.)):Soil;
         F.bSat=O.does==D::Sit || O.does==D::Chat;
         // Whoever stays out in the rain puts up his umbrella, each a moment after the other.
         if(F.Rolls==Empty && F.Goes!=uint8(EDo::Jog)) {

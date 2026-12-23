@@ -775,7 +775,7 @@ const char* ModelName(Model m)
         "Hendelpaal","Hendelarm","Reuzenhand","Periscoop","Duveldoos","Duvelkop","Put","Emmer","HolleBoom","Ogen","Schelpkruis","Kuil","Schatkist","Deksel","Kroon","Paddenstoel","Dwaallicht",
         "Muur","Ladder","Kwast","Verfpot","Klodder","Laken","PopJas","PopBroek","PopHoofd","PopMuts","PopSleutel","Wonderboom","Spruit","Bergje","Schop","Gieter","Boomhut","Lezenaar","Topvlag","Topdoek","Landingsplek","Zwembad","Schelp","Telescoop",
         "Reus","Reuzenoog","Reuzendeken","Reuzenpalm","Zet","Ei","EiDop","Draakje","Vleugel","Locje","Wagonnetje","Rails","Kanon","KanonKar","Kussens","WolkSip","WolkBlij","Blaadje","Regenboog","Bloempjes","Veer",
-        "Pinguin","Koffer","Bushalte","IJsbaan","Iglo","Slak","Bellenblazer","Blaasarm","Bel","Brievenbus","Brief","Hart","Vis","Goudpot","Munt","Schaap","Hekje","Gans","GansVleugel","Taart","Kaars","Vlam"};
+        "Pinguin","Koffer","Bushalte","IJsbaan","Iglo","Slak","Bellenblazer","Blaasarm","Bel","Brievenbus","Brief","Hart","Vis","Goudpot","Munt","Schaap","Hekje","Gans","GansVleugel","Taart","Kaars","Vlam","GansZit"};
     static_assert(std::size(Names)==size_t(Model::Count)); return size_t(m)<std::size(Names)?Names[size_t(m)]:"";
 }
 
