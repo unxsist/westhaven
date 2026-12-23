@@ -1,0 +1,45 @@
+# Credits
+
+Westhaven is made by one father, with the help of an AI assistant (Claude) for much of the code, the models and this text.
+
+## Made for this project
+
+The landscape, plants, animals, people, buildings, trains, ships, the fair, the castle, the stadium and most other things are made by scripts in `Tools`, most of them with [Blender](https://www.blender.org). Many sounds are calculated by scripts as well. The logo, the icons and some pictures on walls and billboards were drawn with an AI image generator, for this project.
+
+## Vehicles in the pictures
+
+These vehicles appear in the pictures and clips on the landing page. They are community mods made by others, imported on our own PC. **They are not in this repository.** Thank you to their makers:
+
+| In the picture | Mod | Maker | Page |
+|---|---|---|---|
+| The blue and yellow jet | F/A-18C Hornet Blue Angels US Navy Display Team | SkylineGTRFreak | <https://www.gta5-mods.com/vehicles/f-a-18c-hornet-blue-angels-us-navy-display-team> |
+| The red sports car on the bridge | 2015 Ferrari LaFerrari | Vans123 | <https://www.gta5-mods.com/vehicles/2015-ferrari-laferrari-hq-autospoiler> |
+| The green monster truck | Ford Raptor Monster Truck | ChOcOsKiZo | <https://www.gta5-mods.com/vehicles/raptor-truck> |
+| The blue jet ski | 2011 Yamaha FX HO Waverunner Jetski | [DTD] Asyr0n | <https://www.gta5-mods.com/vehicles/2011-yamaha-fx-ho-waverunner-jetski-add-on> |
+
+`Tools/Mods/vehicles.json` names the maker and the page of every other vehicle the game knows.
+
+Brand names, logos and designs belong to their owners.
+
+## In this repository
+
+| What | From | Licence |
+|---|---|---|
+| `Tools/hero/base/*.npz`: the plain bodies our people are shaped from | [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) by Blender Studio | CC0 1.0, see `Tools/hero/base/LICENSE.txt` |
+| `Tools/ship/plants.npz`: plants on board of the ship | [Poly Haven](https://polyhaven.com) | CC0 1.0 |
+| `docs/font`: Barlow and Barlow Condensed | [The Barlow Project Authors](https://github.com/jpt/barlow) | SIL Open Font License 1.1, see `docs/font/OFL.txt` |
+
+## In the game and its pictures, not in this repository yet
+
+| What | From | Licence |
+|---|---|---|
+| Ground, rock, bark, stone, walls, sky | [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) | CC0 1.0 |
+| Recorded sounds | [Freesound](https://freesound.org), also through the [FSD50K](https://zenodo.org/records/4060432) collection, and [Wikimedia Commons](https://commons.wikimedia.org) | per file: CC0, CC BY, CC BY-SA or CC BY-NC. The list with every maker comes with the sounds. |
+| Dutch voices, music and some effects | made with [ElevenLabs](https://elevenlabs.io) | not passed on for now |
+| A sports car, a buggy and some movements | templates of Unreal Engine | Epic's licence. Copied from your own installation when you build. |
+
+## Tools
+
+Unreal Engine by Epic Games, Blender, Python, NumPy, Pillow, FFmpeg.
+
+Westhaven has no tie to any of the people, companies or sites named here.

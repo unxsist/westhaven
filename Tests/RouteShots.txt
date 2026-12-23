@@ -1,0 +1,16 @@
+nav01-fountain,12,0,,,,,,,,4,atx=-750,aty=494,yaw=1.57,model=21,pinx=-750,piny=547
+nav02-fountain-walk,12,0,,,,,,,,4,atx=-750,aty=505,yaw=1.57,pinx=-750,piny=543
+nav03-gate,13,0,,,,,,,,4,atx=-749,aty=442,yaw=1.57,model=21,pinx=-738,piny=531
+nav04-exit,14,0,,,,,,,,4,atx=-749,aty=507,yaw=-1.57,model=21,pinx=-560,piny=0
+nav05-cross,11,0,,,,,,,,4,atx=-759,aty=322,yaw=1.69,model=21,pinx=-744,piny=502
+nav06-station,11,0,,,,,,,,4,atx=-765,aty=376,yaw=1.69,model=21,pinx=-744,piny=518
+nav07-city,13,0,,,,,,,,4,atx=1800,aty=-90,yaw=0,model=21,pinx=2285,piny=-352
+nav08-bridge,11,0,,,,,,,,4,atx=-680,aty=241,yaw=0,model=21,pinx=-132,piny=393
+nav09-start,16,0,,,,,,,,4,atx=-545,aty=0,yaw=0,model=21,pinx=720,piny=38
+nav10-overhead,12,0,-748,505,42,-750,510,0,,4,atx=-750,aty=499,yaw=1.57,model=21,pinx=-750,piny=548
+nav11-garage,11,0,-734,504,1.3,-731,500,1,,4,atx=-731.5,aty=499.8,yaw=3.14,model=21
+nav12-stance,11,0,-744,528,1.2,-738,528,.8,,4,atx=-738,aty=528.5,yaw=-1.57,model=31
+nav13-tractor,11,0,-741,507,1.2,-741,499,.9,,3,atx=-741,aty=499,yaw=0,model=45
+nav14-ramp,13,0,-432,7,2,-432,0,1.2,,3,atx=-432,aty=0,yaw=0,model=21
+nav15-drive,13,0,-755,456,3,-751,454,1,,3,atx=-749,aty=454,yaw=1.57,model=47
+nav16-show,11,0,,,,,,,,3,shop=47

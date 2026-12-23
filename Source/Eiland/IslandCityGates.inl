@@ -1,0 +1,2 @@
+// The gates of the towns: grown by wijk/plan/groei/groei.cpp, do not edit. Included by IslandCityPlan.h, in the namespace island::wijk.
+inline constexpr Approach Approaches[]={{1612.00,-90.00,-3.12748,11.7,false,0.000},{2640.00,-372.00,-1.07318,8.0,false,16.000},{2905.00,742.00,0.24658,8.0,false,3.600},{2636.00,1022.00,1.52546,11.7,false,5.400},{-1540.00,640.00,-1.47227,8.0,false,2.000},{-1430.00,930.00,0.00459,8.0,false,4.000},{-2446.00,1096.00,-1.76278,8.0,false,24.000},};

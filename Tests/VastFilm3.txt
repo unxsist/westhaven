@@ -1,0 +1,2 @@
+steiger,13,0,,,,,,,,,asis=1,atx=-940,aty=2965,atz=5,yaw=3.93,act=.2 go .8,from=.4,n=12,every=16
+brugbus,13,0,,,,,,,,,asis=1,model=7,atx=-430,aty=242,atz=24,yaw=-.5,act=.2 go 1,from=4,n=6,every=22

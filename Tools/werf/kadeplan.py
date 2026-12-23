@@ -1,0 +1,62 @@
+"""The plan of what he can walk and climb on in the container port: the box with toys, the steps up the stacks, the chute down.
+Metres from the edge of the quay (x) and the middle of the port (y, south), z above the quay. python3 kadeplan.py writes IslandKade.inl."""
+import math
+import sys
+from pathlib import Path
+PI = math.pi
+BH = 2.59
+TOY = (73.4, 150.0)                            # the hollow box: its middle; the door end looks west, to the road
+CLIMB = ((78.0, 118.8, 1), (78.0, 106.45, 2), (78.0, 94.1, 3))      # stacks to climb: x, y, how high
+RUN, WIDE = 3.78, .60                          # a flight that climbs one box: its length, half its width
+CHUTE = [(77.3, 90.6, 3 * BH + .30), (76.0, 90.3, 3 * BH + .12), (74.4, 90.4, 7.15), (72.9, 91.4, 6.35), (72.0, 93.3, 5.45), (71.9, 95.8, 4.55), (72.7, 98.4, 3.70), (73.6, 101.0, 2.85), (73.7, 103.9, 2.0), (72.8, 106.6, 1.25), (71.7, 109.2, .72), (71.2, 112.0, .45), (71.2, 114.4, .36)]
+slabs, stairs, pieces, doors, lamps, nooks = [], [], [], [], [], []
+
+
+def s(a, b, c, d, low, t):
+    slabs.append(tuple(round(v, 3) for v in ((a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, low, t)))
+
+
+def plan():
+    x, y = TOY
+    a, w = 6.095, 1.22
+    s(x - a, x + a, y - w, y + w, -1, .165)
+    for q in (-1, 1):
+        s(x - a, x + a, y + q * w - .05, y + q * w + .05, 0, BH)
+    s(x + a - .15, x + a, y - w, y + w, 0, BH)
+    s(x - a, x + a, y - w, y + w, BH - .1, BH)
+    for q in (-1, 1):                                                                      # leaves of the door: hinge at the corner, swung out they lie along the box
+        doors.append(("SM_WerfBakDeur", x - a + .012, y + q * 1.095, 0, PI, 2.2, 0) if q > 0 else ("SM_WerfBakDeurL", x - a + .012, y + q * 1.095, 0, PI, 2.2, 0))
+    nooks.append(("bakeend", x - 3.6, y, .165, 0, 1.6))
+    lamps.append((x + 1.0, y, BH - .35, 8, 1, .82, .55, 45))
+    for cx, cy, n in CLIMB:
+        s(cx - 1.22, cx + 1.22, cy - 6.1, cy + 6.1, -1, n * BH)
+    # flight one stands in the street beside the first box; two and three on the boxes
+    x0, y0 = CLIMB[0][0] - 1.22 - .64, CLIMB[0][1] + 4.6
+    stairs.append((x0, y0, 0, x0, y0 - RUN, BH, WIDE))
+    s(x0 - WIDE, x0 + WIDE, y0 - RUN - 1.1, y0 - RUN, BH - .12, BH)
+    pieces.append(("SM_WerfKadeTrap", False, x0, y0, 0, -PI / 2))
+    for k in (0, 1):
+        cx, cy, n = CLIMB[k]
+        top = cy - 6.18
+        stairs.append((cx - .5, top + RUN, n * BH, cx - .5, top, (n + 1) * BH, WIDE))
+        pieces.append(("SM_WerfKadeTrapKort", False, cx - .5, top + RUN, n * BH, -PI / 2))
+    pieces.extend([("SM_WerfBakHol", False, x, y, 0, PI), ("SM_WerfKoker", False, 0, 0, 0, 0)])
+    # rails on the highest box, open at the chute and at the steps
+    cx, cy, n = CLIMB[2]
+    s(cx + 1.16, cx + 1.24, cy - 6.1, cy + 6.1, n * BH, n * BH + 1.05)
+    s(cx - 1.22, cx + 1.22, cy - 6.14, cy - 6.06, n * BH, n * BH + 1.05)
+    s(cx - 1.24, cx - 1.16, cy - 2.6, cy + 6.1, n * BH, n * BH + 1.05)
+    s(cx - 1.24, cx - 1.16, cy - 6.1, cy - 4.5, n * BH, n * BH + 1.05)
+    nooks.append(("schipkijker", cx + .2, cy - 1.0, n * BH, PI, 1.2))
+
+
+plan()
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plek"))
+    from schrijf import schrijf
+    schrijf("kadeplan.py", "IslandKade.inl", "The container port: the box full of toys, the steps up the stacks and the chute down.", "kade_",
+            ["inline constexpr Glide Glides[]={{\"havenkoker\",Koker,%d,7.5,false}};" % len(CHUTE), "inline constexpr double ToyX=%g,ToyY=%g,TopX=%g,TopY=%g,TopZ=%g;" % (*TOY, CLIMB[2][0], CLIMB[2][1], 3 * BH)],
+            [("Slab", "Slabs", slabs), ("Stair", "Stairs", stairs), ("Waypoint", "Koker", CHUTE), ("Piece", "Pieces", pieces), ("Door", "Doors", doors), ("Lamp", "Lamps", lamps), ("Nook", "Nooks", nooks)],
+            "inline constexpr Inside KadeInside{\"havenspel\",PortEdge,PortY,3.09,kade_::Slabs,%d,kade_::Stairs,%d,nullptr,0,kade_::Glides,1,kade_::Pieces,%d,kade_::Doors,%d,kade_::Lamps,%d,kade_::Nooks,%d};" % (len(slabs), len(stairs), len(pieces), len(doors), len(lamps), len(nooks)))
+    text = Path(__file__).resolve().parents[2] / "Source" / "Eiland" / "IslandKade.inl"
+    text.write_text(text.read_text().replace("Tools/plek/", "Tools/werf/"))

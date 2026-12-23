@@ -1,0 +1,4 @@
+uitrol,11,0,,,,,,,,,atx=-750,aty=470,yaw=1.57,act=.2 map 1,from=.2,n=12,every=2
+waaier,11,0,,,,,,,,,atx=-750,aty=470,yaw=1.57,act=0 map 1;.9 mapzoom 1.2;2.5 point 640 360;3.6 point 700 380,from=2.4,n=12,every=6
+rit,11,0,,,,,,,,,model=21,atx=-1300,aty=-93,yaw=0,act=0 road 7;0 hold 40,from=2,n=12,every=20
+nachtrit,22.5,0,,,,,,,,,model=21,atx=-2300,aty=-93,yaw=0,act=0 road 7;0 hold 25,from=2,n=12,every=20

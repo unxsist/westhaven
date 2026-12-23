@@ -1,0 +1,2 @@
+The .npz files in this folder are extracted from the "Human Base Meshes" bundle v1.4.1 by Blender Studio
+(https://www.blender.org/download/demo-files/#assets), released under CC0 (public domain).

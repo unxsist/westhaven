@@ -1,0 +1,2 @@
+brugbus,13,0,,,,,,,,,asis=1,model=7,atx=-430,aty=242,atz=24,yaw=-.5,act=.2 go 1,from=3.2,n=9,every=14
+brugsport,13,0,,,,,,,,,asis=1,model=21,atx=-430,aty=240,atz=24,yaw=-.12,act=.2 go 1,from=1.5,n=9,every=14

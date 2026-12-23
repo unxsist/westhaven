@@ -1,0 +1,89 @@
+// The lifeboat of the oil rig: its whole way is smooth and touches neither the deck nor the slide's end, he gets in and always gets out onto his feet or into the
+// water, a friend sits beside him in the same boat, and the flame answers one and two. Cases: baan mee springen samen vlam.
+#undef NDEBUG
+#include "IslandSim.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <memory>
+
+using namespace island;
+namespace {
+int poor=0;
+void Must(bool good,const char* what) { if(!good) { std::printf("FAIL %s\n",what); ++poor; } }
+constexpr double Dt=1./60.;
+using R=Redding;
+std::unique_ptr<Game> Yard()
+{
+    auto g=std::make_unique<Game>();
+    g->walls.push_back({RigX+R::HatchX,RigY+R::LieY,1.3,1.75,RigDeck+R::Platform,RigDeck+R::Platform-.3,true}); g->Settle(); return g;
+}
+void Hatch(Game& g) { g.SetActiveForTest(Foot); Pose& p=g.fleet[size_t(Foot)]; p={}; p.x=RigX+R::HatchX-.2; p.y=RigY+R::LieY; p.z=RigDeck+R::Platform; g.airborne=false; }
+void Loop(Game& g,double s,const Control& c={}) { for(int i=0;i<int(s/Dt);i++) g.Step(c,Dt); }
+}
+int main(int argc,char** argv)
+{
+    const auto Want=[&](const char* what) { return argc<2 || !std::strcmp(argv[1],what); };
+    if(Want("baan")) {
+        R r; double fast=0.,push=0.,turn=0.,when=0.,whenT=0.; R::V was{},wasV{}; double yaw=0.,pitch=0.; bool first=true,second=true; double low=0.;
+        std::printf("slides %.2f falls %.2f under %.2f leaps %.2f rocks %.2f turns %.2f sails %.2f hangs %.2f up %.2f home %.2f\n",r.Slides,r.Falls,r.Under,r.Leaps,r.Rocks,r.Turns,r.Sails,r.Hangs,r.Up,r.Home);
+        for(r.count=0;r.count<2;r.count++) for(double t=0.;t<r.Home+3.;t+=.005) {
+            const auto b=r.Where(t); if(t==0.) first=second=true;
+            const R::V v{(b.at.x-was.x)/.005,(b.at.y-was.y)/.005,(b.at.z-was.z)/.005}; low=std::min(low,b.at.z-RigDeck);
+            Must(std::isfinite(b.at.x+b.at.y+b.at.z+b.yaw+b.pitch+b.roll),"not a number");
+            if(!first) {
+                fast=std::max(fast,std::hypot(v.x,v.y,v.z)); const double y=std::abs(std::remainder(b.yaw-yaw,2.*3.14159265))/.005,q=std::abs(b.pitch-pitch)/.005; if(std::max(y,q)>turn) { turn=std::max(y,q); whenT=t; }
+                if(!second) { const double a=std::hypot(v.x-wasV.x,v.y-wasV.y,v.z-wasV.z); if(a>push && std::abs(t-r.Waits)>.6) { push=a; when=t; } }
+                second=false; wasV=v;
+            }
+            first=false; was=b.at; yaw=b.yaw; pitch=b.pitch;
+            // Its skin never goes through the deck, its edge beam or the end of the slide, and it never lies on its own rails.
+            for(double x=-4.;x<=4.2;x+=.6) for(double z:{-1.0,.0,1.2}) {
+                const double w=std::abs(x)>3.4?.5:1.; const auto q=r.Point(b,x,0.,z*w); const double dx=q.x-RigX,dz=q.z-RigDeck,dy=std::abs(q.y-RigY-R::LieY);
+                if(dx<33.3 && dz<.05 && dz>-27.) { std::printf("t %.2f in the deck at %.1f %.1f\n",t,dx,dz); Must(false,"through the deck"); x=9.; break; }
+                const double along=dx-R::LieX,rail=R::LieZ-along*std::tan(R::Slope)-1.30/std::cos(R::Slope);
+                if(along>-3.6 && along<8.6 && dy<1.6 && dz<rail && dz>rail-1.) { std::printf("t %.2f in the slide at %.1f %.1f (%.2f)\n",t,along,dz,rail-dz); Must(false,"through the slide"); x=9.; break; }
+            }
+            const double hook=R::Beam-r.Rope(t); if(r.Hooked(t)) Must(std::abs(hook-(b.at.z-RigDeck)-3.)<.02 && std::abs(r.Trolley(t)+RigX-b.at.x)<.02,"the hook lets go");
+        }
+        std::printf("fastest %.1f m/s, hardest knock %.2f m/s at %.2f, turns %.1f rad/s at %.2f, lowest %.1f\n",fast,push,when,turn,whenT,low);
+        Must(fast<27.,"too fast"); Must(push<.35,"a knock"); Must(turn<7.,"it whips round"); Must(low>-36.,"too deep");
+        // The rope and the trolley do not leap either.
+        for(double t=0.,a=r.Rope(0.),c=r.Trolley(0.);t<r.Home+3.;t+=.01) { const double x=r.Rope(t),y=r.Trolley(t); if(std::abs(x-a)>.16 || std::abs(y-c)>.12) { std::printf("t %.2f rope %.2f trolley %.2f\n",t,x-a,y-c); Must(false,"the hook leaps"); } a=x; c=y; }
+    }
+    if(Want("mee")) {
+        auto g=Yard(); Control e; e.use=true; Hatch(*g); Loop(*g,.5);
+        std::printf("he stands at %.1f %.1f %.1f, near %d\n",g->Player().x-RigX,g->Player().y-RigY,g->Player().z-RigDeck,int(g->werf.Near(*g)));
+        for(int round=0;round<3;round++) {
+            Must(g->werf.Near(*g)==Werf::Offer::Boat,"no boat"); g->Step(e,Dt); Must(g->werf.on==Werf::Plons,"he does not sit in it"); double top=0.;
+            for(int i=0;i<60*60 && g->werf.on==Werf::Plons;i++) { g->Step({},Dt); const auto q=g->werf.redding.Sits(0,g->werf.redding.t); const Pose& p=g->Player(); if(g->werf.on==Werf::Plons) top=std::max(top,std::hypot(p.x-q.x,p.y-q.y,p.z+.46-q.z)); }
+            std::printf("round %d: back at %.1f %.1f %.1f after %.1f s, off his chair at most %.2f\n",round,g->Player().x-RigX,g->Player().y-RigY,g->Player().z-RigDeck,g->werf.redding.t,top);
+            Must(g->werf.on==Werf::None && !g->airborne,"not out of it"); Must(top<.6,"he is not in his chair"); Loop(*g,1.); Must(std::abs(g->Player().z-RigDeck-R::Platform)<.1,"not on the landing");
+        }
+    }
+    if(Want("springen")) {
+        // Whenever he may, he can: before it goes, on the sea, on the rope. And he ends in the water or on his feet.
+        for(double at=.7;at<46.;at+=1.9) {
+            auto g=Yard(); Control e; e.use=true; Hatch(*g); Loop(*g,.5); g->Step(e,Dt); Loop(*g,at); if(g->werf.on!=Werf::Plons) break;
+            const bool may=g->werf.Near(*g)==Werf::Offer::Off; g->Step(e,Dt); if(!may) { Must(g->werf.on==Werf::Plons,"out while it dives"); continue; }
+            Must(g->werf.on==Werf::None,"he may not leave"); Loop(*g,7.); const Pose& p=g->Player(); const bool swims=g->Swimming();
+            std::printf("out at %4.1f s: %.1f %.1f %.1f %s\n",at,p.x-RigX,p.y-RigY,p.z-RigDeck,swims?"swims":g->airborne?"IN THE AIR":"stands"); Must(!g->airborne,"he hangs in the air");
+        }
+    }
+    if(Want("samen")) {
+        auto a=Yard(),b=Yard(); Control e; e.use=true; a->words.me=0; b->words.me=1; const auto Mail=[&] { auto ta=std::move(a->werf.told),tb=std::move(b->werf.told); a->werf.told.clear(); b->werf.told.clear(); for(const auto& n:ta) b->werf.Hear(n); for(const auto& n:tb) a->werf.Hear(n); };
+        for(double late:{0.,1.,3.,6.}) {
+            Hatch(*a); Hatch(*b); Loop(*a,.5); Loop(*b,.5); a->Step(e,Dt); if(late<=0.) b->Step(e,Dt); else b->Step({},Dt); bool both=false; double off=0.;
+            for(int i=1;i<60*48;i++) { if(i%6==0) Mail(); a->Step({},Dt); if(i==int(late*60.)) b->Step(e,Dt); else b->Step({},Dt); if(a->werf.on==Werf::Plons && b->werf.on==Werf::Plons) { both=true; off=std::max(off,std::abs(a->werf.redding.t-b->werf.redding.t)); } }
+            std::printf("the other after %.0f s: together %d, chairs %d and %d, clocks %.2f apart\n",late,int(both),a->werf.redding.place,b->werf.redding.place,off);
+            Must(both==(late<4.),"together or not"); Must(off<.2,"two boats"); if(late>0. && late<4.) Must(a->werf.redding.place!=b->werf.redding.place,"on one chair"); Loop(*a,3.); Loop(*b,3.); Mail();
+        }
+    }
+    if(Want("vlam")) {
+        auto g=Yard(); Control e; e.use=true; auto& r=g->werf.redding; const auto Stand=[&](int k) { g->SetActiveForTest(Foot); Pose& p=g->fleet[size_t(Foot)]; p={}; p.x=RigX+R::ValveX[k]+1.; p.y=RigY+R::ValveY[k]; p.z=RigDeck; g->airborne=false; Loop(*g,.2); };
+        Stand(0); Must(g->werf.Near(*g)==Werf::Offer::Valve,"no valve"); g->Step(e,Dt); Must(r.colour==1,"no colour"); double top=0.; for(int i=0;i<300;i++) { g->Step({},Dt); top=std::max(top,r.Flame()); } std::printf("one valve: %.1f times as high\n",top); Must(top>2. && top<3.,"one");
+        Stand(0); g->Step(e,Dt); Loop(*g,.5); g->werf.Hear({R::Burns,1,2.,0.,0.,0.}); top=0.; for(int i=0;i<500;i++) { g->Step({},Dt); top=std::max(top,r.Flame()); } std::printf("two valves: %.1f times as high\n",top); Must(top>4.5,"two"); Must(std::abs(r.Flame()-1.)<.05,"it stays high");
+    }
+    std::puts(poor?"REDDING FAILED":"Redding: all good"); return poor?1:0;
+}

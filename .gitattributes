@@ -1,0 +1,8 @@
+# keep every byte as it is
+* -text
+*.webp binary
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.woff2 binary
+*.npz binary

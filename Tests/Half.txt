@@ -1,0 +1,26 @@
+# Every screen in half a window (1720x1440), father and child side by side: the build script kaart shots <this> 1720 1440
+h01-voet,12,0,,,,,,,,3,atx=-750,aty=470,yaw=1.57
+h02-auto,12,0,,,,,,,,4,atx=-400,aty=0,yaw=0,model=1,speed=20
+h03-nachtauto,23,0,,,,,,,,4,atx=-400,aty=0,yaw=0,model=1,speed=20
+h04-boot,12,0,,,,,,,,4,atx=-560,aty=560,yaw=1.57,model=15
+h05-duik,12,0,,,,,,,,3,atx=-1010,aty=640,swim=5
+h06-werk,12,0,,,,,,,,4,atx=-600,aty=0,yaw=0,model=45
+h07-praat,12,0,,,,,,,,3,story=1,say=1,atx=-750,aty=470
+h08-verhaal,12,0,,,,,,,,3,story=1,quest=2,atx=-750,aty=470
+h09-level,12,0,,,,,,,,3,banner=1,atx=-750,aty=470
+h10-race,12,0,,,,,,,,6,race=0
+h11-pauze,12,0,,,,,,,,3,help=1,story=1
+h12-garage,12,0,,,,,,,,4,shop=1
+h13-garagevlieg,12,0,,,,,,,,4,shop=30
+h14-kleedkop,12,0,,,,,,,,4,dress=0
+h15-kleedkleren,12,0,,,,,,,,3,dress=1
+h16-naam,12,0,,,,,,,,3,dress=3,first=1
+h17-hond,12,0,,,,,,,,3,dress=4,pet=1
+h18-titel,12,0,,,,,,,,3,title=2.2
+h19-film1,12,0,,,,,,,,3,film=1
+h20-film5,12,0,,,,,,,,3,film=5
+h21-kaart,12,0,,,,,,,,3,map=1.5
+h22-kaartdicht,12,0,,,,,,,,3,map=5,mapx=-300,mapy=0
+h23-kaartkies,12,0,,,,,,,,3,map=2.2,pick=12
+h24-kaartnacht,22,0,,,,,,,,3,map=1.5
+h25-kaartregen,12,2,,,,,,,,3,map=1.8

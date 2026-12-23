@@ -1,0 +1,14 @@
+# For the delivery: the round map from his camera and the big card, 3440x1440
+w0,11,0,,,,,,,0,14
+r01-voet,11,0,,,,,,,,3,atx=-750,aty=470,yaw=1.57
+r03-auto,11,0,,,,,,,,3,model=21,atx=-2000,aty=-93,yaw=0
+r04-zee,11,0,,,,,,,2,3
+r05-lucht,11,0,,,,,,,,3,model=47,atx=-1900,aty=-300,yaw=.6,fly=120,speed=40
+r06-nacht,22.5,0,,,,,,,8,3
+k01-half,11,0,,,,,,,8,2,map=2.1,mapo=.35
+k02-open,11,0,,,,,,,8,4,map=2.1
+k03-heel,11,0,,,,,,,8,4,map=.5,mapx=0,mapy=0
+k04-dichtbij,11,0,,,,,,,8,5,map=9,mapx=-2070,mapy=-90
+k07-nacht,22.5,0,,,,,,,8,4,map=2.1
+k09-waaier,11,0,,,,,,,8,3,map=1.4,mapx=-2000,mapy=0,px=1037,py=362
+k10-regen,14,3,,,,,,,8,4,map=2.1

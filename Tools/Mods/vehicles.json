@@ -1,0 +1,608 @@
+[
+ {
+  "id": "Aventador",
+  "url": "https://www.gta5-mods.com/vehicles/2019-lamborghini-aventador-svj-add-on-digital-gear-hq",
+  "title": "Lamborghini Aventador",
+  "class": "car",
+  "paint": "#F28C1A",
+  "paint2": "#151515",
+  "model": "svj63",
+  "mod_title": "Lamborghini Aventador SVJ / SVJ 63 Anniversary Edition [Add-On l Template]",
+  "author": "yanfenglenfan",
+  "source_url": "https://www.gta5-mods.com/vehicles/2019-lamborghini-aventador-svj-add-on-digital-gear-hq"
+ },
+ {
+  "id": "Politie",
+  "url": "https://www.gta5-mods.com/vehicles/mercedes-benz-b-klasse-2016-politie-oov-bzk-els-reflective",
+  "title": "Politie Mercedes B-Klasse",
+  "class": "car",
+  "paint": "#FFFFFF",
+  "paint2": "#FFFFFF",
+  "mod_title": "Mercedes Benz B Klasse 2016 Politie [ OOV / BZK / ELS / Reflective ]",
+  "author": "SizzGamesMods - Iddo and Eno",
+  "source_url": "https://www.gta5-mods.com/vehicles/mercedes-benz-b-klasse-2016-politie-oov-bzk-els-reflective",
+  "options": {
+   "extras": "all"
+  }
+ },
+ {
+  "id": "Ecureuil",
+  "url": "https://www.gta5-mods.com/vehicles/as-350-ecureuil",
+  "title": "Politiehelikopter AS350",
+  "class": "heli",
+  "paint": "#FFFFFF",
+  "paint2": "#111111",
+  "mod_title": "AS-350 Ecureuil (LAPD & CHP) [Add-On / Replace | Livery]",
+  "author": "SkylineGTRFreak",
+  "source_url": "https://www.gta5-mods.com/vehicles/as-350-ecureuil"
+ },
+ {
+  "id": "Waverunner",
+  "url": "https://www.gta5-mods.com/vehicles/2011-yamaha-fx-ho-waverunner-jetski-add-on",
+  "title": "Yamaha WaveRunner jetski",
+  "class": "boat",
+  "paint": "#1E6FD9",
+  "paint2": "#F2F2F2",
+  "mod_title": "2011 Yamaha FX HO Waverunner ⭐ Jetski ⭐️ [ADD-ON]",
+  "author": "[DTD] Asyr0n",
+  "source_url": "https://www.gta5-mods.com/vehicles/2011-yamaha-fx-ho-waverunner-jetski-add-on"
+ },
+ {
+  "id": "SeaRay",
+  "url": "https://www.gta5-mods.com/vehicles/sea-ray-650-fly-add-on",
+  "title": "Sea Ray 650 jacht",
+  "class": "boat",
+  "paint": "#FFFFFF",
+  "paint2": "#1B2A4A",
+  "mod_title": "Sea Ray 650 fly [Add-On/FiveM/Replace]",
+  "author": "RsMods",
+  "source_url": "https://www.gta5-mods.com/vehicles/sea-ray-650-fly-add-on"
+ },
+ {
+  "id": "Chiron",
+  "url": "https://www.gta5-mods.com/vehicles/2017-bugatti-chiron-add-on-replace-auto-spoiler-hq-interior",
+  "title": "Bugatti Chiron",
+  "class": "car",
+  "paint": "#1546C4",
+  "paint2": "#0B1B3F",
+  "mod_title": "2017 Bugatti Chiron [Add-On / Replace]",
+  "author": "ahmeda1999",
+  "source_url": "https://www.gta5-mods.com/vehicles/2017-bugatti-chiron-add-on-replace-auto-spoiler-hq-interior"
+ },
+ {
+  "id": "LaFerrari",
+  "url": "https://www.gta5-mods.com/vehicles/2015-ferrari-laferrari-hq-autospoiler",
+  "title": "Ferrari LaFerrari",
+  "class": "car",
+  "paint": "#D40000",
+  "paint2": "#111111",
+  "mod_title": "2015 Ferrari LaFerrari [Add-On | Livery]",
+  "author": "Vans123",
+  "source_url": "https://www.gta5-mods.com/vehicles/2015-ferrari-laferrari-hq-autospoiler",
+  "model": "laferrari"
+ },
+ {
+  "id": "McLarenP1",
+  "url": "https://www.gta5-mods.com/vehicles/2014-mclaren-p1-fb28b756-465d-43e7-b4e0-9793bfa5f714",
+  "title": "McLaren P1",
+  "class": "car",
+  "paint": "#F7B500",
+  "paint2": "#111111",
+  "mod_title": "2014 McLaren P1",
+  "author": "[YCA]Aige",
+  "source_url": "https://www.gta5-mods.com/vehicles/2014-mclaren-p1-fb28b756-465d-43e7-b4e0-9793bfa5f714"
+ },
+ {
+  "id": "RedBullF1",
+  "url": "https://www.gta5-mods.com/vehicles/rb16-aston-martin-red-bull-formula-one-f1-add-on-livery",
+  "title": "Red Bull Formule 1",
+  "class": "car",
+  "paint": "#16224A",
+  "paint2": "#D0142C",
+  "mod_title": "RB16 Aston Martin Red Bull 2020 Formula One F1 [Add-On | Livery]",
+  "author": "Azam yusandha",
+  "source_url": "https://www.gta5-mods.com/vehicles/rb16-aston-martin-red-bull-formula-one-f1-add-on-livery",
+  "options": {
+   "extras": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "id": "Brandweer",
+  "url": "https://www.gta5-mods.com/vehicles/daf-cf-brandweer-water-wagen-dutch-fire-water-truck-beta-4k-reflective",
+  "title": "Brandweerwagen DAF CF",
+  "class": "truck",
+  "paint": "#D01818",
+  "paint2": "#D01818",
+  "mod_title": "Daf CF Brandweer Water Wagen/Dutch Fire Water Truck [BETA] [4K] [REFLECTIVE]",
+  "author": "DDMC - Owen - EnoMods",
+  "source_url": "https://www.gta5-mods.com/vehicles/daf-cf-brandweer-water-wagen-dutch-fire-water-truck-beta-4k-reflective",
+  "options": {
+   "extras": "all"
+  }
+ },
+ {
+  "id": "Ambulance",
+  "url": "https://www.gta5-mods.com/vehicles/els-template-crafter-otaris-ambulance-dutch",
+  "title": "Ambulance VW Crafter",
+  "class": "truck",
+  "paint": "#F5D800",
+  "paint2": "#F5D800",
+  "mod_title": "Crafter Otaris Ambulance Dutch [ELS | Template]",
+  "author": "SizzGamesMods - Eno and Iddo",
+  "source_url": "https://www.gta5-mods.com/vehicles/els-template-crafter-otaris-ambulance-dutch",
+  "options": {
+   "extras": "all"
+  }
+ },
+ {
+  "id": "GKlasse",
+  "url": "https://www.gta5-mods.com/vehicles/2019-mercedes-benz-g63-addon-replace",
+  "title": "Mercedes G-Klasse",
+  "class": "car",
+  "paint": "#1F3D2B",
+  "paint2": "#111111",
+  "mod_title": "2019 Mercedes-Benz G63 [Add-On|Tuning]",
+  "author": "Gx_Lover",
+  "source_url": "https://www.gta5-mods.com/vehicles/2019-mercedes-benz-g63-addon-replace"
+ },
+ {
+  "id": "Schoolbus",
+  "url": "https://www.gta5-mods.com/vehicles/caisson-elementary-c-school-bus",
+  "title": "Schoolbus",
+  "class": "truck",
+  "paint": "#F2B200",
+  "paint2": "#111111",
+  "mod_title": "Caisson Elementary C School Bus [Add-On / Replace | Wipers]",
+  "author": "SkylineGTRFreak",
+  "source_url": "https://www.gta5-mods.com/vehicles/caisson-elementary-c-school-bus"
+ },
+ {
+  "id": "Porsche911",
+  "url": "https://www.gta5-mods.com/vehicles/porsche-911-gt3-992-add-on",
+  "title": "Porsche 911 GT3",
+  "class": "car",
+  "paint": "#F2F2F2",
+  "paint2": "#111111",
+  "mod_title": "Pister  911 GT3 992 [Add-On]",
+  "author": "Hammer76",
+  "source_url": "https://www.gta5-mods.com/vehicles/porsche-911-gt3-992-add-on"
+ },
+ {
+  "id": "Raptor",
+  "url": "https://www.gta5-mods.com/vehicles/2017-ford-raptor-hq-rigged-suspension-multi-dirt-animated-engine-tuning",
+  "title": "Ford Raptor pick-up",
+  "class": "car",
+  "paint": "#1C4FA8",
+  "paint2": "#111111",
+  "mod_title": "2017 Ford Raptor [Add-On | Tuning]",
+  "author": "Vans123",
+  "source_url": "https://www.gta5-mods.com/vehicles/2017-ford-raptor-hq-rigged-suspension-multi-dirt-animated-engine-tuning",
+  "model": "raptor2017"
+ },
+ {
+  "id": "MonsterTruck",
+  "url": "https://www.gta5-mods.com/vehicles/raptor-truck",
+  "title": "Monstertruck",
+  "class": "truck",
+  "paint": "#2FA83A",
+  "paint2": "#111111",
+  "mod_title": "Ford Raptor Monster Truck [Unlocked]",
+  "author": "ChOcOsKiZo",
+  "source_url": "https://www.gta5-mods.com/vehicles/raptor-truck",
+  "options": {
+   "extras": "all"
+  }
+ },
+ {
+  "id": "Scania",
+  "url": "https://www.gta5-mods.com/vehicles/scania-r730-streamline-4x2",
+  "title": "Scania vrachtwagen",
+  "class": "truck",
+  "paint": "#C81E1E",
+  "paint2": "#C81E1E",
+  "mod_title": "Scania R730 Streamline 4x2",
+  "author": "zQrba",
+  "source_url": "https://www.gta5-mods.com/vehicles/scania-r730-streamline-4x2"
+ },
+ {
+  "id": "Tractor",
+  "url": "https://www.gta5-mods.com/vehicles/farmtrac-6069-tractor-indian-mods-add-on",
+  "title": "Tractor",
+  "class": "truck",
+  "paint": "#1F6FBF",
+  "paint2": "#E8E8E8",
+  "mod_title": "Farmtrac 6069 Tractor INDIA [Add-On]",
+  "author": "jaysingh",
+  "source_url": "https://www.gta5-mods.com/vehicles/farmtrac-6069-tractor-indian-mods-add-on",
+  "options": {
+   "extras": "all"
+  }
+ },
+ {
+  "id": "Mini",
+  "url": "https://www.gta5-mods.com/vehicles/mini-john-cooper-works-add-on-replace-tuning",
+  "title": "Mini Cooper",
+  "class": "car",
+  "paint": "#B8141C",
+  "paint2": "#F4F4F4",
+  "mod_title": "MINI John Cooper Works [Add-On / Replace | Tuning]",
+  "author": "DragoN777",
+  "source_url": "https://www.gta5-mods.com/vehicles/mini-john-cooper-works-add-on-replace-tuning",
+  "options": {
+   "extras": "all"
+  }
+ },
+ {
+  "id": "Kever",
+  "url": "https://www.gta5-mods.com/vehicles/volkswagen-beetle-1963",
+  "title": "Volkswagen Kever",
+  "class": "car",
+  "paint": "#7EC8E3",
+  "paint2": "#F4F4F4",
+  "mod_title": "1963 Volkswagen Beetle [Add On / Replace]",
+  "author": "GTA-Elit & hippypunk",
+  "source_url": "https://www.gta5-mods.com/vehicles/volkswagen-beetle-1963"
+ },
+ {
+  "id": "Rally",
+  "url": "https://www.gta5-mods.com/vehicles/subaru-impreza-rally-2001",
+  "title": "Subaru Impreza rallyauto",
+  "class": "car",
+  "paint": "#1447B8",
+  "paint2": "#F2C200",
+  "mod_title": "Subaru Impreza Rally 2001 [Add-On | Extras | Liveries | LODs]",
+  "author": "locotomb",
+  "source_url": "https://www.gta5-mods.com/vehicles/subaru-impreza-rally-2001",
+  "options": {
+   "extras": "all"
+  }
+ },
+ {
+  "id": "Kart",
+  "url": "https://www.gta5-mods.com/vehicles/gokart",
+  "title": "Kart",
+  "class": "car",
+  "paint": "#E01B1B",
+  "paint2": "#111111",
+  "mod_title": "Go-kart [Add-On | Template]",
+  "author": "kjb33",
+  "source_url": "https://www.gta5-mods.com/vehicles/gokart"
+ },
+ {
+  "id": "Quad",
+  "url": "https://www.gta5-mods.com/vehicles/yamaha-450-quad-add-on-1-1",
+  "title": "Yamaha quad",
+  "class": "car",
+  "paint": "#1447B8",
+  "paint2": "#111111",
+  "mod_title": "Yamaha 450 QUAD [Add-on] 1.1",
+  "author": "zeroasus",
+  "source_url": "https://www.gta5-mods.com/vehicles/yamaha-450-quad-add-on-1-1",
+  "options": {
+   "keep_bones": [
+    "_ng$"
+   ]
+  }
+ },
+ {
+  "id": "Boeing747",
+  "url": "https://www.gta5-mods.com/vehicles/boeing-747-400-add-on",
+  "title": "Boeing 747",
+  "class": "plane",
+  "paint": "#FFFFFF",
+  "paint2": "#00A1DE",
+  "mod_title": "Boeing 747-400 [Add-On]",
+  "author": "Kiryu, SkylineGTRFreak",
+  "source_url": "https://www.gta5-mods.com/vehicles/boeing-747-400-add-on"
+ },
+ {
+  "id": "Gulfstream",
+  "url": "https://www.gta5-mods.com/vehicles/gulfstream-iv-private-jet-add-on",
+  "title": "Gulfstream privejet",
+  "class": "plane",
+  "paint": "#FFFFFF",
+  "paint2": "#1B2A4A",
+  "mod_title": "Gulfstream IV Private Jet [Add-On]",
+  "author": "SkylineGTRFreak & Aquaphobic",
+  "source_url": "https://www.gta5-mods.com/vehicles/gulfstream-iv-private-jet-add-on"
+ },
+ {
+  "id": "Cessna172",
+  "url": "https://www.gta5-mods.com/vehicles/cessna-172n-skyhawk-ii-add-on",
+  "title": "Cessna 172 sportvliegtuig",
+  "class": "plane",
+  "paint": "#FFFFFF",
+  "paint2": "#C81E1E",
+  "mod_title": "Cessna 172N Skyhawk II [Add-on]",
+  "author": "CANAL EMBRAER GTA",
+  "source_url": "https://www.gta5-mods.com/vehicles/cessna-172n-skyhawk-ii-add-on",
+  "options": {
+   "scale": 0.88
+  }
+ },
+ {
+  "id": "F16",
+  "url": "https://www.gta5-mods.com/vehicles/f-16-c-block-52",
+  "title": "F-16 straaljager",
+  "class": "plane",
+  "paint": "#8A9199",
+  "paint2": "#5E656D",
+  "mod_title": "F-16 C Block 52+ [Add-On / Replace]",
+  "author": "FoxtrotDelta",
+  "source_url": "https://www.gta5-mods.com/vehicles/f-16-c-block-52",
+  "options": {
+   "drop_shaders": [
+    "(?i)f-16c_10_t"
+   ],
+   "drop_bones": [
+    "^break_extra_[1256]$"
+   ]
+  }
+ },
+ {
+  "id": "AW139",
+  "url": "https://www.gta5-mods.com/vehicles/augustawestland-aw139-lafd-westpac-uk-spain-add-on",
+  "title": "AW139 reddingshelikopter",
+  "class": "heli",
+  "paint": "#D01818",
+  "paint2": "#F5D800",
+  "mod_title": "AugustaWestland AW139 (LAFD, WestPac, UK, Spain) [Add-On]",
+  "author": "SkylineGTRFreak, PNWParksFan & bobmat4",
+  "source_url": "https://www.gta5-mods.com/vehicles/augustawestland-aw139-lafd-westpac-uk-spain-add-on"
+ },
+ {
+  "id": "Tecnomar",
+  "url": "https://www.gta5-mods.com/vehicles/lamborghini-tecnomar-63-add-on-fivem",
+  "title": "Lamborghini speedboot",
+  "class": "boat",
+  "paint": "#D8E000",
+  "paint2": "#111111",
+  "mod_title": "Lamborghini Tecnomar 63  [Add-On / FiveM]",
+  "author": "CroneNex",
+  "source_url": "https://www.gta5-mods.com/vehicles/lamborghini-tecnomar-63-add-on-fivem",
+  "options": {
+   "scale": 0.71
+  }
+ },
+ {
+  "id": "DaytonaSP3",
+  "url": "https://www.gta5-mods.com/vehicles/ferrari-daytona-sp3-add-on",
+  "title": "Ferrari Daytona SP3",
+  "class": "car",
+  "paint": "#C80A08",
+  "paint2": "#101012",
+  "mod_title": "Ferrari Daytona SP3  [Add-On | Legacy | Enhanced]",
+  "author": "Hammer76",
+  "source_url": "https://www.gta5-mods.com/vehicles/ferrari-daytona-sp3-add-on"
+ },
+ {
+  "id": "LadderTruck",
+  "url": "https://www.gta5-mods.com/vehicles/pierce-lafd-firetruck-by-pimdslr",
+  "title": "Amerikaanse brandweer",
+  "class": "truck",
+  "paint": "#C01010",
+  "paint2": "#F4F4F0",
+  "mod_title": "Pierce LAFD Firetruck",
+  "author": "PimDSLR",
+  "source_url": "https://www.gta5-mods.com/vehicles/pierce-lafd-firetruck-by-pimdslr"
+ },
+ {
+  "id": "Borismaster",
+  "url": "https://www.gta5-mods.com/vehicles/new-bus-for-london-borismaster-template",
+  "title": "Dubbeldekker",
+  "class": "truck",
+  "paint": "#C8102E",
+  "paint2": "#101012",
+  "mod_title": "New Bus for London (Borismaster) [TEMPLATE]",
+  "author": "Raddz Modding",
+  "source_url": "https://www.gta5-mods.com/vehicles/new-bus-for-london-borismaster-template"
+ },
+ {
+  "id": "Jesko",
+  "url": "https://www.gta5-mods.com/vehicles/2020-koenigsegg-jesko-add-on-door-script-digital-dials-extras-00abolfazl00",
+  "title": "Koenigsegg Jesko",
+  "class": "car",
+  "paint": "#E8E8E4",
+  "paint2": "#101012",
+  "mod_title": "2020 Koenigsegg Jesko [Add-On | Template]",
+  "author": "Abolfazldanaee",
+  "source_url": "https://www.gta5-mods.com/vehicles/2020-koenigsegg-jesko-add-on-door-script-digital-dials-extras-00abolfazl00"
+ },
+ {
+  "id": "HotRod",
+  "url": "https://www.gta5-mods.com/vehicles/ford-hot-rat-rod-34-add-on-lods",
+  "title": "Hot rod",
+  "class": "car",
+  "paint": "#F7A800",
+  "paint2": "#101012",
+  "mod_title": "1934 Ford Hot/Rat Rod [Add-On | LODs | Liveries]",
+  "author": "GreenAid",
+  "source_url": "https://www.gta5-mods.com/vehicles/ford-hot-rat-rod-34-add-on-lods"
+ },
+ {
+  "id": "Canadair",
+  "url": "https://www.gta5-mods.com/vehicles/canadair-cl-415-add-on-working-water",
+  "title": "Blusvliegtuig",
+  "class": "plane",
+  "paint": "#F5C400",
+  "paint2": "#D01818",
+  "mod_title": "Canadair CL-415 [Add-On | Working water]",
+  "author": "SkylineGTRFreak",
+  "source_url": "https://www.gta5-mods.com/vehicles/canadair-cl-415-add-on-working-water"
+ },
+ {
+  "id": "Cirrus",
+  "url": "https://www.gta5-mods.com/vehicles/cirrus-sr22-add-on",
+  "title": "Vliegtuig",
+  "class": "plane",
+  "paint": "#F2F2EE",
+  "paint2": "#C01818",
+  "mod_title": "Cirrus SR22 [Add-On | Template]",
+  "author": "Foxunitone",
+  "source_url": "https://www.gta5-mods.com/vehicles/cirrus-sr22-add-on"
+ },
+ {
+  "id": "Stinger",
+  "url": "https://www.gta5-mods.com/vehicles/kia-stinger-3-3-gt-2017-addon-0-5-beta",
+  "title": "Kia Stinger",
+  "class": "car",
+  "paint": "#275680",
+  "paint2": "#101012",
+  "mod_title": "KIA Stinger 3.3 GT 2017 [Add-On | Tuning | Template]",
+  "author": "Soongae",
+  "source_url": "https://www.gta5-mods.com/vehicles/kia-stinger-3-3-gt-2017-addon-0-5-beta"
+ },
+ {
+  "id": "Hornet",
+  "url": "https://www.gta5-mods.com/vehicles/f-a-18c-hornet-blue-angels-us-navy-display-team",
+  "title": "Straaljager",
+  "class": "plane",
+  "paint": "#12275A",
+  "paint2": "#F5C400",
+  "mod_title": "F/A-18C Hornet Blue Angels US Navy Display Team",
+  "author": "SkylineGTRFreak",
+  "source_url": "https://www.gta5-mods.com/vehicles/f-a-18c-hornet-blue-angels-us-navy-display-team",
+  "options": {
+   "turn_bones": {
+    "nozzles_f": [
+     "y",
+     -90
+    ],
+    "nozzles_r": [
+     "y",
+     90
+    ]
+   }
+  }
+ },
+ {
+  "id": "YellowCab",
+  "url": "https://www.gta5-mods.com/vehicles/2011-ford-crown-victoria-la-taxi",
+  "title": "Taxi",
+  "class": "car",
+  "paint": "#F9B020",
+  "paint2": "#F9B020",
+  "mod_title": "2011 Ford Crown Victoria Los Angeles Taxi",
+  "author": "Scuderio",
+  "source_url": "https://www.gta5-mods.com/vehicles/2011-ford-crown-victoria-la-taxi"
+ },
+ {
+  "id": "Bell407",
+  "url": "https://www.gta5-mods.com/vehicles/bell407",
+  "title": "Helikopter",
+  "class": "heli",
+  "paint": "#D01818",
+  "paint2": "#F4F4F0",
+  "mod_title": "Bell-407 NYPD + Civilian",
+  "author": "NoManland",
+  "source_url": "https://www.gta5-mods.com/vehicles/bell407"
+ },
+ {
+  "id": "Luchtballon",
+  "url": "https://www.gta5-mods.com/vehicles/hot-air-balloon-add-on-sp-fivem",
+  "title": "Luchtballon",
+  "class": "heli",
+  "paint": "#E82118",
+  "paint2": "#F5C400",
+  "mod_title": "Hot Air Balloon [Add-on | SP / FiveM]",
+  "author": "w/",
+  "source_url": "https://www.gta5-mods.com/vehicles/hot-air-balloon-add-on-sp-fivem"
+ },
+ {
+  "id": "Niniette",
+  "url": "https://www.gta5-mods.com/vehicles/bugatti-niniette-addon-replace-fivem",
+  "title": "Speedboot",
+  "class": "boat",
+  "paint": "#1A56C4",
+  "paint2": "#F4F4F0",
+  "mod_title": "Bugatti niniette [Add-On / Replace / FiveM]",
+  "author": "RsMods",
+  "source_url": "https://www.gta5-mods.com/vehicles/bugatti-niniette-addon-replace-fivem"
+ },
+ {
+  "id": "Wrangler",
+  "url": "https://www.gta5-mods.com/vehicles/2024-jeep-wrangler-rubicon-addon-fivem-unlocked",
+  "title": "Jeep Wrangler",
+  "class": "car",
+  "paint": "#1D6B69",
+  "paint2": "#101012",
+  "mod_title": "2024 Jeep Wrangler Rubicon [Addon | FiveM]",
+  "author": "South East Customs",
+  "source_url": "https://www.gta5-mods.com/vehicles/2024-jeep-wrangler-rubicon-addon-fivem-unlocked"
+ },
+ {
+  "id": "SeaRay510",
+  "url": "https://www.gta5-mods.com/vehicles/sea-ray-510-fly-add-on-replace",
+  "title": "Jacht",
+  "class": "boat",
+  "paint": "#F4F4F0",
+  "paint2": "#172B3B",
+  "mod_title": "Sea Ray 510 Fly [Add-On / Replace]",
+  "author": "RsMods",
+  "source_url": "https://www.gta5-mods.com/vehicles/sea-ray-510-fly-add-on-replace"
+ },
+ {
+  "id": "Crossmotor",
+  "url": "https://www.gta5-mods.com/vehicles/yz450f",
+  "title": "Crossmotor",
+  "class": "bike",
+  "paint": "#1E5FD0",
+  "paint2": "#F4F4F0",
+  "mod_title": "Yamaha YZ450f [Replace]",
+  "author": "textureking",
+  "source_url": "https://www.gta5-mods.com/vehicles/yz450f"
+ },
+ {
+  "id": "Sprinter",
+  "url": "https://www.gta5-mods.com/vehicles/2019-mercedes-sprinter-civ-replace",
+  "title": "Bestelbus",
+  "class": "truck",
+  "paint": "#E7E6DC",
+  "paint2": "#101012",
+  "mod_title": "2019 Mercedes Sprinter (CIV) (REPLACE)",
+  "author": "DanPease",
+  "source_url": "https://www.gta5-mods.com/vehicles/2019-mercedes-sprinter-civ-replace"
+ },
+ {
+  "id": "LionsCity",
+  "url": "https://www.gta5-mods.com/vehicles/man-lions-city-a37",
+  "title": "Stadsbus",
+  "class": "truck",
+  "paint": "#1D76AD",
+  "paint2": "#F4F4F0",
+  "mod_title": "Man Lions City A37 [Add-On / Replace]",
+  "author": "bozdemirt",
+  "source_url": "https://www.gta5-mods.com/vehicles/man-lions-city-a37"
+ },
+ {
+  "id": "SprinterBrand",
+  "url": "https://www.gta5-mods.com/vehicles/mercedes-benz-sprinter-facelift-brandweer-els",
+  "title": "Brandweerbus",
+  "class": "truck",
+  "paint": "#D21F1F",
+  "paint2": "#F4F4F0",
+  "mod_title": "Mercedes-Benz Sprinter Facelift Brandweer [ELS]",
+  "author": "GloriusModding",
+  "source_url": "https://www.gta5-mods.com/vehicles/mercedes-benz-sprinter-facelift-brandweer-els",
+  "options": {
+   "extras": "all"
+  }
+ },
+ {
+  "id": "AmarokPolitie",
+  "url": "https://www.gta5-mods.com/vehicles/volkswagen-amarok-belgische-politie-els",
+  "title": "Politie Amarok",
+  "class": "car",
+  "paint": "#F4F4F0",
+  "paint2": "#101012",
+  "mod_title": "Volkswagen Amarok Belgische Politie [REPLACE/ELS]",
+  "author": "TacticalTigers | Tuur & TacticalTigers | Reavr",
+  "source_url": "https://www.gta5-mods.com/vehicles/volkswagen-amarok-belgische-politie-els",
+  "options": {
+   "extras": "all"
+  }
+ }
+]

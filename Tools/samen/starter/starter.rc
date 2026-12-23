@@ -1,0 +1,5 @@
+1 ICON "Westhaven.ico"
+PLAAT RCDATA "plaat.jpg"
+WAGEN1 RCDATA "wagen1.png"
+WAGEN2 RCDATA "wagen2.png"
+1 24 "starter.manifest"

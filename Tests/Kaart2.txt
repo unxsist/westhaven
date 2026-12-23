@@ -1,0 +1,7 @@
+w0,11,5,,,,,,,0,14,kerst=1
+s01-winterstad,11,5,,,,,,,8,3,kerst=1
+s02-sneeuwt,15,4,,,,,,,20,3,kerst=1
+s03-winterdorp,11,5,,,,,,,26,3,kerst=1
+s04-winterkaart,11,5,,,,,,,26,5,kerst=1,map=3,mapx=-1500,mapy=-900
+s05-winterheel,11,5,,,,,,,26,3,kerst=1,map=1,mapx=0,mapy=60
+s06-winternacht,22,5,,,,,,,8,4,kerst=1,map=5,mapx=-2070,mapy=-90

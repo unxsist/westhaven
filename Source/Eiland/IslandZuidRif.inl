@@ -1,0 +1,40 @@
+// The gardens of the reef and the lagoon (natuur-zuid). There are 1,300 hectares of them: nothing is planted beforehand, a garden of 110 metres travels with him (zuid::Garden, IslandZuidHart.cpp).
+// No lawn of coral but companies with sand between them, thickest where it is three to eight metres deep. In the white lagoon stand lone heads between meadows of sea grass.
+constexpr Coral ReefRows[]={
+    {.model="koraal_paddestoel_a",.many=5.,.small=.6,.big=1.5,.clump=.55,.wide=40.,.kin=1101,.low=-14.,.high=-3.2,.steep=.8,.tilt=.4,.sink=.1,.far=170.f,.white=false},
+    {.model="koraal_hersen_a",.many=16.,.small=.5,.big=1.5,.clump=.6,.wide=30.,.kin=1101,.low=-14.,.high=-1.9,.steep=1.,.tilt=.8,.far=130.f,.shadow=false,.white=false},
+    {.model="koraal_hersen_b",.many=16.,.small=.5,.big=1.5,.clump=.6,.wide=30.,.kin=1101,.low=-14.,.high=-1.8,.steep=1.,.tilt=.8,.far=130.f,.shadow=false,.white=false},
+    {.model="koraal_gewei_a",.many=22.,.small=.6,.big=1.6,.clump=.75,.wide=18.,.kin=1102,.low=-12.,.high=-1.9,.steep=1.,.tilt=.5,.far=130.f,.shadow=false,.white=false},
+    {.model="koraal_gewei_b",.many=20.,.small=.6,.big=1.6,.clump=.75,.wide=18.,.kin=-1102,.low=-12.,.high=-1.8,.steep=1.,.tilt=.5,.far=130.f,.shadow=false,.white=false},
+    {.model="koraal_gewei_c",.many=20.,.small=.6,.big=1.6,.clump=.7,.wide=14.,.low=-12.,.high=-1.7,.steep=1.,.tilt=.5,.far=130.f,.shadow=false,.white=false},
+    {.model="koraal_tafel_a",.many=9.,.small=.6,.big=1.5,.clump=.65,.wide=26.,.kin=1103,.low=-12.,.high=-2.8,.steep=.9,.far=170.f,.white=false},
+    {.model="koraal_tafel_b",.many=11.,.small=.6,.big=1.4,.clump=.65,.wide=26.,.kin=1103,.low=-12.,.high=-2.1,.steep=.9,.far=140.f,.white=false},
+    {.model="koraal_waaier_a",.many=11.,.small=.6,.big=1.7,.clump=.7,.wide=20.,.kin=1104,.low=-22.,.high=-3.4,.steep=2.,.far=140.f,.shadow=false,.white=false,.spin=0.},
+    {.model="koraal_waaier_b",.many=9.,.small=.6,.big=1.6,.clump=.7,.wide=20.,.kin=1104,.low=-22.,.high=-3.,.steep=2.,.far=130.f,.shadow=false,.white=false,.spin=0.},
+    {.model="koraal_waaier_c",.many=9.,.small=.6,.big=1.6,.clump=.7,.wide=20.,.kin=1104,.low=-22.,.high=-2.6,.steep=2.,.far=130.f,.shadow=false,.white=false,.spin=0.},
+    {.model="koraal_buis_a",.many=10.,.small=.6,.big=1.5,.clump=.6,.wide=22.,.low=-20.,.high=-3.,.steep=1.6,.far=140.f,.shadow=false,.white=false},
+    {.model="koraal_buis_b",.many=14.,.small=.7,.big=1.7,.clump=.7,.wide=16.,.low=-12.,.high=-1.6,.steep=1.,.far=110.f,.shadow=false,.white=false},
+    {.model="koraal_blad_a",.many=15.,.small=.6,.big=1.7,.clump=.7,.wide=20.,.low=-14.,.high=-1.8,.steep=1.2,.tilt=.5,.far=120.f,.shadow=false,.white=false},
+    {.model="koraal_anemoon_a",.many=11.,.small=.7,.big=1.5,.clump=.7,.wide=16.,.low=-12.,.high=-1.9,.steep=1.,.tilt=.6,.far=120.f,.shadow=false,.white=false},
+    // the old ones: heads of three metres and tables as wide as a car, a few together
+    {.model="koraal_hersen_a",.many=1.6,.small=2.0,.big=4.2,.clump=.8,.wide=34.,.kin=1101,.low=-18.,.high=-4.2,.steep=.6,.tilt=.6,.sink=.15,.far=300.f,.white=false},
+    {.model="koraal_tafel_a",.many=1.3,.small=1.4,.big=2.2,.clump=.8,.wide=26.,.kin=1103,.low=-14.,.high=-4.,.steep=.6,.far=260.f,.white=false},
+    {.model="koraal_paddestoel_a",.many=1.1,.small=1.7,.big=3.,.clump=.6,.wide=40.,.kin=1101,.low=-16.,.high=-5.,.steep=.6,.tilt=.3,.sink=.12,.far=300.f,.white=false},
+    {.model="schelp_links",.many=2.6,.small=.7,.big=1.5,.low=-10.,.high=-2.,.steep=.6,.tilt=.6,.far=140.f,.shadow=false,.white=false},
+    {.model="schelp_ster_a",.many=9.,.small=.7,.big=1.4,.low=-10.,.high=-1.,.steep=.6,.tilt=1.,.far=70.f,.shadow=false,.white=false},
+    {.model="koraal_paddestoel_a",.many=.7,.small=.6,.big=1.3,.low=-9.,.high=-2.6,.steep=.5,.tilt=.4,.sink=.1,.far=190.f,.white=true,.apart=12.},
+    {.model="koraal_gewei_b",.many=2.,.small=.6,.big=1.4,.clump=.85,.wide=30.,.low=-9.,.high=-1.8,.steep=.5,.tilt=.5,.far=130.f,.shadow=false,.white=true},
+    {.model="grass_zee_a",.many=46.,.small=.6,.big=1.4,.clump=.92,.wide=46.,.kin=1105,.low=-7.,.high=-1.2,.steep=.4,.far=80.f,.shadow=false,.white=true},
+    {.model="grass_zee_b",.many=46.,.small=.6,.big=1.4,.clump=.92,.wide=46.,.kin=1105,.low=-7.,.high=-.9,.steep=.4,.far=70.f,.shadow=false,.white=true},
+    {.model="schelp_ster_a",.many=5.,.small=.7,.big=1.4,.low=-7.,.high=-.6,.steep=.4,.tilt=1.,.far=70.f,.shadow=false,.white=true},
+    {.model="schelp_rechts",.many=0.,.far=140.f,.shadow=false},      // the other half of the giant clam: it is set down with the left one, and both turn on their hinge (IslandZuid.cpp)
+    // The pools that the tide leaves in the shelves of rock: thickest under water, mussels and barnacles on the edge where the waves come.
+    {.model="poel_anemoon_a",.many=26.,.small=.8,.big=1.7,.clump=.7,.wide=5.,.kin=1201,.low=-.70,.high=-.14,.steep=1.,.tilt=.8,.sink=.02,.far=75.f,.shadow=false,.pool=true},
+    {.model="poel_anemoon_b",.many=26.,.small=.8,.big=1.8,.clump=.7,.wide=5.,.kin=-1201,.low=-.70,.high=-.14,.steep=1.,.tilt=.8,.sink=.02,.far=75.f,.shadow=false,.pool=true},
+    {.model="poel_egel_a",.many=15.,.small=.7,.big=1.3,.clump=.6,.wide=6.,.low=-.75,.high=-.22,.steep=.8,.tilt=.8,.sink=.01,.far=70.f,.shadow=false,.pool=true},
+    {.model="schelp_ster_a",.many=7.,.small=.5,.big=1.0,.low=-.70,.high=.22,.steep=.6,.tilt=1.,.sink=.02,.far=70.f,.shadow=false,.pool=true},
+    {.model="poel_wier_b",.many=34.,.small=.7,.big=1.6,.clump=.8,.wide=4.,.kin=1202,.low=-.62,.high=.02,.steep=1.2,.tilt=.8,.sink=.02,.far=70.f,.shadow=false,.pool=true},
+    {.model="poel_wier_a",.many=46.,.small=.8,.big=1.7,.clump=.85,.wide=6.,.kin=1203,.low=-.55,.high=.40,.steep=1.2,.tilt=1.,.sink=.01,.far=75.f,.shadow=false,.pool=true},
+    {.model="mossel_a",.many=30.,.small=.6,.big=1.2,.clump=.9,.wide=5.,.kin=-1203,.low=-.10,.high=.55,.steep=1.4,.tilt=1.,.sink=.02,.far=70.f,.shadow=false,.pool=true},
+    {.model="poel_pok_a",.many=40.,.small=.7,.big=1.5,.clump=.85,.wide=4.,.kin=1204,.low=.05,.high=1.3,.steep=1.6,.tilt=1.,.sink=.004,.far=45.f,.shadow=false,.pool=true},
+};

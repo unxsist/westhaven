@@ -1,0 +1,36 @@
+-1250 -2720 De Grote Berg (650 m)
+-1000 -3750 Gletsjer
+2350 -4400 Pinguïnijs
+-3050 -1980 Reuzenbos
+-3600 -2650 Fjorden
+-1000 -1880 Winterdorp
+2050 -2900 De Rode Canyon
+2650 -2430 Zoutmeer
+2380 -1960 Goudstad
+3330 -820 Delta
+4020 -1560 Racebaan
+200 -2300 Steppe
+-2300 -1130 Het Wad
+-1700 -480 Boerderij
+-2500 -40 Kartbaan
+-2050 700 Oude stad
+-2000 1450 Donkerbos
+-640 40 Haven en kermis
+420 160 Vliegveld en stadion
+1230 -330 Grote brug
+2300 200 Nieuwe stad
+3050 900 Strand
+780 2250 De Vulkaan
+-4000 3000 Dinojungle
+-2850 2050 Duizend Rotsen
+-1450 2500 De Ketel
+-1450 3330 Kasteel
+-60 3380 Schateiland
+2350 2140 Lagunedorp
+3080 2750 De Oude Vuurberg
+4120 2550 Raketbasis
+4950 3750 Atol
+5650 2230 Palmenring
+-5150 -950 Papegaaiduikers
+-4850 700 Bloemeneiland
+5150 -150 Het Stenen Woud

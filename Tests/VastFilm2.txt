@@ -1,0 +1,8 @@
+brugbus,13,0,,,,,,,,,asis=1,model=7,atx=-430,aty=242,atz=24,yaw=-.5,act=.2 go 1,from=1,n=12,every=22
+brugsport,13,0,,,,,,,,,asis=1,model=21,atx=-430,aty=240,atz=24,yaw=-.12,act=.2 go 1,from=1.5,n=12,every=12
+paal,13,0,,,,,,,,,asis=1,atx=-746,aty=487.0,yaw=0,act=.2 go .6,from=.4,n=9,every=12,view=1,vd=3
+steiger,13,0,,,,,,,,,asis=1,atx=-940,aty=2965,atz=5,yaw=3.93,act=.2 go .8,from=.4,n=12,every=16
+stadion,13,0,,,,,,,,,asis=1,atx=684,aty=-18,yaw=.3,act=.2 go 1,from=.6,n=12,every=16
+kassa,13,0,,,,,,,,,asis=1,atx=676,aty=-46,yaw=0,act=.2 go 1,from=.4,n=9,every=14
+kasteel,13,0,,,,,,,,,asis=1,atx=1165,aty=2352,yaw=1.45,act=.2 go 1,from=.4,n=12,every=18
+kasteelauto,13,0,,,,,,,,,asis=1,model=21,atx=1165,aty=2345,yaw=1.3,alone=1,act=.2 go .6,from=.6,n=12,every=14

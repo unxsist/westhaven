@@ -1,0 +1,12 @@
+# Every screen as with a controller in his hands: 1720 1440 (his father's half) and 3440 1440
+w0,11,0,,,,,,,0,8
+p01-voet,12,0,,,,,,,8,3,pad=1
+p02-auto,12,0,,,,,,,8,4,pad=1,model=1,speed=20,atx=-2000,aty=-93,yaw=0
+p03-lucht,12,0,,,,,,,8,3,pad=1,model=47,atx=-1900,aty=-300,yaw=.6,fly=160,speed=50
+p04-pauze,12,0,,,,,,,8,3,pad=1,help=1,story=1
+p05-pauzerit,12,0,,,,,,,8,3,pad=1,model=21,atx=-2000,aty=-93,yaw=0,help=1,story=1
+p06-garage,12,0,,,,,,,8,4,pad=1,shop=1
+p07-kleren,12,0,,,,,,,8,3,pad=1,dress=1
+p08-kaart,12,0,,,,,,,8,4,pad=1,map=1.6
+p09-kaartkies,12,0,,,,,,,8,3,pad=1,map=3,pick=12
+p10-kaartdicht,12,0,,,,,,,8,4,pad=1,map=8,mapx=-2070,mapy=-90

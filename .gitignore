@@ -1,0 +1,24 @@
+# what Unreal and Visual Studio make
+/Binaries/
+/Builds/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/Content/
+/Build/
+/.vs/
+*.sln
+*.suo
+*.VC.db
+__pycache__/
+*.pyc
+
+# the art comes as a download, imported vehicles never leave your PC
+/Art/*
+!/Art/README.md
+/Tools/samen/server/build/
+
+# never by accident
+.env
+api_key
+*.sav
