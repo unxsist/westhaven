@@ -798,10 +798,10 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     const double away=std::hypot(x.at-eye.x,y.at-eye.y),half=std::atan(High(fov));
     // Thrown up in the air he is past the lens before that has begun to follow, and then the lens is past him; and on a steep slope the lens
     // climbs over the hill behind him faster than he walks. It aims at where he will be a moment later.
-    const double soon=foot && !falling && !swims?lens::Keep((p.vz-tail.vel)*(hillside>.2?.24:.14),hillside>.2?4.:2.5):0.;
+    const double soon=foot && !falling && !swims?lens::Keep(((g.airborne?p.vz:z.vel)-tail.vel)*(hillside>.2?.32:.14),hillside>.2?5.:2.5):0.;
     const double aimed=std::atan2(p.z+soon+std::min(level*.8,foot?1.2:1.e9)-eye.z,std::max(1.,away)),shows=aimed-(pitch-crane-bowed);
     bowed-=std::clamp(shows-std::clamp(shows,-.6*half,.55*half),-1.,1.)*(1.-calm);
-    if(cut) { dip=bowed; tip.rate=0.; } else dip+=tip.Step(bowed-dip,7.,std::clamp((foot && hillside>.2?.66:1.2)-std::abs(nod.rate-bow.rate),.12,.7),NodKick,dt);      // together with the rest never too fast
+    if(cut) { dip=bowed; tip.rate=0.; } else dip+=tip.Step(bowed-dip,7.,std::clamp((foot && hillside>.2?.7:1.2)-std::abs(nod.rate-bow.rate),.12,.7),NodKick,dt);      // together with the rest never too fast
     out.eye=eye; out.yaw=Wrap(yaw+share*bend); out.pitch=pitch-crane-dip; out.fov=fov; out.cut=cut;
     filter(roll,car?lens::Keep(-m.lean*.35*Degree*60.,TiltMost*.8):flying && g.roll==0.?lens::Keep(p.bank*.06,TiltMost):0.,3.);
     out.roll=roll;
