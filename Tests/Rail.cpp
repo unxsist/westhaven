@@ -7,11 +7,15 @@
 #include "IslandCityPlan.h"
 #include "IslandCityFloor.h"
 #include "IslandZuidHart.h"
+#include "IslandSolid.h"
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
+#include <vector>
 namespace island {
 #include "IslandZuidRots.inl"
 }
@@ -19,6 +23,17 @@ namespace island {
 using namespace island;
 
 namespace {
+namespace raw { struct Owned { const char* mesh; int count; };
+#undef CUT_NAMES
+const Cut Rows[]={
+#include "IslandCuts.inl"
+};
+#define CUT_NAMES
+const Owned Names[]={
+#include "IslandCuts.inl"
+};
+#undef CUT_NAMES
+}
 constexpr double Pi=3.141592653589793;
 Control none;
 int Named(const char* id) { for(int k=0;k<StationCount;k++) if(std::string(Stations()[size_t(k)].id)==id) return k; assert(false); return 0; }
@@ -34,8 +49,43 @@ Pose Beside(double s,double out)
     Pose p; p.x=r.x-std::sin(r.yaw)*out; p.y=r.y+std::cos(r.yaw)*out; p.z=r.z; p.yaw=r.yaw;
     return p;
 }
+// The walls that the real game measures at the very end (Block::firm, IslandSolid.cpp), as they stand in Tests/World.txt, along the railway. A robot
+// that walks without them goes through doors that are shut in the game. -DRAIL_BARE leaves them out.
+bool bare=false;
+const std::vector<Block>& Measured()
+{
+    static const auto all=[] {
+        std::vector<Block> w;
+#ifndef RAIL_BARE
+        // Tests/World.txt is as old as the last dump: what the table gave then for my landing stage and gives no more (OwnRails) goes out here.
+        const char* mine="SM_RailLuchtSteiger2"; const std::vector<Cut>* now=CutsOf(mine); std::vector<Cut> gone; size_t first=0; int out=0;
+        for(const auto& n:raw::Names) { if(!std::strcmp(n.mesh,mine)) for(int i=0;i<n.count;i++) { const Cut& q=raw::Rows[first+size_t(i)]; if(!now || std::none_of(now->begin(),now->end(),[&](const Cut& o) { return o.x==q.x && o.y==q.y && o.halfX==q.halfX && o.halfY==q.halfY; })) gone.push_back(q); } first+=size_t(n.count); }
+        const RailPoint pier=RailAt(Stations()[size_t(Named("westerstad"))].at);
+        FILE* f=std::fopen("Tests/World.txt","rb"); static char line[4096]; int seen=0;
+        while(f && std::fgets(line,sizeof line,f)) if(line[0]=='W') {
+            Block b{}; int deck=0,firm=0; double turn=0.;
+            if(std::sscanf(line+1,"%lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm)<9 || !firm) continue;
+            ++seen; double s=0.,side=0.,z=0.; if(!RailNear(b.x,b.y,75.,s,side,z)) continue;
+            const auto as=[&](const Cut& q) { return (std::abs(b.halfX-q.halfX)<.03 && std::abs(b.halfY-q.halfY)<.03) || (std::abs(b.halfX-q.halfY)<.03 && std::abs(b.halfY-q.halfX)<.03); };
+            if(std::hypot(b.x-pier.x,b.y-pier.y)<75. && std::any_of(gone.begin(),gone.end(),as)) { ++out; continue; }
+            b.turn=turn; b.deck=deck!=0; b.firm=true; b.stays=firm==2; b.goes=firm==3; if(b.low<-98.) b.low=-1.e9;
+            w.push_back(b);
+        }
+        if(f) std::fclose(f);
+        std::printf("  %d measured walls in the game, %zu of them along the railway; %d of the rope at Westerstad left out\n",seen,w.size(),out);
+#endif
+        return w;
+    }();
+    return all;
+}
+void Lay(Game& g)
+{
+    if(bare || Measured().empty() || (!g.walls.empty() && g.walls.back().firm)) return;
+    g.walls.insert(g.walls.end(),Measured().begin(),Measured().end());
+}
 void Put(Game& g,Pose p)
 {
+    Lay(g);
     p.z=g.Floor(p.x,p.y,p.z+2.);
     g.fleet[Foot]=p;
     g.SetActiveForTest(Foot);
@@ -275,18 +325,20 @@ void Bores()
     int wrong=0,near=0;
     const auto look=[&](const char* what,int kind,double x0,double y0,double z0,double yaw,double size,double deep) {
         double s=0.,a=0.,z=0.; if(!RailNear(x0,y0,95.,s,a,z)) return;
-        const auto& k=zuid::RockKinds[kind]; const double c=std::cos(yaw),t=std::sin(yaw); int inside=0; ++near;
+        const auto& k=zuid::RockKinds[kind]; const double c=std::cos(yaw),t=std::sin(yaw); int inside=0,stands=0; ++near;
         for(int i=0;i<k.n;i++) { const auto& b=k.box[i];
             for(double u=-b.hx;u<=b.hx+.01;u+=std::max(.2,double(b.hx)/6.)) for(double v=-b.hy;v<=b.hy+.01;v+=std::max(.2,double(b.hy)/12.)) for(double h=std::max(double(b.low),-20.);h<=b.top;h+=.8) {
-                const double lx=(b.x+u)*size*deep,ly=(b.y+v)*size,px=x0+lx*c-ly*t,py=y0+lx*t+ly*c,pz=z0+h*size; if(!RailNear(px,py,Rail::Bore,s,a,z) || pz<z || pz>z+6.6) continue;
-                const RailSpan* r=RailSpanAt(s); inside+=r && r->on==Footing::Tunnel; } }
+                const double lx=(b.x+u)*size*deep,ly=(b.y+v)*size,px=x0+lx*c-ly*t,py=y0+lx*t+ly*c,pz=z0+h*size; if(!RailNear(px,py,9.,s,a,z) || pz<z || pz>z+6.6) continue;
+                const RailSpan* r=RailSpanAt(s); inside+=r && r->on==Footing::Tunnel && std::abs(a)<Rail::Bore;
+                if(pz>z+1. && pz<z+5.) for(const Station& st:Stations()) stands+=std::abs(s-st.at)<Rail::Halfway && a*st.side>1.7 && a*st.side<Rail::Edge+Rail::Width+.3; } }
+        if(stands) { ++wrong; std::printf("%s of kind %s at (%.1f,%.1f) stands on a platform, around %.0f along the line\n",what,k.name,x0,y0,s); }
         if(inside) { ++wrong; std::printf("%s of kind %s at (%.0f,%.0f) stands in the tunnel, around %.0f along the line\n",what,k.name,x0,y0,s); }
     };
     for(const auto& r:zuid::Cliffs()) look("a cliff",r.kind,r.x,r.y,r.z,r.yaw,r.size,r.deep);
     for(const auto& r:zuid::Rocks()) look("a rock",r.kind,r.x,r.y,r.z,r.yaw,r.size,1.);
-    std::printf("%d rocks near the line, %d in a tunnel\n",near,wrong);
+    std::printf("%d rocks near the line, %d in a tunnel or on a platform\n",near,wrong);
     assert(!wrong);
-    std::puts("PASS  no rock stands in a tunnel");
+    std::puts("PASS  no rock stands in a tunnel or on a platform");
 }
 
 void Trains()
@@ -732,6 +784,73 @@ void Decks()
     std::printf("PASS  %d stations up in the air: stairs, lift and railings\n",count);
 }
 
+// With the measured walls of the real game in place: can he still go everywhere at the stations, from the middle of the platform on? The same walk
+// twice, with and without them; what he only reaches without them is cut off. And along the whole line, over the level crossings and to the levers.
+void Walls()
+{
+    if(Measured().empty()) { std::puts("PASS  (no measured walls here)"); return; }
+    constexpr double Step=.4,Body=.3,Wide=64.,Out=48.; constexpr int NU=int(2.*Wide/Step)+1,NV=int(Out/Step)+1;
+    struct Spot { double u,v,x,y,z; };
+    int wrong=0;
+    const auto culprit=[](double x,double y,double z,double reach) { const Block* b=nullptr; for(const Block& w:Measured()) if(w.At(z,1.6) && w.Touches(x,y,reach) && (!b || w.halfX*w.halfY>b->halfX*b->halfY)) b=&w; return b; };
+    const auto groups=[](std::vector<Spot> all) {                         // what lies together, largest first
+        std::vector<std::vector<Spot>> out;
+        while(!all.empty()) { std::vector<Spot> one{all.back()}; all.pop_back(); for(size_t i=0;i<one.size();i++) for(size_t k=0;k<all.size();) if(std::abs(all[k].u-one[i].u)<.9 && std::abs(all[k].v-one[i].v)<.9 && std::abs(all[k].z-one[i].z)<1.5) { one.push_back(all[k]); all[k]=all.back(); all.pop_back(); } else ++k; out.push_back(std::move(one)); }
+        std::sort(out.begin(),out.end(),[](const auto& a,const auto& b) { return a.size()>b.size(); }); return out;
+    };
+    for(int k=0;k<StationCount;k++) {
+        const Station& st=Stations()[size_t(k)]; const RailPoint c=RailAt(st.at); const double ux=std::cos(c.yaw)*st.side,uy=std::sin(c.yaw)*st.side;
+        const auto flood=[&](Game& g) {
+            std::vector<std::vector<double>> seen(size_t(NU)*NV); std::vector<Spot> all; std::vector<std::pair<int,int>> at;
+            const auto place=[&](int i,int j,double from) {
+                const double u=i*Step-Wide,v=j*Step,x=c.x+ux*u-uy*v,y=c.y+uy*u+ux*v; double s=0.,side=0.,z=0.;
+                if(!RailNear(x,y,70.,s,side,z) || side*st.side<Rail::Edge+.35) return;
+                const double f=g.Floor(x,y,from+.6); if(std::abs(f-from)>.55) return;
+                auto& been=seen[size_t(j)*NU+i]; for(double q:been) if(std::abs(q-f)<1.2) return;
+                if(g.Obstructed(x,y,f+.25,Body)) return;
+                been.push_back(f); all.push_back({u,v,x,y,f}); at.push_back({i,j});
+            };
+            const int i0=int(Wide/Step),j0=int((Rail::Edge+1.2)/Step)+1; const double z0=c.z+Rail::Floor;
+            for(int i=i0-20;i<=i0+20 && all.empty();i++) place(i,j0,z0);
+            for(size_t n=0;n<all.size();n++) { const auto [i,j]=at[n]; const double z=all[n].z; for(const auto& d:{std::pair{1,0},std::pair{-1,0},std::pair{0,1},std::pair{0,-1}}) if(i+d.first>=0 && i+d.first<NU && j+d.second>=0 && j+d.second<NV) place(i+d.first,j+d.second,z); }
+            return all;
+        };
+        Game a,b; bare=true; RailDecks(a); Away(a); bare=false; RailDecks(b); Away(b);
+        const auto free=flood(a),now=flood(b);
+        std::vector<std::vector<double>> got(size_t(NU)*NV); const auto key=[&](const Spot& p) { return size_t(std::lround(p.v/Step))*NU+size_t(std::lround((p.u+Wide)/Step)); };
+        for(const Spot& p:now) got[key(p)].push_back(p.z);
+        std::vector<Spot> solid,cut; for(const Spot& p:free) { bool in=false; for(double z:got[key(p)]) in|=std::abs(z-p.z)<1.2; if(!in) (b.Obstructed(p.x,p.y,p.z+.25,Body)?solid:cut).push_back(p); }
+        std::printf("  %s: %.0f m2 to walk on, %.0f m2 now solid, %.1f m2 cut off\n",st.name,free.size()*Step*Step,solid.size()*Step*Step,cut.size()*Step*Step);
+        for(const auto& g:groups(cut)) {
+            if(g.size()*Step*Step<2.) break;
+            const Spot& p=g[g.size()/2]; std::printf("    CUT OFF %.1f m2 round u %.1f v %.1f (%.1f,%.1f,%.1f)\n",g.size()*Step*Step,p.u,p.v,p.x,p.y,p.z); wrong+=g.size()*Step*Step>6.;
+        }
+        // On the platform itself: along the train he always has a metre and a half, but for a thin post.
+        std::vector<Spot> way; for(const Spot& p:solid) { double s=0.,side=0.,z=0.; if(RailNear(p.x,p.y,9.,s,side,z) && side*st.side<Rail::Edge+1.5 && std::abs(p.z-z-Rail::Floor)<.4 && std::abs(RailAhead(st.at,s)<RailLength()*.5?RailAhead(st.at,s):RailAhead(s,st.at))<Rail::Halfway-1.2) way.push_back(p); }
+        for(const auto& g:groups(way)) { const Spot& p=g[g.size()/2]; const Block* w=culprit(p.x,p.y,p.z+.25,Body); if(w && std::max(w->halfX,w->halfY)<.25) continue; std::printf("    IN THE WAY beside the train, u %.1f v %.1f (%.1f,%.1f)",p.u,p.v,p.x,p.y); if(w) std::printf(": wall at %.2f %.2f, half %.2f x %.2f, from %.2f to %.2f",w->x,w->y,w->halfX,w->halfY,w->low-p.z,w->top-p.z); std::puts(""); ++wrong; }
+        // The largest things that are solid now, to look at.
+        int shown=0; for(const auto& g:groups(solid)) { if(g.size()*Step*Step<4. || shown++>7) break; double u0=1e9,u1=-1e9,v0=1e9,v1=-1e9; for(const Spot& p:g) { u0=std::min(u0,p.u); u1=std::max(u1,p.u); v0=std::min(v0,p.v); v1=std::max(v1,p.v); } const Spot& p=g[g.size()/2]; const Block* w=culprit(p.x,p.y,p.z+.25,Body); std::printf("    solid %.1f m2: u %.1f..%.1f v %.1f..%.1f z %+.1f",g.size()*Step*Step,u0,u1,v0,v1,p.z-c.z-Rail::Floor); if(w) std::printf(", among them %.2f x %.2f, from %.2f to %.2f",w->halfX,w->halfY,w->low-p.z,w->top-p.z); std::puts(""); }
+        const Pose l=Railway::LeverAt(k); const double lx=l.x-.9*std::cos(l.yaw),ly=l.y-.9*std::sin(l.yaw); bool near=false; for(const Spot& p:now) near|=std::hypot(p.x-lx,p.y-ly)<.6;
+        if(!near) { std::printf("    the lever is out of reach (%.1f,%.1f)\n",lx,ly); ++wrong; }
+    }
+    // Along the line on foot, also through the tunnels and over the bridges; and over the level crossings, as wide as the road.
+    Game a,b; bare=true; Away(a); bare=false; Away(b); int feet=0,shut=0; double last=-1e9;
+    for(double s=0.;s<RailLength();s+=.5) for(double off:{-1.1,0.,1.1}) {
+        const Pose p=Beside(s,off); const double f=a.Floor(p.x,p.y,p.z+.8); if(a.Obstructed(p.x,p.y,f+.25,Body)) continue;
+        ++feet; if(!b.Obstructed(p.x,p.y,f+.25,Body)) continue;
+        ++shut; if(s-last>3.) { const Block* w=culprit(p.x,p.y,f+.25,Body); std::printf("    ON THE RAILS at %.1f, %.1f beside (%.1f,%.1f)",s,off,p.x,p.y); if(w) std::printf(": wall half %.2f x %.2f, from %.2f to %.2f",w->halfX,w->halfY,w->low-f,w->top-f); std::puts(""); } last=s;
+    }
+    int road=0,held=0;
+    for(const LevelCrossing& c:Crossings()) { const RailPoint r=RailAt(c.at); const double dx=std::cos(c.yaw),dy=std::sin(c.yaw); double said=-1e9;
+        for(double l=-22.;l<=22.;l+=.5) for(double w=-c.half+1.2;w<=c.half-1.19;w+=.5) {
+            const double x=r.x+dx*l-dy*w,y=r.y+dy*l+dx*w,f=a.Floor(x,y,r.z+1.5); if(a.Obstructed(x,y,f+.25,.9)) continue; ++road; if(!b.Obstructed(x,y,f+.25,.9)) continue;
+            ++held; if(std::abs(l-said)>3.) { const Block* q=culprit(x,y,f+.25,.9); std::printf("    ON A CROSSING at %.0f, %.1f along the road, %.1f aside (%.1f,%.1f)",c.at,l,w,x,y); if(q) std::printf(": wall half %.2f x %.2f, from %.2f to %.2f",q->halfX,q->halfY,q->low-f,q->top-f); std::puts(""); said=l; } } }
+    std::printf("  along the line: %d of %d places shut; on %zu crossings %d of %d\n",shut,feet,Crossings().size(),held,road);
+    std::printf("  %d faults\n",wrong+(shut>0)+(held>0));
+    assert(!wrong && !shut && !held);
+    std::puts("PASS  with the measured walls: platforms, squares, levers, rails and crossings");
+}
+
 // The bridges with a look of their own: a deck without a gap from end to end, legs that stand on no road, nothing over the bows.
 void Bridges()
 {
@@ -969,7 +1088,7 @@ int main()
 #else
     const char* only=std::getenv("RAIL_ONLY");
 #endif
-    if(only) { const std::string w=only; w=="line"?Line():w=="two"?Two():w=="gold"?Gold():w=="out"?Out():w=="hef"?Hef():w=="roads"?Roads():w=="bed"?Bed():w=="tunnel"?(Tunnel(),Bores()):w=="trains"?Trains():w=="traffic"?Traffic():w=="ride"?Ride():w=="cab"?Cab():w=="safety"?Safety():w=="side"?Side():w=="stars"?Stars():w=="decks"?Decks():w=="lids"?Lids():w=="bridges"?Bridges():Lever(); return 0; }
+    if(only) { const std::string w=only; w=="line"?Line():w=="two"?Two():w=="gold"?Gold():w=="out"?Out():w=="hef"?Hef():w=="roads"?Roads():w=="bed"?Bed():w=="tunnel"?(Tunnel(),Bores()):w=="trains"?Trains():w=="traffic"?Traffic():w=="ride"?Ride():w=="cab"?Cab():w=="safety"?Safety():w=="side"?Side():w=="stars"?Stars():w=="decks"?Decks():w=="lids"?Lids():w=="muren"?Walls():w=="bridges"?Bridges():Lever(); return 0; }
     Line();
     Roads();
     Bed();
@@ -983,6 +1102,7 @@ int main()
     Safety();
     Side();
     Decks();
+    Walls();
     Bridges();
     Two();
     Gold();

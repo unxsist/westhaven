@@ -22,9 +22,8 @@ void FIslandBuilder::TochtBerg()
         TEXT("Gang0"),TEXT("Gang1"),TEXT("Gang2"),TEXT("Gang3"),TEXT("Gang4"),TEXT("Klim0"),TEXT("Klim1"),TEXT("Klim2"),TEXT("Klim3"),TEXT("Klim4"),
         TEXT("Spoor0"),TEXT("Spoor1"),TEXT("Spoor2"),TEXT("Spoor3"),TEXT("Spoor4"),TEXT("Spoor5"),TEXT("Spoor6"),TEXT("Spoor7"),TEXT("Spoor8"),TEXT("Spoor9"),TEXT("Perron"),TEXT("Tekening")};
     for(const TCHAR* Name:Hal) if(auto* One=TochtStuk(Name,Midden,0.,620.f)) if(!FCString::Strcmp(Name,TEXT("HalLava")) || !FCString::Strcmp(Name,TEXT("Tekening"))) One->SetCastShadow(false);
-    // Up in the crater: the lake round the little cone. It wears the lava of the streams on the flank.
+    // Up in the crater: the little cone. The lake round it is laid by LavaMeer (IslandLavaStroom.inl), as high as KraterVloer says.
     TochtStuk(TEXT("HalKegel"),Midden,0.,0.f);
-    if(auto* Lake=TochtStuk(TEXT("HalKrater"),Midden,0.,0.f)) { Lake->SetCastShadow(false); if(auto* Skin=Finishes.FindRef(0xff4a0b)) Lake->SetMaterial(0,Skin); }
 
     // The door: the head in the rock looks at the beach. Nothing grows or lies on the way in.
     const double Yaw=krat::Poort/krat::Rad; const auto Poort=krat::Voor(krat::PoortR,0.);
