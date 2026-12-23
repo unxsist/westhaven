@@ -108,7 +108,7 @@ float run=off*.115+T*.21+sin(p.x*.0011+p.y*.0004)*.55+sin(p.y*.0013)*.5+broad*.9
 float phase=frac(run);
 float roll=smoothstep(0.,.05,phase)*pow(1.-phase,2.6)*saturate(1.-off/24.)*saturate(deep*1.4+.15)*(.55+.45*sin(floor(run)*2.4+T*.05));
 float rim=saturate(1.-deep/(.34+.2*sin(T*.9+p.x*.004+p.y*.003)))*(1.-smoothstep(2.5,7.,off));      // on a mud flat the sea is a hand deep for twenty metres: all of it was one white net
-float storm=smoothstep(.54,.72,broad+.18*Texture2DSample(Broad,BroadSampler,p/1500.-float2(.004,.006)*T).r)*saturate(Wind*1.7-.75)*saturate(deep*.2);
+float storm=smoothstep(.54,.72,broad+.18*Texture2DSample(Broad,BroadSampler,p/1500.-float2(.004,.006)*T).r)*saturate(Wind*1.7-.75)*saturate(deep*.2)*(1.-smoothstep(9000.,38000.,D));      // from high up it was a handful of white grains; there the rows of Tone take over
 float2 lies=float2(p.x*.907-p.y*.42,p.x*.42+p.y*.907)/float2(440.,2400.),lx=ddx(lies),ly=ddy(lies);
 float drag=0.;
 [branch] if(Trail>.003) { float3 q=Texture2DSampleGrad(Lace,LaceSampler,lies,lx,ly).rgb; drag=Trail*.7*smoothstep(.15,.6,q.r+q.g*.5); }
