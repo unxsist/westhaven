@@ -19,7 +19,7 @@ void FIslandBuilder::Artists()
         if(S.What==W::EWhat::Soaps && !Film) continue;
         double X=S.On.x,Y=S.On.y; if(!Room(X,Y,2.7,S.Far,true)) { UE_LOG(LogTemp,Warning,TEXT("WESTHAVEN_ARTIST no room near %.0f %.0f"),S.On.x,S.On.y); continue; }
         W One; One.What=S.What; const int Person=Named(S.Who); if(Person<0) continue;
-        One.At={X,Y,Pawn->Game.Floor(X,Y,S.On.z+1.2)}; const double Z_=One.At.Z;
+        One.At={X,Y,Pawn->FloorDrawn(X,Y,S.On.z+1.2)}; const double Z_=One.At.Z;
         // He looks to where the people come from: the middle of the square, or whichever side has the most room.
         double Turn=FMath::Atan2(S.On.y-Y,S.On.x-X),Best=-1.; for(int k=0;k<16;k++) { const double A=k*PI/8.; double Free=0.; for(double R=3.;R<9.;R+=1.) { if(!Roomy(X+FMath::Cos(A)*R,Y+FMath::Sin(A)*R,.5)) break; Free=R; } const double Good=Free+1.5*FMath::Cos(A-Turn); if(Good>Best) { Best=Good; One.Yaw=A; } }
         // Whoever strolled over this place goes somewhere else today.
@@ -58,7 +58,7 @@ void FIslandBuilder::Artists()
             const bool Child=i<(S.What==W::EWhat::Juggles?4:S.What==W::EWhat::Soaps?5:2); const double A=(Tries%7-3)*.29+Luck.FRandRange(-.10,.10),R=(Child?3.1:4.2)+Luck.FRandRange(-.2,.5)+(Tries/7)*.55;
             const FVector2D P=At(FMath::Cos(A)*R,FMath::Sin(A)*R); if(!Roomy(P.X,P.Y,.4) || OnStreet(P.X,P.Y)) continue;
             bool Close=false; for(int Other:One.Crowd) Close|=FVector2D::DistSquared(Pawn->Folk[Other].Home,P)<.62; for(const auto& F:Pawn->Folk) if(!F.bAway && F.Person>=0 && F.Burger==-1 && FMath::Abs(F.Home.X-P.X)<60. && FMath::Abs(F.Home.Y-P.Y)<60.) Close|=Passes(F,P.X,P.Y,.75); if(Close) continue;
-            const double Floor_=Pawn->Game.Floor(P.X,P.Y,Z_+.6); if(FMath::Abs(Floor_-Z_)>.45) continue;
+            const double Floor_=Pawn->FloorDrawn(P.X,P.Y,Z_+.6); if(FMath::Abs(Floor_-Z_)>.45) continue;
             const int Id=Pawn->AddFolk(Child?EFigure::Kids:EFigure::Town,Luck.RandRange(0,9999),P.X,P.Y,Floor_,FMath::RadiansToDegrees(FMath::Atan2(Y-P.Y,X-P.X))+Luck.FRandRange(-7.,7.),0.,true); auto& F=Pawn->Folk[Id]; F.bDeck=true;
             if(F.Person<0) break;
             Pawn->Another(Id,One.Crowd);                // nobody twice in one ring
@@ -69,7 +69,7 @@ void FIslandBuilder::Artists()
             One.Crowd.Add(Id); i++;
         }
         // And whoever lives here comes and looks for a while on his way through the town (IslandBurgers.h).
-        for(int i=0;i<5;i++) { const double A=(i-2)*.40; const FVector2D P=At(FMath::Cos(A)*5.9,FMath::Sin(A)*5.9); if(Roomy(P.X,P.Y,.45) && !OnStreet(P.X,P.Y)) Pawn->Burg.Live.offered.push_back({Burgers::Sort::View,P.X,P.Y,Pawn->Game.Floor(P.X,P.Y,Z_+.6),FMath::Atan2(Y-P.Y,X-P.X),0,1.,-1}); }
+        for(int i=0;i<5;i++) { const double A=(i-2)*.40; const FVector2D P=At(FMath::Cos(A)*5.9,FMath::Sin(A)*5.9); if(Roomy(P.X,P.Y,.45) && !OnStreet(P.X,P.Y)) Pawn->Burg.Live.offered.push_back({Burgers::Sort::View,P.X,P.Y,Pawn->FloorDrawn(P.X,P.Y,Z_+.6),FMath::Atan2(Y-P.Y,X-P.X),0,1.,-1}); }
         Taken2.Add(FVector(X,Y,3.));
         Pawn->Artiesten.All.Add(MoveTemp(One));
     }

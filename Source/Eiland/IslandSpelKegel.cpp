@@ -143,9 +143,9 @@ bool Weide::HearsLane(Unbag& b)
     case Lane::Rolls: { const double from=l.drawn=l.pull; l.sim.Rack(l.up); l.sim.Throw(l.y,l.way,l.speed,0.); if(big) l.sim.ball.at.x=-from*4.2; l.phase=Lane::Rolls; l.since=l.thrown=now; l.behind=std::clamp(now-since,0.,.4); l.throws++; break; }
     case Lane::Falls: if(l.phase!=Lane::Rolls) { l.throws++; l.thrown=since-3.; } l.since=since; Falls(l,big); l.sim.Beat(long(std::max(0.,now-since)/Alley::Tick),160); break;
     case Lane::Shows: l.phase=Lane::Shows; l.since=since; l.sim.Rack(l.up&~l.down); l.sim.ball.at={l.sim.End()-l.sim.ballR,0.,l.sim.ballR}; if(l.Clean()) l.strikes++; break;
-    default: l.phase=Lane::Phase(phase); l.since=since; l.sim.Rack(l.up); l.pull=0.; break;
+    default: l.phase=Lane::Phase(phase); l.since=since; l.sim.Rack(l.up); l.pull=0.; if(phase==Lane::Back) l.sim.ball.at={l.sim.End()-l.sim.ballR,0.,l.sim.ballR}; break;
     }
-    if(rolled && phase<Lane::Back && phase>Lane::Rolls) { const auto& at=l.sim.ball.at; l.slipX=wasX-at.x; l.slipY=wasY-at.y; l.slipZ=wasZ-at.z; l.slipped=std::abs(l.slipX)<9.?now:-99.; }
+    if(rolled && phase>Lane::Rolls) { const auto& at=l.sim.ball.at; l.slipX=wasX-at.x; l.slipY=wasY-at.y; l.slipZ=wasZ-at.z; l.slipped=std::abs(l.slipX)<9.?now:-99.; }
     return true;
 }
 }

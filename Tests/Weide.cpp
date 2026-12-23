@@ -29,11 +29,11 @@ struct Watch
     }
 };
 
-static void Kegel(int n)
+static void Kegel(int n,uint32_t other=0)
 {
-    Where1="kegel"; Yard w(2,Lines[n],uint32_t(40+n)); w.Run(4.); Goes(w,0,Weide::Reus,1); w.Run(.4); Goes(w,1,Weide::Reus,1); w.Run(.5);      // the second one presses at the same spot: he gets the ball
+    Where1="kegel"; Yard w(2,Lines[n],uint32_t(40+n)+other); w.Run(4.); Goes(w,0,Weide::Reus,1); w.Run(.4); Goes(w,1,Weide::Reus,1); w.Run(.5);      // the second one presses at the same spot: he gets the ball
     Check(On(w,0,Weide::Reus) && On(w,1,Weide::Reus),"both on the giant lane"); Check(M(w,0).Place(M(w,0).me)!=M(w,1).Place(M(w,1).me),"each on a place of his own");
-    std::mt19937 dice{uint32_t(n+5)}; double aim[2]={},hold[2]={},lean[2]={};
+    std::mt19937 dice{uint32_t(n+5)+other}; double aim[2]={},hold[2]={},lean[2]={};
     for(int i=0;i<2;i++) w.kids[size_t(i)]->does=[&,i](Yard::Kid& k,double now) { Weide& m=k.g->spel.Play().weide; Lane& l=m.lanes[0]; k.c=Control(); if(m.Place(m.me)) { if(l.phase==Lane::Ready) { if(hold[i]<=0.) { hold[i]=now+1.+.001*(dice()%900); aim[i]=(int(dice()%200)-100)*.0007; } m.aimX=aim[i]; k.c.up=now<hold[i]?1.:0.; } else hold[i]=0.; } else { if(dice()%40==0) lean[i]=int(dice()%3)-1.; k.c.steer=l.phase==Lane::Rolls?std::clamp(-l.sim.ball.at.y*.5+lean[i]*.4,-1.,1.):0.; } };
     std::map<int,unsigned> fell[2]; std::map<int,double> shown[2],stood[2]; Watch eyes; eyes.toy=Weide::Reus; int phase[2]={-1,-1};
     w.each=[&] { eyes.Look(w); for(int i=0;i<2;i++) { Lane& l=M(w,i).lanes[0]; if(int(l.phase)!=phase[i]) { phase[i]=l.phase; if(l.phase==Lane::Shows) { fell[i][l.turn]=l.down; shown[i][l.turn]=w.now; } if(l.phase==Lane::Ready) stood[i][l.turn]=w.now; } } };
@@ -213,6 +213,7 @@ int main(int count,char** words)
 {
     const auto on=[&](const std::string& name) { if(count<2) return true; for(int i=1;i<count;i++) if(name==words[i]) return true; return false; };
     for(int n=0;n<3;n++) { const std::string k=std::to_string(n); if(on("kegel"+k)) Kegel(n); if(on("wip"+k)) Wip(n); if(on("plons"+k)) Plons(n); if(on("koe"+k)) Koe(n); if(on("trek"+k)) Trek(n); if(on("zwaai"+k)) Schommel(n); if(on("robots"+k)) Robots(n); }
+    if(on("worpen")) for(uint32_t other=100;other<=600;other+=100) Kegel(2,other);       // a ball that comes to rest against a lying pin is rare: more throws over the slow line
     if(on("baan")) Baan(); if(on("alone")) Alone(); if(on("away")) Away(); if(on("tin")) Tin(); if(on("vader")) Vader(); if(on("poort")) Poort();
     if(Bad) { std::printf("%d FAILED\n",Bad); return 1; }
     std::printf("PASS weide\n"); return 0;
