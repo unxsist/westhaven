@@ -226,7 +226,7 @@ void FIslandBuilder::BuildRig(AIslandPilot::FRig& R,int Index,USceneComponent* P
     } else if(!FCStringAnsi::Strcmp(M.id,"Dinojeep")) {
         Safari(R,M);
     } else if(Look==TEXT("Wagen")) {
-        Wagen(R,M);
+        Wagen(R,M);          // its own, or the one that it borrows (IslandStandIn.h)
     } else if(Look==TEXT("Kit") || Look==TEXT("Ferry") || Look==TEXT("Sail")) {
         Vessel(R,M);
     } else {
@@ -305,6 +305,13 @@ void FIslandBuilder::BuildRig(AIslandPilot::FRig& R,int Index,USceneComponent* P
         R.Wing[k]->SetVisibility(false,true); R.Float[k]->SetVisibility(false,true);
     }
     if(Look==TEXT("Mod")) Perk(R,M);
+    else if(!FCStringAnsi::Strcmp(M.id,"Taxi")) KitPiece(R.Body,TEXT("Ride"),TEXT("TaxiSign"),FVector(-.28,0.,1.76),0.,true);
+    else if(!FCStringAnsi::Strcmp(M.id,"IJscowagen")) {
+        R.Toy=Part<USceneComponent>(R.Body); R.Toy->SetRelativeLocation(Point(-.55,0.,2.40));
+        KitPiece(R.Toy,TEXT("Ride"),TEXT("Cone"),FVector::ZeroVector,0.);
+    } else if(!FCStringAnsi::Strcmp(M.id,"Watervliegtuig")) {
+        R.Rest=FVector(0.,0.,52.); KitPiece(R.Body,TEXT("Ride"),TEXT("Floats"),{0.,0.,-.52},0.);
+    }
     R.Body->SetRelativeLocation(R.Rest);
     Machine(R,M);
     // Imported emergency vehicles bring their own light bar. The glow is drawn over it.

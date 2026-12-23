@@ -1906,8 +1906,10 @@ void FIslandBuilder::Vehicles()
     // local finishes. Keep the tyres and panels on separate suspension pivots.
     using AutoRig=AIslandPilot::FAuto;
     auto RioModel=[&](USceneComponent* Parent,int Tint,AutoRig* Rig) {
-        auto* Shell=FleetModel(Parent,TEXT("Rio"),Tint,Ink,Rig);
-        Shell->SetRelativeLocation(FVector(0,0,5.));
+        // Not everybody has that model: then our own small jeep does it.
+        static const bool bThere=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Island/Scenery/SM_Rio.SM_Rio"),nullptr,LOAD_NoWarn|LOAD_Quiet)!=nullptr;
+        auto* Shell=bThere?FleetModel(Parent,TEXT("Rio"),Tint,Ink,Rig):FleetModel(Parent,TEXT("Uplander"),Tint,0x293f58,Rig);
+        Shell->SetRelativeLocation(FVector(0,0,bThere?5.:6.));
         if(Rig) Rig->Shell=Shell;
         else {
             const auto Slots=Shell->GetMaterialSlotNames();
@@ -1921,8 +1923,8 @@ void FIslandBuilder::Vehicles()
         }
         for(int j=0;j<4;j++) {
             auto* Hub=Part<USceneComponent>(Parent);
-            Hub->SetRelativeLocation(FVector(j<2?139.1:-127.,j%2?77.5:-77.5,36.26));
-            auto* Wheel=FleetModel(Hub,TEXT("RioWheel"),Tint);
+            Hub->SetRelativeLocation(bThere?FVector(j<2?139.1:-127.,j%2?77.5:-77.5,36.26):FVector(j<2?149.:-149.,j%2?93.:-93.,41.8));
+            auto* Wheel=FleetModel(Hub,bThere?TEXT("RioWheel"):TEXT("RoadWheel"),bThere?Tint:Ink);
             Wheel->SetRelativeRotation(FRotator(0,j%2?180.:0.,0.));
             if(Rig) { Wheel->SetCullDistance(48000.f); Rig->Axle[j]=Hub; }
             else Pawn->Wheels[3][j]=Hub;

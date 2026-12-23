@@ -1,7 +1,10 @@
 // The rides of round six in Unreal: every piece on its own place, so that IslandWagensShow.cpp only has to turn it. Included by
 // IslandWorld.cpp. What the pieces are stands in IslandWagensParts.inl, written by Tools/wagens/build.py.
-void FIslandBuilder::Wagen(AIslandPilot::FRig& R,const Model& M)
+void FIslandBuilder::Wagen(AIslandPilot::FRig& R,const Model& Rides)
 {
+    // A ride whose own model is not here wears one of these (IslandStandIn.h): in its own colour, and without wagons behind it.
+    const bool bBorrowed=!Rides.wagen && Rides.body;
+    const Model& M=bBorrowed?ModelAt(FMath::Max(1,FindModel(Rides.body))):Rides;
     int Count=0;
     const wagen::Piece* First=wagen::PiecesOf(M.id,Count);
     if(!First || !M.wagen) { UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MISSING_MODEL %hs"),M.id); return; }
@@ -15,7 +18,7 @@ void FIslandBuilder::Wagen(AIslandPilot::FRig& R,const Model& M)
     UMaterialInstanceDynamic* Coat=nullptr;
     const auto Find=[&](const char* Name) { for(int i=0;i<Count;i++) if(!FCStringAnsi::Strcmp(First[i].name,Name)) return i; return -1; };
     const auto Car=[&](int i) { for(int n=0;n<6 && i>=0;n++) { if(First[i].move==wagen::Move::Wagon) return i; if(!*First[i].on) return -1; i=Find(First[i].on); } return -1; };
-    const int Cars=FMath::Min(wagen::MostWagons,FMath::Max(M.wagen->train,M.wagen->deed.calls));
+    const int Cars=bBorrowed?0:FMath::Min(wagen::MostWagons,FMath::Max(M.wagen->train,M.wagen->deed.calls));
     for(int k=0;k<Cars;k++) W.Train.Add(Part<USceneComponent>(R.Root));
     // One of the pieces, on the one it hangs on (which is made first).
     TArray<TArray<USceneComponent*>> Made; Made.SetNum(FMath::Max(1,Cars));
@@ -41,7 +44,7 @@ void FIslandBuilder::Wagen(AIslandPilot::FRig& R,const Model& M)
         if(Mesh) {
             if(P.clear) Mesh->SetCastShadow(false);
             if(P.coat && Lacquer) {
-                if(!Coat) { Coat=UMaterialInstanceDynamic::Create(Lacquer,Pawn); Coat->SetVectorParameterValue(TEXT("Tint"),Pigment(M.paint)); R.Coat.Add(Coat); }
+                if(!Coat) { Coat=UMaterialInstanceDynamic::Create(Lacquer,Pawn); Coat->SetVectorParameterValue(TEXT("Tint"),Pigment(Rides.paint)); R.Coat.Add(Coat); }
                 for(int m=0;m<Mesh->GetNumMaterials();m++) Mesh->SetMaterial(m,Coat);
             }
             Mesh->SetCustomPrimitiveDataFloat(8,6.f); Mesh->SetCustomPrimitiveDataFloat(9,0.f);       // after the eight of its lamps (IslandShine.h); how its cloth flutters: centimetres, and how far on it is

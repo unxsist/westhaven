@@ -9,6 +9,7 @@
 #include "IslandCityPlan.h"
 #include "IslandOutline.h"
 #include "IslandTochtHol.h"
+#include "IslandStandIn.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -100,7 +101,9 @@ const std::vector<Model>& Table()
         // The open jeep of the dinosaur island (Tools/dino/jeep.py, IslandDino.inl).
         {"Dinojeep","Dino-jeep","Kit",K::Car,{44.,12.4,8.2,1.12},4.15,1.95,2.70,1.66,.42,T::Horn,0x3fa34a,true},
 #include "IslandWagens.inl"
-    }; for(Model& m:all) if((m.wagen=wagen::Find(m.id))) { int pieces=0; wagen::PiecesOf(m.id,pieces); m.garage=m.garage && pieces>0; } return all; }();
+        // What whoever plays imported himself and is not on our list (Tools/Mods/own.json).
+#include "IslandOwnMods.inl"
+    }; for(Model& m:all) if((m.wagen=wagen::Find(m.id))) { int pieces=0; wagen::PiecesOf(m.id,pieces); m.garage=m.garage && pieces>0; } standin::Dress(all); return all; }();
     return table;
 }
 }
@@ -2019,12 +2022,11 @@ void Game::Move(const Control& c,double dt)
         if(shut(p.x,p.y)) {
             const double x=p.x,y=p.y;
             p.x=prev.x; p.y=prev.y;
-            const bool byX=!shut(x,prev.y),byY=!byX && !shut(prev.x,y); bool round=false;
-            // A pole of a jetty right in front of him: he swims round it. (Straight at it the way that is left along it is no way at all: there he hung.)
-            if((byX?abs(x-prev.x):byY?abs(y-prev.y):0.)<.4*std::hypot(x-prev.x,y-prev.y)) if(const double fx=std::cos(p.yaw),fy=std::sin(p.yaw);Slim(prev.x+fx*.45,prev.y+fy*.45,prev.z,.35)) {
-                for(int k=1;k<=10;k++) { const double off=(k%2?.18:-.18)*((k+1)/2); if(shut(prev.x-fy*off,prev.y+fx*off) || shut(prev.x-fy*off+fx*.3,prev.y+fx*off+fy*.3)) continue; const double pace=clamp(off,-1.2*dt,1.2*dt); if(!shut(prev.x-fy*pace,prev.y+fx*pace)) { p.x-=fy*pace; p.y+=fx*pace; round=true; } break; }
+            if(!shut(x,prev.y)) p.x=x; else if(!shut(prev.x,y)) p.y=y;
+            // A pole of a jetty right in front of him: he swims round it.
+            else if(const double fx=std::cos(p.yaw),fy=std::sin(p.yaw);Slim(prev.x+fx*.45,prev.y+fy*.45,prev.z,.35)) {
+                for(int k=1;k<=10;k++) { const double off=(k%2?.18:-.18)*((k+1)/2); if(shut(prev.x-fy*off,prev.y+fx*off) || shut(prev.x-fy*off+fx*.3,prev.y+fx*off+fy*.3)) continue; const double pace=clamp(off,-1.2*dt,1.2*dt); if(!shut(prev.x-fy*pace,prev.y+fx*pace)) { p.x-=fy*pace; p.y+=fx*pace; } break; }
             }
-            if(!round) { if(byX) p.x=x; else if(byY) p.y=y; }
             p.speed*=1.-min(1.,dt*4.);
             // Pushing on against the edge pulls him out.
             press+=dt;

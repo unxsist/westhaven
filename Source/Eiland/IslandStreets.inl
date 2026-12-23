@@ -59,8 +59,9 @@ void FIslandBuilder::ParkedCar(double X,double Y,double Z,double Heading,FRandom
 {
     static const TCHAR* Ids[]={TEXT("Kever"),TEXT("Mini"),TEXT("GKlasse"),TEXT("Porsche911")};
     static const int Coats[]={0xe8362f,0xffc52e,0x2f7fd0,0x36b38a,0xf4f1e8,0xff8a3c,0x7a5ad0,0xff8fb8,0x39424c};
-    const int Kind=Dice.FRand()<.36?0:Dice.FRand()<.52?1:Dice.FRand()<.6?2:3, Coat=Dice.RandRange(0,8);
-    const int Which=FindModel(TCHAR_TO_ANSI(Ids[Kind]));
+    int Kind=Dice.FRand()<.36?0:Dice.FRand()<.52?1:Dice.FRand()<.6?2:3; const int Coat=Dice.RandRange(0,8);
+    int Which=-1;                                            // the next one when its model is not here (IslandStandIn.h), and no car when none is
+    for(int n=0;n<4;n++,Kind=(Kind+1)%4) if(const int i=FindModel(TCHAR_TO_ANSI(Ids[Kind]));i>=0 && !FCStringAnsi::Strcmp(ModelAt(i).look,"Mod")) { Which=i; break; }
     if(Which<0) return;
     const Model& M=ModelAt(Which);
     const auto Row=[&](const TCHAR* Suffix,int Tint,double Cull,bool bShadow)->UInstancedStaticMeshComponent* {
