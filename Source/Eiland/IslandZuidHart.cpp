@@ -85,6 +85,7 @@ double Relief(double x,double y,double h)
     for(const Wonder& w:Shapes()) if(w.what==Find::Hole) { const double d=std::hypot(x-w.x,y-w.y); if(d<w.size) h=std::min(h,h-w.a*Soft((w.size-d)/(w.size*.30))); }
     return h+Dunes(x,y);
 }
+double Margin(double x,double y,double h,double kept) { return Bare?h:Basins(x,y,h)+Dunes(x,y)*(1.-kept); }
 bool Reaches(double x,double y,double within) { if(Bare) return false; for(const Wonder& w:Shapes()) { const double far=within+(w.what==Find::Pool?1.5*w.size+13.:w.what==Find::Dune?4.3*w.size:w.size); if(std::abs(x-w.x)<far && std::abs(y-w.y)<far) return true; } return false; }
 bool Mine(double x,double y) { for(const Wonder& w:Wonders()) if(w.what==Find::Pool && std::abs(w.x-x)<1. && std::abs(w.y-y)<1.) return true; return false; }
 

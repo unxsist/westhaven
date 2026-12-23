@@ -144,16 +144,16 @@ void FIslandBuilder::DorpGoud()
     DorpStuk(TEXT("Wasgoot"),{X+46.5,Y-20.,Z},0.,0.f); Wall(X+46.5,Y-20.4,8.6,1.3,Z+.8); Mark(X+46.5,Y-20.,5.5,2.6,0.,3);
     Centre(TEXT("prop/prop_life_well"),X-8.,Y+31.,Z+.03,0.,1.2);
 
-    // The camp of the diggers: five tents round a fire, logs to sit on.
-    static const double Tents[][3]={{71.5,41.,20.},{76.5,46.5,60.},{84.,46.5,110.},{89.,41.,150.},{89.5,33.,190.}};
+    // The camp of the diggers: five tents round a fire, logs to sit on. Not further east: from 89 on the land goes down under the viaduct.
+    static const double Tents[][3]={{66.5,41.,20.},{71.5,46.5,60.},{79.,46.5,110.},{84.,41.,150.},{84.5,33.,190.}};
     for(const auto& T:Tents) {
-        const double Tx=X+T[0],Ty=Y+T[1],Yaw=FMath::RadiansToDegrees(FMath::Atan2(Y+36.-Ty,X+80.-Tx));
+        const double Tx=X+T[0],Ty=Y+T[1],Yaw=FMath::RadiansToDegrees(FMath::Atan2(Y+36.-Ty,X+75.-Tx));
         DorpStuk(TEXT("Tent"),{Tx,Ty,Terrain(Tx,Ty)},Yaw-90.,0.f); Mark(Tx,Ty,2.6,2.6,Yaw,3);
         Bar(Tx,Ty,1.7,1.5,FMath::DegreesToRadians(Yaw),Z+1.7,Z-.5);
         Lantern({Tx+FMath::Cos(FMath::DegreesToRadians(Yaw))*1.1,Ty+FMath::Sin(FMath::DegreesToRadians(Yaw))*1.1,Z+1.3},FLinearColor(1.f,.6f,.28f),130.,.2);
     }
-    for(int k=0;k<4;k++) { const double A=k*PI*.5+.6; Put(Cylinder,0x6b4a2c,{X+80.+FMath::Cos(A)*3.,Y+36.+FMath::Sin(A)*3.,Z+.24},{.46,.46,2.1},FRotator(90.,FMath::RadiansToDegrees(A)+90.,0.)); }
-    Pawn->Galas.Add({FVector(X+80.,Y+36.,Z+1.6),FLinearColor(1.f,.5f,.2f),900.f,15.f,0});
+    for(int k=0;k<4;k++) { const double A=k*PI*.5+.6; Put(Cylinder,0x6b4a2c,{X+75.+FMath::Cos(A)*3.,Y+36.+FMath::Sin(A)*3.,Z+.24},{.46,.46,2.1},FRotator(90.,FMath::RadiansToDegrees(A)+90.,0.)); }
+    Pawn->Galas.Add({FVector(X+75.,Y+36.,Z+1.6),FLinearColor(1.f,.5f,.2f),900.f,15.f,0});
 
     // The meadow beside the stable: rails all round, with an opening towards the street.
     const double Fx0=X+42.,Fx1=X+61.,Fy0=Y+21.,Fy1=Y+38.;
@@ -219,7 +219,7 @@ void FIslandBuilder::DorpVolk()
         } else if(H.gebied==dorp::Winter && n%2) Stands(H,EFigure::Town,n,2.6+(n%3)*.6,2.4,0.,n%4?18.:-24.);
     }
     // Round the fire of the diggers, at the pans, in the meadow.
-    for(int k=0;k<4;k++) { const double A=k*PI*.5+.6; Pawn->AddFolk(EFigure::Seated,k,WestX+80.+FMath::Cos(A)*3.,WestY+36.+FMath::Sin(A)*3.,WestHigh+.02,FMath::RadiansToDegrees(A)+180.,0.,true); }
+    for(int k=0;k<4;k++) { const double A=k*PI*.5+.6; Pawn->AddFolk(EFigure::Seated,k,WestX+75.+FMath::Cos(A)*3.,WestY+36.+FMath::Sin(A)*3.,WestHigh+.02,FMath::RadiansToDegrees(A)+180.,0.,true); }
     Pawn->AddFolk(EFigure::West,3,WestX+42.6,WestY-18.6,WestHigh+.03,-90.,0.,true);
     for(int i=0;i<3;i++) Pawn->AddFolk(EFigure::Horse,i+2,WestX+47.+i*4.6,WestY+25.+i*3.4,WestHigh+.03,i*80.+20.,3.,i==1);
     for(int i=0;i<4;i++) Pawn->AddFolk(EFigure::Hen,i,WestX+38.+i*.9,WestY+18.6+(i%2)*1.2,WestHigh+.03,i*71.,2.,true);
