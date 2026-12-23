@@ -39,15 +39,24 @@ FVector At3(const regie::V& A) { return FVector(A.x,A.y,A.z); }
 // Do re mi sol la: whatever is played in whatever order, it is a tune.
 double Note(int n) { static const double Five[]={1.,1.12246,1.25992,1.49831,1.68179}; const int k=((n%10)+10)%10; return Five[k%5]*(k>=5?2.:1.); }
 struct FTroop { int Id=-1; double Big=1.; int Key=-1; bool bNew=false; };
-struct FRow1 { UInstancedStaticMeshComponent* Body=nullptr; TArray<FTransform> Now,Was; TArray<float> Rows; int Used=0,Before=0; };
+struct FRow1 { UInstancedStaticMeshComponent* Body=nullptr; TArray<FTransform> Now,Was; TArray<float> Rows; TArray<FVector4f> Deck; int Used=0,Before=0; };      // Deck: where the tiles were last asked for, and what came out
+// In the towns the tiles are drawn up to sixteen centimetres above the ground that the stories know: whatever stands there is lifted by that, and what flies is not.
+// Asked again only for what has moved, so a scene that stands still costs nothing.
+double Tiles(const FIslandRoadDeck& Road,double X,double Y,double Z,FVector4f& Seen)
+{
+    if(FMath::Square(X-Seen.X)+FMath::Square(Y-Seen.Y)>.04 || FMath::Abs(Z-Seen.W)>.5 || Seen.X==0.f) {
+        const double Soil=island::Surface(X,Y),Over=Z-Soil,Lies=Over<-1.5 || Over>8.?0.:Road.Rise(X,Y,Soil); Seen=FVector4f(float(X),float(Y),float(Lies*FMath::Clamp((8.-Over)/3.,0.,1.)),float(Z));
+    }
+    return Seen.Z;
+}
 }
 
 struct FRegieShow
 {
     regieshow::FRow1 Rows[regieshow::Models1]; bool bTried=false,bAny=false;
     TArray<regieshow::FTroop> Troupe[int(regie::Role::Count)];                 // who can play what
-    AIslandPilot::FPuppet Selves[2]; samen::Face Worn[2]; bool bDressed[2]{},bStone[2]{}; double SelfClock=0.;
-    struct FMural { UStaticMeshComponent* Body=nullptr; UMaterialInstanceDynamic* Skin=nullptr; UTexture* Shown=nullptr; UTexture* Below=nullptr; bool bUsed=false; } Murals[Weet::Walls]; TStrongObjectPtr<UTexture2D> Old[3]; bool bMurals=false; FVector Snap=FVector::ZeroVector;
+    AIslandPilot::FPuppet Selves[2]; samen::Face Worn[2]; bool bDressed[2]{},bStone[2]{}; double SelfClock=0.; FVector4f SelfDeck[2];
+    struct FMural { UStaticMeshComponent* Body=nullptr; UMaterialInstanceDynamic* Skin=nullptr; UTexture* Shown=nullptr; UTexture* Below=nullptr; bool bUsed=false; FVector4f Deck{0.f,0.f,0.f,0.f}; } Murals[Weet::Walls]; TStrongObjectPtr<UTexture2D> Old[3]; bool bMurals=false; FVector Snap=FVector::ZeroVector;
     UPointLightComponent* Lamps[regieshow::Lamps1]{}; double Lit[regieshow::Lamps1]{};
     RegieView View; bool bRiding=false; int Seated=-1; double In=0.,FromFov=72.,HandX=0.,HandY=0.,Arms=0.; FVector From=FVector::ZeroVector; FQuat FromTurn=FQuat::Identity;
     regie::Scene Sky; double NextSky=0.,Bright=0.; int Asked=0,AskWait=0,AskLeft=0,Did=0; bool bWas=false;
@@ -162,20 +171,22 @@ void AIslandPilot::AnimateRegie(double Dt)
             const FPart& Suit=Outfits[FMath::Clamp(int(Is.outfit),0,int(EOutfit::Count)-1)]; const FPart& Hat=Hats[FMath::Clamp(int(Is.hat),0,int(EHat::Count)-1)];
             switch(Part) { case 0: return Of(Dye(EDye::Skin,Is.skin)); case 1: return Of(Dye(EDye::Hair,Is.hair)); case 2: return Is.top>0?Of(Dye(EDye::Top,Is.top)):Own(Suit.Tint[0]); case 3: return Is.lower>0?Of(Dye(EDye::Lower,Is.lower)):Own(Suit.Tint[1]); default: return Is.hat==0?Of(Dye(EDye::Hair,Is.hair)):Is.hatTint>0?Of(Dye(EDye::Hat,Is.hatTint)):Own(Hat.Tint[0]); }
         };
-        const auto Lay=[&](const regie::Prop& P) {
+        const auto Lay=[&](const regie::Prop& P,bool bLand) {
             const int k=int(P.what); if(k<=0 || k>=Models1 || P.size<=.0005) return; auto& R=S.Rows[k]; if(!R.Body) return;
             double X=P.size*P.wide,Y=X,Z=P.size*P.squash;
             if(P.what==M::Rope || P.what==M::Line || P.what==M::Carpet || P.what==M::Bow) { Y=P.size; Z=P.size; }
             else if(P.what==M::Curtain) X=P.size;
             else { const double Fat=FMath::Clamp(1./FMath::Sqrt(FMath::Max(.05,P.squash)),.8,1.25); X*=Fat; Y*=Fat; }
             const int n=R.Used++; if(R.Now.Num()<=n) { R.Now.SetNum(n+8); R.Rows.SetNum((n+8)*Gives); }
-            R.Now[n]=FTransform(FRotator(FMath::RadiansToDegrees(P.pitch),FMath::RadiansToDegrees(P.yaw),FMath::RadiansToDegrees(P.roll)).Quaternion(),FVector(P.x,P.y,P.z)*100.,FVector(X,Y,FMath::Max(.001,Z)));
+            if(R.Deck.Num()<=n) R.Deck.SetNum(n+8);
+            const double High=bLand?Tiles(RoadDeck,P.x,P.y,P.z,R.Deck[n]):0.;
+            R.Now[n]=FTransform(FRotator(FMath::RadiansToDegrees(P.pitch),FMath::RadiansToDegrees(P.yaw),FMath::RadiansToDegrees(P.roll)).Quaternion(),FVector(P.x,P.y,P.z+High)*100.,FVector(X,Y,FMath::Max(.001,Z)));
             float* D=&R.Rows[n*Gives];
             if(P.tint>>24) { const FLinearColor C=Worn(P.tint); D[0]=C.R; D[1]=C.G; D[2]=C.B; }
             else for(int i=0;i<3;i++) D[i]=float(P.tint>>(16-8*i)&255u)/255.f;      // as it is seen: the material makes light of it
             D[3]=float(P.glow);
         };
-        if(bShown) { for(const auto& P:Stage.props) Lay(P); for(const auto& P:S.Sky.props) Lay(P); }
+        if(bShown) { for(const auto& P:Stage.props) Lay(P,true); for(const auto& P:S.Sky.props) Lay(P,false); }
         for(auto& R:S.Rows) if(R.Body) {
             const int Rooms=R.Body->GetInstanceCount();
             if(!R.Used) { if(R.Body->IsVisible()) R.Body->SetVisibility(false); R.Before=0; continue; }
@@ -225,7 +236,7 @@ void AIslandPilot::AnimateRegie(double Dt)
             static const EClip Acts[]={EClip::Idle,EClip::Walk,EClip::Wave,EClip::Cheer,EClip::Clap,EClip::Dance,EClip::Point,EClip::Hop,EClip::Talk};
             // A giant moves slowly: that is how one sees that he is large.
             Perform(One,&IslandHero::Clips[int(Acts[FMath::Clamp(int(A.does),0,int(regie::Act_::Count)-1)])],S.SelfClock*30./FMath::Max(1.,FMath::Sqrt(A.size)*.72)+n*40.,Dt,.4);
-            Stand(One,FTransform(FRotator(0.,FMath::RadiansToDegrees(A.yaw)-90.,0.),FVector(A.x,A.y,A.z)*100.,FVector(A.size)),true); n++;
+            Stand(One,FTransform(FRotator(0.,FMath::RadiansToDegrees(A.yaw)-90.,0.),FVector(A.x,A.y,A.z+Tiles(RoadDeck,A.x,A.y,A.z,S.SelfDeck[n]))*100.,FVector(A.size)),true); n++;
         }
         for(;n<2;n++) if(S.Selves[n].bSeen) Stand(S.Selves[n],S.Selves[n].Was,false);
     }
@@ -275,7 +286,7 @@ void AIslandPilot::RegieMurals(bool bShown)
             }
             // The plane of the engine lies flat with its picture to the sky: here it stands, its face along `yaw`.
             const FVector Out(FMath::Cos(W.yaw),FMath::Sin(W.yaw),0.),Right(Out.Y,-Out.X,0.);      // to the right for whoever stands before it: then its rows run down
-            M.Body->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Right,Out).ToQuat(),regieshow::At3(W.at)*100.,FVector(4.4,3.,1.))); M.bUsed=true;
+            M.Body->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Right,Out).ToQuat(),(regieshow::At3(W.at)+FVector(0.,0.,regieshow::Tiles(RoadDeck,W.at.x,W.at.y,W.at.z,M.Deck)))*100.,FVector(4.4,3.,1.))); M.bUsed=true;
             UTexture *Now1=Photo(W.wall,W.deed),*Below=Photo(W.wall,W.under);
             if(Now1 && M.Shown!=Now1) { M.Shown=Now1; M.Skin->SetTextureParameterValue(TEXT("Foto"),Now1); } if(Below && M.Below!=Below) { M.Below=Below; M.Skin->SetTextureParameterValue(TEXT("Onder"),Below); }
             M.Skin->SetScalarParameterValue(TEXT("Klaar"),float(W.done));

@@ -381,6 +381,13 @@ void AIslandPilot::SamenRide(FSamen& S,int Which,const FVector& Went,double Dt)
     }
     if(Type.wagen) { Pose Has; Has.x=At.X; Has.y=At.Y; Has.z=At.Z; Has.yaw=Yaw; Has.speed=B.Pace; Has.vz=M.vz; WagenFriend(Rig,Which,B.Model,Has,Dt>0.?Turned/Dt:0.,M.gas,Air,Now==Kind::Boat,B.Far,Dt); }          // round six: its trick, its wagons (IslandWagensShow.cpp)
     B.bFresh=false;
+    // And when it is damaged: smoke, and in the end fire, where he would see it on his own ride (IslandWreck.cpp).
+    if(Dt>0. && M.wear>6 && B.Far<260. && T>=B.Soot) {
+        B.Soot=T+.04;
+        const double Wear=FMath::Min(1.,M.wear/30.), Size=FMath::Clamp(Type.length/4.6,.7,2.2);
+        const FVector Spot=B.Ride.TransformPositionNoScale(FVector(Type.length*(Now==Kind::Boat?-.4:.34),0.,Now==Kind::Car?FMath::Max(.8,Type.wheel*2.):1.3)*100.)*.01;
+        Wreck.Smoulder(Spot+Wreck.Around()*.25*Size,M.wear>30?1.:FMath::Clamp((Wear-.2)*1.05,0.,.95),Size*(.55+.6*Wear),FVector(M.vx,M.vy,M.vz));
+    }
     // What it throws up: spray behind a boat, dust and rain behind wheels.
     if(Dt>0. && B.Far<160. && FMath::Abs(B.Pace)>3. && T>=B.Emitted) {
         B.Emitted=T+.045;
