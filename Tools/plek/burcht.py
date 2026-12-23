@@ -78,9 +78,15 @@ def plan():
     for q in (-1, 1):
         slab(min(q * (s + t), q * (s + t + .7)), max(q * (s + t), q * (s + t + .7)), -s, s, -2.6, foot)
         slab(min(q * 10, q * s), max(q * 10, q * s), -s - t - .7, -s - t, -2.6, foot)
+        for a, b in ((2.3, 3.2), (1.15, 3.6)):                          # and of the towers beside the gate
+            slab(q * GATE - a, q * GATE + a, -34 - b, -34, -2.6, foot)
     slab(-5, 5, -36.4, -31.6, 6.2, 12.6)
     for x, y, r, h, _ in CORNERS:
         slab(x - r * .8, x + r * .8, y - r * .8, y + r * .8, -2.6, h + 1)
+        # their round foot, drawn wider than that core: behind its thin outline were two pockets of 3.5 m2 he could hop into and not swim out of
+        for a, b in ((4.8, 4.13), (5.2, 3.68), (5.55, 3.11), (5.87, 2.46), (6.12, 1.61)):
+            slab(x - a, x + a, y - b, y + b, -2.6, foot)
+            slab(x - b, x + b, y - a, y + a, -2.6, foot)
     # ---- the keep: a hall with a throne, and a flat roof
     x0, x1, y0, y1, top = KEEP
     w = 1.6

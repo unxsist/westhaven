@@ -606,9 +606,11 @@ public:
     void Signs();
     void Finds();
     void Palm(double X,double Y,double H=1.) {
-        // The draw comes first, so every other palm keeps its place. None of them stands in the sea.
-        const double Turn=Random.FRandRange(0,360);
-        if(Terrain(X,Y)<1.5) return;
+        // The draw comes first, so every other palm keeps its place. None of them stands in the sea, or on a country road (the ring round the kart track is older than the road through it).
+        const double Turn=Random.FRandRange(0,360),Land=Terrain(X,Y);
+        if(Land<1.5) return;
+        double Away=0.,Level=0.,Along=0.; int Which=0;
+        if(RoadNear(X,Y,10.,Away,Level,Which,Along) && Away<CountryRoads()[size_t(Which)].half+1.6 && FMath::Abs(Land-Level)<3.) return;
         Weak(Brittle::Tree,[&]{ Put(PalmTree,0,{X,Y,Terrain(X,Y)-.1},FVector(H),FRotator(0,Turn,0)); });
     }
     void Beam(FVector A,FVector B,double Width,int Tint,double Depth=-1.) {

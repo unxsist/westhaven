@@ -330,6 +330,9 @@ void FWeideShow::Lanes(AIslandPilot& Me,const W& G,double Dt)
             Set(T.Handle,F.In(Hx,0.,.95),F.Turn(FRotator(L.phase==Lane::Rolls?9.*FMath::Exp(-3.*S)*FMath::Sin(S*19.):0.,0.,0.).Quaternion()));
             for(int e=0;e<2;e++) if(T.Rubber[e]) { const double Way=e?1.:-1.; const FVector A=F.In(.64,Way*2.86,1.8), B=F.In(Hx-.25,Way*1.15,.95), D=B-A; T.Rubber[e]->SetWorldTransform(FTransform(D.ToOrientationQuat(),A*100.,FVector(D.Size(),1.-.35*Pull,1.-.35*Pull))); }
             if(T.BallWall>=0 && T.BallWall<int(Me.Game.walls.size())) Me.Game.walls[size_t(T.BallWall)].top=W::Ground+(L.phase==Lane::Ready && Pull<.02?2.1:-3.);
+            // The pins are solid while they stand there; they do not come up again under somebody's feet.
+            if(T.PinWalls>=0 && T.PinWalls+pins::Alley::Count<=int(Me.Game.walls.size())) { const struct Pose& He=Me.Game.Player(); const double Off=Me.Game.active==Foot?.95:3.6;
+                for(int i=0;i<pins::Alley::Count;i++) { Block& Wall=Me.Game.walls[size_t(T.PinWalls+i)]; const bool bFree=Wall.top>W::Ground || FMath::Square(He.x-Wall.x)+FMath::Square(He.y-Wall.y)>Off*Off; Wall.top=W::Ground+((L.phase==Lane::Ready || L.phase==Lane::Rolls) && L.up>>i&1u && bFree?2.75:-3.); } }
         } else if(auto* Small=T.Small[l-1]) {
             struct { double x,y,z; } B{}; G.Ball(L,B.x,B.y,B.z); const FVector Fwd=F.Ahead, Right=F.Right; FVector At; FQuat Q=F.Turn(FQuat(FVector(0.,1.,0.),B.x/L.sim.ballR)); const Perched In=G.Seat(W::Baan,l-1); const int Who=G.Who(W::Baan,l-1); const double Tall=Who==W::Self?Me.HeroTall:1.;
             const FVector Held=Hand(FVector(In.x,In.y,In.z),Fwd,Right,L.phase==Lane::Ready?L.pull:0.,Tall), Rest=F.In(-.8,l==1?-.84:1.06,.60);

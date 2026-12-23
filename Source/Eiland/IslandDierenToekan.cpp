@@ -50,7 +50,7 @@ void Wild::Toekans(Game& g,Dieren& d,Vogel& o,int nth,double dt)
         return true; };
     if(!dag || (!oerwoud && dh>70.)) { if(o.doet!=Vlucht::Vliegt || !o.heen) off(true,0.); }
     // They hear him: first the nearest one, then the others.
-    if(toeter>.25 && dh<60. && (o.lag<=0. || o.call<=0.) && o.beurt==0) { o.beurt=1; o.lag=.15+.02*dh+.16*nth; } if(o.beurt==1 && o.lag<=0.) { o.beurt=0; o.lag=2.4; klap(1.3); }
+    if(toeter>.25 && dh<60. && o.beurt==0) { o.beurt=1; o.lag=.6*std::max(0.,o.call)+.15+.02*dh+.16*nth; } if(o.beurt==1 && o.lag<=0.) { o.beurt=0; o.lag=2.4; klap(1.3); }
     o.feel.roar=o.call>0.?std::min(1.,o.call*3.):0.; if(o.call>0.) o.feel.happy=1.;
     // He goes fast through their wood: come on!
     const bool snel=h.speed>5.5 && h.z<Terrain(h.x,h.y)+22. && !h.flies && oerwoud && dag;

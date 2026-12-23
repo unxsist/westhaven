@@ -904,8 +904,9 @@ void AIslandPilot::DuoStep(EDuo What,double T,bool bFirst,int Which,const duo::S
     duo::Spot Me=HeThen, You=OtherThen;
     if(bGoes) { if(bFirst) { Me=DuoHere(); You=Along(HeThen,Me,OtherThen); } else { You=OtherNow; Me=Along(OtherThen,You,HeThen); } }
     else if(What==EDuo::Swing) { if(bFirst) You=OtherNow; else Me=DuoHere(); }
+    Me.z+=RoadDeck.Rise(Me.x,Me.y,Me.z); You.z+=RoadDeck.Rise(You.x,You.y,You.z);      // both on the tiles as they are drawn, or in the towns their hands miss each other by a hand's breadth
     duo::Spot Mine=Me, Yours=You; if(bFirst) duo::Places(What,T,Me,You,Mine,Yours); else duo::Places(What,T,You,Me,Yours,Mine);
-    if(What==EDuo::Hands && bFirst) Yours.z=Game.Floor(Yours.x,Yours.y,Yours.z+.4);
+    if(What==EDuo::Hands && bFirst) Yours.z=FloorDrawn(Yours.x,Yours.y,Yours.z+.4);
     FTransform At=DuoAt(Mine); Theirs=DuoAt(Yours);
     if(What==EDuo::Piggyback) {
         FTransform Hung; if(bFirst?BackOf(-1,Cast2.Hero.Was,OtherThen.tall,Hung):BackOf(Which,Theirs,HeroTall,Hung)) { FTransform Part; Part.Blend(bFirst?Theirs:At,Hung,float(duo::Soft(.12,.45,T))); (bFirst?Theirs:At)=Part; }

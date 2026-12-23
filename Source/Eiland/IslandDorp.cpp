@@ -979,6 +979,21 @@ void Dorp::Schateiland(Game& g,double dt)
 }
 // The laughing signs: where they stand follows from the roads, so that they move along when a road does.
 static const struct { const char* weg; double langs; int heen; } Bordplek[]={{"ring",90.,1},{"pas",90.,1},{"pas",1320.,1},{"pas",1920.,-1},{"hoog",1120.,1},{"hoog",1920.,1},{"hoog",2720.,1},{"hoog",3150.,-1},{"goud-2",90.,1},{"goud-2",960.,1},{"goud-2",520.,-1},{"kust",90.,1},{"kust",890.,1},{"dorp",230.,1},{"dorp",670.,-1},{"raket",890.,1},{"race",540.,1},{"race",1340.,1},{"race",1890.,-1},{"zuid",120.,1},{"zuid",920.,1},{"kart",90.,1},{"kart",520.,-1},{"loch",90.,1},{"loch",1020.,1},{"reus-2",580.,1},{"reus-2",1410.,1},{"kaap",190.,1},{"kaap",620.,-1},{"vuur",120.,1},{"vuur",920.,1},{"vuur",1770.,1},{"heuvel",90.,1},{"heuvel",900.,1},{"rondweg",520.,1}};
+// The lines from the driving seat to every sign, from sixty metres away until he is nearly there. No tree may take root on them.
+const std::vector<Zicht>& dorp::Bordzicht()
+{
+    static const std::vector<Zicht> all=[] { std::vector<Zicht> l;
+        for(const auto& w:Bordplek) for(const auto& r:CountryRoads()) if(!std::strcmp(r.id,w.weg)) {
+            double yaw=0.; const Waypoint p=RoadAt(r,w.langs,&yaw); const double go=w.heen>0?yaw:yaw+PIE,off=r.half+1.9,sx=p.x-std::sin(go)*off,sy=p.y+std::cos(go)*off;
+            for(double ver=12.;ver<=60.;ver+=8.) {
+                const double s=w.langs-w.heen*ver; if(s<0. || s>RoadLength(r)) break;
+                double hier=0.; const Waypoint q=RoadAt(r,s,&hier); if(w.heen<0) hier+=PIE; l.push_back({q.x-std::sin(hier)*r.half*.45,q.y+std::cos(hier)*r.half*.45,sx,sy});
+            }
+            break;
+        }
+        return l; }();
+    return all;
+}
 void Dorp::Bordjes(Game& g,double dt)
 {
     if(borden.empty()) for(const auto& w:Bordplek) for(const auto& r:CountryRoads()) if(!std::strcmp(r.id,w.weg)) {
