@@ -155,7 +155,16 @@ Many names in the code are Dutch, because the first player is.
 
 ## Licence
 
-There is no licence for the code yet. The father who makes it still has to decide. Until then you may look at it and learn from it, but the usual copyright applies. Parts made by others keep their own licence: see [CREDITS.md](CREDITS.md).
+The **code** of Westhaven (`Source`, `Tools`, `Tests`) is under the [MIT licence](LICENSE): use it, change it, pass it on, as long as the licence text stays with it.
+
+MIT does **not** cover:
+
+- **Our own art**: models, textures, sounds, and the pictures and clips in `docs`. Our own art: licence follows. Until then the usual copyright applies to it.
+- **Work by others.** Fonts, recordings, scanned plants and ground keep the licence of their maker: see [CREDITS.md](CREDITS.md).
+- **Vehicles from mods**, and what you make from them on your own PC. They belong to their makers. They are not in this repository.
+- **Voices, music and effects that are not here.** Some of the sounds in our own game were made with a service whose terms do not let us pass them on.
+- **Names, brands and logos**, of others and in pictures.
+- **Unreal Engine**, which has a licence of its own from Epic Games.
 
 ## About the cars and names in the pictures
 

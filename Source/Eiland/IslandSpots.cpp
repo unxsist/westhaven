@@ -4,6 +4,7 @@
 // Each place says where he comes to stand and which way he looks: a few steps before it, on dry level ground, with the thing itself in front of him.
 #include "IslandAtlas.h"
 #include "IslandCityPlaces.h"
+#include "IslandLavaStroom.h"
 #include "IslandShape.h"
 #include "IslandSites.h"
 #if __has_include("IslandHamlets.h")
@@ -34,6 +35,7 @@ double Rough(double x,double y,double level,double apart)
 {
     const double z=Terrain(x,y); if(z<1.4) return 1.e6;
     for(const Basin& l:shape::Tarns()) if(z<l.level+.15 && std::hypot((x-l.x)/(l.halfX+3.),(y-l.y)/(l.halfY+3.))<1.) return 1.e6;       // in a lake with a level of its own
+    if(stroom::InLake(x,y,3.)) return 1.e6;       // nor in the lava of the crater, where he would bounce away at once
     double worst=0.;
     for(int k=0;k<8;k++) { const double q=Terrain(x+3.*std::cos(k*Turn/8.),y+3.*std::sin(k*Turn/8.)); if(q<.9) return 1.e6; worst=std::max(worst,std::abs(q-z)/3.); }
     return worst+(z<Dry?.3:0.)+std::max(0.,std::abs(z-level)-apart)*.12;
