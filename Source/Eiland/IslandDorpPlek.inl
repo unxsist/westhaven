@@ -70,6 +70,8 @@ void FIslandBuilder::DorpTouw(const FVector& A,const FVector& B,double Thick,int
 void FIslandBuilder::DorpLijnen()
 {
     for(const dorp::Stuk& S:dorp::Stukken()) DorpStuk(ANSI_TO_TCHAR(S.naam),FVector(S.x,S.y,S.z),0.,0.f);
+    // Whoever drives sees the laughing signs from afar: no tree takes root in between (bit 8: the grass stays).
+    for(const dorp::Zicht& S:dorp::Bordzicht()) Mark((S.x0+S.x1)*.5,(S.y0+S.y1)*.5,FMath::Sqrt(FMath::Square(S.x1-S.x0)+FMath::Square(S.y1-S.y0))*.5,1.1,FMath::RadiansToDegrees(FMath::Atan2(S.y1-S.y0,S.x1-S.x0)),8);
 
     // ---- The cable car.
     const auto& Rope=dorp::Rope(); const int Last=dorp::Masts-1;
@@ -274,9 +276,11 @@ void FIslandBuilder::DorpStrand()
 
     // ---- Behind the boardwalk: beach houses in a row, the hotel with its terraces round a garden, more houses past the square.
     struct FHome { const char* Name; double S,Out,Half; };
+    // The side walls get their windows, ivy and paintings from the kit of the cities (IslandFlank.inl), in the style of the old town.
+    const auto Sides=[&](const char* House,const FVector2D& Front,double Yaw,double Floor_) { const bool bWas=bWestern; bWestern=true; FlankOf(UTF8_TO_TCHAR(House+6),Front,Yaw,Floor_); bWestern=bWas; };
     static const FHome Homes[]={{"gevel/Strand1",24.,7.6,8.6},{"gevel/Huis8",41.,8.6,5.1},{"gevel/Huis8",54.,8.6,5.1},{"gevel/Huis8",292.,8.6,5.1},{"gevel/Strand1",308.,7.6,8.6},{"gevel/Huis8",325.,8.6,5.1}};
     int Hue=0;
-    for(const FHome& H:Homes) { const FBeside P=Beside(H.S,H.Out); Gevel(H.Name,P.At,P.Sea,Z,Hue++); Mark(P.At.X-FMath::Cos(P.Sea)*5.,P.At.Y-FMath::Sin(P.Sea)*5.,H.Half+1.5,7.,Deg(P.Sea)-90.,3); }
+    for(const FHome& H:Homes) { const FBeside P=Beside(H.S,H.Out); Gevel(H.Name,P.At,P.Sea,Z,Hue++); Sides(H.Name,P.At,P.Sea,Z); Mark(P.At.X-FMath::Cos(P.Sea)*5.,P.At.Y-FMath::Sin(P.Sea)*5.,H.Half+1.5,7.,Deg(P.Sea)-90.,3); }
     const FVector2D Hotel(X+21.8,Y-33.); const double Seaward=FMath::DegreesToRadians(127.);
     Gevel("gevel/Terrasblok",Hotel,Seaward,Z); Mark(Hotel.X-FMath::Cos(Seaward)*11.,Hotel.Y-FMath::Sin(Seaward)*11.,18.5,12.5,37.,3);
     Fountain({X+11.6,Y-19.4,Z+.02},127.);
@@ -420,6 +424,8 @@ void FIslandBuilder::DorpZon(FRandomStream& Luck)
     DorpStuk(TEXT("Grondzon"),{X,Y,Z},0.,0.f); DorpStuk(TEXT("Zonneplein"),{X,Y,Z},0.,0.f); DorpHuizen(dorp::Zon);
     Mark(X,Y,32.,32.,0.,3); Mark(X-12.,Y-94.,25.,9.,0.,3);
 
+    // The side walls get their windows, ivy and paintings from the kit of the cities (IslandFlank.inl), in the style of the old town. The backs of the rows: Zonrug1 to 6 (plan.json).
+    const auto Sides=[&](const char* House,const FVector2D& Front,double Yaw,double Floor_) { const bool bWas=bWestern; bWestern=true; FlankOf(UTF8_TO_TCHAR(House+6),Front,Yaw,Floor_); bWestern=bWas; };
     // ---- Six straight rows on the sides of an eight-cornered square, three houses each. Every row stands with its shoulder to a corner; at the streets it leaves room.
     struct FHouse { const char* Name; double Wide; }; static const FHouse Rows[6][3]={{{"gevel/Berg5",8.0},{"gevel/Berg2",6.4},{"gevel/Berg1",5.6}},{{"gevel/Berg3",7.2},{"gevel/Berg6",6.8},{"gevel/Berg4",5.2}},{{"gevel/Berg6",6.8},{"gevel/Berg5",8.0},{"gevel/Berg4",5.2}},
         {{"gevel/Berg2",6.4},{"gevel/Berg3",7.2},{"gevel/Berg1",5.6}},{{"gevel/Berg3",7.2},{"gevel/Berg5",8.0},{"gevel/Berg4",5.2}},{{"gevel/Berg6",6.8},{"gevel/Berg2",6.4},{"gevel/Berg1",5.6}}};
@@ -427,7 +433,7 @@ void FIslandBuilder::DorpZon(FRandomStream& Luck)
     for(int k=0;k<6;k++) {
         // The middle of side k lies at 112.5 + 45k degrees. The corner it leans on is the one between two streets.
         const double A=PI*(.625+.25*k); const FVector2D Out=Dir(A),Along(-Out.Y,Out.X); const double Lean=k%2?-1.:1.; double S=Corner-.35;
-        for(const FHouse& H:Rows[k]) { const FVector2D At=Mid+Out*In+Along*Lean*(S-H.Wide*.5); Gevel(H.Name,At,A+PI,Z+.05,Hue++); Mark(At.X+Out.X*4.2,At.Y+Out.Y*4.2,H.Wide*.5+.6,5.4,Deg(A)+90.,3); S-=H.Wide; }
+        for(const FHouse& H:Rows[k]) { const FVector2D At=Mid+Out*In+Along*Lean*(S-H.Wide*.5); Gevel(H.Name,At,A+PI,Z+.05,Hue++); Sides(H.Name,At,A+PI,Z+.05); Mark(At.X+Out.X*4.2,At.Y+Out.Y*4.2,H.Wide*.5+.6,5.4,Deg(A)+90.,3); S-=H.Wide; }
         // What stands before the doors: a terrace under parasols, tubs with flowers, a bench.
         const FVector2D Front=Mid+Out*(In-5.4); Loose(*FString::Printf(TEXT("Terras%d"),1+k%3),Brittle::Parasol,Front.X,Front.Y,Top-.02,Deg(A)+180.);
         for(double E:{-1.,1.}) { const FVector2D P=Mid+Out*(In-3.4)+Along*(E*6.6); Loose(TEXT("Bloemkuip"),Brittle::Bollard,P.X,P.Y,Top-.02,Deg(A),.7,1.); Pawn->AddFolk((k+int(E))%3?EFigure::Town:EFigure::Kids,k*3+int(E)+4,Front.X+Along.X*E*2.6,Front.Y+Along.Y*E*2.6,Top,Deg(A)+90.-E*60.,0.,true); }
@@ -446,7 +452,7 @@ void FIslandBuilder::DorpZon(FRandomStream& Luck)
     struct FHome { const char* Name; double At,Far,Half; }; static const FHome Homes[]={{"gevel/Huis4",290.,61.,5.},{"gevel/Huis5",316.,63.,6.},{"gevel/Huis7",340.,68.,7.},{"gevel/Huis1",197.,68.,6.},{"gevel/Huis9",222.,64.,5.},{"gevel/Huis6",247.,61.,5.},{"gevel/Huis2",108.,61.,6.},{"gevel/Huis11",131.,64.,7.}};
     int Nth=0; bPlanting=true;
     for(const FHome& H:Homes) {
-        const double A=FMath::DegreesToRadians(H.At); const FVector2D Out=Dir(A),Along(-Out.Y,Out.X),Front=Mid+Out*H.Far; Gevel(H.Name,Front,A+PI,Z+.06,Hue++); Mark(Front.X+Out.X*5.,Front.Y+Out.Y*5.,H.Half+2.,8.,Deg(A)+90.,3);
+        const double A=FMath::DegreesToRadians(H.At); const FVector2D Out=Dir(A),Along(-Out.Y,Out.X),Front=Mid+Out*H.Far; Gevel(H.Name,Front,A+PI,Z+.06,Hue++); Sides(H.Name,Front,A+PI,Z+.06); Mark(Front.X+Out.X*5.,Front.Y+Out.Y*5.,H.Half+2.,8.,Deg(A)+90.,3);
         Garden(Front.X,Front.Y,Z,Deg(A)+180.,H.Far-55.2,Luck); const FVector2D Back=Front+Out*13.;
         if(Nth%3==0) Pawn->AddFolk(EFigure::Washing,0,Back.X,Back.Y,Z,Deg(A)+192.); else if(Nth%3==1) Pawn->AddFolk(EFigure::Farmer,Nth,Back.X,Back.Y,Z,Deg(A)+50.,0.,true); else for(int i=0;i<3;i++) Pawn->AddFolk(EFigure::Hen,i,Back.X+i*1.3,Back.Y+(i%2)*1.6,Z,i*80.,2.5,true);
         for(double S:{-1.,1.}) if(const FVector2D P=Front+Out*3.+Along*S*(H.Half+4.4);FVector2D::Distance(P,Mid)>56. && !GroundUsed(P.X,P.Y)) Tree(P.X,P.Y,Luck.FRandRange(4.8,7.5),true);

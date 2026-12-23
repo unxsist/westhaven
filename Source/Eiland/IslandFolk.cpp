@@ -510,8 +510,8 @@ void AIslandPilot::AnimateFolk(double Dt)
             // Over a slope they walk on the ground itself, as high above it as where they began: not along a straight line.
             if(!F.bDeck && F.Reach>0.) if(const double Soil=Surface(F.Spot.X,F.Spot.Y)+F.Z-Surface(F.Home.X,F.Home.Y); FMath::Abs(Soil-Level2)<2.2) Level2=Soil;
             if(!F.bHeld) {
-                const double Was=F.Height; F.Height=F.Off.SizeSquared()>.4 && !F.bDeck?FMath::Max(.2,Surface(F.Spot.X,F.Spot.Y)):Level2;
-                if(F.Burger>=0 && F.Off.SizeSquared()>.1) if(const double Soil=Game.Floor(F.Spot.X,F.Spot.Y,Was+.45);FMath::Abs(Soil-Was)<.7) F.Height=FMath::Lerp(Was,Soil,FMath::Min(1.,Dt*14.));       // aside of his way: what is under his feet there
+                const double Was=F.Height; F.Height=Level2; if(F.Off.SizeSquared()>.4 && !F.bDeck) { const double Land=Surface(F.Spot.X,F.Spot.Y); F.Height=FMath::Max(.2,Land+RoadDeck.Rise(F.Spot.X,F.Spot.Y,Land)); }
+                if(F.Burger>=0 && F.Off.SizeSquared()>.1) if(const double Soil=FloorDrawn(F.Spot.X,F.Spot.Y,Was+.45);FMath::Abs(Soil-Was)<.7) F.Height=FMath::Lerp(Was,Soil,FMath::Min(1.,Dt*14.));       // aside of his way: what is under his feet there
             }
             if(F.Set==uint8(EFigure::Duck)) F.Height+=WaterTop(FVector(F.Spot.X,F.Spot.Y,0.));
             if(!F.bDeck && !F.bHeld) F.Height+=Game.pencil.Raise(F.Spot.X,F.Spot.Y);                          // up the hill he drew
@@ -541,8 +541,16 @@ void AIslandPilot::AnimateFolk(double Dt)
             case EFigure::Washing: Tall=2.; Round=.1; break;
             default: break;
             }
+            // What lies a hand high on the ground is stood on: the tiles of the towns, the chessboard for giants. His own soles are lifted the same way (SoleLift). Asked now and then, and never in one jump.
+            if(Away<45.*45. && F.Beast<0 && (Towny || F.Set==uint8(EFigure::Dog))) {
+                if((n+int(GFrameCounter))%4==0) {
+                    const bool bOwn=bDek || F.Rolls!=255 || (Towny && TownSits(F)); const double Over=bOwn?0.:RoadDeck.Rise(F.Spot.X,F.Spot.Y,F.Height);
+                    F.LiftTo=Over<.2?Over:0.;
+                }
+                F.Lift=FMath::Lerp(F.Lift,F.LiftTo,FMath::Min(1.,Dt*14.));
+            }
             if(Away<40. && InLens(AanM(FVector(F.Spot.X,F.Spot.Y,F.Height),bDek),Tall,Round,bShy?.25:0.)) F.Shy=.3; else F.Shy=FMath::Max(0.,F.Shy-Dt);
-            Each.Now[n]=FTransform(FRotator(0.,F.Face-90.,0.),FVector(F.Spot.X,F.Spot.Y,F.Height+.62*FMath::Sin(PI*F.Hop))*100.,FVector(F.Shy>0.?.001:F.Size));
+            Each.Now[n]=FTransform(FRotator(0.,F.Face-90.,0.),FVector(F.Spot.X,F.Spot.Y,F.Height+F.Lift+.62*FMath::Sin(PI*F.Hop))*100.,FVector(F.Shy>0.?.001:F.Size));
             // Four legs stand along the slope: level on a hillside, two hooves were in the ground and two in the air.
             if(F.Beast>=0 && F.Set!=uint8(EFigure::Duck) && F.Set!=uint8(EFigure::Hen)) {
                 static TArray<FVector> Under; if(Under.Num()<=F.Beast) Under.SetNumZeroed(int(Game.herds.all.size()));
