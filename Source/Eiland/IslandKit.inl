@@ -103,7 +103,15 @@ const FIslandBuilder::FStock& FIslandBuilder::Stock(const FString& Id)
     if(const auto* Known=Depot.Find(Id)) return **Known;
     auto& Item=*Depot.Add(Id,MakeShared<FStock>());
     auto* Mesh=Library(Id);
-    if(!Mesh) return Item;
+    if(!Mesh) {
+        // Whoever builds the game from the public code hasn't got the library of models. How big its buildings are is known all the same, so the plots stay
+        // what they are and one of our own buildings comes to stand there (Centre, GevelFor).
+        for(const FRoof& Roof:Roofs) if(Id==Roof.Id) for(int k=0;k<Roof.Count;k++) {
+            const auto& B=Roof.Blocks[k];
+            Item.Lo=k?Item.Lo.ComponentMin(FVector(B[0],B[1],0.)):FVector(B[0],B[1],0.); Item.Hi=k?Item.Hi.ComponentMax(FVector(B[2],B[3],B[4])):FVector(B[2],B[3],B[4]);
+        }
+        return Item;
+    }
     const FBox Box=Mesh->GetBoundingBox();
     Item.Lo=Box.Min*.01; Item.Hi=Box.Max*.01;
     for(const FRoof& Roof:Roofs) if(Id==Roof.Id) Item.Shape=&Roof;

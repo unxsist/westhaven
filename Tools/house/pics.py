@@ -39,6 +39,15 @@ def keep(name, im):
 
 # ------------------------------------------------------------------ photos and posters
 def photos():
+    """Travel pictures: photographs out of the game (Art/Interface/Trip*.png); without those the paintings of the billboards, the fair and the story book."""
+    if not (ART / "Interface" / "Trip27.png").exists():
+        from_ = [("Stad/Tex/T_StadBord_D.jpg", 2, 5, .82), ("Park/T_ParkPictures.jpg", 4, 2, 1.), ("Wonder/boekje/muur_0.png", 1, 1, 1.), ("Wonder/boekje/muur_1.png", 1, 1, 1.), ("Wonder/boekje/muur_2.png", 1, 1, 1.), ("Stadion/Bouw/Tex/T_StadionKeus.png", 4, 2, 1.)]; got = []
+        for file, nx, ny, high in from_:
+            im = Image.open(ART / file).convert("RGB"); w, h = im.width / nx, im.height * high / ny
+            got += [im.crop((int(x * w), int(y * h), int((x + 1) * w), int((y + 1) * h))) for y in range(ny) for x in range(nx)]
+        for i in range(28):
+            keep("trip%d" % i, ImageOps.fit(got[(i * 11) % len(got)], (384, 256), Image.LANCZOS))
+        return
     for i in range(28):
         im = Image.open(ART / "Interface" / ("Trip%d.png" % i)).convert("RGB"); im = ImageOps.autocontrast(im, cutoff=.4)
         keep("trip%d" % i, im.crop((30, 0, 396, 244)).resize((384, 256), Image.LANCZOS))
@@ -49,8 +58,13 @@ POST = [("Chiron", "SNELHEID", "#1d4f8f", "#0b1c33"), ("Boeing747", "REUS VAN DE
         ("Tractor", "OP DE BOERDERIJ", "#e9f0c5", "#9fb95b"), ("Cessna172", "VLIEG MEE", "#fbd3b0", "#ef7d57")]
 
 
+OWN = [("SNELHEID", "#22385c", "#101a2e"), ("REUS VAN DE LUCHT", "#8fd0ee", "#2f7fa8"), ("TATUU TATAA!", "#f6c33c", "#d9641e"), ("DRAAI MEE!", "#efe3c8", "#cf9a52"), ("MONSTERKRACHT", "#b7d95a", "#4f8a2f"),
+       ("AHOI!", "#9fe3dc", "#1d8a94"), ("POLE POSITION", "#f4d8d2", "#c43a30"), ("VROEM", "#ffd75e", "#e89a1c"), ("OP DE BOERDERIJ", "#e9f0c5", "#9fb95b"), ("VLIEG MEE", "#fbd3b0", "#ef7d57")]      # with owntoys.py
+
+
 def posters():
-    for i, (m, t, a, b) in enumerate(POST):
+    own = next((d for d in (ART / "House" / "posters", ROOT / "poster") if d.exists()), None)            # studio pictures of our own rides, no background (owntoys.py)
+    for i, (m, t, a, b) in enumerate(POST if not own else [("", *o) for o in OWN]):
         w, h = 480, 680; im = grad(w, h, a, b); d = ImageDraw.Draw(im, "RGBA")
         if i % 3 == 0:
             for q in range(-6, 12):
@@ -60,11 +74,15 @@ def posters():
                 an = math.tau * q / 26; d.polygon([(w / 2, 400), (w / 2 + 900 * math.cos(an), 400 + 900 * math.sin(an)), (w / 2 + 900 * math.cos(an + .12), 400 + 900 * math.sin(an + .12))], fill=(255, 255, 255, 24))
         else:
             d.ellipse((40, 200, 440, 600), fill=(255, 255, 255, 60)); d.ellipse((80, 240, 400, 560), fill=(255, 255, 255, 40))
-        # the studio photo runs from edge to edge; its light grey backdrop takes the colour of the poster
-        p = Image.open(ART / "Mods" / m / "preview.png").convert("RGB"); g = np.asarray(p, float); c = np.median(np.concatenate([g[:40, :40].reshape(-1, 3), g[:40, -40:].reshape(-1, 3)]), 0)
-        df = np.abs(g - c).max(-1); cx = np.average(np.arange(1280), weights=(df > 60).sum(0) + 1e-6); ph = 620; pw = int(ph * w / 400); bx = int(min(max(cx - pw / 2, 0), 1280 - pw)); p = ImageOps.autocontrast(p.crop((bx, 60, bx + pw, 60 + ph)).resize((w, 400), Image.LANCZOS), cutoff=.3)
-        tint = np.array(ImageColor(a if sum(ImageColor(a)) > 420 else "#a9c8ee"), float) * .75 + 64; q = np.asarray(p, float); sat = (q.max(-1) - q.min(-1))[..., None] / 255; q = q * (tint / 255 * (1 - sat) + sat)
-        im.paste(Image.fromarray(np.clip(q, 0, 255).astype(np.uint8)), (0, 165)); d.rectangle((0, 159, w, 165), fill="#ffffff"); d.rectangle((0, 565, w, 571), fill="#ffffff")
+        if own:
+            p = Image.open(own / ("poster%d.png" % i)).convert("RGBA"); p = p.crop(p.getchannel("A").getbbox()); q = min(452 / p.width, 356 / p.height); p = p.resize((int(p.width * q), int(p.height * q)), Image.LANCZOS)
+            im.paste(grad(w, 400, "#ffffff", a if sum(ImageColor(a)) > 420 else "#8fb4dd", .8), (0, 165)); d.ellipse((60, 500, w - 60, 552), fill=(20, 30, 45, 60)); im.paste(p, ((w - p.width) // 2, 540 - p.height - max(0, (330 - p.height) // 3)), p); d.rectangle((0, 159, w, 165), fill="#ffffff"); d.rectangle((0, 565, w, 571), fill="#ffffff")
+        else:
+            # the studio photo runs from edge to edge; its light grey backdrop takes the colour of the poster
+            p = Image.open(ART / "Mods" / m / "preview.png").convert("RGB"); g = np.asarray(p, float); c = np.median(np.concatenate([g[:40, :40].reshape(-1, 3), g[:40, -40:].reshape(-1, 3)]), 0)
+            df = np.abs(g - c).max(-1); cx = np.average(np.arange(1280), weights=(df > 60).sum(0) + 1e-6); ph = 620; pw = int(ph * w / 400); bx = int(min(max(cx - pw / 2, 0), 1280 - pw)); p = ImageOps.autocontrast(p.crop((bx, 60, bx + pw, 60 + ph)).resize((w, 400), Image.LANCZOS), cutoff=.3)
+            tint = np.array(ImageColor(a if sum(ImageColor(a)) > 420 else "#a9c8ee"), float) * .75 + 64; q = np.asarray(p, float); sat = (q.max(-1) - q.min(-1))[..., None] / 255; q = q * (tint / 255 * (1 - sat) + sat)
+            im.paste(Image.fromarray(np.clip(q, 0, 255).astype(np.uint8)), (0, 165)); d.rectangle((0, 159, w, 165), fill="#ffffff"); d.rectangle((0, 565, w, 571), fill="#ffffff")
         px = 92
         while font(px, True).getlength(t) > 420:
             px -= 4
