@@ -4,6 +4,7 @@
 // Each place says where he comes to stand and which way he looks: a few steps before it, on dry level ground, with the thing itself in front of him.
 #include "IslandAtlas.h"
 #include "IslandCityPlaces.h"
+#include "IslandLavaStroom.h"
 #include "IslandShape.h"
 #include "IslandSites.h"
 #if __has_include("IslandHamlets.h")
@@ -34,6 +35,7 @@ double Rough(double x,double y,double level,double apart)
 {
     const double z=Terrain(x,y); if(z<1.4) return 1.e6;
     for(const Basin& l:shape::Tarns()) if(z<l.level+.15 && std::hypot((x-l.x)/(l.halfX+3.),(y-l.y)/(l.halfY+3.))<1.) return 1.e6;       // in a lake with a level of its own
+    if(stroom::InLake(x,y,3.)) return 1.e6;       // nor in the lava of the crater, where he would bounce away at once
     double worst=0.;
     for(int k=0;k<8;k++) { const double q=Terrain(x+3.*std::cos(k*Turn/8.),y+3.*std::sin(k*Turn/8.)); if(q<.9) return 1.e6; worst=std::max(worst,std::abs(q-z)/3.); }
     return worst+(z<Dry?.3:0.)+std::max(0.,std::abs(z-level)-apart)*.12;
@@ -142,13 +144,14 @@ void Giraffes(std::vector<Spot>& out)
 }
 #endif
 // One wonder of each kind, the one nearest to where it lay when this was written. Who found the spots keeps them (IslandNoordPlekken.inl, IslandZuidPlekken.inl).
-template<class List> void Wonder(std::vector<Spot>& out,const List& all,const char* model,const char* name,double x,double y,double away,Sort sort,int mark)
+template<class List> void Wonder(std::vector<Spot>& out,const List& all,const char* model,const char* name,double x,double y,double away,Sort sort,int mark,double front=99.)
 {
     // The one nearest to where it used to stand, however far that is: when a landscape moves, its place goes along and does not fall off the map.
     double least=1.e9; int best=-1;
     for(size_t i=0;i<all.size();i++) if(!std::strcmp(all[i].name,model)) if(const double d=std::hypot(all[i].x-x,all[i].y-y);d<least) { least=d; best=int(i); }
     if(best<0) return;
-    if(const Spot at=Before(name,all[size_t(best)].x,all[size_t(best)].y,away,sort,2,mark);at.mark>=0) out.push_back(at);
+    // front: where its face is, seen from the way the model looks; then he comes to stand before it when the ground lets him.
+    if(const Spot at=Before(name,all[size_t(best)].x,all[size_t(best)].y,away,sort,2,mark,front<9.?std::remainder(all[size_t(best)].yaw+front,Turn):99.);at.mark>=0) out.push_back(at);
 }
 }
 
@@ -193,7 +196,7 @@ void FarSpots(std::vector<Spot>& out)
         Wonder(out,z,"geiser","Geiser",1139.,2530.,17.,Sort::Nature,160); Wonder(out,z,"warm_a","Regenboogbron",875.,2637.,17.,Sort::Swim,161);
         Wonder(out,z,"oase","Oase",2836.,-1284.,20.,Sort::Swim,162); Wonder(out,z,"zingt","Zingend Duin",3380.,-1713.,24.,Sort::Nature,163);
         Wonder(out,z,"stone_rots_tempel","Tempel",-1483.,-39.,22.,Sort::Nature,164); Wonder(out,z,"tree_baobab_hol","Baobab",3162.,883.,15.,Sort::Nature,165);
-        Wonder(out,z,"stone_rots_troon","Leeuwenrots",2955.,622.,22.,Sort::Nature,166); Wonder(out,z,"stone_rots_hoofd","Lachend Hoofd",-1505.,692.,12.,Sort::Nature,167);
+        Wonder(out,z,"stone_rots_troon","Leeuwenrots",2955.,622.,22.,Sort::Nature,166); Wonder(out,z,"stone_rots_hoofd","Lachend Hoofd",-1505.,692.,12.,Sort::Nature,167,0.);
         Wonder(out,z,"stone_rots_basalt_a","Steenorgel",1156.,2240.,16.,Sort::Nature,168); Wonder(out,z,"stone_rots_lavabuis","Lavabuis",367.,2247.,14.,Sort::Nature,169);
         Wonder(out,z,"cenote","Diepe Put",2557.,811.,16.,Sort::Swim,170); Wonder(out,z,"gat","Blauwe Gat",4536.,3867.,40.,Sort::Swim,171);
         Wonder(out,z,"stone_rots_zaal","Zonnezaal",-2196.,2854.,40.,Sort::Swim,172); Wonder(out,z,"stone_rots_karst_boog","Zeepoort",-2146.,2279.,40.,Sort::Swim,173);

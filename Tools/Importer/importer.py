@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import known, pc, unpack                                       # noqa: E402
 from shop import MODS, Shop                                    # noqa: E402
+from unpack import move                                         # noqa: E402
 
 KEY = secrets.token_urlsafe(24)
 WEB = HERE / "web"
@@ -148,7 +149,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         name, path = file
         box = pc.HOME / "in" / secrets.token_hex(6)
         box.mkdir(parents=True)
-        os.replace(path, box / Path(path).name)
+        move(path, box / Path(path).name)
         return [(name, box / Path(path).name)]
 
     def drop(self, asked):

@@ -296,17 +296,29 @@ bool Dieren::Wild::Tak(const Game& g,double x,double y,double from,double to,dou
 bool Dieren::Wild::Zweeft(Game& g,Vogel& u,double pace,double dt)
 {
     // Much too high for where it wants to be: it comes down in a bow and does not fall.
-    const double dx=u.tx-u.x,dy=u.ty-u.y,far=std::hypot(dx,dy),over=std::clamp((u.z-u.tz-2.2-far*.5)*.35,0.,1.),e=(far>.3?Rond(std::atan2(dy,dx)-u.yaw):0.)*(1.-over)+over*(u.luck>.5?.8:-.8);
-    const double want=std::min(pace,.9+far*.62+over*6.); u.speed=Glad(u.speed,want*(1.-.45*std::min(1.,std::abs(e))),1.6,dt);
+    const double dx=u.tx-u.x,dy=u.ty-u.y,far=std::hypot(dx,dy);
+    // Ten times a second it looks before it: round a trunk along the free side; and before a wall it brakes, climbs, and goes over.
+    if((u.kijkt-=dt)<=0.) {
+        u.kijkt=.1; u.wijkt=0.; u.muur=false; const double ver=std::min(far-1.,2.+.6*u.speed),op=u.z+.2;
+        const auto vrij=[&](double off) { for(double q:{.4,.7,1.}) if(g.Obstructed(u.x+ver*q*std::cos(u.yaw+off),u.y+ver*q*std::sin(u.yaw+off),op,.35,.5)) return false; return true; };
+        if(far>3. && !vrij(0.)) { u.muur=true; const double kant=u.luck>.5?1.:-1.; for(double off:{.45*kant,-.45*kant,.9*kant,-.9*kant}) if(vrij(off)) { u.wijkt=off; u.muur=false; break; } }
+    }
+    const double over=std::clamp((u.z-u.tz-2.2-far*.5)*.35,0.,1.),e=u.wijkt!=0.?u.wijkt:(far>.3?Rond(std::atan2(dy,dx)-u.yaw):0.)*(1.-over)+over*(u.luck>.5?.8:-.8);
+    const double want=std::min(pace,.9+far*.62+over*6.)*(u.muur?.12:1.); u.speed=Glad(u.speed,want*(1.-.45*std::min(1.,std::abs(e))),u.muur?5.:1.6,dt);
     const double turn=std::clamp(e*1.9,-1.5,1.5)*(far<6.?1.8:1.); u.yaw=Rond(u.yaw+turn*dt); u.bank=Glad(u.bank,std::clamp(turn*.55,-.6,.6)*std::min(1.,u.speed/4.),4.,dt);
-    if(far>.02) { const double w=std::clamp(1.-far/7.,0.,1.)*(1.-over),vx=u.speed*(std::cos(u.yaw)*(1.-w)+dx/far*w),vy=u.speed*(std::sin(u.yaw)*(1.-w)+dy/far*w),s=over>0.?1.:std::min(1.,far/std::max(1.e-6,std::hypot(vx,vy)*dt));      // (never past it)
+    if(far>.02) { u.recht=Glad(u.recht,u.wijkt!=0.?0.:std::clamp(1.-far/7.,0.,1.)*(1.-over),9.,dt); const double w=u.recht,vx=u.speed*(std::cos(u.yaw)*(1.-w)+dx/far*w),vy=u.speed*(std::sin(u.yaw)*(1.-w)+dy/far*w),s=over>0.?1.:std::min(1.,far/std::max(1.e-6,std::hypot(vx,vy)*dt));      // (never past it)
         u.x+=vx*dt*s; u.y+=vy*dt*s; }
     // Over whatever stands in the way, down along a bow at the end.
-    const double land=g.Floor(u.x+std::cos(u.yaw)*std::min(far,6.),u.y+std::sin(u.yaw)*std::min(far,6.),u.z+6.),goal=u.tz+std::min(7.,far*.22),bodem=Terrain(u.x,u.y),voor=Terrain(u.x+std::cos(u.yaw)*std::min(far,5.),u.y+std::sin(u.yaw)*std::min(far,5.)),high=std::max(far>14.?std::max(goal,land+4.5):goal,std::max(bodem,voor)+std::min(1.6,.3*far));
+    const double voorX=u.x+std::cos(u.yaw)*std::min(far,6.),voorY=u.y+std::sin(u.yaw)*std::min(far,6.),land=g.Floor(voorX,voorY,u.z+6.),goal=u.tz+std::min(7.,far*.22),bodem=Terrain(u.x,u.y),voor=Terrain(u.x+std::cos(u.yaw)*std::min(far,5.),u.y+std::sin(u.yaw)*std::min(far,5.));
+    // A deck high above the ground with nothing under it: below it through, and not up against it. A roof under its feet: not down through that.
+    const bool onder=!u.muur && land>u.z+.6 && land>Terrain(voorX,voorY)+3.; double hoog=far>14. && !onder?std::max(goal,land+4.5):goal;
+    if(onder) hoog=std::min(hoog,std::max(u.z,goal)); else if(far>2.5) hoog=std::max({hoog,land<u.z+.6?land+.8:goal,g.Floor(u.x,u.y,u.z)+.8});
+    if(u.muur) hoog=std::max(hoog,u.z+3.);
+    const double high=std::max(hoog,std::max(bodem,voor)+std::min(1.6,.3*far));
     const double rise=std::clamp((high-u.z)*1.3,-3.2,3.4); u.vz=Glad(u.vz,rise,2.6,dt); u.z+=u.vz*dt; if(far<1. && over<=0.) u.z+=std::clamp((u.tz-u.z)*5.,-3.2,3.2)*dt; if(u.z<bodem+.02) u.z=std::min(bodem+.02,u.z+6.*dt);      // a slope: over it, not into it
     u.pitch=Glad(u.pitch,far<4.?.55*(1.-far/4.):std::clamp(u.vz*.06,-.2,.35),3.,dt); u.flap=Glad(u.flap,u.vz>.4 || far<5.?.85:std::sin(u.clock*.9+u.luck*6.)>.1?.40:.04,3.,dt);
     if(far>.10 || std::abs(u.z-u.tz)>.12) return false;
-    u.x=u.tx; u.y=u.ty; u.z=u.tz; u.speed=u.vz=0.; u.bank=0.; return true;
+    u.x=u.tx; u.y=u.ty; u.z=u.tz; u.speed=u.vz=0.; u.bank=0.; u.recht=u.wijkt=0.; u.muur=false; return true;
 }
 // What is built on the meadow looks for a level place of its own, as near as it can to where it was meant: whatever the land is like there. The same on both PCs.
 struct Afstand { double x,y,r; };

@@ -2,9 +2,9 @@
 
 Fetched is only what stands in HELPERS: from the site of its own makers, one exact version, and thrown away when it isn't to the letter
 what it was when we looked at it. Nothing is installed: everything lands in Saved/Importer/helpers and goes when that folder goes."""
-import hashlib, json, os, re, shutil, string, subprocess, urllib.request, zipfile
+import hashlib, http.client, json, os, re, shutil, string, subprocess, time, urllib.request, zipfile
 from pathlib import Path
-from unpack import HIDDEN, Trouble, far
+from unpack import HIDDEN, Trouble, far, move
 
 ROOT = Path(os.environ.get("WESTHAVEN_ROOT") or Path(__file__).resolve().parents[2])          # another tree: only for the tests
 HOME = Path(os.environ.get("WESTHAVEN_IMPORTER") or ROOT / "Saved" / "Importer")
@@ -93,8 +93,9 @@ def seven():
 
 
 def art():
-    """Is the art of the game here (Tools/GetArt)? Without it there is nothing to put a ride into."""
-    return all((ROOT / "Art" / part).is_dir() for part in ("Ready", "Hero", "Stad"))
+    """Is the art of the game here? Without it there is nothing to put a ride into. Whoever made it himself doesn't need ours."""
+    import getart
+    return getart.whole() if getart.PLACED.exists() else all((ROOT / "Art" / part).is_dir() for part in ("Ready", "Hero", "Stad"))
 
 
 def built():
@@ -124,39 +125,51 @@ def free(path):
 
 def look():
     """Everything the page has to know. Only facts; the page has the words."""
+    import getart
     room = free(HOME if HOME.exists() else ROOT)
     return {"unreal": bool(unreal()), "studio": bool(studio()), "blender": bool(blender()), "dotnet": bool(dotnet()), "decoder": (HELPERS_AT / "modx" / "modx.dll").exists(),
-            "art": art(), "built": built(), "free": round(room / GB, 1)}
+            "art": art(), "art_gb": getart.gigabytes(), "built": built(), "free": round(room / GB, 1)}
 
 
 # ---- fetching
 def fetch(what, say=lambda done, whole: None):
     """One file, checked to the last letter. Goes on where a broken download stopped."""
     url, sha, size = HELPERS[what]
-    to = HELPERS_AT / "down" / (what + "-" + url.rsplit("/", 1)[-1][:60])
+    return download(url, HELPERS_AT / "down" / (what + "-" + url.rsplit("/", 1)[-1][:60]), size, sha, say, what)
+
+
+def download(url, to, size, sha, say=lambda done, whole: None, what="", room=4):
+    """A file to the last letter, going on where it stopped. room: how many times its size the disk must have free."""
     part = to.with_name(to.name + ".part")
     to.parent.mkdir(parents=True, exist_ok=True)
     if to.exists() and (not sha or total(to) == sha): return to
-    if free(to.parent) < size * 4 + GB: raise Trouble("disk", need=round(size * 4 / GB + 1))
-    for attempt in range(4):
+    if free(to.parent) < size * room + GB: raise Trouble("disk", need=round(size * room / GB + 1))
+    tries, reached = 0, 0
+    while tries < 4:
         have = part.stat().st_size if part.exists() else 0
+        tries, reached = 0 if have > reached + min(8 << 20, size // 100) else tries + 1, max(have, reached)          # as long as it gets further it isn't in vain
         ask = urllib.request.Request(url, headers={"User-Agent": "importer", **({"Range": "bytes=%d-" % have} if have else {})})
         try:
-            with urllib.request.urlopen(ask, timeout=40) as r:
-                if have and r.status != 206: have = 0
-                with open(part, "ab" if have else "wb") as f:
-                    while True:
-                        block = r.read(1 << 18)
-                        if not block: break
-                        f.write(block)
-                        have += len(block)
-                        if have > size * 1.5 + (1 << 20): raise Trouble("helper", what=what)
-                        say(have, size)
-        except (OSError, ValueError): continue
-        if sha and total(part) != sha:
-            part.unlink()                         # half, or not what it should be: from the start once more
+            if not (sha and have >= size):        # else it was all there already, only not looked at yet
+                with urllib.request.urlopen(ask, timeout=40) as r:
+                    if have and r.status != 206: have = 0
+                    with open(part, "ab" if have else "wb") as f:
+                        while True:
+                            block = r.read(1 << 18)
+                            if not block: break
+                            f.write(block)
+                            have += len(block)
+                            if have > size * 1.5 + (1 << 20): raise Trouble("helper", what=what)
+                            say(have, size)
+        except (OSError, ValueError, http.client.HTTPException):
+            time.sleep(min(6, tries * 2))
             continue
-        os.replace(part, to)
+        if have < size and sha: continue          # the line was cut without a word
+        if sha and total(part) != sha:
+            part.unlink()                         # not what it should be: from the start once more
+            reached = 0
+            continue
+        move(part, to)
         return to
     raise Trouble("internet", what=what)
 
@@ -187,7 +200,7 @@ def get_blender(say=lambda done, whole: None):
         for e in z.infolist():                    # the checksum was right, so the names are Blender's own
             z.extract(e, far(fresh))
     folder = next(fresh.glob("blender-*"))
-    os.replace(folder, HELPERS_AT / folder.name)
+    move(folder, HELPERS_AT / folder.name)
     shutil.rmtree(far(fresh), ignore_errors=True)
     pack.unlink()
     return blender()
@@ -231,5 +244,5 @@ def get_decoder(say=lambda done, whole: None):
         raise Trouble("internet" if re.search(r"NU1301|NU1101|unable to load the service index", r.stdout, re.I) else "helper", what="codewalker")
     (fresh / "from.txt").write_text(mark)
     shutil.rmtree(far(out), ignore_errors=True)
-    os.replace(fresh, out)
+    move(fresh, out)
     return [str(net), str(out / "modx.dll")]

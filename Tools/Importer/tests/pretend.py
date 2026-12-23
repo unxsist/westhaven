@@ -154,6 +154,13 @@ def ready(root, slow=0., without=()):
         for i in range(20): say(i * 20, 390); time.sleep(slow * .4)
         there["blender"] = True
     pc.get_blender = get_blender
+
+    def get_art(say=lambda a, b: None):
+        for i in range(40): say(i, 40); time.sleep(slow * .4)
+        there["art"], there["art_gb"] = True, 0
+    import getart
+    if "art-" in without: there["art"], there["art_gb"] = False, 2.6             # "art-": not there, but it can be fetched
+    getart.really_get, getart.get = getart.get, get_art
     pc.get_decoder = lambda say=None: [*me, "decoder"]
     for r in known.RIDES: r["marks"] = [known.mark(t) for t in textures_of(r["id"])]
     real = shop.Shop.run

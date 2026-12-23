@@ -60,5 +60,7 @@ int main()
       printf("%zu rocks, %zu cliffs, %zu boxes; %d rocks and %d boxes on a road\n",Rocks().size(),Cliffs().size(),walls.size(),road,closed); Must(road==0,"rocks on a road",road); Must(closed==0,"boxes on a road",closed); Must(walls.size()<32000,"too many boxes",double(walls.size())); }
     // Green on the limestone: enough of it, on no road, none in the air above the crown of its rock
     { const auto& all=Ledges(); int row[10]={},road=0; for(const Sprout& p:all) { row[p.row]++; double away,z,s; int which; if(RoadNear(p.x,p.y,8.,away,z,which,s) && away<CountryRoads()[size_t(which)].half+.5 && p.z<z+6.) road++; } printf("ledges: %zu plants (warm %d %d %d %d %d %d, cold %d %d %d %d), %d over a road\n",all.size(),row[0],row[1],row[2],row[3],row[4],row[5],row[6],row[7],row[8],row[9],road); Must(all.size()>2000 && all.size()<75000,"plants on ledges",double(all.size())); Must(road==0,"hangs over a road",road); }
+    // Every pool has a hollow with water in it: in the margin of an old place nothing is dug, and the water would lie on the grass as a flat disc (build 8)
+    { int pools=0; for(const Wonder& q:Wonders()) if(q.what==Find::Pool) { ++pools; double deep=-99.; for(int k=0;k<16;k++) for(double r:{0.,.3,.6}) deep=std::max(deep,q.z-q.b-Terrain(q.x+std::cos(k*.3927)*q.size*r,q.y+std::sin(k*.3927)*q.size*r)); if(deep<(q.a-q.b)*.6) printf("  dry: %s at %.1f %.1f\n",q.name,q.x,q.y); Must(deep>=(q.a-q.b)*.6,"a pool without a hollow",deep); } printf("%d pools\n",pools); }
     puts(bad?"ZUID FAIL":"ZUID OK"); return bad?1:0;
 }

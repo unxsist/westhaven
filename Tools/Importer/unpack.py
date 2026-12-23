@@ -30,6 +30,17 @@ def far(path):
     return "\\\\?\\" + path if os.name == "nt" and not path.startswith("\\\\") else path
 
 
+def move(src, to, patience=8.):
+    """os.replace, but patient: on Windows a virus scanner, the search index or our own page may just be looking at one of the two."""
+    end, nap = time.time() + patience, .02
+    while True:
+        try: return os.replace(far(src), far(to))
+        except PermissionError:
+            if time.time() > end: raise
+            time.sleep(nap)
+            nap = min(.4, nap * 1.6)
+
+
 def kind(path):
     """What a file is by its first bytes, whatever its name says."""
     with open(far(path), "rb") as f:
@@ -171,7 +182,7 @@ def from_seven(exe, path, dest, budget, tick):
         src = raw / Path(*[x for x in there.replace("\\", "/").split("/") if x not in ("", ".")])
         if os.path.islink(far(src)) or not os.path.isfile(far(src)): continue
         to = place(dest, count, name)
-        os.replace(far(src), far(to))
+        move(src, to)
         out.append((name, to))
     shutil.rmtree(far(raw), ignore_errors=True)
     chosen.unlink()

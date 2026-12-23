@@ -26,4 +26,9 @@ if (!$Python) {
     if ($Own) { $Python = $Own.Source }
 }
 if (!$Python) { Start-Process (Join-Path $Here 'web\first.html'); exit 0 }
+if ($env:WESTHAVEN_RUN) {
+    # Something else than the importer, to be seen in this window (Tools\GetArt.ps1).
+    & ($Python -replace 'pythonw\.exe$', 'python.exe') -X utf8 (Join-Path $Here $env:WESTHAVEN_RUN)
+    exit $LASTEXITCODE
+}
 Start-Process -FilePath $Python -ArgumentList @('-X', 'utf8', "`"$(Join-Path $Here 'importer.py')`"") -WorkingDirectory (Join-Path $Here '..\..') -WindowStyle Hidden

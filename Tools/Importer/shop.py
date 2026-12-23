@@ -3,10 +3,10 @@
 Two hands work at the same time. One opens downloads and looks what is in them; the other makes models in Blender and, when nothing
 is left to make, builds the game with everything that is new. All that has to be remembered stands in Saved/Importer/shop.json, so
 closing the page, the program or the PC loses nothing: it goes on where it was."""
-import hashlib, json, os, re, shutil, subprocess, threading, time
+import hashlib, json, os, re, shutil, subprocess, threading, time, traceback
 from pathlib import Path
-import known, pc, unpack
-from unpack import HIDDEN, Trouble, far
+import getart, known, pc, unpack
+from unpack import HIDDEN, Trouble, far, move
 
 ROOT, HOME = pc.ROOT, pc.HOME
 MODS = ROOT / "Art" / "Mods"
@@ -30,7 +30,7 @@ def write(path, what):
     path.parent.mkdir(parents=True, exist_ok=True)
     fresh = path.with_name(path.name + ".new")
     fresh.write_text(json.dumps(what, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(fresh, path)
+    move(fresh, path)
 
 
 def print_of(ident):
@@ -75,12 +75,21 @@ class Shop:
 
     def start(self):
         HOME.mkdir(parents=True, exist_ok=True)
-        for f in (self.hand_open, self.hand_make): threading.Thread(target=f, daemon=True).start()
+        for f in (self.hand_open, self.hand_make): threading.Thread(target=self.steady, args=(f,), daemon=True).start()
+
+    def steady(self, hand):
+        """A fault nobody thought of is written down, and the work goes on: somebody who drops a file must never wait for a hand that is gone."""
+        while not self.closing:
+            try: hand()
+            except Exception:
+                self.say(hand.__name__, traceback.format_exc())
+                time.sleep(.5)
 
     # ---- what is remembered and what the page sees
     def keep(self):
         with self.lock:
-            write(HOME / "shop.json", {"drops": self.drops, "count": self.count, "ingame": self.ingame, "times": self.times, "failed_round": self.failed_round})
+            try: write(HOME / "shop.json", {"drops": self.drops, "count": self.count, "ingame": self.ingame, "times": self.times, "failed_round": self.failed_round})
+            except OSError as e: self.say("could not be written down now, the next time it is:", e)
         self.changed()
 
     def changed(self):
@@ -259,7 +268,7 @@ class Shop:
             to = HOME / "gone" / ident
             shutil.rmtree(far(to), ignore_errors=True)
             to.parent.mkdir(parents=True, exist_ok=True)
-            os.replace(MODS / ident, to)
+            move(MODS / ident, to)
             self.last, self.failed_round = time.time(), None
         self.keep()
 
@@ -267,7 +276,7 @@ class Shop:
         if not re.fullmatch(r"[A-Za-z0-9]+", ident) or (MODS / ident).exists() or not (HOME / "gone" / ident / "manifest.json").exists(): return
         with self.lock:
             MODS.mkdir(parents=True, exist_ok=True)
-            os.replace(HOME / "gone" / ident, MODS / ident)
+            move(HOME / "gone" / ident, MODS / ident)
             self.last, self.failed_round = time.time(), None
         self.keep()
 
@@ -291,15 +300,16 @@ class Shop:
         self.changed()
 
     def helper(self, what):
-        """Fetch Blender for somebody who hasn't got it."""
-        if what != "blender" or self.fetching: return
+        """Fetch Blender or the art of the game for somebody who hasn't got it."""
+        get = {"blender": lambda say: pc.get_blender(say), "art": lambda say: getart.get(say)}.get(what)
+        if not get or self.fetching and not self.fetching.get("key"): return
         def run():
             began = [0.]
             def far_on(done, whole):
                 if time.time() - began[0] > .7:
                     began[0], self.fetching = time.time(), {"what": what, "part": round(done / whole, 3)}
                     self.changed()
-            try: pc.get_blender(far_on)
+            try: get(far_on)
             except Trouble as t: self.fetching = {"what": what, "key": t.key, "words": t.words}
             except Exception as e:
                 self.say("helper", e)
@@ -407,7 +417,6 @@ class Shop:
                 try: self.make(d)
                 except Trouble as t: d.update(state="trouble", key=t.key, words=t.words)
                 except Exception as e:
-                    import traceback
                     self.say("make", d["n"], traceback.format_exc())
                     d.update(state="trouble", key="disk" if getattr(e, "errno", 0) == 28 else "strange", words={})
                 else:
@@ -467,13 +476,13 @@ class Shop:
             if old.exists():                                  # nothing is thrown away: the one that was here can come back
                 shutil.rmtree(far(HOME / "gone" / ident), ignore_errors=True)
                 (HOME / "gone").mkdir(parents=True, exist_ok=True)
-                os.replace(old, HOME / "gone" / ident)
+                move(old, HOME / "gone" / ident)
             MODS.mkdir(parents=True, exist_ok=True)
-            os.replace(out, old)
+            move(out, old)
             if d.get("fresh") and not d.get("kept"):          # a ride that isn't on the list may have to be turned round: keep what was read
                 shutil.rmtree(far(HOME / "raw" / ident), ignore_errors=True)
                 (HOME / "raw").mkdir(parents=True, exist_ok=True)
-                os.replace(raw, HOME / "raw" / ident)
+                move(raw, HOME / "raw" / ident)
                 own = read(OWN, [])
                 for o in own:
                     if o["id"] == ident: o["model"] = model
@@ -493,7 +502,7 @@ class Shop:
         fresh = MINE / "IslandOutline.new"
         if "WROTE" not in said or not fresh.exists(): raise Trouble("strange")
         if before.get("IslandOutline.inl") == fresh.read_bytes(): fresh.unlink()
-        else: os.replace(fresh, MINE / "IslandOutline.inl")
+        else: move(fresh, MINE / "IslandOutline.inl")
         if {f.name: f.read_bytes() for f in MINE.glob("*.inl")} != before:
             for f in READERS: os.utime(ROOT / "Source" / "Eiland" / f)          # the compiler doesn't notice by itself that Mine/ has something new
 
@@ -572,10 +581,10 @@ class Shop:
         if (old / "Eiland" / "Saved").exists():
             shutil.copytree(far(old / "Eiland" / "Saved"), far(new / "Eiland" / "Saved"), dirs_exist_ok=True)
         shutil.rmtree(far(before), ignore_errors=True)
-        if old.exists(): os.replace(old, before)
-        try: os.replace(new, old)
+        if old.exists(): move(old, before)
+        try: move(new, old)
         except OSError:
-            if before.exists(): os.replace(before, old)
+            if before.exists(): move(before, old)
             raise
 
     def play(self):

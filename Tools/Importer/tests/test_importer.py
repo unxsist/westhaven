@@ -1,6 +1,6 @@
 """Tests of the importer: python Tools/Importer/tests/test_importer.py [name of a test]. Half a minute, no Unreal and no Blender needed.
 Every archive in here is made on the spot. There is nothing of anybody's vehicles in it."""
-import http.client, io, json, os, re, shutil, stat, subprocess, sys, tempfile, threading, time, unittest, zipfile
+import hashlib, http.client, http.server, io, json, os, re, shutil, stat, subprocess, sys, tempfile, threading, time, unittest, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -11,8 +11,9 @@ ROOT = BASE / "game"
 SEVEN = pretend.REPO / "Saved" / "Importer" / "helpers" / "7z" / "7z.exe"          # the one the importer fetched, if it did
 SEVEN = SEVEN if SEVEN.exists() else None
 pc, known, shopfile = pretend.ready(ROOT, 0.)
-import importer, unpack                                        # noqa: E402  (after the folder is known)
+import getart, importer, unpack                                        # noqa: E402  (after the folder is known)
 
+real_sleep = time.sleep
 Shop, MODS, HOME = shopfile.Shop, shopfile.MODS, pc.HOME
 
 
@@ -175,6 +176,107 @@ class Words(unittest.TestCase):
         for t in (en, nl):
             have = set(re.findall(r"^    ([a-z]+): |, ([a-z]+): (?:'|w =>)", re.search(r"trouble: \{(.*)\n  \}", t, re.S)[1], re.M))
             self.assertFalse(used - {a or b for a, b in have}, "no sentence for these")
+
+
+class Art(unittest.TestCase):
+    """The art comes in parts from the releases. Here from a small server that hangs up halfway."""
+    @classmethod
+    def setUpClass(cls):
+        class Hand(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                data, begin = Art.shelf.get(self.path), int((self.headers.get("Range") or "bytes=0-")[6:-1])
+                Art.asked.append((self.path, begin))
+                if data is None: return self.send_error(404)
+                self.send_response(206 if begin else 200)
+                self.send_header("Content-Length", str(len(data) - begin))
+                self.end_headers()
+                try: self.wfile.write(data[begin:begin + 700000] if Art.weak else data[begin:])
+                except OSError: pass
+                self.close_connection = True
+
+            def log_message(self, *a): pass
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Hand)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls): cls.server.shutdown(); cls.server.server_close()
+
+    def setUp(self):
+        for p in (ROOT / "Art", ROOT / "Saved"): shutil.rmtree(p, ignore_errors=True)
+        Art.shelf, Art.asked, Art.weak = {}, [], False
+        getart.LIST = BASE / "art.json"
+
+    def tearDown(self):
+        shutil.rmtree(ROOT / "Art", ignore_errors=True)
+
+    def shelve(self, release="art-1", **parts):
+        out = []
+        for name, files in parts.items():
+            data = zipped(*files.items(), mode=zipfile.ZIP_STORED)
+            sha = hashlib.sha256(data).hexdigest()
+            Art.shelf["/%s/%s.zip" % (release, name)] = data
+            out.append({"name": name, "release": release, "file": name + ".zip", "bytes": len(data), "sha256": sha, "unpacked": sum(map(len, files.values())), "files": len(files)})
+        getart.LIST.write_text(json.dumps({"from": "http://127.0.0.1:%d" % self.server.server_port, "parts": out}))
+
+    def test_everything_arrives(self):
+        self.shelve(land={"Land/a.png": b"hill", "Land/deep/b.fbx": b"tree"}, sound={"Sounds/c.wav": b"moo"})
+        self.assertFalse(getart.whole())
+        said = []
+        getart.really_get(lambda done, whole: said.append(done / whole))
+        self.assertTrue(getart.whole() and pc.art())
+        self.assertEqual((ROOT / "Art" / "Land" / "deep" / "b.fbx").read_bytes(), b"tree")
+        self.assertEqual(said, sorted(said))
+        self.assertLessEqual(said[-1], 1.)
+        self.assertEqual(list((pc.HELPERS_AT / "down").iterdir()), [])                     # what is unpacked doesn't stay lying
+
+    def test_goes_on_where_it_stopped(self):
+        big = os.urandom(3 << 20)
+        self.shelve(land={"Land/big.bin": big})
+        Art.weak, pc.time.sleep = True, lambda s: None
+        try: getart.really_get()
+        finally: pc.time.sleep = real_sleep
+        self.assertEqual((ROOT / "Art" / "Land" / "big.bin").read_bytes(), big)
+        self.assertEqual([b for _, b in Art.asked], sorted({b for _, b in Art.asked}))      # never the same piece twice
+        self.assertGreater(len(Art.asked), 3)
+
+    def test_what_is_not_right_is_not_unpacked(self):
+        self.shelve(land={"Land/a.png": b"hill"})
+        Art.shelf["/art-1/land.zip"] = zipped(("Land/a.png", b"evil"), mode=zipfile.ZIP_STORED)
+        pc.time.sleep = lambda s: None
+        try:
+            with self.assertRaises(unpack.Trouble): getart.really_get()
+        finally: pc.time.sleep = real_sleep
+        self.assertFalse((ROOT / "Art" / "Land").exists())
+        self.assertFalse(getart.whole())
+
+    def test_nothing_lands_outside(self):
+        for name in ("../out.txt", "/out.txt", "a/../../out.txt", "C:/out.txt", "..\\out.txt"):
+            with self.assertRaises(unpack.Trouble): getart.inside(name)
+
+    def test_a_new_version(self):
+        self.shelve(land={"Land/a.png": b"hill", "Land/b.png": b"tree", "Land/gone.png": b"old", "Land/mine.png": b"theirs"}, sound={"Sounds/c.wav": b"moo"})
+        getart.really_get()
+        time.sleep(.02)
+        (ROOT / "Art" / "Land" / "mine.png").write_bytes(b"I painted this myself")
+        Art.asked.clear()
+        self.shelve("art-2", land={"Land/a.png": b"hill", "Land/b.png": b"a better tree", "Land/mine.png": b"new"})
+        listed = json.loads(getart.LIST.read_text())
+        self.shelve("art-1", sound={"Sounds/c.wav": b"moo"})
+        listed["parts"] += json.loads(getart.LIST.read_text())["parts"]
+        getart.LIST.write_text(json.dumps(listed))
+        self.assertFalse(pc.art())
+        getart.really_get()
+        art = ROOT / "Art"
+        self.assertEqual([p for p, _ in Art.asked], ["/art-2/land.zip"])                    # only the part that changed
+        self.assertEqual((art / "Land" / "b.png").read_bytes(), b"a better tree")
+        self.assertFalse((art / "Land" / "gone.png").exists())
+        self.assertEqual((art / "Land" / "mine.png").read_bytes(), b"new")
+        self.assertEqual((getart.LAID_ASIDE / "Land" / "mine.png").read_bytes(), b"I painted this myself")
+
+    def test_art_of_his_own(self):
+        for d in ("Ready", "Hero", "Stad"): (ROOT / "Art" / d).mkdir(parents=True)
+        self.shelve(land={"Land/a.png": b"hill"})
+        self.assertTrue(pc.art())                                                           # made it himself: nothing to fetch
 
 
 class Workshop(unittest.TestCase):
@@ -450,6 +552,29 @@ class Workshop(unittest.TestCase):
         end = time.time() + 5
         while self.shop.playing() and time.time() < end: time.sleep(.1)     # Windows lets go a moment later
         self.assertFalse(self.shop.playing())
+
+    def test_somebody_else_holds_a_file(self):
+        real, held = os.replace, []                                         # a virus scanner looks at everything that is new, three times as long as we would like
+
+        def busy(a, b):
+            held.append(str(b))
+            if held.count(str(b)) % 4: raise PermissionError(13, "in use", str(b))
+            return real(a, b)
+        unpack.os.replace = busy
+        try: self.at(self.drop("a.zip", self.mod("Mini")), "done")
+        finally: unpack.os.replace = real
+        self.assertGreater(len(held), 8)
+
+    def test_a_fault_nobody_thought_of(self):
+        clean, once = self.shop.clean, []
+
+        def broken(d):
+            if not once: once.append(1); raise RuntimeError("nobody thought of this")
+            return clean(d)
+        self.shop.clean = broken
+        self.at(self.drop("a.zip", self.mod("Mini")), "done")
+        self.at(self.drop("b.zip", self.mod("Tractor")), "done")
+        self.assertEqual(once, [1])
 
     def test_goes_on_after_a_power_cut(self):
         stopped = Shop()                                                    # nobody works in this one: what is dropped stays lying

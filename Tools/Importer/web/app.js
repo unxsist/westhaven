@@ -65,16 +65,19 @@ const short = n => { n = String(n || '').replace(/_+/g, ' '); return n.length > 
 function dock() {
   let html = '';
   const ask = S.drops.find(d => d.state === 'ask'), line = jobs(), missing = needs(), fresh = coming(), soonHead = () => fresh ? T.soonHead(fresh) : T.leaveHead(S.waiting.length);
-  if (!S.pc.blender && 'blender' in S.pc && S.drops.some(d => d.state === 'ready')) {
-    const f = S.fetching, bad = f?.key;
-    html = `<div class="said"><div><h2>${T.needBlender}</h2><p>${bad ? say(f) : f ? T.fetching(Math.round((f.part || 0) * 100)) : T.needBlenderText}</p>${f && !bad ? `<div class="bar" style="--part:${f.part || 0}"><i></i></div>` : ''}</div>${f && !bad ? '' : `<div class="acts"><button class="go" data-do="blender">${bad ? T.retry : T.parts.blender[2]}</button></div>`}</div>`;
-  } else if (ask && !line) html = `<div class="said"><div><h2>${ask.ask === 'replace' ? cap(T.replaceHead(the(ask.names?.[0] || ask.rides?.[0]?.[0]))) : T.askNow}</h2><p>${ask.ask === 'replace' ? T.replaceText : esc(short(ask.name))}</p></div><div class="acts"><button class="go" data-do="ask" data-n="${ask.n}">${T.askButton}</button></div></div>`;
+  // Something we can fetch ourselves: how far it is, or a button.
+  const fetched = (what, head, text, front = '') => {
+    const f = S.fetching?.what === what ? S.fetching : null, bad = f?.key;
+    return `<div class="said">${front}<div><h2>${head}</h2><p>${bad ? say(f) : f ? T.fetching(Math.round((f.part || 0) * 100)) : text}</p>${f && !bad ? `<div class="bar" style="--part:${f.part || 0}"><i></i></div>` : ''}</div>${f && !bad ? '' : `<div class="acts"><button class="go" data-do="fetch" data-what="${what}">${bad ? T.retry : T.parts.blender[2]}</button></div>`}</div>`;
+  };
+  if (!S.pc.blender && 'blender' in S.pc && S.drops.some(d => d.state === 'ready')) html = fetched('blender', T.needBlender, T.needBlenderText); else if (ask && !line) html = `<div class="said"><div><h2>${ask.ask === 'replace' ? cap(T.replaceHead(the(ask.names?.[0] || ask.rides?.[0]?.[0]))) : T.askNow}</h2><p>${ask.ask === 'replace' ? T.replaceText : esc(short(ask.name))}</p></div><div class="acts"><button class="go" data-do="ask" data-n="${ask.n}">${T.askButton}</button></div></div>`;
   else if (line) html = `<div class="line">${line}</div>`;
   else if (S.round.state === 'busy') {
     const r = ride(S.round.rides[0]) || S.rides.find(x => x.here) || S.rides[0], m = Math.max(1, Math.round((S.round.left || 0) / 60));
     html = `<div class="way" style="--part:${S.round.part || 0}">${ISLE}<div class="rider">${pic(r).replace('class="sticker"', '')}</div></div><h2>${T.roundHead}</h2><p>${T.steps2[S.round.step] || T.steps2.tables}. ${S.round.step === 'playing' ? '' : T.roundLeft(m)}${S.round.first ? ' ' + T.roundFirst : ''}</p>`;
   } else if (S.failed) { const [, head, rest] = say(S.failed).match(/^(.+?[.?!])(?:\s+(.+))?$/s), bad = S.failed.words?.ride; html = `<div class="said">${stack(bad ? [bad] : [])}<div><h2>${esc(head)}</h2>${rest ? `<p>${esc(rest)}</p>` : ''}</div><div class="acts">${S.failed.words?.ride ? `<button class="go second" data-do="out" data-id="${S.failed.words.ride}">${T.out}</button>` : ''}<button class="go" data-do="go">${T.retry}</button></div></div>`; }
   else if (S.away && opened && ride(opened) && !ride(opened).here) { const r = ride(opened); html = `<div class="idle">${CRATE}<div><h2>${esc(T.opened(r.maker))}</h2><p>${T.openedText}</p></div><div class="acts"><button class="plain" data-do="pick">${T.choose}</button>${S.waiting.length && !missing.length ? `<button class="go second" data-do="go">${T.nowOthers(S.waiting.length)}</button>` : ''}</div></div>`; }
+  else if (S.waiting.length && missing.join() === 'art' && S.pc.art_gb) html = fetched('art', soonHead(), T.needArt(gb(S.pc.art_gb)), stack(S.waiting));
   else if (S.waiting.length && missing.length) html = `<div class="said">${stack(S.waiting)}<div><h2>${soonHead()}</h2><p>${T.cantYet}</p></div><div class="acts"><button class="go" data-do="needs">${T.whatNeeds}</button></div></div>`;
   else if (S.waiting.length) html = `<div class="said">${stack(S.waiting)}<div><h2>${soonHead()}</h2><p id="soon"></p></div><div class="acts">${S.hold ? '' : `<button class="go second" data-do="pause">${T.more}</button>`}<button class="go" data-do="go">${fresh ? T.now(fresh) : T.leaveNow}</button></div></div>`;
   else if (S.round.done && S.round.at > seenDone) { const n = S.round.done.length; html = `<div class="said">${stack(S.round.done)}<div><h2>${n ? T.doneHead(n) : T.doneOut}</h2><p>${n ? (n === 1 ? T.doneText : T.doneTextMany) : ''}</p></div><div class="acts"><button class="go second" data-do="seen">${T.close}</button><button class="go" data-do="play">${T.play}</button></div></div>`; }
@@ -94,6 +97,7 @@ function stack(ids) {
   const list = ids.map(ride).filter(r => r?.here && r.card), most = 5; if (!list.length) return '';
   return `<div class="stack">${list.slice(-most).map(r => `<button data-do="show" data-id="${r.id}" aria-label="${esc(nameOf(r))}" title="${esc(nameOf(r))}">${pic(r)}</button>`).join('')}${list.length > most ? `<b>+${list.length - most}</b>` : ''}</div>`;
 }
+const gb = n => n.toLocaleString(lang);
 const coming = () => S.waiting.filter(i => ride(i)?.game === 'new').length;
 function say(t) { const s = T.trouble[t.key] || T.trouble.strange; return typeof s === 'function' ? s({ ...t.words, name: t.words?.ride && ride(t.words.ride) ? the(t.words.ride) : '', built: S.pc.built }) : s; }
 let until = 0;
@@ -110,7 +114,7 @@ function show() {
   refresh(); dock();
   follow();
   const n = S.rides.filter(r => r.here).length; $('#score').textContent = T.score(n, S.rides.length);
-  const missing = needs(), b = $('#setup'); b.hidden = !missing.length; b.textContent = T.pcShort(missing.length); b.classList.toggle('alert', missing.length > 0);
+  const missing = needs(), b = $('#setup'); b.hidden = !missing.length; b.textContent = S.fetching && !S.fetching.key ? T.fetching(Math.round((S.fetching.part || 0) * 100)) : T.pcShort(missing.length); b.classList.toggle('alert', missing.length > 0);
   const ask = S.drops.find(d => d.state === 'ask' && !askedFor.has(d.n)); if (ask && !$('#talk').open) question(ask);
   if (card?.kind === 'needs') setup(true);
   if (card?.kind === 'ride') { const r = ride(card.id); if (!r) shut(); else if (card.mark !== mark(r)) one(r); }
@@ -174,14 +178,14 @@ async function stand(r) {
 
 const TICK = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#2f8a4e"/><path d="M11 21L17.500 27.500L29.500 13.500" fill="none" stroke="#fffdf6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>', HOLE = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16.500" fill="none" stroke="#05202e" stroke-width="3.500" stroke-dasharray="6 5.500"/></svg>';
 function setup(again) {
-  const f = S.fetching, html = `<h2>${needs().length ? T.pcHead : T.pcAll}</h2><p>${T.pcText}</p><ul class="needs">${['blender', 'unreal', 'studio', 'art'].map(k => { const [n, t, b] = T.parts[k], has = S.pc[k], busy = f?.what === k && !f.key; return `<li class="${has ? 'has' : ''}">${has ? TICK : HOLE}<div><b>${n}</b><p>${busy ? T.fetching(Math.round((f.part || 0) * 100)) : f?.what === k && f.key ? say(f) : t}</p></div>${has || busy ? '' : `<button class="go ink" data-do="${k === 'blender' ? 'blender' : 'site'}" data-what="${k}">${b}</button>`}</li>`; }).join('')}</ul>`;
+  const f = S.fetching, html = `<h2>${needs().length ? T.pcHead : T.pcAll}</h2><p>${T.pcText}</p><ul class="needs">${['blender', 'unreal', 'studio', 'art'].map(k => { const [n, says, b] = T.parts[k], ours = k === 'blender' || k === 'art' && S.pc.art_gb, t = typeof says === 'function' ? says(ours ? gb(S.pc.art_gb) : '') : says, has = S.pc[k], busy = f?.what === k && !f.key; return `<li class="${has ? 'has' : ''}">${has ? TICK : HOLE}<div><b>${n}</b><p>${busy ? T.fetching(Math.round((f.part || 0) * 100)) : f?.what === k && f.key ? say(f) : t}</p></div>${has || busy ? '' : `<button class="go ink" data-do="${ours ? 'fetch' : 'site'}" data-what="${k}">${ours ? T.parts.blender[2] : b}</button>`}</li>`; }).join('')}</ul>`;
   if (!again) talk(html, { kind: 'needs' }); else if ($('#inner').dataset.was !== html) $('#inner').innerHTML = html; $('#inner').dataset.was = html;
 }
 function help() { talk(`<h2>${T.helpHead}</h2>${[...T.helpText, T.insides].map(p => `<p>${p}</p>`).join('')}<div class="acts"><button class="plain" data-do="log">${T.log}</button></div>`, { kind: 'help' }); }
 
 // ---------------------------------------------------------------- what somebody does
 const DO = {
-  show: b => one(ride(b.dataset.id)), pick: () => $('#pick').click(), go: () => send('go'), pause: () => send('pause'), play: () => { seenDone = S.round.at; send('play'); dock(); }, seen: () => { seenDone = S.round.at; dock(); }, needs: () => setup(), blender: () => send('helper', { what: 'blender' }), site: b => send('site', { what: b.dataset.what }),
+  show: b => one(ride(b.dataset.id)), pick: () => $('#pick').click(), go: () => send('go'), pause: () => send('pause'), play: () => { seenDone = S.round.at; send('play'); dock(); }, seen: () => { seenDone = S.round.at; dock(); }, needs: () => setup(), fetch: b => send('helper', { what: b.dataset.what }), site: b => send('site', { what: b.dataset.what }),
   again: b => send('again', { n: +b.dataset.n }), forget: b => send('forget', { n: +b.dataset.n }), reload: b => { const u = uploads.find(u => u.id === b.dataset.n); if (u) { uploads = uploads.filter(x => x !== u); up(u.some); } }, unload: b => { uploads = uploads.filter(u => u.id !== b.dataset.n); dock(); }, ask: b => question(S.drops.find(d => d.n === +b.dataset.n)), none: b => form(S.drops.find(d => d.n === +b.dataset.n)),
   answer: b => { send('answer', { n: +b.dataset.n, ...JSON.parse(b.dataset.what) }); shut(); }, out: b => { send('out', { id: b.dataset.id }); shut(); }, back: b => { send('back', { id: b.dataset.id }); shut(); }, get: b => send('get', { id: b.dataset.id }), stand: b => stand(ride(b.dataset.id)).catch(shut),
   log: async b => { const old = $('#inner pre'); if (old) { old.remove(); b.textContent = T.log; return; } b.textContent = T.logHide; const pre = document.createElement('pre'); $('#inner').append(pre); while (pre.isConnected) { const low = pre.scrollTop + pre.clientHeight > pre.scrollHeight - 30; pre.textContent = await fetch('log').then(r => r.text()).catch(() => ''); if (low) pre.scrollTop = 1e9; await new Promise(r => setTimeout(r, 1500)); } },
