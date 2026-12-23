@@ -126,17 +126,17 @@ The importer that makes this easy is being built now: one double-click, a wall o
 | `Tests` | Checks that need no engine. `Tests/parts.txt` lists the files of the simulation. `Tests/run.sh` runs them on Linux with a C++20 compiler. Some of them count on the measurements of imported cars, so some will fail here for now. |
 | `Tools` | Python and Blender scripts that make nearly everything you see: land, plants, buildings, animals, people, the screens and most sounds. `Tools/Build.ps1` and `Tools/Test.ps1` build and test on Windows. |
 | `Tools/samen` | Playing together: the server and the program for two on one PC. |
-| `docs` | The landing page. |
+| `docs` | Pictures for this text. The [landing page](https://unxsist.github.io/westhaven/) lives on the branch `page`. |
 
 Many names in the code are Dutch, because the first player is.
 
-**Branches.** `main` is the joined game. Branches that begin with `wip/` hold work in progress by topic, saved so that it does not get lost. They may not compile.
+**Branches.** `main` is the joined game. Branches that begin with `wip/` hold work in progress by topic, saved so that it does not get lost. They may not compile. `page` is the landing page.
 
 ## What is unfinished
 
 - Everything in the table above: art, importer, the game without imported cars.
 - The game is only in Dutch, and its voices as well.
-- It was tested by scripts, by robots that play like a child, and by one family. Not by others, and not on other PCs.
+- It was tested by scripts, by robots that play like a child, and by one family. Not by others, and not on other PCs. In the newest test a robot travelled the whole archipelago from beginning to end: 84 of 84 stops, without a crash. The game is still in the making.
 - Physics are kind, not correct. No car tips over and no plane stalls.
 - There is no Mac, Linux, console or phone version.
 
