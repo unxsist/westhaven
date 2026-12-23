@@ -6,15 +6,11 @@
 #include "IslandTraffic.h"
 #include "IslandCityPlan.h"
 #include "IslandCityFloor.h"
-#include "IslandZuidHart.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
-namespace island {
-#include "IslandZuidRots.inl"
-}
 
 using namespace island;
 
@@ -267,26 +263,6 @@ void Tunnel()
     assert(RailNear(g.Player().x,g.Player().y,40.,s,side,z) && s>r.to+20. && std::abs(side)<Rail::Bore);
     assert(highest<2.);
     std::printf("PASS  walked through the %s\n",r.name);
-}
-
-// No rock of the land stands in a tunnel: neither the pieces of cliff nor the great rocks, that lie there without asking what is below them.
-void Bores()
-{
-    int wrong=0,near=0;
-    const auto look=[&](const char* what,int kind,double x0,double y0,double z0,double yaw,double size,double deep) {
-        double s=0.,a=0.,z=0.; if(!RailNear(x0,y0,95.,s,a,z)) return;
-        const auto& k=zuid::RockKinds[kind]; const double c=std::cos(yaw),t=std::sin(yaw); int inside=0; ++near;
-        for(int i=0;i<k.n;i++) { const auto& b=k.box[i];
-            for(double u=-b.hx;u<=b.hx+.01;u+=std::max(.2,double(b.hx)/6.)) for(double v=-b.hy;v<=b.hy+.01;v+=std::max(.2,double(b.hy)/12.)) for(double h=std::max(double(b.low),-20.);h<=b.top;h+=.8) {
-                const double lx=(b.x+u)*size*deep,ly=(b.y+v)*size,px=x0+lx*c-ly*t,py=y0+lx*t+ly*c,pz=z0+h*size; if(!RailNear(px,py,Rail::Bore,s,a,z) || pz<z || pz>z+6.6) continue;
-                const RailSpan* r=RailSpanAt(s); inside+=r && r->on==Footing::Tunnel; } }
-        if(inside) { ++wrong; std::printf("%s of kind %s at (%.0f,%.0f) stands in the tunnel, around %.0f along the line\n",what,k.name,x0,y0,s); }
-    };
-    for(const auto& r:zuid::Cliffs()) look("a cliff",r.kind,r.x,r.y,r.z,r.yaw,r.size,r.deep);
-    for(const auto& r:zuid::Rocks()) look("a rock",r.kind,r.x,r.y,r.z,r.yaw,r.size,1.);
-    std::printf("%d rocks near the line, %d in a tunnel\n",near,wrong);
-    assert(!wrong);
-    std::puts("PASS  no rock stands in a tunnel");
 }
 
 void Trains()
@@ -747,12 +723,10 @@ void Bridges()
             const RailPoint p=RailAt(l.s);
             // A bow carries itself over its 96 m; everything else wants a leg within reach as long as it hangs in the air.
             const bool carried=std::any_of(b.truss.begin(),b.truss.end(),[&](const RailBridge::Piece& p2) { return p2.from<l.s-1. && p2.to>last+1.; }) && l.s-last<62.;
-            for(const auto& p2:b.pieces) if(p2.look>=RailBridge::Yellow && p2.to>last && p2.to<l.s-1.) last=p2.to;      // a bow that comes down on the deck before a platform carries it up to there
             if(l.s-last>reach && !carried && l.look<RailBridge::Yellow && RailAt((l.s+last)*.5).z-Terrain(RailAt((l.s+last)*.5).x,RailAt((l.s+last)*.5).y)>6.) { reach=l.s-last; where=l.s; }
             last=l.s; high=std::max(high,p.z+l.top-l.foot); legs++;
             if(l.bad>.5) { held++; std::printf("    a leg on a road (%.1f) at %.0f: %.0f,%.0f\n",l.bad,l.s,p.x,p.y); }
         }
-        for(const auto& p:b.pieces) if(p.look>=RailBridge::Yellow) for(const Station& st:Stations()) if(p.to>st.at-Rail::Halfway && p.from<st.at+Rail::Halfway) { held++; std::printf("    a bow over the platform of %s\n",st.name); break; }
         const bool fine=hole<.01 && held==0 && reach<(b.look==RailBridge::Tall?29.:b.look==RailBridge::Timber?20.:58.);
         std::printf("  %-18s %5.0f..%5.0f  %-6s %3d pieces, %3d legs, highest %3.0f m, longest reach %2.0f m at %.0f, %d bows%s\n",r.name,r.from,r.to,looks[b.look],int(b.pieces.size()),int(b.legs.size()),high,reach,where,own/12,fine?"":"   WRONG");
         good=good && fine; bows+=own/12;
@@ -969,11 +943,10 @@ int main()
 #else
     const char* only=std::getenv("RAIL_ONLY");
 #endif
-    if(only) { const std::string w=only; w=="line"?Line():w=="two"?Two():w=="gold"?Gold():w=="out"?Out():w=="hef"?Hef():w=="roads"?Roads():w=="bed"?Bed():w=="tunnel"?(Tunnel(),Bores()):w=="trains"?Trains():w=="traffic"?Traffic():w=="ride"?Ride():w=="cab"?Cab():w=="safety"?Safety():w=="side"?Side():w=="stars"?Stars():w=="decks"?Decks():w=="lids"?Lids():w=="bridges"?Bridges():Lever(); return 0; }
+    if(only) { const std::string w=only; w=="line"?Line():w=="two"?Two():w=="gold"?Gold():w=="out"?Out():w=="hef"?Hef():w=="roads"?Roads():w=="bed"?Bed():w=="tunnel"?Tunnel():w=="trains"?Trains():w=="traffic"?Traffic():w=="ride"?Ride():w=="cab"?Cab():w=="safety"?Safety():w=="side"?Side():w=="stars"?Stars():w=="decks"?Decks():w=="lids"?Lids():w=="bridges"?Bridges():Lever(); return 0; }
     Line();
     Roads();
     Bed();
-    Bores();
     Lids();
     Tunnel();
     Trains();

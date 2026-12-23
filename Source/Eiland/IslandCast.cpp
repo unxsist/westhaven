@@ -202,7 +202,7 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
         if(SamenGuise(FMath::Max(0,Samen->Link.slot),Is,FVector(Me.x,Me.y,Me.z),Me.yaw,FMath::Abs(Me.speed),Dt)) { C.Time+=Dt; Stand(C.Hero,C.Hero.Was,false); C.bAway=true; return true; }
     }
     if(!bDress && SamenCheers(Dt)) return true;
-    if(!bDress && Seen && (SeatAtKlein(Dt) || SeatAtFair(Dt) || SeatAtDino(Dt) || SeatAtDier(Dt) || SeatInTrain(Dt) || SeatOnLine(Dt) || SeatAtWeide(Dt) || SeatAtWerf(Dt) || SeatAtDorp(Dt) || SeatInTocht(Dt) || SeatAtRegie(Dt) || SeatAtFriend(Dt))) return true;
+    if(!bDress && Seen && (SeatAtKlein(Dt) || SeatAtFair(Dt) || SeatAtDino(Dt) || SeatAtDier(Dt) || SeatInTrain(Dt) || SeatOnLine(Dt) || SeatAtWeide(Dt) || SeatAtWerf(Dt) || SeatAtDorp(Dt) || SeatAtRegie(Dt) || SeatAtFriend(Dt))) return true;
     if(!bDress && !Seen) {
         // Out of sight, or sitting where he can be seen: at the wheel of something open.
         FTransform Place; bool bWheel=false,bStands=false;

@@ -8,7 +8,7 @@ void FIslandBuilder::Outdoors()
     using IslandTown::EDo;
     if(!AIslandPilot::TownFits()) return;
     FRandomStream Luck(60417); int Rugs=0;
-    const auto High=[&](double X,double Y,double Near) { return Pawn->FloorDrawn(X,Y,Near+.9); };
+    const auto High=[&](double X,double Y,double Near) { return Pawn->Game.Floor(X,Y,Near+.9); };
     // In the grass, and not across the edge of a play place.
     const auto Green=[&](double X,double Y,double R) { for(const FVector& Each:PlayRounds) if(FMath::Square(X-Each.X)+FMath::Square(Y-Each.Y)<FMath::Square(Each.Z+R)) return false; return true; };
     // A rug of 2.4 by 2 metres that lies as the ground lies, with a basket and three plates, and two to four people round them.

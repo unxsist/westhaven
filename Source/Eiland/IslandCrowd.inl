@@ -144,6 +144,6 @@ void FIslandBuilder::People()
         i++; Beasts++;
     }
     Company(); Artists(); Outdoors();
-    BurgerLeaves(); Pawn->HouseBurgers(); Pawn->HouseHall();
+    BurgerLeaves(); Pawn->HouseBurgers();
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_PEOPLE %d, %d of them in the meadows"),Pawn->Folk.Num(),Beasts);
 }

@@ -73,7 +73,7 @@ void FIslandBuilder::WerfField()
     if(auto* Row=KitRow(Kit,TEXT("Randlamp"),320.f)) {
         const auto Blue=[&](double X,double Y) { Row->AddInstance(FTransform(FVector(X,Y,Z+.012)*100.)); Lantern({X,Y,Z+.4},FLinearColor(.2f,.45f,1.f),0.,.22); };
         for(double X=344.;X<588.;X+=12.) if(FMath::Abs(X-Werf::StandX)>7.) Blue(X,-35.0);
-        for(double X=-292.;X<-80.;X+=12.) if(FMath::Abs(X-Zwaai::X)>9.5) Blue(X,-35.9);
+        for(double X=-292.;X<-80.;X+=12.) if(FMath::Abs(X-Zwaai::X)>7.) Blue(X,-35.9);
         Row->SetCastShadow(false);
     }
     const auto Board=[&](const TCHAR* Name,double X,double Y) { KitPiece(nullptr,Kit,Name,{X,Y,Z},0.); Wall(X,Y,2.4,.3,Z+1.); };

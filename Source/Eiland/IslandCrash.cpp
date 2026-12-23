@@ -408,7 +408,7 @@ void Crash::Strike(Game& g,Body2& me,int index,const Contact& c)
         crunch=.12;
         Say(Happening::Crunch,c.x,c.y,p.z+.7,s,c.nx,c.ny,int(l.owner),true);
         if(s>Hard) {
-            const int tint=l.owner==Owner::Driver?-1-l.id:l.owner==Owner::Ride && l.id>=0 && l.id<VehicleCount?g.paint[size_t(l.id)]:0x9aa3a8;      // in its own paint: grey ones looked like paving
+            const int tint=l.owner==Owner::Driver?-1-l.id:0x9aa3a8;
             Scatter(c.x,c.y,p.z+.6,(vx+other.vx)*.5,(vy+other.vy)*.5,s,int(std::min(4.,s*.16)),Scrap::Panel,tint);
             Scatter(c.x,c.y,p.z+.9,(vx+other.vx)*.5,(vy+other.vy)*.5,s*.7,int(std::min(10.,s*.3)),Scrap::Glass,0xbfe2ee);
             if(s>24.) Scatter(c.x,c.y,p.z+.5,other.vx,other.vy,s,1,Scrap::Wheel,0x15191e);
@@ -1021,7 +1021,7 @@ void Crash::Knocks(Game& g)
         if(b.tag==body::Tag::Wreck) {
             if(b.bump<3.5) continue;
             b.bumped=.22;
-            const int tint=b.id<1000?-1-b.id:b.id>=1000 && b.id<1000+VehicleCount?g.paint[size_t(b.id-1000)]:0x9aa3a8;
+            const int tint=b.id<1000?-1-b.id:0x9aa3a8;
             if(b.bump>6.5) {
                 Say(Happening::Crunch,b.x.x,b.x.y,b.x.z,b.bump*.75);
                 Scatter(b.x.x,b.x.y,b.x.z,b.v.x,b.v.y,b.bump*.5,b.bump>10.?2:1,Scrap::Panel,tint);
@@ -1440,7 +1440,7 @@ bool Crash::Bounce(Game& g,const Pose& prev,double radius,double gas,double stee
             crunch=.2;
             Say(Happening::Wall,cx,cy,p.z+.6,into,nx,ny,-1,true);
             if(into>Hard) {
-                Scatter(cx,cy,p.z+.6,nx*into*.4+left*tx,ny*into*.4+left*ty,into,int(std::min(3.,into*.13)),Scrap::Panel,g.Driving()?g.paint[size_t(g.active)]:0);
+                Scatter(cx,cy,p.z+.6,nx*into*.4+left*tx,ny*into*.4+left*ty,into,int(std::min(3.,into*.13)),Scrap::Panel,0);
                 Scatter(cx,cy,p.z+.8,nx*into*.4,ny*into*.4,into*.6,int(std::min(8.,into*.25)),Scrap::Glass,0xbfe2ee);
             }
         }

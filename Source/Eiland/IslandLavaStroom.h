@@ -20,14 +20,4 @@ const std::vector<Flow>& Flows();
 bool Near(double x,double y,double more=0.);
 // And is it still glowing there, so that whoever stands on it wants to be off again?
 bool Hot(double x,double y);
-// The lake in the crater: lava in the lowest hollows of its floor, with bays and islands, and dry ground round everything that stands there. A field of squares of `step` metres.
-constexpr double Shin=.45;                                    // nowhere higher above the ground than this: nobody ever sees it from below
-struct Lake {
-    double x0=0.,y0=0.,level=0.; int nx=0,ny=0; static constexpr double step=2.;
-    std::vector<unsigned char> in;                            // 1: the floor of the crater
-    std::vector<float> dry;                                   // how far it keeps away there from something that stands on the floor: 0 not at all, 1 altogether
-    double Top(int i,int j,double land) const;                // how high the lava lies at that corner, over ground that is drawn at `land`; under the ground where there is none
-    bool Wet(int i,int j,double land) const { return Top(i,j,land)>land+.02; }
-};
-const Lake& Crater();
 }

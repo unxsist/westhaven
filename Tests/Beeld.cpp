@@ -51,9 +51,8 @@ static void Film(int what,double seconds)
     w.Run(seconds);
     for(const auto& [place,s]:sums) if(s.all>3.) {
         const double p=100./s.all; std::printf("beeld %-10s %s: %4.0f s; himself in it %3.0f %%, his friend %3.0f %%, both %3.0f %%; own face %3.0f %%, his friend's face %3.0f %%; a head is %.1f %% of the picture high; himself gone %.1f s at most (%.1f s)\n",names[what],what>10?"      ":place?"place 1":"place 0",s.all,s.me*p,s.he*p,s.both*p,s.myface*p,s.hisface*p,100.*s.big/std::max(.01,s.he),s.longest,s.when);
-        // The lanes are an exception: there he looks at the pins. And at the tub both look at whoever falls in: the thrower sees only his friend, and the one in the tub first his own wet face
-        // and then, while he climbs out, his friend who laughs (this robot throws again at once and hits nearly always, so that is short here).
-        const bool pins=what==1 || what==5,tub=what==3; if(!pins) { if(!(tub && place)) Check(s.me*p>80.,"he sees himself",s.me*p,place); Check(s.he*p>(tub?(place?90.:10.):75.),"he sees his friend",s.he*p,place); }
+        // The lanes are an exception: there he looks at the pins; and in the tub at whoever falls in.
+        const bool pins=what==1 || what==5; if(!pins) { Check(s.me*p>(what==3?40.:80.),"he sees himself",s.me*p,place); Check(s.he*p>(what==3?40.:75.),"he sees his friend",s.he*p,place); }
     }
     Check(!sums.empty(),"they play together");
 }

@@ -369,7 +369,7 @@ void FIslandBuilder::FloatingRamp(const Ramp& R)
         Put(Cylinder,0xf4c21c,{R.y+S*(R.half-.6),(R.start+End)*.5,.05},{1.6,1.6,R.run*.92},FRotator(90.,90.,0.));
         for(int k=1;k<=3;k++) {
             const double Y=R.start-R.dir*k*16.;
-            Put(Sphere,k%2?0xff5a14:0xf4f4f0,{R.y+S*(R.half+.7+k*.3),Y,.25},{1.1,1.1,1.1});
+            Put(Sphere,k%2?0xff5a14:0xf4f4f0,{R.y+S*(R.half+1.+k*.6),Y,.25},{1.1,1.1,1.1});
         }
     }
     for(int k=0;k<5;k++) {

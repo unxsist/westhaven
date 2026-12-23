@@ -5,7 +5,6 @@
 #include "IslandChartRoom.h"
 #include "ChartArt.inl"
 #include "IslandKabel.h"
-#include "IslandDorp.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -100,15 +99,6 @@ void AIslandPilot::PaintChart()
         const bool bRace=Each.closed && Each.width==TrackWidth && FMath::Abs(Each.line[0].x-Lap[0].x)+FMath::Abs(Each.line[0].y-Lap[0].y)<1.;
         All->Ways.push_back({Each.line,Each.width*.5,0.,0,Each.closed,bRace?chart::Sort::Track:Each.width<6.?chart::Sort::Path:chart::Sort::Road});
     }
-    // The sledge runs, the small trains and the cable car, as they lie.
-    const auto Run=[&](const dorp::Baan& Line,double Half,chart::Sort Kind) {
-        chart::Course One; One.half=Half; One.rank=9; One.sort=Kind; One.plain=true;
-        for(double S=0.;S<Line.Long();S+=6.) { const dorp::V At=Line.At(S); One.line.push_back({At.x,At.y,At.z}); }
-        const dorp::V End=Line.At(Line.Long()); One.line.push_back({End.x,End.y,End.z});
-        All->Runs.push_back(MoveTemp(One));
-    };
-    Run(dorp::Slee(0),2.4,chart::Sort::Snowrun); Run(dorp::Slee(1),2.4,chart::Sort::Ashrun); Run(dorp::Mijn(),1.4,chart::Sort::Rack); Run(dorp::Vuurspoor(),1.4,chart::Sort::Rack);
-    { chart::Course Rope_; Rope_.half=.6; Rope_.rank=9; Rope_.sort=chart::Sort::Rope; Rope_.plain=true; for(const dorp::Mast& Each:dorp::Rope()) Rope_.line.push_back({Each.foot.x,Each.foot.y,Each.rope}); All->Runs.push_back(MoveTemp(Rope_)); }
     // Where there is asphalt, as the builder marked it (Mark in IslandKit.inl).
     const uint8* Floors=Cover.GetData();
     All->Paved=[Floors](double X,double Y) { const int I=int(X/CoverCell+CoverW/2), J=int(Y/CoverCell+CoverH/2); return I>=0 && J>=0 && I<CoverW && J<CoverH && (Floors[J*CoverW+I]&4)!=0; };

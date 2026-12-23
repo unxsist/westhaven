@@ -88,8 +88,6 @@ runpy.run_path(str(Path(__file__).with_name("GevelArt.py")))
 # Winter and Christmas (Art/Kerst, made by Tools/kerst). It has its own materials and borrows nothing.
 runpy.run_path(str(Path(__file__).with_name("KerstArt.py")))
 runpy.run_path(str(Path(__file__).with_name("DorpArt.py")))
-# The long adventure (Art/Tocht, made by Tools/tocht): the volcano from inside. After the town: it borrows its wood, steel, paint and cloth.
-runpy.run_path(str(Path(__file__).with_name("TochtArt.py")))
 # The great buildings (Art/Plek, made by Tools/plek): the stadium, the castle and the rest. They wear the paint, wood and windows of the town.
 runpy.run_path(str(Path(__file__).with_name("PlekArt.py")))
 # The working places (Art/Werf, made by Tools/werf): airfield, ports, oil rig, launch centre. After the town and the great buildings: they lend their materials.

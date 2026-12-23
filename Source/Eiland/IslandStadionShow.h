@@ -57,8 +57,6 @@ struct FStadionShow
         TArray<UMaterialInstanceDynamic*> Boards,BeamSkins; TArray<UStaticMeshComponent*> Beams; TArray<FArm> Arms;
         double LeverAge=99.,Feest=0.,Hoist=99.,Unveil=99.; int CupsWas=-1, Mast=-1; int Shown=-1,Pick=-1,StarsShown=-1,CageWas=0; double StarAge=99.; bool bReady=false,bLit=false;
     } Huis;
-    // The television camera behind the goal, under the big screen: it follows the ball, and whoever stands before it sees himself up there (IslandStadionHuis.cpp).
-    struct FTv { UStaticMeshComponent* Head=nullptr; FVector At=FVector::ZeroVector; double Yaw=UE_DOUBLE_PI, Tip=0., Sees=0., On=0., Quiet=0.; } Tv;
     // The supporters: what they hold and throw, and what they are doing (IslandStadionPubliek.cpp).
     struct FVolk
     {
@@ -67,7 +65,6 @@ struct FStadionShow
         UTextureRenderTarget2D* Tifo=nullptr; FString TifoName; int TifoNumber=-1;
         double Up=0., Hold=0., RollAge=99., Beat=0., Clap=0., Sing=0., Push=0., Look=0., Next=9., Left=0., Lamps=0., Away=99., Under=0., Steps=0., Thump=0.; int Song=0, Tact=-1, Was=0;
         bool bReady=false, bGold=false;
-        UStaticMeshComponent* Drum=nullptr; FVector DrumAt=FVector::ZeroVector; double DrumAge=9., DrumYaw=0., Flits=0.; int DrumSaid=0; bool bDrums=false;      // the big drum, and he at it
     } Volk;
     void RaiseAvond();                                // the other evenings (IslandStadionAvondShow.cpp): made while the island is built
     struct FTeam { TArray<FLine> Lines; FActor Actors[island::voetbal::Men]; bool bShown=false, bSome=false; };
@@ -93,12 +90,9 @@ private:
     void AnimateHuis(double Dt);
     void AnimatePubliek(double Dt);
     void PaintTifo();
-    void AnimateTrom(double Dt); void Drummer(double Dt);
-    void NoDouble() { if(!Volk.bDrums) Act(Double,island::voetbal::Shape(),0.,false); }
     void Dress(FDouble& One,bool bFilm);
     void Act(FDouble& One,const island::voetbal::Shape& S,double Dt,bool bSeen);
-    void Replay(double Dt); void AnimateTv(double Dt);
-    bool OnTv() const; void FaceShot(double Dt);          // his own face on the big screen
+    void Replay(double Dt);
     void MakeFilm(); void MakeLens(); int Warm=0;
     void Shoot(const FVector& From,const FVector& To,double Fov);
     void FeastFire();

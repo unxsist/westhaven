@@ -1213,8 +1213,6 @@ def lamps():
     lamp(12.5, -3.8, 12.4, 12, WARM, 350)
     for x in (-16, 0, 16):
         lamp(x, -131, 41.4, 17, (.80, .9, 1), 520)
-    for x in (-5.5, 5.5):                                    # behind the chart table, or he stands there as a black shape in its shadow
-        lamp(x, -125.8, 41.2, 12, WARM, 420)
     lamp(0, -129, 24.8, 12, WHITE, 300)
     for x, y in ((-14, -104), (14, -104), (0, -124)):
         lamp(x, y, 54, 32, WARM, 2200)
@@ -1255,7 +1253,7 @@ def lamps():
 
 OUT = ["HullBow", "HullMid", "HullStern", "Letters", "SideEA", "SideEB", "SideEC", "SideED", "SideWA", "SideWB", "SideWC", "SideWD",
        "Park", "Stern", "Boats", "DeckN", "DeckM", "DeckS", "ThingsN", "ThingsM", "ThingsS", "Slides", "SlideTower", "SlideGlass", "Dome", "DomeGlass",
-       "DomeInside", "BridgeGlass", "Funnel", "WheelBase", "Rails", "DeckGlass", "Quay", "QuaySea", "QuayThings", "Terminal", "TerminalZee", "TerminalWereld", "TerminalGlass", "TerminalDak", "TerminalDraak", "TerminalLantaarn", "TerminalHal", "Gangway", "GangwayGlass", "Fore"]
+       "DomeInside", "BridgeGlass", "Funnel", "WheelBase", "Rails", "DeckGlass", "Quay", "QuaySea", "QuayThings", "Terminal", "TerminalGlass", "TerminalDak", "TerminalDraak", "TerminalLantaarn", "TerminalHal", "Gangway", "GangwayGlass", "Fore"]
 IN = ["Promenade", "Toneel", "Speelhal", "Hut", "HutGlas", "Shops", "ShopGlass", "Carousel", "Bridge", "HeliHall", "Lounges", "Machine"]
 
 
@@ -1302,10 +1300,6 @@ def deckgames():
     slab(-.42, .42, 130.88, 131.72, CASING[4], CASING[4] + .92, "knop")
     # the terminal: her lift on the quay, the head of the dragon, the jellyfish in the middle
     NOOKS.append(("bagage", 56.0, 10.6, ZQ, -PI / 2, 1.8))
-    for x, y, yaw in ((54.6, -43.2, PI / 2), (62.4, -43.2, PI / 2), (70.4, -43.2, PI / 2), (49.8, -34.6, 0.)):      # the great aquarium: anywhere along the glass
-        NOOKS.append(("zeeraam", x, y, ZQ, yaw, 4.0))
-    for y in (28.0, 35.0, 42.0, 49.0, 56.0, 64.0):                                       # the little world: anywhere along the long window
-        NOOKS.append(("wereld", 49.7, y, ZQ, 0., 3.8))
     NOOKS.append(("incheck", BALIE[0] - 1.9, BALIE[1], ZQ, 0., 2.0))
     NOOKS.append(("kwallift", KWALLIFT[0] - 2.4, KWALLIFT[1], ZQ, 0., 1.8))
     NOOKS.append(("zeedraak", DRAAK[0] + 3.4, DRAAK[1], terminal_top(DRAAK[1]), PI, 2.0))

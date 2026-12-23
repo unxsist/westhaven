@@ -90,10 +90,7 @@ bool Dieren::Dwaalt(Game& g,Control& c,Dier& b,double dt)
         if(p.er && p.echt && std::abs(e)>.35) c.steer=std::clamp(e,-kalm,kalm);           // it turns to it, so that he sees it too
         return true;
     }
-    // Something holds it: it steps back (Rijdt), and when that does not help it goes somewhere else.
-    p.vast=std::abs(b.speed)<.35 || b.terug>0.?p.vast+dt:std::max(0.,p.vast-dt);
-    if(d<p.r || b.stuck>1.6 || p.vast>5.) {
-        p.vast=0.;
+    if(d<p.r || b.stuck>1.6) {
         p.was[size_t(p.nr++%int(p.was.size()))]={p.x,p.y,0.}; p.er=true; p.rust=p.echt?7.:2.6; b.stuck=0.; if(p.echt && d<p.r+1.) { ++p.getoond; b.joy=2.; Stem(g,b); } return true;
     }
     c.steer=std::clamp(e*1.5,-kalm,kalm); c.go=std::clamp(1.35*a.walk/a.run*(1.2-std::min(1.,std::abs(e))),.06,1.); return true;

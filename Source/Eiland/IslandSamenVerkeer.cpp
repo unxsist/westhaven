@@ -117,10 +117,7 @@ void Verkeer::Tell(Game& g,RoadNetwork& r,const std::vector<Friend>& all)
     for(const Loose& l:g.crash.loose) if(l.owner==Owner::Driver && mine.size()<MostWrecks) mine.push_back(l.id);
     const auto near=[&](const Pose& p) { if(std::abs(p.x-me.x)<Close && std::abs(p.y-me.y)<Close) return true; for(const Friend& f:all) if(std::abs(f.p.x-p.x)<Close && std::abs(f.p.y-p.y)<Close) return true; return false; };
     const auto& cars=r.Cars(); const int n=int(cars.size());
-    for(int i:mine) if(std::find(pushed.begin(),pushed.end(),i)==pushed.end()) pushed.push_back(i);
-    // One that drives again, all the way into its lane: only then do the others take it over.
-    for(size_t k=0;k<pushed.size();) { const int i=pushed[k]; if(std::find(mine.begin(),mine.end(),i)!=mine.end()) { ++k; continue; } if(i<n && !cars[size_t(i)].loose && r.Steers(i) && !r.Guided(i) && mine.size()<MostWrecks) { mine.push_back(i); ++k; } else pushed.erase(pushed.begin()+long(k)); }
-    if(leader<0) for(int i=0;i<n && mine.size()<MostWrecks;i++) if(!cars[size_t(i)].loose && r.Steers(i) && !r.Guided(i) && near(cars[size_t(i)].p) && std::find(mine.begin(),mine.end(),i)==mine.end()) mine.push_back(i);
+    if(leader<0 || !mine.empty()) for(int i=0;i<n && mine.size()<MostWrecks;i++) if(!cars[size_t(i)].loose && r.Steers(i) && !r.Guided(i) && near(cars[size_t(i)].p)) mine.push_back(i);
     const bool busy=follows || !mine.empty();
     if(w.clock<next && next<w.clock+1.) return;
     next=w.clock+(busy?Often:.5);
@@ -196,7 +193,7 @@ void Verkeer::Read(Game& g,RoadNetwork& r,const Eye& eye,const Post& p,double la
             r.Frees(car); r.Leave(car); if(!c.loose) continue;
             Wreck one; one.car=car; one.by=p.who; one.from=one.now=std::hypot(c.p.x-at.x,c.p.y-at.y)>12.?at:c.p; one.to=at; one.at=p.at; wrecks.push_back(one);
             bangs.push_back(at); if(bangs.size()>8) bangs.erase(bangs.begin());
-        } else if(it->by==p.who || now-it->at>.5) { if(p.at>it->at+.01) it->speed=std::hypot(at.x-it->to.x,at.y-it->to.y)/(p.at-it->at); it->by=p.who; it->from=it->now; it->to=at; it->at=p.at; }
+        } else if(it->by==p.who || now-it->at>.5) { it->by=p.who; it->from=it->now; it->to=at; it->at=p.at; }
     }
     while(leads && u.ok && u.at<p.bytes.size()) {
         RoadNetwork::Place at; const int car=int(u.Two()); at.path=int(u.Two()); at.s=u.Two()*.02; at.speed=u.Fix(.01,2); at.e=u.Fix(.05,1); at.slope=u.Fix(.01,1); const uint32_t more=u.Byte();
@@ -225,7 +222,7 @@ void Verkeer::Wrecks(RoadNetwork& r,const Words& w)
         // Nothing more about it: he drives on from where he is, and if there is no room, later or somewhere else.
         if(when-one.at>.45 && w.clock>one.tried) {
             one.tried=w.clock+.4;
-            const bool back=r.Slips(one.car,one.speed) || r.Return(one.car); if(!back && when-one.at>6.) r.Respawn(one.car,was);
+            const bool back=r.Return(one.car); if(!back && when-one.at>6.) r.Respawn(one.car,was);
             if(back || when-one.at>6.) { wrecks.erase(wrecks.begin()+long(i)); continue; }
         }
         ++i;

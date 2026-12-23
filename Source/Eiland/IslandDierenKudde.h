@@ -84,7 +84,6 @@ inline double Diep(const Game& g,double x,double y) { if(Ijs(g,x,y)) return 0.; 
 // Can it go there? Whoever does not mind getting wet may go through the water as well.
 inline bool Kan(const Game& g,const Dieren::Wild::Wezen& w,double x,double y)
 {
-    if(w.waadt && Terrain(x,y)<=.35 && !Ijs(g,x,y)) return !g.Obstructed(x,y,std::max(Terrain(x,y),-.6)+.1,.3,1.);     // along the beach and through the water, behind the one he rides: they swim too
     if(!Kaarten[w.volk].nat || Ijs(g,x,y)) return Droog(g,x,y,.3);
     const double z=Terrain(x,y); if(z>.35 && Diep(g,x,y)<.05) return Droog(g,x,y,.3);
     return (w.volk!=int(Volk::Flamingo) || Diep(g,x,y)<.75) && !g.Obstructed(x,y,std::max(z,-.6)+.1,.3,1.);

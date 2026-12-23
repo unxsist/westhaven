@@ -46,7 +46,8 @@ def hall(P):
     poly = [(ax, 0), (nx0, 0), (nx0, nz), (nx1, nz), (nx1, 0), (bx, 0), (bx, bz - .05)] + [q for i in range(n - 1, -1, -1) for q in ((ax + i * run + .012, (i + 1) * rise - .046), (ax + i * run + .012, max(.002, i * rise - .046)))]; F.upright(k, Y0 + .02, poly, .07, "Plaster", WALL, .002)
     k.tube([(ax - .02, Y0 - .02, .06), (bx, Y0 - .02, bz - .04)], .02, "Metal", "#3a3d40", 8)
     k.box(-2.4, -1.2, Y0 - .015, Y0 + .055, 0, C0, "Plaster", WALL, .002); P.slab(-2.4, -1.2, Y0, 7.1, 0, C0)
-    import meet; meet.build(P, k)                                                    # the giraffe that measures how high he jumps
+    with k.at(-1.8, Y0 - .015, 0, N_):
+        F.cabinet(k, 1.02, 2.5, .045, 1, "#f4f1ea", "Satin", plinth=.0, handle="knob")
     # panels along the side of the stairs
     for x, w, h in ((-9.1, .7, .62), (-8.2, .7, 1.14), (-7.3, .7, 1.68), (-6.45, .6, 2.14)):
         k.boxes([(x, Y0 - .02, .16 + h / 2 + q * (h / 2)) for q in (-1, 1)] + [(x + q * w / 2, Y0 - .02, .16 + h / 2) for q in (-1, 1)], [(w + .04, .02, .04)] * 2 + [(.04, .02, h)] * 2, "Satin", "#f7f4ee", .006)

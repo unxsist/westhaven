@@ -347,18 +347,6 @@ void FIslandBuilder::OwnHouse()
     if(T.Night.Image) if((T.Night.Skin=T.Night.Image->CreateDynamicMaterialInstance(0))!=nullptr) { T.Night.Skin->SetScalarParameterValue(TEXT("Day"),.85f); T.Night.Skin->SetScalarParameterValue(TEXT("Dark"),.95f); T.Night.Skin->SetScalarParameterValue(TEXT("Rough"),.95f); }
     // His bear, and the one of who stays the night: they sit on the pillow, and lie down beside whoever sleeps there (IslandSlaapShow.cpp).
     for(int i=0;i<2;i++) if(auto* Bear=T.Night.Bears[i]=Set(TEXT("SM_Beer"),FVector(2.52,i?20.45:14.35,5.6),i?17.:9.)) Bear->SetRelativeScale3D(FVector(i?.82:1.));
-    // The little world in the terminal: two trains, two ships and their wakes.
-    if(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Ship/SM_ShipWereldSchip1.SM_ShipWereldSchip1"),nullptr,LOAD_Quiet|LOAD_NoWarn)) {
-        auto& Kl=T.Wereldje; const auto Toy=[&](const TCHAR* Name) { auto* One=KitPiece(nullptr,TEXT("Ship"),Name,FVector(LinerX+WereldLane[0],LinerY+WereldFrom,WereldSea),0.); if(One) { One->SetCustomPrimitiveDataFloat(7,0.f); One->SetCastShadow(false); } return One; };
-        for(int i=0;i<2;i++) { for(int k=0;k<Wereld::Cars;k++) Kl.Cars[i][k]=Toy(*FString::Printf(TEXT("WereldTrein%d"),k?1+(k+i)%3:0)); Kl.Ships[i]=Toy(i?TEXT("WereldSchip1"):TEXT("WereldSchip0")); Kl.Wakes[i]=Toy(TEXT("WereldGolf")); }
-        Kl.bBuilt=true; for(int i=0;i<2;i++) { Kl.bBuilt=Kl.bBuilt && Kl.Ships[i] && Kl.Wakes[i]; for(auto* One:Kl.Cars[i]) Kl.bBuilt=Kl.bBuilt && One; }
-    }
-    if(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/House/SM_Meetvogel0.SM_Meetvogel0"),nullptr,LOAD_Quiet|LOAD_NoWarn)) for(int i=0;i<2;i++) T.Giraf.Birds[i]=Set(i?TEXT("SM_Meetvogel1"):TEXT("SM_Meetvogel0"),FVector(Meetlat::X+(i?-.37:.37),Meetlat::Y-.115,1.6));
-    // The singing toadstools: quiet when their models are not there yet.
-    { int N=0; for(int I=0;I<HouseInside.softCount && N<Paddo::Many;I++) if(const Soft& S=HouseInside.softs[I]; S.kind==5) {
-        const FString Name=FString::Printf(TEXT("SM_Paddo%d"),N); if(!LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/House/")+Name+TEXT(".")+Name),nullptr,LOAD_Quiet|LOAD_NoWarn)) break;
-        auto& H=T.Padden.R.hats[N]; H.x=S.x; H.y=S.y; H.top=S.top; H.yaw=1.2; T.Padden.Body[N]=Set(*Name,FVector(S.x,S.y,T.Padden.Ground),70.); if(T.Padden.Body[N]) T.Padden.Body[N]->SetCustomPrimitiveDataFloat(7,1.f); ++N; }
-      T.Padden.bBuilt=N==Paddo::Many; }
     T.Night.Puffs=KitRow(TEXT("House"),TEXT("Droombel"),60.f);
     if(T.Night.Puffs) { TArray<FTransform> Still; Still.Init(FTransform(FQuat::Identity,(T.Base+FVector(2.4,15.,6.5))*100.,FVector(.001)),3); T.Night.Puffs->AddInstances(Still,false,true,false); T.Night.Puffs->SetCastShadow(false); T.Night.Puffs->SetVisibility(false); }
     T.Night.Glow=Glower({2.4,15.,6.8},FLinearColor(.62f,.74f,1.f),4.2); T.Night.Glow->SetSpecularScale(0.f);

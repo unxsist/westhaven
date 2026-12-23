@@ -337,10 +337,9 @@ static void check_sandbox() {
         const Pose& p=g.fleet[i];
         if(g.KindOf(Vehicle(i))==Kind::Boat) assert(Terrain(p.x,p.y)< -.6);
         else {
-            const Model& ride=g.Ride(Vehicle(i)); const double least=ride.shifts || (ride.wagen && ride.wagen->floats)?.3:2.;      // what floats as well (the hovercraft) may wait on the beach itself
-            if(!(p.z>least && !g.Obstructed(p.x,p.y,p.z+.2,2.2)))
+            if(!(p.z>2. && !g.Obstructed(p.x,p.y,p.z+.2,2.2)))
                 std::fprintf(stderr,"Lot %d at %.1f %.1f %.1f\n",i-Parked,p.x,p.y,p.z);
-            assert(p.z>least && !g.Obstructed(p.x,p.y,p.z+.2,2.2));
+            assert(p.z>2. && !g.Obstructed(p.x,p.y,p.z+.2,2.2));
         }
         // Only in his own garage they stand side by side.
         for(int k=1;k<i;k++) if(k!=Garage) assert(Distance(p,g.fleet[k])>(i>=Parked+61?5.:9.));

@@ -73,19 +73,7 @@
     X(klein_baan) X(klein_boot) X(klein_dauw) X(klein_groei) X(klein_hik) X(klein_hond) X(klein_klop) X(klein_krimp) \
     X(klein_lus) X(klein_paraplu) X(klein_piep) X(klein_pluis) X(klein_slak) X(klein_slok) X(klein_terug) X(klein_tik) \
     X(klein_trein) X(klein_zoem) X(reus_juich) X(reus_klap) X(reus_lach) X(reus_plons) X(reus_schip) X(reus_stap) \
-    X(reus_til) X(ruimte_puf) X(schijn_aan) X(schijn_dans) X(schijn_glas) \
-    X(aquarium) X(band_start) X(dorp_koepel) X(draak_giechel) X(kwal) X(rontgen) X(ruit_tik) X(schildpad_hallo) X(stempel) \
-    X(tocht_bel) X(tocht_blub) X(tocht_fluit) X(tocht_gans) X(tocht_giechel) X(tocht_haa) X(tocht_hatsjoe) X(tocht_hup) \
-    X(tocht_kar) X(tocht_kolk) X(tocht_kristal) X(tocht_lach) X(tocht_lont) X(tocht_meer) X(tocht_munt) X(tocht_otter) \
-    X(tocht_peddel) X(tocht_piep) X(tocht_plof) X(tocht_plop) X(tocht_poort) X(tocht_rivier) X(tocht_rol) X(tocht_rolbal) \
-    X(tocht_scherm) X(tocht_sneeuw) X(tocht_snurk) X(tocht_vogel) X(wonder_bel) X(wonder_bellen) X(wonder_blaas) X(wonder_blad) \
-    X(wonder_boer) X(wonder_brabbel) X(wonder_fanfare) X(wonder_gak) X(wonder_glans) X(wonder_grom) X(wonder_hallo) \
-    X(wonder_klop) X(wonder_knijp) X(wonder_koor) X(wonder_kuiken) X(wonder_kwaak) X(wonder_kwast) X(wonder_mee) X(wonder_oehoe) \
-    X(wonder_piep) X(wonder_poef) X(wonder_poets) X(wonder_reuzenkwaak) X(wonder_schep) X(wonder_smak) X(wonder_ster) \
-    X(wonder_val) X(zuid_knabbel) X(zuid_visjes) X(zwaai_brabbel) \
-    X(giraf_kus) X(koor_boek) X(koor_brood) X(koor_doos) X(koor_pizza) X(koor_snoep) X(koor_sok) X(paddo) X(treintje_fluit) \
-    X(treintje_rijdt) X(vogeltje) X(wind_dak) X(wind_knal) X(wind_tunnel) X(wind_wiel) X(zoef_bij) X(zoef_draak) X(zoef_haai) \
-    X(zoef_ijs) X(zoef_robot)
+    X(reus_til) X(ruimte_puf) X(schijn_aan) X(schijn_dans) X(schijn_glas)
 
 enum class ESound : uint16 {                          // more than 255 of them since round six
 #define X(Name) Name,

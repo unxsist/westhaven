@@ -54,11 +54,9 @@ void FIslandBuilder::Speelwei()
         for(int i=0;i<pins::Alley::Count;i++) { const pins::V H=Big.Home(i); Toys.Pins[0].Add(Mover(TEXT("PinA"),F,H.x,H.y,0.)); }
         Toys.Ball=Mover(TEXT("Ball"),F,0.,0.,Big.ballR); Stand(TEXT("Cradle"),F); Toys.Handle=Mover(TEXT("Handle"),F,-.3,0.,.95);
         for(auto*& One:Toys.Rubber) One=Mover(TEXT("Rubber"),F,0.,0.,1.,false,200.f);
-        // As long as they stand they are as solid as they look: ten walls in a row, let down for the throw by IslandSpelWeideShow.cpp.
-        Toys.PinWalls=int(Walls.size()); for(int i=0;i<pins::Alley::Count;i++) { const pins::V H=Big.Home(i); Solid(F,H.x-.40,H.x+.40,H.y-.40,H.y+.40,2.75); }
         Toys.BallWall=Solid(F,-1.05,1.05,-1.05,1.05,2.1);
         for(double S:{-1.,1.}) {
-            Solid(F,.32,1.35,S*2.85-.42,S*2.85+.42,3.3); Solid(F,1.2,Big.run+12.2,S*4.6-.42,S*4.6+.42,.78);
+            Solid(F,.32,1.35,S*2.85-.42,S*2.85+.42,3.3); Solid(F,1.2,Big.run-2.9,S*4.6-.42,S*4.6+.42,.78);
             Solid(F,Big.run-2.95,End+1.45,S*5.35-.34,S*5.35+.34,5.9);
             for(double X:{8.,17.,26.}) Solid(F,X-.12,X+.12,S*5.25-.14,S*5.25+.14,2.6);
             for(double X:{4.,14.,24.}) Glow(In(F,X,S*3.6,3.7),S<0.?Pink:Sky,190.f,15.f);
@@ -82,8 +80,7 @@ void FIslandBuilder::Speelwei()
         for(const TCHAR* Name:Hats) { auto* One=Mover(Name,F,X,0.,2.); if(One) One->SetVisibility(false); Toys.Hats.Add(One); }
         Toys.Water=Mover(TEXT("Pool"),F,X,0.,1.12,false);
         Solid(F,X-1.45,X+1.45,-1.1,1.1,1.46); Solid(F,X-1.1,X+1.1,-1.45,1.45,1.46); Solid(F,X+2.52,X+2.74,-4.25,4.25,4.5); Solid(F,X+1.45,X+2.5,-.5,.5,.9); Solid(F,.45,1.05,-1.25,1.25,.84);
-        // High: lower down they shine back from the wall as white spots on the cow and the clown.
-        for(double S:{-1.,1.}) Glow(In(F,X-1.7,S*3.4,5.2),S<0.?Sky:Warm,240.f,14.f);
+        for(double S:{-1.,1.}) Glow(In(F,X-1.7,S*2.9,3.6),S<0.?Sky:Warm,300.f,14.f);
     }
 
     // ---- The rope over the mud.
@@ -121,7 +118,7 @@ void FIslandBuilder::Speelwei()
         for(double X:{-4.1,1.6,6.2}) for(double Y:{Y0+.1,Y1-.1}) Solid(F,X-.12,X+.12,Y-.12,Y+.12,2.95);
         for(double Y:{Y0+.12,Y1-.12}) { Solid(F,-3.2,10.4,Y-.09,Y+.09,.68); Solid(F,10.4,End+1.35,Y-.12,Y+.12,2.9); }
         Solid(F,End+1.15,End+1.4,Y0,Y1,2.95); Solid(F,-4.6,End+1.45,Y0-.3,Y1+.3,4.05,2.86); Solid(F,-1.3,-.3,-.95-.24,-.95+.24,.62);
-        Glow(In(F,-2.,-.95,2.6),Warm,62.f,11.f); Glow(In(F,4.,-.95,2.6),Pink,52.f,11.f); Glow(In(F,9.6,-.95,2.4),Warm,62.f,10.f);
+        Glow(In(F,-2.,-.95,2.6),Warm,360.f,11.f); Glow(In(F,4.,-.95,2.6),Pink,300.f,11.f); Glow(In(F,9.6,-.95,2.4),Warm,360.f,10.f);
     }
 
     // ---- Something to sit on, tubs with flowers, and trees behind it all.

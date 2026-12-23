@@ -144,25 +144,6 @@ bool RoadNetwork::Lands(int car,const Place& at)
     return true;
 }
 
-// It was knocked over by a friend, and over there it drives again and has just steered into its lane: here it does so too, just as fast.
-// Return() wants more room than that, as if it came out of the verge.
-bool RoadNetwork::Slips(int car,double speed)
-{
-    if(car<0 || car>=int(cars.size()) || !cars[size_t(car)].loose) return false;
-    const Pose& c=cars[size_t(car)].p; Place at; double best=3.2; at.speed=std::clamp(speed,0.,14.);
-    for(int k=0;k<int(paths.size());++k) {
-        const Path& p=paths[size_t(k)]; if(p.from>=0 || c.x<p.x0-4. || c.x>p.x1+4. || c.y<p.y0-4. || c.y>p.y1+4. || (cars[size_t(car)].type==Body::Bus && !p.coach)) continue;
-        const int n=std::max(2,int(p.length));
-        for(int i=0;i<=n;i++) {
-            const Spot q=At(p,p.length*i/n); if(std::abs(q.z-c.z)>2.5 || std::cos(q.yaw-c.yaw)<.6) continue;
-            if(const double d=std::hypot(q.x-c.x,q.y-c.y); d<best) { best=d; at.path=k; at.s=p.length*i/n; }
-        }
-    }
-    if(at.path<0 || !Puts(car,at,true)) return false;
-    cars[size_t(car)].loose=false; adrift.erase(std::remove(adrift.begin(),adrift.end(),car),adrift.end());
-    return true;
-}
-
 void RoadNetwork::Frees(int car)
 {
     if(size_t(car)>=guests.size()) return;

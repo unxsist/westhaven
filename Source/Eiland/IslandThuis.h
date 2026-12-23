@@ -9,10 +9,6 @@
 #include "IslandKoor.h"
 #include "IslandHinkel.h"
 #include "IslandKoffer.h"
-#include "IslandBak.h"
-#include "IslandPaddo.h"
-#include "IslandMeet.h"
-#include "IslandWereld.h"
 #include "IslandKwal.h"
 #include "IslandSounds.h"
 
@@ -103,7 +99,7 @@ struct FThuis
     double Feest=0.,NextRainbow=0.,NextClack=0.,NextHop=0.,AllBells=0.,Wake=0.;
     // On stage (IslandToneelShow.cpp): what stands and moves there, the people who come running, and what the magic is doing.
     struct FShow {
-        struct FSeat { FVector Hall,Stern; int Kind; double Turn,Size,Lag,Aside=0.; };
+        struct FSeat { FVector Hall,Stern; int Kind; double Turn,Size,Lag; };
         struct FLater { double At; ESound Which; double Gain,Rate; };
         UStaticMeshComponent *Doek[2]{},*Golf[2]{},*Boot=nullptr,*Hare=nullptr;
         UInstancedStaticMeshComponent *Birds=nullptr,*Wings=nullptr,*Stars=nullptr,*Dark=nullptr,*People[3]{};
@@ -137,14 +133,6 @@ struct FThuis
     struct FKwal { island::Kwal K; double Tall[5]{},Tickle=0.,Puff=0.,Next=0.; int Step=0,Hopped=0; bool bTongue=false; } Kwal;
     // The belt of the suitcases in the hall of the terminal (IslandKofferShow.cpp).
     struct FKofferband { island::Koffer K; UInstancedStaticMeshComponent* Rows[6]{}; UStaticMeshComponent *Screens[2]{},*Stamp=nullptr; UPointLightComponent* Light=nullptr; TStrongObjectPtr<UStaticMesh> Pictures[7]; int Used[6]{},Shown=-1,Belled=0; double Beam=0.,Laugh=0.,NextTick=0.,Wide=1.,StampAt=0.; bool bBuilt=false,bSeen=true,bRode=false; } Koffers;
-    // The great aquarium in the corner of the terminal (IslandBakShow.cpp).
-    struct FZeeraam { island::Bak B; UInstancedStaticMeshComponent *Fish[island::Bak::Sorts]{},*Beast[4]{}; TArray<UInstancedStaticMeshComponent*> Coral; TArray<FTransform> Now[island::Bak::Sorts],Was[island::Bak::Sorts]; FTransform Last[4]; double Size[island::Bak::Sorts]{},NextBubble=0.,NextNote=0.; int Note=0; bool bBuilt=false,bSeen=false,bMoved=false,bAsked=false; } Zeeraam;
-    // The singing toadstools in the garden (IslandPaddoShow.cpp).
-    struct FPadden { island::Paddo R; UStaticMeshComponent* Body[island::Paddo::Many]{}; double Ground=-.08,NextSpark=0.,NextFly=0.,Fireflies=0.; int Bounced=0; bool bBuilt=false,bSeen=true,bAsked=false; } Padden;
-    // The measuring giraffe by the stairs (IslandMeetShow.cpp).
-    struct FGiraf { island::Meetlat M; UStaticMeshComponent* Birds[2]{}; bool bSeen=true; } Giraf;
-    // The little world in the terminal (IslandWereldShow.cpp).
-    struct FKleineWereld { island::Wereld W; UStaticMeshComponent *Cars[2][island::Wereld::Cars]{},*Ships[2]{},*Wakes[2]{}; double NextPuff=0.,NextSteam=0.,NextClick=0.; bool bBuilt=false,bSeen=true; } Wereldje;
     // The prize room (IslandPrijsShow.cpp): what he has won and, in glass, what he has not.
     struct FPrijs { uint32 Won=0,Shown=~0u,Near=0; bool bKnown=false; double Hop[24]{}; FVector At[24]; TArray<TStrongObjectPtr<UMaterialInterface>> Own[24]; TStrongObjectPtr<UMaterialInterface> Glass; } Prijs;
     // The two game boxes in it (IslandKastShow.cpp): one picture on both screens.

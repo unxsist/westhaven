@@ -897,7 +897,6 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
             ViewYaw=P.yaw; ViewPitch=Tune(TEXT("pitch"),-.146); CameraWait=Has(TEXT("pitch")) || Game.active==Foot?9.:0.;
             if(!bPhoto) UpdateWorld(0.);
         }
-        if(Has(TEXT("tocht"))) TochtProef(int(Tune(TEXT("tocht"),0.)),Tune(TEXT("ts"),0.));      // in the middle of a ride of the long adventure
         if(Has(TEXT("work"))) { Game.yards.Restart(Game); Game.yards.turn.fill(int(Tune(TEXT("work"),0.))); Game.yards.arm.kind=Work::Of(Game.Ride()); Game.yards.arm.load=int(Tune(TEXT("load"),0.)); for(int i=0;i<FMath::Min(Game.yards.arm.load,int(Work::Rounds));i++) { auto& B=Game.yards.bales[size_t(i)]; B.state=Work::Bale::Aboard; B.slot=i; B.pop=1.; } }      // which job is next
         if(Tune(TEXT("rest"),0.)>0.) Saga.Rest(true,Game);        // the story waits
         if(Has(TEXT("quest"))) { Saga.Start(int(Tune(TEXT("quest"),0.)),Game); if(const int To=int(Tune(TEXT("goal"),0.)); To>0) Saga.Skip(Game,To); }
@@ -946,10 +945,7 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
         }
         // vlucht=t: the rocket left t seconds ago without him; landt=t: its body comes down to the arms, t seconds on; kleur=k the colour of its smoke;
         // vriend=1: a friend sits in it (raket) or comes home (capsuleziet=t) while he looks on.
-        if(Has(TEXT("muts"))) {
-            Spaceport& Port=Game.space; Port.hat=FMath::Clamp(int(Tune(TEXT("muts"),0.)),0,6);
-            if(!Has(TEXT("raket")) && !Has(TEXT("vlucht")) && !Has(TEXT("landt"))) { Port.trip=Spaceport::Grounded; Port.aboard=false; Port.stage=Spaceport::Waiting; Port.made=Spaceport::Building; Port.clock=Spaceport::Rest; Port.height=Port.speed=0.; Port.apart=-1.; }      // it stands there to wear it
-        }
+        if(Has(TEXT("muts"))) Game.space.hat=FMath::Clamp(int(Tune(TEXT("muts"),0.)),0,6);
         if(Has(TEXT("kleur"))) Game.space.smoke=FMath::Clamp(int(Tune(TEXT("kleur"),0.)),0,5);
         if(Has(TEXT("vlucht")) || Has(TEXT("landt"))) {
             Spaceport& Port=Game.space; Port.trip=Spaceport::Grounded; Port.aboard=false; const bool bUp=Has(TEXT("vlucht")); const double At=Tune(bUp?TEXT("vlucht"):TEXT("landt"),6.);
@@ -959,14 +955,6 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
         // zeilen=<bits>: which sails of the marina stand. feest=t: t seconds into its feast. eend=t: he sits in the duck, t seconds on its way through the wash.
         if(Has(TEXT("zeilen"))) Game.werf.jachten.Hang(unsigned(FMath::Clamp(int(Tune(TEXT("zeilen"),0.)),0,4095)));
         if(Has(TEXT("feest"))) Game.werf.jachten.party=Tune(TEXT("feest"),0.);
-        // wind=k: the wind hall blows k hard; windin=t: he floats in it since t seconds; windsirene=t: the siren sounds since t seconds (from 2.6 on he is blown out).
-        if(Has(TEXT("wind")) || Has(TEXT("windin")) || Has(TEXT("windsirene"))) {
-            auto& Q=Game.werf.wind; Q.power=FMath::Clamp(int(Tune(TEXT("wind"),2.)),1,4);
-            if(Has(TEXT("windin")) && !Q.gone) { Game.SetActiveForTest(Foot); auto& P=Game.fleet[Foot]; P.x=Windhal::CX; P.y=Windhal::CY+Windhal::R+1.5; P.z=Windhal::Floor; P.yaw=-.5*PI; P.speed=0.; Game.airborne=false; Q.in=false; Game.werf.on=Werf::None; if(Q.Near(Game)==Windhal::Offer::In && Q.Use(Game,Game.werf)) { Game.werf.on=Werf::Blown; Game.werf.since=5.; const double In=Tune(TEXT("windin"),3.); Q.now=Game.werf.clock; for(double S=0.;S<In;S+=1./60.) Q.Step(Game,Game.werf,Control{},1./60.); } }
-            if(Has(TEXT("windsirene"))) { Q.power=4; Q.fired=Game.werf.clock-Tune(TEXT("windsirene"),1.); }
-        }
-        // zoefneus, zoefvleugel, zoefromp, zoefstaart=k: which kind each part of the little plane is (0 itself, 1 shark, 2 bee, 3 dragon, 4 robot, 5 ice cream); zoefwissel=s: they were put on s seconds ago.
-        for(int i=0;i<4;i++) { static const TCHAR* const Bits[]={TEXT("zoefneus"),TEXT("zoefvleugel"),TEXT("zoefromp"),TEXT("zoefstaart")}; if(Has(Bits[i])) { Game.werf.zwaai.parts[size_t(i)]=uint8(FMath::Clamp(int(Tune(Bits[i],0.)),0,5)); Game.werf.zwaai.swapped[size_t(i)]=Tune(TEXT("zoefwissel"),99.); } }
         // zoef=t: he waves on the yellow dot and the plane flies since t seconds (below zero: it stands before him, his arms say 1 away, 2 here, 3 left, 4 right: zoef=-1 ...); zoefin=t: he sits in it. truc=k: which trick.
         if(Has(TEXT("zoef")) || Has(TEXT("zoefin"))) {
             auto& Zoef=Game.werf.zwaai; const bool bIn=Has(TEXT("zoefin")); const double At=Tune(bIn?TEXT("zoefin"):TEXT("zoef"),0.); Game.SetActiveForTest(Foot); Game.werf.on=bIn?Werf::Zoef:Werf::None; Game.werf.since=5.; Zoef.place=0; Zoef.mine=!bIn; Zoef.since=5.;

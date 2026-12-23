@@ -5,7 +5,6 @@
 #include "IslandLagune.h"
 #include "IslandRegenboog.h"
 #include "IslandKoepel.h"
-#include "IslandTochtKern.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -1832,10 +1831,6 @@ const std::vector<Spot>& Atlas::Spots()
             p.lookX=regenboog::LichtX; p.lookY=regenboog::LichtY; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p);
         }
         if(koepel::Open) { const Waypoint q=koepel::At(99.,.03); Spot p{"Koepeldorp",q.x,q.y,Sort::Person,-1}; p.rank=1; p.mark=176; p.lookX=koepel::X; p.lookY=koepel::Y; p.yaw=0.; s.push_back(p); }      // the white village, on the square on its rim (IslandKoepel.h)
-        // The long adventure (tocht), marks 182 to 184 (179 to 181 are the giraffes, IslandSpots.cpp): before the dragon's head that is the door of the volcano, at the raft, under the climbing trees.
-        { const auto q=tocht::hol::Voor(tocht::hol::PoortR+34.,0.); Spot p{"Draak",q.x,q.y,Sort::Star,-1}; p.rank=1; p.mark=182; p.lookX=tocht::hol::Cx; p.lookY=tocht::hol::Cy; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }
-        { const auto q=tocht::Vlot::Steiger(); const auto w=tocht::Vlot::Rivier().loop.Op(tocht::Vlot::Begin).at; const double r=std::max(.1,std::hypot(q.x-w.x,q.y-w.y)); Spot p{"Wildwater",q.x+(q.x-w.x)/r*7.,q.y+(q.y-w.y)/r*7.,Sort::Fun,-1}; p.rank=1; p.mark=183; p.lookX=w.x; p.lookY=w.y; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }
-        { const auto& q=tocht::Boom::Klimt(0); Spot p{"Klimbomen",q.voet.x+std::cos(q.yaw)*8.,q.voet.y+std::sin(q.yaw)*8.,Sort::Nature,-1}; p.rank=1; p.mark=184; p.lookX=q.voet.x; p.lookY=q.voet.y; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }
         return s;
     }();
     return spots;

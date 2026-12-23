@@ -26,9 +26,8 @@ void FIslandBuilder::Flanks()
     if(bBare || bDry || FlankWalls.empty()) return;
     // What stands where: everything with a wall, in squares of eight metres.
     TMap<FIntPoint,TArray<int32>> Grid; const auto& Walls_=Pawn->Game.walls;
-    TSet<FIntPoint> Near; for(const fl::Wall& W:FlankWalls) for(int X=-2;X<=2;X++) for(int Y=-2;Y<=2;Y++) Near.Add(FIntPoint(FMath::FloorToInt(W.x/64.)+X,FMath::FloorToInt(W.y/64.)+Y));      // only what is near one of them
     for(int32 k=0;k<int32(Walls_.size());k++) {
-        const Block& B=Walls_[size_t(k)]; const double R=FMath::Sqrt(B.halfX*B.halfX+B.halfY*B.halfY); if(R<.45 || R>90. || !Near.Contains(FIntPoint(FMath::FloorToInt(B.x/64.),FMath::FloorToInt(B.y/64.)))) continue;
+        const Block& B=Walls_[size_t(k)]; const double R=FMath::Sqrt(B.halfX*B.halfX+B.halfY*B.halfY); if(R<.45 || R>90. || !InCityZone(B.x,B.y)) continue;
         for(int X=FMath::FloorToInt((B.x-R)/8.);X<=FMath::FloorToInt((B.x+R)/8.);X++) for(int Y=FMath::FloorToInt((B.y-R)/8.);Y<=FMath::FloorToInt((B.y+R)/8.);Y++) Grid.FindOrAdd(FIntPoint(X,Y)).Add(k);
     }
     const auto Solid=[&](double X,double Y,double Up) {
@@ -40,7 +39,7 @@ void FIslandBuilder::Flanks()
     for(const fl::Piece& P:Pieces) {
         const FStock& Item=Stock(FString(TEXT("gevel/Flank"))+UTF8_TO_TCHAR(fl::Names[P.what])); if(!Item.Group) continue;
         const FVector2D Out(FMath::Cos(P.yaw),FMath::Sin(P.yaw)); const bool bArt=P.what>=fl::Walvis;
-        if(!Item.Group->GetInstanceCount() && !bArt) Item.Group->SetCullDistances(P.what>=fl::Pijp?14000:60000,P.what>=fl::Pijp?17000:70000);      // from his runway the town lies 300 to 600 m away: a wall without its windows is a box
+        if(!Item.Group->GetInstanceCount() && !bArt) Item.Group->SetCullDistances(P.what>=fl::Pijp?14000:26000,P.what>=fl::Pijp?17000:31000);
         const int32 Index=Item.Group->AddInstance(FTransform(FRotator(0.,FMath::RadiansToDegrees(P.yaw)-90.,0.),FVector(P.x+Out.X*.004,P.y+Out.Y*.004,P.z)*100.,FVector(P.scale)));
         Item.Group->SetCustomDataValue(Index,0,-1.f); Item.Group->SetCustomDataValue(Index,1,-1.f);
         if(bArt) {                                         // what it does stands in IslandGevel.cpp; here only where on the wall its mouth is

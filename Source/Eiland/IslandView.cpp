@@ -193,7 +193,7 @@ void Chase::Look(const Game& g,Control& c,const Hand& in,double dt)
     c.viewPitch=g.werf.on==Werf::Cannon || g.werf.on==Werf::Beam?pitch:0.;
     if(g.space.trip==Spaceport::Floating) { const double rise=pitch+.26; c.viewPitch=std::abs(rise)<.10?0.:std::clamp((rise-(rise>0.?.10:-.10))*1.25,-1.3,1.3); }        // up there forward is where he looks
     const double ahead=std::clamp(c.go,0.,1.)-std::clamp(c.brake,0.,1.),push=std::hypot(ahead,c.steer);
-    if(!foot || g.space.Busy() || g.fair.Busy() || g.dinos.Busy() || g.dieren.Busy() || g.werf.Busy() || g.dorp.Busy() || g.tocht.Busy() || g.regie.Busy() || g.pencil.Busy() || g.Sliding()) { walking=false; seen=yaw; return; }
+    if(!foot || g.space.Busy() || g.fair.Busy() || g.dinos.Busy() || g.dieren.Busy() || g.werf.Busy() || g.dorp.Busy() || g.regie.Busy() || g.pencil.Busy() || g.Sliding()) { walking=false; seen=yaw; return; }
     if(push<=.04) {
         released+=dt; pressed=flutter=0.;
         if(released>.12) { walking=false; frame=yaw; }
@@ -231,23 +231,6 @@ Point Chase::Swing(const Game& g,const Boom& b,bool snap,double dt)
     const Point pivot=high+aside*shoulder;
     // Along a wall, through a door or in a corner there is often more room a little to one side. The lens swings that way,
     // so that it stays in the room with him. The less far the better, and it does not change its mind for nothing.
-    // A small thing (a statue, a stall, a chair) may stand between them for a moment, not for longer: then the lens goes round it, and it
-    // only comes back when the straight way is free again.
-    const Point chest{x.at,y.at,z.at+.9};
-    const auto small=[&](double turned) {
-        const Point d=pivot+Along(yaw+turned,pitch-crane)*-(b.range*arm)-chest;
-        bool hides=false;
-        g.crash.Walls(g.walls).Near(chest.x+d.x*.5,chest.y+d.y*.5,std::max(std::abs(d.x),std::abs(d.y))*.5+.1,[&](int i) {
-            const Block& w=g.walls[i]; hides|=w.firm && !Post(w) && Touch(w,chest,d,.05)<.97 && !Loose(g,i);
-        });
-        return hides;
-    };
-    if(foot && held<=0.) {
-        hid=small(bend)?std::min(1.,hid+dt):std::max(0.,hid-dt);
-        // Who stands still behind a bar will not come out from behind it by himself: then sooner.
-        if(hid>(std::hypot(x.vel,y.vel)<.5?.15:.25)) detour=true; else if(detour && hid<=0. && !small(0.)) detour=false;
-    } else { hid=0.; detour=false; }
-    if(snap) { hid=0.; detour=foot && held<=0. && small(0.); }
     if((foot || slow) && held<=0.) {
         pillars.clear();
         g.crash.Walls(g.walls).Near(pivot.x,pivot.y,b.range+.2,[&](int i) { const Block& w=g.walls[i]; if(!w.firm && Post(w) && (w.halfX>=lens::Thin || w.halfY>=lens::Thin) && w.low<pivot.z && w.top>pivot.z) pillars.push_back(&w); });
@@ -259,7 +242,6 @@ Point Chase::Swing(const Game& g,const Boom& b,bool snap,double dt)
             for(const Crate& c:around) if(c.parked) open=std::min(open,Touch(c,pivot,q-pivot,.3));
             double cost=(1.-open)*flat+(foot?.8:2.2)*std::abs(turned-b.beside)+.5*std::abs(turned-bend);
             for(const Block* post:pillars) if(Touch(*post,pivot,q-pivot,.12)<.97) { cost+=.9; break; }
-            if(detour && small(turned)) cost+=1.6;
             if(cost<best-1e-6) { best=cost; to=turned; }
         }
         if(snap) { bend=to; lean.rate=0.; } else bend+=lean.Step(to-bend,3.2,.95,5.5,dt);
@@ -313,7 +295,7 @@ Point Chase::Swing(const Game& g,const Boom& b,bool snap,double dt)
         }
         goal=std::max(goal,std::min(need,1.05)+pitch);
     }
-    if(snap) crane=goal; else crane=std::max(0.,crane+bow.Step(goal-crane,goal>crane?4.5:2.2,foot && hillside>.2?Mix(1.,std::clamp(.69-std::max(0.,goal>crane?-nod.rate:nod.rate),.21,.6),Soft(.3,.7,arm)):.6,NodKick,dt));      // with the nodding itself never too fast
+    if(snap) crane=goal; else crane=std::max(0.,crane+bow.Step(goal-crane,goal>crane?4.5:2.2,foot && hillside>.2?Mix(1.,std::clamp(.69+std::min(0.,nod.rate),.21,.6),Soft(.3,.7,arm)):.6,NodKick,dt));      // with the nodding itself never too fast
 
     Point eye=pivot+back(crane)*b.range;
     double rise=0.,least=0.;

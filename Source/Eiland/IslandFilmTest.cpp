@@ -234,7 +234,6 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
         else if(C==TEXT("dierval")) { Pose& He=Game.fleet[Foot]; He.z=FMath::Max(0.,Terrain(He.x,He.y))+S.Value; He.speed=10.; He.vz=-20.; Game.airborne=Game.skydive=true; Game.chute=false; Game.dieren.last=Dieren::Draak; }      // he falls from so high; then he whistles
         else if(C==TEXT("dierbij")) { DierShow.Nep=int(S.Value); DierShow.NepOpzij=S.Second!=0.?S.Second:7.; }      // somebody rides along beside him on that animal, with the parade of his own behind it (below nought: gone)
         else if(C==TEXT("dierkent")) { Game.dieren.kent=unsigned(S.Value); Game.dieren.wild->kent2=S.Value>2.e8?~0u:0u; Game.dieren.Settle(Game); }
-        else if(C==TEXT("diervlinder")) DierShow.VlinderRust[0]=DierShow.VlinderRust[1]=0.;       // it need not wait for the rare butterfly
         else if(C==TEXT("dierdak")) DierDaken();         // for tests: how high the roofs are, in the log
         else if(C==TEXT("dierappel")) Game.dieren.appel=S.Value;      // an apple in his hand; `dierkist`: beside the crate
         else if(C==TEXT("dierkist")) { double Kx=0.,Ky=0.,Kz=0.; if(Game.dieren.Kist(Kx,Ky,Kz)) { Pose& He=Game.fleet[Foot]; He.x=Kx-.5; He.y=Ky-1.3; He.z=Game.Floor(He.x,He.y,Kz+1.); He.yaw=1.2; He.speed=0.; } }

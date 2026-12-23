@@ -10,9 +10,7 @@ def strata():
     c=code(FROST+"""
 float3 M=WP*.01, n=normalize(N); float dist=length(Cam-WP)*.01;
 float4 a1=Noise.Sample(NoiseSampler,M.xy/29.), a2=Noise.Sample(NoiseSampler,float2(M.y,-M.x)/171.+.37), a3=Noise.Sample(NoiseSampler,M.xy/1130.+.11);
-// Basalt breaks in flat faces. The normal of the model is rounded over their edges, so on a short side the picture was drawn out into stripes: there the face itself counts, as it lies on the screen.
-float3 fx=ddx(RP), fy=ddy(RP), face=cross(fy,fx); float fl=length(face); if(Flat>.5 && fl>1e-10) { face/=fl; n=normalize(lerp(n,dot(face,RP)>0.?-face:face,.85)); }
-float2 an=abs(n.xy); bool alongY=an.x+(a1.g-.5)*.18*(1.-Flat)>an.y;
+float2 an=abs(n.xy); bool alongY=an.x+(a1.g-.5)*.18>an.y;
 float2 q=alongY?float2(M.y,-M.z):float2(M.x,-M.z); float4 a4=Noise.Sample(NoiseSampler,q/float2(17.,41.)), a5=Noise.Sample(NoiseSampler,q/3.1);
 float3 Eu=alongY?float3(0,1,0):float3(1,0,0), Ev=float3(0,0,-1);
 // The wall near by, the same wall much larger for from afar, and what lies on top.
@@ -45,7 +43,7 @@ float cap=saturate(frost*1.3-.1)*smoothstep(.30,.62,n.z+(a5.r-.5)*.35); c=lerp(c
 float soak=saturate(max(Wet,Soak))*(1.-cap); c*=lerp(1.,.58,soak);
 Rgh=lerp(lerp(.70,.97,ro),.26,max(soak*.7,tide*.8));
 Out=normalize(n+P*lerp(1.,.55,moss)); Occ=lerp(.35,1.,Data.x)*lerp(.6,1.,hol);
-return lerp(min(c,.80),dot(c,float3(.3,.59,.11))*float3(.76,.93,1.1),Night*.45);""",{"TA":sheet(LAYERS_A),"TB":sheet(LAYERS_B),"Noise":sheet(NOISE),"WP":node("WorldPosition"),"N":node("VertexNormalWS"),"Cam":node("CameraPositionWS"),"Data":node("TextureCoordinate",coordinate_index=2),"RP":node("WorldPosition",world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE),"Flat":number("Flat",0.),
+return lerp(min(c,.80),dot(c,float3(.3,.59,.11))*float3(.76,.93,1.1),Night*.45);""",{"TA":sheet(LAYERS_A),"TB":sheet(LAYERS_B),"Noise":sheet(NOISE),"WP":node("WorldPosition"),"N":node("VertexNormalWS"),"Cam":node("CameraPositionWS"),"Data":node("TextureCoordinate",coordinate_index=2),
         "Layer":number("Layer",27.),"Tile":number("Tile",8.5),"Fine":number("Fine",1.35),"Bands":number("Bands",1.),"Own":number("Own",1.),"Tint":colour("Tint",1,1,1),"Low":colour("Low",.80,.58,.50),"Mid":colour("Mid",1.05,.92,.80),"Top":colour("Top",1.42,1.32,1.16),
         "Varnish":number("Varnish",.7),"Cover":number("Cover",.8),"Dust":number("Dust",13.),"DustTint":colour("DustTint",1,1,1),"Moss":number("Moss",0.),"Soak":number("Soak",0.),"Sea":number("Sea",0.),"Crust":number("Crust",0.),"Deep":number("Deep",1.25),
         "Snow":dial("Snow"),"Wet":dial("Wet"),"Night":dial("Night")},3,{"Rgh":1,"Occ":1,"Out":3})
@@ -136,9 +134,8 @@ float2 bump=-w*(s1*.20*n1+s2*.055*n2+s3*.085*n3)*lay+v*tongue*.30*lee+(f-.5)*.05
 // His furrow: pressed down, darker and rough at its edges.
 float2 tr=track.rg*2.-1.; float went=saturate(max(track.b,track.a)); bump+=(b-.5)*went*.7; bump*=lerp(1.,.6,went);
 Out=normalize(n+float3(bump,0.));
-float crest=smoothstep(.12,.02,abs(down-.06))*smoothstep(2.,7.,UV.x); float fine=Noise.Sample(NoiseSampler,float2(dot(p,w)/3.1-t*.9+(a-.5)*.45,dot(p,v)/.7+(patchy-.5)*1.6)).r*.55+Noise.Sample(NoiseSampler,float2(dot(p,w)/1.05-t*2.1,dot(p,v)/.19)).g*.45; float blows=smoothstep(.50,.92,fine)*saturate(.15+1.3*patchy)*lay*(.35+.65*crest)*(1.-saturate(Wet*3.))*n2;      // a thin veil of grains in threads, never a patch with an edge
-
-float3 c=lerp(Low,High_,saturate(.56+.35*(big-.5)+.07*(a-.5)+.18*s1*n1*lay+.10*s2*n2*lay+.09*s3*n3*lay)); c=lerp(c,High_*1.14,blows*.30); c*=lerp(1.,.80,went*.7); c*=lerp(.94,1.06,f);
+float crest=smoothstep(.12,.02,abs(down-.06))*smoothstep(2.,7.,UV.x); float fine=Noise.Sample(NoiseSampler,float2(dot(p,w)/3.1-t*.9,dot(p,v)/.7)).r; float blows=smoothstep(.60,.82,fine)*lay*(.35+crest)*(1.-saturate(Wet*3.))*n2;
+float3 c=lerp(Low,High_,saturate(.56+.35*(big-.5)+.07*(a-.5)+.18*s1*n1*lay+.10*s2*n2*lay+.09*s3*n3*lay)); c=lerp(c,High_*1.18,blows*.55); c*=lerp(1.,.80,went*.7); c*=lerp(.94,1.06,f);
 c*=lerp(1.,.55,saturate(Wet)); Rgh=lerp(.94,.6,saturate(Wet));
 return lerp(c,dot(c,float3(.3,.59,.11))*float3(.76,.93,1.1),Night*.45);""",{"UV":node("TextureCoordinate",coordinate_index=0),"WP":node("WorldPosition"),"N":node("VertexNormalWS"),"Cam":node("CameraPositionWS"),"Noise":sheet(NOISE),"Trail":sheet(TRAIL,"Trail"),"Him":(spot("Him"),""),"Wind":number("Wind",.43),"Low":colour("Low",.43,.155,.062),"High_":colour("High",.72,.335,.160),"Wet":dial("Wet"),"Night":dial("Night")},3,{"Alpha":1,"Rgh":1,"Out":3})
     prop((c,"return"),MP.MP_BASE_COLOR); prop((c,"Alpha"),MP.MP_OPACITY_MASK); prop((c,"Rgh"),MP.MP_ROUGHNESS); prop(number("Specular",.22),MP.MP_SPECULAR); prop((c,"Out"),MP.MP_NORMAL)
@@ -167,7 +164,7 @@ float3 c=T*lerp(float3(1.10,.98,.84),float3(.86,1.0,1.12),frac(R*7.31))*lerp(.84
 // Never one colour: patches that lean to olive, others to rose, a pale edge where it grows; dark and brown underneath.
 float g=dot(c,float3(.3,.59,.11)); float patch_=a.g*.6+b.r*.5; c=lerp(c,g*float3(1.35,1.02,.42),smoothstep(.56,.70,patch_)*.42); c=lerp(c,g*float3(1.55,.72,1.02),smoothstep(.46,.34,patch_)*.38);
 c*=.72+.56*w.g; c*=lerp(.34,1.,Data.x); c=lerp(c,g*float3(.75,.50,.48),saturate(-n.z*.9-.05)*.55);
-c*=lerp(1.,float3(.60,.50,.52),Hole); c=lerp(c,min(c*1.65+.05,.85),Ring*.75);
+c*=1.-.62*Hole; c=lerp(c,min(c*1.65+.05,.85),Ring*.75);
 return min(lerp(c,dot(c,float3(.3,.59,.11))*float3(.72,.92,1.12),Night*.45),.85);""",{"T":(paint,"RGB"),"Noise":sheet(NOISE),"WP":at["WP"],"N":node("VertexNormalWS"),"Data":node("TextureCoordinate",coordinate_index=2),"R":at["R"],"Ring":(cup,"Ring"),"Hole":(cup,"Hole"),"Night":dial("Night")})
     prop(c,MP.MP_BASE_COLOR); prop(code("return C*.42;",{"C":c}),MP.MP_SUBSURFACE_COLOR); prop(code("return .62+.25*H-.12*Q;",{"H":(cup,"Hole"),"Q":(cup,"Ring")},1),MP.MP_ROUGHNESS); prop(number("Specular",.30),MP.MP_SPECULAR)
     prop(code("return lerp(.5,1.,D.x)*(1.-.5*H);",{"D":node("TextureCoordinate",coordinate_index=2),"H":(cup,"Hole")},1),MP.MP_AMBIENT_OCCLUSION)

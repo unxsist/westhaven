@@ -52,7 +52,7 @@ struct Dieren
         double gz=0.,gv=0.;                              // the way it would fly over the top of a hill
         Doet what=Doet::Staat;
         double clock=0.,wait=0.,luck=0.,call=0.,met=0.,stuck=0.,push=0.,leap=0.,since=99.;
-        double leapX=0.,leapY=0.;                        // while it leaps onto something; when it hops off his car, leapX: how high he stood
+        double leapX=0.,leapY=0.;                        // while it leaps onto something
         double gx=0.,gy=0.,pace=0.; bool going=false;
         double stroke=0.,joy=0.,trip=0.,shake=0.;        // seconds left of: he strokes it, it is glad, it lies on its nose, it shakes itself dry
         int voices=0,jumps=0;                            // every third is another one
@@ -181,16 +181,10 @@ struct Dieren
     bool Duwt(Duw& q) const;
     void Opweg(const Game& g,std::vector<Pose>& to) const;   // the animals that stand or walk on the road, for the cars: they wait and go round
     const Zicht& Hem() const { return him; }             // he, as the animals see him
-    // The line from the lens to him. Whatever flies keeps two metres away from it, so that he can always see himself. Kijkt: here is the lens, for every
-    // picture; Lijn: how far something is from the line; Ruimt: moves something that flies out of it, without a jerk. No lens: no line.
-    static constexpr double Vrijuit=2.;
-    void Kijkt(double x,double y,double z);
-    double Lijn(double x,double y,double z) const;
-    void Ruimt(double& x,double& y,double& z,double r=Vrijuit) const;
     double Tijd() const { return clock; }
 
     // It knows the way (IslandDierenPad.cpp): he does nothing for a while, and it walks on by itself to something worth seeing. A key, and he rides again.
-    struct Pad { bool gaat=false,mag=true,kiest=false,er=false,echt=false; double stil=0.,lang=0.,rust=0.,x=0.,y=0.,r=3.; int nr=0,getoond=0,bij=-1; double verst=0.,vast=0.; std::array<dino::V3,10> was{}; std::vector<dino::V3> keus; } pad;
+    struct Pad { bool gaat=false,mag=true,kiest=false,er=false,echt=false; double stil=0.,lang=0.,rust=0.,x=0.,y=0.,r=3.; int nr=0,getoond=0,bij=-1; double verst=0.; std::array<dino::V3,10> was{}; std::vector<dino::V3> keus; } pad;
     double Vrij(const Game& g,const Dier& b,double way,double most) const;
 
     // ---- For the tests.
@@ -200,7 +194,6 @@ struct Dieren
 
 private:
     Zicht him;
-    double Lijn(double x,double y,double z,dino::V3& op,dino::V3& langs,double& deel) const;
     struct Blob { double x,y,r,low,high; int who; };
     std::vector<Blob> blobs;
     struct Kar { double x,y,z,cs,sn,halfL,halfW,high; };

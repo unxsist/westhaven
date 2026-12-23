@@ -11,7 +11,6 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/TextureRenderTarget2D.h"
-#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -29,8 +28,7 @@ FQuat Facing(const FVector& Normal)
 }
 // How wide it looks (half, as a tangent), how far before the glass the lens stands, and which way: a little down, and on a door a little out.
 struct FLens { double Half,Ahead,Down,Out; int Pixels; double Rate; };
-constexpr FLens Lenses[2]={{.62,40.,.045,0.,640,12.},{.40,6.,.06,.13,320,6.}};
-TAutoConsoleVariable<int32> MirrorsOn(TEXT("eiland.Spiegels"),1,TEXT("0: the mirrors keep their last picture, to measure what they cost"));
+constexpr FLens Lenses[2]={{.62,40.,.045,0.,640,15.},{.40,6.,.06,.13,320,10.}};
 }
 
 void AIslandPilot::MirrorBuild(USceneComponent* Frame,USceneComponent* Root)
@@ -58,7 +56,7 @@ void AIslandPilot::MirrorBuild(USceneComponent* Frame,USceneComponent* Root)
             auto& Flags=Eye->ShowFlags;
             Flags.SetLumenGlobalIllumination(false); Flags.SetLumenReflections(false); Flags.SetDynamicShadows(false); Flags.SetVolumetricFog(false);
             Flags.SetAmbientOcclusion(false); Flags.SetScreenSpaceReflections(false); Flags.SetDistanceFieldAO(false); Flags.SetContactShadows(false);
-            Flags.SetMotionBlur(false); Flags.SetDepthOfField(false); Flags.SetBloom(false); Flags.SetLensFlares(false); Flags.SetEyeAdaptation(false); Flags.SetTemporalAA(false); Flags.SetCloud(false);
+            Flags.SetMotionBlur(false); Flags.SetDepthOfField(false); Flags.SetBloom(false); Flags.SetLensFlares(false); Flags.SetEyeAdaptation(false); Flags.SetTemporalAA(false);
             Eye->RegisterComponent();
             MirrorEye[k]=Eye;
         }
@@ -68,13 +66,11 @@ void AIslandPilot::MirrorBuild(USceneComponent* Frame,USceneComponent* Root)
             Film->InitAutoFormat(L.Pixels,High); Film->UpdateResourceImmediate(true);
             Eye->TextureTarget=Film;
         }
-        // His ride itself is not in the picture: the lens would sit in the middle of it. In a bus the one in the middle does show the inside:
-        // without it all those people sat on their chairs in the air, over the road.
-        const auto* Rows=!G.side && (S.Id==TEXT("LionsCity") || S.Id==TEXT("Schoolbus"))?S.In.Get():nullptr;
+        // His ride itself is not in the picture: the lens would sit in the middle of it.
         Eye->HiddenComponents.Reset();
         for(USceneComponent* From:{Root,Frame}) if(From) {
             TArray<USceneComponent*> Under; From->GetChildrenComponents(true,Under); Under.Add(From);
-            for(auto* Each:Under) if(auto* Part=::Cast<UPrimitiveComponent>(Each); Part && Part!=Rows) Eye->HiddenComponents.AddUnique(Part);
+            for(auto* Each:Under) if(auto* Part=::Cast<UPrimitiveComponent>(Each)) Eye->HiddenComponents.AddUnique(Part);
         }
         const FVector N=Cm(G.normal).GetSafeNormal();
         auto* Coat=UMaterialInstanceDynamic::Create(Skin,this); SeatKeep.Add(Coat);
@@ -82,8 +78,7 @@ void AIslandPilot::MirrorBuild(USceneComponent* Frame,USceneComponent* Root)
         Coat->SetScalarParameterValue(TEXT("Shape"),float(G.wide/G.tall));
         Coat->SetScalarParameterValue(TEXT("Round"),G.side?.34f:.62f);
         Coat->SetScalarParameterValue(TEXT("Closed"),!G.side && C.hang.z>.01?1.f:0.f);
-        if(G.housing) if(auto* Case=::Cast<UStaticMesh>(Find(TEXT("SM_Spiegel"))))        // and the lens stands behind it: a mirror never shows its own housing
-            if(auto* Shell=SeatPiece(Frame,Case,FTransform(Facing(N),Cm(G.mid),FVector(G.wide/.22)))) { Shell->bHiddenInSceneCapture=true; Shell->MarkRenderStateDirty(); }
+        if(G.housing) if(auto* Case=::Cast<UStaticMesh>(Find(TEXT("SM_Spiegel")))) SeatPiece(Frame,Case,FTransform(Facing(N),Cm(G.mid),FVector(G.wide/.22)));
         if(auto* Glass=SeatPiece(Frame,Sheet,FTransform(Facing(N),Cm(G.mid)+N*.35,FVector(G.wide,G.tall,1.)))) {
             Glass->SetMaterial(0,Coat); Glass->SetCastShadow(false); Glass->bAffectDynamicIndirectLighting=false;
             Glass->bHiddenInSceneCapture=true; Glass->MarkRenderStateDirty();
@@ -104,8 +99,6 @@ void AIslandPilot::MirrorShow(double Dt)
     if(GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Screen);
     const double Up=FMath::Tan(FMath::DegreesToRadians(double(Camera->FieldOfView)*.5))*9./16., Side=Up*(Screen.Y>1.?Screen.X/Screen.Y:16./9.);
     const FTransform Lens(Camera->GetComponentQuat(),Camera->GetComponentLocation());
-    // Every picture of a mirror costs a part of the whole world once more: standing still, when little moves in it, they come half as often.
-    const double Busy=FMath::Clamp(.5+FMath::Abs(Game.Player().speed)/12.,.5,1.);
     int Due=-1; double Longest=0.;
     for(int k=0;k<3;k++) {
         auto& M=S.Mirror[k];
@@ -116,7 +109,7 @@ void AIslandPilot::MirrorShow(double Dt)
         const FVector At=Lens.InverseTransformPosition(Glass->GetComponentLocation());
         const double Half=FMath::Max(G.wide,G.tall)*50.;
         if(At.X<5. || FMath::Abs(At.Y)-Half>At.X*Side*1.04 || FMath::Abs(At.Z)-Half>At.X*Up*1.04) continue;
-        const double Late=M.Since*Lenses[G.side?1:0].Rate*Busy;
+        const double Late=M.Since*Lenses[G.side?1:0].Rate;
         if(Late>=1. && Late>Longest) { Longest=Late; Due=k; }
     }
     auto* Eye=Due<0?nullptr:MirrorEye[Due].Get();
@@ -128,7 +121,6 @@ void AIslandPilot::MirrorShow(double Dt)
     const FVector From=Cm(G.mid)+FVector(L.Ahead,0.,0.), To(-1.,L.Out*G.side,-L.Down);
     Eye->FOVAngle=float(2.*FMath::RadiansToDegrees(FMath::Atan(L.Half)));
     Eye->SetWorldLocationAndRotation(Ride.TransformPosition(From),FRotationMatrix::MakeFromXZ(Ride.TransformVectorNoScale(To),Ride.TransformVectorNoScale(FVector::UpVector)).ToQuat());
-    if(!MirrorsOn.GetValueOnGameThread()) return;
     Eye->CaptureSceneDeferred();
     MirrorShots++;
 }

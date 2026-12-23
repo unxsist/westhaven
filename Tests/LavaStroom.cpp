@@ -31,13 +31,5 @@ int main()
     Check(sea>=3,"at least three reach the sea",sea);
     // Down in the crater and on the road nobody has hot feet, on the stream he has.
     const auto& p=all[0].line[40]; Check(stroom::Hot(p.x,p.y),"on it it is hot"); Check(!stroom::Hot(p.x+40.,p.y),"beside it it is not"); Check(stroom::Near(p.x+p.half*1.3,p.y),"nothing grows on its bank");
-    // The lake in the crater: over the ground and never over his shins, half of the floor dry, and nothing that stands there has its feet in it.
-    const auto& lake=stroom::Crater(); int floor_=0,wet=0; double most=0.;
-    const auto top=[&](double x,double y) { const int i=int(std::floor((x-lake.x0)/lake.step)),j=int(std::floor((y-lake.y0)/lake.step)); double h=-1e9; for(int k=0;k<4;k++) { const int u=i+(k&1),v=j+(k>>1); if(u<0 || v<0 || u>=lake.nx || v>=lake.ny) continue; const double g=Terrain(lake.x0+u*lake.step,lake.y0+v*lake.step); if(lake.Wet(u,v,g)) h=std::max(h,lake.Top(u,v,g)); } return h; };
-    for(int j=0;j<lake.ny;j++) for(int i=0;i<lake.nx;i++) if(lake.in[size_t(j*lake.nx+i)]) { const double g=Terrain(lake.x0+i*lake.step,lake.y0+j*lake.step); floor_++; if(lake.Wet(i,j,g)) { wet++; most=std::max(most,lake.Top(i,j,g)-g); } }
-    Check(floor_>1200,"the crater has a floor",floor_); Check(wet>.2*floor_ && wet<.6*floor_,"a part of it is lava, a part is dry",wet,floor_); Check(most<=stroom::Shin+1e-9,"no lava higher than his shins",most);
-    int finds=0; for(const auto& w:zuid::Wonders()) if(std::hypot(w.x-VolcanoX,w.y-VolcanoY)<60.) { finds++; Check(top(w.x,w.y)<-1e8,w.name?w.name:"a find in the crater",w.x,w.y); }
-    Check(finds>=3,"what stands in the crater was looked at",finds); Check(top(787.9,2284.6)<Terrain(787.9,2284.6)+1.,"nobody looks up at the lava",top(787.9,2284.6));
-    std::printf("the lake in the crater: %d of %d squares, level %.2f, at most %.2f over the ground, round %d finds\n",wet,floor_,lake.level,most,finds);
     std::printf("%s LAVASTROOM: %zu streams, %.0f m, %d into the sea\n",wrong?"FAIL":"PASS",all.size(),metres,sea); return wrong?1:0;
 }

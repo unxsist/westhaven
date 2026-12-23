@@ -366,22 +366,20 @@ class Nose:
 
     flip = True
 
-    def frame(self, part, mat, col, u, v, hu, hv, n=2.6, off=.008, w0=.93, w1=1.08, k=96, inner=None, sv=None):
-        """The rim round such a field; w0 and w1 are its inside and outside, as a part of the field (sv: as a part of this in the v direction, for a field that is much wider than high)."""
-        sv = sv or hv
+    def frame(self, part, mat, col, u, v, hu, hv, n=2.6, off=.008, w0=.93, w1=1.08, k=96, inner=None):
+        """The rim round such a field; w0 and w1 are its inside and outside, as a part of the field."""
         e = self.edge(n, k)
         e = np.vstack([e, e[:1]])
         ks = (w0, w0 + (w1 - w0) * .25, w0 + (w1 - w0) * .75, w1)
-        P = np.stack([self.at(u + hu * e[:, 0] * q, v + (hv + sv * (q - 1)) * e[:, 1], np.full(len(e), o)) for q, o in zip(ks, (off - .03 if inner is None else inner, off, off, off - .012))])
+        P = np.stack([self.at(u + hu * e[:, 0] * q, v + hv * e[:, 1] * q, np.full(len(e), o)) for q, o in zip(ks, (off - .03 if inner is None else inner, off, off, off - .012))])
         part.sheet(P, mat, col, None, True, flip=self.flip)
         return part
 
-    def rim(self, part, mat, col, u, v, hu, hv, n=2.6, w0=.90, w1=1.16, k=96, sv=None):
+    def rim(self, part, mat, col, u, v, hu, hv, n=2.6, w0=.90, w1=1.16, k=96):
         """The rim of a window as seen from inside the cab: it hides the stepped edge of the skin."""
-        sv = sv or hv
         e = self.edge(n, k)
         e = np.vstack([e, e[:1]])
-        P = np.stack([self.at(u + hu * e[:, 0] * q, v + (hv + sv * (q - 1)) * e[:, 1], np.full(len(e), o)) for q, o in ((w0, -.045), (w0 + .02, -.065), (w1 - .02, -.065), (w1, -.045))])
+        P = np.stack([self.at(u + hu * e[:, 0] * q, v + hv * e[:, 1] * q, np.full(len(e), o)) for q, o in ((w0, -.045), (w0 + .02, -.065), (w1 - .02, -.065), (w1, -.045))])
         part.sheet(P, mat, col, None, True, flip=not self.flip)
         return part
 

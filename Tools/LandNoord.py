@@ -50,15 +50,13 @@ DRIE="""
 float3 L=float3(UV.x,-UV.y,Up.x), lx=ddx(L)+1e-7, ly=ddy(L)+1.3e-7, wx=ddx(WP), wy=ddy(WP);
 float3 al=normalize(lx), nl=normalize(cross(lx,ly)+1e-12), bl=cross(nl,al), aw=normalize(wx+1e-7), ng=normalize(cross(wx,wy)+1e-9), bw=cross(ng,aw);
 #define NAAR(e) (aw*dot(al,e)+bw*dot(bl,e)+ng*dot(nl,e))
-// The side a spot is painted from follows the smooth surface, not the one flat triangle it lies in: otherwise every triangle chooses for itself and the ice wears a camouflage suit.
-float3 n=normalize(N), ns=abs(al*dot(n,aw)+bl*dot(n,bw)+nl*dot(n,ng)), w0=pow(ns,4.); w0/=dot(w0,1.);
-float4 a1=0; [branch] if(w0.z>.02) a1+=w0.z*Noise.Sample(NoiseSampler,L.xy/2.7+R*3.); [branch] if(w0.x>.02) a1+=w0.x*Noise.Sample(NoiseSampler,L.yz/2.7+.37+R*3.); [branch] if(w0.y>.02) a1+=w0.y*Noise.Sample(NoiseSampler,L.xz/2.7+.71+R*3.);
-float4 a2=Noise.Sample(NoiseSampler,float2(L.x+L.y*.6,L.z-L.y*.4)/7.9+R);
-float3 w3=pow(ns+(a1.rgb-.5)*.22,5.); w3=saturate(w3/dot(w3,1.)-.06); w3/=dot(w3,1.);
+float4 a1=Noise.Sample(NoiseSampler,L.xy/2.7+L.z*float2(.21,.33)+R*3.), a2=Noise.Sample(NoiseSampler,float2(L.x+L.y*.6,L.z-L.y*.4)/7.9+R);
+float3 w3=pow(abs(nl)+(a1.rgb-.5)*.22,6.); w3=saturate(w3/dot(w3,1.)-.06); w3/=dot(w3,1.);
 float4 da=0, db=0; float3 dent=0;
 [branch] if(w3.z>0.) { float2 q=L.xy/Tile+R; float4 b=TB.Sample(TBSampler,float3(q,Layer)); da+=w3.z*TA.Sample(TASampler,float3(q,Layer)); db+=w3.z*b; float2 t=b.rg*2.-1.; dent+=w3.z*(t.x*NAAR(float3(1,0,0))+t.y*NAAR(float3(0,1,0))); }
 [branch] if(w3.x>0.) { float2 q=float2(L.y,-L.z)/Tile+R; float4 b=TB.Sample(TBSampler,float3(q,Layer)); da+=w3.x*TA.Sample(TASampler,float3(q,Layer)); db+=w3.x*b; float2 t=b.rg*2.-1.; dent+=w3.x*(t.x*NAAR(float3(0,1,0))-t.y*NAAR(float3(0,0,1))); }
 [branch] if(w3.y>0.) { float2 q=float2(L.x,-L.z)/Tile+R; float4 b=TB.Sample(TBSampler,float3(q,Layer)); da+=w3.y*TA.Sample(TASampler,float3(q,Layer)); db+=w3.y*b; float2 t=b.rg*2.-1.; dent+=w3.y*(t.x*NAAR(float3(1,0,0))-t.y*NAAR(float3(0,0,1))); }
+float3 n=normalize(N);
 """
 def drie(**more):
     return dict({"UV":node("TextureCoordinate",coordinate_index=0),"Up":node("TextureCoordinate",coordinate_index=1),"Data":node("TextureCoordinate",coordinate_index=2),"WP":node("WorldPosition"),"N":node("VertexNormalWS"),"R":node("PerInstanceRandom"),

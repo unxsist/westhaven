@@ -196,20 +196,16 @@ void AIslandPilot::SamenShow(double Dt)
         FTransform Place;
         bool bSeen=B.Size>0. && B.Far<600.;
         const double Clock=S.Clock+i*1.7; bool bStands=false,bDrives=false;
-        // As soon as he has once been drawn alive (in a ride, at the fair, with a high five) his clothes play from his own card and from nothing else:
-        // so every picture somebody has to fill that card. What says here what he does is remembered, and done just before he is put down (Lives).
-        struct { EClip Which=EClip::Idle; double Frame=0., Fade=.2, Pace=-1.; bool bFeet=false; } Acts; bool bLives=false;
-        const bool bFree=(M.flags&(samen::Flag::Aloft|samen::Flag::Swims|samen::Flag::Under))!=0;
-        const auto Goes=[&](EClip Which,double Frame,double Fade,bool bFeet=false) { Perform(B.Body,&Film(Which),Frame,Dt,Fade); Acts={Which,Frame,Fade,-1.,bFeet && !bFree}; };
+        const auto Goes=[&](EClip Which,double Frame,double Fade) { Perform(B.Body,&Film(Which),Frame,Dt,Fade); };
         const double Grown=FMath::Max(.001,B.Size)*SamenTall(i,1.+.005*B.Face.tall)*Game.klein.Van(i);      // his father is bigger
-        if(int Nth=0,Many=0; SamenOnStage(i,Place,Nth,Many)) { bSeen=B.Size>0.; Place.SetScale3D(FVector(Grown)); SamenCheer(B.Body,Nth,Many,Place,Dt,i); bLives=true; }
-        else if(B.bHere && (Place=B.Place,SpelSits(i,B.Body,Grown,Dt,Place))) { bSeen=B.Size>0.; bLives=true; }
+        if(int Nth=0,Many=0; SamenOnStage(i,Place,Nth,Many)) { bSeen=B.Size>0.; Place.SetScale3D(FVector(Grown)); SamenCheer(B.Body,Nth,Many,Place,Dt); }
+        else if(B.bHere && (Place=B.Place,SpelSits(i,B.Body,Grown,Dt,Place))) bSeen=B.Size>0.;
         else if(M.mode==samen::Mode::Guest) {
             // Beside a friend, or beside himself.
             const bool bMine=int(M.host)==S.Link.slot; const auto& H=S.Buddies[M.host&7];
             const int Model1=bMine?int(S.Mine.model):H.Model; const bool bThere=bMine?S.Mine.mode==samen::Mode::Ride:H.bRides && H.bDrawn;
             const FVector Looks=SamenLooks(M,bThere?SamenBody(int(M.host)).GetLocation():FVector::ZeroVector,bThere?SamenBody(int(M.host)).Rotator().Yaw:0.);
-            if(bThere && Model1>0 && samenbrug::Sits(*this,i,B.Body,ModelAt(Model1),int(M.seat),SamenBody(int(M.host)),B.Claps>0.?int(EClip::Clap):int(EClip::Ride),Grown,&Looks,Dt,Place,true,bMine?RigOf(Game.active)?RigOf(Game.active)->Wagen.Roll:0.:H.Rig.Wagen.Roll)) bLives=true;
+            if(bThere && Model1>0 && samenbrug::Sits(*this,i,B.Body,ModelAt(Model1),int(M.seat),SamenBody(int(M.host)),B.Claps>0.?int(EClip::Clap):int(EClip::Ride),Grown,&Looks,Dt,Place,true,bMine?RigOf(Game.active)?RigOf(Game.active)->Wagen.Roll:0.:H.Rig.Wagen.Roll)) {}
             else { bSeen&=SamenSeat(int(M.host),int(M.seat),Place); Goes(EClip::Ride,Clock*30.,.3); }
             if(bMine || int(M.host)==Game.company.host) samenbrug::Beside(*this,int(M.seat),Place);
         } else if(B.bRides) {
@@ -218,27 +214,26 @@ void AIslandPilot::SamenShow(double Dt)
             Place=Face*FTransform(Lean,FVector(M.sx,M.sy,M.sz)*100.)*B.Ride;
             if(Game.company.Busy() && Game.company.host==i) samenbrug::Beside(*this,0,Place);
             const FVector Looks=SamenLooks(M,SamenBody(i).GetLocation(),SamenBody(i).Rotator().Yaw); B.Claps=FMath::Max(0.,B.Claps-Dt);
-            if((M.sits&3)==3 && B.Model>0 && samenbrug::Steers(*this,i,B.Body,ModelAt(B.Model),SamenBody(i),!B.bHere?int(EClip::Wave):B.Claps>0.?int(EClip::Clap):int(EClip::Drive),M.steer,FMath::RadiansToDegrees(B.Rig.Wagen.Steer),B.Rig.Wagen.Roll,Grown,&Looks,Dt,Place)) bLives=true;
+            if((M.sits&3)==3 && B.Model>0 && samenbrug::Steers(*this,i,B.Body,ModelAt(B.Model),SamenBody(i),!B.bHere?int(EClip::Wave):B.Claps>0.?int(EClip::Clap):int(EClip::Drive),M.steer,FMath::RadiansToDegrees(B.Rig.Wagen.Steer),B.Rig.Wagen.Roll,Grown,&Looks,Dt,Place)) {}
             else if(!B.bHere) Goes(EClip::Wave,Clock*30.,.2);
             else if(M.sits&4) Goes(EClip::Idle,Clock*30.,.2);
-            else if(M.sits&2) Goes(EClip::Drive,Clock*30.,.2);
+            else if(M.sits&2) { B.Beat+=(M.steer-B.Beat)*Ease(12.,Dt); Goes(EClip::Steer,15.+13.*FMath::Clamp(B.Beat,-1.,1.),.2); }
             else Goes(EClip::Ride,Clock*30.,.2);
         } else {
             Place=Face*FTransform(FQuat(M.q.x,M.q.y,M.q.z,M.q.w),FVector(M.x,M.y,M.z)*100.,FVector(Grown));
             B.Claps=FMath::Max(0.,B.Claps-Dt);
             const auto& Pair=S.Pairs[i];
-            if(!B.bHere) Goes(EClip::Wave,Clock*30.,.2,true);
+            if(!B.bHere) Goes(EClip::Wave,Clock*30.,.2);
             else if(FTransform Rail; samenbrug::OnTrain(*this,i,Rail,bStands,bDrives)) { Place=Rail; Place.SetScale3D(FVector(Grown)); Goes(bStands?EClip::Idle:bDrives?EClip::Drive:EClip::Ride,Clock*30.,.25); }
             else if(FTransform Seat; samenbrug::OnAnimal(*this,i,Seat)) { Place=Seat; Place.SetScale3D(FVector(Grown)); Goes(EClip::Ride,Clock*30.,.25); }
             else if(Game.twosome.Busy() && Game.twosome.with==i && Game.active==Foot) {
                 // The two of them: a hug, a dance, on his back. Where they stand and where their hands are is worked out here just as it is over there.
-                bWith=samenbrug::Together(*this,i,B.Body,Game.twosome,M,Grown,int(EClip::Idle),Clock*30.,B.Pace,Dt,Place); bLives=bWith;
-                if(!bWith) Goes(Game.twosome.what==Twosome::Does::Dance?EClip::Dance:Twosome::Long(Game.twosome.what)>0.?EClip::Clap:EClip::Idle,Clock*30.,.2,true);
+                bWith=samenbrug::Together(*this,i,B.Body,Game.twosome,M,Grown,int(EClip::Idle),Clock*30.,B.Pace,Dt,Place);
+                if(!bWith) Goes(Game.twosome.what==Twosome::Does::Dance?EClip::Dance:Twosome::Long(Game.twosome.what)>0.?EClip::Clap:EClip::Idle,Clock*30.,.2);
             }
-            else if(Pair.What && S.Buddies[Pair.With&7].bHere && samenbrug::Others(*this,i,B.Body,Pair.What,Twosome::Moves(Twosome::Does(Pair.What),double(int32(Game.twosome.clock-(Pair.What==uint8(Twosome::Does::Ball)?Pair.Thrown:Pair.Began)))*.001),Pair.bFirst,S.Buddies[Pair.With&7].Place,Grown,Dt,Place)) bLives=true;
-            else if(B.Claps>0. && B.Pace<.6) Goes(EClip::Clap,(1.6-B.Claps)*30.,.12,true);
-            else if(SamenWalk(S,i,Dt)) Acts={EClip(int(static_cast<const FClip*>(B.Body.Clip)-Clips)),B.Body.At,.16,B.Pace,!bFree};
-            else {
+            else if(Pair.What && S.Buddies[Pair.With&7].bHere && samenbrug::Others(*this,i,B.Body,Pair.What,Twosome::Moves(Twosome::Does(Pair.What),double(int32(Game.twosome.clock-(Pair.What==uint8(Twosome::Does::Ball)?Pair.Thrown:Pair.Began)))*.001),Pair.bFirst,S.Buddies[Pair.With&7].Place,Grown,Dt,Place)) {}
+            else if(B.Claps>0. && B.Pace<.6) Goes(EClip::Clap,(1.6-B.Claps)*30.,.12);
+            else if(!SamenWalk(S,i,Dt)) {
                 const EClip Which=EClip(FMath::Clamp(int(M.clip),0,int(EClip::Count)-1));
                 const bool Steps=Which>=EClip::Walk && Which<=EClip::Sprint;
                 const FClip& K=Film(Steps?EClip::Idle:Which);
@@ -250,19 +245,13 @@ void AIslandPilot::SamenShow(double Dt)
                     Frame=Old+Gap*Ease(6.,Dt);
                     if(Frame>K.Frames*64.) Frame-=K.Frames*64.;
                 }
-                Goes(Steps?EClip::Idle:Which,Frame,Which==EClip::Jump?.06:.2,true); if(Acts.Which==EClip::Idle) Acts.Pace=B.Pace;
+                Perform(B.Body,&K,Frame,Dt,Which==EClip::Jump?.06:.2);
             }
         }
         if(bSeen && B.bRides) Place.SetScale3D(FVector(Grown));
         KleinInHand(i,Place); B.Place=Place;
         // Hide and seek: a crate with two eyes, and he is in it.
         if(const int Is=bSeen && M.mode==samen::Mode::Foot && !B.bDeck?int(M.guise):0; (Is || S.Guises[i].What) && SamenGuise(i,FMath::Min(Is,int(Guise::Count)-1),FVector(M.x,M.y,M.z),FMath::Atan2(2.*(M.q.w*M.q.z+M.q.x*M.q.y),1.-2.*(M.q.y*M.q.y+M.q.z*M.q.z)),B.Pace,Dt)) bSeen=false;
-        if(bSeen && !bLives) {
-            // Close by and standing still they look at each other. And who is tiny takes many small steps, that nobody can put on the ground one by one.
-            const double Maat=Game.klein.Van(i), Small=FMath::Clamp(Maat*2.,.02,1.); const FVector Eyes=Cast2.Hero.Was.TransformPosition(FVector(0.,0.,125.));
-            const bool bMeets=Acts.Which==EClip::Idle && Acts.bFeet && B.Pace<.3 && Cast2.Hero.bSeen && !B.bDeck && FVector::Dist(Eyes,Place.GetLocation())<500.;
-            samenbrug::Lives(*this,i,B.Body,int(Acts.Which),Acts.Frame,Acts.Pace<0.?-1.:Acts.Pace/Small,Acts.bFeet && Small>=1.,Grown,bMeets?&Eyes:nullptr,Dt,Place,Acts.Fade);
-        }
         if(bSeen || B.Body.bSeen) Stand(B.Body,Aan(Place,B.bDeck),bSeen);
         if(bSeen && M.mode==samen::Mode::Foot && !B.bDeck) SamenFeet(S,i,Dt);
         SamenDog(S,i,Dt);

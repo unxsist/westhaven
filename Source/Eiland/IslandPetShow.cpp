@@ -146,10 +146,10 @@ void AIslandPilot::AnimatePet(double Dt)
     } else if(Dog.thrills) {
         Under=FairSeat(island::Park::Draak,1);
         At=paws::Stance{}; At.rides=true; At.watching=true; At.lookX=9.; At.lookY=-1.2*FMath::Sin(Game.time*.7); At.lookZ=.7;
-    } else if(Dog.aloft==1 || Dog.aloft==4 || Dog.aloft==5) {                 // beside him in the rocket, behind him on the sledge, on the other seat of ZOEF
+    } else if(Dog.aloft==1 || Dog.aloft>=4) {                 // beside him in the rocket, behind him on the sledge, on the other seat of ZOEF
         Under=Dog.aloft==1?RaketSeat(1):Dog.aloft==4?RuimteSeat(1):ZoefSeat(1-Game.werf.zwaai.place);
         At=paws::Stance{}; At.rides=true; At.watching=true; At.lookX=6.; At.lookY=1.6*FMath::Sin(Game.time*.5); At.lookZ=.8;
-    } else if(Dog.aloft) { At.flying=Dog.aloft==2 || Dog.aloft==6 || Dog.mood.air>.5; At.pitch=Dog.pitch; At.bank=0.;
+    } else if(Dog.aloft) { At.flying=Dog.aloft==2 || Dog.mood.air>.5; At.pitch=Dog.pitch; At.bank=0.;
     } else if(Dog.ride>=0) {
         Under=Rides[Dog.ride]->GetComponentTransform();
         if(const FRig* R=RigOf(Dog.ride); R && R->Fork) Under=R->Root->GetComponentTransform();     // it leans with the motorbike
@@ -163,7 +163,7 @@ void AIslandPilot::AnimatePet(double Dt)
     } else { S.Sole*=FMath::Exp(-Dt*6.); At.z+=S.Sole; }
     const int Space=Posing?-2:Dog.thrills?-3:Dog.aloft?-3-Dog.aloft:Dog.ride;
     FTransform Now=petshow::Put(FVector(At.x,At.y,At.z),At.yaw)*Under;
-    if(Dog.aloft==2 || Dog.aloft==6) {                       // weightless it rolls about its own middle
+    if(Dog.aloft==2) {                                       // weightless it rolls about its own middle
         const FVector Mid=FVector(At.x,At.y,At.z+.38)*100.; const FQuat Roll(FVector(FMath::Cos(At.yaw),FMath::Sin(At.yaw),0.),Dog.bank); Now=Now*FTransform(-Mid)*FTransform(Roll,Mid);
     }
     Now=Aan(Now,Game.aboard);
@@ -261,8 +261,7 @@ void AIslandPilot::PetTalk(double Dt)
     if(!bStory || !Dog.on || InMenu() || Dt<=0.) return;
     const auto Say=[&](int Nth,const TCHAR* Key,const TCHAR* Words) {
         if(S.Told>>Nth&1u || S.Quiet>0. || Lore.WordsTime>0. || Lore.Banners.Num() || Contest.Active() || Game.call.stage>0 || Game.space.Busy() || Game.Hauled()) return;
-        S.Told|=1u<<Nth; if(bPad && (Nth==1 || Nth==2)) return;      // "druk op E", "druk op X": those are keys of the keyboard
-        S.Quiet=9.;
+        S.Told|=1u<<Nth; S.Quiet=9.;
         SpeakUp(Who::None,Words,Key);
     };
     S.Quiet=FMath::Max(0.,S.Quiet-Dt); S.Ready+=Dt;

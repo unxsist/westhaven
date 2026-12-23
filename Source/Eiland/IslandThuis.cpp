@@ -160,9 +160,9 @@ void AIslandPilot::AnimateThuis(double Dt)
     if(!Thuiswerk) return;
     { FDekView Aan1(*this); AnimateLiner(Dt); AnimateDek(Dt); AnimateToneel(Dt); AnimateSpeel(Dt); AnimateKoor(Dt); AnimateDrijf(Dt,true); }
     AnimateBallen(Dt); AnimateGolf(Dt); AnimatePrijs(Dt);
-    AnimateKoffer(Dt); AnimateKwal(Dt); AnimateBak(Dt); AnimateWereld(Dt);                              // on the quay: it stays where it is
+    AnimateKoffer(Dt); AnimateKwal(Dt);                              // on the quay: it stays where it is
     FZeeView Zee(*this);                          // the house stays where it is, also when he is at sea
-    AnimateDrijf(Dt,false); AnimatePadden(Dt); AnimateMeet(Dt);
+    AnimateDrijf(Dt,false);
     FThuis& T=*Thuiswerk;
     const Pose& P=Game.Player();
     const double Now=Game.time;
@@ -176,10 +176,10 @@ void AIslandPilot::AnimateThuis(double Dt)
         const int Kind=Game.bouncedOn; const double Hard=Game.bouncedHard; const FVector At(P.x,P.y,P.z);
         if(Dt>0.) {
             if(Kind==0) { Sounds.Play(Klank(TEXT("trampoline"),ESound::boing),FMath::Clamp(.12+Hard*.035,.1,.55),0.,FMath::Clamp(1.32-Hard*.045,.7,1.25)); if(Hard>9.) Sounds.Play(ESound::whoosh,.22,0.,1.25); }
-            else if(Kind!=5) { Sounds.Play(ESound::pop,FMath::Clamp(.05+Hard*.02,.05,.22),0.,Kind==1?.55:.72); Sounds.Play(ESound::boing,FMath::Clamp(.04+Hard*.02,.05,.2),0.,Kind==3?1.5:.95); }
+            else { Sounds.Play(ESound::pop,FMath::Clamp(.05+Hard*.02,.05,.22),0.,Kind==1?.55:.72); Sounds.Play(ESound::boing,FMath::Clamp(.04+Hard*.02,.05,.2),0.,Kind==3?1.5:.95); }
             // Feathers out of the pillows, dust stars from the trampoline.
             auto& Luck=Effects.Random;
-            const int Much=Kind==5?0:Kind==0?(Hard>9.?10:4):Hard>6.5?8:3;
+            const int Much=Kind==0?(Hard>9.?10:4):Hard>6.5?8:3;
             for(int i=0;i<Much;i++) { const double A=Luck.FRand()*2.*PI; const FVector Out(FMath::Cos(A),FMath::Sin(A),0.);
                 Effects.Emit(At+Out*.35+FVector(0.,0.,.08),Out*Luck.FRandRange(.5f,1.8f)+FVector(0.,0.,Luck.FRandRange(.5f,2.4f)),Kind==0?FLinearColor(1.f,.86f,.3f,.9f):FLinearColor(1.f,.98f,.94f,.9f),Kind==0?EIslandMask::Halo:EIslandMask::Core,Kind==0?.6:1.7,Kind==0?.10:.055,0.,Kind==0?3.:.55,Luck.FRandRange(-3.f,3.f)); }
             if(Kind==0 && Game.bouncesInRow==6) { Sounds.Play(ESound::kids_yay,.45); AlbumAsk(TEXT("trampoline"),-1,-1,.35); }

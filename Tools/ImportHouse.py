@@ -116,14 +116,6 @@ def textures():
         lib.save_loaded_asset(item, False)
         keep(name, mark)
         u.log("HOUSE_TEXTURE " + name)
-    # The pictures on the buttons (plaatjes.py): drawn by the screen itself, no material asks for them.
-    name, file = "T_House_Plaatjes", source / "Textures/T_House_Plaatjes.png"
-    if file.exists() and not fresh(name, digest("1", "UI", file)):
-        item = bring(file)
-        settings(item, compression_settings=u.TextureCompressionSettings.TC_BC7, lod_group=u.TextureGroup.TEXTUREGROUP_UI, never_stream=True)
-        lib.save_loaded_asset(item, False)
-        keep(name, digest("1", "UI", file))
-        u.log("HOUSE_TEXTURE " + name)
 
 
 # --------------------------------------------------------------- materials

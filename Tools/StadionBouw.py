@@ -194,22 +194,18 @@ o.z+=rise*(stand*30.+hop); o.xy+=F*rise*stand*16.;
 float sway=lerp(sin(T*(1.1+frac(Seed*9.)*.7)+Seed*40.)*(1.2+3.*e),sin(Maat*3.14159)*15.,zing*.95);
 o.xy+=R*rise*sway*(1.-cards);
 o.z+=rise*klap*3.*pow(abs(cos(Maat*3.14159)),6.);
-// An arm turns round its shoulder as a real one: out and up (th), forward (ph), inward until the hands meet (ps). The engine turned v into 1-v. The same sums: Tools/stadion/fans.py, houding.
-float L=UV.x*100.*Sz, side=1.-UV.y, limb=arm*step(part,.7);
-float2 q=WP.xy-(float2(761.,0.)+at)*100.;
-float a=limb*(dot(q,R)*side-20.5*Sz), fo=limb*(dot(q,F)-Sz);
+float L=UV.x*100.;
 float th=arms*(2.45+.35*sin(Seed*30.))+arms*sin(T*(7.+3.*frac(Seed*2.9))+Seed*20.)*.30*(part>.7?.25:1.)*(1.-max(zing,cards));
 th=lerp(th,2.72+.10*sin(Maat*3.14159+Seed*2.),max(zing,cards));
-float a1=a*cos(th)+L*sin(th), z1=a*sin(th)-L*cos(th), f1=fo+limb*L*.25*sin(min(th,1.57)*2.);
-float meet=pow(abs(cos(Maat*3.14159+(frac(Seed*21.)-.5)*.35)),2.2), kl=klap*(1.-arms)*limb, ph=kl*1.12, ps=kl*(.13+.29*meet);
-float f2=f1*cos(ph)-z1*sin(ph), z2=f1*sin(ph)+z1*cos(ph);
-float a3=a1*cos(ps)-f2*sin(ps), f3=a1*sin(ps)+f2*cos(ps);
-o.xy+=arm*(R*side*(a3-a)+F*(f3-fo)); o.z+=arm*(z2+L);
+o.xy+=arm*R*UV.y*L*sin(th); o.z+=arm*L*(1.-cos(th)); o.xy+=arm*F*L*.25*sin(min(th,1.57)*2.)*(part>.7?0.:1.);
+// clapping: the arms forward, the hands together on the beat
+float kl=klap*(1.-arms)*arm*step(part,.7), meet=pow(abs(cos(Maat*3.14159+(frac(Seed*21.)-.5)*.35)),2.2);
+o.xy+=kl*(F*L*.86-R*UV.y*L*lerp(.10,.47,meet)); o.z+=kl*L*(.62+.12*meet);
 // they look at the ball, with their whole body above the seat
 float2 f=to/away; float turn=clamp(atan2(F.x*f.y-F.y*f.x,dot(F,f)),-.85,.85)*Kijk*rise*step(.12,frac(Seed*19.7))*(1.-cards);
-float cs=cos(turn),sn=sin(turn);
+float2 q=WP.xy-(float2(761.,0.)+at)*100.; float cs=cos(turn),sn=sin(turn);
 o.xy+=float2(q.x*cs-q.y*sn,q.x*sn+q.y*cs)-q;
-return o;""",{"C":(vc,""),"UV":uv,"WP":wp,"Cx":custom(0,1.),"Sx":custom(1,0.),"Seed":custom(2,.37),"X":custom(3,50.),"Y":custom(4,0.),"Sz":custom(5,1.),"T":node("Time"),
+return o;""",{"C":(vc,""),"UV":uv,"WP":wp,"Cx":custom(0,1.),"Sx":custom(1,0.),"Seed":custom(2,.37),"X":custom(3,50.),"Y":custom(4,0.),"T":node("Time"),
         "Joy":number("Joy",0.),"WaveAt":number("WaveAt",0.),"WaveOn":number("WaveOn",0.),"Him":him,"Bal":ball,"Reach":number("Reach",15.),"Kijk":number("Kijk",0.),"Druk":number("Druk",0.),
         "Klap":number("Klap",0.),"Zing":number("Zing",0.),"Maat":number("Maat",0.),"Kaart":number("Kaart",0.)})
     prop(v,MP.MP_WORLD_POSITION_OFFSET)
@@ -232,8 +228,7 @@ float beat=T*.55-abs(Along)*.012+Row*.02, turn=Row<9.5?abs(cos(smoothstep(.42,.5
 float x=(UV.x-.5)*62.;
 return float3(R*x*(s*turn-1.)+F*s*22.,-UV.y*66.*(1.-s)+s*(152.+3.*sin(T*2.1+Along*.35))+(1.-s)*52.);""",{"UV":uv,"Cx":custom(0,1.),"Sx":custom(1,0.),"Seed":seed,"Row":row,"Along":along,"Up":number("Up",0.),"T":node("Time")})
     prop(v,MP.MP_WORLD_POSITION_OFFSET)
-    # Thirteen blocks of 8.68 m, one every ten metres, with stairs between them: the picture runs on from block to block, so that nothing of it falls on the stairs.
-    at=code("float x=WP.x*.01-761.54, b=round(x*.1); return float2(.5-(b+(x-b*10.)/8.68)/13.,1.-(Row-10.+UV.y)/10.);",{"WP":wp,"Row":row,"UV":uv},2)
+    at=code("return float2(.5-(WP.x*.01-761.)/130.,1.-(Row-10.+UV.y)/10.);",{"WP":wp,"Row":row,"UV":uv},2)
     d=texture(RUG,at,"Map")
     c=code("""float3 dark=float3(.012,.013,.016), light=float3(.88,.88,.86);
 float beat=T*.55-abs(Along)*.012+Row*.02, k=step(.5,frac(floor(Along/5.)*.5+.5*floor(beat+.5)+.25));
@@ -361,7 +356,7 @@ def instance(name,parent,**scalars):
 # what the parts wear: the town's, the great buildings', and our own
 PLEK="/Game/Plek"
 WEAR={slot:STAD+"/MI_Stad_"+slot for slot in ("paint","glowpaint","gloss","rubber","stone","fabric","wood","steel","turf","bark","concrete","teak","darkglass","rock","mosaic","glow","lamp","bord","muurplaat")}
-WEAR.update(fan=DEST+"/M_StadionFan",kamer=DEST+"/MI_StadionKamerVak",goud=PLEK+"/M_PlekGoud",doek=PLEK+"/M_PlekDoek",banier=PLEK+"/MI_Plek_banier",staal=PLEK+"/MI_Plek_staal",roest=PLEK+"/M_PlekStaal",vlam=PLEK+"/M_PlekVlam",
+WEAR.update(kamer=DEST+"/MI_StadionKamerVak",goud=PLEK+"/M_PlekGoud",doek=PLEK+"/M_PlekDoek",banier=PLEK+"/MI_Plek_banier",staal=PLEK+"/MI_Plek_staal",roest=PLEK+"/M_PlekStaal",vlam=PLEK+"/M_PlekVlam",
             led=DEST+"/M_StadionLed",keus=DEST+"/M_StadionKeus",rug=DEST+"/M_StadionRug",hem=DEST+"/M_StadionRug",straal=DEST+"/M_StadionStraal",ijs=DEST+"/M_StadionIjs",kaart=DEST+"/M_StadionKaart",slinger=DEST+"/M_StadionSlinger",gras=DEST+"/M_StadionGras",zand=DEST+"/M_StadionZand")
 for name_,kind_ in (("Voor",0.),("Vak",1.),("Hoek",2.)): instance("MI_StadionKamer"+name_,"M_StadionKamer",Kind=kind_)
 instance("MI_StadionRing","M_StadionLed",Own=1.,Rest=7.,Day=1.7,Dark=2.2)

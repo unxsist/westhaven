@@ -303,32 +303,6 @@ def booth_side(t):
     on_wall(t, [stars, mural.place(strip, m, 1.18, 1., -.10)], m - .88, m + .88, .04, 2.32, lambda u, v: (x, -u, Z + v), (1, 0, 0), "gloss")
 
 
-def booth_back(t):
-    """Inside the booth, the long wall beside him: a sun that bursts, strips of pictures stuck on it askew, faces and stars. It was one bare pale wall in half his picture."""
-    x0, x1 = L.BOOTH[0] + .10, -13.352
-    y = L.ARCADE[2] + .083
-    cx, cv = -14.35, .62
-    rays = []
-    for k in range(26):
-        w0, w1 = k * math.pi / 13, (k + .5) * math.pi / 13
-        rays.append((poly((cx, cv), (cx + 5 * math.cos(w0), cv + 5 * math.sin(w0)), (cx + 5 * math.cos(w1), cv + 5 * math.sin(w1))), "#ffc22e", None))
-    lists = [[(poly((x0 - .1, -.1), (x1 + .1, -.1), (x1 + .1, 2.5), (x0 - .1, 2.5)), "#ff8f3a", None)], rays]
-
-    def strip(a, v, turn, cols, kinds, size):
-        one = [(rrect(-.36, .36, -1.02, 1.02, .05, 4), "#fffaf0", None)]
-        for k, (c, kind) in enumerate(zip(cols, kinds)):
-            h = .765 - .51 * k
-            one.append((rrect(-.29, .29, h - .225, h + .225, .02, 3), c, None)); one += happy(0, h, .185, kind, "#ffd9b8" if k % 2 else "#ffd23a")
-        lists.append(mural.place(one, a, v, size, turn))
-    strip(-14.02, 1.42, .13, ("#37c4ee", "#ff62a8", "#7bdc6a", "#9a6cf0"), (1, 3, 0, 2), .72)
-    strip(-14.72, 1.28, -.16, ("#ff62a8", "#7bdc6a", "#37c4ee", "#ff9a26"), (3, 2, 1, 0), .62)
-    strip(-15.95, 1.42, .09, ("#9a6cf0", "#37c4ee", "#ffd02e", "#ff62a8"), (0, 1, 3, 2), .58)
-    lists.append(happy(-15.24, 1.86, .27, 3, "#ffe14d"))
-    for u, v, r, w, c in ((-14.42, 2.05, .13, .3, "#ffffff"), (-13.62, .56, .15, .9, "#ff4f8e"), (-14.44, .42, .12, 1.2, "#2f8fe0"), (-15.35, 1.34, .11, .1, "#ff4f8e"), (-16.25, .62, .12, .5, "#ffffff"), (-15.62, 2.12, .09, .8, "#2f8fe0"), (-13.56, 2.13, .10, .2, "#ff4f8e")):
-        lists.append([(np.array([(r * (1 if i % 2 == 0 else .45) * math.cos(i * math.pi / 5 + w), r * (1 if i % 2 == 0 else .45) * math.sin(i * math.pi / 5 + w)) for i in range(10)]) + [u, v], c, None)])
-    on_wall(t, lists, x0 + .001, x1, .012, 2.318, lambda u, v: (u, y, Z + v), (0, 1, 0), "paint")
-
-
 # ================================================================== the hungry penguins
 HINGE = (-.235, .66)
 

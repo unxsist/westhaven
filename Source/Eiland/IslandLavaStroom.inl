@@ -11,34 +11,9 @@ void FIslandBuilder::LavaWeg()
         if(I%10==4 && S.hot>.3 && Z>0.) Pawn->Galas.Add({FVector(S.x,S.y,Z+3.2),FLinearColor(1.f,.30f,.05f),float(1700.*S.hot),float(18.+S.half*1.6),0});
         if(F.sea && I+1==F.line.size()) Berg.Seas.Add(FVector(S.x,S.y,0.));
     }
-    const auto& Lake=island::stroom::Crater();
-    for(int J=0;J<Lake.ny;J+=2) for(int I=0;I<Lake.nx;I+=2) { const double X=Lake.x0+I*Lake.step,Y=Lake.y0+J*Lake.step; if(Lake.in[size_t(J*Lake.nx+I)] && Lake.Wet(I,J,Terrain(X,Y))) Mark(X,Y,2.6,2.6,0.,2); }
-}
-// The lake in the crater lies in the hollows of the floor as it is drawn. (It was a round disc once, and since the new land that hung over his head as a yellow ceiling.)
-void FIslandBuilder::LavaMeer()
-{
-    const auto& Lake=island::stroom::Crater(); TArray<FVector> P,N; TArray<FVector2D> UV; TArray<int32> I,Corner; TArray<double> Land; Corner.Init(-1,Lake.nx*Lake.ny); Land.Init(0.,Lake.nx*Lake.ny);
-    for(int J=0;J<Lake.ny;J++) for(int K=0;K<Lake.nx;K++) if(Lake.in[size_t(J*Lake.nx+K)]) Land[J*Lake.nx+K]=Drawn(Lake.x0+K*Lake.step,Lake.y0+J*Lake.step);
-    const auto Wet=[&](int K,int J) { return Lake.in[size_t(J*Lake.nx+K)] && Lake.Wet(K,J,Land[J*Lake.nx+K]); };
-    const auto At=[&](int K,int J) {
-        int32& C=Corner[J*Lake.nx+K]; if(C>=0) return C; const double X=Lake.x0+K*Lake.step,Y=Lake.y0+J*Lake.step; if(!Lake.in[size_t(J*Lake.nx+K)]) Land[J*Lake.nx+K]=Drawn(X,Y);
-        C=P.Add(Point(X,Y,Lake.Top(K,J,Land[J*Lake.nx+K]))); N.Add(FVector(0.,0.,1.)); UV.Add({X-VolcanoX,Y-VolcanoY}); return C;
-    };
-    for(int J=0;J+1<Lake.ny;J++) for(int K=0;K+1<Lake.nx;K++) if(Wet(K,J) || Wet(K+1,J) || Wet(K,J+1) || Wet(K+1,J+1)) {
-        const int32 A=At(K,J),B=At(K+1,J),C=At(K,J+1),D=At(K+1,J+1); for(const int32 T:{A,B,C,B,D,C}) I.Add(T);
-    }
-    if(!I.Num()) { UE_LOG(LogTemp,Error,TEXT("KNAL no lava in the crater")); return; }
-    for(int T=0;T<I.Num();T+=3) if(FVector::CrossProduct(P[I[T+2]]-P[I[T]],P[I[T+1]]-P[I[T]]).Z<0.) Swap(I[T+1],I[T+2]);
-    // The material reckons its shore round the middle of the thing it is on; a point deep in the mountain moves that middle away, for this lake has bays.
-    { const int32 Far=P.Add(Point(VolcanoX+420.,VolcanoY,-20.)); N.Add(FVector(0.,0.,1.)); UV.Add(FVector2D::ZeroVector); I.Append({Far,Far,Far}); }
-    auto* Sheet=Part<UProceduralMeshComponent>(); Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision); Sheet->SetCastShadow(false);
-    auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Vuur/M_Lavameer.M_Lavameer"),nullptr,LOAD_NoWarn|LOAD_Quiet);
-    Sheet->CreateMeshSection_LinearColor(0,P,I,N,UV,TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false); Sheet->SetMaterial(0,Skin?Skin:Color(0xff4a0b));
-    UE_LOG(LogTemp,Display,TEXT("KNAL lake in the crater: level %.2f, %d triangles"),Lake.level,I.Num()/3-1);
 }
 void FIslandBuilder::LavaStroom()
 {
-    LavaMeer();
     auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Vuur/M_LavaStroom.M_LavaStroom"),nullptr,LOAD_NoWarn|LOAD_Quiet);
     if(!Skin) { UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MODEL_MISSING M_LavaStroom")); return; }
     constexpr int Row=19,Piece_=36; int Sheets=0,Faces=0;
@@ -57,9 +32,9 @@ void FIslandBuilder::LavaStroom()
             for(int K=0;K<Row;K++) {
                 const double U=(K*2./(Row-1)-1.)*1.7,Q=FMath::Abs(U),X=S.x-S.ay*U*S.half,Y=S.y+S.ax*U*S.half;
                 // The fire lies a little round between two banks of black blocks that it has pushed aside itself; outside those it runs out into the ground.
-                const double Bank=FMath::Exp(-FMath::Square((Q-1.2)/.17))*(.14+.24*Any(J*1.,K*1.)),Bed=Q<1.?.16+.14*(1.-Q*Q):FMath::Lerp(.16,-.10,FMath::Clamp((Q-1.)/.7,0.,1.));
+                const double Bank=FMath::Exp(-FMath::Square((Q-1.2)/.17))*(.16+.30*Any(J*1.,K*1.)),Bed=Q<1.?.16+.14*(1.-Q*Q):FMath::Lerp(.16,-.10,FMath::Clamp((Q-1.)/.7,0.,1.));
                 // Across it lies level, as far as the land lets it.
-                const double Land=Drawn(X,Y),Fill=FMath::Clamp(Level-Land,0.,island::stroom::Shin)*(1.-FMath::SmoothStep(1.05,1.6,Q));
+                const double Land=Drawn(X,Y),Fill=FMath::Clamp(Level-Land,0.,.8)*(1.-FMath::SmoothStep(1.05,1.6,Q));
                 P.Add(Point(X,Y,Land+Fill+Bed+Bank)); UV.Add({U,Far[J]-Steps*4.}); How.Add({S.half,S.steep}); C.Add(FLinearColor(float(S.hot),Steps/255.f,0.f,1.f));
                 if(J>From && K) { const int A=(J-From)*Row+K; for(const int T:{A-Row-1,A-1,A,A-Row-1,A,A-Row}) I.Add(T); }
             }

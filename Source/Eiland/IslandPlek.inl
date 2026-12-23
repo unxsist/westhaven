@@ -79,8 +79,8 @@ void FIslandBuilder::Stadium()
     const FFront East{X+64.5,0.,-90.}, West{X-63.5,0.,90.};
     for(int i=0;i<8;i++) { Plek(i%2?TEXT("Kop1"):TEXT("Kop0"),East.At(-38.5+i*11.,0.,G),East.Yaw); Bank(East,-38.5+i*11.,1.); }
     for(double S:{-1.,1.}) for(int i=0;i<3;i++) {
-        const double Along=S*(16.40+i*10.64);                              // eight centimetres behind the wall of the gate: its steps showed through it
-        Plek(i%2?TEXT("KopW1"):TEXT("KopW0"),West.At(Along,0.,G),West.Yaw,FVector(.9673,1.,1.)); Bank(West,Along,.9673);
+        const double Along=S*(16.333+i*10.667);
+        Plek(i%2?TEXT("KopW1"):TEXT("KopW0"),West.At(Along,0.,G),West.Yaw,FVector(.9697,1.,1.)); Bank(West,Along,.9697);
     }
     Plek(TEXT("KopEind"),East.At(44.,0.,G),East.Yaw); Plek(TEXT("KopEind"),East.At(-44.35,0.,G),East.Yaw);
     Plek(TEXT("KopEind"),West.At(43.,0.,G),West.Yaw); Plek(TEXT("KopEind"),West.At(-43.35,0.,G),West.Yaw);
@@ -123,19 +123,18 @@ void FIslandBuilder::Stadium()
     auto* Dress=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Stadion/M_StadionFan.M_StadionFan"),nullptr,LOAD_NoWarn|LOAD_Quiet);      // they follow the ball, clap and sing (IslandStadionPubliek.cpp)
     if(auto* Skin=Dress?Dress:LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Plek/M_PlekFan.M_PlekFan"))) {
         Show.FanSkin=UMaterialInstanceDynamic::Create(Skin,Pawn);
-        const bool bOwn=Dress && KitMesh(TEXT("Stadion"),TEXT("Fan0"),true) && KitMesh(TEXT("Stadion"),TEXT("Fan1"),true) && KitMesh(TEXT("Stadion"),TEXT("Fan2"),true); const TCHAR* const Of=bOwn?TEXT("Stadion"):Kit;      // the ones with a smile (Tools/stadion/fans.py)
-        UInstancedStaticMeshComponent* Rows[3]={KitRow(Of,TEXT("Fan0"),520.f),KitRow(Of,TEXT("Fan1"),520.f),bOwn?KitRow(Of,TEXT("Fan2"),520.f):nullptr};
-        TArray<FTransform> Places[3]; TArray<float> Data[3];
+        UInstancedStaticMeshComponent* Rows[2]={KitRow(Kit,TEXT("Fan0"),520.f),KitRow(Kit,TEXT("Fan1"),520.f)};
+        TArray<FTransform> Places[2]; TArray<float> Data[2];
         FRandomStream Luck(1903);
         for(const FSeat& Seat:Seats) {
             if(Luck.FRand()>(Seat.bBank?.86:.76)) continue;
-            const float Who=Luck.FRand(); const int k=bOwn?(Who<.36?1:Who<.60?2:0):Who<.42f?1:0;
+            const int k=Luck.FRand()<.42?1:0;
             const double Turn=Seat.Yaw+Luck.FRandRange(-9.,9.), A=FMath::DegreesToRadians(Turn), Size=Luck.FRand()<.24?Luck.FRandRange(.74,.84):Luck.FRandRange(.93,1.06);
             Places[k].Add(FTransform(FRotator(0.,Turn,0.),Seat.At*100.+FVector(0.,0.,(1.-Size)*43.),FVector(Size)));
-            Data[k].Append({float(FMath::Cos(A)),float(FMath::Sin(A)),float(Luck.FRand()),float(Seat.At.X-X),float(Seat.At.Y),float(Size)});
+            Data[k].Append({float(FMath::Cos(A)),float(FMath::Sin(A)),float(Luck.FRand()),float(Seat.At.X-X),float(Seat.At.Y)});
         }
-        for(int k=0;k<3;k++) if(auto* Row=Rows[k]) {
-            Row->SetNumCustomDataFloats(6);
+        for(int k=0;k<2;k++) if(auto* Row=Rows[k]) {
+            Row->SetNumCustomDataFloats(5);
             Row->SetMaterial(0,Show.FanSkin);
             Row->SetCastShadow(false); Row->SetAffectDynamicIndirectLighting(false); Row->bAffectDistanceFieldLighting=false; Row->SetReceivesDecals(false);
             Row->WorldPositionOffsetDisableDistance=30000;
@@ -144,7 +143,7 @@ void FIslandBuilder::Stadium()
             Row->MarkRenderStateDirty();
             Show.Fans.Add(Row);
         }
-        UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_FANS %d on %d seats"),Places[0].Num()+Places[1].Num()+Places[2].Num(),Seats.Num());
+        UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_FANS %d on %d seats"),Places[0].Num()+Places[1].Num(),Seats.Num());
     }
     // Big flags on the banks, swung to and fro (IslandPlek.cpp).
     Show.Flags=KitRow(Kit,TEXT("Vlag"),520.f);

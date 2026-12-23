@@ -62,22 +62,6 @@ int main()
             CHECK(g.toneel.friends[0].who<0);
         }
     }
-    // From everything that holds him he can be somewhere else at once (the map, a friend): it lets go and never pulls him back.
-    for(const bool ship:{true,false}) for(const bool map:{true,false}) {
-        Game g; g.Furnish(ship?ShipInside:HouseInside); g.SetActiveForTest(Foot); Pose& me=g.fleet[Foot]; int held=0; const auto spots=g.spots;
-        for(const Spot3& n:spots) {
-            if(!std::strcmp(n.id,"entree")) continue;          // there she casts off, and the rest of the places with her: Los and Varen look at that
-            Pose p{}; p.x=n.x; p.y=n.y; p.z=n.z; p.yaw=n.yaw; me=p; g.airborne=g.swim=false; g.hoist=0.; g.riding=-1; for(int i=0;i<20;i++) g.Step({},Dt);
-            if(std::hypot(me.x-n.x,me.y-n.y)>1.2) continue;
-            Control c; c.use=true; g.Step(c,Dt); for(int i=0;i<100;i++) g.Step({},Dt);
-            const bool sits=g.throne>0.; if(!g.Playing() && !sits) continue;
-            ++held; const double x=ship?HomeX-40.:LinerX+42.,y=ship?HomeY-2.:LinerY-30.;
-            if(map) g.Teleport(x,y,0.); else { Pose q{}; q.x=x; q.y=y; q.z=g.Floor(x,y,8.); me=q; }
-            for(int i=0;i<120;i++) g.Step({},Dt);
-            if(g.Playing() || g.throne>0. || std::hypot(me.x-x,me.y-y)>25.) { ++bad; std::printf("  WRONG: %s holds on to him (%.0f m away, by %s)\n",n.id,std::hypot(me.x-x,me.y-y),map?"the map":"a friend"); }
-        }
-        std::printf("%s: %d places let go of him, by %s\n",ship?"ship":"house",held,map?"the map":"a friend"); CHECK(held>=(ship?8:5));
-    }
     {   // At the hockey table, the arrow keys in every direction for a minute: the safety net for "he pushes and nothing moves" must leave him there.
         Game g; g.Furnish(HouseInside); g.SetActiveForTest(Foot); Pose& me=g.fleet[Foot];
         for(const Spot3& n:g.spots) if(!std::strcmp(n.id,"airhockey")) { Pose p{}; p.x=n.x; p.y=n.y; p.z=n.z; p.yaw=n.yaw; me=p; for(int i=0;i<20;i++) g.Step({},Dt); break; }

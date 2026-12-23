@@ -1,7 +1,7 @@
 // "Samen spelen": one thing to click for two people on one sofa. It puts two games side by side on this screen, with a server between
 // them, and shows one picture over everything until both of them are ready. When one of the two stops, both keep what they have and
 // go, and so does everything that was started here; nothing ever stays behind (a job of Windows sees to that, also if this program
-// itself is killed). A game that he already plays by himself keeps what he has and makes room first: three of them do not fit. When one of the two falls over by itself, the other plays on and the fallen one is started again beside it.
+// itself is killed). When one of the two falls over by itself, the other plays on and the fallen one is started again beside it.
 // Nothing listens to the network: the server is only there for this PC, so Windows has nothing to ask. If the server of the house is
 // on (Tools/samen/server), both halves join that one, with whoever plays there already.
 //   Samen spelen.exe                       lies beside Eiland.exe of the package
@@ -14,7 +14,6 @@
 #include <windows.h>
 #include <iphlpapi.h>
 #include <objidl.h>
-#include <tlhelp32.h>
 #include <algorithm>
 #include <string>
 #include <thread>
@@ -184,26 +183,6 @@ static bool Start(Game& g,int side,const std::wstring& exe,uint32_t server,HANDL
     char said[64]; std::snprintf(said,sizeof said,"%s started, time %d",side?"right":"left",g.starts); Note(said);
     return true;
 }
-// The game that somebody already plays by himself out of this same folder: 0 if there is none.
-static DWORD Alone(const std::wstring& exe)
-{
-    DWORD found=0; HANDLE all=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0); if(all==INVALID_HANDLE_VALUE) return 0;
-    PROCESSENTRY32W one{}; one.dwSize=sizeof one; const std::wstring name=exe.substr(exe.find_last_of(L'\\')+1);
-    for(BOOL on=Process32FirstW(all,&one);on && !found;on=Process32NextW(all,&one)) if(!_wcsicmp(one.szExeFile,name.c_str())) {
-        HANDLE p=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,one.th32ProcessID); if(!p) continue;
-        wchar_t path[1024]; DWORD n=1024; if(QueryFullProcessImageNameW(p,0,path,&n) && !_wcsicmp(path,exe.c_str())) found=one.th32ProcessID;
-        CloseHandle(p);
-    }
-    CloseHandle(all); return found;
-}
-// Asked the way the cross of a window asks: it writes down what he has and goes.
-static BOOL CALLBACK AskToGo(HWND w,LPARAM who)
-{
-    DWORD id=0; GetWindowThreadProcessId(w,&id); if(id!=DWORD(who)) return TRUE;
-    wchar_t kind[64]{}; GetClassNameW(w,kind,64);                                          // the window of the engine, not its helpers
-    if(!std::wcscmp(kind,L"UnrealWindow") || !std::wcscmp(kind,L"nepspel")) PostMessageW(w,WM_CLOSE,0,0);
-    return TRUE;
-}
 static std::wstring Whole(const std::wstring& path) { wchar_t out[1024]; const DWORD n=GetFullPathNameW(path.c_str(),1024,out,nullptr); return n && n<1024?std::wstring(out):path; }
 
 int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR,int)
@@ -250,33 +229,26 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR,int)
 
     // The game that he came from keeps what he has and goes; meanwhile the house is asked for a server.
     std::atomic<bool> asked{false}; std::thread probe([&] { if(!server) server=Probe(1.4); asked=true; });
-    DWORD ask=0; double askAt=0.;
-    if(!after) { after=ask=Alone(exe); if(ask) Note("he already plays by himself: that one makes room"); }
     HANDLE old=after?OpenProcess(SYNCHRONIZE|PROCESS_TERMINATE,FALSE,after):nullptr;
-    for(const double from=Now();!asked || (old && WaitForSingleObject(old,0)==WAIT_TIMEOUT && Now()-from<40.);) {
-        if(ask && Now()>askAt) { askAt=Now()+2.; EnumWindows(AskToGo,LPARAM(ask)); }       // more than once: it may still be starting and have no window
-        step(none); Sleep(15);
-    }
-    probe.join();
-    if(old) { if(WaitForSingleObject(old,0)==WAIT_TIMEOUT) { Note("it does not go by itself"); TerminateProcess(old,0); WaitForSingleObject(old,3000); } CloseHandle(old); }
+    for(const double from=Now();!asked || (old && WaitForSingleObject(old,0)==WAIT_TIMEOUT && Now()-from<40.);) { step(none); Sleep(15); }
+    probe.join(); if(old) CloseHandle(old);
     // A server of our own, for this PC only.
     static volatile std::sig_atomic_t enough=0; std::thread hub;
     if(!server) { server=0x7f000001u; Note("a server of our own"); hub=std::thread([] { dienst::Wish w; w.local=true; dienst::Serve(w,enough,[](const char* what) { Note(what); }); }); Sleep(60); }
     else Note("the server of the house");
 
     bool ending=!Start(game[0],0,exe,server,job,blind) || !Start(game[1],1,exe,server,job,blind);
-    // Once they stop: "tot morgen" takes twenty seconds in each of them, and then they write down what they have.
     int code=ending?1:0; double deadline=Now()+4.; bool opened=blind;
     if(ending) both->stop=1;
     const auto lives=[&](int i) { return game[i].process && WaitForSingleObject(game[i].process,0)==WAIT_TIMEOUT; };
     for(;;) {
         const double t=Now(); const bool alive[2]={lives(0),lives(1)};
-        if(both->stop.load() && !ending) { ending=true; deadline=t+50.; Note("one of them is done"); }
+        if(both->stop.load() && !ending) { ending=true; deadline=t+20.; Note("one of them is done"); }
         for(int i=0;i<2 && !ending;i++) if(!alive[i]) {
             DWORD how=0; GetExitCodeProcess(game[i].process,&how);
             char said[80]; std::snprintf(said,sizeof said,"%s has gone, code %08lx",i?"right":"left",how); Note(said);
             // Closed in the ordinary way: that was the end for both. Fallen over: once more, and the other one does not notice.
-            if(!how || game[i].starts>=3 || t-game[i].began<6.) { ending=true; deadline=t+50.; both->stop=1; break; }
+            if(!how || game[i].starts>=3 || t-game[i].began<6.) { ending=true; deadline=t+20.; both->stop=1; break; }
             both->half[i].ready=0; both->half[i].loaded=0; both->half[i].pid=0; both->half[i].slot=0; both->half[i].window=0;
             if(!blind && opened) splash->Cover(i);
             Start(game[i],i,exe,server,job,blind);

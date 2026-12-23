@@ -163,7 +163,6 @@ void FIslandBuilder::RockFaces()
             const double Z=Drawn(X,Y); if(Z<.5) continue;
             FVector2D G((Drawn(X+7.,Y)-Drawn(X-7.,Y))/14.,(Drawn(X,Y+7.)-Drawn(X,Y-7.))/14.);
             const double Steep=G.Size(); if(Steep<.95) continue;
-            if(shape::Part(shape::Biome::Lava,X,Y)>.2) continue;                                   // the volcano has walls of basalt of its own (IslandZuidWanden.inl): pale stone with moss does not belong there
             // In the snow the rock comes through in bands and heads with clean snow between them, large and small, and never as single slabs on a white slope.
             const double Cold=Snowfield(X,Y,Z);
             const double Head=FMath::PerlinNoise2D(FVector2D(X+Z*.6,Y-Z*.4)/83.)+.45*FMath::PerlinNoise2D(FVector2D(X-311.,Y+97.)/29.);

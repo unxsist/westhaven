@@ -9,7 +9,6 @@
 #include "IslandInside.h"
 #include "IslandKleinIn.h"
 #include "IslandPace.h"
-#include "IslandRegieSpeler.h"
 #include "IslandSamenGame.h"
 #include "IslandSpelSport.h"
 #include "Camera/CameraComponent.h"
@@ -204,8 +203,6 @@ void AIslandPilot::PlaySession(double Dt)
 #include "IslandKnalTwee.inl"
     } else if(Show==10) {
 #include "IslandSpelTwee.inl"
-    } else if(Show==11) {
-#include "IslandRegieTwee.inl"
     } else if(Show==14) {                                    // tiny and gigantic together (IslandKlein.h)
 #include "IslandKleinTwee.inl"
     } else if(Show==5) {

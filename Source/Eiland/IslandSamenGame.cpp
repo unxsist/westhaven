@@ -2,7 +2,6 @@
 // about himself: his figure and his ride exactly as they were just drawn. Without a server this calls over the home network now
 // and then, 160 bytes, and that is all it does. Nothing in here can stop the game or put an error on the screen.
 #include "IslandSamenGame.h"
-#include "IslandSamenBank.h"
 #include "IslandSamenBrug.h"
 #include "Async/Async.h"
 #include "Components/SceneComponent.h"
@@ -149,7 +148,6 @@ void AIslandPilot::SamenFilm(int Count,double X,double Y,double Behind,double La
 // The same for a photograph: samen=3 (0: a server, and nobody there yet), samenbuiten=1 he himself has not pressed the button, samenbord=1 the screen with all of them.
 void AIslandPilot::SamenStill(TFunctionRef<double(const TCHAR*,double)> Tune)
 {
-    bank::Pretend(int(Tune(TEXT("knoppen"),0.)));                 // knoppen=3 with pad=1: as with a controller of the PlayStation 5 (2: of the 4; 13: and Steam runs beside it)
     SamenFilm(int(Tune(TEXT("samen"),-1.)),Tune(TEXT("samenx"),0.),Tune(TEXT("sameny"),3.),.3,.02,.01,0.);
     bSamen=Samen && Tune(TEXT("samenbord"),0.)>0.;
     if(!Samen) return;
@@ -165,7 +163,7 @@ void AIslandPilot::SamenStill(TFunctionRef<double(const TCHAR*,double)> Tune)
     }
     const Pose& P=Game.Player();
     Samen->Heading=P.yaw; Samen->Began=FVector(P.x,P.y,P.z); Samen->Pick=1;
-    for(const TCHAR* Key:{TEXT("samenx"),TEXT("sameny"),TEXT("samenrijd"),TEXT("samenvaart"),TEXT("samenweg1"),TEXT("samenroep"),TEXT("samenrace"),TEXT("samenspel"),TEXT("samenpaar"),TEXT("samenplak"),TEXT("samengast"),TEXT("samentot"),TEXT("samenmee")}) if(const double Set=Tune(Key,-1.e9); Set>-1.e8) Samen->Wish.Add(Key,Set);
+    for(const TCHAR* Key:{TEXT("samenx"),TEXT("sameny"),TEXT("samenrijd"),TEXT("samenvaart"),TEXT("samenweg1"),TEXT("samenroep"),TEXT("samenrace"),TEXT("samenspel"),TEXT("samenpaar"),TEXT("samenplak")}) if(const double Set=Tune(Key,-1.e9); Set>-1.e8) Samen->Wish.Add(Key,Set);
     if(Tune(TEXT("samenbuiten"),0.)>0.) Samen->Link.Leave();
 }
 

@@ -115,7 +115,7 @@ int main(int argc,char** argv)
                             if(near) shut.insert(w); }
                     }
                     const std::lock_guard<std::mutex> hold(gate);
-                    if(FILE* f=std::fopen(file,"ab")) { std::fprintf(f,"# %.0f m2 at %.1f %.1f %.1f\n",area,x+(heap[heap.size()/2]%n+.5)*step,y+(heap[heap.size()/2]/n+.5)*step,z); for(int w:shut) { const Block& b=now->walls[size_t(w)]; std::fprintf(f,"%.3f %.3f %.3f %.3f %.3f %.3f %.4f\n",b.x,b.y,b.halfX,b.halfY,b.top,b.low,b.turn.angle); } std::fclose(f); }
+                    if(FILE* f=std::fopen(file,"ab")) { std::fprintf(f,"# %.0f m2 at %.1f %.1f %.1f\n",area,x+(heap[heap.size()/2]%n+.5)*step,y+(heap[heap.size()/2]/n+.5)*step,z); for(int w:shut) { const Block& q=now->walls[size_t(w)]; std::fprintf(f,"%.3f %.3f %.3f %.3f %.3f %.3f %.4f\n",q.x,q.y,q.halfX,q.halfY,q.top,q.low,q.turn.angle); } std::fclose(f); }
                 }
                 out+=area; const int mid=heap[heap.size()/2]; own.push_back({area,x+(mid%n+.5)*step,y+(mid/n+.5)*step,z,car!=0});
             }

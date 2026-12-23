@@ -365,7 +365,6 @@ private:
     std::vector<const Block*> pillars;   // for this picture only
     int feeler=0; double feel[8]={5.,5.,5.,5.,5.,5.,5.,5.};
     double hillside=0.,bound=0.;         // how steep the land is under his feet (1 is 45 degrees); how far the view still has to come round
-    double hid=0.; bool detour=false;     // how long a small thing (a statue, a stall) has stood before him; the lens goes round it
     double through=0.,steepness=0.; bool crag=false;      // on a steep hillside: it goes through the edge behind him instead of over it
 };
 }

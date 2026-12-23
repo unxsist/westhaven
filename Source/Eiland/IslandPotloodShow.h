@@ -66,9 +66,6 @@ private:
     TArray<FEarth> Earths; TMap<int32,FRaised> Raised;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> RollOut;                    // the road in front of his wheels
     double Ahead=0.,RollTurn=0.,Spray=0.;
-    FVector RollTop=FVector::ZeroVector,RollSide=FVector::RightVector; bool bRolls=false;      // on that roll his pencil dances
-    UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Turf;                // the ground of his hills: the land's own, but grass wherever he draws it
-    UPROPERTY() TObjectPtr<class UTexture2D> Lawn;
     TArray<int32> Bulbs;                                                         // which of the island's lanterns are his
     TArray<FStrand> Strands;
     int RobotFigure=-1; double RobotTime=0.,RobotLasts=1.,RobotLookX=0.,RobotLookY=0.; bool bRobotTrail=false;

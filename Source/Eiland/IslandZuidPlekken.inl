@@ -168,7 +168,7 @@
     {Find::Pool,"modder",885.6,2629.5,29.02,0.000,5.20,0.34,0.12},      // mud that bubbles and burps
     {Find::Pool,"modder",887.7,2722.2,15.01,0.000,3.40,0.34,0.12},      // mud that bubbles and burps
     {Find::Pool,"modder",850.8,2732.7,11.39,0.000,3.40,0.34,0.12},      // mud that bubbles and burps
-    {Find::Geyser,"geiser",1086.1,2194.3,98.55,0.000,1.40,0.00,0.00},      // a geyser that waits for him
+    {Find::Geyser,"geiser",771.4,2273.3,239.27,0.000,1.40,0.00,0.00},      // a geyser that waits for him
     {Find::Geyser,"geiser",862.4,2616.3,28.84,0.000,0.81,0.00,0.00},      // a geyser that waits for him
     {Find::Geyser,"geiser",368.1,2248.6,28.93,0.000,0.81,0.00,0.00},      // a geyser that waits for him
     {Find::Geyser,"geiser",1168.3,2373.0,39.84,0.000,0.89,0.00,0.00},      // a geyser that waits for him
@@ -191,6 +191,7 @@
     {Find::Model,"stone_rots_basalt_c",1254.3,2248.7,51.41,3.142,1.20,0.00,0.00},      // a curtain of columns
     {Find::Model,"stone_rots_basalt_c",613.4,2030.6,130.51,3.403,1.20,0.00,0.00},      // a curtain of columns
     {Find::Model,"stone_rots_hornito_a",1205.1,2445.7,29.54,-1.945,1.10,0.00,0.00},      // a chimney that breathes
+    {Find::Model,"stone_rots_hornito_a",780.4,2225.6,239.03,-0.324,1.10,0.00,0.00},      // a chimney that breathes
     {Find::Model,"stone_rots_hornito_a",1060.5,2470.0,54.36,-1.480,1.10,0.00,0.00},      // a chimney that breathes
     {Find::Model,"stone_rots_hornito_a",1134.0,2266.4,70.32,1.632,1.10,0.00,0.00},      // a chimney that breathes
     {Find::Model,"stone_rots_hornito_a",1043.7,2131.6,97.24,-1.561,1.10,0.00,0.00},      // a chimney that breathes

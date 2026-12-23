@@ -392,8 +392,35 @@ def terminal(parts):
     xi, yi = X0 + D, Y0 + D
     cz = 9.0
     H0, H1 = L.HAL[2], L.HAL[3]                              # between these lies the big hall (koffer.py)
-    t.plate(rect(X0, X0 + D, H0, Y1), (), Z + .01, 0, "stone", "#f7efe0")
-    # south of the big hall the little world stands behind the glass (wereld.py)
+    t.plate(rect(X0, X0 + D, H0, Y1), (), Z + .02, 0, "stone", "#f7efe0")
+    t.wall(np.array([(xi, Y1), (xi, H1), (X0, H1)]), Z, cz, "paint", "#fdf3df", closed=False)
+    t.plate(rect(X0, xi, H1, Y1), (), cz + .3, .3, "paint", W)
+    for k, y in enumerate(np.arange(yi + 4, Y1 - 3, 9.4)):
+        if y < H1 + 3:
+            continue
+        uv = atlas.shop_uv(3)
+        atlas.pictures(t, [(xi - .03, y, Z + 2.9)], (0, 1, 0), (0, 0, 1), 5.2, 5.2, uv, [rgb(WHITE)], "shop") if k % 2 == 0 else None
+        if k % 2:
+            n = ("v_poster0", "v_film", "v_poster1", "v_schip", "v_poster2")[(k // 2) % 5]
+            atlas.panel(t, n, (xi - .06, y, Z + 3.0), (0, 1, 0), h=4.0 if "poster" in n else 2.6, mat="screen")
+    for y in np.arange(Y0 + 4, Y1 - 2, 4.7):                 # rings of light, benches, plants, desks
+        if y < H1 + 1.2:
+            continue
+        a = np.linspace(0, 2 * PI, 25)[:-1]
+        t.pipe([(X0 + 2.6 + .9 * math.cos(v), y + .9 * math.sin(v), cz - 1.1) for v in a], .05, "lamp", rgb("#fff0d0"), 6, loop=True)
+        t.cyl((X0 + 2.6, y, cz - .1), (X0 + 2.6, y, cz), .05, "steel", WHITE, 8)
+    for k, y in enumerate(np.arange(Y0 + 8, Y1 - 3, 7.1)):
+        if y < H1 + 1.8:
+            continue
+        if k % 3 == 0:
+            t.put(tub(1.2, .7, True), [(X0 + 1.6, y, Z + .02)])
+            t.put(palm(3.4, k % 3, 13, False, 1.5), [(X0 + 1.6, y, Z + .6)], k)
+        elif k % 3 == 1:
+            t.put(bench(2.2), [(X0 + 2.4, y, Z + .02)], PI)
+        else:
+            t.box(xi - 1.3, xi - .5, y - 1.5, y + 1.5, Z, Z + 1.05, "gloss", "#2f9fd0", .05)
+            t.box(xi - 1.36, xi - .44, y - 1.56, y + 1.56, Z + 1.05, Z + 1.12, "wood", "#f0c890", .02)
+            atlas.sign(t, "v_vertrek", (xi - .05, y, Z + 2.9), (0, 1, 0), w=3.4, mat="screen")
     # glass skin with slim white posts
     d0, d1 = L.HALDEUR
     glassfront(t, g, "y", X0, H0, d0 - .05, -1, cz)
@@ -429,10 +456,7 @@ def terminal(parts):
     for x in np.arange(X0 + 3, X1 - 1, 4.2):
         atlas.window(t, (x, Y1 + .03, Z + 2.9), (1, 0, 0), 3.6, 4.4, rng.integers(0, 4), True, rng, "hall")
         t.boxes([[x + e - .05, x + e + .05, Y1, Y1 + .1, Z + .6, Z + 5.2] for e in (-1.86, 1.86)] + [[x - 1.9, x + 1.9, Y1, Y1 + .1, Z + e, Z + e + .09] for e in (.6, 5.1)], "paint", W, .01)
-    # the slab under the building: not under the big hall, there it lay over the floor of warm stone and its blue current
-    for y0, y1 in ((Y0 - .1, H0), (H1, Y1 + .1)):
-        t.box(X0 - .1, X1 + .1, y0, y1, Z, Z + .06, "concrete", "#d9d4c8", .02)
-    t.box(X1, X1 + .1, H0, H1, Z, Z + .06, "concrete", "#d9d4c8", .02)
+    t.box(X0 - .1, X1 + .1, Y0 - .1, Y1 + .1, Z, Z + .06, "concrete", "#d9d4c8", .02)
     # the way in, shut today: a portal with the sliding doors in it
     for y in (14.0,):
         t.box(X0 - 2.0, X0 + .3, y - 4.3, y - 3.9, Z, Z + 4.2, "gloss", "#fdc51c", .05)

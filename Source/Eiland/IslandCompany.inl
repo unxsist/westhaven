@@ -3,11 +3,11 @@
 // the dog. Who they are and how they answer him is in IslandTownsfolk.cpp.
 
 // The nearest place to (X,Y) with room for a circle of `R`: nothing solid, no road, nothing to fetch and no other group.
-bool FIslandBuilder::Room(double& X,double& Y,double R,double Far,bool bSquare) const
+bool FIslandBuilder::Room(double& X,double& Y,double R,double Far) const
 {
     const auto Fits=[&](double Px,double Py) {
         if(!Roomy(Px,Py,R)) return false;
-        for(int k=0;k<8;k++) { const double Ex=Px+FMath::Cos(k*PI/4.)*(R+1.2),Ey=Py+FMath::Sin(k*PI/4.)*(R+1.2); if(bSquare?OnStreet(Ex,Ey):OnRoad(Ex,Ey)) return false; }
+        for(int k=0;k<8;k++) if(OnRoad(Px+FMath::Cos(k*PI/4.)*(R+1.2),Py+FMath::Sin(k*PI/4.)*(R+1.2))) return false;
         for(const Pickup& Each:Pawn->Game.pickups) if(FMath::Square(Each.x-Px)+FMath::Square(Each.y-Py)<FMath::Square(R+2.)) return false;
         for(const Prop& Each:Pawn->Game.props) if(FMath::Square(Each.x-Px)+FMath::Square(Each.y-Py)<FMath::Square(R+.8)) return false;
         for(const FVector& Each:Taken2) if(FMath::Square(Each.X-Px)+FMath::Square(Each.Y-Py)<FMath::Square(R+Each.Z+.6)) return false;

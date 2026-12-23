@@ -10,7 +10,7 @@ namespace island
 struct RegieKid
 {
     uint32_t dice=7u; double Luck(double lo,double hi) { dice=dice*1664525u+1013904223u; return lo+(hi-lo)*double(dice>>8)/16777216.; }
-    double wait=0.; int pressed=0; bool sulks=false; double rode=0.,stands=0.,around=0.,side=1.;
+    double wait=0.; int pressed=0; bool sulks=false; double rode=0.;
     void Play(Game& g,Control& c,double dt,int who=0)
     {
         c=Control(); Regie& r=g.regie; const regie::Act* a=nullptr;
@@ -23,9 +23,7 @@ struct RegieKid
         if(r.peeping) { rode+=dt; if(rode>12.) { c.use=true; rode=0.; } return; }
         if(r.Busy()) { rode+=dt; if(wait<=0. && (r.can.word==regie::Word::Throw || (r.can.word==regie::Word::Slide && rode>4.) || (r.can.word==regie::Word::Toot && Luck(0.,1.)<.02) || (a->what==regie::Story::Market && r.aboard>38.))) { c.use=true; wait=Luck(1.,3.); } return; }
         const Pose& p=g.fleet[Foot]; const regie::Script* s=regie::ScriptOf(a->what); regie::Goal to{0.,0.,1.3};
-        if(s && s->goal && s->goal(g,r,*a,who,to)) { const double e=std::hypot(to.x-p.x,to.y-p.y); if(e>to.close) { c.go=1.; c.viewYaw=std::atan2(to.y-p.y,to.x-p.x); c.boost=e>12.;
-            // Something stands in his way: he walks round it, as any child would.
-            around=std::max(0.,around-dt); stands=around<=0. && std::abs(p.speed)<.3?stands+dt:0.; if(stands>.5) { stands=0.; around=1.1; side=-side; } if(around>0.) c.viewYaw+=1.35*side; } else c.viewYaw=p.yaw; }
+        if(s && s->goal && s->goal(g,r,*a,who,to)) { const double e=std::hypot(to.x-p.x,to.y-p.y); if(e>to.close) { c.go=1.; c.viewYaw=std::atan2(to.y-p.y,to.x-p.x); c.boost=e>12.; } else c.viewYaw=p.yaw; }
         if(wait<=0. && r.can.word!=regie::Word::None) { c.use=true; pressed++; wait=a->what==regie::Story::Market?Luck(.6,1.6):Luck(.22,.5); }
     }
 };

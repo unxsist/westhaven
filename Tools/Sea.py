@@ -90,14 +90,14 @@ float broad=Texture2DSample(Broad,BroadSampler,p/5200.+float2(.0011,.0016)*T).r;
 float near_=saturate(1.-D/16000.),far_=smoothstep(9000.,52000.,D);
 float lace=saturate(max(a.r,b.r*.8)+a.g*.55*near_);
 // The front of a wave is the shore's side of it.
-float run=off*.115+T*.21+sin(p.x*.0011+p.y*.0004)*.55+sin(p.y*.0013)*.5+broad*.9+(a.r+b.g-.5)*.07*near_;      // ragged from close by: its front was a line drawn with a ruler
+float run=off*.115+T*.21+sin(p.x*.0011+p.y*.0004)*.55+sin(p.y*.0013)*.5+broad*.9;
 float phase=frac(run);
 float roll=smoothstep(0.,.05,phase)*pow(1.-phase,2.6)*saturate(1.-off/24.)*saturate(deep*1.4+.15)*(.55+.45*sin(floor(run)*2.4+T*.05));
 float rim=saturate(1.-deep/(.34+.2*sin(T*.9+p.x*.004+p.y*.003)));
 float storm=smoothstep(.54,.72,broad+.18*Texture2DSample(Broad,BroadSampler,p/1500.-float2(.004,.006)*T).r)*saturate(Wind*1.7-.75)*saturate(deep*.2);
 float edge=1.06-.42*Wind-.2*saturate(Gust-.45);
 float heads=smoothstep(edge-.3,edge-.16,Crest)*saturate(deep*.22)*(1.-Smooth)*Caps;
-float much=saturate(max(max(roll*1.15,rim*.95),storm*.75))*lerp(.8,1.,saturate(D/5000.));      // near him there are always holes in it: a strong wave was a sheet of white paper
+float much=saturate(max(max(roll*1.15,rim*.95),storm*.75));
 float drawn=saturate(smoothstep(1.02-much,1.42-much,lace+.32*much)+much*much*.42);
 drawn=lerp(drawn,much*(.35+.4*much)+saturate(1.-off/34.)*saturate(deep*2.)*Surf,far_);
 drawn=max(drawn,heads*lerp(saturate(.35+lace*1.4),.75,saturate(D/9000.)));
@@ -167,13 +167,7 @@ float3 v=normalize(V),h=normalize(v+SunWay.xyz);
     float where_=saturate(Tongue*1.6);
     o+=float3(.012,.32,.75)*(F*Front*(.35+.65*where_)+ring*.8)*Night*Night*Glow;
 }
-// In the evening the sky glows rose and gold along the horizon, and the air of the engine knows nothing of that: the far sea lay under it as a grey plank with
-// a hard edge. It gets the same glow, more of it the further it is (Rose, Gold and SunAt come from VerteLucht, as strong as in the sky itself).
-[branch] if(Rose.r+Gold.r>.004 && D>150000.) {
-    float m=dot(-v,SunAt.xyz),near_=pow(saturate(m*.5+.5),3.),off=D/(Haze*100000.);
-    o+=dot(Air,float3(.3,.55,.15))*(Gold.rgb*(near_*1.5+pow(saturate(m),24.)*2.2)+Rose.rgb*(1.1-.7*near_))*(1.-exp(-off*off))*Gloam;
-}
-return o;""",wade({"WP":wp,"T":t,"D":away,"V":look,"Air":node("SkyAtmosphereViewLuminance"),"Rose":colour("Rose",0,0,0),"Gold":colour("Gold",0,0,0),"SunAt":(colour("SunAt",0,0,1),"RGBA"),"Haze":number("Haze",18.),"Gloam":number("Gloam",4.8),"Lean":sea["Lean"],"Lost":sea["Lost"],"Tongue":sea["Tongue"],"F":white,"Front":(foam,"Front"),"SunWay":dial("SunWay"),"SunTint":dial("SunTint"),
+return o;""",wade({"WP":wp,"T":t,"D":away,"V":look,"Lean":sea["Lean"],"Lost":sea["Lost"],"Tongue":sea["Tongue"],"F":white,"Front":(foam,"Front"),"SunWay":dial("SunWay"),"SunTint":dial("SunTint"),
         "Night":dial("Night"),"Glint":number("Glint",9.),"Fine":number("Fine",1.7),"Glow":number("Glow",.6)})),MP.MP_EMISSIVE_COLOR)
     end()
 
@@ -255,35 +249,3 @@ return float3(sin(s+P.z*.0075)*62.+sin(s*2.3+P.z*.015)*14.,cos(s*.83+P.z*.006)*4
     prop(sway,MP.MP_WORLD_POSITION_OFFSET)
     end()
 u.log("WESTHAVEN_SEA_READY")
-
-# ------------------------------------------------------------------ the mist in the valleys (mooi)
-# The mist volumes of the engine need every shader of the game made anew, so this is one box per bank (IslandVerte.cpp) with only its back drawn: from the eye to
-# what stands behind it, eight steps through mist that is thickest on the floor, thin at the edge and torn on top. Never so thick that he loses his way.
-if begin("M_Mist",two_sided=True,shading=u.MaterialShadingModel.MSM_UNLIT,blend=u.BlendMode.BLEND_TRANSLUCENT,nanite=False):
-    mat.set_editor_property("disable_depth_test",True)
-    mat.set_editor_property("use_translucency_vertex_fog",False)
-    mist=code("""
-A=0.;
-if(Side>0.) return 0.;
-float3 eye=Cam*.01,ray=WP*.01-eye; float len=max(length(ray),.01); float3 d=ray/len;
-float reach=Bank.w,tall=Much.y,floor_=Bank.z+Much.z;
-float t0=0.,t1=len*min(1.,Behind/max(D,1.));
-float2 o=eye.xy-Bank.xy; float a=max(dot(d.xy,d.xy),1e-6),b=dot(o,d.xy),h=b*b-a*(dot(o,o)-reach*reach);
-if(h<=0.) return 0.;
-h=sqrt(h); t0=max(t0,(-b-h)/a); t1=min(t1,(-b+h)/a);
-float dz=abs(d.z)<1e-4?(d.z<0.?-1e-4:1e-4):d.z, za=(floor_-30.-eye.z)/dz, zb=(floor_+tall*4.-eye.z)/dz;
-t0=max(t0,min(za,zb)); t1=min(t1,max(za,zb));
-if(t1<=t0) return 0.;
-float step_=(t1-t0)/8.,sum=0.;
-[unroll] for(int k=0;k<8;k++) {
-    float3 q=eye+d*(t0+step_*(k+.5)); float2 r=(q.xy-Bank.xy)/reach; float edge=saturate(1.-dot(r,r));
-    float n=Plan.SampleLevel(PlanSampler,q.xy/float2(410.,300.)+T*float2(.0011,.0016),3.6).r;      // smooth: with the fine grain of the sheet it had threads like wool
-    float up=max(q.z-floor_-(n-.5)*tall*.9,0.);
-    sum+=exp(-up/tall)*edge*edge*(.45+1.1*smoothstep(.3,.7,n));
-}
-A=min(1.-exp(-sum*step_*Much.x),Much.w);
-float to=saturate(dot(d,SunWay.xyz));
-return float3(.95,.98,1.01)*(SkyTint.rgb+SunTint.rgb*(.62+.9*pow(to,7.)));      // white in the sun, like a cloud: with a quarter of the sun it was a grey veil""",{"WP":node("WorldPosition"),"Cam":node("CameraPositionWS"),"Side":node("TwoSidedSign"),"Behind":node("SceneDepth"),"D":node("PixelDepth"),"T":node("Time"),
-        "Bank":(colour("Bank",0,0,0),"RGBA"),"Much":(colour("Much",0,24,0),"RGBA"),"Plan":thing("SkyPlan"),"SunWay":dial("SunWay"),"SunTint":dial("SunTint"),"SkyTint":dial("SkyTint")},3,{"A":1})
-    prop((mist,"return"),MP.MP_EMISSIVE_COLOR); prop((mist,"A"),MP.MP_OPACITY)
-    end()

@@ -6,7 +6,6 @@
 #include "IslandNaamklank.h"
 #include "IslandPaint.h"
 #include "IslandRegieSpul.h"
-#include "IslandRegieSpeler.h"
 #include "IslandGeheim.h"
 #include "IslandWeet.h"
 #include "IslandMorgen.h"
@@ -50,8 +49,8 @@ struct FRegieShow
     struct FMural { UStaticMeshComponent* Body=nullptr; UMaterialInstanceDynamic* Skin=nullptr; UTexture* Shown=nullptr; UTexture* Below=nullptr; bool bUsed=false; } Murals[Weet::Walls]; TStrongObjectPtr<UTexture2D> Old[3]; bool bMurals=false; FVector Snap=FVector::ZeroVector;
     UPointLightComponent* Lamps[regieshow::Lamps1]{}; double Lit[regieshow::Lamps1]{};
     RegieView View; bool bRiding=false; int Seated=-1; double In=0.,FromFov=72.,HandX=0.,HandY=0.,Arms=0.; FVector From=FVector::ZeroVector; FQuat FromTurn=FQuat::Identity;
-    regie::Scene Sky; double NextSky=0.,Bright=0.; int Asked=0,AskWait=0,AskLeft=0,Did=0; bool bWas=false;
-    bool bLaid=false,bStood=false; TStrongObjectPtr<UTexture2D> Sheet; int SheetOf=-1,Turned=-1,Scratch=-1; double TurnedAt=-9.;      // the little book (FSketch::Boekje)
+    regie::Scene Sky; double NextSky=0.,Bright=0.; int Asked=0,AskWait=0,Did=0; bool bWas=false;
+    bool bLaid=false; TStrongObjectPtr<UTexture2D> Sheet; int SheetOf=-1,Turned=-1,Scratch=-1; double TurnedAt=-9.;      // the little book (FSketch::Boekje)
 };
 
 // They are added to the people of the island after everybody else: whoever has a number keeps it.
@@ -114,32 +113,24 @@ void AIslandPilot::AnimateRegie(double Dt)
     auto& G=Game.regie; const bool bModels=DressRegie(); auto& S=*RegieShow;
     const FVector Eye=Camera->GetComponentLocation()*.01;
     // What only the screen knows. In a test of something else the island stays quiet; a line of the photo list can ask for one: regie=1..6, regieage= seconds along.
-    G.leads=!bTest || IslandTune(TEXT("regieleads"),0.)>.5; G.busy=InMenu() || bPhoto || LaunchCam>=0.; G.look=FMath::DegreesToRadians(Camera->GetComponentRotation().Yaw); G.lens={Eye.X,Eye.Y,Eye.Z}; G.sees=true;
+    G.leads=!bTest || IslandTune(TEXT("regieleads"),0.)>.5; G.busy=InMenu() || bPhoto || LaunchCam>=0.; G.look=FMath::DegreesToRadians(Camera->GetComponentRotation().Yaw);
     if(Dt>0. || !G.today) { const FDateTime Now=FDateTime::Now(); G.today=Now.GetYear()*372+Now.GetMonth()*31+Now.GetDay(); }
     if(const int Wish=int(IslandTune(TEXT("regie"),0.)); Wish>0 && Wish<regie::Stories) {
         const int Key=Wish*100000+int(IslandTune(TEXT("atx"),0.)*7.+IslandTune(TEXT("aty"),0.)*13.)%90000;
-        if(S.Asked!=Key) { S.Asked=Key; S.AskWait=8; S.AskLeft=18; if(G.mine.On()) G.Ends(G.mine); }
-        // Only when he is where the line of the list puts him, and for six seconds long: whoever flies has no pace yet at the first picture.
-        const bool bThere=IslandTune(TEXT("atx"),0.)==0. || FMath::Abs(Game.Player().x-IslandTune(TEXT("atx"),0.))+FMath::Abs(Game.Player().y-IslandTune(TEXT("aty"),0.))<400.*(Game.active!=island::Foot)+40.;
-        if(S.AskWait==0 && S.AskLeft>0) { S.AskLeft--; S.AskWait=20; }
+        if(S.Asked!=Key) { S.Asked=Key; S.AskWait=8; }
         if(S.AskWait>0 && --S.AskWait==0) {
-            bool bOn=false; for(int Try=0;Try<40 && !bOn && bThere;Try++) bOn=G.Begin(Game,regie::Story(Wish));
-            if(bOn) S.AskLeft=0;
-            const double Age=IslandTune(TEXT("regieage"),0.); if(bOn && Age>0.) { Control Still; Still.viewYaw=ViewYaw; RegieKid Kid; const bool bKid=IslandTune(TEXT("regiekind"),0.)>.5; for(double T=0.;T<Age;T+=1./60.) { if(bKid) Kid.Play(Game,Still,1./60.); Game.Step(Still,1./60.); } if(bKid) { G.moments.clear(); ViewYaw=FMath::Atan2(G.mine.y-Game.Player().y,G.mine.x-Game.Player().x); } }      // regiekind=1: a child has played along all that time
-            if(!S.AskLeft) UE_LOG(LogTemp,Display,TEXT("ISLAND_REGIE %d asked: %s at %.0f %.0f %.1f"),Wish,bOn?TEXT("begun"):TEXT("does not fit here"),G.mine.x,G.mine.y,G.mine.z);
+            bool bOn=false; for(int Try=0;Try<40 && !bOn;Try++) bOn=G.Begin(Game,regie::Story(Wish));
+            const double Age=IslandTune(TEXT("regieage"),0.); if(bOn && Age>0.) { Control Still; Still.viewYaw=ViewYaw; for(double T=0.;T<Age;T+=1./60.) Game.Step(Still,1./60.); }
+            UE_LOG(LogTemp,Display,TEXT("ISLAND_REGIE %d asked: %s at %.0f %.0f %.1f"),Wish,bOn?TEXT("begun"):TEXT("does not fit here"),G.mine.x,G.mine.y,G.mine.z);
         }
-    } else if(S.Asked) { S.Asked=0; if(bTest && G.mine.On()) G.Ends(G.mine); }          // the pictures after it are of something else
+    } else S.Asked=0;
     // An island where he already did so many things, for the pictures of his garden, the walls and the statues: regiedaden=
     if(const int Did=int(IslandTune(TEXT("regiedaden"),0.)); Did>0 && G.weet && S.Did!=Did) {
         S.Did=Did; G.gifts=(uint64_t(1)<<FMath::Min(Did,int(Regie::Gift::Count)))-1; auto& W=*G.weet; W.deeds=Did; W.painted.fill(FMath::Max(1,Did-1)); W.statues=Did>=9?15u:Did>=5?1u:0u; W.tree=Did*14.;
     }
     if(G.geheim && G.geheim->Ready() && !S.bLaid) { S.bLaid=true; int Lies=0,Feasts=0; const int All=Geheim::Chains()*Geheim::Chain; for(int k=0;k<int(G.geheim->spots.size());k++) (k<All?Lies:Feasts)+=G.geheim->spots[size_t(k)].here; UE_LOG(LogTemp,Display,TEXT("ISLAND_GEHEIM %d of %d lie on the island, %d feasts"),Lies,All,Feasts); }
-    // Where what the island remembers stands: once in the log, so that a film can be sent there.
-    if(G.weet && G.weet->Ready() && !S.bStood) { S.bStood=true; static const TCHAR* Kinds[]={TEXT("wall"),TEXT("statue"),TEXT("stall"),TEXT("gate"),TEXT("tree"),TEXT("book"),TEXT("toy")}; for(const auto& T:G.weet->things) UE_LOG(LogTemp,Display,TEXT("ISLAND_WEET %s %d %s %.1f %.1f %.1f yaw %.3f"),Kinds[FMath::Clamp(int(T.kind),0,6)],T.nth,T.here?TEXT("at"):TEXT("nowhere"),T.x,T.y,T.z,T.yaw); }
 
     const bool bShown=!bGarage && !bDress;
-    // What he wears now: out of his own cupboard, for there is not always a line to the other children (in a film there is none).
-    samen::Face Own; { const auto& L=Saga.look; Own.head=uint8(L.head); Own.outfit=uint8(L.outfit); Own.hat=uint8(L.hat); Own.skin=uint8(L.skin); Own.hair=uint8(L.hair); Own.top=uint8(L.top); Own.lower=uint8(L.lower); Own.shoes=uint8(L.shoes); Own.hatTint=uint8(L.hatTint); }
     // ---- The pictures he made in the sky with his stars: they stay there, every clear night, each on a side of its own.
     {
         const double Want=bShown && Game.Roof(Game.Player().x,Game.Player().y,Game.Player().z)>Game.Player().z+30.?FMath::Clamp((Game.weather.Night()-.45)*2.4,0.,1.)*FMath::Clamp(1.4-2.*Game.weather.rain,0.,1.):0.;
@@ -157,7 +148,7 @@ void AIslandPilot::AnimateRegie(double Dt)
         for(auto& R:S.Rows) R.Used=0;
         // The colours that somebody wears (regie::Wears): the doll of him has his own cap.
         const auto Worn=[&](uint32 Tint) {
-            const int Part=int(Tint>>8&7u),Slot=int(Tint&255u); const samen::Face Is=!Samen || Slot==regie::Me(Game) || Slot>=samen::Most?Own:Samen->Buddies[Slot].Face; using namespace IslandHero;
+            const int Part=int(Tint>>8&7u),Slot=int(Tint&255u); const samen::Face Is=!Samen?samen::Face():Slot==regie::Me(Game) || Slot>=samen::Most?Samen->Link.face:Samen->Buddies[Slot].Face; using namespace IslandHero;
             const auto Of=[](uint32 C) { return FLinearColor(float(C>>16&255u)/255.f,float(C>>8&255u)/255.f,float(C&255u)/255.f); }; const auto Own=[](const FLinearColor& C) { return FLinearColor(FMath::Pow(C.R,1.f/2.2f),FMath::Pow(C.G,1.f/2.2f),FMath::Pow(C.B,1.f/2.2f)); };
             const FPart& Suit=Outfits[FMath::Clamp(int(Is.outfit),0,int(EOutfit::Count)-1)]; const FPart& Hat=Hats[FMath::Clamp(int(Is.hat),0,int(EHat::Count)-1)];
             switch(Part) { case 0: return Of(Dye(EDye::Skin,Is.skin)); case 1: return Of(Dye(EDye::Hair,Is.hair)); case 2: return Is.top>0?Of(Dye(EDye::Top,Is.top)):Own(Suit.Tint[0]); case 3: return Is.lower>0?Of(Dye(EDye::Lower,Is.lower)):Own(Suit.Tint[1]); default: return Is.hat==0?Of(Dye(EDye::Hair,Is.hair)):Is.hatTint>0?Of(Dye(EDye::Hat,Is.hatTint)):Own(Hat.Tint[0]); }
@@ -198,7 +189,7 @@ void AIslandPilot::AnimateRegie(double Dt)
         for(int r=0;r<int(regie::Role::Count);r++) if(regie::Role(r)!=regie::Role::Self) {
             auto& T=S.Troupe[r]; TArray<const regie::Actor*,TInlineAllocator<32>> Want;
             if(bShown) for(const auto& A:Stage.actors) if(int(A.who)==r) Want.Add(&A);
-            const auto KeyOf=[](const regie::Actor& A) { return FMath::Max(0,A.nth); };      // below nought means nobody: he would stay behind when the story is over
+            const auto KeyOf=[](const regie::Actor& A) { return A.nth; };
             for(auto& One:T) if(One.Key>=0 && !Want.ContainsByPredicate([&](const regie::Actor* A) { return KeyOf(*A)==One.Key; })) { One.Key=-1; Folk[One.Id].Size=.001; }
             for(const auto* A:Want) {
                 FTroop* One=T.FindByPredicate([&](const FTroop& Each) { return Each.Key==KeyOf(*A); });
@@ -215,8 +206,8 @@ void AIslandPilot::AnimateRegie(double Dt)
     // He himself, as large as a house.
     {
         S.SelfClock+=Dt; int n=0;
-        if(bShown) for(const auto& A:Stage.actors) if(A.who==regie::Role::Self && n<2) {
-            using IslandHero::EClip; auto& One=S.Selves[n]; const samen::Face Is=A.nth<0 || A.nth==regie::Me(Game) || !Samen?Own:Samen->Buddies[A.nth&7].Face;
+        if(bShown && Samen) for(const auto& A:Stage.actors) if(A.who==regie::Role::Self && n<2) {
+            using IslandHero::EClip; auto& One=S.Selves[n]; const samen::Face& Is=A.nth<0 || A.nth==regie::Me(Game)?Samen->Link.face:Samen->Buddies[A.nth&7].Face;
             if(!S.bDressed[n] || !(S.Worn[n]==Is) || S.bStone[n]!=A.stone) {
                 SamenDress(One,Is); S.Worn[n]=Is; S.bDressed[n]=true; S.bStone[n]=A.stone;
                 // Of stone: every colour of him the same grey, a little darker in his hair and his trousers.
@@ -274,7 +265,7 @@ void AIslandPilot::RegieMurals(bool bShown)
                 M.Skin=UMaterialInstanceDynamic::Create(Paint,this); M.Body->SetMaterial(0,M.Skin); M.Body->RegisterComponent();
             }
             // The plane of the engine lies flat with its picture to the sky: here it stands, its face along `yaw`.
-            const FVector Out(FMath::Cos(W.yaw),FMath::Sin(W.yaw),0.),Right(Out.Y,-Out.X,0.);      // to the right for whoever stands before it: then its rows run down
+            const FVector Out(FMath::Cos(W.yaw),FMath::Sin(W.yaw),0.),Right(-Out.Y,Out.X,0.);
             M.Body->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Right,Out).ToQuat(),regieshow::At3(W.at)*100.,FVector(4.4,3.,1.))); M.bUsed=true;
             UTexture *Now1=Photo(W.wall,W.deed),*Below=Photo(W.wall,W.under);
             if(Now1 && M.Shown!=Now1) { M.Shown=Now1; M.Skin->SetTextureParameterValue(TEXT("Foto"),Now1); } if(Below && M.Below!=Below) { M.Below=Below; M.Skin->SetTextureParameterValue(TEXT("Onder"),Below); }
@@ -306,7 +297,6 @@ void AIslandPilot::RegieSounds(double Dt)
     const auto Any=[&](double A,double B) { return double(R.FRandRange(float(A),float(B))); };
     const auto Own=[&](const TCHAR* Name,N Else) { return KlankOf(Name,Else); };
     const auto Ring=[&](N Which,double Gain,const FVector& At,double Near,double Rate=1.) { if(Which!=N::Count) Sounds.PlayAt(Which,Gain,At-Eye,ViewYaw,Near,Rate); };
-    const double Calm=1.-.45*Game.weather.Night();              // in the dark the same rays are twice as bright
     for(const auto& M:G.moments) {
         const FVector At=At3(M.at); const double Big=M.size,Var=Any(.96,1.05),Far=FVector::Dist(At,Eye); const bool bNear=Far<160.;
         switch(M.what) {
@@ -331,8 +321,8 @@ void AIslandPilot::RegieSounds(double Dt)
             if(M.n==1) for(int i=0;i<60;i++) { const double U=Any(0.,1.),A=.35+2.4*Any(0.,1.),Rad=5.2+1.6*U; FLinearColor C=FLinearColor::MakeFromHSV8(uint8(200*U),210,255); C.A=.5f; Effects.Emit(At+FVector(FMath::Cos(A)*Rad*.8,FMath::Cos(A)*Rad*.6,FMath::Sin(A)*Rad),FVector(0.,0.,-.15),C,Mask::Glint,Any(1.,2.2),.35,0.,0.f); }
             break; }
         case H::Giggle: Ring(M.n==2?N::boem_giechel:N::samen_giechel,.6,At,24.,(M.n==1?1.2:M.n==2?1.4:1.)*Var); break;
-        case H::Chime: Ring(N::chime_win,.7,At,40.,1.+.08*(M.n%4)); if(bNear) Toon(EToon::Glitter,At,1.1*Big*Calm); break;
-        case H::Twinkle: Ring(Own(TEXT("wonder_ster"),N::chime_star),.42*FMath::Max(.6,Big),At,40.,Note(M.n)); if(bNear && Big>.55) Toon(EToon::Glitter,At,.7*Big*Calm); break;
+        case H::Chime: Ring(N::chime_win,.7,At,40.,1.+.08*(M.n%4)); if(bNear) Toon(EToon::Glitter,At,1.1*Big); break;
+        case H::Twinkle: Ring(Own(TEXT("wonder_ster"),N::chime_star),.42*FMath::Max(.6,Big),At,40.,Note(M.n)); if(bNear) Toon(EToon::Glitter,At,.7*Big); break;
         case H::Fanfare: Ring(N::fanfare_hero,.8,At,60.); break;
         case H::Cheer: Ring(N::kids_yay,.65,At,30.,Var); Ring(N::crowd_cheer,.5,At,34.); break;
         case H::Toot: Ring(M.n==1?N::wagen_harmonica:N::stadion_toeter,.6,At,34.,M.n==1?1.:1.2*Var); break;
@@ -340,7 +330,7 @@ void AIslandPilot::RegieSounds(double Dt)
         case H::Confetti: Ring(N::pop,.6,At,30.,.8); Toon(EToon::Confetti,At,1.6*Big); break;
         case H::Whoosh: Ring(N::whoosh,.6,At,24.*FMath::Max(1.,Big),(Big>1.?.7:1.)*Var); break;
         case H::Heave: Ring(N::brug_touw,.55,At,16.,.9+.05*FMath::Min(8,M.n%12)); Ring(N::samen_tik,.35,At,14.,Note(M.n%5)); if(bNear) Toon(EToon::Pof,At,.35); break;
-        case H::Magic: Ring(N::magic_sparkle,.8,At,50.); Toon(EToon::Glitter,At,2.*Big*Calm); Flare(At,FLinearColor(1.f,.86f,.55f),2600.*Big,22.,.7); break;
+        case H::Magic: Ring(N::magic_sparkle,.8,At,50.); Toon(EToon::Glitter,At,2.*Big); Flare(At,FLinearColor(1.f,.86f,.55f),2600.*Big,22.,.7); break;
         case H::Goodbye: Ring(N::samen_weg,.6,At,60.); if(bNear) Toon(EToon::Hartjes,At,1.2); break;
         // The secrets.
         case H::Ring: Ring(Own(TEXT("wonder_bel"),N::wagen_fiets_bel),.8,At,34.,1.); if(bNear) Toon(EToon::Vonken,At+FVector(0.,0.,.9),.35); break;

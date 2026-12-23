@@ -29,7 +29,7 @@ class Parts(dict):
 
 
 parts, origins = Parts(), {}
-MODULES = ["hull", "super", "deck", "slides", "sport", "dome", "bridge", "prom", "toneel", "speel", "park", "quay", "dak", "koffer", "bak", "wereld", "zee", "small", "machine", "guests"]
+MODULES = ["hull", "super", "deck", "slides", "sport", "dome", "bridge", "prom", "toneel", "speel", "park", "quay", "dak", "koffer", "bak", "zee", "small", "machine", "guests"]
 
 
 def mass(parts, done):

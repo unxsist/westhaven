@@ -1,5 +1,4 @@
 #include "IslandCityPlan.h"
-#include "IslandCityPlaces.h"
 #ifndef WIJK_PLEKKEN
 #include "IslandRail.h"
 #else
@@ -74,21 +73,6 @@ double Overlap(const Rect& a,const Rect& b)
 // The roads that come in from the country, with their verges, as far as the edge of the zone.
 Rect Way_(const Approach& a,double verge) { return {a.x+std::cos(a.yaw)*80.,a.y+std::sin(a.yaw)*80.,std::cos(a.yaw),std::sin(a.yaw),80.,a.half+verge}; }
 
-// The line of the two jumps: off the ramp, over the water and down in the landing street. No house stands there, not even to close the end of a street.
-std::vector<Rect> Flights(const Plan& p)
-{
-    std::vector<Rect> out;
-    const auto lay=[&](const char* name,double from,double to,double half) {
-        const Stek* k=Find(name);
-        if(!k || k->x<p.x0 || k->x>p.x1 || k->y<p.y0 || k->y>p.y1) return;
-        const double c=std::cos(k->yaw),s=std::sin(k->yaw),m=(from+to)*.5;
-        out.push_back({k->x+c*m,k->y+s*m,-s,c,half,(to-from)*.5});
-    };
-    lay("nieuw/sprong",-10.,12.,7.1); lay("nieuw/sprong",12.,170.,9.);
-    lay("oud/sprong",-10.,12.,7.1); lay("oud/sprong",12.,122.,4.6);
-    return out;
-}
-
 struct Builder {
     const Plan& plan;
     std::vector<Lot> lots;
@@ -98,8 +82,7 @@ struct Builder {
     int nx,ny;
     std::vector<std::vector<int>> grid;
     std::vector<Waypoint> rail;                 // the railway through the town, on its viaduct
-    std::vector<Rect> flights;
-    explicit Builder(const Plan& p):plan(p),nx(int((p.x1-p.x0)/Cell)+1),ny(int((p.y1-p.y0)/Cell)+1),grid(size_t(nx)*size_t(ny)) { rail=Rails(p); flights=Flights(p); }
+    explicit Builder(const Plan& p):plan(p),nx(int((p.x1-p.x0)/Cell)+1),ny(int((p.y1-p.y0)/Cell)+1),grid(size_t(nx)*size_t(ny)) { rail=Rails(p); }
 #ifndef WIJK_PLEKKEN
     static std::vector<Waypoint> Rails(const Plan& p)
     {
@@ -134,7 +117,6 @@ struct Builder {
         Near(r.x,r.y,big+36.,[&](int k) { if(free && Overlap(r,rects[size_t(k)])>(lots[size_t(k)].kind==Build::Row || lots[size_t(k)].kind==Build::Gate?touch:std::min(touch,-space))) free=false; });
         if(!free) return false;
         for(const Approach& a:Approaches) if(Overlap(r,Way_(a,4.5))>0.) return false;
-        for(const Rect& f:flights) if(Overlap(r,f)>0.) return false;
         const bool train=Track(r.x,r.y,big+Trains);
         std::vector<const Patch*> open;
         if(!inPark) for(const Patch& p:plan.patches) if(std::hypot(p.x-r.x,p.y-r.y)<200.+big) open.push_back(&p);

@@ -326,7 +326,7 @@ void Tunnel(Bouw& b,const char* begin,const char* eind,double top=12.4)
 }
 void Bergtunnel(Bouw& b)
 {
-    const double L=b.l.L,H=b.l.weg->half+1.7; double rs=0.,rz=0.,rail=0.; const Waypoint vleugel=b.l.Op(8.1,H+8.); Tunnel(b,RailNear(vleugel.x,vleugel.y,8.,rs,rz,rail)?"BergPoortSmal":"BergPoort","BergPoort"); b.Ringen("BergRing",5.6,L-5.6,10.,H);
+    const double L=b.l.L,H=b.l.weg->half+1.7; double rs=0.,rz=0.,rail=0.; const Waypoint vleugel=b.l.Op(8.1,H+8.); Tunnel(b,RailNear(vleugel.x,vleugel.y,8.,rs,rz,rail)?"BergPoortSmal":"BergPoort","BergPoort"); b.Rij("BergRing",5.6,L-5.6,10.,0.,0.,0.,0.,true);
     // Crystals on the walls, one side after the other: blue at the ends, violet towards the middle, and one green place right in the heart.
     const int n=int((L-24.)/11.); for(int i=0;i<=n;i++) {
         const double s=12.+(L-24.)*i/n,z=i%2?1.:-1.,m=std::abs(double(i)/n-.5)*2.; const int k=m<.16?2:m<.58?1:0; constexpr const char* Naam[3]={"KristalBlauw","KristalPaars","KristalGroen"}; constexpr float Kleur[3][3]={{.50f,.80f,1.f},{.66f,.52f,1.f},{.45f,1.f,.78f}};
@@ -348,7 +348,7 @@ void Havikstunnel(Bouw& b)
 void Trollentunnel(Bouw& b)
 {
     const Lijn& l=b.l; Plan& p=b.p; const double L=l.L,H=l.weg->half+1.7,M=L*.5; Tunnel(b,"TrolPoort","TrolPoort",18.);
-    b.Ringen("TrolRing",5.6,M-31.,10.,H); b.Ringen("TrolRing",M+31.,L-5.6,10.,H);
+    b.Rij("TrolRing",5.6,M-31.,10.,0.,0.,0.,0.,true); b.Rij("TrolRing",M+31.,L-5.6,10.,0.,0.,0.,0.,true);
     // The face at both ends looks at who comes.
     for(int e=0;e<2;e++) { const double s=e?L:0.,uit=e?1.:-1.; Ogen(b,s,uit*-4.0,3.7,14.5,1.75,"OoglidGroen",e?0.:180.,150.); }
     // Lamps: the lantern of every second post, one side after the other, and mushrooms that glow in between.
@@ -377,7 +377,7 @@ void Walvistunnel(Bouw& b)
 // The burrow of the badgers: six windows with a room, a head in five of them that follows him (one sleeps), and a great badger over both mouths.
 void Dassentunnel(Bouw& b)
 {
-    const Lijn& l=b.l; Plan& p=b.p; const double L=l.L,H=l.weg->half+1.7; Tunnel(b,"DasPoort","DasPoort",13.); b.Ringen("DasRing",5.6,L-5.6,10.,H);
+    const Lijn& l=b.l; Plan& p=b.p; const double L=l.L,H=l.weg->half+1.7; Tunnel(b,"DasPoort","DasPoort",13.); b.Rij("DasRing",5.6,L-5.6,10.,0.,0.,0.,0.,true);
     for(int e=0;e<2;e++) {
         const double s=e?L+2.6:-2.6,uit=e?1.:-1.; const int kop=b.Los_("DasKop",s+uit*-3.8,0.,11.6,e?0.:180.); p.loer.push_back({kop,38.,false,false});
         Kijk k; k.ouder=kop; k.bereik=150.; for(int i=0;i<2;i++) { k.oog[i]=b.Los_("Oog",s,0.,12.); k.lid[i]=b.Los_("OoglidZwart",s,0.,12.); for(int j:{k.oog[i],k.lid[i]}) { p.los[size_t(j)].maat=.58; p.los[size_t(j)].Rust(); } k.plek[i]={3.02,i?1.32:-1.32,2.26}; } p.kijk.push_back(k);

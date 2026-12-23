@@ -93,8 +93,8 @@ constexpr Plant NoordPlants[]={
     {.biome=Biome::Snow,.model="sneeuw_duin_a",.many=3.,.small=.7,.big=1.3,.clump=.5,.wide=80.,.steep=.35,.road=6.,.rock=true,.tilt=1.,.sink=.04,.far=320.f,.spin=0.},
     {.biome=Biome::Snow,.model="sneeuw_duin_b",.many=9.,.small=.7,.big=1.4,.clump=.6,.wide=60.,.steep=.45,.road=4.,.rock=true,.tilt=1.,.sink=.04,.far=260.f,.spin=0.},
     {.biome=Biome::Snow,.model="sneeuw_duin_c",.many=16.,.small=.7,.big=1.5,.clump=.6,.wide=40.,.steep=.55,.road=3.,.rock=true,.tilt=1.,.sink=.03,.far=200.f,.spin=0.},
-    {.biome=Biome::Snow,.model="bush_sneeuw_a",.many=16.,.small=.7,.big=1.25,.clump=.85,.wide=34.,.kin=45,.high=240.,.steep=.8,.road=3.,.tall=1.,.apart=1.6,.far=260.f},
-    {.biome=Biome::Snow,.model="bush_sneeuw_b",.many=18.,.small=.7,.big=1.3,.clump=.85,.wide=34.,.kin=45,.high=280.,.steep=.9,.road=3.,.tall=.7,.apart=1.2,.far=220.f},
+    {.biome=Biome::Snow,.model="bush_sneeuw_a",.many=16.,.small=.7,.big=1.25,.clump=.85,.wide=34.,.kin=45,.high=240.,.steep=.8,.road=3.,.tall=1.6,.apart=1.6,.far=260.f},
+    {.biome=Biome::Snow,.model="bush_sneeuw_b",.many=18.,.small=.7,.big=1.3,.clump=.85,.wide=34.,.kin=45,.high=280.,.steep=.9,.road=3.,.tall=1.1,.apart=1.2,.far=220.f},
     {.biome=Biome::Snow,.model="stone_plaat_a",.many=4.,.small=.6,.big=2.2,.clump=.8,.wide=45.,.steep=1.6,.trunk=1.1,.rock=true,.tilt=.6,.sink=.32},
     {.biome=Biome::Snow,.model="stone_plaat_b",.many=5.,.small=.6,.big=1.9,.clump=.8,.wide=45.,.steep=1.6,.trunk=.6,.rock=true,.tilt=.6,.sink=.32},
     {.biome=Biome::Snow,.model="stone_zwerf_a",.many=1.5,.small=.5,.big=1.6,.steep=1.2,.trunk=1.2,.rock=true,.tilt=.6,.sink=.32},
@@ -189,9 +189,6 @@ constexpr Low NoordLows[]={
     {.biome=Biome::Giants,.model="flowers_drieblad_b",.share=.12,.turn=2,.clump=.8,.wide=20.,.kin=136,.steep=.8,.shade=.4},
     {.biome=Biome::Giants,.model="grass_paardestaart_a",.share=.4,.turn=1,.small=.8,.big=1.3,.clump=.85,.wide=16.,.kin=137,.steep=.5,.damp=.8},
     {.biome=Biome::Giants,.model="grass_paardestaart_b",.share=.22,.turn=1,.small=.8,.big=1.3,.clump=.8,.wide=16.,.kin=137,.steep=.5,.damp=.6},
-    {.biome=Biome::Giants,.model="grass_mos_a",.share=.55,.small=.9,.big=1.5,.clump=.7,.wide=22.,.kin=137,.steep=1.2},
-    {.biome=Biome::Giants,.model="needles_flat",.share=.45,.small=.9,.big=1.3,.clump=.5,.wide=17.,.kin=-137},
-    {.biome=Biome::Giants,.model="grass_mos_b",.share=1.,.small=.9,.big=1.45,.steep=1.2},
     // Short grass under the trees with what fell from them, lavender and mixed flowers in the open.
     {.biome=Biome::Flowers,.model="grass_short_a",.share=.58,.shade=.3},
     {.biome=Biome::Flowers,.model="grass_lush_a",.share=.3,.clump=.4,.wide=26.},
@@ -202,8 +199,6 @@ constexpr Low NoordLows[]={
     {.biome=Biome::Flowers,.model="flowers_daisy",.share=.12,.turn=2,.clump=.7,.wide=18.},
     {.biome=Biome::Flowers,.model="flowers_iris_a",.share=.45,.turn=2,.small=.8,.big=1.2,.clump=.85,.wide=14.,.kin=103,.steep=.4,.damp=1.},
     {.biome=Biome::Flowers,.model="flowers_iris_b",.share=.4,.turn=2,.small=.8,.big=1.2,.clump=.85,.wide=14.,.kin=-103,.steep=.4,.damp=1.},
-    {.biome=Biome::Flowers,.model="grass_lush_b",.share=.45,.small=.6,.big=1.,.clump=.7,.wide=22.,.kin=104},
-    {.biome=Biome::Flowers,.model="grass_short_b",.share=1.,.small=.9,.big=1.2},
     // Heather against heather; golden moor grass where it is wet; the sheep keep paths open between the groves.
     {.biome=Biome::Heath,.model="flowers_hei_a",.share=.74,.small=.95,.big=1.45,.clump=.45,.wide=17.,.kin=92,.low=1.4},
     {.biome=Biome::Heath,.model="flowers_hei_b",.share=.26,.small=.9,.big=1.35,.clump=.4,.wide=17.,.kin=92,.low=1.4},
@@ -212,9 +207,6 @@ constexpr Low NoordLows[]={
     {.biome=Biome::Heath,.model="grass_pijp_a",.share=.35,.turn=1,.small=.8,.big=1.2,.clump=.8,.wide=22.,.damp=.3},
     {.biome=Biome::Heath,.model="grass_pijp_b",.share=.2,.turn=1,.small=.8,.big=1.3},
     {.biome=Biome::Heath,.model="mushroom_brown",.share=.02,.turn=2},
-    {.biome=Biome::Heath,.model="flowers_hei_b",.share=.45,.small=.7,.big=1.2,.clump=.6,.wide=24.,.kin=-92,.low=1.4},
-    {.biome=Biome::Heath,.model="grass_pijp_b",.share=.35,.small=.7,.big=1.1,.clump=.7,.wide=28.,.kin=93},
-    {.biome=Biome::Heath,.model="grass_short_b",.share=1.,.small=.8,.big=1.15},
     // Needles, blueberries on their way to red, moss, ferns along the water, and the red mushroom from the book.
     {.biome=Biome::Pine,.model="bush_bosbes_a",.share=.24,.small=.8,.big=1.3,.clump=.7,.wide=20.,.kin=32,.steep=1.1},
     {.biome=Biome::Pine,.model="bush_bosbes_b",.share=.16,.small=.8,.big=1.3,.clump=.7,.wide=20.,.kin=32,.low=140.,.steep=1.1},
@@ -230,8 +222,6 @@ constexpr Low NoordLows[]={
     {.biome=Biome::Pine,.model="grass_paardestaart_a",.share=.3,.turn=1,.small=.7,.big=1.1,.clump=.85,.wide=16.,.steep=.5,.damp=.9},
     {.biome=Biome::Pine,.model="flowers_wilgenroos_a",.share=.3,.turn=2,.small=.8,.big=1.15,.clump=.9,.wide=30.,.kin=-35,.steep=1.,.shade=-.8},
     {.biome=Biome::Pine,.model="flowers_wilgenroos_b",.share=.18,.turn=2,.small=.8,.big=1.2,.clump=.9,.wide=30.,.kin=-35,.steep=1.,.shade=-.7},
-    {.biome=Biome::Pine,.model="needles_flat",.share=.6,.small=.9,.big=1.3,.clump=.6,.wide=19.,.kin=36},
-    {.biome=Biome::Pine,.model="grass_mos_b",.share=1.,.small=.9,.big=1.4,.steep=1.2},
     // A stalk of grass that still sticks out.
     {.biome=Biome::Snow,.model="grass_dry_a",.share=.05,.small=.6,.big=.9,.clump=.8,.wide=16.,.steep=.6},
     {.biome=Biome::Snow,.model="grass_pijp_b",.share=.03,.small=.6,.big=.8,.clump=.8,.wide=16.,.steep=.6},
@@ -247,8 +237,6 @@ constexpr Low NoordLows[]={
     {.biome=Biome::Tundra,.model="flowers_poolpapaver_b",.share=.12,.turn=2,.small=.8,.big=1.25,.clump=.8,.wide=20.,.kin=153,.steep=.9},
     {.biome=Biome::Tundra,.model="flowers_steenbreek_a",.share=.1,.turn=2,.small=.7,.big=1.2,.clump=.85,.wide=24.,.kin=-153,.steep=1.2},
     {.biome=Biome::Tundra,.model="flowers_steenbreek_b",.share=.08,.turn=2,.small=.7,.big=1.3,.clump=.7,.wide=24.,.steep=1.2},
-    {.biome=Biome::Tundra,.model="grass_rood_b",.share=.38,.small=.8,.big=1.3,.clump=.5,.wide=24.,.kin=-153},
-    {.biome=Biome::Tundra,.model="grass_toendra_a",.share=1.,.small=.9,.big=1.4},
     // A blue haze of bluebells under the beeches, ferns in the hollows, fallen leaves, a mushroom.
     {.biome=Biome::Wood,.model="flowers_hyacint_a",.share=.46,.small=.85,.big=1.25,.clump=.9,.wide=42.,.kin=-21,.steep=.8,.shade=.6},
     {.biome=Biome::Wood,.model="fern_a",.share=.24,.small=.8,.big=1.35,.clump=.6,.wide=21.,.shade=.6},
@@ -260,8 +248,6 @@ constexpr Low NoordLows[]={
     {.biome=Biome::Wood,.model="mushroom_red",.share=.02,.turn=2,.big=1.4,.clump=.8,.wide=14.,.shade=.8},
     {.biome=Biome::Wood,.model="flowers_vinger_b",.share=.07,.turn=2,.small=.8,.big=1.2,.clump=.93,.wide=26.,.steep=.9,.shade=-.5},
     {.biome=Biome::Wood,.model="grass_paardestaart_b",.share=.24,.turn=1,.small=.7,.big=1.1,.clump=.85,.wide=16.,.steep=.5,.damp=.9},
-    {.biome=Biome::Wood,.model="grass_lush_c",.share=.4,.small=.55,.big=.95,.clump=.85,.wide=24.,.kin=23,.shade=-.4},
-    {.biome=Biome::Wood,.model="leaves_flat",.share=1.,.small=.9,.big=1.35},
     // Hay as high as his knees, flowers of one kind together, short grass where animals were.
     {.biome=Biome::Meadow,.model="grass_lush_a",.share=.24,.clump=.3,.wide=30.},
     {.biome=Biome::Meadow,.model="grass_hooi_a",.share=.2,.small=.8,.big=1.15,.clump=.6,.wide=34.,.kin=12,.shade=-.4},
@@ -277,8 +263,6 @@ constexpr Low NoordLows[]={
     {.biome=Biome::Meadow,.model="flowers_fluit_b",.share=.16,.turn=2,.small=.8,.big=1.2,.clump=.6,.wide=30.,.kin=15,.steep=.8},
     {.biome=Biome::Meadow,.model="flowers_wilgenroos_a",.share=.1,.turn=2,.small=.8,.big=1.1,.clump=.95,.wide=28.,.kin=16,.shade=-.5},
     {.biome=Biome::Meadow,.model="flowers_iris_a",.share=.4,.turn=2,.small=.8,.big=1.2,.clump=.85,.wide=14.,.kin=14,.steep=.4,.damp=1.},
-    {.biome=Biome::Meadow,.model="grass_lush_b",.share=.6,.small=.75,.big=1.15,.clump=.6,.wide=26.,.kin=17},
-    {.biome=Biome::Meadow,.model="grass_short_b",.share=1.,.small=.9,.big=1.25},
     // Feather grass that the wind lays down in waves.
     {.biome=Biome::Steppe,.model="grass_veer_a",.share=.36,.small=.85,.big=1.35,.clump=.65,.wide=44.,.kin=161},
     {.biome=Biome::Steppe,.model="grass_veer_b",.share=.14,.small=.7,.big=1.2,.clump=.4,.wide=44.,.kin=161},
@@ -292,18 +276,16 @@ constexpr Low NoordLows[]={
     {.biome=Biome::Steppe,.model="flowers_mix",.share=.08,.turn=2,.clump=.9,.wide=26.},
     {.biome=Biome::Steppe,.model="flowers_tulp_a",.share=.34,.turn=2,.small=.8,.big=1.25,.clump=.92,.wide=34.,.kin=162,.steep=.8},
     {.biome=Biome::Steppe,.model="flowers_tulp_b",.share=.24,.turn=2,.small=.8,.big=1.25,.clump=.92,.wide=34.,.kin=-162,.steep=.8},
-    {.biome=Biome::Steppe,.model="grass_hooi_b",.share=.45,.small=.6,.big=1.,.clump=.6,.wide=36.,.kin=164},
-    {.biome=Biome::Steppe,.model="grass_dry_a",.share=1.,.small=.9,.big=1.4},
 };
 constexpr Soil NoordSoils[]={
     // Ground pictures: 0 lawn, 1 meadow, 2 dry meadow, 3 moss, 4 bare earth, 5 needles, 6 leaves, 7 gravel, 8 sand, 9 fine sand, 10 and 11 rock, 12 snow; mine: 16 blue ice, 17 floor of the heath, 18 mud flat, 19 scree, 20 red moss of the tundra, 21 deep moss.
     {.biome=Biome::Giants,.floor=5,.patch=21,.patches=.55,.shade=5,.wet=3,.earth=21,.rock=10,.rock2=11,.grass={.66f,.88f,.60f},.dirt={.92f,.84f,.76f},.wild=.45,.snow=420.},
-    {.biome=Biome::Flowers,.floor=0,.patch=1,.patches=.35,.shade=0,.wet=3,.earth=4,.rock=10,.rock2=7,.grass={1.05f,1.02f,1.0f},.wild=.25,.snow=430.},
+    {.biome=Biome::Flowers,.floor=0,.patch=1,.patches=.35,.shade=0,.wet=3,.earth=4,.rock=10,.rock2=7,.grass={1.0f,1.06f,.86f},.wild=.25,.snow=430.},
     {.biome=Biome::Heath,.floor=17,.patch=9,.patches=.14,.shade=5,.wet=3,.earth=9,.rock=10,.rock2=7,.sand=9,.grass={.92f,.86f,.80f},.wild=.4,.snow=460.},
     {.biome=Biome::Pine,.floor=5,.patch=3,.patches=.45,.shade=5,.wet=3,.earth=5,.rock=10,.rock2=19,.grass={.78f,.90f,.76f},.wild=.4,.snow=360.},
-    {.biome=Biome::Snow,.floor=12,.patch=16,.patches=.50,.shade=12,.wet=7,.earth=7,.rock=10,.rock2=16,.sand=7,.grass={.80f,.86f,.80f},.dirt={.78f,.84f,.92f},.wild=.2,.snow=-10.},
+    {.biome=Biome::Snow,.floor=12,.patch=19,.patches=.12,.shade=12,.wet=7,.earth=7,.rock=10,.rock2=16,.sand=7,.grass={.80f,.86f,.80f},.dirt={.78f,.84f,.92f},.wild=.2,.snow=-10.},
     {.biome=Biome::Tundra,.floor=20,.patch=19,.patches=.30,.shade=20,.wet=3,.earth=7,.rock=10,.rock2=19,.sand=7,.grass={.96f,.86f,.72f},.wild=.35,.snow=640.},
     {.biome=Biome::Wood,.floor=6,.patch=1,.patches=.40,.shade=6,.wet=3,.earth=4,.rock=10,.rock2=11,.grass={.88f,1.0f,.80f},.wild=.45,.snow=440.},
     {.biome=Biome::Meadow,.floor=1,.patch=0,.patches=.40,.shade=1,.wet=3,.earth=4,.rock=10,.rock2=11,.wild=.65,.snow=430.},
-    {.biome=Biome::Steppe,.floor=2,.patch=4,.patches=.25,.shade=2,.wet=1,.earth=4,.rock=10,.rock2=7,.grass={1.50f,1.20f,.94f},.dirt={1.05f,.98f,.86f},.wild=.9,.snow=500.},
+    {.biome=Biome::Steppe,.floor=2,.patch=4,.patches=.25,.shade=2,.wet=1,.earth=4,.rock=10,.rock2=7,.grass={1.55f,1.18f,.58f},.dirt={1.05f,.98f,.86f},.wild=.9,.snow=500.},
 };

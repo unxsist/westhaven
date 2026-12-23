@@ -337,10 +337,7 @@ bool Fits(const Game& g,Regie& r,Act& a)
     // The calf lies where the last wave ends.
     double d=0.; while(d<14. && Terrain(c.sx+d*std::cos(c.out),c.sy+d*std::sin(c.out))>.12) d+=.5;
     if(d>=14.) return false;
-    a.x=c.sx+d*std::cos(c.out); a.y=c.sy+d*std::sin(c.out);
-    // In front of him, never at his heels or on top of him.
-    const Body me=Who(g,Me(g)); if(std::hypot(a.x-me.x,a.y-me.y)<7. || (a.x-me.x)*std::cos(c.out)+(a.y-me.y)*std::sin(c.out)<5.) return false;
-    a.z=std::max(.05,Terrain(a.x,a.y)); a.yaw=c.out; a.v[0]=c.cx; a.v[1]=c.cy; a.v[2]=c.round; a.v[5]=0.; return Sees(g,a.x,a.y,a.z+3.);
+    a.x=c.sx+d*std::cos(c.out); a.y=c.sy+d*std::sin(c.out); a.z=std::max(.05,Terrain(a.x,a.y)); a.yaw=c.out; a.v[0]=c.cx; a.v[1]=c.cy; a.v[2]=c.round; a.v[5]=0.; return Sees(g,a.x,a.y,a.z+3.);
 }
 void Run(Game& g,Regie& r,Act& a,double dt)
 {
@@ -775,7 +772,7 @@ const char* ModelName(Model m)
         "Hendelpaal","Hendelarm","Reuzenhand","Periscoop","Duveldoos","Duvelkop","Put","Emmer","HolleBoom","Ogen","Schelpkruis","Kuil","Schatkist","Deksel","Kroon","Paddenstoel","Dwaallicht",
         "Muur","Ladder","Kwast","Verfpot","Klodder","Laken","PopJas","PopBroek","PopHoofd","PopMuts","PopSleutel","Wonderboom","Spruit","Bergje","Schop","Gieter","Boomhut","Lezenaar","Topvlag","Topdoek","Landingsplek","Zwembad","Schelp","Telescoop",
         "Reus","Reuzenoog","Reuzendeken","Reuzenpalm","Zet","Ei","EiDop","Draakje","Vleugel","Locje","Wagonnetje","Rails","Kanon","KanonKar","Kussens","WolkSip","WolkBlij","Blaadje","Regenboog","Bloempjes","Veer",
-        "Pinguin","Koffer","Bushalte","IJsbaan","Iglo","Slak","Bellenblazer","Blaasarm","Bel","Brievenbus","Brief","Hart","Vis","Goudpot","Munt","Schaap","Hekje","Gans","GansVleugel","Taart","Kaars","Vlam","GansZit"};
+        "Pinguin","Koffer","Bushalte","IJsbaan","Iglo","Slak","Bellenblazer","Blaasarm","Bel","Brievenbus","Brief","Hart","Vis","Goudpot","Munt","Schaap","Hekje","Gans","GansVleugel","Taart","Kaars","Vlam"};
     static_assert(std::size(Names)==size_t(Model::Count)); return size_t(m)<std::size(Names)?Names[size_t(m)]:"";
 }
 

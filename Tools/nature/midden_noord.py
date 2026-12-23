@@ -88,7 +88,7 @@ def sneeuwstruik(p,i):
     for c,g in out:      # a long white cushion on the upper side of every branch that is not too steep
         lie=1-abs(unit(c[-1]-c[0])[2])
         if lie<.30 or r.random()<.25: continue
-        f=r.uniform(.05,.20); q,gg=along(c,np.linspace(f,min(1.,f+r.uniform(.6,.9)),7)); w=r.uniform(.011,.020)*np.sin(np.linspace(.12,np.pi-.10,7))**.45*r.uniform(.75,1.2,7)+.001; p.tube(q+UP*w[:,None]*.85,w,5,"grow",paint="wol",lo=.82,hi=.97)
+        f=r.uniform(.05,.20); q,gg=along(c,np.linspace(f,min(1.,f+r.uniform(.6,.9)),9)); w=r.uniform(.010,.019)*np.sin(np.linspace(.12,np.pi-.10,9))**.45*r.uniform(.75,1.2,9)+.001; p.tube(q+UP*w[:,None]*.85,w,6,"grow",paint="wol",lo=.82,hi=.97)
 @model("stone_sneeuw_a","stone_sneeuw_b","stone_sneeuw_c")
 def sneeuwkei(p,i):
     """Boulders with a cap of snow, as thick as a cushion and leaning to the side where the wind does not come."""

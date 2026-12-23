@@ -20,11 +20,7 @@
 using namespace island;
 
 static double Now() { return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-#ifdef _WIN32      // there is no such clock there: the time since the program began (std::clock counts wall time on Windows) is what comes closest
-static double Cpu() { return double(std::clock())*1.e3/CLOCKS_PER_SEC; }
-#else
 static double Cpu() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t); return double(t.tv_sec)*1.e3+double(t.tv_nsec)*1.e-6; }
-#endif
 static double Far(const Waypoint& a,const Waypoint& b) { return std::hypot(a.x-b.x,a.y-b.y); }
 
 // ---- Walks a route with code of its own, by the rules of Game::Move. How many metres of it are wrong?

@@ -96,15 +96,8 @@ const std::vector<Cut>* PlugsOf(const std::string& mesh,Firm::Drawn& drawn)
 }
 double TrunkOf(const std::string& mesh,double& x,double& y)
 {
-    static const std::unordered_map<std::string,const Trunk*> all=[] { std::unordered_map<std::string,const Trunk*> to; for(const Trunk& t:Trunks) to[t.mesh]=&t; return to; }();
-    const auto at=all.find(mesh); if(at==all.end()) return 0.;
-    x=at->second->x; y=at->second->y; return at->second->radius;
-}
-// A tree that nothing he drives brings down: as thick as a house, hollow, on roots like boards, or a trunk that lies. Those are walls as they are drawn; all others are posts.
-bool GiantTree(const std::string& mesh)
-{
-    if(mesh.find("SM_tree_")!=0) return false;
-    double x=0.,y=0.; return TrunkOf(mesh,x,y)<=0. && CutsOf(mesh);
+    for(const Trunk& t:Trunks) if(mesh==t.mesh) { x=t.x; y=t.y; return t.radius; }
+    return 0.;
 }
 bool Yields(const std::string& path,const std::string& skin)
 {
@@ -292,7 +285,6 @@ int Firm::Settle(const Many& many)
     };
     if(many) many(hands,one); else for(int k=0;k<hands;k++) one(k);
     const auto place=[&](Piece& p) {
-        const int before=int(g.walls.size());
         if(p.why==Added) {
             const Block& b=p.b;
             const double sx=b.SpanX(),sy=b.SpanY();
@@ -311,7 +303,6 @@ int Firm::Settle(const Many& many)
                 if(!clear && from>=0) { g.walls.push_back(part(from,k)); from=-1; ++halves; }
             }
         }
-        if((p.walls=int(g.walls.size())-before)>0) p.wall=before;
     };
     for(Piece& p:pieces) place(p);
     // What stands on something that only became solid just now had nothing below it a moment ago: the end of a landing strip on its

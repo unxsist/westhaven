@@ -18,7 +18,6 @@
 #include "IslandRoei.h"
 #include "IslandSchijn.h"
 #include "IslandAarde.h"
-#include "IslandWindhal.h"
 
 namespace island
 {
@@ -104,12 +103,12 @@ struct Werf
     At Tug() const; At Loader() const; double Loads() const;            // what works beside it: the pushback, the belt loader and how far that is against the hull
 
     // ---- Riding along in the plane: at a window, or in front with the wheel in his hands.
-    enum Ride : uint8_t { None, Window, Cockpit, Crane, Cannon, Scooped, Plons, Eend, Zoef, Draak, Beam, Earth, Blown };      // Scooped: he hangs in the net above the sea; Plons: in the lifeboat of the oil rig; Eend: in the duck that goes through the wash; Zoef: in the little plane; Draak: on the bench of the dragon boat; Beam: behind one of the great lamps
+    enum Ride : uint8_t { None, Window, Cockpit, Crane, Cannon, Scooped, Plons, Eend, Zoef, Draak, Beam, Earth };      // Scooped: he hangs in the net above the sea; Plons: in the lifeboat of the oil rig; Eend: in the duck that goes through the wash; Zoef: in the little plane; Draak: on the bench of the dragon boat; Beam: behind one of the great lamps
     Ride on=None; int side=-1; double since=0.; int trips=0;
     bool Busy() const { return on!=None; }
     struct Seat { double x,y,z,fx,fy,fz,ux,uy,uz; };
     Seat Sits() const;
-    enum class Offer : uint8_t { Nothing, Board, Off, Jump, Crane, Wand, Lever, Flat, Pipe, Cannon, Winch, Boat, Valve, Sail, Strike, Duck, Foam, Zoef, Row, Shine, Drill, Hole, Swap, Wheel, Float };
+    enum class Offer : uint8_t { Nothing, Board, Off, Jump, Crane, Wand, Lever, Flat, Pipe, Cannon, Winch, Boat, Valve, Sail, Strike, Duck, Foam, Zoef, Row, Shine, Drill, Hole };
     Offer Near(const Game& g) const;
     bool Use(Game& g);
     void Drop(Game& g);
@@ -144,7 +143,6 @@ struct Werf
     Zwaai zwaai;                                                         // the little plane that does what his arms say
     Roei roei;                                                           // the dragon boat at the pier, and the bells in the bay
     Schijn schijn;                                                       // the great lamps and their pictures on the clouds
-    Windhal wind;                                                        // the hangar where he lies on the wind, and is blown out of the roof
     Aarde aarde;                                                         // the drill on the oil rig, and the hole right through the earth
     Toren toren;                                                         // the control tower: the gate of water, and what flies past the glass
 

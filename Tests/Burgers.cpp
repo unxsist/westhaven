@@ -15,22 +15,6 @@
 #include <set>
 #include <sstream>
 #include <string>
-#include <unordered_map>
-
-#ifdef _WIN32
-extern "C" __declspec(dllimport) void* __stdcall GetCurrentThread(); extern "C" __declspec(dllimport) int __stdcall QueryThreadCycleTime(void*,unsigned long long*); extern "C" __declspec(dllimport) int __stdcall GetThreadTimes(void*,unsigned long long*,unsigned long long*,unsigned long long*,unsigned long long*);
-#endif
-// Seconds of the processor this thread has had. (std::clock is the clock on the wall with Windows: on a busy PC everything was too slow.)
-static double Own()
-{
-#ifdef _WIN32
-    // The cycles are exact but do not say how long one is; the times say that, in steps of 16 ms: so one is measured with the other, over all there has been.
-    unsigned long long c=0,made=0,left=0,kernel=0,user=0; QueryThreadCycleTime(GetCurrentThread(),&c); GetThreadTimes(GetCurrentThread(),&made,&left,&kernel,&user);
-    static double rate=0.; if(rate==0. && kernel+user>10000000ull) rate=double(kernel+user)*1e-7/double(c); return rate>0.?double(c)*rate:double(kernel+user)*1e-7;
-#else
-    return double(std::clock())/CLOCKS_PER_SEC;
-#endif
-}
 
 using namespace island;
 constexpr double Pi=3.14159265358979323846;
@@ -69,7 +53,7 @@ static B::World Everything()
 int main(int argc,char** argv)
 {
     const double seconds=argc>1?std::atof(argv[1]):60.;
-    B::World world=Everything(); world.draw=std::getenv("BURGERS_WEB")!=nullptr; world.stroll=!std::getenv("BURGERS_STIL");
+    B::World world=Everything(); world.draw=std::getenv("BURGERS_WEB")!=nullptr;
     if(world.walls.empty()) { std::printf("no Tests/World.txt\n"); return 1; }
     B people; people.Take(B::Make(world)); B::Plan& p=*people.plan;
     std::printf("%zu walls, %zu places: %d joints, %d links, %d places out of reach; %zu groups, %zu people, %zu metres of track points in %.1f s\n",world.walls.size(),p.spots.size(),p.nodes,p.links,p.lost,p.groups.size(),p.all.size(),p.tracks.size(),p.seconds);
@@ -101,28 +85,6 @@ int main(int argc,char** argv)
         std::printf("terraces: %zu tables with %ld chairs; %.0f people sit there, at %.0f tables\n",tables.size(),chairs,double(sat)/Hours,double(taken.size())/Hours);
         if(const char* file=std::getenv("BURGERS_DRUK")) { std::ofstream m(file); for(size_t r=0;r<roads.size();r++) m<<roads[r][0]<<' '<<roads[r][1]<<' '<<many[r]<<'\n'; }
         need(at(.05)>4. && at(.25)>7.,"streets without people",at(.05),at(.25));
-        // And what he really sees of them: from the middle of the street, as high as the lens behind his car, along it both ways, up to 70 metres, and no house between.
-        {
-            constexpr double Box=25.; const auto key=[](double x,double y) { return (long(std::floor(x/Box))<<20)^(long(std::floor(y/Box))&0xfffff); };
-            std::unordered_map<long,std::vector<const Block*>> solid; for(const Block& b:world.walls) if(b.top>Ground+1.5 && wijk::Planned(b.x,b.y)) { const double r=std::hypot(b.halfX,b.halfY); for(double x=std::floor((b.x-r)/Box)*Box;x<=b.x+r;x+=Box) for(double y=std::floor((b.y-r)/Box)*Box;y<=b.y+r;y+=Box) solid[key(x+1.,y+1.)].push_back(&b); }
-            const auto clear=[&](double x0,double y0,double z0,double x1,double y1,double z1) {
-                const double far=std::hypot(x1-x0,y1-y0); const int n=int(far/.7)+1;
-                for(int k=1;k<n;k++) { const double u=double(k)/n,x=x0+(x1-x0)*u,y=y0+(y1-y0)*u,z=z0+(z1-z0)*u; const auto f=solid.find(key(x,y)); if(f==solid.end()) continue;
-                    for(const Block* b:f->second) if(z<b->top && z>b->low) { const double dx=x-b->x,dy=y-b->y,q=dx*b->turn.c+dy*b->turn.s,w=dy*b->turn.c-dx*b->turn.s; if(std::abs(q)<b->halfX && std::abs(w)<b->halfY) return false; } }
-                return true;
-            };
-            struct Look { int town,street; double x,y,z,yaw,n=0.,close=0.; }; std::vector<Look> looks;
-            for(int t=0;t<wijk::Towns();t++) { const auto& m=wijk::Of(t); if(m.kind!=wijk::Kind::New && m.kind!=wijk::Kind::Old) continue; for(size_t k=0;k<m.streets.size();k++) { const auto& r=m.streets[k]; if(r.way==wijk::Way::Walk || r.calm) continue; for(double q=20.;q<r.Length()-10.;q+=40.) { const auto w=r.At(q); for(double turn:{0.,Pi}) looks.push_back({t,int(k),w.x,w.y,Ground+w.z,r.Yaw(q)+turn}); } } }
-            constexpr int Moments=8; double most=0.; double wx=0.,wy=0.; int kinds[7]={};
-            for(int h=0;h<Moments;h++) { B::See see; see.hour=h%2?12.:15.; see.now=70.+h*B::Day/Moments; people.Step(0.,see);
-                std::unordered_map<long,std::vector<const B::One*>> who; for(const B::One& o:p.all) if(o.does!=B::Does::In) who[key(o.x,o.y)].push_back(&o);
-                for(Look& l:looks) { const double c=std::cos(l.yaw),n=std::sin(l.yaw),ex=l.x-c*6.,ey=l.y-n*6.;
-                    for(double x=l.x-75.;x<=l.x+75.;x+=Box) for(double y=l.y-75.;y<=l.y+75.;y+=Box) if(const auto f=who.find(key(x,y));f!=who.end()) for(const B::One* o:f->second) { const double dx=o->x-l.x,dy=o->y-l.y,a=dx*c+dy*n,b=std::abs(dy*c-dx*n); if(a>5. && a<70. && b<a*1.15 && clear(ex,ey,l.z+3.,o->x,o->y,o->z+1.2)) { l.n+=1./Moments; l.close+=a<40.?1./Moments:0.; } } }
-                if(h<4) for(size_t r=0;r<roads.size();r+=3) { double n=0.; for(const B::One& o:p.all) n+=o.does!=B::Does::In && std::max(std::abs(o.x-roads[r][0]),std::abs(o.y-roads[r][1]))<170.; if(n>most) { most=n; wx=roads[r][0]; wy=roads[r][1]; std::fill(kinds,kinds+7,0); for(const B::One& o:p.all) if(o.does!=B::Does::In && std::max(std::abs(o.x-wx),std::abs(o.y-wy))<170.) { const auto kin=p.groups[size_t(o.group)].kin; kinds[kin==B::Kin::Old?3:kin==B::Kin::Jogger?4:kin==B::Kin::Pram?5:int(o.who)]++; kinds[6]+=kin==B::Kin::Dog && o.nth==0; } } } }
-            const char* ways[]={"boulevards","avenues","streets"}; for(int w=0;w<3;w++) { std::vector<double> n; int none=0; double close=0.; for(const Look& l:looks) if(int(wijk::Of(l.town).streets[size_t(l.street)].way)==w) { n.push_back(l.n); close+=l.close; none+=l.n<1.5; } if(n.empty()) continue; std::sort(n.begin(),n.end()); const auto q=[&](double u) { return n[size_t(u*double(n.size()-1))]; }; std::printf("seen from the car, %s: %zu looks; 5%% %.1f, a quarter %.1f, half %.1f, three quarters %.1f, 95%% %.1f people; %d looks with fewer than 1.5; within 40 m %.1f\n",ways[w],n.size(),q(.05),q(.25),q(.5),q(.75),q(.95),none,close/double(n.size())); }
-            std::printf("figures needed at one moment: at most %.0f (at %.0f, %.0f): men %d, women %d, children %d, old %d, joggers %d, prams %d, dogs %d\n",most,wx,wy,kinds[0],kinds[1],kinds[2],kinds[3],kinds[4],kinds[5],kinds[6]);
-            if(const char* file=std::getenv("BURGERS_ZICHT")) { std::ofstream m(file); for(const Look& l:looks) m<<l.x<<' '<<l.y<<' '<<l.yaw<<' '<<l.n<<' '<<int(wijk::Of(l.town).streets[size_t(l.street)].way)<<' '<<l.street<<'\n'; for(const B::One& o:p.all) if(o.does!=B::Does::In) m<<"P "<<o.x<<' '<<o.y<<' '<<int(o.does)<<'\n'; }
-        }
         if(std::getenv("BURGERS_KORT")) return 0;
     }
 
@@ -157,10 +119,9 @@ int main(int argc,char** argv)
         people.Step(0.,see); for(int k=0;k<30;k++) { see.now+=1./30.; people.Step(1./30.,see); }
         struct Old { double x,y,z; bool seen; B::Does does; }; std::vector<Old> old(p.all.size()); for(size_t i=0;i<p.all.size();i++) old[i]={p.all[i].x,p.all[i].y,p.all[i].z,p.all[i].seen,p.all[i].does};
         double close=0.,wide=0.,worst=0.,cost=0.,most=0.; long frames=0,leaps=0,gone=0,touch=0,doors=0,zebras=0; std::map<int,double> doing;
-        struct Pair { const B::One *a,*b; double x,y; B::Does da,db; }; std::map<std::pair<int,int>,std::vector<Pair>> pairs;
         for(double t=0.;t<seconds;t+=1./30.,frames++) {
             see.now+=1./30.; if(w.walks) { see.him.x=w.x+18.*std::cos(t*.07); see.him.y=w.y+18.*std::sin(t*.07); }
-            const double a=Own(); people.Step(1./30.,see); const double ms=(Own()-a)*1e3;      // its own time on the processor, not that of whatever else runs
+            const std::clock_t a=std::clock(); people.Step(1./30.,see); const double ms=double(std::clock()-a)*1e3/CLOCKS_PER_SEC;      // its own time on the processor, not that of whatever else runs
             cost+=ms; most=std::max(most,ms);
             doors+=long(people.leaves.size()); zebras+=long(people.walked.size());
             std::vector<const B::One*> here;
@@ -171,14 +132,11 @@ int main(int argc,char** argv)
                 if(o.seen!=old[i].seen && d<120.) { double door=1e9; for(const auto& f:people.leaves) door=std::min(door,std::hypot(p.spots[size_t(f.spot)].x-o.x,p.spots[size_t(f.spot)].y-o.y)); if(door>1.6) { gone++; if(gone<4) std::printf("  gone at %.1f %.1f, door %.1f, does %d\n",o.x,o.y,door,int(o.does)); } }
                 old[i]={o.x,o.y,o.z,o.seen,o.does};
             }
-            for(size_t a1=0;a1<here.size();a1++) for(size_t b1=a1+1;b1<here.size();b1++) if(here[a1]->group!=here[b1]->group) { if(std::hypot(here[a1]->x-here[b1]->x,here[a1]->y-here[b1]->y)<.38 && std::abs(here[a1]->z-here[b1]->z)<1.) { touch++; pairs[{here[a1]->group,here[b1]->group}].push_back({here[a1],here[b1],here[a1]->x,here[a1]->y,here[a1]->does,here[b1]->does}); } }
+            for(size_t a1=0;a1<here.size();a1++) for(size_t b1=a1+1;b1<here.size();b1++) if(here[a1]->group!=here[b1]->group) { if(std::hypot(here[a1]->x-here[b1]->x,here[a1]->y-here[b1]->y)<.38 && std::abs(here[a1]->z-here[b1]->z)<1.) touch++; }
         }
         std::printf("%-26s %5.1f people within 60 m, %5.1f within 150 m; %.1f doors open, %.1f zebras; leaps %ld (worst %.1f m/s at %.1f %.1f), vanished %ld, in each other %.2f people; %.3f ms, at most %.2f; does",w.name,close/frames,wide/frames,double(doors)/frames,double(zebras)/frames,leaps,worst,wx,wy,gone,2.*double(touch)/frames,cost/frames,most);
         for(auto& d:doing) std::printf(" %d:%.1f",d.first,d.second/frames);
         std::printf("\n");
-        // Who they are: the five couples that stand in each other longest.
-        { std::vector<const std::pair<const std::pair<int,int>,std::vector<Pair>>*> long1; for(const auto& q:pairs) long1.push_back(&q); std::sort(long1.begin(),long1.end(),[](auto* a,auto* b) { return a->second.size()>b->second.size(); });
-          for(size_t k=0;k<long1.size() && k<5;k++) { const auto& q=long1[k]->second; const Pair& m=q[q.size()/2]; std::printf("    %.1f s at %.1f %.1f: does %d and %d, kin %d and %d, groups of %d and %d\n",double(q.size())/30.,m.x,m.y,int(m.da),int(m.db),int(p.groups[size_t(m.a->group)].kin),int(p.groups[size_t(m.b->group)].kin),p.groups[size_t(m.a->group)].count,p.groups[size_t(m.b->group)].count); } }
         need(leaps<=frames/300,"leaps",double(leaps),wx,wy); need(gone==0,"vanished before his eyes",double(gone)); need(2.*double(touch)/frames<.6,"walk through each other",2.*double(touch)/frames);
         need(cost/frames<.35,"too slow",cost/frames);
         need(close/frames>w.least,"an empty street",close/frames);

@@ -304,8 +304,8 @@ bool Fits(const Game& g,Regie& r,Act& a)
     if(g.weather.rain>.7 || g.Player().z>100. || r.pace>14.) return false;
     const Body me=Who(g,r.self);
     for(int n=0;n<16;n++) {
-        a.v[0]=10.+8.*r.Luck(); a.v[1]=r.Luck()*6.28; const double way=(r.look<1.e8?r.look:me.yaw)+(r.Luck()-.5)*1.0; const V m=Off(me.x,me.y,way,a.v[0]+5.+6.*r.Luck()); a.x=m.x; a.y=m.y; a.z=Surface(m.x,m.y); bool ok=true; double was=Rail(a,0.).z;          // no tree within four metres of the rails: the picture behind him was full of leaves
-        for(double b=0.;ok && b<2.*Pi+.05;b+=1.6/a.v[0]) { const V p=Rail(a,b); ok=Dry(p.x,p.y) && std::abs(p.z-was)<.62 && !g.Obstructed(p.x,p.y,p.z+.2,.95,2.) && !g.crash.Post(Pose{1.e6,1.e6},p.x,p.y,p.z+.1,.8) && Open(g,p.x,p.y,4.5) && std::abs(g.Floor(p.x,p.y,p.z+10.)-p.z)<.3 && !OnWay(g,p.x,p.y,1.4) && Roomy(g,p.x,p.y,1.5); was=p.z; }
+        a.v[0]=10.+8.*r.Luck(); a.v[1]=r.Luck()*6.28; const double way=(r.look<1.e8?r.look:me.yaw)+(r.Luck()-.5)*1.0; const V m=Off(me.x,me.y,way,a.v[0]+5.+6.*r.Luck()); a.x=m.x; a.y=m.y; a.z=Surface(m.x,m.y); bool ok=true; double was=Rail(a,0.).z;
+        for(double b=0.;ok && b<2.*Pi+.05;b+=1.6/a.v[0]) { const V p=Rail(a,b); ok=Dry(p.x,p.y) && std::abs(p.z-was)<.62 && !g.Obstructed(p.x,p.y,p.z+.2,.95,2.) && !g.crash.Post(Pose{1.e6,1.e6},p.x,p.y,p.z+.1,.8) && std::abs(g.Floor(p.x,p.y,p.z+10.)-p.z)<.3 && !OnWay(g,p.x,p.y,1.4) && Roomy(g,p.x,p.y,1.5); was=p.z; }
         if(!ok) continue;
         const double near=std::atan2(me.y-a.y,me.x-a.x); a.v[2]=near-2.*Pi*.9; a.v[3]=near; a.yaw=near; return true;
     }
@@ -371,8 +371,8 @@ V Hand(int n) { constexpr double X[5]={-.34,-.18,0.,.18,.36},Y[5]={.55,.86,.95,.
 void Draw(const Game& g,Regie& r,Act& a,Scene& s)
 {
     const double t=r.T(a),now=r.clock; const Close c=Nearby(g,a.x,a.y); const double yaw=To(a.x,a.y,c,a.yaw),b=Since(r,a); const double jump=c.who>=0?std::clamp(c.b.z-std::max(g.Floor(c.b.x,c.b.y,c.b.z+.6),0.),0.,4.):0.,step=now*(2.+std::min(c.b.speed,6.)*1.6),big=2.3;
-    if(a.phase==Swarm && r.Cue(a,0,.2)) r.Say(Hear::Twinkle,a.x,a.y,a.z+1.5,.5,2);      // half a twinkle: only the sound, the rays of a whole one would hide the little lights
-    if(a.phase==Copies) { if(r.Cue(a,0,.1)) r.Say(Hear::Twinkle,a.x,a.y,a.z+1.5,.5,4); if(r.Beaten(a)) r.Say(Hear::Twinkle,a.x,a.y,a.z+2.,.5,a.beats); if(r.Cue(a,1,6.)) r.Say(Hear::Photo,a.x,a.y,a.z+.5); }
+    if(a.phase==Swarm && r.Cue(a,0,.2)) r.Say(Hear::Twinkle,a.x,a.y,a.z+1.5,1.5,2);
+    if(a.phase==Copies) { if(r.Cue(a,0,.1)) r.Say(Hear::Magic,a.x,a.y,a.z+1.5,.7); if(r.Beaten(a)) r.Say(Hear::Twinkle,a.x,a.y,a.z+2.,1.2,a.beats); if(r.Cue(a,1,6.)) r.Say(Hear::Photo,a.x,a.y,a.z+.5); }
     if(a.phase==Five) { if(r.Cue(a,0,.1)) r.Say(Hear::Whoosh,a.x,a.y,a.z+2.,.8); if(r.Beaten(a) && t>1.) { r.Say(Hear::Bang,a.x,a.y,a.z+1.5,.6); r.Say(Hear::Cheer,a.x,a.y,a.z+1.); } } s.hums.push_back({Loop::Shimmer,{a.x,a.y,a.z+2.},.7,1.2});
     if(a.phase==Scatters) Brings(g,r,a,0,Gift::Fireflies,.2);
     for(int n=0;n<Many;n++) {
@@ -380,7 +380,7 @@ void Draw(const Game& g,Regie& r,Act& a,Scene& s)
         const V child=form(Point(n,c.b.speed>.4?step:0.,b<3. || c.b.speed<.3?Soft(b<3.?1.:std::sin(now*.7)):0.),jump*1.6),hand=form(Hand(n),t<1.6 && a.phase==Five?0.:.15*std::sin(now*3.)); V p; double in=1.;
         if(a.phase==Swarm) { p=wild; in=Clamp01(t*2.-n*.06); } else if(a.phase==Copies) { const double u=Soft((t-n*.012)/1.4); p={Mix(wild.x,child.x,u),Mix(wild.y,child.y,u),Mix(wild.z,child.z,u)}; } else if(a.phase==Five) { const double u=Soft(t/1.2); p={Mix(child.x,hand.x,u),Mix(child.y,hand.y,u),Mix(child.z,hand.z,u)}; }
         else { const double u=Soft(t/2.),f=1.+9.*u; p={a.x+(wild.x-a.x)*f,a.y+(wild.y-a.y)*f,wild.z+5.*u*Dice(n,5)}; in=1.-Soft((t-6.)/3.); }
-        Prop& q=s.Put(Model::Spark,p.x,p.y,p.z,now*1.5+n,(.60+.16*std::sin(now*4.+n*1.7))*in); q.tint=n%5==0?0xfff6a0u:0xc8ff6au; q.glow=1.;
+        Prop& q=s.Put(Model::Spark,p.x,p.y,p.z,now*1.5+n,(.26+.08*std::sin(now*4.+n*1.7))*in); q.tint=n%5==0?0xfff6a0u:0xc8ff6au; q.glow=1.;
     }
     s.Light(a.x,a.y,a.z+2.,0xd8ff8au,1.1,12.);
 }
@@ -439,7 +439,7 @@ void Draw(const Game& g,Regie& r,Act& a,Scene& s)
 namespace cloud
 {
 enum : int { Cries, Laughs, Rides, Goes }; constexpr double Long=46.,Low=2.35;
-bool Fits(const Game& g,Regie& r,Act& a) { return g.weather.rain<.4 && !Evening(g) && g.Player().z<80. && Spot(g,r,a,3.2,.7,.75) && Open(g,a.x,a.y,8.); }
+bool Fits(const Game& g,Regie& r,Act& a) { return g.weather.rain<.4 && !Evening(g) && g.Player().z<80. && Spot(g,r,a,3.2,.7,.75); }
 void Run(Game& g,Regie& r,Act& a,double)
 {
     const double t=r.T(a); bool left=false;

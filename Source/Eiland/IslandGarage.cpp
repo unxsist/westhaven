@@ -17,7 +17,6 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Tasks/Pipe.h"
-#include "IslandTochtKern.h"
 
 using namespace island;
 
@@ -324,12 +323,8 @@ void AIslandPilot::UpdateToys(double Dt)
             FVector(Token.x,Token.y,Token.z+(Token.kind==Item::Pad?.06:0.))*100.,FVector(PickupSize[i]));
         if(!Show) Place=FTransform(FRotator::ZeroRotator,FVector(Token.x,Token.y,-90.)*100.,FVector(.01));
         // It looks at him and swings to and fro, so that it is a star at every moment; now and then it turns right round, quickly.
-        // Not when he stands before it: from three metres a big star seen from the side is a yellow lump.
-        else if(Star) {
-            const double Away=FVector2D(Eye.X-Token.x,Eye.Y-Token.y).Size(),Swing=12.+20.*FMath::SmoothStep(6.,14.,Away),Round=Away>10.?360.*FMath::SmoothStep(0.,.9,FMath::Fmod(T+i*.73,5.5)):0.;
-            Place=FTransform(FRotator(0.,FMath::RadiansToDegrees(FMath::Atan2(Eye.Y-Token.y,Eye.X-Token.x))+Swing*FMath::Sin(T*1.9+i)+Round,0.),
-                FVector(Token.x,Token.y,Token.z+.22*FMath::Sin(T*2.6+i))*100.,FVector(1.45));
-        }
+        else if(Star) Place=FTransform(FRotator(0.,FMath::RadiansToDegrees(FMath::Atan2(Eye.Y-Token.y,Eye.X-Token.x))+32.*FMath::Sin(T*1.9+i)+360.*FMath::SmoothStep(0.,.9,FMath::Fmod(T+i*.73,5.5)),0.),
+            FVector(Token.x,Token.y,Token.z+.22*FMath::Sin(T*2.6+i))*100.,FVector(1.45));
         PickupMesh[int(Token.kind)]->UpdateInstanceTransform(PickupSlot[i],Place,false,false,true);
         Changed[int(Token.kind)]=true;
     }
@@ -467,8 +462,6 @@ void AIslandPilot::ReadProgress(const FString& Text)
             Huis.Load(TCHAR_TO_UTF8(*Value.Left(64)));                      // the photographs in his room, the cakes on the stands
         } else if(Key==TEXT("bed")) {
             if(Thuiswerk) Thuiswerk->Night.Slept=Thuiswerk->Night.Early=FMath::Clamp(FCString::Atoi(*Value),0,Slaap::Beds)-1;      // he went to sleep there: he wakes up there
-        } else if(Key==TEXT("meet")) {
-            FString A,B; if(Value.Split(TEXT(","),&A,&B)) { Game.meetBest[0]=FMath::Clamp(FCString::Atod(*A),0.,3.9); Game.meetBest[1]=FMath::Clamp(FCString::Atod(*B),0.,3.9); }
         } else if(Key==TEXT("klein")) {
             FString Knop,Rond; if(Value.Split(TEXT(","),&Knop,&Rond)) { Game.klein.knopen=unsigned(FMath::Clamp(FCString::Atoi(*Knop),0,4095)); Game.klein.rondje=FMath::Clamp(FCString::Atod(*Rond),0.,9999.); }      // golden buttons and his best race as small as a mouse
         } else if(Key==TEXT("knuffels")) {
@@ -478,8 +471,6 @@ void AIslandPilot::ReadProgress(const FString& Text)
         } else if(Key==TEXT("dorp")) {
             TArray<FString> Part; Value.Left(48).ParseIntoArray(Part,TEXT(",")); auto& D=Game.dorp;       // what he did between the villages, and how high the heap of gold is
             if(Part.Num()>=4) { D.stars=FMath::Max(0,FCString::Atoi(*Part[0]))&0x0fffffff; D.runs=FMath::Clamp(FCString::Atoi(*Part[1]),0,1000000); D.best=FMath::Clamp(FCString::Atoi(*Part[2]),0,64); D.berg=FMath::Clamp(FCString::Atoi(*Part[3])/200.,0.,1.); }
-        } else if(Key==TEXT("tocht")) {
-            FString Done,Gold; if(!Value.Split(TEXT(","),&Done,&Gold)) Done=Value; Game.tocht->gedaan=uint32(FMath::Clamp(FCString::Atoi(*Done),0,0xffff)); Game.tocht->diep.schat=FMath::Clamp(FCString::Atoi(*Gold),0,1000000);      // which parts of the long adventure he did
         } else if(Key==TEXT("regie")) {
             Game.regie.Load(TCHAR_TO_UTF8(*Value.Left(4096)));       // which stories he has seen, and what he made in the sky
         } else if(Key==TEXT("binnen")) {
@@ -493,8 +484,6 @@ void AIslandPilot::ReadProgress(const FString& Text)
         } else if(Key==TEXT("zeilen")) {
             FString Up,Wash; if(!Value.Split(TEXT(","),&Up,&Wash)) Up=Value;
             Game.werf.jachten.Hang(unsigned(FMath::Clamp(FCString::Atoi(*Up),0,4095))); Game.werf.jachten.washed=FMath::Clamp(FCString::Atoi(*Wash),0,1000000);
-        } else if(Key==TEXT("zoefbouw")) {
-            Game.werf.zwaai.Build(FMath::Clamp(FCString::Atoi(*Value),0,1295));                       // the parts he put on the little plane
         } else if(Key==TEXT("raket")) {
             FString Coat,Smoke,Hat; if(Value.Split(TEXT(","),&Coat,&Smoke)) { if(Smoke.Split(TEXT(","),&Smoke,&Hat)) Game.space.hat=FMath::Clamp(FCString::Atoi(*Hat),-1,island::Spaceport::Hats-1); Game.space.coat=FMath::Clamp(FCString::Atoi(*Coat),0,4); Game.space.smoke=FMath::Clamp(FCString::Atoi(*Smoke),0,5); }     // the colours he gave the rocket and its smoke
         } else if(Key==TEXT("hond")) {
@@ -546,13 +535,10 @@ FString AIslandPilot::SaveMore() const
     S+=FString::Printf(TEXT("binnen=%s\n"),*SeatText());                                   // from which rides he looks out of his own seat
     S+=FString::Printf(TEXT("samen=%s\n"),UTF8_TO_TCHAR(SamenDeeds.Pack().c_str()));         // the book of what they did with two
     S+=FString::Printf(TEXT("zeilen=%u,%d\n"),Game.werf.jachten.Which(),Game.werf.jachten.washed);           // which sails of the marina stand, and the coat of the duck
-    if(const int All=Game.werf.zwaai.Built()) S+=FString::Printf(TEXT("zoefbouw=%d\n"),All);                  // the parts he put on the little plane
     S+=FString::Printf(TEXT("thuis=%s\nknuffels=%u\n"),UTF8_TO_TCHAR(Huis.Save().c_str()),Game.speel.have);      // his house: photographs and cakes; what he won on his ship
-    if(Game.meetBest[0]>1. || Game.meetBest[1]>1.) S+=FString::Printf(TEXT("meet=%.2f,%.2f\n"),Game.meetBest[0],Game.meetBest[1]);      // how high they reached at the giraffe
     if(Thuiswerk) S+=FString::Printf(TEXT("bed=%d\n"),Thuiswerk->Night.Slept+1);                // the bed he went to sleep in just now, or 0
     S+=FString::Printf(TEXT("raket=%d,%d,%d\n"),Game.space.coat,Game.space.smoke,Game.space.hat);                 // the colours he gave the rocket and its smoke, and its hat
     S+=FString::Printf(TEXT("dorp=%d,%d,%d,%d\n"),Game.dorp.stars,Game.dorp.runs,Game.dorp.best,int(Game.dorp.berg*200.+.5));     // sledge, cable car, mine train; the heap of gold
-    S+=FString::Printf(TEXT("tocht=%u,%d\n"),Game.tocht->gedaan,Game.tocht->diep.schat);                           // the long adventure: which parts he did, how often he opened the chest
     if(const std::string Told=Game.regie.Save(); Told.size()) S+=FString::Printf(TEXT("regie=%s\n"),UTF8_TO_TCHAR(Told.c_str()));      // the stories of the hidden director
     S+=FString::Printf(TEXT("groot=%d\n"),Saga.look.grown);                                // as big as his father
     S+=FString::Printf(TEXT("dieren=%s\n"),UTF8_TO_TCHAR(Game.dieren.Pack().c_str()));          // who knows him, and the egg

@@ -1928,8 +1928,7 @@ void RoadNetwork::Mind(int car,double dt,Wish& wish)
     s.shut|=close && !s.jam;      // who cannot get past him here may try it over there
     // Nothing that he builds stops the traffic for long.
     s.stuck=held && made?(v<.6?s.stuck+dt:s.stuck):std::max(0.,s.stuck-dt);
-    // Who has tried to turn round before it and found no room (his road ends behind him, and others stand there) goes on after a while.
-    if(made && held && s.stuck>(made==1?2.+.25*s.patience:lane?22.:45.)) { s.shove=clock+9.; s.stuck=0.; }
+    if(made && held && s.stuck>(made==1?2.+.25*s.patience:45.)) { s.shove=clock+9.; s.stuck=0.; }
     else if(made==2 && held && lane && s.stuck>3.+.3*s.patience && (c.type!=Body::Bus || s.stuck>9.)) s.about=true;
     if(!stopped) s.waits=false;
     if(!mine) s.over=false;

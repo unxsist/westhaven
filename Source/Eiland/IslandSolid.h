@@ -17,7 +17,6 @@ enum class Round : uint8_t { Box, Cylinder, Cone, Ball };
 const std::vector<Cut>& CutsOf(Round shape);                          // a cube, cylinder, cone or ball of one metre
 const std::vector<Cut>* CutsOf(const std::string& mesh);              // by the last part of its name; null: nothing to bump into, or not known
 double TrunkOf(const std::string& mesh,double& x,double& y);          // how thick the trunk of a tree is, and where it stands; 0 when it is not known
-bool GiantTree(const std::string& mesh);                                  // a tree nothing brings down: a wall as it is drawn
 bool Yields(const std::string& path,const std::string& skin);         // leaves, water, ropes, flags, people: he goes through those
 
 struct Firm
@@ -31,7 +30,7 @@ struct Firm
     void Weak(int wall,const Drawn& part);
     int Settle(const Many& many={});                                   // and then once: gives the walls. How many
     std::function<bool(const Block&)> keep;                            // must stay free: a road, a landing strip, a race line
-    struct Piece { Block b; int tag; Why why=Flat; float rise=0.f; bool wild=false; int wall=-1,walls=0; };     // rise: how much a slanting one climbs from its one end to the other; wall: the first one it got in Game::walls, and how many
+    struct Piece { Block b; int tag; Why why=Flat; float rise=0.f; bool wild=false; };     // rise: how much a slanting one climbs from its one end to the other
     std::vector<Piece> pieces;                                         // what was asked, and why it got a wall or not
     int count[Whys]={}, things=0, grown=0, halves=0, flush=0, second=0;
 private:

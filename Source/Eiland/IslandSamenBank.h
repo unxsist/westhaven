@@ -16,15 +16,10 @@ bool On();                                         // one of two halves
 bool Right();                                      // his father's half
 bool Keys();                                       // this half has the keyboard and the mouse now
 bool Pads();                                       // there is a controller in the hands of this half
-bool Sony();                                       // and it is one with a cross, a circle, a square and a triangle
-bool Five();                                       // of the PlayStation 5: the two small buttons have a sign instead of a name
-int Helper();                                      // a program that meddles with it: 1 Steam, 2 DS4Windows, 0 nobody
-bool Piped();                                      // a test plays with a controller that is no controller (-SonyPijp=)
 FString Folder();                                  // where he keeps what he did: the left half in Saved, his father in Saved/Papa
 FIntRect Place();                                  // of this half, in points of the screen
 island::samen::Halves* Shared();                   // may be null
 
-void Pretend(int Sort);                            // for a photograph, where nobody holds one: 1 of the Xbox sort, 2 of the PlayStation 4, 3 of the 5
 void Picture();                                    // what half a card can carry (see Tools/samen/meet2.ps1)
 void Begin();                                      // before there is a window (IslandSamenBank.cpp, at the start of the module)
 void Loaded(double Part);                          // how far the island is built
@@ -34,8 +29,6 @@ void Where(double X,double Y,double Look,bool bMenu);      // for the tests: wha
 int Beside();                                      // and which one the other half is, or -1
 void Swap();                                       // the other one gets the keyboard
 void Stop();                                       // both of them are done
-bool Leave(bool bPress,bool bDown,double Dt);      // the button of a controller that ends it: in a half it is held for a moment, alone one press is enough
-double Leaving();                                  // how far that is, for the picture
 int Stopped();                                     // how often one of them pressed for it: once, good night (IslandMorgen.h); again, at once
 bool Starter(FString& Program);                    // the program that puts two of them side by side, if it is there
 bool StartTogether();                              // out of a game that runs already: it becomes the left half

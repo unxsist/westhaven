@@ -884,11 +884,7 @@ void Pools(const Game& world)
     int walks=0; double nod=0.,turn=0.,longest=0.,unseen=0.,all=0.;
     for(const Basin& b:world.basins) if(b.depth>.7) for(int spot=0;spot<9;spot++) for(int way=0;way<8;way++) for(const bool dives:{false,true}) {
         const double x=b.x+(spot%3-1)*std::max(0.,b.halfX-.5),y=b.y+(spot/3-1)*std::max(0.,b.halfY-.5);
-        Stage s(world); bool stone=false;          // no start in the middle of a wall (the sill of the castle's gate stands in the moat): he never is there
-        double from=b.level-.3;                   // and where the stone ends at the water line (the foot of the castle's walls) he stands on it, not in it
-        for(const Block& w:s.g.walls) if(w.low<b.level-.5 && w.top>from && std::abs(x-w.x)<w.halfX && std::abs(y-w.y)<w.halfY) { if(w.top>b.level+.2) stone=true; else from=w.top; }
-        if(stone) continue;
-        s.Walk(x,y,from,way*Pi*.25);
+        Stage s(world); s.Walk(x,y,b.level-.3,way*Pi*.25);
         double run=0.,worst=0.;
         for(int part=0;part<4;part++) {
             s.c={}; (part==1?s.c.steer:s.c.go)=part==3?-1.:1.; if(part==2) s.c.jump=true; if(dives && part<3) s.c.up=-1.;

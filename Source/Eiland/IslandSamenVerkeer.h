@@ -39,8 +39,7 @@ private:
     struct Post { int who=-1; double at=0.; std::string bytes; };
     std::deque<Post> post; double next=0.,leading=0.,x=0.,y=0.;       // x, y: round where the leader tells
     std::vector<double> known;                     // when the leader last told about this car
-    struct Wreck { int car=-1,by=-1; double at=-9.,tried=0.,speed=0.; Pose from,to,now; }; std::vector<Wreck> wrecks;      // cars that a friend has knocked over
-    std::vector<int> pushed;                       // cars that he knocked over himself, until they are in their lane again
+    struct Wreck { int car=-1,by=-1; double at=-9.,tried=0.; Pose from,to,now; }; std::vector<Wreck> wrecks;      // cars that a friend has knocked over
     size_t round=0; Pose was{}; uint32_t stamp=0; size_t stamped=0; double sweep=0.,stood=0.;
     double seen[Words::Friends]{},ahead[Words::Friends]{};
     void Clock(Game& g,double dt);

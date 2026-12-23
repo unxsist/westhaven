@@ -178,7 +178,7 @@ def lichtplaten(p, w, h, top, ys, breed=1.05, u0=.22, u1=.80, sterk=.75):
     for e in (-1, 1):
         n = np.array([e * top / L, 0, (w / 2) / L])
         for y in ys:
-            for uit_, om in ((.17, e < 0), (-.03, e > 0)):
+            for uit_, om in ((.17, e > 0), (-.03, e < 0)):
                 K = np.array([[np.array([e * w / 2 * (1 - u), yy, h + top * u]) + n * uit_ for yy in (y - breed / 2, y + breed / 2)] for u in (u0, u1)])
                 vel(p, "glowpaint", K, rgb("#fff3d6", sterk if uit_ < 0 else .10), om=om)
 

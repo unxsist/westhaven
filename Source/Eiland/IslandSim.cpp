@@ -8,7 +8,6 @@
 #include "IslandHavens.h"
 #include "IslandCityPlan.h"
 #include "IslandOutline.h"
-#include "IslandTochtHol.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -501,7 +500,7 @@ void Game::Travel(int index)
     fair.Off(); spel.Off();
     fair.Off();
     pencil.Off();
-    dinos.Off(); dieren.Off(); werf.Off(); dorp.Off(); tocht.Off(); regie.Off(); klein.Off(); LetGo();
+    dinos.Off(); dieren.Off(); werf.Off(); dorp.Off(); regie.Off(); klein.Off();
     crash.Renew(*this);
     if(index==0 || index==1) { match=Match::Waiting; celebration=matchNotice=0.; }
     if(index==0) for(int i=1;i<VehicleCount;i++) if(i!=Garage && i!=active) fleet[i]=base[i];
@@ -618,7 +617,6 @@ void Game::Restart()
     fresh.dinos=std::move(dinos); fresh.dinos.Off(); fresh.dieren=std::move(dieren); fresh.dieren.Off(); fresh.werf=std::move(werf); fresh.werf.Off();
     pencil.Lift(*this); fresh.pencil=std::move(pencil); fresh.pencil.Off();      // what he drew stays
     fresh.dorp=std::move(dorp); fresh.dorp.Off();
-    fresh.tocht=std::move(tocht); fresh.tocht.Off();
     fresh.regie=std::move(regie); fresh.regie.Restart();
     fresh.fair=fair; fresh.fair.Off();           // the rides turn on, and what he won stays won
     fresh.spel=spel; fresh.spel.Off();
@@ -838,11 +836,8 @@ struct Refuge
         const double e=foot?.5:2.,drop=foot?.5:1.1;
         double h[4];
         for(int k=0;k<4;k++) {
-            const double qx=x+(k==0?e:k==1?-e:0.),qy=y+(k==2?e:k==3?-e:0.);
-            h[k]=g.Floor(qx,qy,z+.2);
+            h[k]=g.Floor(x+(k==0?e:k==1?-e:0.),y+(k==2?e:k==3?-e:0.),z+.2);
             if(abs(h[k]-z)>drop) return false;
-            // Not on the bank of a moat with its wheels under the water that begins right beside it.
-            if(!foot) if(const Basin* q=g.Pool(qx,qy,h[k]+.1);q && !q->lake && z<q->level-.3) return false;
         }
         if(abs(h[0]-h[1])>.8*e || abs(h[2]-h[3])>.8*e) return false;
         for(double s:{-1.,1.}) if(reach>3.5 && (g.Floor(x+s*reach,y,z+.2)<.6 || g.Floor(x,y+s*reach,z+.2)<.6)) return false;
@@ -925,7 +920,7 @@ struct Refuge
             const double far=lane<run?0.:kind==Kind::Heli?Air(x,y,z,turned(k),most):Run(x,y,z,turned(k),most,here?beam:min(radius,1.9));
             if(far>best+(k?3.:0.)) { best=far; way=turned(k); }
         }
-        if(best<(mover<0?0.:kind==Kind::Heli?0.:kind==Kind::Plane?run:here?nose+1.:max(nose+5.,10.))) return false;      // ten metres to drive off, or it waits further on: not between the benches of a hall
+        if(best<(mover<0?0.:kind==Kind::Heli?0.:kind==Kind::Plane?run:here?nose+1.:nose+5.)) return false;
         if(kind==Kind::Car && !(wings && Sky(x,y,z,here)) && !Leads(x,y,z)) return false;
         if(Crowded(x,y,z,way)) return false;
         yaw=way;
@@ -952,8 +947,6 @@ struct Refuge
                 // From high up in the air it is the ground that counts, or for a helicopter the roof right below.
                 double z=Afloat;
                 if(!boat) { z=g.Floor(x,y,(aloft && (ring || kind!=Kind::Heli)?Surface(x,y):level)+.2); z=g.Floor(x,y,z+.2); }
-                // Not up a cliff because that happens to be near on the map: then rather further along its foot.
-                if(!boat && !aloft && abs(z-level)>10.+r) continue;
                 if(stuck && (abs(z-stuck->z)>3. || Walled(*stuck,x,y,max(stuck->z,z)+2.))) continue;
                 // On a bank that goes on up he would only roll back in: the dry side of it.
                 if(pool && !foot && z<pool->level-.05 && Surface(x+6.*std::cos(a),y+6.*std::sin(a))>pool->level) continue;
@@ -1012,7 +1005,7 @@ bool Game::WalledOff(const Pose& ride,double length) const
 
 bool Game::Obstructed(double x,double y,double z,double radius,double tall) const
 {
-    bool found=rail.Solid(x,y,z,radius) || rail.hef.Solid(x,y,z,radius) || toybox.Solid(x,y,z,radius,tall) || dinos.Solid(x,y,z,radius,tall) || dieren.Solid(x,y,z,radius,tall) || schat.Solid(*this,x,y,z,radius,tall) || stadion.Solid(x,y,z,radius) || werf.Solid(x,y,z,radius,tall) || dorp.Solid(x,y,z,radius,tall) || tocht.Solid(x,y,z,radius,tall) || space.Solid(x,y,z,radius,tall) || pencil.Solid(x,y,z,radius,tall) || regie.Solid(x,y,z,radius,tall);
+    bool found=rail.Solid(x,y,z,radius) || rail.hef.Solid(x,y,z,radius) || toybox.Solid(x,y,z,radius,tall) || dinos.Solid(x,y,z,radius,tall) || dieren.Solid(x,y,z,radius,tall) || schat.Solid(*this,x,y,z,radius,tall) || stadion.Solid(x,y,z,radius) || werf.Solid(x,y,z,radius,tall) || dorp.Solid(x,y,z,radius,tall) || space.Solid(x,y,z,radius,tall) || pencil.Solid(x,y,z,radius,tall) || regie.Solid(x,y,z,radius,tall);
     crash.Walls(walls).Near(x,y,radius,[&](int i) {
         const Block& b=walls[i];
         found|=b.At(z,tall) && !(tall>1. && b.deck && b.top<=z+.55) && b.Touches(x,y,radius);
@@ -1054,7 +1047,7 @@ double Game::Sunk(double x,double y,double z,double radius) const
 
 bool Game::Hits(const Pose& from,double x,double y,double z,double radius,bool built,bool rides) const
 {
-    bool found=(built && toybox.Solid(x,y,z,radius,1.6,&from)) || dinos.Solid(x,y,z,radius,1.6,&from) || dieren.Solid(x,y,z,radius,1.6,&from) || schat.Solid(*this,x,y,z,radius,1.6,&from) || stadion.Solid(x,y,z,radius,&from) || rail.hef.Solid(x,y,z,radius,&from) || werf.Solid(x,y,z,radius,1.6,&from) || dorp.Solid(x,y,z,radius,1.6) || tocht.Solid(x,y,z,radius,1.6) || space.Solid(x,y,z,radius,1.6,&from) || pencil.Solid(x,y,z,radius,1.6,&from) || regie.Solid(x,y,z,radius,1.6,&from);
+    bool found=(built && toybox.Solid(x,y,z,radius,1.6,&from)) || dinos.Solid(x,y,z,radius,1.6,&from) || dieren.Solid(x,y,z,radius,1.6,&from) || schat.Solid(*this,x,y,z,radius,1.6,&from) || stadion.Solid(x,y,z,radius,&from) || rail.hef.Solid(x,y,z,radius,&from) || werf.Solid(x,y,z,radius,1.6,&from) || dorp.Solid(x,y,z,radius,1.6) || space.Solid(x,y,z,radius,1.6,&from) || pencil.Solid(x,y,z,radius,1.6,&from) || regie.Solid(x,y,z,radius,1.6,&from);
     const bool walker=radius<.5;     // every ride is wider
     double sunk=-1.;                 // how deep he is in what he touches already: looked up when it matters
     crash.Walls(walls).Near(x,y,radius,[&](int i) {
@@ -1122,7 +1115,7 @@ double Game::Floor(double x,double y,double z) const
         if (b.top>f && b.top<=z+.6 && (b.deck || (b.halfX>2.2 && b.halfY>2.2)) && b.Touches(x,y,1.e-5)) f=b.top;
     });
     if(!stairs.empty()) f=max(f,Steps(x,y,z,f));
-    return tocht.Floor(x,y,z,dorp.Floor(x,y,z,toybox.Floor(x,y,z,space.Floor(x,y,z,werf.Floor(x,y,z,pencil.Floor(x,y,z,f))))));
+    return dorp.Floor(x,y,z,toybox.Floor(x,y,z,space.Floor(x,y,z,werf.Floor(x,y,z,pencil.Floor(x,y,z,f)))));
 }
 
 // The underside of whatever is above his head, for when he goes up.
@@ -1183,17 +1176,6 @@ Pose Game::Place(Kind kind,const Pose& around,double size) const
 
 // Swap into any ride on the spot. Staying in the same family keeps the motion,
 // so changing aircraft in flight simply carries on flying.
-// Every place where he plays along with his keys holds him there itself. Whoever puts him somewhere else says so here, or it would pull him back across the whole map.
-void Game::LetGo()
-{
-    hoist=0.; throne=0.; helming=reading.on=false;
-    if(hockey.mine>=0) hockey.Leave();
-    if(dek.does!=Dek::Nothing) dek.Stop(*this);
-    if(golf.state!=Golf::Off) { golf.state=Golf::Off; golf.ball.on=false; }
-    toneel.Stop(*this); speel.Stop(*this); kast.Stop(*this); slaap.bed=-1;
-    if(drijf.mine>=0) drijf.Stop(*this);
-}
-
 void Game::Teleport(double x,double y,double yaw)
 {
     // Looked at first: getting out of the rocket also puts him on his feet.
@@ -1204,7 +1186,7 @@ void Game::Teleport(double x,double y,double yaw)
     fair.Off(); spel.Off();
     fair.Off();
     pencil.Off();
-    dinos.Off(); dieren.Off(); werf.Off(); dorp.Off(); tocht.Off(); regie.Off(); klein.Off(); LetGo();
+    dinos.Off(); dieren.Off(); werf.Off(); dorp.Off(); regie.Off(); klein.Off();
     crash.Renew(*this);
     outing=-1; convoyTime=-1.;
     Pose to; to.x=x; to.y=y; to.yaw=yaw; to.z=Surface(x,y);
@@ -1247,7 +1229,6 @@ void Game::Summon(int index)
     if(werf.Busy()) werf.Drop(*this);
     if(pencil.Busy()) pencil.Drop(*this);
     if(dorp.Busy()) dorp.Drop(*this);
-    if(tocht.Busy()) tocht.Drop(*this);
     if(regie.Busy()) regie.Drop(*this);
     if(klein.Busy()) klein.Drop(*this);
     index=clamp(index,1,ModelCount()-1);
@@ -1423,7 +1404,6 @@ void Game::Interact()
     if (werf.Use(*this)) return;
     if (pencil.Use(*this)) return;
     if (dorp.Use(*this)) return;
-    if (tocht.Use(*this)) return;
     if (active==Foot) {
         if(airborne) {
             if(skydive) { skydive=false; chute=true; sound=Cue::Chute; }
@@ -1526,7 +1506,6 @@ void Game::Recover()
     if (werf.Busy()) { werf.Drop(*this); sound=Cue::Reset; return; }
     if (pencil.Busy()) { pencil.Drop(*this); sound=Cue::Reset; return; }
     if (dorp.Busy()) { dorp.Drop(*this); sound=Cue::Reset; return; }
-    if (tocht.Busy()) { tocht.Drop(*this); sound=Cue::Reset; return; }
     if (regie.Busy()) { regie.Drop(*this); sound=Cue::Reset; return; }
     if (klein.Busy()) { klein.Drop(*this); sound=Cue::Star; return; }
     // The button that puts him back on his wheels also gives him a fresh ride.
@@ -1621,8 +1600,6 @@ void Game::Step(const Control& asked,double seconds)
     if (c.whistle || (c.horn && active!=Foot)) { dinos.Horn(*this); dieren.Horn(*this,Player().x,Player().y); }
     if (c.whistle) dieren.Whistle(*this);
     used=-1;
-    if(active==Foot && (Playing() || throne>0.) && std::hypot(fleet[Foot].x-feetX,fleet[Foot].y-feetY)>9.) LetGo();
-    feetX=fleet[Foot].x; feetY=fleet[Foot].y;
     if(throne>0.) { if(throne>.8 && (c.use || c.jump)) c.go=1.; c.use=c.jump=false; }       // from the throne every key means: get up
     dek.Keys(*this,c); golf.Keys(*this,c); toneel.Keys(*this,c); speel.Keys(*this,c); kast.Keys(*this,c); drijf.Keys(*this,c); kussen.Keys(*this,c); slaap.Keys(*this,c); pan.Keys(*this,c); werf.zwaai.Keys(*this,c);
     if (c.use && splashTimer<=0 && riding<0 && company.Use(*this)) c.use=false;          // for a friend
@@ -1661,7 +1638,7 @@ void Game::Step(const Control& asked,double seconds)
         else dives=!dives;
     }
     if (c.jump && space.aboard) space.Leave(*this);
-    else if (c.jump && active==Foot && !space.Busy() && !fair.Busy() && !dinos.Busy() && !dieren.Busy() && !werf.Busy() && !dorp.Busy() && !tocht.Busy() && !company.Busy() && !pencil.Busy() && !regie.Busy() && !klein.Busy()) {
+    else if (c.jump && active==Foot && !space.Busy() && !fair.Busy() && !dinos.Busy() && !dieren.Busy() && !werf.Busy() && !dorp.Busy() && !company.Busy() && !pencil.Busy() && !regie.Busy() && !klein.Busy()) {
         if(hoist>0. || riding>=0) {}
         else if(swim) {
             // At the surface he leaps like a dolphin, or pulls himself onto whatever is in front of him.
@@ -1726,7 +1703,6 @@ void Game::Step(const Control& asked,double seconds)
         werf.Step(*this,c,dt);
         pencil.Beat(*this,c,dt);
         dorp.Step(*this,c,dt); regie.Beat(*this,c,dt);
-        tocht.Step(*this,c,dt);
         { Control keys=c; if(i) keys.jump=false; klein.Step(*this,keys,dt); }
         company.Step(*this,c,dt);
         if (space.trip==Spaceport::Floating) space.Float(*this,c,dt);
@@ -1748,11 +1724,6 @@ void Game::Step(const Control& asked,double seconds)
         crash.Step(*this,dt);
         if(active==driven && active==Foot) crash.Afoot(*this,was,hands,dt);
         if(active==driven) crash.Contour(*this,was,hands,dt);           // after everything that moved him or turned him
-        // Against the side of a tunnel: whatever pushes him there, never by a hair into the mountain. After a hop he would land on top of it at once, and on his wheels he would be shoved right into it.
-        if(Pose& q=fleet[active];active==driven && Is(Kind::Car) && (q.x!=was.x || q.y!=was.y)) {
-            const double high=max(q.z,was.z);
-            if(Floor(q.x,q.y,high)>high+1.5 && Floor(was.x,was.y,high)<=high+.6) { q.x=was.x; q.y=was.y; crash.kickX=crash.kickY=0.; }
-        }
         Collect();
         Toys(dt);
         pet.Step(*this,c,dt);
@@ -2019,12 +1990,11 @@ void Game::Move(const Control& c,double dt)
         if(shut(p.x,p.y)) {
             const double x=p.x,y=p.y;
             p.x=prev.x; p.y=prev.y;
-            const bool byX=!shut(x,prev.y),byY=!byX && !shut(prev.x,y); bool round=false;
-            // A pole of a jetty right in front of him: he swims round it. (Straight at it the way that is left along it is no way at all: there he hung.)
-            if((byX?abs(x-prev.x):byY?abs(y-prev.y):0.)<.4*std::hypot(x-prev.x,y-prev.y)) if(const double fx=std::cos(p.yaw),fy=std::sin(p.yaw);Slim(prev.x+fx*.45,prev.y+fy*.45,prev.z,.35)) {
-                for(int k=1;k<=10;k++) { const double off=(k%2?.18:-.18)*((k+1)/2); if(shut(prev.x-fy*off,prev.y+fx*off) || shut(prev.x-fy*off+fx*.3,prev.y+fx*off+fy*.3)) continue; const double pace=clamp(off,-1.2*dt,1.2*dt); if(!shut(prev.x-fy*pace,prev.y+fx*pace)) { p.x-=fy*pace; p.y+=fx*pace; round=true; } break; }
+            if(!shut(x,prev.y)) p.x=x; else if(!shut(prev.x,y)) p.y=y;
+            // A pole of a jetty right in front of him: he swims round it.
+            else if(const double fx=std::cos(p.yaw),fy=std::sin(p.yaw);Slim(prev.x+fx*.45,prev.y+fy*.45,prev.z,.35)) {
+                for(int k=1;k<=10;k++) { const double off=(k%2?.18:-.18)*((k+1)/2); if(shut(prev.x-fy*off,prev.y+fx*off) || shut(prev.x-fy*off+fx*.3,prev.y+fx*off+fy*.3)) continue; const double pace=clamp(off,-1.2*dt,1.2*dt); if(!shut(prev.x-fy*pace,prev.y+fx*pace)) { p.x-=fy*pace; p.y+=fx*pace; } break; }
             }
-            if(!round) { if(byX) p.x=x; else if(byY) p.y=y; }
             p.speed*=1.-min(1.,dt*4.);
             // Pushing on against the edge pulls him out.
             press+=dt;
@@ -2291,7 +2261,7 @@ void Game::Move(const Control& c,double dt)
         motion.gait+=(pace-motion.gait)*(1.-std::exp(-dt*18.));
         if(!airborne) motion.stride+=walked/(1.15+.95*Ease((pace-1.4)/2.4)+.8*Ease((pace-4.)/3.4));
         const Basin* pool=Pool(p.x,p.y,p.z);
-        const double level=pool?pool->level:tocht::hol::Droog(p.x,p.y,p.z)?-1.e3:0.;      // in the treasure hall under the sunken city it is dry
+        const double level=pool?pool->level:0.;
         const double bed=pool?PoolBed(*pool,p.x,p.y,p.z):p.z<1.?Bed(p.x,p.y):Surface(p.x,p.y);
         if (bed<level-Chest && p.z<level-(airborne?.35:Chest) && (!airborne || p.vz<=0.)) { tide=level; Plunge(airborne?-p.vz:0.); return; }
         const double was=wade;
@@ -2681,7 +2651,7 @@ void Game::NextDaypart()
 bool Game::Rests() const
 {
     if(airborne || skydive || chute || flip || splashTimer>0. || hoist>0. || riding>=0 || towing || call.stage>0) return false;
-    if(space.Busy() || space.stage!=Spaceport::Waiting || fair.Busy() || dinos.Busy() || dorp.Busy() || tocht.Busy() || toybox.open || toybox.round.piece>=0 || yards.Busy() || yards.task.job!=Work::Free) return false;
+    if(space.Busy() || space.stage!=Spaceport::Waiting || fair.Busy() || dinos.Busy() || dorp.Busy() || toybox.open || toybox.round.piece>=0 || yards.Busy() || yards.task.job!=Work::Free) return false;
     if(werf.on==Werf::Earth) return false;                          // he does not fall on while he looks at the map
     return rail.aboard>=0?!rail.cab && !rail.mate:std::abs(Player().speed)<.6;
 }
@@ -2693,7 +2663,7 @@ template<class T> double CabOf(const T& t) { if constexpr(requires { t.Cab(); })
 bool Game::Catch(int train)
 {
     if(train<0 || train>=int(rail.trains.size()) || space.Busy()) return false;
-    rail.Off(); fair.Off(); spel.Off(); dinos.Off(); dieren.Off(); dorp.Off(); tocht.Off(); klein.Off();
+    rail.Off(); fair.Off(); spel.Off(); dinos.Off(); dieren.Off(); dorp.Off(); klein.Off();
     crash.Renew(*this);
     outing=-1; convoyTime=-1.;
     if(active!=Foot && airborne) fleet[active]=base[active];       // his plane does not stay hanging in the air
@@ -2727,7 +2697,7 @@ bool Game::Escort(const Pose& other,bool air)
         }
         if(best<1.8) return false;
     }
-    rail.Off(); fair.Off(); spel.Off(); dinos.Off(); dieren.Off(); dorp.Off(); tocht.Off(); klein.Off();
+    rail.Off(); fair.Off(); spel.Off(); dinos.Off(); dieren.Off(); dorp.Off(); klein.Off();
     crash.Renew(*this);
     outing=-1; convoyTime=-1.;
     if(active!=Foot && active!=ride && airborne) fleet[active]=base[active];

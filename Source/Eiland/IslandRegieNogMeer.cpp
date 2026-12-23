@@ -41,7 +41,7 @@ bool Wants(const Game&,const Regie&,const Act& a,int who,Goal& to) { if(a.phase!
 void Draw(const Game& g,Regie& r,Act& a,Scene& s)
 {
     const double t=r.T(a),now=r.clock; const Close c=Nearby(g,a.x,a.y); const double in=a.phase==Sleeps?Spring((t-.2)/.9):a.phase==Goes?1.-Soft((t-1.6)/1.4):1.; constexpr Hear Voice[4]={Hear::Croak,Hear::Peep,Hear::Quack,Hear::Hoot};
-    { Prop& p=s.Put(Model::Carpet,From(a,-.7,-2.6).x,From(a,-.7,-2.6).y,a.z+.03,a.yaw+Pi*.5,1.); p.wide=1.3*in; }
+    { Prop& p=s.Put(Model::Carpet,From(a,-.7,-2.6).x,From(a,-.7,-2.6).y,a.z+.03,a.yaw+Pi*.5,1.); p.wide=5.2*in; }
     for(int k=0;k<4;k++) {
         const V p=Place(a,k); const bool up1=a.Has(k); const double woke=up1?now-a.when[size_t(k)]:-1.; double up=0.,sq=1.,nod=0.; const double yaw=To(p.x,p.y,c,a.yaw);
         if(!up1) { sq=.72+.05*std::sin(now*1.6+k); if(int(now/3.1)%4==k && std::fmod(now,3.1)<.03 && c.d<40.) r.Say(Hear::Snore,p.x,p.y,p.z+.5,.5,k==3?2:0); Zees(s,p.x,p.y,p.z+(k==3?1.4:1.),now,k,.24); if(a.phase==Goes) sq=.7; }
@@ -136,7 +136,7 @@ enum : int { Ready, Race, Wins, Goes }; constexpr double Long=9.5;
 bool Fits(const Game& g,Regie& r,Act& a)
 {
     const Range q=Reach(g,r); double z=0.; if(!Fair(g)) return false;
-    int n=0; return Seek(g,r,q.near*.6,q.far*.75,24,[&](double x,double y,double way) { const bool easy=g.active==Foot && n++<16; if(!Flat(g,x,y,2.6,.5,z) || OnWay(g,x,y,3.) || !Roomy(g,x,y,3.) || !Sees(g,x,y,z+1.) || !Open(g,x,y,4.) || (easy && !Straight(g,x,y,2.6))) return false; for(double b:{Pi*.5,-Pi*.5,Pi*.7,-Pi*.7}) if(Path(g,x,y,way+b,Long+2.5,2.1,1.2,.5)) { a.x=x; a.y=y; a.z=z; a.yaw=way+b; return true; } return false; });
+    int n=0; return Seek(g,r,q.near*.6,q.far*.75,24,[&](double x,double y,double way) { const bool easy=g.active==Foot && n++<16; if(!Flat(g,x,y,2.6,.5,z) || OnWay(g,x,y,3.) || !Roomy(g,x,y,3.) || !Sees(g,x,y,z+1.) || (easy && !Straight(g,x,y,2.6))) return false; for(double b:{Pi*.5,-Pi*.5,Pi*.7,-Pi*.7}) if(Path(g,x,y,way+b,Long+2.5,2.1,1.2,.5)) { a.x=x; a.y=y; a.z=z; a.yaw=way+b; return true; } return false; });
 }
 void Run(Game& g,Regie& r,Act& a,double dt)
 {
@@ -219,7 +219,7 @@ namespace soap
 {
 enum : int { Waits, Floats, Rides, Goes }; constexpr double Long=42.; constexpr int Pumps=4;
 double Full(const Act& a) { return a.v[1]<.5?.62:a.v[1]<1.5?.80:1.45; }
-bool Fits(const Game& g,Regie& r,Act& a) { return Fair(g) && g.weather.wind<.8 && g.Player().z<80. && Spot(g,r,a,3.4,.6,.85) && Open(g,a.x,a.y,8.); }
+bool Fits(const Game& g,Regie& r,Act& a) { return Fair(g) && g.weather.wind<.8 && g.Player().z<80. && Spot(g,r,a,3.4,.6,.85); }
 V Mouth(const Act& a) { V p=From(a,1.55); p.z=a.z+1.25; return p; }
 void Run(Game& g,Regie& r,Act& a,double)
 {
@@ -233,7 +233,7 @@ void Run(Game& g,Regie& r,Act& a,double)
     default: if(t>4.) r.Ends(a); break;
     }
 }
-V Drift(const Act& a,double t) { const V m=Mouth(a); const double e=Soft((t-.5)/9.)*Soft((Long-t)/10.),b=a.yaw+2.*Pi*Soft((t-3.)/(Long-6.)),w=20.*Soft((t-3.)/10.)*Soft((Long-3.-t)/10.); return {m.x+w*(std::cos(b)-std::cos(a.yaw))+1.5*std::sin(t*.8)*e,m.y+w*(std::sin(b)-std::sin(a.yaw))+1.5*std::cos(t*.63)*e-1.5*e,a.z+1.55+23.*e+1.1*std::sin(t*.9)*e}; }
+V Drift(const Act& a,double t) { const V m=Mouth(a); const double e=Soft((t-.5)/9.)*Soft((Long-t)/10.),b=a.yaw+2.*Pi*Soft((t-3.)/(Long-6.)),w=20.*Soft((t-3.)/10.)*Soft((Long-3.-t)/10.); return {m.x+w*(std::cos(b)-std::cos(a.yaw))+1.5*std::sin(t*.8)*e,m.y+w*(std::sin(b)-std::sin(a.yaw))+1.5*std::cos(t*.63)*e-1.5*e,a.z+1.55+16.*e+1.1*std::sin(t*.9)*e}; }
 bool Sits(const Game& g,const Act& a,int k,double clock,Seat& q)
 {
     if(k>1 || !(a.phase==Rides || (a.phase==Waits && a.v[1]>1.5 && a.v[0]>=Pumps))) return false;
@@ -321,26 +321,10 @@ void Draw(const Game& g,Regie& r,Act& a,Scene& s)
 namespace skyfish
 {
 enum : int { Swims, Whale1, Goes }; constexpr int Many=30;
-constexpr double Clear=4.7,Length=.72;       // never nearer than that to the line from the lens to him; and how long a fish is
-// They swim round him, so round his lens too: beside the line between the two, and over it in a bow. The nearer, the further it is put aside; from twice that distance on nothing changes.
-V Aside(const V& p,const V& eye,const V& him)
-{
-    const V w{him.x-eye.x,him.y-eye.y,him.z-eye.z}; const double l2=w.x*w.x+w.y*w.y+w.z*w.z,u=l2>1.e-4?Clamp01(((p.x-eye.x)*w.x+(p.y-eye.y)*w.y+(p.z-eye.z)*w.z)/l2):0.; const V q{eye.x+w.x*u,eye.y+w.y*u,eye.z+w.z*u};
-    V o{p.x-q.x,p.y-q.y,p.z-q.z}; const double d=std::sqrt(o.x*o.x+o.y*o.y+o.z*o.z); if(d>=2.*Clear) return p;
-    if(o.z<0.) o.z*=1.-2.*Soft((2.*Clear-d)/Clear);          // the ground is under them: up, not down
-    if(l2>1.e-4) { const double along=(o.x*w.x+o.y*w.y+o.z*w.z)/l2; if((u>0. && u<1.) || (u<=0. && along>0.) || (u>=1. && along<0.)) { o.x-=w.x*along; o.y-=w.y*along; o.z-=w.z*along; } }
-    const double e=std::sqrt(o.x*o.x+o.y*o.y+o.z*o.z),to=Clear+d*d/(4.*Clear); if(e<1.e-3) return {q.x,q.y,q.z+to};
-    return {q.x+o.x/e*to,q.y+o.y/e*to,q.z+o.z/e*to};
-}
 bool Fits(const Game& g,Regie& r,Act& a) { if(!Fair(g) || r.pace>34. || g.Aloft() || g.Swimming()) return false; const Body b=Who(g,r.self); const Pose& p=g.Player(); if(g.Obstructed(p.x,p.y,p.z+3.2,3.5,3.)) return false; const V q=Off(b.x,b.y,r.look<1.e8?r.look:b.yaw,18.); a.x=q.x; a.y=q.y; a.z=b.z; a.yaw=b.yaw; a.v[0]=r.self; return Sees(g,q.x,q.y,b.z+4.); }
-void Run(Game& g,Regie& r,Act& a,double dt)
+void Run(Game& g,Regie& r,Act& a,double)
 {
-    const double t=r.T(a); Taps(a); Body b=Who(g,std::clamp(int(a.v[0]+.5),0,Most-1)); if(!b.here) { const Close c=Nearby(g,a.x,a.y); if(c.who>=0) { a.v[0]=c.who; b=c.b; } }
-    if(b.here && a.phase<Goes && t>1. && std::hypot(b.x-a.x,b.y-a.y)>60.) { const Close c=Nearby(g,a.x,a.y); if(c.who>=0 && c.d<60.) { a.v[0]=c.who; b=c.b; } else { r.Ends(a); return; } }          // he is somewhere else all at once
-    if(b.here && a.phase<Goes) { a.x=b.x; a.y=b.y; a.z=b.z; }
-    // Something else begins, or he goes in somewhere: then they swim on. (A menu or the photo camera is not something else.)
-    a.v[5]=int(a.v[0]+.5)==r.self && !r.busy && !r.Calm(g)?a.v[5]+dt:0.; if(a.phase<Goes && a.v[5]>2.5) { r.Goes(a,Goes); return; }
-   
+    const double t=r.T(a); Taps(a); Body b=Who(g,std::clamp(int(a.v[0]+.5),0,Most-1)); if(!b.here) { const Close c=Nearby(g,a.x,a.y); if(c.who>=0) { a.v[0]=c.who; b=c.b; } } if(b.here && a.phase<Goes) { a.x=b.x; a.y=b.y; a.z=b.z; }
     if(a.phase==Swims && (t>40. || (t>8. && r.pace>40.))) { a.v[1]=b.x; a.v[2]=b.y; a.v[3]=b.yaw+Pi*.5; r.Goes(a,b.flies?Goes:Whale1); } else if(a.phase==Whale1 && t>25.) { a.v[4]=1.; r.Goes(a,Goes); } else if(a.phase==Goes && t>7.) r.Ends(a);
 }
 Can Offer(const Game& g,const Regie& r,const Act& a) { return a.phase==Swims && r.T(a)>3. && Stands(g,r)?Can{Word::Hello,0}:Can{}; }
@@ -351,14 +335,12 @@ void Draw(const Game& g,Regie& r,Act& a,Scene& s)
     const double t=r.T(a),now=r.clock,b1=Since(r,a); const Body b=Who(g,std::clamp(int(a.v[0]+.5),0,Most-1)); const double fast=Soft(b.speed/7.),burst=b1<2.?Bump(b1/2.):0.; const double floor=std::max(Terrain(b.x,b.y),0.);
     if(a.phase==Swims && r.Cue(a,0,.1)) r.Say(Hear::Bubbles,b.x,b.y,b.z+3.,1.2);
     if(a.phase==Swims && r.Cue(a,1,9.)) r.Say(Hear::Photo,b.x,b.y,b.z);
-    if(r.Beaten(a)) r.Say(Hear::Twinkle,b.x,b.y,b.z+3.,.5,a.beats);          // small: the rays hid the fish
-    const Pose me=g.Real(); const V eye=r.Lens(g),him{me.x,me.y,me.z+.9}; const double far=std::max(3.5,std::sqrt((him.x-eye.x)*(him.x-eye.x)+(him.y-eye.y)*(him.y-eye.y)+(him.z-eye.z)*(him.z-eye.z)));
+    if(r.Beaten(a)) r.Say(Hear::Twinkle,b.x,b.y,b.z+3.,1.,a.beats);
     for(int n=0;n<Many;n++) {
         const int school=n%3; const double rr=(3.4+1.5*school+.8*Dice(n,1))*(1.+.8*burst),dir=school%2?-1.:1.,e=n*2.4+dir*now*(.85-.15*school),h=(1.9+1.1*school+.9*Dice(n,2)+.35*std::sin(now*1.3+n))*(1.+.35*burst); V o{b.x+rr*std::cos(e),b.y+rr*std::sin(e),0.}; double yaw=e+dir*Pi*.5;
         // Beside him when he drives: a stream on either side, never before his eyes.
         const double side=(n%2?1.:-1.)*(b.length*.32+2.4+1.5*Dice(n,3)+.4*std::sin(now*1.7+n)),along=-6.+13.*Dice(n,4)+1.4*std::sin(now*.6+n*1.3); const V q=Off(b.x,b.y,b.yaw,along,side); const V p{Mix(o.x,q.x,fast),Mix(o.y,q.y,fast),0.}; yaw+=Angle(b.yaw-yaw)*fast; double z=b.z+h; z=std::max(z,floor+.8);
         double x=p.x,y=p.y,size=(.55+.45*Dice(n,5))*(school==2?1.3:1.); if(a.phase==Swims) { const double u=Soft((t-n*.08)/2.6); const V f=Off(b.x,b.y,a.yaw+(n%2?1.9:-1.9),26.); x=Mix(f.x,x,u); y=Mix(f.y,y,u); z=Mix(z+7.,z,u); if(u<1.) yaw=std::atan2(p.y-f.y,p.x-f.x); size*=Clamp01(u*5.); } else if(a.phase==Goes) { const double u=Soft((t-n*.05)/5.); const V f=Off(x,y,a.yaw,60.*u); x=f.x; y=f.y; z+=30.*u*u; yaw=a.yaw; size*=1.-Soft((t-4.5)/2.); }
-        { const V o1=Aside({x,y,z},eye,him); x=o1.x; y=o1.y; z=std::max(o1.z,floor+.8); size=std::min(size,1.2*std::sqrt((x-eye.x)*(x-eye.x)+(y-eye.y)*(y-eye.y)+(z-eye.z)*(z-eye.z))/(far*Length)); }          // and never bigger on his screen than he is himself
         Prop& q1=s.Put(Model::Fish,x,y,z,yaw+.16*std::sin(now*8.+n*2.),size); q1.tint=Bright[(n*3+school)%7]; q1.roll=.12*std::sin(now*2.+n); q1.glow=.12+.3*g.weather.Night();
         if(n%5==0) { const double u=std::fmod(now*.5+n*.13,1.); s.Put(Model::Bubble,x,y,z+.3+2.4*u,0.,(.08+.05*Dice(n,6))*Bump(u*.95+.03)*size).glow=.4; }
     }

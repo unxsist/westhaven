@@ -41,7 +41,7 @@ int main(int argc,char** argv)
             house=std::min(house,std::hypot(std::max(0.,std::abs(u)-l.front*.5),std::max({0.,-v,v-l.depth}))); }
         if(house<g.r+.6) fail("against a house",house-g.r);
         if(house-g.r<nearest) nearest=house-g.r;
-        steep=std::max(steep,g.z-low); if(g.z-low>(!std::strncmp(g.model,"gevel/HofGiraf",14)?3.7:1.85)) fail("its steps do not reach the ground",g.z-low);
+        steep=std::max(steep,g.z-low); if(g.z-low>(!std::strncmp(g.model,"gevel/HofGiraf",14)?3.2:1.85)) fail("its steps do not reach the ground",g.z-low);
         for(size_t j=0;j<i;j++) { const double d=std::hypot(gardens[j].mx-g.mx,gardens[j].my-g.my); if(d<g.r+gardens[j].r+20.) fail("two of them together",d); if(!std::strcmp(gardens[j].model,g.model) && d<(!std::strncmp(g.model,"gevel/HofGiraf",14)?100.:170.)) fail("its double is close by",d); }
     }
     for(const hof::Garden& b:gardens) {

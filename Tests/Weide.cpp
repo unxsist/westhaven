@@ -29,11 +29,11 @@ struct Watch
     }
 };
 
-static void Kegel(int n,uint32_t other=0)
+static void Kegel(int n)
 {
-    Where1="kegel"; Yard w(2,Lines[n],uint32_t(40+n)+other); w.Run(4.); Goes(w,0,Weide::Reus,1); w.Run(.4); Goes(w,1,Weide::Reus,1); w.Run(.5);      // the second one presses at the same spot: he gets the ball
+    Where1="kegel"; Yard w(2,Lines[n],uint32_t(40+n)); w.Run(4.); Goes(w,0,Weide::Reus,1); w.Run(.4); Goes(w,1,Weide::Reus,1); w.Run(.5);      // the second one presses at the same spot: he gets the ball
     Check(On(w,0,Weide::Reus) && On(w,1,Weide::Reus),"both on the giant lane"); Check(M(w,0).Place(M(w,0).me)!=M(w,1).Place(M(w,1).me),"each on a place of his own");
-    std::mt19937 dice{uint32_t(n+5)+other}; double aim[2]={},hold[2]={},lean[2]={};
+    std::mt19937 dice{uint32_t(n+5)}; double aim[2]={},hold[2]={},lean[2]={};
     for(int i=0;i<2;i++) w.kids[size_t(i)]->does=[&,i](Yard::Kid& k,double now) { Weide& m=k.g->spel.Play().weide; Lane& l=m.lanes[0]; k.c=Control(); if(m.Place(m.me)) { if(l.phase==Lane::Ready) { if(hold[i]<=0.) { hold[i]=now+1.+.001*(dice()%900); aim[i]=(int(dice()%200)-100)*.0007; } m.aimX=aim[i]; k.c.up=now<hold[i]?1.:0.; } else hold[i]=0.; } else { if(dice()%40==0) lean[i]=int(dice()%3)-1.; k.c.steer=l.phase==Lane::Rolls?std::clamp(-l.sim.ball.at.y*.5+lean[i]*.4,-1.,1.):0.; } };
     std::map<int,unsigned> fell[2]; std::map<int,double> shown[2],stood[2]; Watch eyes; eyes.toy=Weide::Reus; int phase[2]={-1,-1};
     w.each=[&] { eyes.Look(w); for(int i=0;i<2;i++) { Lane& l=M(w,i).lanes[0]; if(int(l.phase)!=phase[i]) { phase[i]=l.phase; if(l.phase==Lane::Shows) { fell[i][l.turn]=l.down; shown[i][l.turn]=w.now; } if(l.phase==Lane::Ready) stood[i][l.turn]=w.now; } } };
@@ -132,7 +132,7 @@ static void Away()
 static void Schommel(int n)
 {
     Where1="zwaai"; Yard w(2,Lines[n],uint32_t(700+n)); w.Run(4.); std::mt19937 dice{uint32_t(n+5)}; double plan[2]={1e9,1e9},rides[2]={0.,0.}; for(int i=0;i<2;i++) { const auto f=Weide::Spot(Weide::Zwaai,i); w.Stand(i,f.x,f.y,f.yaw); }
-    double off=0.,worst=0.,top=0.,jump=0.,when=0.; long seen=0; double over=-1.,began=0.; int zones[3]={}; int was[2]={-1,-1}; double last[2][2][3]={}; bool had=false; double jumped=0.,near2=99.,near2at=0.; int who=0; char tells[320]={};
+    double off=0.,worst=0.,top=0.,jump=0.,when=0.; long seen=0; double over=-1.,began=0.; int zones[3]={}; int was[2]={-1,-1}; double last[2][2][3]={}; bool had=false; double jumped=0.; int who=0; char tells[320]={};
     for(int i=0;i<2;i++) w.kids[size_t(i)]->does=[&,i](Yard::Kid& k,double now) {
         Weide& m=k.g->spel.Play().weide; k.c=Control(); if(m.me.on==Weide::None) { k.c.use=now>15.+i; return; }
         if(m.Place(m.me)==1) { rides[i]=0.; const double r=m.Ripe(); if(plan[i]>1e8 && r==0.) plan[i]=now+.001*double(dice()%180); if(now>plan[i]) { k.c.jump=true; plan[i]=1e9; } if(r!=0.) plan[i]=1e9; }
@@ -140,12 +140,10 @@ static void Schommel(int n)
     w.each=[&] { const Weide &a=M(w,0),&b=M(w,1); if(began<=0. && a.me.on==Weide::Zwaai && b.me.on==Weide::Zwaai) began=w.now; if(began<=0.) return; if(over<0. && a.swing.loops) over=w.now-began;
         double d=a.swing.Angle()-b.swing.Angle(); while(d>3.14159) d-=6.28319; while(d<-3.14159) d+=6.28319; if(!a.swing.away && !b.swing.away) { off+=std::abs(d); seen++; if(std::abs(d)>worst) { worst=std::abs(d); when=w.now; } }
         if(a.swing.away && was[0]!=a.swing.leaps) { was[0]=a.swing.leaps; zones[a.Leaps().zone]++; }
-        // While the one flies and walks back, the other runs along and back as well: never through each other.
-        for(int i=0;i<2;i++) { const Weide& m=M(w,i); const double s=m.now-m.swing.t; if(!m.swing.away || s<.3 || s>m.Ends()) continue; const auto p=m.Seat(Weide::Zwaai,0),q=m.Seat(Weide::Zwaai,1); const double d2=std::sqrt((p.x-q.x)*(p.x-q.x)+(p.y-q.y)*(p.y-q.y)+(p.z-q.z)*(p.z-q.z)); if(d2<near2) { near2=d2; near2at=s; } }
         for(int i=0;i<2;i++) for(int kid=0;kid<2;kid++) { const auto p=M(w,i).Seat(Weide::Zwaai,kid^(M(w,i).turns[Weide::Zwaai]&1)); auto* at=last[i][kid]; const double go=std::sqrt((p.x-at[0])*(p.x-at[0])+(p.y-at[1])*(p.y-at[1])+(p.z-at[2])*(p.z-at[2])); if(had && go>jump) { jump=go; jumped=w.now; who=i*2+kid;  const auto& q=M(w,i).swing; std::snprintf(tells,sizeof(tells),"screen %d, kid %d, away %d, %.2f s since, ends %.2f, kind %d, angle %.2f, pushed %.2f ago, swept %.2f ago; from %.2f %.2f %.2f to %.2f %.2f %.2f",i,kid^(M(w,i).turns[Weide::Zwaai]&1),int(q.away),M(w,i).now-q.t,M(w,i).Ends(),q.kind,q.Angle(),M(w,i).now-q.pushed,M(w,i).now-q.swept,at[0],at[1],at[2],p.x,p.y,p.z); } at[0]=p.x; at[1]=p.y; at[2]=p.z; top=std::max(top,p.z); } had=true; };
     w.Run(150.); w.each={}; const Weide &a=M(w,0),&b=M(w,1);
     std::printf("zwaai %d (%3.0f ms): over the top after %.0f s; %d and %d pushes, %d and %d times round, %d and %d leaps (small hay %d, heap %d, cushion %d), %d and %d changes; %.3f rad apart on average, %.2f at most (%.1f s); at most %.2f m in a picture (%.1f s, %d); up to %.1f m\n",n,Lines[n].delay*1000.,over,a.swing.pushes,b.swing.pushes,a.swing.loops,b.swing.loops,a.swing.leaps,b.swing.leaps,zones[0],zones[1],zones[2],a.turns[Weide::Zwaai],b.turns[Weide::Zwaai],off/double(std::max(1l,seen)),worst,when,jump,jumped,who,top);
-    Check(over>4. && over<40.,"over the top within half a minute",over); Check(a.swing.leaps>=3 && a.swing.leaps==b.swing.leaps,"the same leaps",a.swing.leaps,b.swing.leaps); Check(a.turns[Weide::Zwaai]==b.turns[Weide::Zwaai],"the same places",a.turns[Weide::Zwaai],b.turns[Weide::Zwaai]); Check(off/double(std::max(1l,seen))<.06,"the same swing",off/double(std::max(1l,seen))); if(jump>.6) std::printf("  %s\n",tells); Check(jump<.6,"nobody jumps",jump); Check(top<Weide::Ground+15.,"not into the clouds",top); std::printf("  nearest to each other during a leap: %.2f m, %.1f s after letting go\n",near2,near2at); Check(near2>.7,"they do not walk through each other",near2,near2at);
+    Check(over>4. && over<40.,"over the top within half a minute",over); Check(a.swing.leaps>=3 && a.swing.leaps==b.swing.leaps,"the same leaps",a.swing.leaps,b.swing.leaps); Check(a.turns[Weide::Zwaai]==b.turns[Weide::Zwaai],"the same places",a.turns[Weide::Zwaai],b.turns[Weide::Zwaai]); Check(off/double(std::max(1l,seen))<.06,"the same swing",off/double(std::max(1l,seen))); if(jump>.6) std::printf("  %s\n",tells); Check(jump<.6,"nobody jumps",jump); Check(top<Weide::Ground+15.,"not into the clouds",top);
 }
 
 // Two in one cow: each taps his own half. One of them taps lazily for a while, so that it gets long and thin and he has to be pulled along.
@@ -213,7 +211,6 @@ int main(int count,char** words)
 {
     const auto on=[&](const std::string& name) { if(count<2) return true; for(int i=1;i<count;i++) if(name==words[i]) return true; return false; };
     for(int n=0;n<3;n++) { const std::string k=std::to_string(n); if(on("kegel"+k)) Kegel(n); if(on("wip"+k)) Wip(n); if(on("plons"+k)) Plons(n); if(on("koe"+k)) Koe(n); if(on("trek"+k)) Trek(n); if(on("zwaai"+k)) Schommel(n); if(on("robots"+k)) Robots(n); }
-    if(on("worpen")) for(uint32_t other=100;other<=600;other+=100) Kegel(2,other);       // a ball that comes to rest against a lying pin is rare: more throws over the slow line
     if(on("baan")) Baan(); if(on("alone")) Alone(); if(on("away")) Away(); if(on("tin")) Tin(); if(on("vader")) Vader(); if(on("poort")) Poort();
     if(Bad) { std::printf("%d FAILED\n",Bad); return 1; }
     std::printf("PASS weide\n"); return 0;

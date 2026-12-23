@@ -4,7 +4,7 @@ a patch he only sees from behind is turned round, an open sheet he sees from bot
 gets a second one that looks the other way. Runs in Blender, at every export and photograph (basis.export)."""
 import math
 import numpy as np
-TWEE = ("glass", "helder", "gaas", "doek", "leaf", "vlies", "druppel", "vlam", "water", "net")      # materials that show both sides by themselves
+TWEE = ("glass", "gaas", "doek", "leaf", "vlies", "druppel", "vlam", "water", "net")      # materials that show both sides by themselves
 GA = math.pi * (3 - math.sqrt(5))
 
 

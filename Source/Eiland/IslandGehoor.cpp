@@ -619,7 +619,7 @@ void Ears::Walls(const Game& g,const Scene& s,double dt)
     for(double d:ring) { closed+=d<25.?1.:0.; mean+=std::min(d,25.)/16.; if(d>0.) nearest=std::min(nearest,d); }
     closed/=16.;
     const bool covered=roof<24.;
-    const double aim=covered?Part(closed,.3,.75)*(p.z<7.?1.-.85*Stadion::Mouth(p.x,p.y):1.):0.;      // in the tunnel of the stadium the noise swells with every step
+    const double aim=covered?Part(closed,.3,.75):0.;
     shut+=(aim-shut)*(1.-std::exp(-dt*3.));
     hall+=(Part(roof,3.,14.)-hall)*(1.-std::exp(-dt*3.));
     shell=(own>=0 && g.rail.aboard<0?Ritten[own].roof:Closed(g))?1.:0.;

@@ -39,7 +39,7 @@ class Plan:
         self.slabs.append(((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, low, top, what))
 
     # what a landing gives back, what his jump adds, how fast up at most (m/s), number for the sound
-    SOFT = dict(trampoline=(.84, 2.4, 13., 0), bed=(.55, 1.5, 8.4, 1), sofa=(.5, 1.1, 7.8, 2), pouf=(.6, 1.9, 9., 3), ballen=(.3, .4, 5.4, 4), paddo=(.62, 1.3, 8.6, 5))
+    SOFT = dict(trampoline=(.84, 2.4, 13., 0), bed=(.55, 1.5, 8.4, 1), sofa=(.5, 1.1, 7.8, 2), pouf=(.6, 1.9, 9., 3), ballen=(.3, .4, 5.4, 4))
 
     def soft(self, x0, x1, y0, y1, top, kind):
         """Something he bounces on (IslandInside.h, Soft): the top of a slab that is already there."""

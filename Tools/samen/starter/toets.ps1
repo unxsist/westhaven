@@ -15,7 +15,5 @@ $r=Go '--klaar 1' '--klaar 1 --dicht 3' 12; Say 'the right one is closed' ($r.do
 $p=Start-Process $S -ArgumentList '--blind --links "--klaar 1" --rechts "--klaar 1"' -PassThru; Start-Sleep 5; $n=Left; $u=@(Get-NetUDPEndpoint -LocalPort 47716 -ErrorAction SilentlyContinue | % { $_.LocalAddress }) -join ','
 $q=Start-Process $S -ArgumentList '--blind' -PassThru; $twice=$q.WaitForExit(3000); Say 'started twice: the second one goes' ($twice -and (Left) -eq $n) "$n processes"
 Say 'its own server: this PC only' ($u -eq '127.0.0.1' -or (Log) -match 'house') "listens on [$u]; $(Log)"
-$p.Kill(); Start-Sleep 1; $a=Start-Process "$B\Eiland.exe" -ArgumentList '--alleen' -PassThru; $null=$a.Handle; Start-Sleep 1; $on=!$a.HasExited
-$r=Go '--klaar 1 --stop 3' '--klaar 1.5' 14; Say 'he plays by himself: that one goes first' ($on -and $a.HasExited -and $a.ExitCode -eq 0 -and $r.done -and $r.left -eq 0) (Log)
-$p=Start-Process $S -ArgumentList '--blind --links "--klaar 1" --rechts "--klaar 1"' -PassThru; Start-Sleep 4; $p.Kill(); Start-Sleep 1; Say 'the starter is killed' ((Left) -eq 0) "$(Left) left"
+$p.Kill(); Start-Sleep 1; Say 'the starter is killed' ((Left) -eq 0) "$(Left) left"
 if($bad){ "$bad FAILED"; exit 1 }; 'starter: ALL PASS'
