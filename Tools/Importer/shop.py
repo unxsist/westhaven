@@ -14,6 +14,7 @@ TOOLS = ROOT / "Tools"
 OWN = TOOLS / "Mods" / "own.json"
 GAME = ROOT / "Builds" / "Windows"
 MINE = ROOT / "Source" / "Eiland" / "Mine"
+AWAY = 600                   # so long it waits for somebody who went to fetch another one
 REST = 45                    # seconds of quiet before the new rides go into the game by themselves
 # The files that take in the tables. They are compiled anew when a table changes (see `tables`).
 READERS = ("IslandSim.cpp", "IslandWorld.cpp", "IslandOutline.cpp")
@@ -57,6 +58,7 @@ class Shop:
         self.last = time.time()
         self.hold = False                                     # "wait, I have more"
         self.now = False                                      # "put them in now"
+        self.away = 0.                                        # until when somebody may be out fetching a ride
         self.pc = {}
         self.fetching = None
         self.wake = threading.Event()
@@ -125,8 +127,8 @@ class Shop:
                 o = own.get((d.get("rides") or [[""]])[0][0])
                 if o: d["own"] = {"en": o["title"], "nl": o["title"], "look": o.get("look", "car"), "paint": o["paint"], "paint2": o.get("paint2"), "group": "own"}
             busy = any(d["state"] in ("waiting", "opening", "ready", "making") for d in self.drops)
-            left = max(0, round(REST - (time.time() - self.last))) if waiting and not busy and not self.hold and self.round["state"] == "rest" and not self.failed_round else None
-            return {"turn": self.turn, "rides": rides, "drops": drops, "waiting": waiting, "busy": busy, "left": left, "hold": self.hold, "round": self.round, "failed": self.failed_round,
+            left = max(0, round(REST - (time.time() - self.last))) if waiting and not busy and not self.hold and time.time() > self.away and self.round["state"] == "rest" and not self.failed_round else None
+            return {"turn": self.turn, "rides": rides, "drops": drops, "waiting": waiting, "busy": busy, "left": left, "hold": self.hold, "away": time.time() < self.away, "round": self.round, "failed": self.failed_round,
                     "pc": self.pc, "fetching": self.fetching, "ready": (GAME / "Eiland.exe").exists() and self.round["state"] == "rest", "kinds": list(known.KINDS)}
 
     def wait(self, since, seconds=20):
@@ -145,7 +147,7 @@ class Shop:
                 return again["n"]
             self.count += 1
             self.drops.append({"n": self.count, "files": [[n, str(p)] for n, p in files], "sums": sorted(sums), "state": "waiting", "part": 0.})
-            self.last, self.hold, self.failed_round = time.time(), False, None
+            self.last, self.hold, self.away, self.failed_round = time.time(), False, 0., None
         self.keep()
         self.wake.set()
         return self.count
@@ -270,9 +272,14 @@ class Shop:
         self.keep()
 
     def go(self):
-        self.now, self.hold, self.failed_round = True, False, None
+        self.now, self.hold, self.away, self.failed_round = True, False, 0., None
         self.keep()
         self.wake.set()
+
+    def fetching_one(self):
+        """Somebody went to the page of a maker. What is ready waits a while, so that it can all go in together."""
+        self.away = time.time() + AWAY
+        self.changed()
 
     def stay(self):
         """Somebody is looking at a ride or moving its wheels: the clock starts anew."""
@@ -422,7 +429,7 @@ class Shop:
         if not (self.pc.get("unreal") and self.pc.get("studio") and self.pc.get("art")): return False
         if not any(r["game"] in ("new", "out") for r in self.rides()): self.now = False; return False
         if self.now: return True
-        if any(d["state"] == "ask" for d in self.drops) or self.hold: return False
+        if any(d["state"] == "ask" for d in self.drops) or self.hold or time.time() < self.away: return False
         return time.time() - self.last > REST
 
     def make(self, d):
@@ -490,9 +497,8 @@ class Shop:
             for f in READERS: os.utime(ROOT / "Source" / "Eiland" / f)          # the compiler doesn't notice by itself that Mine/ has something new
 
     def playing(self):
-        if os.name != "nt": return False
-        r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Eiland.exe", "/NH"], capture_output=True, text=True, **HIDDEN)
-        return "Eiland.exe" in r.stdout
+        # Only this copy of the game counts, not another one on the same PC: Windows doesn't let anybody write in a program that runs.
+        return any(pc.running(f) for f in (GAME / "Eiland.exe", *(GAME / "Eiland" / "Binaries" / "Win64").glob("Eiland*.exe")))
 
     def into_the_game(self):
         want = {r["id"]: r.get("version") for r in self.rides() if r["here"]}

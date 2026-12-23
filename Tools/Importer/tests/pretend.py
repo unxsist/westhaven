@@ -180,6 +180,9 @@ if __name__ == "__main__":
         ready(folder, float(flag("--slow", "1")), flag("--without", "").split(","))
         for i, r in enumerate(("Mini", "LaFerrari", "Boeing747")): (Path(folder) / ("%s.zip" % r)).write_bytes(make_mod(r.lower(), textures_of(r)))
         print("downloads to drop:", folder, flush=True)
+        home = Path(folder) / "Saved" / "Importer"            # the bars know how long it takes
+        home.mkdir(parents=True)
+        (home / "shop.json").write_text(json.dumps({"times": {"make": 8 * SLOW, "first": 7 * SLOW, "round": 7 * SLOW}}))
         sys.argv += ["--no-window"]
         import importer
         importer.main()

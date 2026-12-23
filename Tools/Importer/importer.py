@@ -116,7 +116,9 @@ class Page(http.server.BaseHTTPRequestHandler):
         if path == "/get":                                     # the page of the maker, in the browser of whoever sits here
             item = known.LISTED.get(ident)
             page = (item or {}).get("source_url") or (item or {}).get("url", "")
-            if page.startswith("https://"): webbrowser.open(page)
+            if page.startswith("https://"):
+                shop.fetching_one()
+                webbrowser.open(page)
         elif path == "/site": self.site(what.get("what"))
         elif path == "/answer": shop.answer(n, what)
         elif path == "/again": shop.again(n)
@@ -187,7 +189,7 @@ class Server(http.server.ThreadingHTTPServer):
 
 def window(address):
     """In a window of its own when that can (Edge is on every Windows), otherwise in the browser."""
-    if "--no-window" in sys.argv: return print(address, flush=True)
+    if "--no-window" in sys.argv or os.environ.get("WESTHAVEN_NO_WINDOW"): return print(address, flush=True)
     if os.name == "nt":
         for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles")):
             edge = Path(base or "", "Microsoft", "Edge", "Application", "msedge.exe")

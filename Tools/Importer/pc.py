@@ -101,6 +101,22 @@ def built():
     return (ROOT / "Builds" / "Windows" / "Eiland.exe").exists()
 
 
+def running(exe):
+    """Is this very program running? Windows refuses to open it for writing then (32: somebody else is using it)."""
+    if os.name != "nt" or not exe.exists(): return False
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateFileW.restype = wintypes.HANDLE
+    k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    k.CloseHandle.argtypes = [wintypes.HANDLE]
+    h = k.CreateFileW(far(exe), 0x40000000, 7, None, 3, 0, None)          # to write, sharing everything, only when it exists; nothing is written
+    if h != wintypes.HANDLE(-1).value:
+        k.CloseHandle(h)
+        return False
+    return ctypes.get_last_error() == 32
+
+
 def free(path):
     """What the disk still has room for, in bytes."""
     return shutil.disk_usage(str(path)).free

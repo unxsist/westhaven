@@ -8,7 +8,7 @@ The landscape, plants, animals, people, buildings, trains, ships, the fair, the 
 
 ## Vehicles in the pictures
 
-These vehicles appear in the pictures and clips on the landing page. They are community mods made by others, imported on our own PC. **They are not in this repository.** Thank you to their makers:
+These vehicles appear in the pictures and clips on the landing page and in the README. They are community mods made by others, imported on our own PC. **They are not in this repository.** Thank you to their makers:
 
 | In the picture | Mod | Maker | Page |
 |---|---|---|---|
@@ -16,6 +16,8 @@ These vehicles appear in the pictures and clips on the landing page. They are co
 | The red sports car on the bridge | 2015 Ferrari LaFerrari | Vans123 | <https://www.gta5-mods.com/vehicles/2015-ferrari-laferrari-hq-autospoiler> |
 | The green monster truck | Ford Raptor Monster Truck | ChOcOsKiZo | <https://www.gta5-mods.com/vehicles/raptor-truck> |
 | The blue jet ski | 2011 Yamaha FX HO Waverunner Jetski | [DTD] Asyr0n | <https://www.gta5-mods.com/vehicles/2011-yamaha-fx-ho-waverunner-jetski-add-on> |
+| The little red kart in the importer | Go-kart | kjb33 | <https://www.gta5-mods.com/vehicles/gokart> |
+| The yellow hot rod in the importer | 1934 Ford Hot/Rat Rod | GreenAid | <https://www.gta5-mods.com/vehicles/ford-hot-rat-rod-34-add-on-lods> |
 
 `Tools/Mods/vehicles.json` names the maker and the page of every other vehicle the game knows.
 

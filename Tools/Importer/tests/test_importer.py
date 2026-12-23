@@ -1,6 +1,6 @@
 """Tests of the importer: python Tools/Importer/tests/test_importer.py [name of a test]. Half a minute, no Unreal and no Blender needed.
 Every archive in here is made on the spot. There is nothing of anybody's vehicles in it."""
-import http.client, io, json, os, re, shutil, stat, sys, tempfile, threading, time, unittest, zipfile
+import http.client, io, json, os, re, shutil, stat, subprocess, sys, tempfile, threading, time, unittest, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -256,6 +256,18 @@ class Workshop(unittest.TestCase):
             self.assertEqual(self.shop.round, {"state": "rest"})
         finally: shopfile.REST = was
 
+    def test_waits_for_somebody_who_went_to_fetch_another(self):
+        was, shopfile.REST = shopfile.REST, .1
+        try:
+            n = self.drop("a.zip", self.mod("Mini"))
+            self.shop.fetching_one()
+            self.at(n, "done")
+            time.sleep(1.8)
+            self.assertEqual((self.shop.round, self.shop.state()["left"]), ({"state": "rest"}, None))
+            self.drop("b.zip", self.mod("Tractor"))
+            self.until(lambda: sorted(self.shop.round.get("done") or []) == ["Mini", "Tractor"])
+        finally: shopfile.REST = was
+
     def test_waits_while_somebody_looks(self):
         was, shopfile.REST = shopfile.REST, 1.
         try:
@@ -423,6 +435,21 @@ class Workshop(unittest.TestCase):
         self.shop.playing = lambda: True
         self.build()
         self.assertEqual(self.shop.failed_round["key"], "playing")
+
+    @unittest.skipUnless(os.name == "nt", "only Windows holds on to a program that runs")
+    def test_sees_only_its_own_game_running(self):
+        exe, other = ROOT / "Builds" / "Windows" / "Eiland.exe", ROOT / "in" / "Eiland.exe"
+        ping = Path(os.environ["SystemRoot"]) / "System32" / "PING.EXE"
+        exe.parent.mkdir(parents=True)
+        for f in (exe, other): shutil.copyfile(ping, f)
+        self.assertFalse(self.shop.playing())
+        for f, there in ((other, False), (exe, True)):
+            game = subprocess.Popen([f, "-n", "60", "127.0.0.1"], stdout=subprocess.DEVNULL)
+            try: self.assertEqual(self.shop.playing(), there)
+            finally: game.kill(); game.wait()
+        end = time.time() + 5
+        while self.shop.playing() and time.time() < end: time.sleep(.1)     # Windows lets go a moment later
+        self.assertFalse(self.shop.playing())
 
     def test_goes_on_after_a_power_cut(self):
         stopped = Shop()                                                    # nobody works in this one: what is dropped stays lying
