@@ -159,8 +159,8 @@ void FIslandBuilder::Raceway()
         if(!Free(At)) continue;
         const double Low=Terrain(At.X,At.Y), Face=Degrees(S)+(Side>0.?-90.:90.);
         Centre(TEXT("building/prop_light_mast_1975_a"),At.X,At.Y,Low,Face,.8,true);
-        const FVector Head=Spot(S,Side*(Half+11.));
-        Lantern({Head.X,Head.Y,Low+22.},FLinearColor(.94f,.97f,1.f),15000.,1.2);
+        const FVector Head=Spot(S,Side*(Half+14.12));       // right in front of its lamps
+        Lantern({Head.X,Head.Y,Low+21.8},FLinearColor(.94f,.97f,1.f),15000.,1.2);
     }
     for(int i=0;i<16;i++) for(double S:{-1.,1.}) {
         const double X=TrackStartX+S*(Half+4.), Y=at::racebaan.Y(-118.+i*24.);

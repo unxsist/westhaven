@@ -84,9 +84,12 @@ int main(int n,char** a)
         if(kind==0) { g[1]=New(0); g[1]->werf.outside=true; g[1]->words.on=true; g[1]->words.me=1; g[1]->words.who=3; g[0]->words.who=1; Both(.5,{},{}); g[0]->words.who=3; Both(3.,{},{}); Must(g[1]->werf.aarde.Open(),"who comes later finds it shut"); }
     }
     if(Want("plek")) {
+        // The list of walls is written out of the whole world, so the pipe itself stands in it as well: its lid, its board, its lever. Those are no obstacle to it.
+        auto bare=std::make_unique<Game>(); const size_t before=bare->walls.size(); A::Stand(*bare); const std::vector<Block> own(bare->walls.begin()+long(before),bare->walls.end()); int mine=0;
+        const auto Own=[&](const Block& b) { for(const Block& o:own) if(std::abs(o.x-b.x)<.02 && std::abs(o.y-b.y)<.02 && std::abs(o.halfX-b.halfX)<.02 && std::abs(o.halfY-b.halfY)<.02 && std::abs(o.top-b.top)<.02) return true; return false; };
         auto g=std::make_unique<Game>(); const Atlas map; std::ifstream in("Tests/World.txt"); std::string line; int walls=0;
-        while(std::getline(in,line)) if(line.size()>2 && line[0]=='W') { std::istringstream s(line.substr(1)); Block b{}; int deck=0; s>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(double turn=0.;s>>turn) b.turn=turn; b.deck=deck!=0; if(std::hypot(b.x-A::Ends[0].x,b.y-A::Ends[0].y)<120. || std::hypot(b.x-A::Ends[1].x,b.y-A::Ends[1].y)<120.) { g->walls.push_back(b); ++walls; } }
-        std::printf("%d walls\n",walls);
+        while(std::getline(in,line)) if(line.size()>2 && line[0]=='W') { std::istringstream s(line.substr(1)); Block b{}; int deck=0; s>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(double turn=0.;s>>turn) b.turn=turn; b.deck=deck!=0; if(Own(b)) { ++mine; continue; } if(std::hypot(b.x-A::Ends[0].x,b.y-A::Ends[0].y)<120. || std::hypot(b.x-A::Ends[1].x,b.y-A::Ends[1].y)<120.) { g->walls.push_back(b); ++walls; } }
+        std::printf("%d walls, and %d of the pipes themselves\n",walls,mine);
         for(int i=0;i<2;i++) {
             const auto& f=A::Ends[i]; double low=1e9,high=-1e9; int shut=0; const auto Look=[&](double cx,double cy,double r1) { for(int k=0;k<24;k++) for(double r:{0.,r1*.5,r1}) { const double x=cx+r*std::cos(k*.2618),y=cy+r*std::sin(k*.2618),z=g->Floor(x,y,f.z+.3); low=std::min(low,z); high=std::max(high,z); shut+=g->Obstructed(x,y,f.z+.05,.35); } };
             Look(f.x,f.y,3.4); if(i==0) Look(f.x+A::LeverX,f.y+A::LeverY,1.4); for(double k=0.;k<=6.;k+=1.) Look(f.x+k*std::cos(f.yaw),f.y+k*std::sin(f.yaw),1.2); for(double s:{-1.5,1.5}) Look(f.x+s,f.y+A::BoardY,.5);
