@@ -106,6 +106,15 @@ bool GiantTree(const std::string& mesh)
     if(mesh.find("SM_tree_")!=0) return false;
     double x=0.,y=0.; return TrunkOf(mesh,x,y)<=0. && CutsOf(mesh);
 }
+bool Stays(const std::string& mesh,double halfX,double halfY,double halfZ)
+{
+    // A giant tree goes only when the lens comes into its crown, and that begins metres above his head: down here its trunk is a wall.
+    if(GiantTree(mesh)) return true;
+    // Not a wall, not a floor and nothing as big as a house goes away; a thin thing (a fence, a sign) may be longer.
+    const auto has=[&](const char* s) { return mesh.find(s)!=std::string::npos; };
+    const double thin=std::min(halfX,halfY),wide=std::max(halfX,halfY);
+    return wide>(thin<.5 || has("rock_") || has("Rock_") || mesh.find("SM_stone_")==0 || has("_prop_") || has("haystack") || has("Haystack")?4.6:2.6) || halfZ>16.;
+}
 bool Yields(const std::string& path,const std::string& skin)
 {
     const auto has=[](const std::string& a,const char* b) { return a.find(b)!=std::string::npos; };
@@ -209,7 +218,7 @@ void Firm::Add(const Drawn& t,int tag)
             const double turn=std::atan2(dy,dx),quarter=std::floor(turn/Right+.5),rest=turn-quarter*Right;
             if(std::abs(rest)*std::max(halfU,halfV)<.012) { if(int(quarter)&1) std::swap(b.halfX,b.halfY); }
             else b.turn=turn;
-            b.firm=true;
+            b.firm=true; b.stays=t.stays; b.goes=t.goes;
             pieces.push_back({b,tag,Flat,float(std::abs(e[along].z)*2./bits),t.wild});
         }
     }

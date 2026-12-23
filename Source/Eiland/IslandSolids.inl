@@ -59,7 +59,8 @@ void FIslandBuilder::Solids()
         for(int32 i=0;i<Row->GetInstanceCount();i++) {
             FTransform At;
             if(!Row->GetInstanceTransform(i,At,true) || At.GetLocation().Z<-2000. || (!bGiant && Weak.Contains({Row,i}))) continue;
-            Firm::Drawn D=Place(Cuts,At); D.wild=bWild;
+            const FVector Half=Mesh->GetBoundingBox().GetExtent()*At.GetScale3D().GetAbs()*.01;
+            Firm::Drawn D=Place(Cuts,At); D.wild=bWild; D.stays=Stays(Name,Half.X,Half.Y,Half.Z); D.goes=!D.stays && Goes(Half.X,Half.Y);
             const int32 Before=int32(All.pieces.size());
             All.Add(D,Tag);
             if(Pawn->bTest) From.Add({Row,i,Before,int32(All.pieces.size()),At});
