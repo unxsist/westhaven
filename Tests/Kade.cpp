@@ -4,6 +4,7 @@
 #include "IslandCityPlan.h"
 #include "IslandHamletSpel.h"
 #include "IslandKade.h"
+#include "WijkMuren.h"
 #include "IslandSim.h"
 #include <cmath>
 #include <cstdio>
@@ -40,6 +41,7 @@ int main(int argc,char** argv)
         const auto bar=[&](double x0,double x1,double y0,double y1,double top,double low,bool deck) { double x,y; at((x0+x1)*.5,(y0+y1)*.5,x,y); Block q{x,y,(y1-y0)*.5,(x1-x0)*.5,top,low}; q.turn=b.yaw; q.deck=deck; g.walls.push_back(q); };
         for(int k=0;k<s->NumBoxes;k++) { const auto& B=s->Boxes[k]; bar(B.X0,B.X1,B.Y0,B.Y1,b.z+B.Top,B.Low>0.f || (B.bDeck && B.Low<0.f)?b.z+B.Low:-1.e9,B.bDeck); }
         for(double e:{-1.,1.}) { const double a=b.town==wijk::NewTown?2.6:2.9; bar(e>0.?a:-24.,e>0.?24.:-a,.22,.34,b.z+1.05,-1.e9,false); }      // the railing of the quay
+        wijkmuren::Lay(g,b.x-26.,b.y-26.,b.x+26.,b.y+26.);
         std::vector<hamlet::Play> mine; kade::Toys(mine,0); std::erase_if(mine,[&](const hamlet::Play& p) { return std::hypot(p.x-b.x,p.y-b.y)>b.length*.5+4. || !kade::Moored(p.x,p.y); });
         { std::vector<Block> put; hamlet::Solid(put); for(const Block& q:put) if(std::hypot(q.x-b.x,q.y-b.y)<b.length*.5+6.) g.walls.push_back(q); }
         std::string text; char line[300]; int wrong=0; const auto say=[&](bool fail,const char* f,auto... a) { std::snprintf(line,sizeof line,f,a...); text+=std::string(fail?"  FAIL ":"  note ")+line+"\n"; wrong+=fail; };

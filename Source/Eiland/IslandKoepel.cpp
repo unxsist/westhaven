@@ -1,4 +1,5 @@
 #include "IslandKoepel.h"
+#include "IslandSolid.h"
 #include <algorithm>
 #include <cmath>
 
@@ -120,6 +121,13 @@ double Ground(double x,double y,double land)
     const double off=(A-1.31)*r; return off<=0.?h:h+(land-h)*Ease_(off/(13.+.8*std::max(0.,h-std::max(land,-8.))));
 }
 
+std::vector<Waypoint> Stands()
+{
+    std::vector<Waypoint> all; if(!Open) return all;
+    for(int row=0;row<Rows;row++) for(double a:{.80,.90,.97}) for(double s:{-1.,1.}) for(double in:{1.6,3.6}) all.push_back(At(Edge(row)+in,s*a,Level(row)));
+    all.push_back(At(Edge(Rows-1)+1.8,Wide+.02,Level(Rows-1))); all.push_back(At(Edge(Rows-1)+1.8,-Wide-.02,Level(Rows-1)));
+    return all;
+}
 void Build(Game& g)
 {
     const Made& m=All();
@@ -197,5 +205,16 @@ void Choir::Step(double dt,std::span<const Someone> who,std::vector<Event>& out)
     }
     // A dome gives way and comes back, like a pudding.
     for(size_t d=0;d<all.size();d++) for(double left=std::min(dt,.1);left>1e-6;left-=1./240.) { const double h=std::min(left,1./240.); speed[d]+=(-190.*push[d]-7.*speed[d])*h; push[d]+=speed[d]*h; pressed[d]=std::clamp(push[d]*3.4,-1.,1.); }
+}
+}
+
+// The measured walls (IslandCuts.inl) make one block of a whole terrace with its stairs, of a tower with its platforms, of a house of planks he hides in. Those have a plan of
+// their own with every wall and every stair in it (Build here, lagune::Build, Den and Slide in the towns), walked from end to end by Tests/Koepel, Tests/Lagune and Tests/StadMuren.
+namespace island
+{
+void OwnTown(const std::string& mesh,std::vector<Cut>& cuts)
+{
+    for(const char* own:{"SM_StadKoepelrij","SM_StadCabinespoor","SM_StadGlijgoot","SM_StadWit1","SM_StadWit2","SM_StadWit3","SM_StadWit4","SM_StadWit5","SM_StadWit6","SM_StadWit7","SM_StadDuiktoren","SM_StadHofden","SM_StadSpeeltoren"})
+        if(mesh.rfind(own,0)==0) cuts.clear();
 }
 }
