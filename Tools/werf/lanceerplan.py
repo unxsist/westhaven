@@ -376,8 +376,9 @@ def landen():
             slab(x - .58, x + .58, y - .58, y + .58, -4.6, G - .6, "leg")
         slab(x0 + .25, x1 - .25, y - .7, y + .7, G - .98, G - .6, "leg")
     xa, xb, y, w, za, zb, n = SEA_STEPS
-    low = -.30                                                              # the sand lies there; and its top ends just before the edge of the floor, or he bumps into the last step
-    STAIRS_.append((xa + (xb - xa) * (low - za) / (zb - za), y, low, xb - .13, y, zb, w))
+    low = -.30                                                              # the sand lies there
+    edge = CIRCLES[1][0] - CIRCLE_R * math.cos(PI / 52)                     # the slope runs a finger past the edge of the floor: only then he steps over it (UnderStair)
+    STAIRS_.append((xa + (xb - xa) * (low - za) / (zb - za), y, low, edge + .02, y, zb, w))
     for k in range(4, n, 2):                                                # closed under the steps
         a = xa + (xb - xa) * k / n
         slab(a, a + (xb - xa) * 2 / n, y - w, y + w, za - 1.6, za + (zb - za) * k / n - .12, "steps")
