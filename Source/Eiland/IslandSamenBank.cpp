@@ -374,7 +374,7 @@ void bank::Begin()
     }
 #endif
     // Half of the memory of the card, before anything takes its place in it. Counted in the package with Tools/samen/kaart.ps1 (its list: kaart.py), with
-    // photographs of the same places beside each other. Not smaller than this: with 224 MB for Nanite the windows of the stadium fell out.
+    // photographs of the same places beside each other: together the halves hold 13 GB while they play.
     Dials({{TEXT("r.Nanite.MaxCandidateClusters"),4194304.f},{TEXT("r.Nanite.MaxVisibleClusters"),2097152.f},{TEXT("r.Nanite.MaxNodes"),1048576.f},{TEXT("r.Nanite.MaxCandidatePatches"),262144.f},{TEXT("r.Nanite.MaxVisiblePatches"),262144.f},
         {TEXT("r.Nanite.Streaming.StreamingPoolSize"),384.f},{TEXT("r.Shadow.Virtual.MaxPhysicalPages"),1536.f},{TEXT("r.LumenScene.SurfaceCache.AtlasSize"),3072.f},{TEXT("r.LumenScene.GlobalSDF.Resolution"),144.f},
         {TEXT("r.Lumen.ScreenProbeGather.RadianceCache.ProbeAtlasResolutionInProbes"),96.f},{TEXT("r.Lumen.TranslucencyVolume.RadianceCache.ProbeAtlasResolutionInProbes"),96.f},
