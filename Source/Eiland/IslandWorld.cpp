@@ -1291,7 +1291,7 @@ void FIslandBuilder::GroundMesh()
     TArray<float> Sunk; Sunk.SetNumUninitialized(Z.Num());
     for(int k=0;k<Z.Num();k++) {
         Sunk[k]=float(FMath::Max(-2.,-Z[k]));
-        const double X=Coordinate(k%Stride-NX/2),Y=Coordinate(k/Stride-NY/2),Calm=dino::Near(X,Y)?dino::Calm(X,Y):Z[k]<.5?shape::Calm(X,Y):0.;      // and the rivers of the big island
+        const double X=Coordinate(k%Stride-NX/2),Y=Coordinate(k/Stride-NY/2),Calm=FMath::Max(shape::Shelved(X,Y),dino::Near(X,Y)?dino::Calm(X,Y):Z[k]<.5?shape::Calm(X,Y):0.);      // and the rivers of the big island, and the pools in the rocks at the edge of the sea: white slabs of surf lay in them
         // So are the canals of the city, and their banks are walls: no beach, no foam.
         if(wijk::Planned(X,Y) && wijk::Canalside(wijk::Of(wijk::TownAt(X,Y)),X,Y,40.)<36.) { Sunk[k]=float(FMath::Max(2.2,-Z[k])); Shore[k]=FMath::Max(90.f,Shore[k]); }
         if(Calm>0.) { Sunk[k]=float(FMath::Lerp(double(Sunk[k]),FMath::Max(1.25,-Z[k]),Calm)); Shore[k]=float(FMath::Lerp(double(Shore[k]),FMath::Max(60.,double(Shore[k])),Calm)); }

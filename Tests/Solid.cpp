@@ -167,6 +167,13 @@ void Thin(Form& f)
     }
 }
 
+// A shape as it is needed: what stands nowhere in this part of the land is thrown away, and of what became points the triangles too.
+void Shape(Form& f)
+{
+    if(f.uses>10 && f.tri.size()>3000) Thin(f);
+    if(!f.uses || !f.cloud.empty()) { std::vector<V>().swap(f.at); std::vector<int>().swap(f.tri); }
+}
+
 // Can he get to this place, or is it the inside of something closed? From there he walks on until he is far enough away, or until
 // there is nothing left to walk on.
 struct Reach {
@@ -196,6 +203,7 @@ struct Reach {
                 been.push_back(key); todo.push_back({qx,qy,f});
             }
         }
+        if(said.size()>1500000) said.clear();              // what it remembers is only there to be quick; of the whole land it became gigabytes
         for(long long key:been) said[key]=out;
         return out;
     }
@@ -366,7 +374,7 @@ int main(int argc,char** argv)
         const std::lock_guard<std::mutex> hold(gate); gaps.insert(gaps.end(),own.begin(),own.end());
     };
     std::vector<std::thread> crew; const int jobs=std::getenv("SOLID_JOBS")?std::atoi(std::getenv("SOLID_JOBS")):3;
-    { std::atomic<size_t> k{0}; for(int i=0;i<jobs;i++) crew.emplace_back([&] { for(size_t n;(n=k++)<forms.size();) if(forms[n].uses>10 && forms[n].tri.size()>3000) Thin(forms[n]); }); for(std::thread& c:crew) c.join(); crew.clear(); }
+    { std::atomic<size_t> k{0}; for(int i=0;i<jobs;i++) crew.emplace_back([&] { for(size_t n;(n=k++)<forms.size();) Shape(forms[n]); }); for(std::thread& c:crew) c.join(); crew.clear(); }
     const double thinned=gone();
     for(int i=0;i<jobs;i++) crew.emplace_back(work);
     for(std::thread& t:crew) t.join();
