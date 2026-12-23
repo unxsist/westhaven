@@ -113,6 +113,7 @@ public:
     void Frees(int car);                                       // it thinks for itself again
     bool Steers(int car) const { return states[size_t(car)].back>0.; }      // on its way back into its lane
     bool Lands(int car,const Place& at);                       // whoever was knocked over there is in his lane again
+    bool Slips(int car,double speed);                          // the same, when only its place in the world is known
     int Turn(int path,int nth) const;                          // the nth way on at the end of a lane, or -1
     int Nth(int path,int next) const;
     void Away(int car,double x,double y,double least);         // to somewhere at least that far from there

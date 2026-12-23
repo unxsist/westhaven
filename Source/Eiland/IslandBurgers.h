@@ -37,18 +37,19 @@ struct Burgers
     struct Group {
         int town=0,first=0,count=1,legs=0,many=0; Kin kin=Kin::Alone; uint32_t luck=0; double pace=1.3,shift=0.; bool shelter=false;     // shift: when his day begins; shelter: has an umbrella
         // Now.
-        int leg=0; double at=0.,rate=0.,wait=0.,stayed=0.; bool near=false; int crossing=-1;
+        int leg=0; double at=0.,rate=0.,wait=0.,stayed=0.; bool near=false; int crossing=-1,door=-1; double owed=0.;      // door: the one that is open for them; owed: time that has not been lived yet (far away they move every other picture)
     };
     struct One {
         int group=0,nth=0; uint8_t who=0;            // 0 a man, 1 a woman, 2 a child
         double luck=0.;
         // Now.
-        double x=0.,y=0.,z=0.,yaw=0.,pace=0.,side=0.,stuck=0.; Does does=Does::In; bool seen=false,runs=false,stairs=false;
+        double x=0.,y=0.,z=0.,yaw=0.,pace=0.,side=0.,stuck=0.,px=0.,py=0.; Does does=Does::In;      // px, py: where he was when his place was last worked out
+        bool seen=false,runs=false,stairs=false;
         bool held=false;                             // the game does something else with him: his day stands still
     };
     struct Leaf { int spot=-1; double open=0.; bool wanted=false; };      // a front door that is open now
     // What stands in the world, to make the days with: a copy, for the thread.
-    struct World { std::vector<Block> walls; std::vector<Spot> spots; double share=1.; bool draw=false; };
+    struct World { std::vector<Block> walls; std::vector<Spot> spots; double share=1.; bool draw=false,stroll=true; };
     struct Plan {
         std::vector<Spot> spots; std::vector<Track> tracks; std::vector<Zebra> zebras; std::vector<Over> crossings;
         std::vector<Leg> legs; std::vector<Group> groups; std::vector<One> all;

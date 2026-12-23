@@ -50,6 +50,15 @@ Weide::Frame Weide::Spot(Toy t,int side)
     return at;
 }
 
+// The other one let go of the swing: whoever pushed runs along, round the bale, and is there when he comes down; then he is the one who walks back to the seat.
+static double RunsAlong(const Weide& m,double s,double& x,double& y,double& z)
+{
+    const Weide::Leap l=m.Leaps(); const double end=m.Ends(),there=std::max(1.7,end-Weide::WalksLong-Weide::LiesLong+.1),run=Ease(.25,there,s),aside=Ease(.25,.25+.55*(there-.25),s),back=Ease(end-Weide::WalksLong,end-.25,s),seen=(l.zone==2?16.2:l.x1)-1.9;
+    x+=(seen-x)*run*(1.-back); y+=(3.05-y)*aside;
+    if(back>0.) { const double a=m.swing.Angle(),on=Ease(.8,1.,back); x=seen*(1.-back)+Weide::ZwaaiArm*std::sin(a)*on; y=3.05*(1.-Ease(.04,1.,back)); z=(Weide::ZwaaiTop-Weide::ZwaaiArm*std::cos(a))*on; }
+    return back;
+}
+
 int Weide::Who(Toy t,int place) const
 {
     if(me.on==t && Place(me)==place) return Self;
@@ -105,7 +114,8 @@ Perched Weide::Seat(Toy t,int place) const
             if(l.phase==Lane::Ready) { x=-back; z=l.sim.ballR; }
             else if(l.phase==Lane::Back) {
                 // Home along the side, in its own gutter, while the pins jump up again.
-                const double k=Ease(0.,1.,s/Lasts(l,true,Lane::Back)),far=l.sim.End()-l.sim.ballR; x=far*(1.-k); y=6.*std::min(1.,3.2*std::min(k,1.-k))+l.sim.ball.at.y*std::max(0.,1.-k*4.); z=l.sim.ballR; way=Pi*Ease(0.,.12,k)*(1.-Ease(.9,1.,k));
+                // From where the ball came to rest: against pins that lie there that is up to a metre before the curtain.
+                double bx=0.,by=0.,bz=0.; Ball(l,bx,by,bz); const double k=Ease(0.,1.,s/Lasts(l,true,Lane::Back)),rest=std::max(0.,1.-k*4.); x=bx*(1.-k); y=6.*std::min(1.,3.2*std::min(k,1.-k))+by*rest; z=l.sim.ballR+(bz-l.sim.ballR)*rest; way=Pi*Ease(0.,.12,k)*(1.-Ease(.9,1.,k));
             } else Ball(l,x,y,z);
             z-=.82;                                                       // he stands on the inside of the ball
         } else if(l.phase==Lane::Ready) x=-back-1.75; else x=-1.75-(4.2*l.drawn+.5*std::min(1.,s*4.))*(1.-Ease(.9,2.4,now-l.thrown));       // he is thrown back when he lets go, and then runs to the line to see it
@@ -142,7 +152,7 @@ Perched Weide::Seat(Toy t,int place) const
             // Beside the way of the seat; he leans in to push, and when the other flies he runs along to see it. Afterwards he may sit on it himself.
             const double in=Ease(0.,.12,now-w.pushed)*(1.-Ease(.3,.8,now-w.pushed)); x=-2.35+1.05*in; y=1.15-.38*in;
             if(const double fell=now-w.swept; fell<1.6) { const double o=Ease(0.,.18,fell)*(1.-Ease(1.15,1.6,fell)); x-=.9*o; y+=.35*o; }
-            if(w.away) { const double end=Ends(),run=Ease(.25,1.7,s),back=Ease(end-WalksLong,end-.25,s); const Leap l=Leaps(); const double seen=std::min(l.x1,10.)-2.6; x+=(seen-x)*run*(1.-back); y=1.15+1.9*run; if(back>0.) { const double a=w.Angle(),on=Ease(.8,1.,back); x=seen*(1.-back)+ZwaaiArm*std::sin(a)*on; y=(1.15+1.9)*(1.-Ease(.35,1.,back)); z=(ZwaaiTop-ZwaaiArm*std::cos(a))*on; } way=back>0. && back<.9?Pi:0.; }
+            if(w.away) { const double back=RunsAlong(*this,s,x,y,z); way=back>0. && back<.9?Pi:0.; }
         }
         break; }
     default: break;
@@ -180,10 +190,10 @@ void Weide::Watch(double lookX,double lookY,double wide,double& ex,double& ey,do
         else { const Perched b=Seat(Reus,0); const Frame o=Stands(Reus); if(big) { const double dx=b.x-o.x,dy=b.y-o.y,cs=std::cos(o.yaw),sn=std::sin(o.yaw); tx=dx*cs+dy*sn; ty=-dx*sn+dy*cs; x=std::min(tx-6.5,run-7.4); y=ty+4.; z=3.2+2.4*std::exp(-(ty-2.6)*(ty-2.6)/5.); tz=1.2; } else { x=-3.2; y=.42; z=1.78; tx=run; tz=.1; fov=52.; } }
         break; }
     case Wip: {
-        // Whoever flies is always in it, up to his hat; the board as well, until he is so high that it would make him small. A little ahead in time, because the
+        // Whoever flies is always in it, up to his hat; the board and the other one as well, until he is higher than eight metres. A little ahead in time, because the
         // lens comes after. From somewhat behind his own end: so he looks his friend in the face.
         const auto more=[](double a,double b,double soft) { return .5*(a+b+std::sqrt((a-b)*(a-b)+soft*soft)); };
-        const double h=board.going?std::max(WipLow,Height(now+.17)):WipLow,low=more(-.35,h-5.2,1.2),high=more(3.6,h+2.35,.8),tall=high-low; fov=68.; const double far1=tall*.5/.379*1.05,mine=place?1.:-1.;
+        const double h=board.going?std::max(WipLow,Height(now+.17)):WipLow,low=more(-.35,h-8.4,1.2),high=more(3.6,h+2.35,.8),tall=high-low; fov=68.; const double far1=tall*.5/.379*1.05,mine=place?1.:-1.;
         x=mine*.30*far1; y=-.954*far1; z=1.5+.5*std::max(0.,low+.36*tall-1.5); tx=0.; ty=0.; tz=low+.5*tall; break; }
     case Plons: {
         const double s=Fell(); const bool falls=s>-.02 && s<FellLong-.95;
@@ -202,13 +212,17 @@ void Weide::Watch(double lookX,double lookY,double wide,double& ex,double& ey,do
         if(r.phase==Cow::Falls) { const double k=Ease(0.,.8,s); at=mid+(CowRun+2.2-mid)*k; off=5.2-1.1*k; tz=.85-.15*k; } else if(r.phase==Cow::Back) { const double k=Ease(.2,Lasts(Cow::Back)-.1,s+.2); at=CowRun+2.2+(-.5-CowRun-2.2)*k; off=4.1+1.9*k; }
         x=at+2.7; y=off; z=1.65; tx=at+.35; ty=-.4; break; }
     case Zwaai: {
-        // From aside and a little in front: both their faces, the whole circle when it goes high, and where he comes down.
-        // How near: as near as he and the other just fit in, however high it goes; the higher, the more the picture goes along with him.
-        const auto& w=swing; const double s=now-w.t,power=std::clamp(w.Power(),0.,2.),reach=power>=1.98?Pi:std::acos(1.-power),along=ZwaaiArm*std::sin(std::min(reach,Pi*.5)),top=ZwaaiTop-ZwaaiArm*std::cos(reach)+1.1,x0=std::min(-2.9,-along-.5),x1=along+.8,goes=.42*Ease(.25,1.3,power);
-        // From well in front: the face of whoever swings comes at him, and behind it stands the one who pushes.
-        const double near1=std::max((x1-x0)*.5*.52/.625,(top-.1)*.5/.351)*(1.-goes*.9)+.9+.45*along; double hx=(x0+x1)*.5*(1.-goes)+goes*ZwaaiArm*std::sin(w.Angle()),hz=std::max(1.05,(top+.1)*.5)*(1.-goes)+goes*(ZwaaiTop-ZwaaiArm*std::cos(w.Angle()));
-        x=(x0+x1)*.5+near1*.857; y=near1*.515; z=1.35+.10*near1+.5*power; fov=64.; if(w.away) { double fx=0.,fy=0.,fz=0.,k=0.; int part=0; Flight(s,fx,fy,fz,part,k); const double on=Ease(0.,.5,s)*(1.-Ease(Ends()-1.2,Ends(),s)); hx+=(fx-hx)*on; hz+=(std::min(fz,5.5)*.75+.6-hz)*on; const double to=std::min(Leaps().zone==2?15.:Leaps().x1+1.5,15.); x+=(to-x)*Ease(.2,1.9,s)*(1.-Ease(Ends()-1.4,Ends(),s)); y+=(5.6-y)*Ease(.9,2.4,s)*(1.-Ease(Ends()-1.4,Ends(),s)); }
-        tx=hx; ty=0.; tz=hz; break; }
+        // From well in front: the face of whoever swings comes at him, and behind it stands the one who pushes. As near as both just fit in, however high it goes.
+        const auto& w=swing; const double s=now-w.t,power=std::clamp(w.Power(),0.,2.),reach=power>=1.98?Pi:std::acos(1.-power),along=ZwaaiArm*std::sin(std::min(reach,Pi*.5)),top=ZwaaiTop-ZwaaiArm*std::cos(reach)+1.1,x0=std::min(-2.9,-along-.5),x1=along+.8,goes=.15*Ease(.25,1.3,power);
+        const double near1=std::max((x1-x0)*.5*.52/.625,(top-.1)*.5/.351)*(1.-goes*.9)+.9+.45*along; double hx=(x0+x1)*.5*(1.-goes)+goes*ZwaaiArm*std::sin(w.Angle()),hy=0.,hz=std::max(1.05,(top+.1)*.5)*(1.-goes)+goes*(ZwaaiTop-ZwaaiArm*std::cos(w.Angle()));
+        x=(x0+x1)*.5+near1*.857; y=near1*.515; z=1.35+.10*near1+.5*power; fov=64.;
+        if(w.away) {
+            // He let go: aside of the two, him in the air and the other one running below, and then side by side at the hay. A fifth of a second ahead, because the lens comes after.
+            const double end=Ends(),ahead=std::min(s+.2,end),home=1.-Ease(end-1.4,end,s),on=Ease(0.,.5,s)*home,goes1=Ease(0.,.7,s)*home; double fx=0.,fy=0.,fz=0.,part01=0.,qx=-2.35,qy=1.15,qz=0.; int part=0; Flight(ahead,fx,fy,fz,part,part01); RunsAlong(*this,ahead,qx,qy,qz);
+            const double mid=.5*(fx+qx),off=std::min(13.,std::max({7.,1.3*std::abs(fx-qx)+4.5,1.7*std::min(fz,7.5)+6.}));
+            x+=(mid+.95-x)*goes1; y+=(off-y)*goes1; z+=(2.3-z)*goes1; hx+=(mid-hx)*on; hy=.5*(fy+qy)*on; hz+=(std::max(1.,.45*std::min(fz,8.)+.7)-hz)*on; fov+=6.*on;
+        }
+        tx=hx; ty=hy; tz=hz; break; }
     default: break;
     }
     Out(f,x,y,ex,ey); ez=Ground+z; double lx=0.,ly=0.; Out(f,tx,ty,lx,ly); yaw=std::atan2(ly-ey,lx-ex)+lookX; pitch=std::atan2(Ground+tz-ez,std::hypot(lx-ex,ly-ey))+lookY;

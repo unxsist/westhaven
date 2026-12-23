@@ -118,7 +118,7 @@ void FIslandBuilder::Lands()
     // ---- The volcano: lava in the crater, palms round the foot, a pad and a jetty.
     {
         const double Vx=VolcanoX, Vy=VolcanoY;
-        Put(Cylinder,0xff4a0b,{Vx,Vy,LavaHeight+.3},{88.,86.,.6});
+        TochtBerg(); TochtReis();        // the lake in the crater, the cone in it, and everything inside the mountain: IslandTochtPlek.inl
         for(int i=0;i<34;i++) {
             const double A=i*2.*PI/34.+Random.FRandRange(-.06,.06), D=Random.FRandRange(44.,58.);
             const double X=Vx+FMath::Cos(A)*D, Y=Vy+FMath::Sin(A)*D;

@@ -21,6 +21,7 @@ class Any_:
     def __hash__(s): return hash(s._n)
     def __str__(s): return s._n
     __repr__=__str__
+    def __fspath__(s): return "/nonexistent/"+s._n
     def __index__(s): return 0
     def __int__(s): return 0
     def __float__(s): return 0.

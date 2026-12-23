@@ -59,7 +59,7 @@ double AIslandPilot::SamenTall(int Who,double Usual) const
 {
     if(!Samen || Who<0) return Usual;
     const bool bMine=Who==Samen->Link.slot; const auto& M=Samen->Buddies[Who&7].Now;
-    const bool bWalks=bMine?Game.active==Foot && !Game.company.Busy() && !Game.fair.Busy() && !Game.dinos.Busy() && !Game.dorp.Busy() && !Game.werf.Busy() && Game.rail.aboard<0 && !Game.space.Busy():M.mode==samen::Mode::Foot;
+    const bool bWalks=bMine?Game.active==Foot && !Game.company.Busy() && !Game.fair.Busy() && !Game.dinos.Busy() && !Game.dorp.Busy() && !Game.tocht.Busy() && !Game.werf.Busy() && Game.rail.aboard<0 && !Game.space.Busy():M.mode==samen::Mode::Foot;
     return bWalks?FMath::Min(Game.schat.Tall(Game,Who,Usual),FMath::Max(Usual,Samen->Kist.Room[Who&7])):Usual;
 }
 

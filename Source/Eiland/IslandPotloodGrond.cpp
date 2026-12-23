@@ -5,10 +5,13 @@
 #include "IslandGame.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/Texture2D.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 
 using namespace penshow;
+namespace growth { UTexture2D* Picture(int W,int H,const TArray<FColor>& From,TextureAddress Edge); }        // IslandGrowth.cpp
 
 // The grass of one square of a hill goes, and is sown again.
 void UIslandPenShow::Resow(int I,int J)
@@ -57,6 +60,12 @@ void UIslandPenShow::Earth(double Dt)
     const auto& P=Pawn->Game.pencil; const auto& Mounds=P.Table().mounds;
     if(Mounds.empty() && !Earths.Num()) return;
     static UMaterialInterface* Meadow=nullptr; if(!Meadow) Meadow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Island/M_Meadow.M_Meadow"));
+    // The land asks a map how far the nearest road is, and lies there as gravel and verge. His hill is a meadow, also where he draws it over the asphalt: it has a map of its own.
+    if(!Turf && Meadow) {
+        Lawn=growth::Picture(1,1,{FColor(255,0,107,0)},TA_Clamp);
+        Turf=UMaterialInstanceDynamic::Create(Meadow,this); static const TCHAR* const Names[]={TEXT("Map"),TEXT("Trail"),TEXT("Climate"),TEXT("Soils")};
+        for(int i=0;i<4;i++) if(UTexture2D* Sheet=i?(Pawn->GrowthSheets.IsValidIndex(i)?Pawn->GrowthSheets[i].Get():nullptr):Lawn.Get()) Turf->SetTextureParameterValue(Names[i],Sheet);
+    }
     const FVector Eye=Pawn->Camera->GetComponentLocation()*.01; auto& R=Pawn->Effects.Random;
     for(int k=Earths.Num()-1;k>=0;k--) if(Mounds.find(Earths[k].Name)==Mounds.end()) { Hoist(Earths[k].I,Earths[k].J,true); Free(Earths[k].Mesh); Resow(Earths[k].I,Earths[k].J); Earths.RemoveAtSwap(k); }
     constexpr int Net=pen::MoundNet; int Left=14; double Loud=0.;
@@ -81,9 +90,10 @@ void UIslandPenShow::Earth(double Dt)
         FSheet S; TArray<FVector2D> Country; Country.Reserve(Net*Net); int Shown=0;
         for(int B=0;B<Net;B++) for(int A=0;A<Net;A++) {
             const double X=X0+A*pen::MoundStep,Y=Y0+B*pen::MoundStep,U=Up(A,B),H=High1(A,B); const FVector N1=FVector(High1(A-1,B)-High1(A+1,B),High1(A,B-1)-High1(A,B+1),2.*pen::MoundStep).GetSafeNormal(); const double Dim=Mine->Shade[B*Net+A];
-            // Rock where it is steep, sand round the water, and green everywhere else: the rules of the land itself (FIslandBuilder::GroundMesh).
-            const double Stony=FMath::Clamp((H-136.)*.004+(1.-N1.Z)*2.13+Dim*.11,0.,1.),Sandy=FMath::Clamp(FMath::Max((2.85-H)*1.62,Strand(X,Y)*FMath::Clamp(1.-U*.12,0.,1.)),0.,1.);
-            S.P.Add(FVector(X,Y,H-.14*(1.-FMath::SmoothStep(0.,.25,U)))*100.); S.N.Add(N1); S.UV.Add({X*.01,Y*.01}); S.C.Emplace(float(Stony),float(FMath::Clamp(.18+Dim*.79,.28,1.)),float(Sandy),1.f); Country.Add({Snowfield(X,Y,H),Desert(X,Y)});
+            // Green, as on his picture: only a wall of it is rock, and only where it comes out of the water it has a beach. The normals are flatter than it is, because the land lays bare earth on every slope he likes to roll down.
+            const double Stony=FMath::Clamp((.62-N1.Z)*4.,0.,1.),Sandy=FMath::Clamp(FMath::Max((2.4-H)*1.62*(1.-FMath::SmoothStep(.5,1.6,Mine->Land[B*Net+A])),Strand(X,Y)*FMath::Clamp(1.-U*.5,0.,1.)),0.,1.);
+            const FVector Soft1=FVector(N1.X*.52,N1.Y*.52,N1.Z).GetSafeNormal();
+            S.P.Add(FVector(X,Y,H-.14*(1.-FMath::SmoothStep(0.,.25,U)))*100.); S.N.Add(Soft1); S.UV.Add({X*.01,Y*.01}); S.C.Emplace(float(Stony),float(FMath::Clamp(.18+Dim*.79,.28,1.)),float(Sandy),1.f); Country.Add({Snowfield(X,Y,H),Desert(X,Y)});
         }
         const auto Any=[&](int k) { return FMath::Max(M.up[size_t(k)],M.want.empty()?0.f:M.want[size_t(k)])>.01f; };
         for(int B=0;B+1<Net;B++) for(int A=0;A+1<Net;A++) {
@@ -96,7 +106,7 @@ void UIslandPenShow::Earth(double Dt)
             const bool bSame=Mine->Mesh && Mine->Shown==Shown;
             if(!Mine->Mesh) Mine->Mesh=Fresh();
             if(bSame) Mine->Mesh->UpdateMeshSection_LinearColor(0,S.P,S.N,S.UV,Country,TArray<FVector2D>(),TArray<FVector2D>(),S.C,TArray<FProcMeshTangent>(),false);
-            else { Mine->Mesh->CreateMeshSection_LinearColor(0,S.P,S.I,S.N,S.UV,Country,TArray<FVector2D>(),TArray<FVector2D>(),S.C,TArray<FProcMeshTangent>(),false,false); Mine->Mesh->SetMaterial(0,Pawn->Living(Meadow)); }
+            else { Mine->Mesh->CreateMeshSection_LinearColor(0,S.P,S.I,S.N,S.UV,Country,TArray<FVector2D>(),TArray<FVector2D>(),S.C,TArray<FProcMeshTangent>(),false,false); Mine->Mesh->SetMaterial(0,Turf?static_cast<UMaterialInterface*>(Turf.Get()):Pawn->Living(Meadow)); }
         }
         Mine->Shown=Shown;
         Hoist(M.i,M.j,!M.moves);
@@ -117,7 +127,7 @@ void UIslandPenShow::Earth(double Dt)
 // The road ahead of his wheels: it comes off a big roll that runs before him.
 void UIslandPenShow::Unrolled(double Dt)
 {
-    const auto& P=Pawn->Game.pencil; const auto& C=P.carpet;
+    const auto& P=Pawn->Game.pencil; const auto& C=P.carpet; bRolls=false;
     const bool On=C.on && !C.waits; const double Want=On?1.:0.;
     Ahead+=(Want-Ahead)*(1.-FMath::Exp(-Dt*(On?5.:9.)));
     if(!On && Ahead<.05) { Ahead=0.; if(RollOut && RollOut->IsVisible()) { RollOut->SetVisibility(false); RollOut->ClearAllMeshSections(); } return; }
@@ -137,6 +147,7 @@ void UIslandPenShow::Unrolled(double Dt)
     Slab(RollOut,L,0,n+6,false); if(!RollOut->IsVisible()) RollOut->SetVisibility(true);
     // The roll itself: a fat wheel across the road, that turns as fast as he drives.
     RollTurn+=Speed*Dt/1.05; const Node& Q=L.nodes.back(); const FVector Fw=Way(Q),Up1=High(Q),Rt=Side(Q),O=At(Q)+Up1*(1.05-S.heart); const double Half=P.sort==pen::Sort::Rainbow?3.4:3.7,Round=1.05; constexpr int Parts=26;
+    bRolls=true; RollTop=O+Up1*(Round+.1); RollSide=Rt;
     FSheet Skin1,Lit; const auto Ring=[&](FSheet& To,double X0,double X1,double R1,const FLinearColor& Tone) {
         const int q=To.P.Num(); for(int i=0;i<=Parts;i++) { const double A=2.*PI*i/Parts; const FVector D=Up1*FMath::Cos(A)+Fw*FMath::Sin(A); To.Add(O+Rt*X0+D*R1,D,0.,0.,Tone); To.Add(O+Rt*X1+D*R1,D,0.,0.,Tone); }
         for(int i=0;i<Parts;i++) To.Quad(q+2*i,q+2*i+1,q+2*i+2,q+2*i+3); };

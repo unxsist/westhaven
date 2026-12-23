@@ -133,7 +133,8 @@ void AIslandPilot::BeginPlay()
         FFileHelper::SaveStringToFile(Plan,*(FPaths::ProjectSavedDir()/TEXT("Screenshots")/TEXT("Walls.csv")));
         FString Dress;                                         // which of those walls are only there at Christmas (Tests/Kerst.cpp)
         for(const auto& B:Kerst.Blocks) { const auto& Of=Game.walls[size_t(B.Index)]; Dress+=FString::Printf(TEXT("D %.3f %.3f %.3f %.3f\n"),Of.x,Of.y,Of.halfX,Of.halfY); }
-        FFileHelper::SaveStringToFile(SolidPlan(Game)+Dress,*(FPaths::ProjectSavedDir()/TEXT("Screenshots")/TEXT("World.txt")));
+        const bool bDumps=FParse::Param(FCommandLine::Get(),TEXT("IslandDump"));       // the dump writes a World.txt of its own: then the plan stands beside it, and one short run gives both
+        FFileHelper::SaveStringToFile(SolidPlan(Game)+Dress,*(FPaths::ProjectSavedDir()/TEXT("Screenshots")/(bDumps?TEXT("Plan.txt"):TEXT("World.txt"))));
     }
     Part_(TEXT("plan"));
     Effects.Init(this);
@@ -322,7 +323,8 @@ Control AIslandPilot::ReadInput(double Dt)
         if(Way.IsNearlyZero()) Way=StickStep();
         const int Drawer=int(Press(EKeys::Gamepad_RightShoulder)||(!Naming && Press(EKeys::E)))-int(Press(EKeys::Gamepad_LeftShoulder)||(!Naming && Press(EKeys::Q)));
         const bool Turning=Key(EKeys::LeftMouseButton) && Target.Act==EAct::None;
-        BrowseWardrobe(Dt,PC,Way,Yes,No||(!Naming && Press(EKeys::V))||Press(EKeys::Gamepad_Special_Right),Drawer,(Turning?-MX*.012:0.)-Rx*Dt*2.6,Click);
+        const bool Start=Press(EKeys::Gamepad_Special_Right), Goes=Start && (Naming || Wardrobe.bFirst); if(Goes && Naming) Wardrobe.Key=LetterCount-1;      // ready, whatever letter his hand is on
+        BrowseWardrobe(Dt,PC,Way,Yes||Goes,No||(!Naming && Press(EKeys::V))||(Start && !Goes),Drawer,(Turning?-MX*.012:0.)-Rx*Dt*2.6,Click);
         return C;
     }
     if(bSamen) { BrowseSamen(int(Steps(true).X)+int(StickStep().X),Yes||Press(EKeys::E),No||Press(EKeys::U)||Press(EKeys::M)||Hit(EAct::Back),Click); return C; }
@@ -434,7 +436,7 @@ Control AIslandPilot::ReadInput(double Dt)
             ButtonAge=0.;
         }
         // No longer on Q: that is the key for his own seat now, and one press too many would have ended the game.
-        if (Press(EKeys::F10)||Press(EKeys::Gamepad_Special_Left)||Hit(EAct::Quit))
+        if (Press(EKeys::F10)||bank::Leave(Press(EKeys::Gamepad_Special_Left),Key(EKeys::Gamepad_Special_Left),Dt)||Hit(EAct::Quit))
         {
             if(bank::On()) bank::Stop(); else if(!Goodnight(true)) UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);
         }
@@ -540,7 +542,7 @@ void AIslandPilot::Tick(float DeltaSeconds)
         if((Game.show>OldShow && Game.personalBest) || Game.delivered>OldRescue) ChimeAge=0.;
         { PACE(Save); SaveProgress(); }
         if(Game.active==Foot && Game.motion.gait>1.) Walked+=Dt;
-        { PACE(World); UpdateWorld(Dt); }
+        { PACE(World); UpdateWorld(Dt); SolidMoves(); }
     } else {
         if(bMap) MapGoesOn(Input,Dt);
         else if(!bFilm) DrawWay(0.);     // no arrow hangs still behind a menu
@@ -592,7 +594,7 @@ FString AIslandPilot::Prompt() const
         bool Front=false;
         if(const int Train=Game.rail.Boardable(Game,Front); Train>=0) return !Front?TEXT("Instappen"):Game.rail.Driver(Train)<0?TEXT("Machinist!"):Game.rail.trains[size_t(Train)].look==Train::Steam?TEXT("Stoker!"):TEXT("Meerijden");
         if(Game.slaap.On()) return TEXT("Opstaan");
-        if(Game.Playing()) return TEXT("Klaar");
+        if(Game.Playing() || HomeLife.Scope>0.) return TEXT("Klaar");
         if(Game.Hail()) return TEXT("Aan boord!");
         if(Game.rail.AtLever(Game)>=0) return TEXT("Andere trein!");
         if(Game.rail.AtWheel(Game)) return TEXT("Goud laden!");
@@ -603,6 +605,7 @@ FString AIslandPilot::Prompt() const
         if(Game.company.lift>=0) return TEXT("Meerijden");
         if(Game.company.paw>=0) return TEXT("Aaien");
         if(const TCHAR* Village=DorpWords()) return Village;
+        if(const TCHAR* Trek=TochtWords()) return Trek;
         if(const TCHAR* Story=RegieWords()) return Story;
         if(const TCHAR* Sip=KleinWords()) return Sip;
         if(Game.company.hand>=0) return TEXT("High five!");
@@ -815,6 +818,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     { PACE(AnimateWreck); FZeeView Zee(*this); AnimateWreck(Dt); }
     { PACE(AnimateRiders); FZeeView Zee(*this); AnimateRiders(Dt); }
     { PACE(AnimateDorp); FZeeView Zee(*this); AnimateDorp(Dt); }
+    { PACE(AnimateTocht); FZeeView Zee(*this); AnimateTocht(Dt); AnimateReis(Dt); }
     { PACE(AnimateRegie); FZeeView Zee(*this); AnimateRegie(Dt); }
     { PACE(AnimateKlein); AnimateKlein(Dt); }
     // His wake. When he leaves the water it stays where it was, until he comes down again.

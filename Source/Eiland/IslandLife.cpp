@@ -270,7 +270,7 @@ void AIslandPilot::AnimateIsland(double Dt)
         const double A=T*.163+(i%9)*.113, R=81.+14.*FMath::Sin(i*4.4);
         Pose V{Area[0]+R*FMath::Cos(A),Area[1]+R*FMath::Sin(A),Area[2]+3.*FMath::Sin(A*3.+i),
                A+PI*.5,.04,.18};
-        V.z+=14.*FMath::Clamp(1.-Distance(P,V)/29.,0.,1.);
+        V.z+=14.*FMath::Clamp(1.-Distance(P,V)/29.,0.,1.); Game.dieren.Ruimt(V.x,V.y,V.z);        // never between the lens and him (IslandDieren.h)
         const double Flap=FMath::Sin(T*12.+i)*26.*FMath::Max(0.,FMath::Cos(T*1.37+i*.72));
         for(int k=0;k<2;k++)
             Blades[i*2+k]->SetRelativeRotation(FRotator(0.,0.,(k?1.:-1.)*(Flap-4.)));

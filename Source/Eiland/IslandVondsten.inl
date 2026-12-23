@@ -26,7 +26,7 @@ void FIslandBuilder::Hollowed()
 {
     UMaterialInterface* Masonry=Finishes.FindRef(0x9a968c); UMaterialInterface* Bare=MaterialNamed(TEXT("Limestone")); if(!Masonry) Masonry=Color(0x9a968c,true,true); if(!Bare) Bare=Masonry;
     TMap<FString,TArray<FTransform>> Rows;
-    for(const auto& H:shape::Halls()) if(!brug::Eigen(H.name)) {     // those with a face of their own stand in IslandBruggen.inl
+    for(const auto& H:shape::Halls()) if(!brug::Eigen(H.name) && FCStringAnsi::Strncmp(H.name,"vuur",4)) {     // those with a face of their own stand in IslandBruggen.inl, the volcano in IslandTochtPlek.inl
         // Walked through again in even steps: what is drawn of a tunnel begins just inside its front, and a cave is fine enough for its folds.
         std::vector<Waypoint> Line; std::vector<double> Halves,Highs;
         { std::vector<double> Sum{0.}; for(size_t k=1;k<H.line.size();k++) Sum.push_back(Sum.back()+FMath::Sqrt(FMath::Square(H.line[k].x-H.line[k-1].x)+FMath::Square(H.line[k].y-H.line[k-1].y)));
@@ -326,7 +326,7 @@ void FIslandBuilder::Signs()
 // All of them together.
 void FIslandBuilder::Finds()
 {
-    Hollowed(); HighWater(); RiverWater(); Ring();
+    Hollowed(); HighWater(); Ring();                                      // the water of the rivers follows the drawn ground: a step of its own, after GroundMesh
     for(const RoadSpan& S:RoadSpans()) if(S.look==3 && !brug::Eigen(S)) RopeBridge(S);
     Wreck(1112.,-2052.,64.);                                              // where the desert runs into the sea
     SeaArch(560.,-3830.,20.,30.,25.); SeaArch(-3880.,-1500.,60.,26.,22.); SeaArch(5480.,-420.,118.,24.,20.);

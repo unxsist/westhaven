@@ -212,9 +212,12 @@ std::vector<RailBridge> Plan(const std::vector<Street>& streets)
                 bool fine=one.right<=0. && two.right<=0.; const RailPoint mid=RailAt((a+z)*.5);
                 fine=fine && mid.z-max(0.,Terrain(mid.x,mid.y))>6.;
                 for(const Asphalt& r:roads) if(fine && r.s>a-6. && r.s<z+6. && abs(r.off)<r.half+7. && r.z>RailAt(r.s).z-3.) fine=false;
-                if(!fine) continue;
-                laid.push_back({a,z,RailBridge::Red});
-                for(RailBridge::Leg* leg:{&one,&two}) { leg->look=RailBridge::Red; leg->extra=true; leg->top=-1.6; }
+                // Not over a platform: its feet and its hangers stood there in everybody's way. It comes down on the deck just before it.
+                double from=a,to=z;
+                for(const Station& st:Stations()) { const double p0=st.at-Rail::Halfway-2.,p1=st.at+Rail::Halfway+2.; if(from<p1 && to>p0) { if(p0-from>to-p1) to=p0; else from=p1; } }
+                if(!fine || to-from<60.) continue;
+                laid.push_back({from,to,RailBridge::Red});
+                for(RailBridge::Leg* leg:{&one,&two}) if(leg->s>=from-.01 && leg->s<=to+.01) { leg->look=RailBridge::Red; leg->extra=true; leg->top=-1.6; }
             }
             std::sort(laid.begin(),laid.end(),[](const Bow& p,const Bow& q) { return p.from<q.from; });
             done=span.from;

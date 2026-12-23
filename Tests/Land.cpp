@@ -28,7 +28,7 @@ bool Walk(Game& g,double x,double y,double near,double seconds,double* highest=n
 }
 void Cave()
 {
-    for(const auto& h:shape::Halls()) if(h.cave) {
+    for(const auto& h:shape::Halls()) if(h.cave && !std::strcmp(h.name,"grot")) {      // the halls of the volcano and of the treasure have a train, doors and a floor of their own: Tests/Tocht walks there beside the rails
         const auto& l=h.line; const Waypoint in=l.front(),deep=l[l.size()-4];
         // From in front of its mouth. A river runs through one of them: that takes him along, in at the one end and out at the other.
         const double ux=in.x-l[4].x,uy=in.y-l[4].y,ul=std::hypot(ux,uy),sx=in.x+ux/ul*12.,sy=in.y+uy/ul*12.; const bool through=shape::Stream(in.x,in.y)<1.; shape::Flow flow{}; if(through) shape::Current(sx,sy,flow);

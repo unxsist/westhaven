@@ -483,6 +483,17 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
         }
         if(most<p.z) { p.z=most; p.vz=std::min(0.,p.vz); p.pitch*=1.-std::min(1.,5.*dt); }
     }
+    // On wheels too: uphill, under something that hangs low. Where his roof would come up into it he goes no further that way; back is free.
+    if(!g.airborne && !g.Sailing() && p.z>was.z+1e-4 && p.speed!=0.) {
+        bool under=false;
+        for(int k=0;k<many && !under;k++) for(int r=0;r<o.count && !under;r++) {
+            const Block& b=near[k];
+            if(b.low<was.z+.5) continue;
+            const double top=o.rims[r].low>1.?o.rims[r].high:std::min(1.6,o.rims[r].high); Dent d;
+            under=was.z+top<=b.low+.05 && p.z+top>b.low+.05 && Meets(o.rims[r],p,o.reach,b) && Dented(o.rims[r],p,p,b,d) && d.deep>=.1;
+        }
+        if(under) { p.x=was.x; p.y=was.y; p.z=was.z; p.yaw=was.yaw; p.speed*=-.15; }
+    }
     double s=0.,side=0.,high=0.;
     const bool rails=RailNear(p.x,p.y,o.reach+24.,s,side,high) && std::abs(p.z-high)<14. && Railside(g,s,side,o.reach);
     // Anything else that he comes into from above or below: a nose that goes down over the edge of a roof, a wing that sinks onto a wall while he glides
@@ -523,17 +534,24 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
     if(helps>0. && effort>.4 && std::abs(c.steer)>.2 && !g.airborne && std::abs(p.speed)<(leaned>.12?3.5:1.5)) p.yaw=Wrap(p.yaw+way*c.steer*helps*.9*dt);
     const bool shore=g.Sailing() && Ashore(p,o.reach);                       // in a jump too: the side of a quay is higher than he is
     const auto afloat=[&] { aground-=std::copysign(std::min(std::abs(aground),dt*(std::abs(p.speed)>4.?2.:.1)),aground); };
+    // In a notch his stern may lie against the other side, so that he does not come round at all: then he tries it the other way.
+    const auto comes=[&] {
+        const double now=std::abs(aground)+dt;
+        const bool turns=Wrap(p.yaw-was.yaw)*clearing>.05*dt;
+        if(now>3.) clearing=-clearing;
+        aground=clearing*(now>3.?.5:turns?std::min(now,std::max(1.5,now-2.*dt)):now);
+    };
     // On a gentle beach his keel stops him, before his sides touch anything. After a moment there he comes round just the same.
     const auto beach=[&] {
         if(!g.Sailing() || g.airborne) { aground=0.; return; }
         if(Terrain(p.x,p.y)<-1.) { afloat(); return; }                       // there is water under him: the bottom of a deep harbour may slope as well
         const double bx=Terrain(p.x+1.5,p.y)-Terrain(p.x-1.5,p.y),by=Terrain(p.x,p.y+1.5)-Terrain(p.x,p.y-1.5),slope=std::hypot(bx,by);
         const double fx=std::cos(p.yaw)*way,fy=std::sin(p.yaw)*way;
-        if(effort<=.4 || std::abs(p.speed)>1.5 || slope<.03 || std::hypot(p.x-was.x,p.y-was.y)>1.5*dt || (fx*bx+fy*by)/slope<.05) { afloat(); return; }
+        if(effort<=.4 || std::abs(p.speed)>4. || slope<.03 || std::hypot(p.x-was.x,p.y-was.y)>1.5*dt || (fx*bx+fy*by)/slope<.05) { afloat(); return; }
         const double over=(fy*bx-fx*by)/slope;                               // which side of straight up the beach he already points to
         if(std::abs(aground)<.4) clearing=std::abs(over)>.35?std::copysign(1.,over):std::abs(c.steer)>.25?(c.steer*way>0.?1.:-1.):clearing==0.?1.:clearing;
         else clearing=aground<0.?-1.:1.;
-        aground=clearing*std::min(std::abs(aground)+dt,2.5);
+        comes();
         if(std::abs(aground)>.6) { stuck=std::max(stuck,.4); twist+=(clearing*1.5-twist)*(1.-std::exp(-dt*6.)); }
     };
     if(!many && !rails && !shore) { beach(); return; }
@@ -590,7 +608,10 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
     const auto fits=[&] {
         if(p.x==want.x && p.y==want.y) return true;
         if(g.Hits(was,p.x,p.y,p.z,radius)) return false;
-        return g.Sailing() || g.airborne || std::abs(g.Floor(p.x,p.y,p.z)-g.Floor(want.x,want.y,p.z))<.5;
+        if(g.Sailing()) return true;
+        const double here=g.Floor(p.x,p.y,p.z),there=g.Floor(want.x,want.y,p.z);
+        // In the air too: beside the bore of a tunnel lies the mountain, and he would land on top of that at once.
+        return g.airborne?here<=std::max(p.z,there)+.5:std::abs(here-there)<.5;
     };
     bool good=solve();
     // Whoever keeps pushing against a pole or a sign, slowly, sees it give way. Not a tree: that takes a run.
@@ -631,7 +652,7 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
                 if(std::abs(cross)<.35 && std::abs(c.steer)>.25) clearing=c.steer*way>0.?1.:-1.;
             } else clearing=aground<0.?-1.:1.;
             const bool set=std::abs(aground)>=.4;
-            aground=clearing*std::min(std::abs(aground)+dt,2.5);
+            comes();
             stuck=std::max(stuck,.4);
             twist+=(clearing*(set?1.5:1.1)-twist)*(1.-std::exp(-dt*6.));
         } else afloat();

@@ -118,14 +118,15 @@ void AIslandPilot::MaatShow(double Dt)
         if(Off>260.) continue;
         Loud=FMath::Max(Loud,FMath::Clamp(1.2-Off/70.,0.,1.));
         const FVector Mouth=From+Goes.GetSafeNormal()*.7;
-        // Every few inches a bit of water, wherever the picture falls: they all left at another moment.
+        // A rope of water (IslandEffects.cpp), and round it loose drops: every few inches one, wherever the picture falls, for they all left at another moment.
+        if(Fx.Ropes.Num()<12) Fx.Ropes.Add({Mouth,Goes,Helper::Falls,FMath::Max(.08,J.flight-.02)});
         const int Count=FMath::Clamp(FMath::CeilToInt(Dt*150.),1,6);
         for(int k=0;k<Count;k++) {
             const double Late=Dt*(k+Any(0.,1.))/Count;
             const FVector Flow=Goes+FVector(Any(-.55,.55),Any(-.55,.55),Any(-.45,.45));
             const FVector At=Mouth+Flow*Late-FVector(0.,0.,.5*Helper::Falls*Late*Late);
             const double Life=FMath::Max(.08,J.flight-.02);
-            Fx.Emit(At,Flow-FVector(0.,0.,Helper::Falls*Late),Water,k%3?Mask::Drop:Mask::Spray,Life,k%3?.075:.17,k%3?.04:.75/FMath::Max(.5,Life),Helper::Falls);
+            Fx.Emit(At,Flow-FVector(0.,0.,Helper::Falls*Late),Water,k%3?Mask::Drop:Mask::Spray,Life,k%3?Any(.018,.05):.17,k%3?0.:.75/FMath::Max(.5,Life),Helper::Falls);
         }
         // Where it comes down it splashes, more on something that notices.
         for(int k=0;k<(J.wets?3:2);k++) Fx.Emit(To+FVector(Any(-.3,.3),Any(-.3,.3),.1),FVector(Any(-2.6,2.6),Any(-2.6,2.6),Any(1.4,J.wets?5.:3.6)),Water,k?Mask::Drop:Mask::Foam,Any(.3,.6),k?Any(.03,.07):.22,k?0.:1.2,11.);

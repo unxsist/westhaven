@@ -8,7 +8,7 @@ void FIslandBuilder::StadiumFolk()
         const int Index=Pawn->AddFolk(Set,Nth++,X,Y,Ground+.05,Heading,0.,true); Pawn->Folk[Index].bDeck=true; Pawn->Busy(Index,int(Act));
     };
     // The two queues for chips and ice cream, with somebody who has his already. The other half of the counter is free for him.
-    for(double Y:{-66.,38.5}) { Here(Big,662.6,Y+1.2,180.,EDo::Point); Here(Small,663.7,Y+1.4,178.,EDo::Hop); Here(Big,664.9,Y+1.1,182.,EDo::Phone); Here(Small,663.2,Y+3.4,-60.,EDo::Eat); Here(Big,664.1,Y+3.9,-140.,EDo::Eat); }
+    for(double Y:{-66.,38.5}) { Here(Big,662.6,Y+1.2,180.,EDo::Point); Here(Small,663.7,Y+1.4,178.,EDo::Hop); Here(Big,664.9,Y+1.1,182.,EDo::Phone); Here(Small,662.5,Y+2.9,-60.,EDo::Eat); Here(Big,664.1,Y+3.9,-140.,EDo::Eat); }
     // Tickets.
     Here(Big,663.6,-36.,180.,EDo::Talk); Here(Small,664.7,-35.7,180.,EDo::Stand); Here(Big,663.6,-54.,180.,EDo::Stand); Here(Small,663.8,-52.9,150.,EDo::Hop); Here(Big,663.7,62.,180.,EDo::Talk);
     // His plinth: a family and somebody who takes the picture.

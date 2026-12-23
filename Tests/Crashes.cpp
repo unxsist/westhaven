@@ -757,12 +757,12 @@ static void shed() {
     for(const char* id:{"Sport","MonsterTruck","Schoolbus"}) for(double speed:{0.,9.,20.}) {
         Game g;
         alone(g,id,speed>0.?-2560.:-2440.,-150.,0.,speed);
-        const Body2 s=g.crash.Shape(g,g.active);
+        const Model& type=g.Ride(); const double halfL=type.length*.5,halfW=type.width*.5;
         const auto above=[&] {
             int n=0; const Pose& p=g.Player();
             for(const Bit& b:g.crash.bits) if(b.life>.4 && b.kind!=Scrap::Glass) {
                 const double dx=b.x-p.x,dy=b.y-p.y,c=std::cos(p.yaw),k=std::sin(p.yaw);
-                n+=std::abs(dx*c+dy*k)<s.halfL && std::abs(dy*c-dx*k)<s.halfW && b.z>p.z+s.high*.6 && b.z<p.z+s.high+.9;
+                n+=std::abs(dx*c+dy*k)<halfL && std::abs(dy*c-dx*k)<halfW && b.z>p.z+.6;
             }
             return n;
         };
@@ -772,7 +772,7 @@ static void shed() {
             if(i==10) for(int n=0;n<6;n++) {
                 Bit& b=g.crash.bits[size_t(n)]; const Pose& p=g.Player();
                 b=Bit(); b.kind=n%3==2?Scrap::Stone:n%3?Scrap::Bar:Scrap::Panel; b.size[0]=.6; b.size[1]=n%3==1?.13:.4; b.size[2]=.13; b.life=9.;
-                b.x=p.x+(n-2.5)*s.halfL*.28*std::cos(p.yaw); b.y=p.y+(n%2?.25:-.25)*s.halfW; b.z=p.z+s.high+.5+.1*n; b.vx=p.speed*std::cos(p.yaw); b.vy=p.speed*std::sin(p.yaw);
+                b.x=p.x+(n-2.5)*halfL*.28*std::cos(p.yaw); b.y=p.y+(n%2?.25:-.25)*halfW; b.z=p.z+3.7+.1*n; b.vx=p.speed*std::cos(p.yaw); b.vy=p.speed*std::sin(p.yaw);
             }
             g.Step(c,1./60.);
             const int now=above(); most=std::max(most,now);

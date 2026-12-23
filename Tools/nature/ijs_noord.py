@@ -29,7 +29,7 @@ def duin(p,i):
 @model("ijs_glij")
 def glij(p,i):
     """Two and a half metres of slide: a trough of polished blue ice between two banks of snow. One behind the other they make the whole slide; x is the way down."""
-    n,m=9,15; x=np.linspace(-1.36,1.36,n)[:,None]*np.ones(m); a=np.linspace(-1,1,m)[None]*np.ones((n,1)); P=np.stack([x,a*.82,.03+.36*np.abs(a)**2.6],-1); grid(p,"ijs",P,np.clip(.95-.25*np.abs(a),.4,1.))
+    n,m=9,15; x=np.linspace(-1.36,1.36,n)[:,None]*np.ones(m); a=np.linspace(-1,1,m)[None]*np.ones((n,1)); P=np.stack([x,a*.82,.03+.36*np.abs(a)**2.6],-1); grid(p,"ijs",P,np.clip(.95-.25*np.abs(a),.4,1.),flip=True)
     for s in (-1,1):
         m=12; x=np.linspace(-1.40,1.40,n)[:,None]*np.ones(m); t=np.linspace(0,1,m)[None]*np.ones((n,1)); wob=.05*np.sin(x*2.31*2+s); y=.76+t*1.15; z=np.where(t<.34,.36+.20*np.sin(t/.34*1.5708),.56-1.25*((t-.34)/.66)**1.7)+wob*np.sin(t*3.14159); sneeuw(p,np.stack([x,s*y,z],-1),np.clip(.80+.2*np.sin(t*3.),.4,1.),flip=s>0)
 def zaagblok(p,at,h,seed,yaw=0.,tilt=0.,e=.20):

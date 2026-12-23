@@ -11,6 +11,7 @@ import drijf
 import tuimel
 import droom
 import pannen
+import padden
 
 PI = math.pi
 N_, S_, W_, E_ = -PI / 2, PI / 2, PI, 0.
@@ -21,7 +22,7 @@ ZIP = (11.75, 40.7, 121.)                                       # the zip line: 
 
 
 def build(P):
-    treehouse(P); trampoline(P); pitch(P); ballen.build(P); drijf.build(P); tuimel.build(P); droom.build(P); pannen.build(P)
+    treehouse(P); trampoline(P); pitch(P); ballen.build(P); drijf.build(P); tuimel.build(P); droom.build(P); pannen.build(P); padden.build(P)
     k = P.mesh("Garden"); g = np.random.default_rng(2)
     for a, b in (((15.6, 30.7), (8.4, 33.0)), ((20., 30.7), (21.8, 34.6)), ((6.2, 33.0), (-9.0, 37.5))):
         a, b = np.array(a), np.array(b); n = max(2, int(np.linalg.norm(b - a) / .82))

@@ -50,12 +50,14 @@ def loods(g, p, y0, y1, z=0.):
     # the wall at the back with its window, a mountain that spits fire
     m = np.array([0., y1 - .16, z + 1.75])
     ring = [(m[0] + 1.05 * math.cos(t), m[1], m[2] + 1.05 * math.sin(t)) for t in np.linspace(0, 2 * PI, 33)[:-1]]
-    p.box(-2.3, 2.3, y1 - .3, y1 - .05, z, z + 3.4, "gloss", BASALT, .02)
+    X = 2.34 * np.sin(np.linspace(-PI / 2, PI / 2, 41))          # as round as the arch, its rim inside the thickness of the arch
+    for kant, om in ((y1 - .05, True), (y1 - .3, False)):
+        vel(p, "gloss", np.array([[(x, kant, z) for x in X], [(x, kant, z + 1.35 + math.sqrt(max(0., 2.34 ** 2 - x * x))) for x in X]]), rgb(BASALT), om=om)
     p.pipe(ring + ring[:1], .09, "gloss", ORANJE, 8)
     for kant, om in ((y1 - .04, False), (y1 - .31, True)):
         s = 1 if kant > y1 - .1 else -1
         K = np.array([[(m[0], kant + .02 * s, m[2])] * 25, [(m[0] + 1.0 * math.cos(t), kant + .02 * s, m[2] + 1.0 * math.sin(t)) for t in np.linspace(0, 2 * PI, 25)]])
-        vel(p, "glowpaint", K, rgb("#ffcf86", .55), om=not om)
+        vel(p, "glowpaint", K, rgb("#ffcf86", .55), om=om)
         B = np.array([[(x, kant + .035 * s, m[2] - .72) for x in np.linspace(-.72, .72, 9)], [(x, kant + .035 * s, m[2] + h) for x, h in zip(np.linspace(-.26, .26, 9), (.16, .20, .14, .19, .12, .2, .15, .21, .16))]])
         vel(p, "gloss", B, rgb(BASALT), om=not om)
         for x, h, w in ((-.34, .55, .10), (0, .86, .13), (.34, .58, .10), (-.17, .40, .08), (.18, .38, .08)):
@@ -119,7 +121,7 @@ def vuurdal():
         for k in range(2):
             x = s * (4.2 - .75 * k)
             K = np.array([[(x, -.45, .072), (x, .45, .072)], [(x - s * .5, -.02, .072), (x - s * .5, .02, .072)]])
-            vel(p, "glowpaint", K, GLOEI, om=s > 0)
+            vel(p, "glowpaint", K, GLOEI, om=s < 0)
     g.plek["Instap"] = (-3.3, 0., 0.)
     return g.klaar()
 
@@ -204,7 +206,7 @@ def vuurtop():
         x, y = kx + 1.0 * math.cos(t), ky + 2.6 + .8 * math.sin(t)
         for s in (-1, 1):
             K = np.array([[(x + s * .13 - .07, y - .15, .072), (x + s * .13 + .07, y - .15, .072)], [(x + s * .13 - .08, y + .15, .072), (x + s * .13 + .08, y + .15, .072)]])
-            vel(p, "glowpaint", K, GLOEI, om=True)
+            vel(p, "glowpaint", K, GLOEI, om=False)
     # ---- a spyglass on the round of the balcony, benches, a gate over the start of the run
     p.cyl((Bx - 2.6, 4., 0), (Bx - 2.6, 4., 1.25), .07, "gloss", BASALT, 10), p.cyl((Bx - 2.2, 4., 1.52), (Bx - 3.1, 4., 1.36), .11, "gloss", GOLD, 16, .15), p.ball((Bx - 2.6, 4., 1.36), .13, "gloss", BASALT, 12, 8)
     g.doos(Bx - 2.72, Bx - 2.48, 3.88, 4.12, 1.3)
@@ -227,7 +229,7 @@ def vuurtop():
     for k in range(3):
         x = X1 - 3.2 + k * .95
         K = np.array([[(x, 4.9, .072), (x, 5.9, .072)], [(x + .6, 5.38, .072), (x + .6, 5.42, .072)]])
-        vel(p, "glowpaint", K, GLOEI, om=False)
+        vel(p, "glowpaint", K, GLOEI, om=True)
     for x, y in ((-9., -8.), (8.5, 1.5), (-5., 8.)):         # lamps that stand on the deck
         staaf(p, (x, y, 0), (x, y, 3.2), .06, BASALT, "gloss", 10), p.ball((x, y, 3.4), .24, "glowpaint", rgb("#ffcf8a", .9), 14, 10), g.lamp(x, y, 3.5, 340, "#ffc07a"), g.doos(x - .08, x + .08, y - .08, y + .08, 3.4)
     g.klaar()
@@ -403,9 +405,9 @@ def tankplek():
     for y, s in ((2.1, 1), (6.9, -1)):
         for x in (-12., 11.):
             K = np.array([[(x - s * 1., y - .12, .045), (x - s * 1., y + .12, .045)], [(x + s * .2, y - .12, .045), (x + s * .2, y + .12, .045)]])
-            vel(p, "paint", K, rgb(WIT_), om=s < 0)
+            vel(p, "paint", K, rgb(WIT_), om=s > 0)
             K = np.array([[(x + s * .2, y - .45, .045), (x + s * .2, y + .45, .045)], [(x + s * 1.1, y - .01, .045), (x + s * 1.1, y + .01, .045)]])
-            vel(p, "paint", K, rgb(WIT_), om=s < 0)
+            vel(p, "paint", K, rgb(WIT_), om=s > 0)
     # the island in the middle with the pumps and the two masts
     p.box(-8.4, 8.4, 3.85, 5.15, 0., .20, "concrete", "#d9d6cf", .06), g.doos(-8.4, 8.4, 3.85, 5.15, .20, 0., True)
     for k in range(17):
@@ -555,7 +557,7 @@ def lachgezicht():
                 boven = lambda u: z0 + .035 * u * u
                 def lap(van, tot, breed, uit_, kl):               # a sheet that follows the cushion, from height to height
                     K = np.array([[op(w * breed * u, van(u) + (tot(u) - van(u)) * v, uit_) for v in np.linspace(0, 1, 6)] for u in U])
-                    vel(p, "gloss", K, rgb(kl), om=s < 0)
+                    vel(p, "gloss", K, rgb(kl), om=s > 0)
                 lap(boven, lambda u: boven(u) - h * rand_(u) - .004, 1., .008, INKT)
                 lap(lambda u: boven(u) - .004, lambda u: boven(u) - .004 - .085 * min(1., 2.2 * rand_(u * .97)), .86, .014, WIT_)
                 lap(lambda u: z0 - h * (.60 - .10 * (1 - u * u)), lambda u: z0 - h * (.60 + .33 * rand_(u)), .60, .013, "#ff5a6e")

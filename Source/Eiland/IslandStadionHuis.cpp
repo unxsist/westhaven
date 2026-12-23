@@ -32,7 +32,7 @@ void FStadionShow::AnimateHuis(double Dt)
     const bool bWalks=Game.active==Foot;
 
     // ---- Lamps: arrows of light after a goal and with the cup, dark for a moment while one evening makes way for another.
-    const bool bParty=S.here && (S.match.phase==voetbal::Phase::Goal || (S.match.phase==voetbal::Phase::Cup && S.match.bearer>=0) || Huis.Hoist<4.);
+    const bool bParty=S.here && (Volk.Flits>0. || S.match.phase==voetbal::Phase::Goal || (S.match.phase==voetbal::Phase::Cup && S.match.bearer>=0) || Huis.Hoist<4.);
     Huis.Feest=FMath::FInterpTo(Huis.Feest,bParty?1.:0.,Dt,bParty?14.:1.6);
     const double Dark=S.change>0.?FMath::SmoothStep(0.,.22,.5-FMath::Abs(S.change-.5)):0.;
     if(Far<1500.) for(auto* Skin:Huis.Boards) if(Skin) { Skin->SetScalarParameterValue(TEXT("Feest"),float(Huis.Feest)); Skin->SetScalarParameterValue(TEXT("Uit"),float(Dark)); }
@@ -96,6 +96,8 @@ void FStadionShow::AnimateHuis(double Dt)
             if(Sounds.Has(ESound::stadion_hendel)) Sounds.Play(ESound::stadion_hendel,.9); else Sounds.Play(ESound::metal_clank,.75,0.,.8);
             Sounds.Play(ESound::drum_fill,.55); Pawn.Plek.Cheer=FMath::Max(Pawn.Plek.Cheer,2.5);
             Puffs(Huis.LeverAt+FVector(0.,0.,1.7),14,Gold,White,1.6);
+        } else if(Is("stadion_trommel")) {
+            S.Drum();                                                              // the stand answers: AnimatePubliek
         } else if(Is("stadion_nummer")) {
             S.Number(); Sounds.Play(ESound::pop,.6,0.,1.1); Sounds.Play(ESound::magic_sparkle,.4,0.,1.2); Puffs(Me+FVector(0.,-.9,1.8),16,White,Gold,1.3);
         } else if(Is("stadion_beker") && Huis.Hoist>2.5) {
@@ -200,4 +202,28 @@ void FStadionShow::Statue(double Dt)
         const double A=Pawn.Effects.Random.FRandRange(0.f,6.283f);
         Pawn.Effects.Emit(Huis.StatueAt+FVector(1.3*FMath::Cos(A),1.3*FMath::Sin(A),Pawn.Effects.Random.FRandRange(0.,2.5)),FVector(1.6*FMath::Cos(A),1.6*FMath::Sin(A),Pawn.Effects.Random.FRandRange(1.,3.)),i%2?FLinearColor(1.f,.62f,.08f,1.f):FLinearColor(.95f,.95f,.93f,1.f),EIslandMask::Paper,1.6,.06,0.,2.6,7.);
     }
+}
+
+// It turns after the ball by itself, and to whoever comes and stands before it: then the red lamp is for him, his face is on the big screen, and the stand is glad.
+void FStadionShow::AnimateTv(double Dt)
+{
+    if(!Tv.Head) return;
+    auto& Game=Pawn.Game; const auto& S=Game.stadion; const Pose& P=Game.Player(); const FVector Eye=Pawn.Camera->GetComponentLocation()*.01;
+    Tv.Quiet=FMath::Max(0.,Tv.Quiet-Dt);
+    if(!S.here || FVector::Dist(Eye,Tv.At)>220.) { Tv.On=Tv.Sees=0.; return; }
+    const bool bFoot=Game.active==Foot; const double Dx=P.x-Tv.At.X, Dy=P.y-Tv.At.Y, Far=FMath::Sqrt(Dx*Dx+Dy*Dy), To2=FMath::Atan2(Dy,Dx);
+    const bool bBefore=FMath::Abs(FMath::FindDeltaAngleRadians(PI,To2))<1.3 && P.z<Ground+3.;      // on the side of the grass
+    const bool bSees=bBefore && Far>.7 && Far<(bFoot?4.6:11.) && FMath::Abs(P.speed)<(bFoot?2.4:6.);
+    Tv.Sees=FMath::Clamp(Tv.Sees+(bSees?Dt:-2.*Dt),0.,.6);
+    const bool bWas=Tv.On>0.; if(bSees && Tv.Sees>=.35) Tv.On=1.6; else Tv.On=FMath::Max(0.,Tv.On-Dt);
+    if(Tv.On>0. && !bWas) {
+        Pawn.Sounds.Play(ESound::radio_beep,.22,0.,1.6);
+        if(Tv.Quiet<=0.) { Tv.Quiet=16.; Pawn.Plek.Cheer=FMath::Max(Pawn.Plek.Cheer,2.4); Pawn.Sounds.Play(ESound::kids_yay,.4); Volk.Push=1.4; }
+    }
+    // Slowly, like somebody who does this every week.
+    const auto& B=S.match.ball; const bool bBall=S.Busy() && S.match.phase!=voetbal::Phase::Empty;
+    const FVector Lens=Tv.At+FVector(0.,0.,1.20), Aim=bBefore && Far<8. && Far>.5?FVector(P.x,P.y,P.z+(bFoot?1.1:1.4)):bBall?FVector(PitchX+B.x,B.y,Ground+.3+B.z):FVector(PitchX+18.*FMath::Sin(Game.time*.17),26.*FMath::Sin(Game.time*.23),Ground+.8);
+    const double Want=PI+FMath::Clamp(FMath::FindDeltaAngleRadians(PI,FMath::Atan2(Aim.Y-Lens.Y,Aim.X-Lens.X)),-1.35,1.35), Up=FMath::Clamp(FMath::Atan2(Aim.Z-Lens.Z,FMath::Max(.6,FVector::Dist2D(Aim,Lens))),-.5,.5);
+    const double K=1.-FMath::Exp(-Dt*5.), Yaw=Tv.Yaw+FMath::Clamp((Want-Tv.Yaw)*K,-Dt*2.4,Dt*2.4), Tip=Tv.Tip+FMath::Clamp((Up-Tv.Tip)*K,-Dt*1.2,Dt*1.2);
+    if(FMath::Abs(Yaw-Tv.Yaw)+FMath::Abs(Tip-Tv.Tip)>1.e-5) { Tv.Yaw=Yaw; Tv.Tip=Tip; Tv.Head->SetRelativeRotation(FRotator(FMath::RadiansToDegrees(Tip),FMath::RadiansToDegrees(Yaw),0.)); }
 }

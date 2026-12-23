@@ -324,7 +324,7 @@ def arcade(parts):
     neon(t, [(FX - c, FY - c, Z + .016), (FX + c, FY - c, Z + .016), (FX + c, FY + c, Z + .016), (FX - c, FY + c, Z + .016)], "#7fe8ff", .012, True)
     for k, yc in enumerate(L.CLAWS):
         machine(t, g, yc, ("#e8357a", "#1f8fe0")[k], k)
-    booth(t, parts); hutkunst.booth_side(t); tower(t, parts)
+    booth(t, parts); hutkunst.booth_side(t); hutkunst.booth_back(t); tower(t, parts)
     # the wall with prizes: large friends on lit shelves
     a, b, y = -19.9, -16.2, y1
     t.box(a, b, y - .55, y, Z, Z + .45, "gloss", "#ff62c6", .02); t.box(a, b, y - .06, y, Z + .45, Z + 2.6, "paint", "#ffe3f3", 0)

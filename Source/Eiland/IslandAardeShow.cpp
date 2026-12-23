@@ -118,7 +118,7 @@ void AIslandPilot::AnimateAarde(double Dt)
             S.LidV[End]=11.; Gust(End,8,1.6); Gust(End,5,1.6); Gust(End,4,1.2); Throw(End,End?0:8,5,13.); const double L=Loud(At,140.); if(L>.02) { Sounds.Play(E::boom_near,.40*L,0.,1.2); Sounds.Play(E::fanfare_hero,.5*L,0.,1.,.25); Sounds.Play(E::kids_yay,.4*L,0.,1.,.5); } if(L>.3) Wreck.Jolt=FMath::Max(Wreck.Jolt,.22*L);
             if(FVector::Dist(Eye,At)<4000.) for(int k=0;k<4;k++) { vuur::Shell B; B.kind=k==1?vuur::Soort::Figure:k==2?vuur::Soort::Rings:vuur::Soort::Willow; B.picture=vuur::Heart; B.born=T+.35+.45*k; B.x=At.X+Any(-14.,14.); B.y=At.Y+Any(-14.,14.); B.z=At.Z+52.+9.*k; B.size=.5; B.one=k; B.two=(k+3)%vuur::Dyes; B.seed=uint32(S.Heard*7919+k*131+1); LightShell(B,T); }
             break; }
-        case Say::Burp: { const double L=Loud(At,70.); Gust(End,R.which,.7); Throw(End,R.which==4?5:R.which,2,8.); if(L>.02) { Sounds.Play(E::boem_boer,.55*L,0.,1.15); Voice(R.which,.6*L); } break; }
+        case Say::Burp: { const double L=Loud(At,70.); Gust(End,R.which,.7); Throw(End,R.which==4?5:R.which,2,8.); if(L>.02) { Sounds.Play(KlankOf(TEXT("aarde_boer"),E::boem_boer),.55*L,0.,1.); Voice(R.which,.6*L); } break; }
         case Say::In: { const double L=R.his?1.:Loud(At,60.); if(L>.02) { Sounds.Play(E::whoosh,.5*L,0.,.8,.25); Sounds.Play(R.his?E::kids_scream:E::kids_yay,.28*L,0.,1.2,.35); } Toon(EToon::Stofring,At,1.); break; }
         case Say::Enter: Sounds.Play(E::boost_whoosh,.45); break;
         case Say::Touch: {
@@ -143,7 +143,7 @@ void AIslandPilot::AnimateAarde(double Dt)
     const auto B=Q.Body(); const FVector Him=Of(B.at); const double Along=Q.Q(); const int Room=A_::Room(Along);
     // The heart: it sleeps until he comes by, then its eyes go open and it follows him with its whole face. It beats faster when two are there.
     const bool bAwake=Q.s>A_::High-A_::Cave*.62; const double Rate=Q.with>=0?1.9:bAwake?1.45:.95; S.Beat=FMath::Fmod(S.Beat+Dt*Rate,1.);
-    const double Thump=FMath::Exp(-FMath::Square((S.Beat-.10)/.055))+.6*FMath::Exp(-FMath::Square((S.Beat-.32)/.06)); { const double Was=FMath::Fmod(S.Beat-Dt*Rate+1.,1.),L=FMath::Clamp(1.25-FVector::Dist(Him,Of(A_::Mid))/75.,0.,1.); if(L>.03) for(double Hit:{.06,.28}) if((Was<Hit && S.Beat>=Hit) || (Was>S.Beat && S.Beat>=Hit)) Sounds.Play(KlankOf(TEXT("aarde_hart"),E::roei_trommel),(Hit<.1?.75:.5)*L,0.,.5); }
+    const double Thump=FMath::Exp(-FMath::Square((S.Beat-.10)/.055))+.6*FMath::Exp(-FMath::Square((S.Beat-.32)/.06)); { const double Was=FMath::Fmod(S.Beat-Dt*Rate+1.,1.),L=FMath::Clamp(1.25-FVector::Dist(Him,Of(A_::Mid))/75.,0.,1.); if(L>.03) for(double Hit:{.06,.28}) if((Was<Hit && S.Beat>=Hit) || (Was>S.Beat && S.Beat>=Hit)) { const E Drum=KlankOf(TEXT("aarde_hart"),E::roei_trommel); Sounds.Play(Drum,(Hit<.1?.75:.5)*L,0.,(Drum==E::roei_trommel?.5:.95)*(Hit<.1?1.:.86)); } }
     const auto Middle=A_::On(Along,Q.from); const FVector Up=Of(Middle.up),Ahead=Of(Middle.ahead); const double Bump=bAwake?.12*FMath::Exp(-2.2*FMath::Max(0.,T-S.Woke))*FMath::Sin((T-S.Woke)*16.):0.;
     const FTransform Face(FRotationMatrix::MakeFromXZ(-Up,-Ahead).ToQuat()*FQuat(FVector::ForwardVector,.07*FMath::Sin(T*1.7)),(Of(A_::Mid)+Ahead*.5*FMath::Sin(T*.9))*100.,FVector(1.+.045*Thump+Bump,1.+.06*Thump+Bump,1.+.06*Thump-Bump));
     for(auto* One:{S.Heart,S.Awake,S.Asleep}) if(One) One->SetWorldTransform(Face); See(S.Awake,bAwake); See(S.Asleep,!bAwake);
@@ -180,7 +180,7 @@ void AIslandPilot::AnimateAarde(double Dt)
     if(S.Lamp[0]) { S.Lamp[0]->SetWorldLocation((Him-Ahead*2.6+Up*1.4)*100.); S.Lamp[0]->SetIntensity(float(IslandTune(TEXT("aardelamp"),130.)*Bias)); S.Lamp[0]->SetLightColor(Now); }
     if(S.Lamp[1]) { const auto Next=A_::On(FMath::Clamp(Along+(Q.from==1?-1.:1.)*FMath::Lerp(13.,7.,Wide),0.,A_::Long),Q.from); S.Lamp[1]->SetWorldLocation((Of(Next.at)+Of(Next.up)*4.*Wide)*100.); S.Lamp[1]->SetIntensity(float(IslandTune(TEXT("aardelampver"),210.)*(1.+1.1*Wide)*Bias)); S.Lamp[1]->SetLightColor(Now); }
     // Wind, and what drifts past him.
-    Sounds.Hold(E::wind_fast,.06+.014*Q.v*Q.rate,.75+.02*Q.v); if(Room==0) Sounds.Hold(E::under_water,.12,1.); if(Room==3) Sounds.Hold(E::fire_crackle,.16,.8); if(Room==4) Sounds.Hold(E::volcano_rumble,.12,.7);
+    Sounds.Hold(E::wind_fast,.06+.014*Q.v*Q.rate,.75+.02*Q.v); if(const E Fall=KlankOf(TEXT("aarde_val")); Fall!=E::Count) Sounds.Hold(Fall,.30,1.); if(Room==0) Sounds.Hold(E::under_water,.12,1.); if(Room==3) Sounds.Hold(E::fire_crackle,.16,.8); if(Room==4) Sounds.Hold(E::volcano_rumble,.12,.7);
     if(Room!=S.LastRoom) { S.LastRoom=Room; if(Q.Inside() && Room!=4) Voice(Room,.62,1.05); }
     if(Dt>0. && Q.Inside() && T>S.NextMote) {
         S.NextMote=T+.028; const auto Far=A_::On(FMath::Clamp(Along+(Q.from==1?-1.:1.)*Any(9.,16.),0.,A_::Long),Q.from); const double A=Any(0.,2.*PI),R=Any(1.2,5.2); const FVector P=Of(Far.at)+Of(Far.up)*R*FMath::Cos(A)+Of(Far.right)*R*FMath::Sin(A);

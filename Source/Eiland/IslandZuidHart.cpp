@@ -68,20 +68,24 @@ const std::vector<Wonder>& Wonders()
 const std::vector<Wonder>& Shapes() { static const std::vector<Wonder> all=[] { std::vector<Wonder> v; for(const Wonder& w:Wonders()) if(w.what==Find::Pool || w.what==Find::Dune || w.what==Find::Hole) v.push_back(w); return v; }(); return all; }
 double Dunes(double x,double y) { double top=0.; for(const Wonder& w:Shapes()) if(w.what==Find::Dune && std::abs(x-w.x)<w.size*3.) top=std::max(top,Barchan(w,x,y)); return top; }
 bool Bare=false;
+double Basins(double x,double y,double h)
+{
+    if(Bare) return h;
+    for(const Wonder& w:Shapes()) if(w.what==Find::Pool) {
+        const double dx=x-w.x,dy=y-w.y; if(std::abs(dx)>w.size+9. || std::abs(dy)>w.size+9.) continue;
+        const double d=std::hypot(dx,dy),rim=w.size*(1.+.06*std::sin(3.*std::atan2(dy,dx)+w.x)); if(d>=rim+8.) continue;
+        h=d<rim?w.z-w.a*Soft((rim-d)/(rim*.62)):w.z+(h-w.z)*Soft((d-rim)/8.);
+    }
+    return h;
+}
 double Relief(double x,double y,double h)
 {
     if(Bare) return h;
-    for(const Wonder& w:Shapes()) {
-        if(w.what==Find::Pool) {
-            const double dx=x-w.x,dy=y-w.y; if(std::abs(dx)>w.size+9. || std::abs(dy)>w.size+9.) continue;
-            const double d=std::hypot(dx,dy),rim=w.size*(1.+.06*std::sin(3.*std::atan2(dy,dx)+w.x)); if(d>=rim+8.) continue;
-            h=d<rim?w.z-w.a*Soft((rim-d)/(rim*.62)):w.z+(h-w.z)*Soft((d-rim)/8.);
-        } else if(w.what==Find::Hole) {
-            const double d=std::hypot(x-w.x,y-w.y); if(d<w.size) h=std::min(h,h-w.a*Soft((w.size-d)/(w.size*.30)));
-        }
-    }
+    h=Basins(x,y,h);
+    for(const Wonder& w:Shapes()) if(w.what==Find::Hole) { const double d=std::hypot(x-w.x,y-w.y); if(d<w.size) h=std::min(h,h-w.a*Soft((w.size-d)/(w.size*.30))); }
     return h+Dunes(x,y);
 }
+double Margin(double x,double y,double h,double kept) { return Bare?h:Basins(x,y,h)+Dunes(x,y)*(1.-kept); }
 bool Reaches(double x,double y,double within) { if(Bare) return false; for(const Wonder& w:Shapes()) { const double far=within+(w.what==Find::Pool?1.5*w.size+13.:w.what==Find::Dune?4.3*w.size:w.size); if(std::abs(x-w.x)<far && std::abs(y-w.y)<far) return true; } return false; }
 bool Mine(double x,double y) { for(const Wonder& w:Wonders()) if(w.what==Find::Pool && std::abs(w.x-x)<1. && std::abs(w.y-y)<1.) return true; return false; }
 
@@ -108,11 +112,25 @@ const std::vector<Rock>& Rocks()
     return all;
 }
 
+// Would this piece of cliff stand in the bore of a railway tunnel? In there no land is asked for, and a train comes by. (spoor)
+static bool InBore(const Cliff& r)
+{
+    static const std::vector<RailPoint> bores=[] { std::vector<RailPoint> v; for(const RailSpan& t:RailSpans()) if(t.on==Footing::Tunnel) for(double s=t.from;s<=t.to;s+=1.5) v.push_back(RailAt(s)); return v; }();
+    const RockSort& kind=RockKinds[r.kind]; const double c=std::cos(r.yaw),s=std::sin(r.yaw),deep=r.size*r.deep,far=r.size*30.*std::max(1.,r.deep);
+    for(const RailPoint& p:bores) if(std::abs(p.x-r.x)<far && std::abs(p.y-r.y)<far && p.z+7.>r.z-20.*r.size && p.z<r.z+60.*r.size)
+        for(double off=-4.8;off<4.9;off+=1.2) for(double up=.2;up<7.;up+=1.1) {
+            const double x=p.x-std::sin(p.yaw)*off-r.x,y=p.y+std::cos(p.yaw)*off-r.y,u=(x*c+y*s)/deep,v=(y*c-x*s)/r.size,h=(p.z+up-r.z)/r.size;
+            for(int i=0;i<kind.n;i++) { const RockBox& b=kind.box[i]; if(std::abs(u-b.x)<b.hx+.3 && std::abs(v-b.y)<b.hy+.3 && h<b.top+.2 && (b.low<=0.f || h>b.low-.2)) return true; }
+        }
+    return false;
+}
+
 const std::vector<Cliff>& Cliffs()
 {
     static const std::vector<Cliff> all=[] {
         std::vector<Cliff> out; const int kinds[6]={RockKind("wand_a"),RockKind("wand_b"),RockKind("wand_c"),RockKind("wand_d"),RockKind("wand_e"),RockKind("wand_f")};       // e and f: bastions, a high and a low one, for where a wall ends
         for(const Step& s:Steps) if(s.kind && kinds[s.kind-'a']>=0) out.push_back({kinds[s.kind-'a'],s.x,s.y,s.z,s.yaw,s.size,s.deep,s.skin});
+        out.erase(std::remove_if(out.begin(),out.end(),InBore),out.end());
         return out;
     }();
     return all;

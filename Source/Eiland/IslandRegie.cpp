@@ -258,6 +258,7 @@ void Regie::Clockwork(Game& g,double dt)
 }
 void Regie::Watch(Game& g,double dt)
 {
+    { const Pose at=g.Real(); leapt=hereX<1.e8 && std::hypot(at.x-hereX,at.y-hereY)>60.; hereX=at.x; hereY=at.y; }
     const double fade=std::exp(-dt/600.); for(double* p:{&lately.foot,&lately.car,&lately.boat,&lately.air,&lately.swim,&lately.proud,&lately.together}) *p*=fade;
     const Pose& p=g.Player(); (g.Swimming()?lately.swim:g.active==Foot?lately.foot:g.Driving()?lately.car:g.Sailing()?lately.boat:lately.air)+=dt;
     pace+=(std::hypot(p.speed,0.)-pace)*(1.-std::exp(-dt/2.5)); if(!std::isfinite(pace)) pace=0.;
@@ -268,6 +269,11 @@ void Regie::Watch(Game& g,double dt)
     lately.stars=g.stars; lately.goals=g.goals;
     double least=1.e9; const Pose me=g.Real(); for(const auto& f:g.company.all) if(f.here) least=std::min(least,std::hypot(f.x-me.x,f.y-me.y));
     met=least<220.?std::min(met+dt,20.):std::max(0.,met-dt*2.); if(met>3.) lately.together+=dt;
+}
+V Regie::Lens(const Game& g) const
+{
+    if(sees) return lens;
+    const Pose p=g.Real(); const double a=look<1.e8?look:p.yaw; return {p.x-6.4*std::cos(a),p.y-6.4*std::sin(a),p.z+2.6};
 }
 bool Regie::Calm(const Game& g) const
 {
@@ -438,6 +444,8 @@ void Regie::Owner(Game& g,double dt)
 {
     if(!mine.On()) return;
     const Script* s=ScriptOf(mine.what); if(!s) { Ends(mine); return; }
+    // He jumped away over the map: then it is over at once, also what flies along with him. Whoever plays with him and stayed there keeps it.
+    if(leapt && part.seat<0 && Riders(mine)==0 && Nearest(g,mine.x,mine.y)>120.) { Ends(mine); return; }
     Gather(g,mine,tapped,dt);
     s->run(g,*this,mine,dt);
     // Everybody has gone: then it goes too, as soon as nobody can see it any more.
@@ -508,7 +516,7 @@ void Regie::Beat(Game& g,const Control& c,double dt)
     aboard+=dt; const Act* a=ActOf(part.owner); const Script* s=a && a->id==part.id?ScriptOf(a->what):nullptr; Seat q;
     // Inside one step the clock goes on in small parts for the others too; the seat only needs the clock of the step.
     if(!s || !s->seat || g.active!=Foot || !s->seat(g,*a,part.seat,clock,q)) { Drop(g); return; }
-    seat=q; Pose& p=g.fleet[size_t(Foot)]; p.x=q.at.x; p.y=q.at.y; p.z=q.at.z-.46; p.yaw=std::atan2(q.ahead.y,q.ahead.x); p.pitch=p.bank=p.speed=p.vz=0.; g.airborne=false; g.chute=g.skydive=false;
+    seat=q; Pose& p=g.fleet[size_t(Foot)]; p.x=q.at.x; p.y=q.at.y; p.z=q.at.z-.46; p.yaw=std::atan2(q.ahead.y,q.ahead.x); p.pitch=p.bank=p.speed=p.vz=0.; g.airborne=g.swim=false; g.chute=g.skydive=false;      // on the back of a whale he does not swim himself
 }
 bool Regie::Solid(double x,double y,double z,double radius,double tall,const Pose* from) const
 {
@@ -526,18 +534,21 @@ void RegieView::Step(const Game& g,const Regie& r,double dx,double dy,double dt,
 {
     const Seat& s=r.seat; double heading=std::atan2(s.ahead.y,s.ahead.x); (void)g;
     const auto evenly=[&](double rate) { return 1.-std::exp(-dt*rate); };
-    if(fresh) { lookX=lookY=0.; still=9.; way=heading; tip=0.; back=s.back; rise=s.rise; share=0.; px=s.at.x; py=s.at.y; pz=s.at.z; }
+    if(fresh) { lookX=lookY=0.; still=9.; way=heading; tip=0.; back=s.back; rise=s.rise; share=0.; px=s.at.x; py=s.at.y; pz=wasZ=s.at.z; climb=0.; }
     if(dx!=0. || dy!=0.) still=0.; else still+=dt;
     lookX=std::clamp(lookX+dx,-3.1,3.1); lookY=std::clamp(lookY+dy,-1.1,.8);
     if(still>3.) { const double k=evenly(1.4*Soft((still-3.)/1.5)); lookX-=lookX*k; lookY-=lookY*k; }
     // Something worth seeing: the picture turns to it as far as he stays in it himself.
-    share+=(s.share-share)*evenly(.8); double want=heading,down=-.16;
+    share+=(s.share-share)*evenly(.8); double want=heading,down=-.21;
     if(share>.01) { const double ax=s.look.x-s.at.x,ay=s.look.y-s.at.y,az=s.look.z-s.at.z,flat=std::hypot(ax,ay); if(flat>2.) want=heading+std::clamp(Angle(std::atan2(ay,ax)-heading),-1.5,1.5)*share; down+=std::clamp(std::atan2(az,std::max(4.,flat)),-.7,.55)*share; }
     way=Angle(way+Angle(want-way)*evenly(1.9)); tip+=(down-tip)*evenly(1.6); back+=(s.back-back)*evenly(1.); rise+=(s.rise-rise)*evenly(1.);
     // He himself goes up and down with what carries him; the lens follows a little later, so that a wave or a hop is not in the whole picture.
-    px=s.at.x; py=s.at.y; pz+=(s.at.z-pz)*evenly(std::abs(s.at.z-pz)>3.?9.:4.5);
+    // On a long way up or down it does not fall behind: he stays at the same height in the picture.
+    if(dt>0.) climb+=(std::clamp((s.at.z-wasZ)/dt,-25.,25.)-climb)*evenly(2.2);
+    wasZ=s.at.z;
+    px=s.at.x; py=s.at.y; pz+=climb*dt; pz+=(s.at.z-pz)*evenly(std::abs(s.at.z-pz)>3.?9.:4.5); const double over=.6*rise;      // he sits a little below the middle, clear of the button
     const double a=way+lookX,t=std::clamp(tip+lookY,-1.25,.75),c=std::cos(t),sn=std::sin(t); double b=back;
-    for(int i=0;i<10;i++) { const double x1=px-std::cos(a)*c*b,y1=py-std::sin(a)*c*b,z1=pz+rise-sn*b; if(z1>std::max(Terrain(x1,y1),0.)+.8) break; b*=.86; }
-    x=px-std::cos(a)*c*b; y=py-std::sin(a)*c*b; z=std::max(pz+rise-sn*b,std::max(Terrain(x,y),0.)+.7); yaw=a; pitch=t; fov=72.;
+    for(int i=0;i<10;i++) { const double x1=px-std::cos(a)*c*b,y1=py-std::sin(a)*c*b,z1=pz+over-sn*b; if(z1>std::max(Terrain(x1,y1),0.)+.8) break; b*=.86; }
+    x=px-std::cos(a)*c*b; y=py-std::sin(a)*c*b; z=std::max(pz+over-sn*b,std::max(Terrain(x,y),0.)+.7); yaw=a; pitch=t; fov=72.;
 }
 }

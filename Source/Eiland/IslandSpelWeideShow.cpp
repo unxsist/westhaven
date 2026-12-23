@@ -257,8 +257,9 @@ void FWeideShow::Pose(const W& G,int Who,int Toy,int Place,double Tall,double Dt
             const double Down=Soft(0.,.2,Fell)*(1.-Soft(1.1,1.55,Fell)); Clip(Fell<1.1?EClip::Chute:EClip::Land,Fell<1.1?Beat*2.:(Fell-1.1)*30.,.1); P.Pitch=70.*Down; P.At.Z+=.08*Down*FMath::Abs(FMath::Sin(Fell*10.)); P.Joy=.9;
         } else if(G1.away) {
             const double End=G.Ends(), Back=(S-(End-W::WalksLong))/W::WalksLong; const auto L=G.Leaps(); P.Joy=1.; const FVector He=[&] { double X=0.,Y=0.,Z=0.,K=0.; int Part=0; G.Flight(S,X,Y,Z,Part,K); return F.In(X,Y,Z+.8); }(); P.bLooks=true; P.Looks=He;
-            if(S<.25) Clip(EClip::Cheer,S*30.); else if(S<1.75) { One.Step+=Dt*30.*1.15; Clip(EClip::Run,One.Step,.12); P.Pitch=-7.; } else if(Back>.02 && Back<.86) { One.Step+=Dt*30.*1.15; Clip(EClip::Run,One.Step,.14); P.Pitch=-7.; } else if(Back>=.86) Clip(EClip::Jump,6.);
-            else { P.Yaw+=-Degrees(FMath::Atan2(1.9,L.x1-FMath::Min(L.x1,10.)+2.6)); const double T1=S-1.75; if(L.zone==2 && T1<1.4) Clip(EClip::Clap,Beat*1.3); else Clip(EClip::Laugh,FMath::Fmod(T1*36.,83.)); }
+            const double There=FMath::Max(1.75,End-W::WalksLong-W::LiesLong+.12);      // he is at the hay when the other one comes down (RunsAlong)
+            if(S<.25) Clip(EClip::Cheer,S*30.); else if(S<There) { One.Step+=Dt*30.*1.15*(There>2.2?1.35:1.); Clip(There>2.2?EClip::Sprint:EClip::Run,One.Step,.12); P.Pitch=-7.; } else if(Back>.02 && Back<.86) { One.Step+=Dt*30.*1.15; Clip(EClip::Run,One.Step,.14); P.Pitch=-7.; } else if(Back>=.86) Clip(EClip::Jump,6.);
+            else { P.Yaw+=-Degrees(FMath::Atan2(3.05,1.9)); const double T1=S-There; if(L.zone==2 && T1<.7) Clip(EClip::Clap,Beat*1.3); else Clip(EClip::Laugh,FMath::Fmod(T1*36.,83.)); }
         } else {
             // Beside the seat: his hands wait for it, and when it comes he pushes with all he has.
             const double Since=G.now-G1.pushed; P.Yaw+=-14.; P.Joy=.4+.5*High;
@@ -329,6 +330,9 @@ void FWeideShow::Lanes(AIslandPilot& Me,const W& G,double Dt)
             Set(T.Handle,F.In(Hx,0.,.95),F.Turn(FRotator(L.phase==Lane::Rolls?9.*FMath::Exp(-3.*S)*FMath::Sin(S*19.):0.,0.,0.).Quaternion()));
             for(int e=0;e<2;e++) if(T.Rubber[e]) { const double Way=e?1.:-1.; const FVector A=F.In(.64,Way*2.86,1.8), B=F.In(Hx-.25,Way*1.15,.95), D=B-A; T.Rubber[e]->SetWorldTransform(FTransform(D.ToOrientationQuat(),A*100.,FVector(D.Size(),1.-.35*Pull,1.-.35*Pull))); }
             if(T.BallWall>=0 && T.BallWall<int(Me.Game.walls.size())) Me.Game.walls[size_t(T.BallWall)].top=W::Ground+(L.phase==Lane::Ready && Pull<.02?2.1:-3.);
+            // The pins are solid while they stand there; they do not come up again under somebody's feet.
+            if(T.PinWalls>=0 && T.PinWalls+pins::Alley::Count<=int(Me.Game.walls.size())) { const struct Pose& He=Me.Game.Player(); const double Off=Me.Game.active==Foot?.95:3.6;
+                for(int i=0;i<pins::Alley::Count;i++) { Block& Wall=Me.Game.walls[size_t(T.PinWalls+i)]; const bool bFree=Wall.top>W::Ground || FMath::Square(He.x-Wall.x)+FMath::Square(He.y-Wall.y)>Off*Off; Wall.top=W::Ground+((L.phase==Lane::Ready || L.phase==Lane::Rolls) && L.up>>i&1u && bFree?2.75:-3.); } }
         } else if(auto* Small=T.Small[l-1]) {
             struct { double x,y,z; } B{}; G.Ball(L,B.x,B.y,B.z); const FVector Fwd=F.Ahead, Right=F.Right; FVector At; FQuat Q=F.Turn(FQuat(FVector(0.,1.,0.),B.x/L.sim.ballR)); const Perched In=G.Seat(W::Baan,l-1); const int Who=G.Who(W::Baan,l-1); const double Tall=Who==W::Self?Me.HeroTall:1.;
             const FVector Held=Hand(FVector(In.x,In.y,In.z),Fwd,Right,L.phase==Lane::Ready?L.pull:0.,Tall), Rest=F.In(-.8,l==1?-.84:1.06,.60);
@@ -464,7 +468,7 @@ void FWeideShow::Gate(AIslandPilot& Me,const W& G,double Dt)
             auto* New=NewObject<UStaticMeshComponent>(&Me); New->SetMobility(EComponentMobility::Movable); New->SetCollisionEnabled(ECollisionEnabled::NoCollision); New->SetStaticMesh(Mesh); New->SetCullDistance(16000.f); New->RegisterComponent(); One=TStrongObjectPtr<UStaticMeshComponent>(New);
         }
         Shows(One.Get(),bHas); if(!bHas) continue;
-        const double A=UE_DOUBLE_PI*t/W::Toys, Fresh=t==Balls.last?Balls.since:9., K=FMath::Clamp(Fresh/.9,0.,1.), Falls=4.*FMath::Abs(FMath::Cos(K*K*7.854))*(1.-K)*(1.-K), Hops=bNow?.5*FMath::Abs(FMath::Sin(Clock*5.2-t*.45)):0., Size=.30/.108;      // the small ball of the hall is 10.8 cm
+        const double A=UE_DOUBLE_PI*t/double(W::Toys), Fresh=t==Balls.last?Balls.since:9., K=FMath::Clamp(Fresh/.9,0.,1.), Falls=4.*FMath::Abs(FMath::Cos(K*K*7.854))*(1.-K)*(1.-K), Hops=bNow?.5*FMath::Abs(FMath::Sin(Clock*5.2-t*.45)):0., Size=.30/.108;      // the small ball of the hall is 10.8 cm
         One->SetWorldTransform(FTransform(F.Turn(FRotator(0.,Clock*40.+t*50.,0.).Quaternion()),F.In(0.,-3.35*FMath::Cos(A),4.17+1.40*FMath::Sin(A)+.34+.29+Falls+Hops)*100.,FVector(Size*Soft(0.,.12,Fresh))));
     }
     Danced=bNow?Soft(0.,.6,Late)*(1.-Soft(SpelLampen::Party-1.2,SpelLampen::Party-.2,Late)):0.;
@@ -650,7 +654,10 @@ void FWeideShow::Hears(AIslandPilot& Me,const W& G,double Dt)
                 if(bHis) Wet=1.;                               // a few drops on the glass
             }
             if(!H.bPail && Since>=3.15) { H.bPail=true; Play(S::spel_emmer,S::splash_big,.7,Mid,bHis); Kids(.45,Mid,bHis,1.1); }
-            if(Since>3.15 && Since<4.3 && Dt>0.) for(int p=-1;p<2;p+=2) for(int i=0;i<3;i++) Emit(F.In(p*(1.35-.42),Any(-.3,.3),3.25),F.Way(-p*Any(.2,.9),Any(-.4,.4),-Any(.5,2.)),FLinearColor(.72f,.92f,1.f,.95f),i?Mask::Drop:Mask::Splash,.75,i?.055:.26,i?0.:.4,9.);
+            if(Since>3.15 && Since<4.3 && Dt>0.) for(int p=-1;p<2;p+=2) {
+                for(const double Y:{-.16,.15}) Me.Effects.Ropes.Add({F.In(p*(1.35-.42),Y,3.25),F.Way(-p*.55,Y*.8,-.7),18.,.42});       // what pours out of the pail hangs together
+                for(int i=0;i<3;i++) Emit(F.In(p*(1.35-.42),Any(-.3,.3),3.25),F.Way(-p*Any(.2,.9),Any(-.4,.4),-Any(.5,2.)),FLinearColor(.72f,.92f,1.f,.95f),Mask::Drop,.75,Any(.02,.055),0.,9.);
+            }
         }
     }
 }
@@ -795,7 +802,7 @@ void FSketch::WeideGlas() const
 
     // ---- Bowling: hold it, let go. Dots on the lane say where it goes.
     const bool bShoots=L && L->phase==Lane::Ready && (Toy==Weide::Baan || At || G.Who(Weide::Reus,1)==Weide::Town);
-    { const double On=glass::Slide(glass::Id(880),bShoots?1.:0.,9.,0.), Pull=L?L->pull:0.; const bool bFull=Pull>.98; Big(On,Pull,G.me.holds || Pull>.03,Pull<.03,bFull?Coral:Mint); if(On>.3 && bFull) { const double Up=6.*FMath::Abs(FMath::Sin(Now*9.)); Stamp(Dash::Nav,X0,H-190.-Up,46.,50.,Faded(White,On)); Stamp(Dash::Nav,X0,H-190.-Up,36.,40.,Faded(Lemon,On)); } }
+    { const double On=glass::Slide(glass::Id(894),bShoots?1.:0.,9.,0.), Pull=L?L->pull:0.; const bool bFull=Pull>.98; Big(On,Pull,G.me.holds || Pull>.03,Pull<.03,bFull?Coral:Mint); if(On>.3 && bFull) { const double Up=6.*FMath::Abs(FMath::Sin(Now*9.)); Stamp(Dash::Nav,X0,H-190.-Up,46.,50.,Faded(White,On)); Stamp(Dash::Nav,X0,H-190.-Up,36.,40.,Faded(Lemon,On)); } }
     if(bShoots && (Toy==Weide::Baan || At)) {
         const FStage F(Weide::Stands(Weide::Toy(Toy),Toy==Weide::Baan?1+At:0)); const double From=Toy==Weide::Baan?L->y:0., Way=FMath::Clamp(G.aimX,Toy==Weide::Baan?-.075:-.10,Toy==Weide::Baan?.075:.10);
         for(int i=0;i<7;i++) { const double X1=L->sim.run*(.16+.11*i); double X=0., Y=0.; if(Point(F.In(X1,From+X1*FMath::Tan(Way),.03*L->sim.high),X,Y)) { const double Runs=.5+.5*FMath::Sin(Now*7.-i*.9), Size=(17.-1.5*i)*(1.+.25*Runs); Disc(X,Y,Size+5.,Faded(Navy,.55)); Disc(X,Y,Size,Faded(Mixed(White,Lemon,Runs),.95)); } }
@@ -835,7 +842,7 @@ void FSketch::WeideGlas() const
     // ---- The swing. Whoever pushes sees a ring that closes round the key: when it fits, that is the moment. Whoever sits sees himself fly.
     if(Toy==Weide::Zwaai) {
         const auto& Q=G.swing; const double Y=H-96.; const bool bBoth=G.Both(Weide::Zwaai) && !Q.away;
-        if(const double On=glass::Slide(glass::Id(890),bBoth && At?1.:0.,10.,0.); On>.02) {
+        if(const double On=glass::Slide(glass::Id(893),bBoth && At?1.:0.,10.,0.); On>.02) {
             const double Ripe=bBoth && At?G.Ripe():-1., Yk=Y+100.*(1.-On); const bool bNow=Ripe==0. && G.now-Q.pushed>1.; Coin(X0,Yk,bNow?110.:86.,bNow?Mint:Glass,On); Key(Space,X0,Yk+(bNow?4.:0.),Pad?48.:31.,On);
             if(Ripe>=0. && Ripe<.95 && G.now-Q.pushed>.6) { const double Wide=98.+190.*Ripe; Arc(Dash::Ring,X0,Yk,Wide,-90.,270.,Faded(bNow?Mint:Lemon,On*(1.-.6*Ripe)),Faded(bNow?Mint:Lemon,On*(1.-.6*Ripe))); }
             static int Was=0; static double Star=9.; if(Q.good!=Was) { if(Q.good>Was) Star=0.; Was=Q.good; } Star+=Dt; if(Star<.8) for(int i=0;i<5;i++) { const double A=-1.57+(i-2)*.45, R1=70.+150.*FMath::Sqrt(Star/.8); Mark(Dash::Play::Star,X0+R1*FMath::Cos(A),Yk+R1*FMath::Sin(A),44.,44.,Now*90.,Faded(White,1.-Star/.8)); }

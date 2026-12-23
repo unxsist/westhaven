@@ -194,7 +194,7 @@ constexpr Soil ZuidSoils[]={
     // Red sand with cracked river mud in it; the walls are layered cliff.
     {.biome=Biome::Desert,.floor=13,.patch=14,.patches=.30,.shade=13,.wet=26,.earth=13,.rock=27,.rock2=27,.sand=13,.wild=.35},
     // Dry gold grass, greener where it lies lower, on red earth. The tint is strong because it also has to turn the green blades that travel with him into straw; picture 23 is made for it.
-    {.biome=Biome::Savanna,.floor=23,.patch=2,.patches=.24,.shade=2,.wet=4,.earth=13,.rock=11,.rock2=10,.sand=8,.grass={1.9f,1.05f,.55f},.dirt={1.f,.92f,.82f},.stone={1.42f,1.05f,.74f},.wild=.6},
+    {.biome=Biome::Savanna,.floor=23,.patch=2,.patches=.36,.shade=2,.wet=4,.earth=13,.rock=11,.rock2=10,.sand=8,.grass={1.55f,.98f,.95f},.dirt={1.f,.92f,.82f},.stone={1.42f,1.05f,.74f},.wild=.6},
     // Leaves and moss, black earth; red rock where a slope is too steep for it.
     {.biome=Biome::Jungle,.floor=25,.patch=3,.patches=.42,.shade=25,.wet=4,.earth=4,.rock=11,.rock2=10,.sand=8,.grass={.72f,1.02f,.62f},.wild=.35},
     {.biome=Biome::Swamp,.floor=4,.patch=3,.patches=.46,.shade=25,.wet=4,.earth=4,.rock=11,.rock2=10,.sand=4,.grass={.74f,.86f,.52f},.dirt={.62f,.60f,.54f},.beach={.70f,.68f,.62f},.wild=.6},

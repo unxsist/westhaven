@@ -12,6 +12,7 @@
 #include "IslandRoeiShow.h"
 #include "IslandSchijnShow.h"
 #include "IslandAardeShow.h"
+#include "IslandWindhalShow.h"
 class UStaticMeshComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
@@ -42,6 +43,7 @@ struct FWerfShow
     FTorenShow Tower;                                                     // the control tower and its gate of water (IslandTorenShow.cpp)
     FRoeiShow Draak;                                                      // the dragon boat and the bells (IslandRoeiShow.cpp)
     FSchijnShow Lampen;                                                   // the great lamps and their pictures on the clouds (IslandSchijnShow.cpp)
+    FWindhalShow Waait;                                                   // the hangar where he lies on the wind (IslandWindhalShow.cpp)
     FAardeShow Diep;                                                      // the drill and what lies under the ground (IslandAardeShow.cpp)
     FZwaaiShow Zoef;                                                      // the little plane that does what his arms say (IslandZwaaiShow.cpp)
     FJachtShow Jacht;                                                     // the marina (IslandJachtShow.cpp)

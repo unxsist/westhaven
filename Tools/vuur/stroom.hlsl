@@ -49,3 +49,5 @@ Gloed=Gloed*(1.f+1.6f*smoothstep(120.f,1100.f,Ver)*Nacht);
 float oever=smoothstep(.93f,1.05f,u)*smoothstep(1.55f,1.02f,u); Gloed=Gloed+float3(.9f,.09f,.006f)*oever*Heet*smoothstep(.42f,.10f,Hoog)*smoothstep(.35f,.75f,Ruw+.2f*sin(Run*.8f+U*5.f))*.9f;
 Korst=1.f-vuur;
 Gat=1.f-smoothstep(1.30f,1.66f,u+(Ruw-.5f)*.55f+.10f*sin(Run*.63f+U*4.f));
+// Whoever stands in it with his eyes almost at the crust looks at the ground, never through a sheet of fire.
+Gat=Gat*smoothstep(.55f,.95f,Ver);

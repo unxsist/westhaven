@@ -82,7 +82,10 @@ void FIslandBuilder::RailHill_(const RailSpan& Span,double Hand)
     const auto InAt=[](int J) { return Rail::Brow+.01+J*(J<17?.99:1.05); };
     for(int j=0;j<Deep;j++) for(int i=0;i<Row;i++) { const FVector2D Q=Spot(InAt(j),i-Half); Grid.Add(FVector(Q.X,Q.Y,High(InAt(j),i-Half))); }
     const auto Triangle=[&](int32 A,int32 B,int32 C,int32 D) { I.Append({A,B,C,A,C,D}); };
-    for(int i=0;i<Row;i++) { const FVector& G=Grid[i]; const FVector Out(-Way.X,-Way.Y,.15); Add({G.X,G.Y,FMath::Min(G.Z,Terrain(G.X-Way.X,G.Y-Way.Y))-.8},Out.GetSafeNormal()); }
+    for(int i=0;i<Row;i++) { const FVector& G=Grid[i]; const FVector Out(-Way.X,-Way.Y,.15); 
+        // Over the opening it ends above the vault: it went down to the rails there, and whoever drove out of a tunnel saw a black wall before the daylight.
+        const double Foot=FMath::Abs(i-Half)<=5?RailAt(Hand>0.?Span.from+InAt(0):Span.to-InAt(0)).z+7.05:FMath::Min(G.Z,Terrain(G.X-Way.X,G.Y-Way.Y))-.8;
+        Add({G.X,G.Y,FMath::Min(G.Z,Foot)},Out.GetSafeNormal()); }
     for(int i=0;i<Row;i++) Add(Grid[i],FVector(-Way.X,-Way.Y,.6).GetSafeNormal());
     for(int i=0;i+1<Row;i++) Triangle(i,i+1,Row+i+1,Row+i);
     const int32 Base=P.Num();
@@ -524,6 +527,20 @@ void FIslandBuilder::Railroad()
         if(auto* Post=KitPiece(nullptr,TEXT("Rail"),TEXT("GoudPost"),FVector(Wheel.x,Wheel.y,Wheel.z),FMath::RadiansToDegrees(Wheel.yaw))) Post->SetCullDistance(24000.f);
         const FVector2D Under=RailSide(P,bRight?-6.:6.); Mark(Under.X,Under.Y,4.4,4.2,FMath::RadiansToDegrees(P.yaw),3);
     }
+    // The ground the forklift of Containerhaven drives on: paved from the platform on, with a kerb, yellow lines along its way and a box round either stack.
+    {
+        const Pose One=Heftruck::Stack(0), Two=Heftruck::Stack(1); double S=0.,Off=0.,Rails=0.; RailNear(One.x,One.y,40.,S,Off,Rails);
+        const FVector2D Way(FMath::Cos(One.yaw),FMath::Sin(One.yaw)), Away=FVector2D(-Way.Y,Way.X)*(Off<0.?-1.:1.);          // away from the rails
+        const double Level=(One.z+Two.z)*.5, Long=FVector2D::DotProduct(FVector2D(Two.x-One.x,Two.y-One.y),Way);
+        const auto At=[&](double U,double V,double Up) { return FVector(One.x+Way.X*U+Away.X*V,One.y+Way.Y*U+Away.Y*V,Level+Up); };
+        constexpr double Past=5.5, In=-6.2, Out=3.6;
+        Beam(At(-Past,(In+Out)*.5,-.13),At(Long+Past,(In+Out)*.5,-.13),Out-In,0x93918a,.30);
+        Beam(At(-Past-.24,Out+.12,-.09),At(Long+Past+.24,Out+.12,-.09),.24,0x86827a,.30);
+        for(double U:{-Past-.12,Long+Past+.12}) Beam(At(U,In,-.09),At(U,Out,-.09),.24,0x86827a,.30);
+        for(double V:{-1.9,1.9}) Beam(At(-1.,V,.025),At(Long+1.,V,.025),.12,0xf2b81e,.02);
+        for(double U:{0.,Long}) for(double E:{-1.,1.}) { Beam(At(U+E,-1.06,.026),At(U+E,1.06,.026),.12,0xf2b81e,.02); Beam(At(U-1.06,E,.026),At(U+1.06,E,.026),.12,0xf2b81e,.02); }
+        const FVector Mid=At(Long*.5,(In+Out)*.5,0.); Mark(Mid.X,Mid.Y,Long*.5+Past+.3,(Out-In)*.5+.3,FMath::RadiansToDegrees(One.yaw),3);
+    }
     for(const Station& Stop:Stations()) {
         const int Place=Nth++, Which=HouseOf(Place);
         const auto& Plan=railplan::Gebouwen[Which];
@@ -765,4 +782,5 @@ void FIslandBuilder::LateStars()
     WerfStars();                                                // IslandLanceer.inl
     // Between the villages: over the long bridge of the sledge run, and inside the rock on the way of the mine train.
     for(const dorp::V& At:{Dorp::OnSledge(905.,0.,.9).at,dorp::Mijn().On(92.).at}) G.AddPickup(Item::Star,At.x,At.y,At.z+1.);
+    TochtSterren();                                             // IslandTochtPlek.inl
 }

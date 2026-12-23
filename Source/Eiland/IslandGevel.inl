@@ -243,6 +243,7 @@ void FIslandBuilder::GevelMoves(const gevel::FShape& S,const FVector2D& Front,do
         if(R.Arm) { R.Arm->SetCullDistance(90000.f); R.Arm->bAffectDistanceFieldLighting=false; }
     }
     if(const FSpot* P=SpotOf(S,TEXT("Kaarsen"))) { auto& C=Life.Cakes.AddDefaulted_GetRef(); C.At=On(*P); C.Stand=At(0.,7.,0.); C.Yaw=Yaw; }
+    if(const int What=Id==TEXT("Aqua")?0:Id==TEXT("Kaas")?1:Id==TEXT("Blokken")?2:-1; What>=0) { auto& L=Life.Lively.AddDefaulted_GetRef(); L.At=At(0.,0.,0.); L.Yaw=Yaw; L.What=What; }
     // ---- The window cleaner: he goes up and down the front, and waves to who comes near.
     const auto Cleaner=[&](double X,double Y,double Low,double High) {
         auto& C=Life.Cleaners.AddDefaulted_GetRef(); C.At=At(X,Y,0.); C.Yaw=Yaw; C.Low=Low; C.High=High; C.Now=Low+(High-Low)*.35;

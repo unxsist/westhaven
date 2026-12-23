@@ -3,6 +3,7 @@
 // prints the rows of IslandWagensLots.inl, in the order of the table of rides. After every change of the land: run it, and "zoek" if it complains.
 #include "IslandAtlas.h"
 #include "IslandCityPlan.h"
+#include "IslandRace.h"
 #include "IslandRail.h"
 #include "IslandShape.h"
 #include "IslandSim.h"
@@ -33,7 +34,7 @@ const Wish Wishes[]={
     {"Tandem",-1560.,-420.,On::Road,99.,"the flower fields"},{"Rolschaatsen",0.,0.,On::Land,0.,"the square at the cape: smooth stone by the sea","nieuw/Kaapplein"},{"Ballonquad",FairX+34.,FairY+30.,On::Land,1.,"the fair"},
     {"Dragster",3900.,-1560.,On::Land,1.57,"the paddock of the racetrack"},{"Zilverpijl",3925.,-1500.,On::Land,1.57,"the paddock of the racetrack"},{"Tuktuk",2350.,2190.,On::Road,99.,"the lagoon village"},
     {"Kampeerbus",2900.,840.,On::Road,99.,"the beach"},{"Treintje",FairX+44.,FairY-44.,On::Land,0.,"the gate of the fair"},{"Roadtrain",2560.,-1960.,On::Road,99.,"the red road by the gold town"},
-    {"Mijntruck",2330.,-2110.,On::Land,.8,"the gold town"},{"Maaidorser",-1840.,-500.,On::Land,0.,"the fields of the farm"},{"Popcornwagen",660.,-40.,On::Land,3.14,"the stadium"},
+    {"Mijntruck",2330.,-2110.,On::Land,.8,"the gold town"},{"Maaidorser",-1840.,-500.,On::Land,0.,"the fields of the farm"},{"Popcornwagen",660.2,-59.6,On::Land,3.14,"the stadium"},
     {"Hotdogwagen",12.,8.,On::Land,0.,"the square of the new city","nieuw/plein"},{"Bank",0.,0.,On::Land,2.2,"the hill over the old city: somebody left it there with the view","oud/Burchtplein"},{"Winkelwagen",10.,10.,On::Land,0.,"the harbour square of the new city: somebody forgot it there","nieuw/Havenplein"},
     {"Schoen",-1300.,90.,On::Land,1.,"the stunt park"},{"Skippybal",-742.,585.,On::Land,0.,"in his own garden"},{"Monowiel",-2440.,-60.,On::Land,0.,"the kart track"},
     {"Hamsterbal",60.,-330.,On::Land,0.,"the green hills"},{"Zeilwagen",2600.,-2480.,On::Land,0.,"the salt lake"},{"Bobslee",-1130.,-2700.,On::Land,0.,"the summit"},
@@ -158,6 +159,25 @@ struct Judge
             if(TrackDistance(x,y)<round+9.) return "on the racetrack";
         }
         if(Launching(x,y)) return "by the rockets";
+        // The run-up, the ramp and the landing of every jump; the timed stretches; and the lines the races follow. He comes along there with all he has.
+        for(const Ramp& r:Ramps) {
+            const double u=((r.north?y:x)-r.start)*r.dir,v=std::abs((r.north?x:y)-r.y);
+            if(u>-140.-round && u<0. && v<r.half+round+8.) return "in the run-up of a jump";
+            if(u>=0. && u<r.run+(r.rise>1.?14.*r.rise:0.)+round+20. && v<r.half+round+8.) return "where a jump lands";
+        }
+        for(const Course& q:Courses) { const double u=(x-q.x)*q.dx+(y-q.y)*q.dy,v=std::abs((x-q.x)*q.dy-(y-q.y)*q.dx); if(u>-60.-round && u<q.length+60.+round && v<q.width+round+2.) return "on a timed stretch"; }
+        for(int i=0;i<int(Arena::Count);i++) {
+            if(Arena(i)==Arena::Sky) continue;
+            const Loop& line=ArenaLoop(Arena(i)); if(line.points.empty() || (line.kind==Kind::Boat)!=(on==On::Water)) continue;
+            for(const Loop::Point& q:line.points) if(std::hypot(q.x-x,q.y-y)<line.half+round+2.) return "on a racing line";
+        }
+        // Slides, sledge runs, zip lines and lifts: nothing under them as far as they come near the ground, and room where he comes off.
+        for(const Chute& q:g.chutes) {
+            const double here=on==On::Water?0.:Terrain(x,y);
+            for(const Waypoint& w:q.line) if(std::hypot(w.x-x,w.y-y)<round+2.5 && w.z<here+4. && w.z>here-3.) return "under a slide or a lift";
+            if(!q.line.empty()) for(const Waypoint& w:{q.line.front(),q.line.back()}) if(std::hypot(w.x-x,w.y-y)<round+6. && w.z<here+4. && w.z>here-3.) return "where a slide or a lift ends";
+        }
+        for(const build::Stand& t:build::Stands) if(std::hypot(t.x-x,t.y-y)<round+16.) return "by a toy box";
         // Where he lands, jumps, starts a race or arrives when he travels nothing may stand in his way.
         if(on!=On::Water && std::abs(y)<27.+round && x>-340. && x<570.) return "on the runway";
         if(std::abs(y-SummitY)<24.+round && x>SummitX-40. && x<SummitX+1250.) return "on the great jump";
@@ -193,8 +213,8 @@ int main(int argc,char** argv)
             const Pose& p=j.g.fleet[size_t(v)]; const Model& m=j.g.Ride(Vehicle(v));
             j.Look(p.x,p.y,90.);
             std::string why=j.Wrong(m,p.x,p.y,p.yaw,m.kind==Kind::Boat?On::Water:On::Land);
-            if(why.empty()) why=j.Jumps(v,p);
-            if(why.empty()) why=j.Goes(v,p);
+            if(why.empty() && !std::getenv("PLAATS_SNEL")) why=j.Jumps(v,p);      // PLAATS_SNEL=1: only looks, without driving: seconds instead of a minute
+            if(why.empty() && !std::getenv("PLAATS_SNEL")) why=j.Goes(v,p);
             if(why.empty()) why=j.Seen(m,p);
             j.taken.push_back(p);
             if(!why.empty()) { ++bad; std::printf("FAIL  %-14s at %.0f %.0f: %s\n",m.id,p.x,p.y,why.c_str()); }

@@ -83,7 +83,7 @@ void Dieren::Voert(Game& g,double dt)
     const bool hand=Lekkers(g); geurt=hand || (worp.er && worp.ligt)?1.:0.; double want=1.05;
     if(hapt>=0) {
         V3 m; if(geurt<=0. || (hapT+=dt)>4.5 || !Mond(*this,hapt,m)) { hapt=-1; hapT=0.; }
-        else { const dino::Rig* rig=nullptr; double k=1.; if(hapt>=Wilde) { const auto& w=wild->alle[size_t(hapt-Wilde)]; rig=&dino::Skeleton(w.breed); k=w.scale; } else if(Van(hapt).body!=Breed::Count) { rig=&dino::Skeleton(Van(hapt).body); k=all[size_t(hapt)].scale; } if(rig) want=std::clamp(rig->mouth[2]*k*.95,.30,1.45); }
+        else { const dino::Rig* rig=nullptr; double k=1.; const double laag=hapt>=Wilde?0.:Van(hapt).low; if(hapt>=Wilde) { const auto& w=wild->alle[size_t(hapt-Wilde)]; rig=&dino::Skeleton(w.breed); k=w.scale; } else if(Van(hapt).body!=Breed::Count) { rig=&dino::Skeleton(Van(hapt).body); k=all[size_t(hapt)].scale; } if(rig) want=std::clamp((rig->mouth[2]-laag)*k*.95,.30,1.45); if(hapt==Vlieg) want=std::clamp(m.z-him.z,.45,1.45); }      // the flyer cannot bend far: his hand goes to its beak
     }
     hoogte=Glad(hoogte,want,5.,dt); if(hand) geur=Hand(); else if(geurt>0.) geur={worp.x,worp.y,worp.z};
 }
@@ -106,7 +106,7 @@ bool Dieren::Ruikt(Game& g,Dier& b,int i,double dt)
     const double dx=geur.x-b.x,dy=geur.y-b.y,d=std::hypot(dx,dy); if(d>(i==Lang?42.:Kent(i)?28.:16.) || std::abs(geur.z-b.z)>3.) return false;
     // The llama smells it as well, but first it looks the other way for a moment.
     if(i==Lama && std::fmod(clock+b.luck*9.,10.)<2.2) { Halt(g,b,dt); const double w=std::atan2(dy,dx)+2.2; kijk(b.x+6.*std::cos(w),b.y+6.*std::sin(w),b.z+1.8); b.feel.chew=1.; return true; }
-    const bool aan=hapt<0 || hapt==i; const double nose=i==Lang?8.8*k:i==Vlieg?2.18*k:a.body!=Breed::Count?-dino::Skeleton(a.body).mouth[1]*k:a.front*k,keep=nose+(aan?.04:1.3+.45*((i*5)%4));
+    const bool aan=hapt<0 || hapt==i; const double nose=i==Lang?8.8*k:i==Vlieg?1.60*k:a.body!=Breed::Count?-dino::Skeleton(a.body).mouth[1]*k:a.front*k,keep=nose+(aan?.04:1.3+.45*((i*5)%4));
     kijk(geur.x,geur.y,geur.z); b.feel.happy=1.; b.feel.ears=-1.;
     if(d>keep+.5) { Loop(g,b,geur.x,geur.y,std::clamp((d-keep)*1.1+him.speed,.8*a.walk,Kent(i)?a.run:1.3*a.walk),keep,dt); if(b.stuck>3.) { b.stuck=0.; b.zat=4.; } return true; }
     Halt(g,b,dt); draai(geur.x,geur.y); if(!aan) { b.feel.alert=.5; return true; }

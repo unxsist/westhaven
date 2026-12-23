@@ -159,7 +159,7 @@ void FIslandBuilder::Wreckers()
     // ---- Light, the board at the gate, who works here and who comes to look; things to find.
     for(double S:{-1.,1.}) for(double E:{-1.,1.}) {
         Place(TEXT("building/prop_light_mast_1975_a"),{X+S*51.5,Y+E*103.,Z},S>0.?180.:0.,.7,true);
-        Lantern({X+S*47.5,Y+E*101.,Z+19.},FLinearColor(1.f,.93f,.8f),6500.,.9);
+        Lantern({X+S*50.71,Y+E*103.,Z+19.05},FLinearColor(1.f,.93f,.8f),6500.,.9);
     }
     Welcome(TEXT("BOEMTERREIN"),X+18.,Y-122.,Z,-90.,0xb4372d,1.9);
     Street({{X,Y-114.},{X,Y-128.}},10.,Road,false);

@@ -24,6 +24,17 @@ struct Made
         using steiger::Smooth;
         // Down from the road, along the cliff, round the corner and along the shore.
         w.jetties.push_back({Smooth({{-1943.9,-1335.,Terrain(-1942.6,-1335.)+.03},{-1964.5,-1339.,Deck},{-1974.,-1356.,Deck},{-1975.5,-1385.,Deck},{-1974.5,-1420.,Deck},{-1977.,-1452.,Deck},{-1982.,-1482.,Deck},{-1988.,-1510.,Deck},{-1998.,-1534.,Deck},{-2012.,-1556.,Deck}}),Broad});
+        // Where the bank stands higher than a straight slope from the road to the deck, the boards follow the bank, and go down from there no steeper than one in six.
+        {
+            auto& l=w.jetties[0].line; std::vector<double> bank(l.size(),-99.);
+            for(size_t i=0;i<l.size();i++) {
+                const Waypoint &a=l[i?i-1:0],&b=l[std::min(i+1,l.size()-1)]; const double way=std::atan2(b.y-a.y,b.x-a.x);
+                for(double u:{-1.,-.5,0.,.5,1.}) bank[i]=std::max(bank[i],Terrain(l[i].x-std::sin(way)*u*Broad,l[i].y+std::cos(way)*u*Broad)+.04);
+            }
+            for(size_t i=1;i<l.size();i++) bank[i]=std::max(bank[i],bank[i-1]-.17*std::hypot(l[i].x-l[i-1].x,l[i].y-l[i-1].y));
+            for(size_t i=l.size()-1;i-->0;) bank[i]=std::max(bank[i],bank[i+1]-.17*std::hypot(l[i].x-l[i+1].x,l[i].y-l[i+1].y));
+            for(size_t i=0;i<l.size();i++) l[i].z=std::max(l[i].z,bank[i]);
+        }
         w.jetties.push_back({Smooth({{-2012.,-1556.,Deck},{-2034.,-1577.,Deck},{-2062.,-1592.,Deck},{-2097.,-1597.,Deck},{-2135.,-1594.,Deck},{-2170.,-1577.,Deck},{-2198.,-1552.,Deck},{-2219.,-1533.,Deck}}),Broad});
         // The pier, from the round deck to the light.
         w.jetties.push_back({Smooth({{PleinX,PleinY+Round-.3,Deck},{-2098.,-1562.,Deck},{-2090.,-1538.,Deck},{LichtX-1.5,LichtY-8.,Deck},{LichtX,LichtY-3.2,Deck}}),1.9});

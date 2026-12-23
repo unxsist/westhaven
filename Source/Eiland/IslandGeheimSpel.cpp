@@ -434,7 +434,10 @@ void Show(const Game& g,Regie& r,const Spot& q,int k,Act* a,bool found,Scene& s)
     if(f==Waits || f==After) { if(std::sin(now*.9+k)>.96) s.Put(Model::Spark,q.x,q.y,q.z+1.6,now*3.,.5).tint=0xffe27au; }
     if(!a) return;
     if(r.Beaten(*a)) r.Say(Hear::Creak,q.x,q.y,q.z+1.,1.);
-    if(f==Works) { if(r.Cue(*a,0,.6)) r.Say(Hear::Click,q.x,q.y,q.z+.7,1.2); if(r.Cue(*a,1,1.3)) r.Say(Hear::Rumble,q.x,q.y,q.z,.7); if(r.Cue(*a,2,1.9)) r.Say(Hear::Rumble,q.way[0].x,q.way[0].y,q.way[0].z,1.); const V& w=q.way[0]; if(t>1.6) for(int n=0;n<5;n++) { const double b=n*1.257,u=std::fmod(t*2.+n*.2,1.); s.Put(Model::Smoke,w.x+.9*std::cos(b),w.y+.9*std::sin(b),w.z+.2+u*.5,n,.5*Bump(u)).tint=0xd8c8a8u; } }
+    if(f==Works) { if(r.Cue(*a,0,.6)) r.Say(Hear::Click,q.x,q.y,q.z+.7,1.2); if(r.Cue(*a,1,1.3)) r.Say(Hear::Rumble,q.x,q.y,q.z,.7); if(r.Cue(*a,2,1.9)) r.Say(Hear::Rumble,q.way[0].x,q.way[0].y,q.way[0].z,1.); const V& w=q.way[0]; 
+        // Puffs run over the ground from the lever to where it will happen: his eyes go along with them, also when it is behind him.
+        for(int n=0;n<9;n++) { const double go=.6+.13*n,u=(t-go)/.9,e=(n+1)/10.,x=Mix(q.x,w.x,e),y=Mix(q.y,w.y,e); if(u<=0. || u>=1.) continue; s.Put(Model::Smoke,x,y,Ground(x,y)+.15+.5*u,n,.62*Bump(u)).tint=0xe8d8b8u; if(n%3==0 && r.Cue(*a,3+n/3,go)) r.Say(Hear::Pop,x,y,Ground(x,y)+.2,.5,n); }
+        if(t>1.6) for(int n=0;n<5;n++) { const double b=n*1.257,u=std::fmod(t*2.+n*.2,1.); s.Put(Model::Smoke,w.x+.9*std::cos(b),w.y+.9*std::sin(b),w.z+.2+u*.5,n,.5*Bump(u)).tint=0xd8c8a8u; } }
     if(f!=Shown) return;
     const V& w=q.way[0]; const Close c=Nearby(g,w.x,w.y); const double out=Spring(t/.9)*(1.-Soft((t-Long+1.6)/1.)),face=To(w.x,w.y,c,std::atan2(q.y-w.y,q.x-w.x)); const int joke=(q.like+int(a->v[0]+.5)-1)%Jokes;
     if(r.Cue(*a,0,.02)) { r.Say(Hear::Pop,w.x,w.y,w.z+1.,1.6); r.Say(Hear::Whoosh,w.x,w.y,w.z+2.,1.); } if(r.Cue(*a,1,Long-1.6)) r.Say(Hear::Whoosh,w.x,w.y,w.z+1.,.8);

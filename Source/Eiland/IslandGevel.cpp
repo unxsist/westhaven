@@ -196,6 +196,35 @@ void AIslandPilot::AnimateGevel(double Dt)
         if(bLast) { for(double E:{-8.,0.,8.}) Toon(EToon::Confetti,C.At+Side(C.Yaw)*E+FVector(0.,0.,1.),2.); Sounds.Play(ESound::kids_yay,.5*Near,0.,1.05); }
         C.Note++;
     }
+    // ---- The aquarium bubbles, mice call out of the holes of the cheese, and before the toy blocks every step sideways is a tone: two together make a tune.
+    for(auto& L:Gevel.Lively) {
+        if(!Seen(L.At,60.)) { L.bThere=false; continue; } if(L.Since>T || L.Next>T+60.) { L.Since=-99.; L.Next=0.; }
+        const FVector Front=Out(L.Yaw),Along=Side(L.Yaw),Who=Nearest(L.At+Front*5.); const bool bNear=bSomebody && FVector::DistSquared2D(Who,L.At+Front*5.)<(L.bThere?22.*22.:17.*17.) && FMath::Abs(Who.Z-L.At.Z)<8.;
+        const bool bNew=bNear && !L.bThere && T>L.Since+14.; L.bThere=bNear; if(bNew) L.Since=T;
+        const auto Ring=[&](ESound Which,ESound Else,double Gain,const FVector& Where,double Rate,double Far) { Sounds.PlayAt(Sounds.Has(Which)?Which:Else,Gain,Where-Eye,ViewYaw,Far,Rate); };
+        if(L.What==0) {
+            if(bNew) Ring(ESound::whale_song,ESound::bubbles,.38,L.At+FVector(0.,0.,9.),1.5,26.);
+            if(bNear && T>=L.Next) { L.Next=T+.42; const FVector Where=L.At+Along*Dice.FRandRange(-3.4f,3.4f)+Front*.5+FVector(0.,0.,Dice.FRandRange(5.2f,14.f)); Toon(EToon::Bubbels,Where,Dice.FRandRange(.7f,1.2f)); if(Dice.FRand()<.3) Ring(ESound::bubbles,ESound::pop,.26,Where,Dice.FRandRange(.9f,1.5f),14.); }
+        } else if(L.What==1) {
+            if(bNear && (bNew || (L.Left<=0 && T>L.Since+13.))) { L.Since=T; L.Left=5; L.Next=T+.3; }
+            if(L.Left>0 && T>=L.Next) {                       // one answers the other, each out of a hole of its own
+                L.Next=T+Dice.FRandRange(.16f,.42f); L.Left--; const FVector Where=L.At+Along*((Dice.RandRange(0,3)-1.5)*3.85)+Front*.4+FVector(0.,0.,6.2+3.3*Dice.RandRange(0,3));
+                Ring(ESound::maan_piep,ESound::ding,.24,Where,Dice.FRandRange(1.7f,2.4f),20.);
+                for(int n=0;n<7;n++) { auto& E=Effects.Emit(Where,Front*Dice.FRandRange(.8f,2.4f)+FVector(Dice.FRandRange(-.9f,.9f),Dice.FRandRange(-.9f,.9f),Dice.FRandRange(.6f,2.2f)),FLinearColor(1.f,.62f,.06f),EIslandMask::Paper,Dice.FRandRange(1.8f,3.f),Dice.FRandRange(.06f,.11f),0.,3.2,Dice.FRandRange(-6.f,6.f)); E.Drag=.8; }
+                if(!L.Left) Toon(EToon::Hartjes,Where+Front*.6,.8);
+            }
+        } else {
+            static const int Scale[8]={0,2,4,7,9,12,14,16}; static const FLinearColor Tint[8]={{.86f,.05f,.03f},{.93f,.28f,.02f},{.95f,.50f,.02f},{.10f,.50f,.07f},{.03f,.42f,.55f},{.03f,.19f,.68f},{.36f,.06f,.58f},{.90f,.22f,.50f}};
+            for(int N=0;N<=FMath::Min(9,Gevel.Others.Num());N++) {
+                const FVector P2=(N?Gevel.Others[N-1]:Me)-L.At; const double U=FVector::DotProduct(P2,Along),V=FVector::DotProduct(P2,Front);
+                const int Zone=V>-.5 && V<7.5 && FMath::Abs(U)<7.7 && FMath::Abs(P2.Z)<3. && (N || !bFlies)?FMath::Clamp(int((U+7.7)/1.925),0,7):-1;
+                if(Zone==L.Zone[N]) continue; L.Zone[N]=Zone; if(Zone<0) continue;
+                const FVector Where=L.At+Along*(-7.7+1.925*(Zone+.5))+Front*.6+FVector(0.,0.,6.1);
+                Ring(ESound::blok_hout,ESound::ding,.42,Where,FMath::Pow(2.,(Scale[Zone]-4)/12.),18.); Ring(ESound::piano_note,ESound::ding,.30,Where,FMath::Pow(2.,(Scale[Zone]+3)/12.),18.);
+                for(int F=0;F<5;F++) for(int n=0;n<3;n++) { auto& E=Effects.Emit(Where+FVector(0.,0.,F*3.3),Front*Dice.FRandRange(1.f,2.6f)+FVector(Dice.FRandRange(-.8f,.8f),Dice.FRandRange(-.8f,.8f),Dice.FRandRange(.5f,2.f)),Tint[Zone],n?EIslandMask::Paper:EIslandMask::Core,Dice.FRandRange(1.f,2.f),Dice.FRandRange(.08f,.15f),0.,2.,Dice.FRandRange(-6.f,6.f)); E.Drag=.9; }
+            }
+        }
+    }
     // ---- The paintings on the side walls answer who comes and stands before one, and his horn: the first time a little, then more, the third time all of it.
     for(auto& P:Gevel.Paints) {
         const double Far=FVector::DistSquared2D(Me,P.Stand); if(Far>120.*120. && !P.bWas && T>P.Since+4.) continue;

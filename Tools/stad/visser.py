@@ -194,7 +194,7 @@ def huis4(rng, kleur=MINT, deurkleur=CORAL):
 def huis5(rng):
     """The boat house: two big doors that stand open, a boat inside, a beam to hoist with."""
     p = Part(); b, d, h, nok, kleur = 7.2, 9.0, 3.5, 7.0, "#b8402f"
-    e = b / 2; voet(p, b, d)
+    e = b / 2; voet(p, b, d, z=-6.4)     # the bay is deeper here than under the others
     gat = [(-1.9, 1.9, .03, 3.2), (-.6, .6, 4.0, 5.3)]
     top = lambda x: h + (nok - h) * (1 - abs(x) / e)
     upright(p, np.array([(-e, 0.), (e, 0.), (e, h), (0, nok), (-e, h)]), [rect(a, c, u, v) for a, c, u, v in gat], 0., .22, "paint", kleur)

@@ -541,6 +541,12 @@ void AIslandPilot::UpdateLights(double Dt,double Lit)
             if(Gap>0. && Side<1.4+.55*Gap && FMath::Abs(One.Height-Own.z)<4.) Clear=FMath::Min(Clear,FMath::Lerp(.05,1.,FMath::Square(FMath::Clamp((Gap-.5)/17.,0.,1.))));
         }
         H.Dipped=FMath::FInterpTo(H.Dipped,Clear,Dt,Clear<H.Dipped?7.:2.5); if(Dt<=0.) H.Dipped=Clear;
+    } else if(Beams && Body && Game.active==Foot) {
+        // His own torch, close to a wall or a rock: it burned a white hole in it. The nearer, the softer (mooi).
+        const Pose& Own=Game.Player(); double Room=3.6;
+        for(double D:{.5,.9,1.4,2.,2.7}) { const double X=Own.x+FMath::Cos(Own.yaw)*(D+.3),Y=Own.y+FMath::Sin(Own.yaw)*(D+.3),Z=Own.z+1.25-.2*D; if(Terrain(X,Y)>Z || Game.Hits(Own,X,Y,Z,.1)) { Room=D; break; } }
+        const double Clear=FMath::Clamp(FMath::Square(Room/3.2),.07,1.);
+        H.Dipped=Dt<=0.?Clear:FMath::FInterpTo(H.Dipped,Clear,Dt,Clear<H.Dipped?7.:3.);
     } else H.Dipped=1.;
     for(int k=0;k<2;k++) {
         H.Headlight[k]->SetVisibility(Beams && Body);

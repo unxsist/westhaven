@@ -5,6 +5,7 @@
 #include "IslandLagune.h"
 #include "IslandRegenboog.h"
 #include "IslandKoepel.h"
+#include "IslandTochtKern.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -71,6 +72,7 @@ struct Foothold
     bool swim=false, wade=false;
     bool trap=false;          // a slide or a lift would take him along
     bool lure=false;          // and here one step aside would
+    bool ledge=false;         // too high to step onto from where he came; from another side it may be fine
     bool rope=false;          // between the posts of the path to the beach: nothing stops him there, but it looks shut
     bool roomy=false;         // he starts or ends here with room around him (Feeler::Anchor)
 };
@@ -147,6 +149,7 @@ public:
             to.z=f;
             if(to.swim || from.swim) { if(abs(f-from.z)>5.4) return to; }
             else if(!Runs(from,to,stride)) return to;
+            else if(kind==Kind::Walk && !rough && abs(f-from.z)>.1 && !Steps(from,to,stride,from.z>f && Squeezed(from.x,from.y))) { to.ledge=true; return to; }
             to.open=true;
             if(game) Around(to);
             // Off an edge or up onto one: a railing that stands along it is in the way up there, not down here.
@@ -275,6 +278,19 @@ private:
         // Under a high bridge the water runs on; under a pier or a ramp it does not.
         const double top=Surface(x,y);
         return top<-1. || (top>4.5 && Terrain(x,y)<-1.);
+    }
+    // On foot from the lower to the higher, every few centimetres: nowhere a ledge that is higher than he can step (Game::Move). The side of a stair that runs down
+    // the way he goes is high where he comes to it, and low again at the next point that is looked at; and so is a stair he comes out from under.
+    // `hop`: here he may jump off something, so the way back up does not count.
+    bool Steps(const Foothold& a,const Foothold& b,double stride,bool hop) const
+    {
+        if(!game || a.swim || b.swim) return true;
+        const Foothold &low=a.z<b.z?a:b,&high=a.z<b.z?b:a; if(high.z<Surface(high.x,high.y)+.06) return true;      // only what is built has ledges, the land itself runs on
+        const int parts=clamp(int(stride/.05)+1,4,24);
+        if(!hop) { double z=low.z; for(int k=1;k<=parts;k++) { const double f=game->Floor(low.x+(high.x-low.x)*k/parts,low.y+(high.y-low.y)*k/parts,z); if(f>z+.55) return false; z=f; } }
+        // And the way he goes it has to end on that floor: from the second tread of a stair he walks on up, and not in under it.
+        double z=a.z; for(int k=1;k<=parts;k++) z=game->Floor(a.x+(b.x-a.x)*k/parts,a.y+(b.y-a.y)*k/parts,z);
+        return abs(z-b.z)<.3;
     }
     // A slope or a step he manages, up as well as down, so that the same way also leads back.
     bool Runs(const Foothold& a,const Foothold& b,double stride) const
@@ -498,7 +514,7 @@ private:
             Foothold spot;
             if(to>=0 && !stones[to].at.open) continue;
             if(to>=0 && (stones[to].at.swim || abs(stones[to].at.z-at.z)<=.5)) spot=stones[to].at;
-            else { spot=feel.Feel(at,x,y,stride); to=Lay(spot,i,j,at.swim?spot.z:at.z); }
+            else { spot=feel.Feel(at,x,y,stride); if(spot.ledge) continue; to=Lay(spot,i,j,at.swim?spot.z:at.z); }
             if(!spot.open) continue;
             if(k<4) side[k]=true;
             Lead(s,to,paid+feel.Toll(at,spot,stride),false);
@@ -815,6 +831,49 @@ bool Atlas::OnRoad(double x,double y,double within,Pose& out) const
         out.yaw=std::atan2(nodes[w.first].y-a.y,nodes[w.first].x-a.x);
     }
     return true;
+}
+
+double Atlas::Aslant(double x,double y,double radius)
+{
+    double high=-1.e9,low=1.e9;
+    for(int k=0;k<8;k++) { const double z=Surface(x+radius*std::cos(k*.7853981634),y+radius*std::sin(k*.7853981634)); high=max(high,z); low=min(low,z); }
+    return (high-low)/(2.*radius);
+}
+
+void Atlas::Bring(Game& game,double x,double y,double yaw,double under) const
+{
+    const bool drives=game.Driving(),walks=game.active==Foot; bool found=false;
+    constexpr double Shore=2.45;      // lower than this the game looks for a place by itself (Refuge::Stands in IslandSim.cpp)
+    if(drives) {
+        // The nearest first; not in a tunnel, because he comes down from above, and not where the road hangs aslant on the hill.
+        std::vector<std::pair<double,int>> course; const auto cell=[](double v) { return clamp(int((v+Edge)/Cell),0,Side-1); };
+        for(int j=cell(y-220.);j<=cell(y+220.);j++) for(int i=cell(x-220.);i<=cell(x+220.);i++) for(int n:cells[size_t(j)*Side+i])
+            if(const double d=std::hypot(nodes[n].x-x,nodes[n].y-y);d<220.) course.push_back({d,n});
+        std::sort(course.begin(),course.end());
+        std::vector<int> looked;
+        for(const auto& at:course) {
+            const Node& a=nodes[at.second]; bool same=false; for(int n:looked) same=same || std::hypot(nodes[n].x-a.x,nodes[n].y-a.y)<5.;
+            if(same) continue;
+            looked.push_back(at.second); if(looked.size()>90) break;
+            if(a.z<Shore || abs(Surface(a.x,a.y)-a.z)>1. || Aslant(a.x,a.y,2.2)>.16) continue;
+            double least=1.e9; for(const auto& w:a.ways) if(w.second<least && w.second>1.5) { least=w.second; yaw=std::atan2(nodes[w.first].y-a.y,nodes[w.first].x-a.x); }
+            x=a.x; y=a.y; found=true; break;
+        }
+    }
+    if((drives && !found) || (walks && under<-90.)) {
+        const double radius=walks?.8:2.2,most=walks?.34:.2,wide=walks?26.:130.,level=Surface(x,y);
+        if(Aslant(x,y,radius)>most) for(double r=2.;r<=wide && !found;r+=r<20.?2.:5.) {
+            double least=most; const int around=clamp(int(r*1.2),8,48); const double cx=x,cy=y; double bx=x,by=y;
+            for(int k=0;k<around;k++) {
+                const double a=k*Tau/around,px=cx+r*std::cos(a),py=cy+r*std::sin(a),z=Surface(px,py); if(z<Shore || abs(z-level)>3.+r*.35) continue;
+                if(const double steep=Aslant(px,py,radius);steep<least) { least=steep; bx=px; by=py; found=true; }
+            }
+            if(found) { x=bx; y=by; }
+        }
+    }
+    game.Teleport(x,y,yaw);
+    // In a cave: not on top of the mountain, but on the floor under it.
+    if(under>-90. && game.active==Foot && !game.airborne) if(const double z=game.Floor(x,y,under+.3);abs(z-under)<.6) { Pose& me=game.fleet[Foot]; me.x=x; me.y=y; me.z=z; me.yaw=yaw; me.speed=me.vz=0.; }
 }
 
 std::shared_ptr<Atlas::Sketch> Atlas::Blank() { return std::make_shared<Sketch>(); }
@@ -1806,7 +1865,7 @@ const std::vector<Spot>& Atlas::Spots()
         s.push_back({"Brandweer",StationX,StationY,Sort::Rescue,-1});
         s.push_back({"Ziekenhuis",HospitalX,HospitalY,Sort::Rescue,-1});
         s.push_back({"Dino-eiland",dino::Gate.X(),dino::Gate.Y()-26.,Sort::Nature,-1});          // on the beach, the big gate in front of him
-        s.push_back({"Grot",FallX-11.4,FallY-7.,Sort::Nature,-1});          // behind the waterfall, where the crystals are
+        { Spot p{"Grot",FallX-11.4,FallY-7.,Sort::Nature,-1}; p.floor=Ground; s.push_back(p); }          // behind the waterfall, where the crystals are
         // The places to find on the new land. The map's own "Grot" (behind the waterfall) comes before these: the places he found are stored by number.
         s.push_back({"Drakenhol",3050.,2250.,Sort::Nature,-1});                                 // the hidden beach before the cave with the lake
         s.push_back({"Warme bronnen",-205.,-2601.,Sort::Nature,-1});
@@ -1831,6 +1890,21 @@ const std::vector<Spot>& Atlas::Spots()
             p.lookX=regenboog::LichtX; p.lookY=regenboog::LichtY; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p);
         }
         if(koepel::Open) { const Waypoint q=koepel::At(99.,.03); Spot p{"Koepeldorp",q.x,q.y,Sort::Person,-1}; p.rank=1; p.mark=176; p.lookX=koepel::X; p.lookY=koepel::Y; p.yaw=0.; s.push_back(p); }      // the white village, on the square on its rim (IslandKoepel.h)
+        // The long adventure (tocht), marks 182 to 184 (179 to 181 are the giraffes, IslandSpots.cpp): before the dragon's head that is the door of the volcano, at the raft, under the climbing trees.
+        { const auto q=tocht::hol::Voor(tocht::hol::PoortR+34.,0.); Spot p{"Draak",q.x,q.y,Sort::Star,-1}; p.rank=1; p.mark=182; p.lookX=tocht::hol::Cx; p.lookY=tocht::hol::Cy; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }
+        { const auto q=tocht::Vlot::Steiger(); const auto w=tocht::Vlot::Rivier().loop.Op(tocht::Vlot::Begin).at; const double r=std::max(.1,std::hypot(q.x-w.x,q.y-w.y)); Spot p{"Wildwater",q.x+(q.x-w.x)/r*7.,q.y+(q.y-w.y)/r*7.,Sort::Fun,-1}; p.rank=1; p.mark=183; p.lookX=w.x; p.lookY=w.y; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }
+        {   // Round the foot of most of these trees it is too steep to stand: the nearest level spot to one of them, on the side where he climbs when that is as good.
+            Spot p{"Klimbomen",0.,0.,Sort::Nature,-1}; p.rank=1; p.mark=184; const tocht::Boom::Stam* tree=&tocht::Boom::Klimt(0); p.x=tree->voet.x+std::cos(tree->yaw)*8.; p.y=tree->voet.y+std::sin(tree->yaw)*8.;
+            bool found=false;
+            for(double r=5.;r<60. && !found;r+=1.5) {
+                double least=.34;
+                for(int t=0;t<tocht::Boom::Stammen;t++) for(int k=0;k<24;k++) {
+                    const auto& q=tocht::Boom::Klimt(t); const double a=q.yaw+k*Tau/24.,x=q.voet.x+r*std::cos(a),y=q.voet.y+r*std::sin(a),z=Surface(x,y); if(z<2.6 || abs(z-q.voet.z)>3.+r*.4) continue;
+                    if(const double cost=max(Aslant(x,y,.8),Aslant(x,y,1.8))+(1.-std::cos(a-q.yaw))*.03;cost<least) { least=cost; p.x=x; p.y=y; tree=&q; found=true; }
+                }
+            }
+            p.lookX=tree->voet.x; p.lookY=tree->voet.y; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p);
+        }
         return s;
     }();
     return spots;

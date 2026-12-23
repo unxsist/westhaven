@@ -22,7 +22,7 @@ SAFETY, HIVIS, SIGNAL = "#f3b61f", "#d7f02c", "#e4572e"
 OWNPAINT = rgb("#ffffff", 1.0)       # M_WerfLak: every copy brings its own colour
 basis_plek.OWN.update({k: "#8f8d86" for k in ("grondplaat", "grondbaan0", "grondbaan1", "grondtaxi", "grondkade", "grondhof", "grondpuin", "beton", "kadewand")})
 basis_plek.OWN.update({k: None for k in ("lijnplaat", "lijnbaan0", "lijnbaan1", "lijntaxi", "lijnkade", "lijnhof", "lijnpuin", "lak", "laknieuw", "lakroest", "bordlicht", "knipper", "pierhout", "traanplaat")})
-basis_plek.OWN.update(band="#2a2b2e", gaas="#9aa3a9", glass="#bcd6e0")
+basis_plek.OWN.update(band="#2a2b2e", gaas="#9aa3a9", glass="#bcd6e0", helder="#dff2f8")
 LOOSE = set()                        # parts, or slots of parts, that are single sheets on purpose
 
 
@@ -281,7 +281,7 @@ def beeld(path, at, to, lens=30, size=(1100, 700), samples=40):
 def keerkant():
     """--keer: whoever looks at the back of a face sees bright pink; in the game he looks through it."""
     for m in bpy.data.materials:
-        if not m.use_nodes or m.name.split(".")[0] in ("glass", "gaas", "doek", "leaf", "vlies", "druppel", "vlam", "water", "cloth"):
+        if not m.use_nodes or m.name.split(".")[0] in ("glass", "helder", "gaas", "doek", "leaf", "vlies", "druppel", "vlam", "water", "cloth"):
             continue
         nt = m.node_tree
         out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)

@@ -84,11 +84,11 @@ void AIslandPilot::AnimateSchijn(double Dt)
     for(;S.Heard<Q.events;S.Heard++) {
         const auto& R=Q.ring[size_t(S.Heard&15)]; const FVector At(R.x,R.y,R.z);
         switch(R.what) {
-        case Say::On: { const double L=R.his?1.:Loud(At,90.); if(L>.02) { Sounds.Play(KlankOf(TEXT("stadion_licht"),E::start_lamp),.55*L,0.,1.); Voice(R.which,L); } break; }
-        case Say::Slide: { const double L=R.his?1.:Loud(At,90.); if(L>.02) { Sounds.Play(E::blok_klik,.55*L,0.,.8); Sounds.Play(E::camera_flash,.22*L,0.,1.4,.06); Voice(R.which,L); } break; }
+        case Say::On: { const double L=R.his?1.:Loud(At,90.); if(L>.02) { Sounds.Play(KlankOf(TEXT("schijn_aan"),E::stadion_licht),.55*L,0.,1.); Voice(R.which,L); } break; }
+        case Say::Slide: { const double L=R.his?1.:Loud(At,90.); if(L>.02) { Sounds.Play(KlankOf(TEXT("schijn_glas"),E::blok_klik),.55*L,0.,1.); Sounds.Play(E::camera_flash,.18*L,0.,1.4,.06); Voice(R.which,L); } break; }
         case Say::Catch: {                                                 // somebody walks, drives or flies into the light
             const double L=R.his?1.:Loud(At,140.); if(L>.02) Sounds.Play(E::chime_star,.34*L,0.,1.3+.1*(Q.caught%4)); if(FVector::Dist(Eye,At)<700.) Toon(EToon::Glitter,At+FVector(0.,0.,.4),R.which==Q_::Friends && Game.active==Foot?1.1:2.2); break; }
-        case Say::Meet: Sounds.Play(E::chime_win,.5*(R.his?1.:Loud(At,1500.)),0.,1.); Sounds.Play(E::kids_yay,.30*(R.his?1.:Loud(At,700.)),0.,1.,.35); S.NextBang=T+.7; S.Bangs=0; break;
+        case Say::Meet: Sounds.Play(KlankOf(TEXT("schijn_dans"),E::chime_win),.5*(R.his?1.:Loud(At,1500.)),0.,1.); Sounds.Play(E::kids_yay,.30*(R.his?1.:Loud(At,700.)),0.,1.,.35); S.NextBang=T+.7; S.Bangs=0; break;
         }
     }
     // Together: every time another firework between the two, first their own pictures in sparks.

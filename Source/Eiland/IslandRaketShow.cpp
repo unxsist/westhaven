@@ -151,26 +151,35 @@ void AIslandPilot::RaketColumn(double Dt)
     const auto Where=[&](const FRaketShow::FPuff& One,double Age) { const double H=One.P.Z; return One.P+Blows*Age*(.5+H/1600.)+FVector(FMath::Sin(H*.011+1.),FMath::Cos(H*.0083),0.)*Age*(.22+.10*FMath::Sin(H*.031)); };
     const auto Tint=[&](const FRaketShow::FPuff& One,double Age) {
         // High up the sun still shines when it is evening down here: the column glows pink above a dark island.
-        const double High=FMath::SmoothStep(300.,2300.,One.P.Z),Bright=FMath::Lerp(.94-.72*Night,.95,High*Dusk);
+        const double High=FMath::SmoothStep(300.,2300.,One.P.Z); constexpr double Bright=.95;      // the night makes it dark by itself (M_Damp)
         FLinearColor C=FMath::Lerp(FLinearColor(1.f,.985f,.965f),Dye,R.smoke?.78f:0.f); C=FMath::Lerp(C,FLinearColor(1.f,.60f,.46f),float(.55*High*Dusk))*float(Bright);
         const double Hot=FMath::Exp(-Age*1.3); C=FMath::Lerp(C,FLinearColor(1.f,.66f,.30f),float(Hot*.85));
         if(Burns) { const double Near1=FMath::Exp(-FVector::Dist(One.P,Tail)/(90.+160.*Night)); C+=FLinearColor(.55f,.27f,.09f,0.f)*float(Near1*(.35+.9*Night)); }
         C.A=float(.84*(1.-FMath::SmoothStep(.30*Life,Life,Age))*FMath::SmoothStep(0.,.5,Age+.2)); return C;
     };
     const auto Wide=[&](const FRaketShow::FPuff& One,double Age,double Far) { return FMath::Max(5.+20.*(1.-FMath::Exp(-Age/7.))+Age*.34+3.*FMath::Sin(One.P.Z*.047+One.Time)*FMath::Min(1.,Age*.2),Far*.0021); };
-    FVector A=Tail,LeftA,RightA; FLinearColor Before(0.f,0.f,0.f,0.f); bool bFirst=true; int Row=0;
+    FVector A=Tail,LeftA,RightA; FLinearColor Before(0.f,0.f,0.f,0.f),GlowWas=Before; bool bFirst=true; int Row=0;
     for(int k=S.Column.Num()-1;k>=0;k--,Row++) {
         const auto& One=S.Column[k]; const double Age=T-One.Time; const FVector B=Where(One,Age); const double Far=FVector::Dist(Eye,B),W=Wide(One,Age,Far);
         const FVector Along=(k>0?Where(S.Column[k-1],T-S.Column[k-1].Time):B-(A-B))-(bFirst?(Burns?Tail:B):A); const FVector Across=FVector::CrossProduct(Along,Eye-B).GetSafeNormal()*W;
         FLinearColor C=Tint(One,Age); C.A*=float(FMath::SmoothStep(1.2,3.,Far/W));                 // never a wall before his eyes
         const FVector L=B-Across,Q=B+Across;
-        if(!bFirst) Effects.Cloud.Quad(LeftA,RightA,Q,L,Before,C,Mask::Trail);
+        // Where it is far wider than one step is long, the picture of the ribbon is pressed flat and looks combed from the side: there the billows do it alone.
+        const double Step=bFirst?W:FMath::Max(1.,FVector::Dist(A,B)),Flat=FMath::SmoothStep(.55,1.45,W/Step); const FLinearColor Lint(C.R,C.G,C.B,C.A*float(1.-Flat));
+        if(!bFirst && (Lint.A>.01f || Before.A>.01f)) Effects.Cloud.Quad(LeftA,RightA,Q,L,Before,Lint,Mask::Trail);
+        // By night the flame shines through it from below, and at dusk the last sun stands on its top: light of its own, for the smoke itself is as dark as the sky.
+        const double Up1=FMath::SmoothStep(300.,2300.,B.Z)*Dusk,Fire1=Burns?FMath::Exp(-FVector::Dist(B,Tail)/(120.+220.*Night))*Night:0.,Glow1=FMath::Min(.8,.62*Fire1+.30*Up1+.05*Night);
+        FLinearColor G=FMath::Lerp(FMath::Lerp(FLinearColor(.45f,.58f,1.f),FLinearColor(1.f,.50f,.36f),float(FMath::Min(1.,Up1*3.))),FLinearColor(1.f,.60f,.24f),float(FMath::Min(1.,Fire1*3.))); const float Glow2=C.A*float(Glow1); G.A=Glow2*float(1.-Flat);
+        if(!bFirst && (G.A>.01f || GlowWas.A>.01f)) Effects.Light.Quad(LeftA,RightA,Q,L,GlowWas,G,Mask::Trail);
+        GlowWas=G;
         // Billows on it, each with a turn of its own: it is a cloud and not a ribbon.
         if(C.A>.02f && (Row%2==0 || Far<2600.)) {
             const double Turn=One.Time*7.+One.P.Z*.13+Age*.05,R1=W*(1.25+.35*FMath::Sin(One.P.Z*.71)); const FVector X=(Right*FMath::Cos(Turn)+Up*FMath::Sin(Turn))*R1,Y=(Up*FMath::Cos(Turn)-Right*FMath::Sin(Turn))*R1,Mid=B+Across*(.35*FMath::Sin(One.P.Z*.39));
-            FLinearColor D=C*float(1.+.10*FMath::Sin(One.P.Z*.9)); D.A=C.A*.62f; static const Mask Any[]={Mask::Smoke,Mask::Smoke2,Mask::Smoke3}; Effects.Cloud.Quad(Mid-X-Y,Mid-X+Y,Mid+X+Y,Mid+X-Y,D,D,Any[(int(One.P.Z)%3+3)%3]);
+            FLinearColor D=C*float(1.+.10*FMath::Sin(One.P.Z*.9)); D.A=C.A*float(.62+.16*Flat); static const Mask Any[]={Mask::Smoke,Mask::Smoke2,Mask::Smoke3}; const Mask Pluk=Any[(int(One.P.Z)%3+3)%3]; Effects.Cloud.Quad(Mid-X-Y,Mid-X+Y,Mid+X+Y,Mid+X-Y,D,D,Pluk);
+            // They lie many over each other: each gets its share of the light.
+            FLinearColor H=G; H.A=Glow2*float(Flat*FMath::Min(1.,Step/(1.1*R1))); if(H.A>.004f) Effects.Light.Quad(Mid-X-Y,Mid-X+Y,Mid+X+Y,Mid+X-Y,H,H,Pluk);
         }
-        A=B; LeftA=L; RightA=Q; Before=C; bFirst=false;
+        A=B; LeftA=L; RightA=Q; Before=Lint; bFirst=false;
     }
 }
 
@@ -207,7 +216,7 @@ void AIslandPilot::AnimateRaket(double Dt)
     const double Thrust=R.Thrust();
     auto& Dice=Effects.Random; const auto Any=[&](double A,double B) { return A+(B-A)*Dice.FRand(); };
     const FLinearColor Shade_=Pigment(Smokes[FMath::Clamp(R.smoke,0,5)]);
-    const double Night=Game.weather.Night(),Pale=.88-.5*Night;
+    constexpr double Pale=.90;       // the night makes smoke dark by itself
     const auto Cloud=[&](float A,double Much=1.) { FLinearColor C=FMath::Lerp(FLinearColor(1.f,.98f,.95f),Shade_,float(R.smoke?Much*.82:0.))*float(Pale); C.A=A; return C; };
 
     // ---- The parts.

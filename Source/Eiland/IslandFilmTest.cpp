@@ -22,6 +22,7 @@
 #include "IslandGrounding.h"
 #include "IslandPotloodShow.h"
 #include "IslandRegieSpeler.h"
+#include "IslandTochtSpeler.h"
 #include "IslandGeheim.h"
 #include "IslandView.h"
 #include "Camera/CameraComponent.h"
@@ -234,6 +235,7 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
         else if(C==TEXT("dierval")) { Pose& He=Game.fleet[Foot]; He.z=FMath::Max(0.,Terrain(He.x,He.y))+S.Value; He.speed=10.; He.vz=-20.; Game.airborne=Game.skydive=true; Game.chute=false; Game.dieren.last=Dieren::Draak; }      // he falls from so high; then he whistles
         else if(C==TEXT("dierbij")) { DierShow.Nep=int(S.Value); DierShow.NepOpzij=S.Second!=0.?S.Second:7.; }      // somebody rides along beside him on that animal, with the parade of his own behind it (below nought: gone)
         else if(C==TEXT("dierkent")) { Game.dieren.kent=unsigned(S.Value); Game.dieren.wild->kent2=S.Value>2.e8?~0u:0u; Game.dieren.Settle(Game); }
+        else if(C==TEXT("diervlinder")) DierShow.VlinderRust[0]=DierShow.VlinderRust[1]=0.;       // it need not wait for the rare butterfly
         else if(C==TEXT("dierdak")) DierDaken();         // for tests: how high the roofs are, in the log
         else if(C==TEXT("dierappel")) Game.dieren.appel=S.Value;      // an apple in his hand; `dierkist`: beside the crate
         else if(C==TEXT("dierkist")) { double Kx=0.,Ky=0.,Kz=0.; if(Game.dieren.Kist(Kx,Ky,Kz)) { Pose& He=Game.fleet[Foot]; He.x=Kx-.5; He.y=Ky-1.3; He.z=Game.Floor(He.x,He.y,Kz+1.); He.yaw=1.2; He.speed=0.; } }
@@ -330,6 +332,10 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
         }
     }
     if(Roll.Hold(TEXT("regiespeelt"))>0.) { static RegieKid Kid; if(First) Kid=RegieKid(); Control Played; Kid.Play(Game,Played,TestStep); if(Played.go>0.) { Aim=Played.viewYaw; Input.go=1.; Input.boost=Played.boost; } Input.use|=Played.use; }      // he plays along in the story (IslandRegieSpeler.h)
+    if(Roll.Hold(TEXT("tochtgang"))>0.) {      // he does the whole ring of the long adventure by himself (IslandTochtSpeler.h); tochtdeel= where he begins
+        static tocht::Ganger Kind; static int Deel1=-1; if(First) { Kind=tocht::Ganger(); Kind.deel=int(Roll.Get(TEXT("tochtdeel"),0.)); Deel1=-1; } Control Played; Kind.Play(Game,Played,TestStep);
+        if(Kind.deel!=Deel1) { Deel1=Kind.deel; UE_LOG(LogTemp,Display,TEXT("ISLAND_GANG %s: %s after %.1f s, picture %d, at %.0f %.0f %.1f"),*Roll.Name,ANSI_TO_TCHAR(tocht::Ganger::Naam(Deel1)),T,Roll.Taken,P.x,P.y,P.z); }
+        if(Played.go>0. && !Game.tocht.Busy()) Aim=Played.viewYaw; Input.go=Played.go; Input.boost=Played.boost; Input.up=Played.up; Input.use|=Played.use; }
     if(First && Roll.Hold(TEXT("totmorgen"))>0.) { Game.regie.morgen.reset(); Goodnight(true); }      // he stops for today: the lamps in his garden (IslandMorgen.h)
     if(Roll.Hold(TEXT("voetbal"))>0.) Aim=stadionfilm::Play(Game,Input,Roll.Hold(TEXT("voetbal")),TestStep);      // he joins in with whatever goes on in the stadium
     if(Aim<1.e8) {

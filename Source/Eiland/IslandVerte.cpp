@@ -5,8 +5,10 @@
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
-#include "Components/LocalFogVolumeComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 using namespace island;
@@ -26,6 +28,7 @@ void AIslandPilot::VerteKnoppen(const TMap<FString,double>& Keys)
     Turned.Reset();
     for(const auto& Key:Keys) {
         FString Who,Dial; if(!Key.Key.Split(TEXT(":"),&Who,&Dial)) continue;
+        if(Who==TEXT("engine")) { if(auto* Var=IConsoleManager::Get().FindConsoleVariable(*Dial)) Var->Set(float(Key.Value),ECVF_SetByCode); else UE_LOG(LogTemp,Warning,TEXT("WESTHAVEN_DIAL_UNKNOWN %s"),*Dial); continue; }      // "engine:r.Something=0": holds until the next picture that says otherwise
         FString Part; const bool bColour=Dial.Split(TEXT("."),&Dial,&Part);
         int Found=0;
         for(auto& Each:GrowthSkins) {
@@ -55,7 +58,7 @@ void AIslandPilot::VerteLucht(double Dt,double Day,double Dark,double Low)
     if(!H.Air || Ocean.bUnder) return;
     const double Grey=Vloei(.5,1.,W.cover), High=Camera->GetComponentLocation().Z*.01;
     // From high up he looks through more of it: there it takes a step back, or the land below him would grow pale.
-    const double Deep=IslandTune(TEXT("ver"),2.6)*(1.-IslandTune(TEXT("verhoog"),.35)*Vloei(500.,2600.,High))*(1.+.35*Low)*(1.-.35*Dark)*(1.+.5*W.rain);
+    const double Deep=IslandTune(TEXT("verte"),2.6)*(1.-IslandTune(TEXT("verhoog"),.35)*Vloei(500.,2600.,High))*(1.+.35*Low)*(1.-.35*Dark)*(1.+.5*W.rain);
     if(FMath::Abs(Deep-V.Deep)>.02) { V.Deep=Deep; H.Air->SetAerialPespectiveViewDistanceScale(float(Deep)); }
     if(const double Reach=IslandTune(TEXT("wolkschaduw"),14.); Reach!=V.Shade) { V.Shade=Reach; H.Sun->CloudShadowExtent=float(Reach); H.Sun->MarkRenderStateDirty(); }
 
@@ -63,35 +66,54 @@ void AIslandPilot::VerteLucht(double Dt,double Day,double Dark,double Low)
     // horizon. On a clear day it may take no more than a small part of what is far away; close by nothing changes, nor do the sunbeams. In mist and rain it does its own work.
     const double Fog=FMath::Max(Vloei(.05,.5,W.mist),.8*Vloei(.1,.7,W.rain)), Most=FMath::Lerp(IslandTune(TEXT("dek"),.14),1.,Fog);
     if(FMath::Abs(Most-V.Most)>.01) { V.Most=Most; H.Haze->SetFogMaxOpacity(float(Most)); }
-    if(H.Dome) {      // the sky itself gets no mist from the engine: how much of it hangs between him and the far sky (see M_Firmament), of both layers together
-        const auto Pile=[&](double Dense,double Fall) { return Dense/FMath::Max(Fall,.001)*FMath::Pow(2.,-FMath::Clamp(High,0.,900.)*Fall*.1); };
+    if(H.Dome) {      // the sky itself gets no mist from the engine: how much of it hangs between him and the far sky (see M_Firmament), of both layers together. From higher up it stays as it is at sixty metres, or the white sea ended against a dark sky
+        const auto Pile=[&](double Dense,double Fall) { return Dense/FMath::Max(Fall,.001)*FMath::Pow(2.,-FMath::Clamp(High,0.,60.)*Fall*.1); };
         const double Hangs=Fog<.01?0.:Fog*(Pile(H.Haze->FogDensity,H.Haze->FogHeightFalloff)+Pile(H.Haze->SecondFogData.FogDensity,H.Haze->SecondFogData.FogHeightFalloff))*IslandTune(TEXT("sluier"),1.);
         const FLinearColor Air=H.Haze->FogInscatteringLuminance; H.Dome->SetVectorParameterValue(TEXT("Veil"),FLinearColor(Air.R,Air.G,Air.B,float(Hangs)));
     }
 
-    // The mist in the valleys. Made at the start, thirty metres thick, with a flat top the sun lies on; the engine draws nothing of what is thinner than thin.
-    if(!V.Banks.Num()) for(const nevel::Bank& B:nevel::Banks()) {
-        auto* Fog=NewObject<ULocalFogVolumeComponent>(this);
-        Fog->SetupAttachment(GetRootComponent()); Fog->SetMobility(EComponentMobility::Movable);
-        Fog->RadialFogExtinction=0.f; Fog->HeightFogExtinction=0.f; Fog->HeightFogFalloff=1.f; Fog->FogPhaseG=.35f; Fog->FogAlbedo=FLinearColor(.93f,.96f,1.f);
-        Fog->SetWorldScale3D(FVector(B.reach*100./ULocalFogVolumeComponent::GetBaseVolumeSize())); Fog->SetWorldLocation(FVector(B.x,B.y,B.z)*100.);
-        Fog->SetVisibility(false); Fog->RegisterComponent(); V.Banks.Add(Fog);
+    // In the evening the sky glows along the horizon; the far sea gets the very same glow (M_Ocean), or it lies there as a grey plank with a hard edge.
+    if(H.Dome) {
+        if(V.Skins!=GrowthSkins.Num()) {
+            V.Skins=GrowthSkins.Num(); V.Seas.Reset(); V.Rose.R=-1.f;
+            for(auto& Each:GrowthSkins) if(auto* Skin=Cast<UMaterialInstanceDynamic>(Each); Skin && Skin->Parent && Skin->Parent->GetName()==TEXT("M_Ocean")) V.Seas.Add(Skin);
+        }
+        const float Glow=float(IslandTune(TEXT("gloed"),1.)); FLinearColor Rose,Gold,SunAt;
+        if(H.Dome->GetVectorParameterValue(FMaterialParameterInfo(TEXT("Rose")),Rose) && H.Dome->GetVectorParameterValue(FMaterialParameterInfo(TEXT("Gold")),Gold) && H.Dome->GetVectorParameterValue(FMaterialParameterInfo(TEXT("SunAt")),SunAt)) {
+            Rose*=Glow; Gold*=Glow;
+            if(Rose.R>0.f || V.Rose.R!=Rose.R) for(auto& Each:V.Seas) if(auto* Skin=Each.Get()) {
+                Skin->SetVectorParameterValue(TEXT("Rose"),Rose); Skin->SetVectorParameterValue(TEXT("Gold"),Gold); Skin->SetVectorParameterValue(TEXT("SunAt"),SunAt);
+            }
+            V.Rose=Rose;
+        }
     }
+
+    // The mist in the valleys (M_Mist, Tools/Sea.py): one box for every bank, made at the first mist; the material finds the mist in it, thickest on the floor.
     const double Want=IslandTune(TEXT("nevel"),nevel::Much(W))*(1.-SpaceSky)*(1.-.4*Grey*(1.-W.mist));
     V.Mist=Dt<=0.?Want:FMath::FInterpTo(V.Mist,Want,Dt,.35);
+    if(!V.Banks.Num() && V.Mist>.01 && !V.bMistless) {
+        auto* Box=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")); auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Island/M_Mist.M_Mist"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+        V.bMistless=!Box || !Skin;
+        if(!V.bMistless) for(const nevel::Bank& B:nevel::Banks()) {
+            auto* Fog=NewObject<UStaticMeshComponent>(this); auto* Skein=UMaterialInstanceDynamic::Create(Skin,Fog);
+            Fog->SetupAttachment(GetRootComponent()); Fog->SetMobility(EComponentMobility::Movable); Fog->SetStaticMesh(Box); Fog->SetMaterial(0,Skein);
+            Fog->SetCollisionEnabled(ECollisionEnabled::NoCollision); Fog->SetCanEverAffectNavigation(false); Fog->SetCastShadow(false); Fog->bReceivesDecals=false; Fog->bVisibleInReflectionCaptures=false;
+            Fog->bAffectDynamicIndirectLighting=false; Fog->bAffectDistanceFieldLighting=false; Fog->bVisibleInRayTracing=false; Fog->TranslucencySortPriority=-20; Fog->ComponentTags.Add(TEXT("Zacht"));
+            Fog->SetUsingAbsoluteLocation(true); Fog->SetUsingAbsoluteRotation(true); Fog->SetUsingAbsoluteScale(true);
+            Fog->SetWorldScale3D(FVector(B.reach*2.,B.reach*2.,210.)); Fog->SetWorldLocation(FVector(B.x,B.y,B.z+67.)*100.);
+            Skein->SetVectorParameterValue(TEXT("Bank"),FLinearColor(float(B.x),float(B.y),float(B.z),float(B.reach)));
+            Fog->SetVisibility(false); Fog->RegisterComponent(); V.Banks.Add(Fog); V.Skeins.Add(Skein);
+        }
+    }
     const auto& Where=nevel::Banks();
     for(int i=0;i<V.Banks.Num() && i<int(Where.size());i++) {
-        auto* Fog=V.Banks[i]; const nevel::Bank& B=Where[size_t(i)];
+        auto* Fog=V.Banks[i]; auto* Skein=V.Skeins[i].Get(); const nevel::Bank& B=Where[size_t(i)]; if(!Fog || !Skein) continue;
         const double Thick=V.Mist*B.thick; const bool On=Thick>.02;
         if(Fog->IsVisible()!=On) Fog->SetVisibility(On);
         if(!On) continue;
-        // One unit is the radius of the ball. Thin at the edge, thickest on the floor; about so many metres and half of what is behind it is gone.
-        const double Half=IslandTune(TEXT("nevelver"),150.), Tall=IslandTune(TEXT("nevelhoog"),24.);
-        const float Extinct=float(Thick*.69*B.reach/Half), Fall=float(B.reach/Tall);
-        if(FMath::Abs(Fog->HeightFogExtinction-Extinct)>.02f*FMath::Max(.2f,Extinct)) Fog->SetHeightFogExtinction(Extinct);
-        if(Fog->HeightFogFalloff!=Fall) Fog->SetHeightFogFalloff(Fall);
-        // It breathes: very slowly up and down, each valley in its own time.
-        const float Lift=float((3.*FMath::Sin(Game.time*.05+i*1.9)+IslandTune(TEXT("nevelop"),4.))/B.reach); if(FMath::Abs(Fog->HeightFogOffset-Lift)>.002f) Fog->SetHeightFogOffset(Lift);
+        // After so many metres half of what is behind it is gone. It breathes: very slowly up and down, each valley in its own time.
+        const double Lift=3.*FMath::Sin(Game.time*.05+i*1.9)+IslandTune(TEXT("nevelop"),4.);
+        Skein->SetVectorParameterValue(TEXT("Much"),FLinearColor(float(Thick*.69/IslandTune(TEXT("nevelver"),100.)),float(IslandTune(TEXT("nevelhoog"),32.)),float(Lift),float(IslandTune(TEXT("neveldik"),.85))));
     }
 }
 

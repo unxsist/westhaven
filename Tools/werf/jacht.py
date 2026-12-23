@@ -955,7 +955,8 @@ def toren():
         c = np.array([math.cos(a), math.sin(a), 0])
         p.cyl(c * (rr - .10) + [0, 0, z], c * (rr + .07) + [0, 0, z], .46, "laknieuw", WIT, 24).cyl(c * (rr) + [0, 0, z], c * (rr + .09) + [0, 0, z], .35, "darkglass", "#ffe9b0", 22)
     p.box(-R - .16, -R + .3, -.62, .62, .32, 2.62, "laknieuw", WIT, .04).box(-R - .19, -R, -.50, .50, .34, 2.50, "laknieuw", ROOD, .02).box(-R - 1.0, -R + .1, -.95, .95, 2.72, 2.84, "laknieuw", BLAUW, .03)
-    write_on(p, "HAVENKANTOOR", (-R - 1.01, 0, 3.12), (0, 1, 0), (0, 0, 1), .34, .05, "laknieuw", NACHT)
+    p.box(-R - 1.04, -R - .96, -1.75, 1.75, 2.84, 3.42, "laknieuw", WIT, .02)                     # a white board: dark letters on the blue of the tower could not be read
+    write_on(p, "HAVENKANTOOR", (-R - 1.06, 0, 3.12), (0, 1, 0), (0, 0, 1), .34, .05, "laknieuw", NACHT)
     # the slide
     L = helling()
     w, h = .70, .52

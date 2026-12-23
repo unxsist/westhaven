@@ -56,7 +56,7 @@ void SpelRobot::Step(Game& g,Control& c,double now,double dt)
     case Weide::Koe: if(now>next) { next=now+(.21+.09*Part())/(.5+.5*skill); c.jump=true; } if(Part()<dt*.25) c.up=1.; break;
     case Weide::Zwaai: {
         // Pushes when it is there, and lets go some time after it went over the top.
-        if(place) { const double r=m.Ripe(); if(r!=0.) hold=0.; else if(hold==0.) hold=now+(.02+.1*Part())/(.4+.6*skill); if(hold>0. && now>hold) { c.jump=true; hold=-1.; } }
+        if(place) { const double r=m.Ripe(); if(r!=0. || (hold<0. && now>-hold)) hold=0.; else if(hold==0.) hold=now+(.02+.1*Part())/(.4+.6*skill); if(hold>0. && now>hold) { c.jump=true; hold=-now-1.8; } }      // and once more, when his friend was not on it yet
         else if(m.swing.away) hold=0.; else if(hold==0. && m.swing.loops>m.swing.sat) hold=now+.5+3.*Part(); else if(hold>0. && now>hold) { c.jump=true; hold=now+2.; }
         break; }
     default: break;

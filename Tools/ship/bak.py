@@ -173,8 +173,12 @@ def surface(t):
         z = TOP - .10 + .05 * np.sin(x * 2.1 + 2 * noise(x * .6, y * .6, 51) * 3) + .04 * np.sin(y * 2.7 + x)
         C = lin("#35b6de")[None, None] * .85 + lin("#f2ffff") * (net * .8)[..., None]
         painted(t, np.stack([x, y, z], -1), np.clip(C, 0, 1), True)
-    t.wall(np.array([(EAST, WALLY), (EAST, Y0)]), Z, TOP, "bak", "#1273bd", closed=False)            # both ends of the water
-    t.wall(np.array([(X0, SOUTH - .02), (WALLX, SOUTH - .02)]), Z, TOP, "bak", "#1273bd", closed=False)
+    for p0, p1, seed in (((EAST, WALLY), (EAST, Y0), 91), ((X0, SOUTH - .02), (WALLX, SOUTH - .02), 92)):       # both ends of the water: the same deep blue, with rays and a far reef
+        v = np.linspace(0, 1, 40); z = np.linspace(Z, TOP, 50); A, B = np.meshgrid(v, z, indexing="ij"); h = (B - Z) / (TOP - Z); m = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+        k1, k2 = soft(0, .55, h)[..., None], soft(.5, 1.02, h)[..., None]; C = (lin("#0a2f72") * (1 - k1) + lin("#1273bd") * k1) * (1 - k2) + lin("#59d3ee") * k2
+        ray = sum(np.exp(-((A * m - c + (TOP - B) * .42) / (.30 * (1 + (TOP - B) * .16))) ** 2) for c in (.6, 1.9, 3.3, 4.6, 6.1)); C = C + lin("#59d3ee") * .45 * (np.clip(ray, 0, 1.4) * soft(.12, 1., h) ** 1.3)[..., None]
+        low = soft(-.12, .12, Z + .7 + 1.5 * noise(A * m * .5, A * 0 + 2.2, seed) ** 1.5 + .25 * noise(A * m * 2.2, A * 0 + 5.1, seed) - B)[..., None]; C = C * (1 - .5 * low) + lin("#0b3c7c") * .3 * low
+        painted(t, np.stack([p0[0] + (p1[0] - p0[0]) * A, p0[1] + (p1[1] - p0[1]) * A, B], -1), np.clip(C, 0, 1), False)
 
 
 def rocks(t):

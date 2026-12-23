@@ -114,7 +114,7 @@ constexpr Skin Skins[]={
     {"M_StadStraat",0x7b8496},{"M_StadWeg",0x7b8496},{"M_StadStoep",0xe4dccb},{"M_StadGras",0x86cf55},{"M_StadPlein0",0xe9d9b8},{"M_StadPlein1",0xe2c9a4},{"M_StadPlein2",0xe7dcc6},{"M_StadPlein3",0xdcb793},
     {"M_StadPlein",0xe7dcc6},{"M_Paving",0xd9d5ca},{"M_Tarmac",0x99a0ab},{"M_Slab",0xcfcdc6},{"M_Cobble",0xc9b79c},{"M_Path",0xead9b0},{"M_Gravel",0xd6cbb2},{"M_Soil",0xa87646},{"M_Mud",0x9a6f45},{"M_Track",0x5f6675},
     {"M_Rubble",0xb3ab9c},{"M_TimberDark",0x8a6240},{"M_Timber",0xc08d58},{"M_RoofSlate",0x6f7f96},{"M_RoofClayDark",0xa94c35},{"M_RoofClay",0xd9694a},{"M_Block",0xe4d9c8},{"M_Plaster",0xf4ecdd},{"M_Pane",0x7fc4e8},
-    {"M_Ice",0xcdeffc},{"M_Pond",0x59c6e8},{"M_Brook",0x59c6e8},{"M_Pool",0x3fc0ee},{"M_Lava",0xff7a2a},{"M_Ashlar",0xcbbfa8},{"M_Hangar",0xc3ccd8},{"M_Cliff",0xa89c8a},{"M_Stripe",0xf26a4b},{"M_PlanksRed",0xd4553f},
+    {"M_Ice",0xcdeffc},{"M_Pond",0x59c6e8},{"M_Brook",0x59c6e8},{"M_Rivier",0x59c6e8},{"M_Pool",0x3fc0ee},{"M_Lava",0xff7a2a},{"M_Ashlar",0xcbbfa8},{"M_Hangar",0xc3ccd8},{"M_Cliff",0xa89c8a},{"M_Stripe",0xf26a4b},{"M_PlanksRed",0xd4553f},
     {"M_PlanksCream",0xf3e4c2},{"M_PlanksGreen",0x57a364},{"M_PlanksBlue",0x4f8fd0},{"M_BrickRed",0xc8654a},{"M_Wheat",0xf1cf62},{"M_Snow",0xf6fbff},{"M_Sand",0xf6dfa2},{"M_Hay",0xeac65a}};
 // 0 when it is nothing for the map.
 uint32_t Paint_(const std::string& skin)
@@ -240,6 +240,28 @@ bool Plan::Seen(const char* mesh)
     return KinOf(name)?!Has(name,"_wood") || Has(name,"tree_bare"):!(Has(m,"/Plants/") || Has(name,"flowers") || Has(name,"grass") || Has(name,"tuft"));
 }
 
+// Has it windows that light up after dark? What people built and is as high as a room.
+static bool Lived(const std::string& m,double high)
+{
+    return Has(m,"/building/") || Has(m,"SM_Stad") || Has(m,"/House/") || (high>3.2 && (Has(m,"/Gevel/") || Has(m,"/Dorp/") || Has(m,"/Werf/") || Has(m,"/Cabin/")));
+}
+// What is built along a line out of long pieces is drawn as that line (Sort::Snowrun and on), not as a row of roofs.
+static bool Lined(const std::string& name)
+{
+    for(const char* piece:{"SM_DorpSlee","SM_DorpBok0","SM_DorpAs0","SM_DorpAsbok","SM_DorpAsplank","SM_DorpRails","SM_DorpRailbok","SM_DorpVuurspoor","SM_DorpKabelmast","SM_DorpKabelpoot","SM_DorpKabelvoet"}) if(name.rfind(piece,0)==0) return true;
+    return false;
+}
+// The giants on the bridges and the great rocks have no roof: the colour they have themselves, round from above.
+static uint32_t Giant(const std::string& name)
+{
+    struct Coat { const char* piece; uint32_t tint; };
+    static constexpr Coat Coats[]={{"BruggenKrab",0xf0603a},{"BruggenSchildpad",0x5fae62},{"BruggenRivKikker",0x62b84a},{"BruggenRivKrok",0x4c9a4a},{"BruggenRivBever",0x9a6b42},{"BruggenRivOtter",0x8a6248},{"BruggenRivEend",0xf2c53d},
+        {"BruggenWalvis",0x4f8fcb},{"BruggenSneeuwReus",0xeaf2fc},{"BruggenReus",0xb99a72},{"BruggenTrol",0x7f8f6c},{"BruggenDas",0x59606c},{"BruggenHavik",0x9c7049},{"BruggenSchelp",0xf6bccb},{"BruggenDraak",0x58b06a},{"BruggenStaart",0x4f8fcb},
+        {"DorpRotsberg",0xc77a4c},{"DorpSchedel",0xf1e8d2},{"DorpAanloop",0xdbe7f6},{"DorpSchans",0xdbe7f6},{"WerfLanceerWalvis",0x4f8fcb},{"WerfLanceerBerg",0x9aa27e}};
+    for(const Coat& c:Coats) if(Has(name,c.piece)) return c.tint;
+    return 0;
+}
+
 void Plan::Add(const char* mesh,const char* skin,const double lo[3],const double hi[3],double x,double y,double z,double c,double s,double tilt,const double scale[3])
 {
     const std::string m=mesh,k=skin;
@@ -257,6 +279,7 @@ void Plan::Add(const char* mesh,const char* skin,const double lo[3],const double
     if(p.low>1000.f) return;                            // the space station hangs over the islands, higher than any mountain
     if(tilt<.94 && !basic) return;                      // it lies on its side
     const std::string name=m.substr(m.find_last_of('/')+1);
+    if(Lined(name)) return;
     const uint32_t dice=Luck(int(std::floor(p.x*.5)),int(std::floor(p.y*.5)));
     if(Stampable(mesh)) p.stamp=StampOf(m);
     if(const Kin* tree=KinOf(name)) {
@@ -268,7 +291,7 @@ void Plan::Add(const char* mesh,const char* skin,const double lo[3],const double
         if(p.halfX<.9f) return;
         pieces.push_back(p); return;
     }
-    if(p.stamp>=0) { if(max(w,d)<1.6) return; p.form=Form::Stamp; p.lived=Has(m,"/building/") || Has(name,"SM_Stad") || Has(m,"/House/") || Has(m,"/Ship/"); pieces.push_back(p); return; }
+    if(p.stamp>=0) { if(max(w,d)<1.6) return; p.form=Form::Stamp; p.lived=Lived(m,h) || Has(m,"/Ship/"); pieces.push_back(p); return; }
     if(basic) {
         const uint32_t tint=Paint_(k);
         if(!tint) return;
@@ -291,8 +314,9 @@ void Plan::Add(const char* mesh,const char* skin,const double lo[3],const double
         p.tint=Coats[dice%6]; p.form=Form::Box; pieces.push_back(p); return;
     }
     if(max(w,d)<3. || min(w,d)<1.4 || h<1.8 || max(w,d)>95.) return;
+    if(const uint32_t skin_=Giant(name)) { p.tint=skin_; p.form=Has(name,"Aanloop") || Has(name,"Schans")?Form::Box:Form::Drum; pieces.push_back(p); return; }
     const bool tall=h>17. || Has(name,"tower") || Has(name,"office") || Has(name,"flats") || Has(name,"mall") || Has(name,"hangar") || Has(name,"carpark") || Has(name,"school");
-    p.lived=Has(m,"/building/") || Has(name,"SM_Stad") || Has(m,"/House/");
+    p.lived=Lived(m,h);
     p.form=tall || h<3.4?Form::Box:Form::Gable;
     p.tint=tall?Tops[dice%7]:Tiles[dice%7];
     pieces.push_back(p);
@@ -851,7 +875,7 @@ void Plan::Paint(double tx,double ty,double cell,int w,int h,uint8_t* out,int pi
         std::vector<Mine> road(things.empty()?0:all);
         for(int id:things) {
             const Leg& l=legs[size_t(id)];
-            const float half=max(l.half,l.sort==Sort::Path?float(.62*cell):least),reach=half+kerb+.6f;
+            const float half=max(l.half,l.sort==Sort::Path?float(.62*cell):l.sort==Sort::Rope?float(.42*cell):l.sort>=Sort::Snowrun?float(.8*cell):least),reach=half+kerb+.6f;
             if(!span(min(l.ax,l.bx)-reach,min(l.ay,l.by)-reach,max(l.ax,l.bx)+reach,max(l.ay,l.by)+reach,i0,i1,j0,j1)) continue;
             const float dx=l.bx-l.ax,dy=l.by-l.ay,inv=1.f/(l.length*l.length),one=1.f/l.length;
             const float ga=float(ground(l.ax,l.ay)),gb=float(ground(l.bx,l.by)),ha=l.az-ga,hb=l.bz-gb;
@@ -899,6 +923,13 @@ void Plan::Paint(double tx,double ty,double cell,int w,int h,uint8_t* out,int pi
             if(up<B.up[k]-2.2f) continue;                // a building over it: a gate, a station
             const uint8_t say=uint8_t(Trodden*255.f);
             const auto lay_=[&](Rgb c) { B.ink[k]=Pack(c); B.tag[k]=Lane; B.say[k]=say; B.up[k]=up; };
+            if(l.sort>=Sort::Snowrun) {
+                // A gutter of ice with blue sides, one of ash with glowing sides, rails with sleepers, and the rope of a cable car.
+                const float beat=m.along/5.f; const bool sleeper=beat-std::floor(beat)<.5f;
+                if(l.sort==Sort::Rope) { if(m.in>0.f) lay_(Hue(0x39435a)); }
+                else if(m.in>(l.sort==Sort::Rack?-.5f:-.95f)*kerb) lay_(Hue(l.sort==Sort::Rack?(m.in>0.f && sleeper?0xeae2d2:0x4a5264):l.sort==Sort::Snowrun?(m.in>0.f?0xf2f9ff:0x3f8fe0):(m.in>0.f?0xffd9a4:0xe4572a)));
+                continue;
+            }
             if(l.sort==Sort::Path) { if(m.in>-.35f*kerb) lay_(Hue(m.in>0.f?0xf0dfb4:0xcdb98c)); continue; }
             if(m.in<=0.f) {
                 if(l.sort==Sort::Track) { const float a=m.along/5.f; lay_(Hue(a-std::floor(a)<.5f?0xf4f4f0:0xe8493a)); }

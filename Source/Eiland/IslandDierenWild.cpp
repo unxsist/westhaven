@@ -38,10 +38,10 @@ bool Dieren::Wild::Mee(Game& g,Wezen& w,double dt)
     const Wezen& o=alle[size_t(leen)]; const Tred& a=Treden(w); const int me=int(&w-alle.data()),nth=me-Eerste[w.volk]-(me>leen?1:0); const double size=Kaarten[w.volk].groot?1.:.6,side=(nth&1?1.:-1.)*(1.5+.7*(nth/2))*size,back=(1.6+1.7*nth)*size,c=std::cos(o.yaw),s=std::sin(o.yaw);
     const double x=o.x-back*c-side*s,y=o.y-back*s+side*c,off=std::hypot(x-w.x,y-w.y); w.feel.happy=1.; w.feel.ears=-.6; w.at.watching=true; w.at.look={o.x,o.y,o.z+1.2*o.body.high};
     // Left behind a wood or a rock and out of his sight: it knows a way round, and comes running up from behind him.
-    w.kwijt=off>19. && o.speed>1. && (w.x-o.x)*c+(w.y-o.y)*s<-6.?w.kwijt+dt:0.;
-    if(w.kwijt>1.2) for(int n=0;n<8;n++) {
+    w.kwijt=off>17. && o.speed>1.?w.kwijt+dt:std::max(0.,w.kwijt-2.*dt);
+    if(w.kwijt>1.2 && (w.x-o.x)*c+(w.y-o.y)*s<-4.) for(int n=0;n<8;n++) {
         const double q=o.yaw+Pi+(n&1?.13:-.13)*(1+n/2)*side/std::max(.1,std::abs(side)),r=17.+1.4*nth,px=o.x+r*std::cos(q),py=o.y+r*std::sin(q); if(!Kan(g,w,px,py) || std::abs(Grond(g,px,py)-o.z)>9.) continue;
-        w.x=px; w.y=py; w.z=Grond(g,px,py); w.yaw=Rond(q+Pi); w.speed=std::max(w.speed,std::min(o.speed,a.rent)); w.wijk=0.; w.vz=0.; w.air=false; w.kwijt=0.; w.body.Forget(); break;
+        w.x=px; w.y=py; w.z=Grond(g,px,py); w.yaw=Rond(q+Pi); w.speed=std::max(w.speed,o.speed); w.wijk=0.; w.vz=0.; w.air=false; w.kwijt=0.; w.body.Forget(); break;
     }
     if(off>(w.gaat?.5:1.6) || o.speed>1.) Naar(w,x,y,std::clamp(std::max(0.,o.speed)+off*.55,a.loopt*.8,std::max(a.rent*1.35,off>5.?1.2*o.speed:0.)),.3);
     return true;
@@ -188,7 +188,7 @@ void Dieren::Wild::Herten(Game&,Dieren& d,Wezen& w,Troep& t,double)
     if(h.foot && dh<46. && t.vertrouwen>(kid?.47*k.tam+.10*(w.rol-k.jongen):k.tam+.05*w.rol)) {
         const double kring=kid?1.15:(k.schuw?4.:2.1)+.6*w.rol,way=std::atan2(w.y-h.y,w.x-h.x); look(); w.feel.ears=-1.;
         if(h.speed>2.8 && dh<8.) { Naar(w,h.x+13.*std::cos(way),h.y+13.*std::sin(way),a.speelt*1.5,.5); return; }
-        if(dh>kring+.7) { if(w.wait<0.) { w.wait=2.6+1.5*Rand(); w.beurt^=1; } if(w.beurt&1) Naar(w,h.x+kring*std::cos(way),h.y+kring*std::sin(way),kid && dh>8.?a.speelt*.6:a.loopt,.3); return; }     // a few steps, a pause, a few steps
+        if(dh>kring+(kid?.22:.7)) { if(w.wait<0.) { w.wait=2.6+1.5*Rand(); w.beurt^=1; } if(w.beurt&1) Naar(w,h.x+kring*std::cos(way),h.y+kring*std::sin(way),kid && dh>8.?a.speelt*.6:a.loopt,kid?.12:.3); return; }     // a few steps, a pause, a few steps; a fawn all the way to his hand
         w.feel.happy=kid?1.:.4; if(kid && dh<kring+1. && w.wait<0.) { w.wait=4.+3.*Rand(); w.hop=0.; w.joy=1.5; } if(kid && dh<2.4 && h.speed<.4) { w.at.reach=.8; w.at.to={h.x+.55*std::cos(way),h.y+.55*std::sin(way),h.z+1.}; w.at.nose=.1; w.at.watching=false; }
         return;
     }
@@ -279,14 +279,14 @@ bool Dieren::Wild::Tak(const Game& g,double x,double y,double from,double to,dou
     int seen=0; bool found=false;
     g.crash.Posts(x,y,to,[&](int,const Frail& f) {
         if(f.down || f.high<1. || f.high>9. || (f.kind!=Brittle::Lamp && f.kind!=Brittle::Sign && f.kind!=Brittle::Fence && f.kind!=Brittle::Signal && f.kind!=Brittle::Flag)) return;
-        const double q=std::hypot(f.x-x,f.y-y); if(q<from || q>to || std::abs(f.z-Terrain(x,y))>12.) return;
+        const double q=std::hypot(f.x-x,f.y-y); if(q<from || q>to || std::abs(f.z-Terrain(x,y))>12. || g.dieren.Lijn(f.x,f.y,f.z+f.high+.2)<4.) return;
         if(Rand()*double(++seen)<1.) { px=f.x; py=f.y; pz=f.z+f.high; found=true; }
     });
     if(found) return true;
     // No lamp and no sign: the edge of a roof or of a wall, on his side.
     g.crash.Walls(g.walls).Near(x,y,to,[&](int i) {
         const Block& b=g.walls[size_t(i)]; const double ground=Terrain(x,y); if(b.top<ground+1.4 || b.top>ground+11. || b.halfX>60. || b.halfY>60.) return;
-        const double ex=std::clamp(x,b.x-b.halfX+.06,b.x+b.halfX-.06),ey=std::clamp(y,b.y-b.halfY+.06,b.y+b.halfY-.06),q=std::hypot(ex-x,ey-y); if(q<from || q>to || g.Obstructed(ex,ey,b.top+.08,.12,.5)) return;
+        const double ex=std::clamp(x,b.x-b.halfX+.06,b.x+b.halfX-.06),ey=std::clamp(y,b.y-b.halfY+.06,b.y+b.halfY-.06),q=std::hypot(ex-x,ey-y); if(q<from || q>to || g.dieren.Lijn(ex,ey,b.top+.2)<4. || g.Obstructed(ex,ey,b.top+.08,.12,.5)) return;
         if(Rand()*double(++seen)<1.) { px=ex; py=ey; pz=b.top; found=true; }
     });
     // Nothing at all: then it sits down in the grass.
@@ -296,17 +296,29 @@ bool Dieren::Wild::Tak(const Game& g,double x,double y,double from,double to,dou
 bool Dieren::Wild::Zweeft(Game& g,Vogel& u,double pace,double dt)
 {
     // Much too high for where it wants to be: it comes down in a bow and does not fall.
-    const double dx=u.tx-u.x,dy=u.ty-u.y,far=std::hypot(dx,dy),over=std::clamp((u.z-u.tz-2.2-far*.5)*.35,0.,1.),e=(far>.3?Rond(std::atan2(dy,dx)-u.yaw):0.)*(1.-over)+over*(u.luck>.5?.8:-.8);
-    const double want=std::min(pace,.9+far*.62+over*6.); u.speed=Glad(u.speed,want*(1.-.45*std::min(1.,std::abs(e))),1.6,dt);
+    const double dx=u.tx-u.x,dy=u.ty-u.y,far=std::hypot(dx,dy);
+    // Ten times a second it looks before it: round a trunk along the free side; and before a wall it brakes, climbs, and goes over.
+    if((u.kijkt-=dt)<=0.) {
+        u.kijkt=.1; u.wijkt=0.; u.muur=false; const double ver=std::min(far-1.,2.+.6*u.speed),op=u.z+.2;
+        const auto vrij=[&](double off) { for(double q:{.4,.7,1.}) if(g.Obstructed(u.x+ver*q*std::cos(u.yaw+off),u.y+ver*q*std::sin(u.yaw+off),op,.35,.5)) return false; return true; };
+        if(far>3. && !vrij(0.)) { u.muur=true; const double kant=u.luck>.5?1.:-1.; for(double off:{.45*kant,-.45*kant,.9*kant,-.9*kant}) if(vrij(off)) { u.wijkt=off; u.muur=false; break; } }
+    }
+    const double over=std::clamp((u.z-u.tz-2.2-far*.5)*.35,0.,1.),e=u.wijkt!=0.?u.wijkt:(far>.3?Rond(std::atan2(dy,dx)-u.yaw):0.)*(1.-over)+over*(u.luck>.5?.8:-.8);
+    const double want=std::min(pace,.9+far*.62+over*6.)*(u.muur?.12:1.); u.speed=Glad(u.speed,want*(1.-.45*std::min(1.,std::abs(e))),u.muur?5.:1.6,dt);
     const double turn=std::clamp(e*1.9,-1.5,1.5)*(far<6.?1.8:1.); u.yaw=Rond(u.yaw+turn*dt); u.bank=Glad(u.bank,std::clamp(turn*.55,-.6,.6)*std::min(1.,u.speed/4.),4.,dt);
-    if(far>.02) { const double w=std::clamp(1.-far/7.,0.,1.)*(1.-over),vx=u.speed*(std::cos(u.yaw)*(1.-w)+dx/far*w),vy=u.speed*(std::sin(u.yaw)*(1.-w)+dy/far*w),s=over>0.?1.:std::min(1.,far/std::max(1.e-6,std::hypot(vx,vy)*dt));      // (never past it)
+    if(far>.02) { u.recht=Glad(u.recht,u.wijkt!=0.?0.:std::clamp(1.-far/7.,0.,1.)*(1.-over),9.,dt); const double w=u.recht,vx=u.speed*(std::cos(u.yaw)*(1.-w)+dx/far*w),vy=u.speed*(std::sin(u.yaw)*(1.-w)+dy/far*w),s=over>0.?1.:std::min(1.,far/std::max(1.e-6,std::hypot(vx,vy)*dt));      // (never past it)
         u.x+=vx*dt*s; u.y+=vy*dt*s; }
     // Over whatever stands in the way, down along a bow at the end.
-    const double land=g.Floor(u.x+std::cos(u.yaw)*std::min(far,6.),u.y+std::sin(u.yaw)*std::min(far,6.),u.z+6.),goal=u.tz+std::min(7.,far*.22),bodem=Terrain(u.x,u.y),voor=Terrain(u.x+std::cos(u.yaw)*std::min(far,5.),u.y+std::sin(u.yaw)*std::min(far,5.)),high=std::max(far>14.?std::max(goal,land+4.5):goal,std::max(bodem,voor)+std::min(1.6,.3*far));
+    const double voorX=u.x+std::cos(u.yaw)*std::min(far,6.),voorY=u.y+std::sin(u.yaw)*std::min(far,6.),land=g.Floor(voorX,voorY,u.z+6.),goal=u.tz+std::min(7.,far*.22),bodem=Terrain(u.x,u.y),voor=Terrain(u.x+std::cos(u.yaw)*std::min(far,5.),u.y+std::sin(u.yaw)*std::min(far,5.));
+    // A deck high above the ground with nothing under it: below it through, and not up against it. A roof under its feet: not down through that.
+    const bool onder=!u.muur && land>u.z+.6 && land>Terrain(voorX,voorY)+3.; double hoog=far>14. && !onder?std::max(goal,land+4.5):goal;
+    if(onder) hoog=std::min(hoog,std::max(u.z,goal)); else if(far>2.5) hoog=std::max({hoog,land<u.z+.6?land+.8:goal,g.Floor(u.x,u.y,u.z)+.8});
+    if(u.muur) hoog=std::max(hoog,u.z+3.);
+    const double high=std::max(hoog,std::max(bodem,voor)+std::min(1.6,.3*far));
     const double rise=std::clamp((high-u.z)*1.3,-3.2,3.4); u.vz=Glad(u.vz,rise,2.6,dt); u.z+=u.vz*dt; if(far<1. && over<=0.) u.z+=std::clamp((u.tz-u.z)*5.,-3.2,3.2)*dt; if(u.z<bodem+.02) u.z=std::min(bodem+.02,u.z+6.*dt);      // a slope: over it, not into it
     u.pitch=Glad(u.pitch,far<4.?.55*(1.-far/4.):std::clamp(u.vz*.06,-.2,.35),3.,dt); u.flap=Glad(u.flap,u.vz>.4 || far<5.?.85:std::sin(u.clock*.9+u.luck*6.)>.1?.40:.04,3.,dt);
     if(far>.10 || std::abs(u.z-u.tz)>.12) return false;
-    u.x=u.tx; u.y=u.ty; u.z=u.tz; u.speed=u.vz=0.; u.bank=0.; return true;
+    u.x=u.tx; u.y=u.ty; u.z=u.tz; u.speed=u.vz=0.; u.bank=0.; u.recht=u.wijkt=0.; u.muur=false; return true;
 }
 // What is built on the meadow looks for a level place of its own, as near as it can to where it was meant: whatever the land is like there. The same on both PCs.
 struct Afstand { double x,y,r; };
@@ -352,8 +364,8 @@ void Dieren::Wild::Bouw(Game& g)
     rand(-1.75,-.55,.08,.08,-1.5,.72); rand(-1.75,-.55,.46,.42,.70,1.42);
 }
 
-// The owl comes when it is dark, sits down near him without a sound and follows him with its head. When he stands still long enough it comes closer,
-// and closer, and then it sits on his shoulder. Whoever runs has a lamp without an owl.
+// The owl comes when it is dark, sits down near him without a sound and follows him with its head. When he stands still long enough it comes closer, and
+// then it knows him. (On his shoulder it hid him from himself: opSchouder.) Whoever runs has a lamp without an owl.
 void Dieren::Wild::Uilen(Game& g,Dieren& d,Vogel& u,double dt)
 {
     const Zicht& h=d.him; const bool dark=d.nightly>.55 && g.weather.now!=Climate::Storm; const double dh=std::hypot(h.x-u.x,h.y-u.y); const bool bekend=(d.kent>>UilBit&1u)!=0u;
@@ -384,8 +396,14 @@ void Dieren::Wild::Uilen(Game& g,Dieren& d,Vogel& u,double dt)
     if(u.call>0.) { u.feel.open=.5; u.feel.happy=1.; }
     if(!dark || dh>90.) { off(true); return; }
     if(lawaai>14. && dh<20.) { u.wait=2.; off(false); return; }
+    if(d.Lijn(u.x,u.y,u.z+.2)<2.9) { off(false); return; }                        // it sits between the lens and him: another lamp
     if(u.wait<0.) { u.wait=9.+9.*Rand(); u.call=1.1; ++u.voices; d.Tell(Zeg::Stem,u.x,u.y,u.z,1.,Wilde+VogelStem); }
-    if(h.foot && !d.Busy() && h.quiet>(bekend?4.5:9.) && u.clock>3. && dh<42.) go(h.x,h.y,h.z+1.03,Vlucht::Schouder,false);
+    if(h.speed>1.5) u.beurt=0;
+    if(h.foot && !d.Busy() && h.quiet>(bekend?4.5:9.) && u.clock>3. && dh<42.) {
+        if(opSchouder) { go(h.x,h.y,h.z+1.03,Vlucht::Schouder,false); return; }
+        if(u.beurt==0) { u.beurt=1; double x,y,z; if(dh>9. && Tak(g,h.x+3.5*std::cos(h.yaw),h.y+3.5*std::sin(h.yaw),.5,7.5,x,y,z)) { go(x,y,z,Vlucht::Zit,false); return; } }
+        if(u.beurt==1) { u.beurt=2; u.call=1.1; ++u.voices; d.Tell(Zeg::Stem,u.x,u.y,u.z,1.,Wilde+VogelStem); if(!bekend) { d.kent|=1u<<UilBit; d.cheer=std::max(d.cheer,.8); d.Tell(Zeg::Dans,u.x,u.y,u.z,.35,-1); d.Tell(Zeg::Aai,h.x,h.y,h.z+1.,1.,-1); } }
+    }
 }
 
 // Two storks and their nest. By day one of them stands on it and claps with its bill when he calls; the other one steps through the grass after frogs, or
@@ -418,6 +436,7 @@ void Dieren::Wild::Ooievaars(Game& g,Dieren& d,Vogel& o,int nth,double dt)
     const auto nest=[&]() { go(nestX+(nth?-.28:.28),nestY+(nth?.18:-.18),nestZ,Vlucht::Nest); };
     switch(o.doet) {
     case Vlucht::Nest:
+        if(d.Lijn(o.x,o.y,o.z+.6)<2.6) { o.doet=Vlucht::Kring; o.clock=0.; o.wait=12.; o.speed=3.; o.vz=2.; return; }                    // he is up here himself: room for him
         o.feel.fold=1.; o.speed=0.; o.yaw=Rond(o.yaw+std::clamp(Rond((nth?2.6:-.4)+.5*std::sin(o.clock*.17+o.luck*6.)-o.yaw),-.6*dt,.6*dt));
         if(klept>0.) { o.feel.roar=std::min(1.,klept); o.feel.happy=1.; return; }
         if(!day) { o.feel.sleep=1.; o.feel.lie=.12; return; }
@@ -434,7 +453,7 @@ void Dieren::Wild::Ooievaars(Game& g,Dieren& d,Vogel& o,int nth,double dt)
         return; }
     default: {
         // Stalking through the grass, step by step, and then: got it.
-        o.feel.fold=1.; if(!day || o.wait<0. || (dh<5. && h.speed>2.4) || lawaai*.5>dh) { nest(); return; }
+        o.feel.fold=1.; if(!day || o.wait<0. || (dh<5. && h.speed>2.4) || lawaai*.5>dh || d.Lijn(o.x,o.y,o.z+.6)<2.6) { nest(); return; }
         const double part=std::fmod(o.clock+o.luck*9.,9.); double want=0.; if(part<5.) { want=.75; const double e=Rond(std::atan2(nestY-o.y,nestX-o.x)-o.yaw),out=std::hypot(o.x-nestX,o.y-nestY)>26.?std::clamp(e,-.8,.8):.5*std::sin(o.clock*.4+o.luck*6.); o.yaw=Rond(o.yaw+out*dt); if(!Droog(g,o.x+1.2*std::cos(o.yaw),o.y+1.2*std::sin(o.yaw),.3)) { want=0.; o.yaw=Rond(o.yaw+1.1*dt); } }
         else if(part>5.8 && part<8.) { const dino::Rig& rig=dino::Skeleton(Breed::Ooievaar); o.at.reach=1.; o.at.nose=1.15; o.at.to=o.body.Out({.10*std::sin(o.luck*9.+std::floor(o.clock/9.)),rig.mouth[1]*1.15,part>7.1 && part<7.35?.02:.20}); o.feel.open=part>7.1 && part<7.35?1.:0.; } else if(dh<30.) { o.at.watching=true; o.at.look={h.x,h.y,h.z+1.}; }
         o.speed=Glad(o.speed,want,2.5,dt); o.x+=std::cos(o.yaw)*o.speed*dt; o.y+=std::sin(o.yaw)*o.speed*dt; o.z=Glad(o.z,g.Floor(o.x,o.y,o.z+.6),9.,dt); o.bank=0.; o.pitch=0.; return; }
@@ -468,7 +487,7 @@ void Dieren::Wild::Step(Game& g,Dieren& d,double dt)
         Troep& t=troepen[size_t(v)]; if(!t.is) continue; t.clock+=dt; double near=1.e9,sx=0.,sy=0.; int n=0;
         for(int i=Eerste[v];i<Eerste[v+1];i++) { const Wezen& w=alle[size_t(i)]; if(!w.is) continue; near=std::min(near,std::hypot(w.x-h.x,w.y-h.y)); sx+=w.x; sy+=w.y; ++n; }
         if(n) { t.wx=sx/n; t.wy=sy/n; }
-        t.hoort=std::max(0.,t.hoort-dt); t.schrik=std::max(0.,t.schrik-dt);
+        t.hoort=std::max(0.,t.hoort-dt); t.schrik=std::max(0.,t.schrik-dt); if(v==int(Volk::Flamingo)) t.weg=std::max(0.,t.weg-dt);
         const Kaart& k=Kaarten[v]; t.roept=std::max(0.,t.roept-dt); const bool draagt=leen>=0 && alle[size_t(leen)].volk==v;
         if(draagt) { Wezen& w=alle[size_t(leen)]; const Dier& b=d.all[size_t(Rijdbaar(v))]; w.x=b.x; w.y=b.y; w.z=b.z; w.yaw=b.yaw; w.speed=b.speed; t.schrik=0.; t.vertrouwen=1.; t.x=b.x; t.y=b.y; }
         // Whoever goes fast near a herd that likes to run has it beside him.
@@ -482,6 +501,7 @@ void Dieren::Wild::Step(Game& g,Dieren& d,double dt)
         else if(near<46. && h.speed<1.2 && h.foot) t.vertrouwen=std::min(1.,t.vertrouwen+dt*(h.quiet>2.?.055:.02)); else if(near>70.) t.vertrouwen=std::max(Kent(d,v)?.4:0.,t.vertrouwen-dt*.02);
         for(int i=Eerste[v];i<Eerste[v+1];i++) {
             Wezen& w=alle[size_t(i)]; if(!w.is || i==leen) continue;
+            w.waadt=leen>=0 && alle[size_t(leen)].volk==v;
             if(sprongNu && (v==int(Volk::Pinguin) || v==int(Volk::Aap) || v==int(Volk::Stokstaart)) && w.duik<=0. && !w.mee && w.hop<0. && !w.air && !w.swims && std::hypot(w.x-h.x,w.y-h.y)<24.) w.hop=-1.-(.10+.07*w.rol);      // he jumps, they jump, one after the other; under -1: it waits for its turn
             // It thinks fifteen times a second, each at its own moment; moving goes on all the time.
             w.lag+=dt; if(w.lag>=.066) {
@@ -544,13 +564,16 @@ void Dieren::Wild::Show(Game& g,Dieren& d,double dt)
         Wezen& w=alle[size_t(i)]; if(!w.is || i==leen) continue;
         const double dh=std::hypot(w.x-d.him.x,w.y-d.him.y); if(dh>(Kaarten[w.volk].groot?340.:190.)) continue;
         if(Zit q; w.mee && !w.air && Dieren::Zitplaats(g,w.rol==1?1:2,q)) { const V3 at=Dieren::Opzit(g.Player(),q.along,q.side,q.up); w.x=at.x; w.y=at.y; w.z=at.z; }      // the car has moved on in this picture
-        dino::Place p=w.at; p.x=w.x; p.y=w.y; p.z=w.z; p.yaw=w.yaw; p.scale=w.scale; p.speed=w.air?.4*w.speed:w.swims?std::max(1.,.6*w.speed):w.speed; p.flying=w.air || w.swims || w.vliegt; p.pitch=w.pitch; p.bank=w.bank; dino::Feel feel=w.feel; if(w.vliegt) { feel={}; feel.flap=w.flap; } else if(w.volk==int(Volk::Flamingo) || w.volk==int(Volk::Eend)) feel.fold=1.; if(w.buik || (w.swims && w.volk==int(Volk::Pinguin))) feel.belly=1.; if(w.joy>0.) feel.happy=std::max(feel.happy,.8);
+        dino::Place p=w.at; p.x=w.x; p.y=w.y; p.z=w.z; p.yaw=w.yaw; p.scale=w.scale; p.speed=w.air?.4*w.speed:w.swims?std::max(1.,.6*w.speed):w.speed; p.flying=w.air || w.swims || w.vliegt; p.pitch=w.pitch; p.bank=w.bank; if(w.vliegt) d.Ruimt(p.x,p.y,p.z); dino::Feel feel=w.feel; if(w.vliegt) { feel={}; feel.flap=w.flap; } else if(w.volk==int(Volk::Flamingo) || w.volk==int(Volk::Eend)) feel.fold=1.; if(w.buik || (w.swims && w.volk==int(Volk::Pinguin))) feel.belly=1.; if(w.joy>0.) feel.happy=std::max(feel.happy,.8);
         const double level=w.z; const bool flat=w.swims || w.air || w.vliegt || w.mee || w.deep>.02 || dh>45.; const bool plane=w.swims || w.vliegt || w.mee; const double sx=flat && !plane?(Terrain(w.x+1.,w.y)-Terrain(w.x-1.,w.y))*.5:0.,sy=flat && !plane?(Terrain(w.x,w.y+1.)-Terrain(w.x,w.y-1.))*.5:0.;
         w.body.Step(p,feel,dt,[&](double x,double y) { if(flat) return level+(x-w.x)*sx+(y-w.y)*sy; const double f=g.Floor(x,y,level+.9*p.scale*w.body.high); return f>level+1.6*p.scale*w.body.high?level:f; });
     }
     for(Vogel& u:vogels) {
         if(!u.is || std::hypot(u.x-d.him.x,u.y-d.him.y)>260.) continue;
-        const bool flies=u.doet==Vlucht::Vliegt || u.doet==Vlucht::Kring; dino::Place p=u.at; p.x=u.x; p.y=u.y; p.z=u.z; p.yaw=u.yaw; p.pitch=u.pitch; p.bank=u.bank; p.speed=u.speed; p.flying=flies; const double level=u.z; const bool walks=u.doet==Vlucht::Wei;
+        const bool flies=u.doet==Vlucht::Vliegt || u.doet==Vlucht::Kring || u.doet==Vlucht::Samen; dino::Place p=u.at; p.x=u.x; p.y=u.y; p.z=u.z; p.yaw=u.yaw; p.pitch=u.pitch; p.bank=u.bank; p.speed=u.speed; p.flying=flies; const bool walks=u.doet==Vlucht::Wei;
+        // Round the line from the lens to him, and never across it. Only for what he holds out himself one comes close, the last metres to his hand.
+        if(flies) { const double q=std::hypot(std::hypot(p.x-d.him.x,p.y-d.him.y),p.z-d.him.z-.8); d.Ruimt(p.x,p.y,p.z,(Vrijuit+(u.soort==2?.35:0.))*(u.doet==Vlucht::Vliegt && (u.straks==Vlucht::Hand || u.straks==Vlucht::Schouder)?std::clamp((q-.5)/2.5,0.,1.):1.)); p.z=std::max(p.z,Terrain(p.x,p.y)+.1); }
+        const double level=p.z;
         u.body.Step(p,u.feel,dt,[&](double x,double y) { if(!walks) return level; const double f=g.Floor(x,y,level+.5); return f>level+.7?level:f; });
     }
     anderen.erase(std::remove_if(anderen.begin(),anderen.end(),[&](const Ander& a) { if(!a.volgt || a.seen<.6) return a.seen>.6; const double dx=a.dier.x-d.him.x,dy=a.dier.y-d.him.y; return a.seen>4. && (a.seen>90. || std::hypot(dx,dy)>70. || dx*std::cos(d.him.yaw)+dy*std::sin(d.him.yaw)<-8.); }),anderen.end());

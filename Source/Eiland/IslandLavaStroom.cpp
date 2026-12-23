@@ -3,6 +3,8 @@
 #include "IslandShape.h"
 #include "IslandSites.h"
 #include "IslandRail.h"
+#include "IslandZuidHart.h"
+#include "IslandTochtHol.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -85,6 +87,25 @@ bool Hot(double x,double y)
 {
     if(std::abs(x-VolcanoX)>1200. || std::abs(y-VolcanoY)>1200.) return false;
     for(const Flow& f:Flows()) for(const Spot& s:f.line) if(s.hot>.3) if(const double r=std::max(1.3,s.half*.92);std::abs(x-s.x)<r && std::abs(y-s.y)<r && std::hypot(x-s.x,y-s.y)<r) return true;
+    return false;
+}
+
+double Lake::Top(int i,int j,double land) const { return in[size_t(j)*size_t(nx)+size_t(i)] || land>=level?level:land-1.; }
+const Lake& Crater()
+{
+    static const Lake lake=[] {
+        namespace hol=tocht::hol; constexpr int Half=33; Lake a; a.nx=a.ny=2*Half+1; a.x0=hol::Cx-Half*Lake::step; a.y0=hol::Cy-Half*Lake::step; a.level=hol::KraterVloer(hol::KegelR+1.);
+        a.in.assign(size_t(a.nx*a.ny),0);
+        for(int j=0;j<a.ny;j++) for(int i=0;i<a.nx;i++) { const double x=a.x0+i*Lake::step,y=a.y0+j*Lake::step,r=std::hypot(x-hol::Cx,y-hol::Cy); a.in[size_t(j*a.nx+i)]=r>hol::KegelR-3. && r<62. && Terrain(x,y)<a.level; }
+        return a;
+    }();
+    return lake;
+}
+bool InLake(double x,double y,double more)
+{
+    namespace hol=tocht::hol; const double r=std::hypot(x-hol::Cx,y-hol::Cy); if(r>62.+more) return false;
+    if(Terrain(x,y)<Crater().level+.1) return true;
+    for(int k=0;k<8 && more>0.;k++) if(Terrain(x+more*std::cos(k*.7854),y+more*std::sin(k*.7854))<Crater().level) return true;
     return false;
 }
 }

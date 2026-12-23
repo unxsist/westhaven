@@ -79,7 +79,7 @@ def boulevard():
         for k in range(m):
             t = np.linspace(2 * PI * k / m, 2 * PI * (k + 1) / m, 5)
             K = np.array([[(PLEIN[0] + r * math.cos(a), PLEIN[1] + r * math.sin(a), .07) for a in t] for r in np.linspace(max(r0, .01), r1 - .02, 3)])
-            vel(p, "stone", K, rgb(tone(kl[k % len(kl)], rng.uniform(.93, 1.05))), None, om=False)
+            vel(p, "stone", K, rgb(tone(kl[k % len(kl)], rng.uniform(.93, 1.05))), None, om=True)
     p.lathe([(R + .25, -.2), (R + .25, .05), (R + .1, .09), (R - .03, .07)], "stone", "#d8d2c4", 96, (*PLEIN[:2], 0))
     (UIT / "ruw").mkdir(parents=True, exist_ok=True)
     (UIT / "ruw/boulevard.json").write_text(json.dumps(dict(muur=muur, midden=[[round(float(v), 2) for v in q] for q in c2[::6]])))
@@ -295,7 +295,7 @@ def kiepemmer():
     for r0, r1, kl in ((0, 1.6, "#ffffff"), (1.6, 2.9, "#8fd6ee"), (2.9, 4.3, "#4ab4dc"), (4.3, 5.6, "#2f8fc8"), (5.6, 6.6, WIT)):
         n = 44
         K = np.array([[(c[0] + (r + (.22 * math.sin(6 * a) if 0 < r < 6.5 else 0)) * math.cos(a), c[1] + (r + (.22 * math.sin(6 * a) if 0 < r < 6.5 else 0)) * math.sin(a), .045) for a in np.linspace(0, 2 * PI, n + 1)] for r in (max(r0, .01), (r0 + r1) / 2, r1)])
-        vel(p, "gloss", K, rgb(kl), None, om=False)
+        vel(p, "gloss", K, rgb(kl), None, om=True)
     p.lathe([(6.85, -.1), (6.85, .05), (6.7, .08), (6.55, .045)], "stone", "#d8d2c4", 64, (*c, 0))
     # two arches of pipe that carry the axle at 6.4 m
     for s in (-1, 1):

@@ -178,7 +178,7 @@ void AIslandPilot::AnimateRoei(double Dt)
             S.Glad=0.; S.Roar=0.; Play(KlankOf(TEXT("sputter_brul"),E::dino_roar),.62,1.35+.06*(N.which%3)); Play(E::kids_yay,.45,1.35,.15); Play(E::boost_whoosh,.4,.9); Toon(EToon::Bubbels,Mouth,2.4); if(N.which%3==0) Toon(EToon::Hartjes,Mouth+FVector(0.,0.,1.),1.6); if(N.which%3==1) Toon(EToon::Confetti,Mouth,1.8);
             for(int k=0;k<46;k++) { auto C=FLinearColor::MakeFromHSV8(uint8(FMath::RandRange(0,255)),70,255); C.A=.75f; const double Q2=Any(.3,1.); Effects.Emit(Mouth+Nose*.2,Nose*Any(4.,13.)*Q2+FVector(Any(-2.4,2.4),Any(-2.4,2.4),Any(-.6,2.6)),C,Mask::Halo,Any(1.6,3.2),Any(.10,.30),.05,-.45,0.); }
             break; }
-        case W::Bump: Play(E::bumper_bonk,.35*N.size,.9); Play(KlankOf(TEXT("sputter_snuif"),E::dino_hiccup),.4,1.2,.12); Toon(EToon::Plons,FVector(P.X,P.Y,0.),.7*N.size); break;
+        case W::Bump: Play(E::bumper_bonk,.35*N.size,.9); Play(KlankOf(TEXT("sputter_oef"),E::dino_hiccup),.4,1.,.12); Toon(EToon::Plons,FVector(P.X,P.Y,0.),.7*N.size); break;
         case W::Bell: Bell(N.which,.75,1.); break;
         case W::Song: Play(E::fanfare_hero,.4,1.1); Play(E::crowd_cheer,.4,1.1,.5); break;
         case W::Dive: Toon(EToon::Plons,FVector(P.X,P.Y,0.),2.6); Toon(EToon::Bubbels,FVector(P.X,P.Y,.4),2.); Play(E::splash_big,.6,.9); Play(E::bubbles,.5,.8,.4); break;

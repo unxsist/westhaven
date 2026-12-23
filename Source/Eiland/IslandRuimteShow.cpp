@@ -86,7 +86,7 @@ void AIslandPilot::RuimteEvents(double Dt)
         case S_::Puff: {
             // A puff out of the pack on his back; each in a row a little higher and in a colour of its own, the third with a whoop and stars all round.
             const int Turn_=(V.which+2)%3; const bool bBig=Turn_==2; const FVector Way=FVector(Game.space.vx,Game.space.vy,Game.space.vz).GetSafeNormal();
-            Play(E::whoosh,.5,1.05+.16*Turn_); Play(E::poof_new,.55,.95+.14*Turn_); if(bBig) { Play(E::kids_yay,.35,1.15); Play(E::magic_sparkle,.5,1.1); }
+            Play(E::whoosh,.3,1.05+.16*Turn_); Play(KlankOf(TEXT("ruimte_puf"),E::poof_new),.55,.95+.14*Turn_); if(bBig) { Play(E::kids_yay,.35,1.15); Play(E::magic_sparkle,.5,1.1); }
             for(int i=0;i<(bBig?46:26);i++) { const FVector W=Dice.GetUnitVector(); Effects.Emit(At+W*.12,Way*-Any(1.6,4.6)+W*Any(.2,1.1),i%3?FLinearColor(.92f,.96f,1.f,.75f):Shade(Colours[1+(Turn_+i)%4],.8f),Mask::Smoke,Any(.6,1.3),Any(.05,.10),.55,0.); }
             if(bBig) for(int i=0;i<36;i++) Effects.Emit(FVector(Me.x,Me.y,Me.z+.6)+Dice.GetUnitVector()*.5,Dice.GetUnitVector()*Any(.8,2.6),Shade(Colours[1+i%4]),Mask::Core,Any(1.,2.2),.045,.08,0.);
             break; }
@@ -101,7 +101,7 @@ void AIslandPilot::RuimteEvents(double Dt)
             for(int i=0;i<16;i++) Effects.Emit(At+FVector(FMath::Cos(Me.yaw),FMath::Sin(Me.yaw),1.5)*FVector(.35,.35,1.),FVector(Any(-1.,1.),Any(-1.,1.),Any(.3,1.6)),FLinearColor(1.f,.8f,.25f,1.f),Mask::Core,1.6,.035,0.,1.6);
             if(S.Bites) {
                 const FVector To(V.x+FMath::Cos(Me.yaw)*.75,V.y+FMath::Sin(Me.yaw)*.75,0.); const FVector There(To.X,To.Y,Ruimte::Moon(To.X,To.Y));
-                S.Bites->SetVisibility(true); S.Bites->UpdateInstanceTransform(S.Bite++%Bitten,FTransform(Along(Up(To.X,To.Y),Me.yaw),There*100.),true,true,true);
+                S.Bites->SetVisibility(true); const TArray<FTransform> Put{FTransform(Along(Up(To.X,To.Y),Me.yaw),There*100.)}; S.Bites->BatchUpdateInstancesTransforms(S.Bite++%Bitten,Put,Put,true,true,true);
             }
             break; }
         case S_::Dance: S.Beats=0; S.Beat=0.; Play(E::magic_sparkle,.5,1.); break;
@@ -209,7 +209,7 @@ void AIslandPilot::AnimateRuimte(double Dt)
         const FVector Here(Me.x,Me.y,0.); const bool bCheese=FVector::Dist2D(Here,FVector(Mx+Ruimte::CheeseX,My+Ruimte::CheeseY,0.))<23.5;
         if(S.Steps && R.low<.05 && FVector::Dist2D(Here,S.LastStep)>.62 && Dt>0.) {
             S.LastStep=Here; S.Side=1-S.Side; const double Q=S.Side?.13:-.13,X=Me.x-FMath::Sin(Me.yaw)*Q,Y=Me.y+FMath::Cos(Me.yaw)*Q; const FVector N=Up(X,Y);
-            if(!bCheese) { S.Steps->SetVisibility(true); S.Steps->UpdateInstanceTransform(S.Step++%Prints,FTransform(Along(N,Me.yaw),FVector(X,Y,Ruimte::Moon(X,Y))*100.),true,true,true); }
+            if(!bCheese) { S.Steps->SetVisibility(true); const TArray<FTransform> Print{FTransform(Along(N,Me.yaw),FVector(X,Y,Ruimte::Moon(X,Y))*100.)}; S.Steps->BatchUpdateInstancesTransforms(S.Step++%Prints,Print,Print,true,true,true); }
             if(const ESound Boot=KlankOf(TEXT("maan_stap")); Boot!=ESound::Count) Sounds.Play(Boot,.4,0.,bCheese?1.25:1.); else Sounds.Play(ESound::snow_step,.22,0.,bCheese?1.5:.8);
             for(int i=0;i<4;i++) Effects.Emit(FVector(X,Y,Ruimte::Moon(X,Y)+.03),FVector(Dice.FRandRange(-.5f,.5f),Dice.FRandRange(-.5f,.5f),Dice.FRandRange(.3f,1.1f)),bCheese?FLinearColor(.95f,.76f,.25f,.6f):FLinearColor(.62f,.61f,.58f,.5f),Mask::Smoke,1.3,.04,.12,1.6);
         }

@@ -23,6 +23,11 @@ struct Node { float x,y,z; std::vector<int> from; bool out=false; };
 int main(int argc,char** argv)
 {
     std::setvbuf(stdout,nullptr,_IONBF,0); Game g; constexpr double S=.35; int bad=0,doors=0,halls=0,slides=0,toys=0; size_t all=0;
+    // Who lives there: enough of them, each hamlet its own. `Hamlets volk`: only that, with a place to photograph them from.
+    { const bool only=argc==2 && !std::strcmp(argv[1],"volk"); int most=0; for(const hamlet::Place& P:hamlet::Places()) { int n=0,children=0; double mx=0.,my=0.; for(const hamlet::Guest& G:hamlet::Guests()) if(std::hypot(G.x-P.x,G.y-P.y)<60.) { n++; children+=G.child; mx+=G.x; my+=G.y; if(only) std::printf("    %-6s %s (%.1f %.1f %.2f)\n",G.does,G.child?"child":"     ",G.x-P.x,G.y-P.y,G.z); }
+        most=std::max(most,n); if(only) std::printf("%s: %d people, %d children\n",P.name,n,children); if(n<4) { std::printf("  FAIL %s: only %d people\n",P.name,n); bad++; }
+        if(only && n) { mx/=n; my/=n; double best=-1.,cx=0.,cy=0.; for(int k=0;k<48;k++) for(double r:{9.,11.,13.}) { const double x=mx+r*std::cos(k*.1309),y=my+r*std::sin(k*.1309); if(Terrain(x,y)<.4 || hamlet::Taken(x,y,1.2)) continue; double seen=0.; for(const hamlet::Guest& G:hamlet::Guests()) { const double d=std::hypot(G.x-x,G.y-y),off=std::abs(std::remainder(std::atan2(G.y-y,G.x-x)-std::atan2(my-y,mx-x),6.283185)); if(d<30. && d>4. && off<.6) seen+=1.; } if(seen>best) { best=seen; cx=x; cy=y; } } std::printf("v-%s,11,0,%.1f,%.1f,2.4,%.1f,%.1f,1.6,,3\n",P.name,cx,cy,mx,my); } }
+      std::printf("%zu people in %zu hamlets, at most %d\n",hamlet::Guests().size(),hamlet::Places().size(),most); if(only) return bad?1:0; }
     struct Set { const gevel::FShape* s; const hamlet::House* h; }; std::vector<Set> sets;
     const auto at=[](const hamlet::House& h,double u,double v,double& x,double& y) { const double ox=std::cos(h.yaw),oy=std::sin(h.yaw); x=h.x+oy*u+ox*v; y=h.y-ox*u+oy*v; };
     for(const hamlet::House& h:hamlet::Houses()) {

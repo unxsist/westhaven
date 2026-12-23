@@ -76,6 +76,8 @@ inline bool Loose(const Game& g,int i)
     const Block& b=g.walls[size_t(i)];
     return b.halfX<2.6 && b.halfY<2.6 && b.low<-50. && b.top-Surface(b.x,b.y)<9.;
 }
+// A small thing that got its wall at the very end: the lens passes over it, it goes out of the picture by itself. A part of something large does not.
+inline bool Small(const Block& b) { return b.firm && !b.stays; }
 // Walls, floors, ceilings and buildings. A post only counts when the lens itself would be inside it (`posts`).
 inline double Walls(const Game& g,const Point& a,const Point& b,double radius,bool posts=false)
 {
@@ -83,7 +85,7 @@ inline double Walls(const Game& g,const Point& a,const Point& b,double radius,bo
     double free=1.;
     g.crash.Walls(g.walls).Near((a.x+b.x)*.5,(a.y+b.y)*.5,std::max(std::abs(d.x),std::abs(d.y))*.5+radius+.1,[&](int i) {
         const Block& w=g.walls[i];
-        if(w.firm || (Post(w) && !(posts && Within(w,b,.2)))) return;
+        if(Small(w) || (Post(w) && !(posts && Within(w,b,.2)))) return;
         free=std::min(free,Touch(w,a,d,radius));
     });
     return free;
@@ -347,7 +349,7 @@ private:
     double wheeled=99.;
     // The turning
     Swivel turn,nod,bow,tip,lean;
-    double ease=1.,wish=0.,wishing=0.,tumbled=9.,railYaw=1.e9,pitched=9.,turning=0.,wasYaw=0.;
+    double ease=1.,wish=0.,wishing=0.,tumbled=9.,railYaw=1.e9,hauls=0.,pitched=9.,turning=0.,wasYaw=0.;
     // Where he is, smoothed
     Track x,y,z,heap,over,tail;          // `heap` and `over`: how much higher for the land; `tail`: the height of the lens itself
     Point spot;
@@ -365,6 +367,7 @@ private:
     std::vector<const Block*> pillars;   // for this picture only
     int feeler=0; double feel[8]={5.,5.,5.,5.,5.,5.,5.,5.};
     double hillside=0.,bound=0.;         // how steep the land is under his feet (1 is 45 degrees); how far the view still has to come round
+    double hid=0.; bool detour=false;     // how long a small thing (a statue, a stall) has stood before him; the lens goes round it
     double through=0.,steepness=0.; bool crag=false;      // on a steep hillside: it goes through the edge behind him instead of over it
 };
 }

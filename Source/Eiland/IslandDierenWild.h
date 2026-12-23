@@ -30,7 +30,7 @@ struct Dieren::Wild
         Doet doet=Doet::Rust; double clock=0.,wait=1.,luck=0.,stroke=0.,joy=0.,call=0.,val=0.,hop=-1.; int maat=-1,voices=0; bool tikker=false;
         double helX=0.,helY=0.,lag=0.; int beurt=0;
         bool jong=false,mee=false,vliegt=false,weg=false; double duik=0.,pitch=0.,bank=0.,flap=0.; int gat=0;      // mee: it rides on the roof of his car; duik: down its hole; vliegt: on its wings
-        double kwijt=0.;                                             // how long it has been far behind the one of its family that he rides
+        double kwijt=0.; bool waadt=false;                           // how long it has been far behind the one of its family that he rides; and then it follows through water too
         double kauwt=0.,zat=0.; int hapjes=0;                        // it chews; it has had enough for now; how many bites it had (IslandDierenVoer.cpp)
         dino::Body body; dino::Feel feel; dino::Place at;
     };
@@ -46,13 +46,16 @@ struct Dieren::Wild
         double tx=0.,ty=0.,tz=0.,tyaw=0.; bool heen=false; Vlucht straks=Vlucht::Zit;       // where it flies to, and what it does there; heen: and then it is gone
         double clock=0.,wait=3.,luck=0.,call=0.,flap=0.,lag=0.; int voices=0,beurt=0;
         double lookX=0.,lookY=0.,lookZ=0.; dino::Body body; dino::Feel feel; dino::Place at;
+        double kijkt=0.,wijkt=0.,recht=0.; bool muur=false;                                          // on the wing it looks before it: when again, how far it bends off round a trunk, and that there is a wall
     };
     static constexpr int VogelStem=200;                                    // Tell(Stem): Wilde + this + 0 is the owl, 1 the storks, 2 the toucans, 3 the wings of whoever takes off
     static constexpr int Uil=0,Ooievaar=1,Toekan=3,Vogels=6,UilBit=28;    // UilBit: the owl knows him (in his save, beyond the families)
     std::array<Vogel,Vogels> vogels;
     // The toucans of the jungle, three of them. The bite one of them took out of his hand: in its bill, thrown up, and gone (maat 0: not there).
     struct Hapje { int wie=-1; double t=0.,x=0.,y=0.,z=0.,maat=0.; } hapje;
-    bool oerwoud=false; double oerKijkt=0.; int toekWie=0;                 // is he in their country; and whose turn it is
+    dino::V3 lens; double lensOud=9.;                  // where the camera stands, and how long ago that was (Dieren::Kijkt)
+    bool opSchouder=false;                             // owls and toucans on his shoulder: off, they hid him from himself
+    bool oerwoud=false; double oerKijkt=0.,schouderRust=20.; int toekWie=0,schouderWie=0;      // is he in their country; whose turn it is; and when one may sit on his shoulder again
     // He falls and whistles: how he falls, and from where it comes to him.
     bool vangt=false; double valX=0.,valY=0.,valZ=0.,vanX=0.,vanY=0.,vanZ=0.;
     // He rides one of them: which one. It stays one of its family, and they come along.

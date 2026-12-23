@@ -85,7 +85,7 @@ void AIslandPilot::StepArtiesten(double Dt)
             bool bAny=false;
             for(int i=0;i<A::Balls;i++) if(One.bBall[i]) {
                 FVector &At=One.Ball[i],&V=One.Goes[i]; V.Z-=9.81*Dt; At+=V*Dt;
-                const double Floor=Game.Floor(At.X,At.Y,At.Z+.3)+.048; if(At.Z<Floor) { At.Z=Floor; if(V.Z<-.8 && Dist<25.) Sounds.PlayAt(ESound::pop,.16,At,ViewYaw,4.,.8+.1*i); V.Z=V.Z<-.5?-V.Z*.66:0.; V.X*=.86; V.Y*=.86; }
+                const double Floor=FloorDrawn(At.X,At.Y,At.Z+.3)+.048; if(At.Z<Floor) { At.Z=Floor; if(V.Z<-.8 && Dist<25.) Sounds.PlayAt(ESound::pop,.16,At,ViewYaw,4.,.8+.1*i); V.Z=V.Z<-.5?-V.Z*.66:0.; V.X*=.86; V.Y*=.86; }
                 if(One.T>4.) One.bBall[i]=false; bAny|=One.bBall[i];
             }
             if(One.T>.5 && One.T-Dt<=.5 && F.RunLeft<=0.) { F.Say=uint8(EDo::Cheer); F.SayLeft=1.9; F.bFaces=true; }
@@ -143,7 +143,7 @@ void AIslandPilot::StepBubbles(double Dt)
     for(int i=0;i<artiest::Bubbles;i++) {
         auto& B=Set.Bubble[i]; auto* Body=Set.Soap[i]; if(!Body) continue;
         if(B.on) {
-            if((i+int(GFrameCounter))%4==0 || B.age<=0.) B.floor=Game.Floor(B.x,B.y,B.z);
+            if((i+int(GFrameCounter))%4==0 || B.age<=0.) B.floor=FloorDrawn(B.x,B.y,B.z);
             const double T=Game.time*.11; B.Step(Dt,.22*FMath::Cos(T),.22*FMath::Sin(T*1.3),B.floor);
             // Along the middle of whatever he drives.
             const double Along=FMath::Clamp((B.x-P.x)*FMath::Cos(P.yaw)+(B.y-P.y)*FMath::Sin(P.yaw),-FMath::Max(0.,Long-Round),FMath::Max(0.,Long-Round));
@@ -198,6 +198,8 @@ void AIslandPilot::StepGolden(FArtiest& One,double Dt,double Dist,bool bSeen)
     const auto Row=[&](uint8 Do,double Frame) { const auto R=Of(Do); return float(R.First+FMath::Fmod(FMath::Max(0.,Frame),double(FMath::Max<int>(1,R.Frames)))); };
     const float Old=One.Blend<1.?Row(One.Was,One.Froze):Row(One.Do,One.Frame), New=Row(One.Do,One.Frame), Mix=One.Blend<1.?float(One.Blend*One.Blend*(3.-2.*One.Blend)):0.f;
     const float Rows[7]={.4f,1.f,Old,FMath::Abs(Old-One.Rows[0])<4.f?One.Rows[0]:Old,New,FMath::Abs(New-One.Rows[1])<4.f?One.Rows[1]:New,Mix}; One.Rows[0]=Old; One.Rows[1]=New;
-    One.Body->UpdateInstanceTransform(0,FTransform(FRotator(0.,One.Face-90.,0.),(One.At+FVector(0.,0.,.30*FMath::Sin(PI*One.Hop)))*100.),true,true,true);
+    // Where it stood goes along: UpdateInstanceTransform leaves that where CastMesh parked it, 900 m down, and then it is one smear for ever (le-goud, build 6).
+    const FTransform Now(FRotator(0.,One.Face-90.,0.),(One.At+FVector(0.,0.,.30*FMath::Sin(PI*One.Hop)))*100.); const bool bFar=!One.bStood || FMath::Abs(FMath::FindDeltaAngleDegrees(One.Stood.Rotator().Yaw,Now.Rotator().Yaw))>14.;
+    One.Body->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{bFar?Now:One.Stood},true,true,true); One.Stood=Now; One.bStood=true;
     One.Body->SetCustomData(0,TConstArrayView<float>(Rows,7),true);
 }

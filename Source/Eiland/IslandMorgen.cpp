@@ -73,7 +73,7 @@ void Morgen::After(Game& g,double dt)
     if(!lies) {
         // His own bed: the way thuis made it, with the photographs of today over his head.
         lies=true; cuts++; r.scene.Clear(); double bx=0.,by=0.,bz=0.,turn=0.; const int bed=side?1:0;
-        if(!g.slaap.On() && Slaap::Beside(g,bed,bx,by,bz,turn)) { if(g.active!=Foot) g.SetActiveForTest(Foot); g.Teleport(bx,by,turn); Pose& me=g.fleet[Foot]; me.x=bx; me.y=by; me.z=bz; me.yaw=turn; me.speed=me.vz=0.; g.swim=g.airborne=false; g.hoist=0.; if(g.slaap.Begin(g,"bed")) { g.hoist=.001; g.slaap.at=1.; } }
+        if(!g.slaap.On() && Slaap::Beside(g,bed,bx,by,bz,turn)) { if(g.active!=Foot) g.SetActiveForTest(Foot); g.Teleport(bx,by,turn); Pose& me=g.fleet[Foot]; me.x=bx; me.y=by; me.z=bz; me.yaw=turn; me.speed=me.vz=0.; g.swim=g.airborne=false; g.hoist=0.; g.feetX=bx; g.feetY=by; if(g.slaap.Begin(g,"bed")) { g.hoist=.001; g.slaap.at=1.; } }
     }
     r.scene.Clear();
 }

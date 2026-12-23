@@ -44,6 +44,12 @@ def run(kind, own=(), clear=(), other=None):
     # drew single meshes. A cooked game has no shaders for a use nobody declared, and shows its grey grid.
     ed = u.MaterialEditingLibrary
     used = sorted({s for v in stats.values() for s in v["slots"]})
+
+    # Nanite draws nothing you can see through: a mesh that wears such a material (the water of a pool, say) gets the grey default instead.
+    # So the material itself is asked, not only the names of the ship's kinds of glass.
+    def see_through(m):
+        return m is not None and m.get_base_material().get_editor_property("blend_mode") not in (u.BlendMode.BLEND_OPAQUE, u.BlendMode.BLEND_MASKED)
+    glass |= {s for s in used if see_through(material(s))}
     for base in sorted({m.get_base_material().get_path_name() for m in map(material, used) if m}):
         parent = lib.load_asset(base)
         if parent.get_editor_property("used_with_instanced_static_meshes"):
@@ -88,6 +94,14 @@ def run(kind, own=(), clear=(), other=None):
         mark = digest(RECIPE, file)
         path = dest + "/" + mesh
         if marks.get(mesh) == mark and lib.does_asset_exist(path):
+            if any(s in glass for s in stats[name]["slots"]):                 # brought in by an older importer, with Nanite on
+                model = lib.load_asset(path)
+                n = model.get_editor_property("nanite_settings")
+                if n.get_editor_property("enabled"):
+                    n.set_editor_property("enabled", False)
+                    model.set_editor_property("nanite_settings", n, u.PropertyAccessChangeNotifyMode.ALWAYS)
+                    lib.save_loaded_asset(model, False)
+                    u.log("%s_NANITE_OFF %s" % (tag, mesh))
             count += 1
             continue
         if lib.does_asset_exist(path) and not lib.delete_asset(path):

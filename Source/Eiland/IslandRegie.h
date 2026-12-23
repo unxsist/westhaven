@@ -89,7 +89,7 @@ struct RegieView
     double x=0.,y=0.,z=0.,yaw=0.,pitch=0.,fov=72.;
     void Step(const Game& g,const Regie& r,double dx,double dy,double dt,bool fresh);
 private:
-    double lookX=0.,lookY=0.,still=9.,way=0.,tip=0.,back=7.,rise=2.6,share=0.; double px=0.,py=0.,pz=0.;
+    double lookX=0.,lookY=0.,still=9.,way=0.,tip=0.,back=7.,rise=2.6,share=0.; double px=0.,py=0.,pz=0.,wasZ=0.,climb=0.;
 };
 
 struct Regie
@@ -97,7 +97,9 @@ struct Regie
     using Story=regie::Story;
     // ---- Told by the game: whether he leads at all (tests that count something else want a quiet island), whether he is busy with something only
     // the screen knows of (a menu, a mission), where his camera looks, and which day it is.
-    bool leads=false,busy=false; double look=1.e9; int today=0;
+    bool leads=false,busy=false; double look=1.e9; int today=0; regie::V lens; bool sees=false;          // sees: `lens` is where his camera is
+    regie::V Lens(const Game& g) const;                          // that, or about there when nobody told
+    double hereX=1.e9,hereY=0.; bool leapt=false;                // he is somewhere else all at once: over the map, or home
 
     double clock=0.,step=1./60.,rest=230.,free=0.,dice_=0.; int happened=0,ids=0,self=0; uint32_t dice=9u;
     // Two lanes: the story he leads, and the secret that is awake near him (IslandGeheim.cpp). An owner is a slot, or a slot + Most for the second lane.

@@ -84,10 +84,10 @@ template<class T> static bool HeroSits(T& Who,const island::Model& Type,int Plac
     } else return false;
 }
 // Somebody on his feet or at the wheel, made alive: his feet on the ground, his eyes on whoever is near.
-template<class T,class FBody> static bool Lives(T& Who,int Which,FBody& Body,int Clip,double Frame,double Speed,bool bGround,double Big,const FVector* Looks,double Dt,const FTransform& At)
+template<class T,class FBody> static bool Lives(T& Who,int Which,FBody& Body,int Clip,double Frame,double Speed,bool bGround,double Big,const FVector* Looks,double Dt,const FTransform& At,double Fade=.2)
 {
     if constexpr(requires { typename T::FMateDoes; }) {
-        typename T::FMateDoes Does; Does.Clip=Clip; Does.Frame=Frame; Does.Speed=Speed; Does.bGround=bGround; Does.Looks=Looks; Does.Tall=Big;
+        typename T::FMateDoes Does; Does.Clip=Clip; Does.Frame=Frame; Does.Speed=Speed; Does.bGround=bGround; Does.Looks=Looks; Does.Tall=Big; Does.Fade=Fade;
         Who.EnlivenMate(Which,Body,Does,Dt,At); return true;
     } else return false;
 }
@@ -218,7 +218,7 @@ template<class T> static void Animals(T& Who,Words& W,double& Next)
 // spoor: a friend in a carriage or on the footplate of a train.
 template<class T> static bool OnTrain(T& Who,int Friend,FTransform& Seat,bool& bStands,bool& bDrives) { if constexpr(requires { Who.RailVriend(Friend,Seat,bStands,bDrives); }) return Who.RailVriend(Friend,Seat,bStands,bDrives); else return false; }
 // Where friend `Friend` sits when he rides an animal.
-template<class T> static bool OnAnimal(T& Who,int Friend,FTransform& Seat) { if constexpr(requires { Who.RaketZit(Friend,Seat); }) if(Who.RaketZit(Friend,Seat)) return true; if constexpr(requires { Who.DinoZit(Friend,Seat); }) if(Who.DinoZit(Friend,Seat)) return true; if constexpr(requires { Who.DierZit(Friend,Seat); }) return Who.DierZit(Friend,Seat); else return false; }
+template<class T> static bool OnAnimal(T& Who,int Friend,FTransform& Seat) { if constexpr(requires { Who.RaketZit(Friend,Seat); }) if(Who.RaketZit(Friend,Seat)) return true; if constexpr(requires { Who.TochtZit(Friend,Seat); }) if(Who.TochtZit(Friend,Seat)) return true; if constexpr(requires { Who.DinoZit(Friend,Seat); }) if(Who.DinoZit(Friend,Seat)) return true; if constexpr(requires { Who.DierZit(Friend,Seat); }) return Who.DierZit(Friend,Seat); else return false; }
 // Both of them on the back of a beast: a dinosaur, or an animal of dieren.
 template<class T> static bool BothRide(T& Who,int Friend)
 {

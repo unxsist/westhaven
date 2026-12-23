@@ -6,6 +6,7 @@
 //
 // No engine types. Metres, seconds, radians. Nothing happens while he is far away.
 #include "IslandAvond.h"
+#include "IslandTrom.h"
 #include "IslandVoetbal.h"
 #include <cmath>
 #include <string>
@@ -32,12 +33,16 @@ struct Stadion
     bool wears=false;                      // the shirt: from the first time he plays or takes it from the bust, until he goes home
     double since=0.;                       // seconds that he plays, or that he does not
     // The others on foot (samen), filled in by whoever knows them; empty: alone.
-    struct Friend { bool here=false,known=false,wears=false; int number=10; double x=0.,y=0.,z=0.,yaw=0.,speed=0.; int team=0; bool keeper=false; int presses=0; bool foot=true; double half=.3,nose=.3; };
+    struct Friend { bool here=false,known=false,wears=false; int number=10; double x=0.,y=0.,z=0.,yaw=0.,speed=0.; int team=0; bool keeper=false; int presses=0; bool foot=true; double half=.3,nose=.3; int blows=0; };
     // Everybody has a number that is the same on all PCs: `me` is his, friends[me] stays empty. Whoever presses for a kick counts up.
     int me=0; int presses=0;
     std::array<Friend,voetbal::Humans> friends{};
     std::array<int,8> rowOf{-1,-1,-1,-1,-1,-1,-1,-1};      // which of `friends` somebody of the line (Words) is
     const Friend* Of(int who) const { const int r=who>=0 && who<8?rowOf[size_t(who)]:-1; return linked && r>=0 && r<voetbal::Humans && friends[size_t(r)].known?&friends[size_t(r)]:nullptr; }
+    // The big drum before the south stand: the stand claps back what he drums (IslandTrom.h). `blows` counts his own, `struck` the seconds since the last of them.
+    static constexpr double TromX=761., TromY=39.95, TromR=.80;
+    Trom trom; int blows=0; double struck=99.;
+    void Drum() { trom.Hit(); ++blows; struck=0.; }
     unsigned evenings=3;                   // which are there, a bit for each: Match and Penalties always, the others as soon as they are built
     bool leads=true;                       // this PC plays the match; the others are told
 
@@ -60,6 +65,7 @@ struct Stadion
     double Raised(double x,double y) const { return arena.kind==avond::Kind::None?0.:Heap(x,y); }      // how much higher the ground is
     bool Solid(double x,double y,double z,double radius,const Pose* from=nullptr) const;
     bool Icy(double x,double y,double z) const;
+    static double Mouth(double x,double y);      // how far the players' tunnel is open to the noise of the pitch: 0 at the hall, 1 on the grass
     // Street football in the little cage on the square: its middle, whether it stands there, his goals in it, and how long ago the last one was.
     static constexpr double CageX=667., CageY=25., CageLong=4.5, CageWide=3.;
     bool caged=false; int cage=-1, cageGoals=0, cageSide=1; double cageWait=0.;
@@ -74,7 +80,7 @@ struct Stadion
 private:
     bool runs=false; double ran=0.,keen=6.;                             // his dog: after the ball, how long already, and when it feels like it again
     int big=-1,small=-1; bool centre=false; int nets[2]={0,0};        // the loose balls, and where the big one waits
-    bool pressed=false; std::array<int,voetbal::Humans> heard{};
+    bool pressed=false; std::array<int,voetbal::Humans> heard{},drummed{};
     // Together with the others (IslandStadionSamen.cpp).
     bool linked=false,spare=false; Show told=Show::Match; double quiet=0.,beat=0.,seenAt=-1.;      // spare: the fifth, he looks on
     void Together(Game& g,double dt);

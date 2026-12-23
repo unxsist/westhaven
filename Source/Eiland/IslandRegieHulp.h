@@ -37,6 +37,12 @@ inline bool Spot(const Game& g,Regie& r,Act& a,double radius,double bend,double 
     const Range q=Reach(g,r); double z=0.; int n=0;       // on foot rather where he can walk to in a straight line
     return Seek(g,r,q.near*far,q.far*far,tries,[&](double x,double y,double way) { const bool easy=g.active==Foot && !g.Swimming() && n++<tries*2/3; if(!Flat(g,x,y,radius,bend,z) || OnWay(g,x,y,radius+1.2) || !Roomy(g,x,y,radius+2.) || !Sees(g,x,y,z+1.6)) return false; if(easy && !Straight(g,x,y,radius)) return false; a.x=x; a.y=y; a.z=z; a.yaw=way+Pi; return true; });
 }
+// Open sky: no tree near enough to hang over him. Where something takes him up, leaves would fill his whole picture.
+inline bool Open(const Game& g,double x,double y,double radius)
+{
+    const double z=Surface(x,y); bool open=!g.Obstructed(x,y,z+1.6,radius*.8,3.); if(!open) return false;
+    g.crash.Posts(x,y,radius,[&](int,const Frail& f) { open&=(f.kind!=Brittle::Tree && f.kind!=Brittle::Oak) || f.down || std::hypot(f.x-x,f.y-y)>radius; }); return open;
+}
 inline bool Fair(const Game& g) { return g.weather.rain<.6 && g.Player().z<110.; }
 inline bool Free(const Game& g,double x,double y,double r=.4) { const double z=Surface(x,y); return Dry(x,y) && !g.Obstructed(x,y,z+.08,r) && std::abs(g.Floor(x,y,z+8.)-z)<.4; }
 inline bool Stands(const Game& g,const Regie& r) { return g.active==Foot && !g.airborne && !g.Swimming() && r.part.seat<0; }

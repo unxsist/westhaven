@@ -180,6 +180,14 @@ private:
     friend struct samenbrug;
     void BuildWorld();
     void DumpWorld() const;       // -IslandDump: everything that was placed, for Tests/Placed.cpp
+    // What moves away from where it was built takes the wall with it that was made for it there (IslandSolidMoves.cpp).
+    struct FMoving {
+        struct FAlone { TWeakObjectPtr<UStaticMeshComponent> Body; FTransform Home; TArray<int32> Walls; TArray<FVector2D> High; bool bOff=false; };
+        struct FRow { TWeakObjectPtr<UInstancedStaticMeshComponent> Row; int32 Instance=0; FVector Home; };
+        TArray<FAlone> Alone; TArray<FRow> Rows;              // Rows: only in the tests, which report the ones that moved
+        TSet<FString> Told; int32 At=0,RowAt=0;
+    } Moving;
+    void SolidMoves();
 
     // One assembled vehicle: any model in the table can be built into one.
     // ---- Places he can walk around in: his house and the cruise ship (IslandHome.cpp).
@@ -207,7 +215,7 @@ private:
         UTexture* Still=nullptr;
         FVector ScreenAt{0.,0.,-900.};
         double NextShot=0.;
-        bool bDeep=false; double NextLamps=0., Scope=0., Boing=0., LastBoing=-9., NextNote=0., NextHorn=0., Helm=0., Organ=0., ChannelAge=0.;
+        bool bDeep=false; FVector ScopeAt=FVector::ZeroVector; bool bScope=false; double NextLamps=0., Scope=0., Boing=0., LastBoing=-9., NextNote=0., NextHorn=0., Helm=0., Organ=0., ChannelAge=0.;
         double Anchor[2]{1.e9,1.e9};                          // where the carousel and the wheel stood when he got on
         int Channel=0, Last=-1, Shown=-1, Song=1, Note=-1, Captain=0, Ridden=-1, Skipper=-1;
         FString Name;
@@ -262,6 +270,7 @@ private:
         struct FRadio { USceneComponent* Cone[2]{}; FVector At=FVector::ZeroVector,Stand=FVector::ZeroVector,Rest[2]; double Yaw=0.,Next=0.,Quiet=0.,Punch=0.; int Song=0,Step=-1; }; TArray<FRadio> Radios;
         struct FRobot { UStaticMeshComponent* Arm=nullptr; FVector At=FVector::ZeroVector,Stand=FVector::ZeroVector; double Yaw=0.,Up=0.,Beat=0.,Since=-99.; int Said=9; bool bThere=false; }; TArray<FRobot> Robots;      // the robot of flats: he waves
         struct FCake { FVector At=FVector::ZeroVector,Stand=FVector::ZeroVector; double Yaw=0.,Since=-99.; int Note=99; }; TArray<FCake> Cakes;      // the birthday cake: it plays and rains paper
+        struct FLively { FVector At=FVector::ZeroVector; double Yaw=0.,Since=-99.,Next=0.; int What=0,Left=0,Zone[10]={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1}; bool bThere=false; }; TArray<FLively> Lively;      // 0 the aquarium, 1 the cheese, 2 the toy blocks: a row of tones before its front
         struct FSteam { FVector At=FVector::ZeroVector,Stand=FVector::ZeroVector; double Since=-99.,Next=0.; int Turn=0,Toot=99; bool bWas=false; }; TArray<FSteam> Steams;
         // The paintings on the side walls (IslandFlank): the whale really blows, leaves fall where the giraffe eats. For who comes and stands before one, and for his horn.
         struct FPaint { FVector At,Stand; FVector2D Out; double Yaw=0.,Size=1.,Since=-99.,Next=0.; int What=0,Turn=-1; bool bWas=true; }; TArray<FPaint> Paints;
@@ -669,7 +678,7 @@ private:
         struct FThing { TArray<FPart,TInlineAllocator<2>> Parts; FVector Middle=FVector::ZeroVector, Half=FVector::ZeroVector; FQuat Turn=FQuat::Identity; double Reach=0.; bool bRound=false, bBefore=false, bGone=false; };
         struct FGone { int32 Id=0; double Wait=0.; };
         struct FShade { UInstancedStaticMeshComponent* Row=nullptr; TArray<int32> Free; };         // only their shadows
-        struct FBody { TArray<UStaticMeshComponent*> Parts; TArray<TArray<UMaterialInterface*>> Wore; TArray<bool> Coarse; FVector Middle=FVector::ZeroVector, Half=FVector::ZeroVector; island::sight::Hiding Rule; int Frame=0; bool bKnown=false, bHidden=false; };     // bHidden: it is of glass
+        struct FBody { TArray<UStaticMeshComponent*> Parts; TArray<TArray<UMaterialInterface*>> Wore; TArray<bool> Coarse; FVector Middle=FVector::ZeroVector, Half=FVector::ZeroVector; island::sight::Hiding Rule; int Frame=0; double Within=0., Tall=0.; bool bAway=false, bKnown=false, bHidden=false; };     // bHidden: it is of glass
         TArray<FThing> Things; TMap<uint32,TArray<int32>> Cells; TArray<FGone> Gone;
         TMap<UInstancedStaticMeshComponent*,FShade> Shades; TMap<USceneComponent*,FBody> Bodies;
         // And what moves about by itself: his toys and what he built (by their place in Game.props and in Game.toybox.pieces), and what stands in the yards.
@@ -986,7 +995,7 @@ private:
     void Ripple(double X,double Y,double Power);
     double PuddleAt(double X,double Y,double Z) const;
     // The distance (IslandVerte.cpp): the air between him and what is far away, mist in the valleys, and the dials of living materials for a list of pictures.
-    struct FVerte { TArray<class ULocalFogVolumeComponent*> Banks; double Deep=-1.,Shade=-1.,Most=-1.,Mist=0.; TArray<FLantern> Kust; int KustUit=-1; } Verte;      // the components are held by the pilot itself
+    struct FVerte { TArray<class UStaticMeshComponent*> Banks; TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Skeins; double Deep=-1.,Shade=-1.,Most=-1.,Mist=0.; TArray<FLantern> Kust; int KustUit=-1; bool bMistless=false; TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Seas; int Skins=-1; FLinearColor Rose=FLinearColor(-1.f,0.f,0.f); } Verte;      // the components are held by the pilot itself
     void VerteLucht(double Dt,double Day,double Dark,double Low);
     void VerteKnoppen(const TMap<FString,double>& Keys);
     void VerteLichten(const FVector& EyeM,double Lit);
@@ -1054,6 +1063,10 @@ private:
     struct FTouch { FName Nook; uint32 Seed=0; FVector At=FVector::ZeroVector; float A=0.f,B=0.f,C=0.f,D=0.f; };
     TArray<FTouch> HomeTold;
     void HomeTouched(int Who,const FTouch& What);
+    void BakKnock(int Who,const FVector& At); void BuildBak(); void AnimateBak(double Dt);      // the great aquarium in the terminal (IslandBakShow.cpp)
+    void PaddoHeard(int Who,const FTouch& What); void AnimatePadden(double Dt);                // the singing toadstools in his garden (IslandPaddoShow.cpp)
+    void MeetPress(); void AnimateMeet(double Dt);                // the measuring giraffe (IslandMeetShow.cpp)
+    void WereldPress(int Who,const FVector& At); void AnimateWereld(double Dt);      // the little world behind glass (IslandWereldShow.cpp)
     // The arcade of his ship (IslandSpeelShow.cpp).
     void AnimateSpeel(double Dt); void HapShow(double Dt,const std::vector<std::array<double,4>>& Others); void AnimateKast(double Dt); void AnimatePrijs(double Dt); void AnimateKoor(double Dt); void AnimateHinkel(double Dt); void AnimateKwal(double Dt); void AnimateKoffer(double Dt); void KofferPress(bool bDesk); void KofferHeard(const FTouch& What); void KoorPress(); void KastHeard(const FTouch& What); void SpeelHeard(int Who,const FTouch& What); void BoothShoot(int Which); void BoothPrint(); void DrawBooth(class UCanvas* Canvas);
     void AnimateDrijf(double Dt,bool bShip); void DrijfHeard(int Who,const FTouch& What);      // blow-up animals (IslandDrijfShow.cpp)
@@ -1176,6 +1189,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
 
     USceneComponent* Rides[island::VehicleCount]{};
     FIslandRoadDeck RoadDeck;
+    double FloorDrawn(double X,double Y,double Z) const { const double F=Game.Floor(X,Y,Z); return F+RoadDeck.Rise(X,Y,F); }      // the tiles as they are drawn: in the towns up to sixteen centimetres above the ground that Game knows
     double TyreLift[island::VehicleCount]{};
     double DeckTilt[2]{};                    // how the asphalt under his wheels leans more than the ground below it
     double DeckLeft[6]{};                    // and what is left of that for each wheel
@@ -1393,6 +1407,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
         double Shy=0.;                            // too close to the lens: not drawn for a moment
         double RunLeft=0., RunSpeed=0., Calm=0., Hop=0., Frame=0., LastFrame=0., Blend=1.;
         double Pace=0., Swivel=0.;                // how fast he walks and turns at this moment: nobody starts or stops at once
+        double Lift=0., LiftTo=0.;                // stands on something flat that is drawn a hand higher than the ground he knows
         double Beat=1., LastBeat=1.; bool bMood=false;     // how fast his clip runs and how fast the one before it still goes on; bMood: he only shifts from one leg to the other
         // The people of the town (IslandTownsfolk.cpp): who it is, the clip he stands in, walks in and does, what he holds and what he rolls with.
         int16 Person=-1; uint8 Rest=0, Goes=0, Does=0, Holds=255, Rolls=255, Say=0; bool bFaces=true;
@@ -1460,6 +1475,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     FTransform RuimteSled() const;
     void DressNose(bool bNose,double Dt);            // the hat of the rocket
     void AnimateSchijn(double Dt); void SchijnCamera(double Dt,bool bFresh,FVector& Eye,FQuat& Turn,double& Fov);                                   // the great lamps: IslandSchijnShow.cpp
+    void AnimateWindhal(double Dt); void WindhalCamera(double Dt,bool bFresh,FVector& Eye,FQuat& Turn,double& Fov); bool SeatInWind(double Dt);      // the hangar where he lies on the wind: IslandWindhalShow.cpp, IslandWerfZit.inl
     void AnimateAarde(double Dt); void AardeCamera(double Dt,bool bFresh,FVector& Eye,FQuat& Turn,double& Fov); bool SeatInEarth(double Dt);           // right through the earth: IslandAardeShow.cpp, IslandWerfZit.inl
     void AnimateRoei(double Dt); void RoeiCamera(double Dt,bool bFresh,FVector& Eye,FQuat& Turn,double& Fov); FTransform DraakSeat(int Which) const; bool RoeiHands(FVector Grip[2],FVector Axis[2]) const;      // the dragon boat (IslandRoeiShow.cpp)
     FTransform ZoefSeat(int Which) const;            // in the little plane: 0 in front, 1 behind
@@ -1611,7 +1627,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     bool SeatAtFriend(double Dt);
     // IslandSamenPodium.cpp: after a race with friends
     FTransform SamenStage() const; bool SamenOnStage(int Who,FTransform& Place,int& Nth,int& Many) const; bool SamenAgain() const;
-    bool SamenCheers(double Dt); void SamenCheer(FPuppet& One,int Nth,int Many,const FTransform& Place,double Dt); void SamenPodium(double Dt);
+    bool SamenCheers(double Dt); void SamenCheer(FPuppet& One,int Nth,int Many,const FTransform& Place,double Dt,int Friend=-1); void SamenPodium(double Dt);
     void SamenBot(int Slot,island::samen::State& M,double Dt);
     int HeroClip() const;                                      // which of the clips of his figure is playing (IslandCast.cpp)
     void HangWheels(FRig& Rig,int Model);                      // the wheels of its own that a body has (IslandGarage.cpp)
@@ -1663,7 +1679,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     // The animals he rides on (IslandDierenShow.cpp, IslandDierenGast.inl): Game.dieren moves them.
     struct FDierShow {
         UInstancedStaticMeshComponent *Body[island::Dieren::Count]{},*Egg[4]{}; TArray<float> Bent; FTransform Was[island::Dieren::Count],EggWas[4]; bool bWas[island::Dieren::Count]{};
-        bool bTried=false,bAny=false,bSeen=false,bNew=true; int Heard=0,Bent0=0,Beats=0,Breath=0,Snuffelt=-1; double Love=0.,Arms=0.,NextWake=0.,HandX=0.,HandY=0.,Groet=0.,Wei=0.,Vlinder[2]={0.,0.},VlinderT=0.,VlinderDt=0.; float HisRow=-1.f; uint32 Told=0; TArray<FVector4> Flits; int Nep=-1; double NepOpzij=7.;
+        bool bTried=false,bAny=false,bSeen=false,bNew=true; int Heard=0,Bent0=0,Beats=0,Breath=0,Snuffelt=-1; double Love=0.,Arms=0.,NextWake=0.,HandX=0.,HandY=0.,Groet=0.,Wei=0.,Vlinder[2]={0.,0.},VlinderBij[2]={0.,0.},VlinderRust[2]={25.,70.},VlinderKijk[2]={0.,0.},VlinderDaar[2]={9.,9.}; float HisRow=-1.f; uint32 Told=0; TArray<FVector4> Flits; int Nep=-1; double NepOpzij=7.;
         island::DierenView View;
     } DierShow;
     bool DressDieren();
@@ -1684,6 +1700,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     TSharedPtr<struct FDierSpoor> DierSpoor; void DierenSpoor(double Dt);        // their footprints (IslandDierenSpoor.cpp)
     TSharedPtr<struct FDierAppel> DierAppel; void DierenAppel(double Dt);        // the crate, and the apple in his hand and in the air (IslandDierenVoerShow.cpp)
     bool VlinderKomt() const;                                   // it is on its way: he holds up his hand (IslandCast.cpp)
+    void VlinderTijd(double Dt); bool VlinderPlek() const;      // a rare present: when it comes, how long it stays, and only in the grass by day
     int DierGroet(const FFolk& F,double Dist,bool bChild);      // he rides past on an animal: what somebody in the street does (IslandTownsfolk.cpp): 0 nothing, 1 cheers, 2 takes a picture, 3 jumps, 4 waves
     class UInstancedStaticMeshComponent* DierDing(const TCHAR* Id,float Cull);
     struct FDierVriend { int Who=0,Soort=0; uint32 Vlag=0; FVector At=FVector::ZeroVector; double Yaw=0.,Speed=0.,Pitch=0.,Size=1.,Age=0.; };
@@ -1698,6 +1715,12 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     bool DressDorp(); void AnimateDorp(double Dt); void DorpFires(double Dt); void DorpSounds(double Dt);
     const TCHAR* DorpWords() const;                  // what E does here, empty while it carries him, nullptr elsewhere
     bool SeatAtDorp(double Dt); void DorpCamera(double Dt,const FTransform& Before,double Angle);
+    // The long adventure: the volcano from inside and what follows it (IslandTochtShow.cpp): Game.tocht moves it.
+    TSharedPtr<struct FTochtShow> TochtShow;
+    bool DressTocht(); void AnimateTocht(double Dt); void TochtLicht(bool Binnen,bool Zaal,double Dt); void TochtVuur(double Dt,bool Binnen,bool Zaal); void TochtGeluid(double Dt,bool Binnen,bool Zaal);
+    const TCHAR* TochtWords() const;
+    TSharedPtr<struct FTochtReisShow> ReisShow; bool DressReis(); void AnimateReis(double Dt); void ReisSpat(double Dt); void ReisGeluid(double Dt); bool TochtZit(int Friend,FTransform& Seat) const; void TochtProef(int Kind,double S);      // the journey after it (IslandTochtReisShow.cpp)
+    bool SeatInTocht(double Dt); void TochtCamera(double Dt,const FTransform& Before,double Angle); void TochtUit();
     // Tiny and gigantic (IslandKleinShow.cpp): Game.klein moves it.
     TSharedPtr<struct FKleinShow> KleinShow; FKleinShow& KleinShow1();
     void AnimateKlein(double Dt); void KleinBaan(double Dt); void KleinDieren(double Dt); bool KleinFilm(const FString& Word,double Value,double Second); const TCHAR* KleinWords() const; double KleinTall() const;
@@ -1751,7 +1774,8 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     void PickVolk();
     // The people who live in the towns: IslandBurgers.h, shown by IslandBurgersShow.inl.
     struct FBurgLeaf { TObjectPtr<UStaticMeshComponent> Hole, Wing, Panel; int Spot=-1; bool bShown=false; };
-    struct FBurg { island::Burgers Live; TFuture<std::shared_ptr<island::Burgers::Plan>> Coming; TArray<int> Pool[7], Who, Dog; TArray<double> Till; TArray<int> Ajar; TArray<FBurgLeaf> Leaves; int Without=0, Brollies=0; bool bAsked=false; } Burg;
+    struct FBurg { island::Burgers Live; TFuture<std::shared_ptr<island::Burgers::Plan>> Coming; TArray<int> Pool[7], Who, Dog; TArray<double> Till; TArray<int> Ajar; TArray<FBurgLeaf> Leaves; int Without=0, Brollies=0; bool bAsked=false;
+        struct FSeen { int Id; double Big,Went,Waits,Aside=0.,Goes=0.; }; TArray<FSeen> Hall; int HallPlace=0; bool bHall=false; } Burg;      // Hall: the public of the ship's stages (IslandToneelVolk.inl)
     // The artists on the squares: IslandArtiest.h, put down by IslandArtiestPlek.inl, shown by IslandArtiestShow.inl.
     struct FArtiest {
         enum class EWhat : uint8 { Juggles, Plays, Golden, Soaps }; EWhat What=EWhat::Juggles;
@@ -1759,7 +1783,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
         UStaticMeshComponent* Brim[3]{}; UInstancedStaticMeshComponent* Body=nullptr; bool bTried=false, bOut=true, bLay=false;
         enum class EStage : uint8 { Rests, Plays, Bows, Oops }; EStage Stage=EStage::Rests; double T=0., Tipped=99., Clap=0.;
         FVector Ball[5]{}, Goes[5]{}; bool bBall[5]{};                      // the balls when he has dropped them
-        uint8 Do=0, Was=0; double Frame=0., Froze=0., Blend=1., Face=0., Near=0., Unseen=0., Alive=0., Woke=99., Hop=0.; float Rows[4]{}; int Pose=0;      // the statue
+        uint8 Do=0, Was=0; double Frame=0., Froze=0., Blend=1., Face=0., Near=0., Unseen=0., Alive=0., Woke=99., Hop=0.; float Rows[4]{}; int Pose=0; FTransform Stood; bool bStood=false;      // the statue
     };
     struct FArtiesten { TArray<FArtiest> All; UStaticMeshComponent* Ball[5]{}; UStaticMeshComponent* Coin=nullptr; int Tips=-1; UStaticMeshComponent* Soap[island::artiest::Bubbles]{}; island::artiest::Bubble Bubble[island::artiest::Bubbles]; int Row=0, Popped=0; double RowLeft=0.; } Artiesten;
     // On rugs in the grass, and with kites (IslandBuiten.inl, IslandBuitenShow.inl).
@@ -1767,7 +1791,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     struct FBuiten { TArray<int> Folk; TArray<FKite> Kites; TArray<FVector> Tags; double Laugh=3.; } Buiten;
     void StepBuiten(double Dt); static bool OnRug(const FFolk& F);
     void StepArtiesten(double Dt); void StepGolden(FArtiest& One,double Dt,double Dist,bool bSeen); static bool OnStage(const FFolk& F); void StepBubbles(double Dt); void PopBubble(int Nth,bool bHis);
-    void HouseBurgers(); void AskBurgers(); void TakeBurgers(); void StepBurgers(double Dt); static float TuneBurgers(); int DressBurger(int Kind,uint32 Luck); void UndressBurger(int Id);
+    void HouseBurgers(); void Another(int Id,const TArray<int>& Others); void HouseHall(); bool HallFolk(double Dt,int Place,bool bCome,double Joy,double StageX); void AskBurgers(); void TakeBurgers(); void StepBurgers(double Dt); static float TuneBurgers(); int DressBurger(int Kind,uint32 Luck); void UndressBurger(int Id);
     void LiveVolk(double Dt); bool VolkWears(int Slot,int Part,const TCHAR* Path); static const TCHAR* VolkHolds(int Person,int What); void InHand(FPuppet& One,const FTransform& Now,bool bSeen); bool Selfies() const;
     bool LiveFriend(int Which,FPuppet& One,int Clip,double Frame,const FTransform& At,double Aside,double Up,double Away,bool bSpeaks,double Dt);
     int TownFriend(island::EDuo& What) const;                  // who would join in with him now, and in what
@@ -1786,7 +1810,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     // ---- The play meadow opposite the fair (IslandSpelWeide.h; built by IslandSpelWeide.inl, moved by IslandSpelWeideShow.cpp).
     struct FWeideParts {
         UStaticMeshComponent *Ball=nullptr,*Handle=nullptr,*Rubber[2]={},*Board=nullptr,*Plank=nullptr,*Disc=nullptr,*Thrown=nullptr,*Squirt=nullptr,*Water=nullptr,*Knot=nullptr,*Pails[2]={},*Small[2]={};
-        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1;
+        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1,PinWalls=-1;
     } WeideParts;
     TSharedPtr<struct FWeideShow> Wei;
     // ---- The kart track (IslandSpelKart.h, drawn by IslandSpelKartShow.cpp).
@@ -1837,6 +1861,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     const FGuestSpot* HeroGuest=nullptr;
     void SitHero(const FTransform& At,bool bWheel,double Arms,double Dt,bool bSeen=true);      // on something that is no ride of his own (IslandParkGuests.inl)
     double HeroArms=0.;                                    // how far his arms are up while he sits there
+    void HeroFloats(int Clip,const FTransform& At,double Fade,double Dt);      // and without a seat: on the wind, through the earth (IslandWerfZit.inl)
     FTransform RideBody() const;                           // what he sits on, as it hangs in its springs and leans
     void PoseRides(double Dt);                             // what leans, sinks and turns with him, before he is put on it (IslandPerks.cpp)
     void AnimateFriends(double Dt);
@@ -1916,6 +1941,8 @@ public:
     UPROPERTY() TObjectPtr<UTexture2D> Sheet;
     UPROPERTY() TObjectPtr<UTexture2D> PlaySheet;
     UPROPERTY() TObjectPtr<UTexture2D> WorkSheet;
+    UPROPERTY() TObjectPtr<UTexture2D> HomeSheet;           // cake, pancakes, a suitcase ... (Dash::Hapje)
+    bool bHomeAsked=false;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Albums;
     int LastCard=-1;
     double CardTime=0.;

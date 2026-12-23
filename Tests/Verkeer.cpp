@@ -111,14 +111,15 @@ static Pose On(const wijk::Street& s,double run,double right,double speed=0.) { 
 int main()
 {
     // Every chapter has its own two islands and shares nothing with the others: side by side.
-    const wijk::Street& road=Long(wijk::NewTown); std::vector<std::future<void>> chapters; const auto chapter=[&](auto what) { chapters.push_back(std::async(std::launch::async,what)); };
+    const wijk::Street& road=Long(wijk::NewTown); std::vector<std::future<void>> chapters; const double side=road.half+road.walk*.5;      // on the pavement: whoever stands on the road keeps a whole street waiting
+    const auto chapter=[&](auto what) { chapters.push_back(std::async(std::launch::async,what)); };
     // ---- The two of them walk beside each other, and look at the same crossing.
-    for(int bad=0;bad<2;bad++) chapter([&road,bad] {
+    for(int bad=0;bad<2;bad++) chapter([&road,side,bad] {
         Two t(60.); if(bad) { t.delay=.12; t.jitter=.05; t.loss=.05; }
-        t.a.at=On(road,road.Length()*.5,8.); t.b.at=On(road,road.Length()*.5+4.,8.); t.a.look=t.b.look=t.a.at.yaw; t.judge=true;
+        t.a.at=On(road,road.Length()*.5,side); t.b.at=On(road,road.Length()*.5+4.,side); t.a.look=t.b.look=t.a.at.yaw; t.judge=true;
         double at5=0.,at20=0.,worst=1.; int many=0; bool told=false;
         for(int k=0;k<60*90;k++) {
-            const double run=road.Length()*.5+std::min(80.,k/60.*1.2); t.a.at=On(road,run,8.,1.2); t.b.at=On(road,run+4.,8.,1.2);
+            const double run=road.Length()*.5+std::min(80.,k/60.*1.2); t.a.at=On(road,run,side,1.2); t.b.at=On(road,run+4.,side,1.2);
             // They look about: up the street, across, and back.
             t.a.look=t.a.at.yaw+.6*std::sin(k*.004); t.b.look=t.b.at.yaw+1.6*std::sin(k*.006);
             t.Step(); const double s=t.Same(120.,1.5,&many);
@@ -148,34 +149,38 @@ int main()
         Check(t.a.jumps==0 && t.b.jumps==0,"nothing jumps in front of the car",t.a.jumps,t.b.jumps); Check(t.a.hits<=t.b.hits+4,"no more cars in each other",t.a.hits,t.b.hits);
     });
     // ---- He goes to his friend with one press; and there he runs into a car.
-    chapter([&road] {
-        Two t(50.); t.a.at=On(road,road.Length()*.4,8.); t.a.look=t.a.at.yaw; t.b.at={-2600.,1500.,20.}; t.judge=true;
+    chapter([&road,side] {
+        Two t(50.); t.a.at=On(road,road.Length()*.4,side); t.a.look=t.a.at.yaw; t.b.at={-2600.,1500.,20.}; t.judge=true;
         for(int k=0;k<300;k++) t.Step();
-        Check(t.b.v.leader<0,"far away everybody has his own"); t.b.at=On(road,road.Length()*.4+5.,8.); t.b.look=t.b.at.yaw;
+        Check(t.b.v.leader<0,"far away everybody has his own"); t.b.at=On(road,road.Length()*.4+5.,side); t.b.look=t.b.at.yaw;
         double after=0.; for(int k=0;k<60*12;k++) { t.Step(); if(k==150) after=t.Same(150.,1.5); }
         const double later=t.Same(150.,1.5); std::printf("arrives: the same after 2.5 s %.0f%%, after 12 s %.0f%%; jumps %d\n",100.*after,100.*later,t.b.jumps);
         if(later<.9) { Why(t,t.b,t.a,150.,1.5); }
         Check(after>.85 && later>.9,"whoever arrives sees his friend's cars",after,later); Check(t.b.jumps==0,"and after that nothing jumps",t.b.jumps);
         // The nearest car that drives by itself gets a push from him: it slides nine metres and turns.
-        for(Side* s:{&t.b,&t.a}) {
+        for(Side* s:{&t.b,&t.a}) { std::set<int> tried; bool drove=false; for(int turn=0;turn<4 && !drove;turn++) {
             Side& o=s==&t.a?t.b:t.a; int prey=-1; double best=1e9; const auto& cars=s->r.Cars();
-            for(int i=0;i<int(cars.size());i++) if(const double d=std::hypot(cars[size_t(i)].p.x-s->at.x,cars[size_t(i)].p.y-s->at.y);!cars[size_t(i)].loose && d<best && std::hypot(o.r.Cars()[size_t(i)].p.x-cars[size_t(i)].p.x,o.r.Cars()[size_t(i)].p.y-cars[size_t(i)].p.y)<1.) { best=d; prey=i; }
-            Check(prey>=0,"there is a car near him"); if(prey<0) { continue; }
+            for(int i=0;i<int(cars.size());i++) if(const double d=std::hypot(cars[size_t(i)].p.x-s->at.x,cars[size_t(i)].p.y-s->at.y);!cars[size_t(i)].loose && !tried.count(i) && d<best && std::hypot(o.r.Cars()[size_t(i)].p.x-cars[size_t(i)].p.x,o.r.Cars()[size_t(i)].p.y-cars[size_t(i)].p.y)<1.) { best=d; prey=i; }
+            Check(prey>=0,"there is a car near him"); if(prey<0) { continue; } tried.insert(prey);
             s->r.Leave(prey); Loose l; l.owner=Owner::Driver; l.id=prey; s->g->crash.loose.push_back(l); double apart=0.; bool lay=false;
             for(int k=0;k<150;k++) { Pose& p=s->r.Car(prey).p; const double v=std::max(0.,9.-k*.09); p.x+=std::cos(p.yaw+1.)*v*t.dt; p.y+=std::sin(p.yaw+1.)*v*t.dt; p.bank=.3*std::sin(std::min(3.1,k*.05)); t.Step(); if(k>30) { lay|=o.r.Cars()[size_t(prey)].loose; apart=std::max(apart,std::hypot(p.x-o.r.Cars()[size_t(prey)].p.x,p.y-o.r.Cars()[size_t(prey)].p.y)); } }
             const Pose end=s->r.Cars()[size_t(prey)].p; const double still=std::hypot(end.x-o.r.Cars()[size_t(prey)].p.x,end.y-o.r.Cars()[size_t(prey)].p.y);
             bool back=false; for(int k=0;k<60*40 && !back;k++) { if(k%30==0) { back=s->r.Return(prey); if(back) s->g->crash.loose.clear(); } t.Step(); }
-            if(!back) for(int i=0;i<int(cars.size());i++) if(const Pose &p=cars[size_t(i)].p,&w=cars[size_t(prey)].p;i==prey || std::hypot(p.x-w.x,p.y-w.y)<16.) { const auto at=s->r.Where(i); std::printf("    in the way of %d: car %d %s, %.1f m along and %.1f aside, turned %.1f, %.1f m/s, still %.0f s, over there %.1f m/s\n",prey,i,cars[size_t(i)].loose?"loose":s->r.Guided(i)?"led":"alone",(p.x-w.x)*std::cos(w.yaw)+(p.y-w.y)*std::sin(w.yaw),(p.y-w.y)*std::cos(w.yaw)-(p.x-w.x)*std::sin(w.yaw),std::remainder(p.yaw-w.yaw,Whole),p.speed,at.still,o.r.Cars()[size_t(i)].p.speed); }
+            const auto crowd=[&](Side& q) { const auto& all=q.r.Cars(); for(int i=0;i<int(all.size());i++) if(const Pose &p=all[size_t(i)].p,&w=all[size_t(prey)].p;i==prey || std::hypot(p.x-w.x,p.y-w.y)<16.) { const auto at=q.r.Where(i); std::printf("    game %d, round %d: car %d %s, %.1f m along and %.1f aside, turned %.1f, %.1f m/s, still %.0f s\n",q.me,prey,i,all[size_t(i)].loose?"loose":q.r.Guided(i)?"led":"alone",(p.x-w.x)*std::cos(w.yaw)+(p.y-w.y)*std::sin(w.yaw),(p.y-w.y)*std::cos(w.yaw)-(p.x-w.x)*std::sin(w.yaw),std::remainder(p.yaw-w.yaw,Whole),p.speed,at.still); } };
+            // A whole queue stands beside it: then it has to wait, as when he plays alone. Another one.
+            if(!back) { std::printf("  car %d finds no gap for 40 s\n",prey); if(turn>2) crowd(*s); s->g->crash.loose.clear(); s->r.Respawn(prey,s->at); for(int k=0;k<60*8;k++) t.Step(); Check(!o.r.Cars()[size_t(prey)].loose,"nothing stays lying about there"); o.v.bangs.clear(); continue; }
+            drove=true;
             for(int k=0;k<60*6;k++) t.Step();
-            const Pose &p=s->r.Cars()[size_t(prey)].p,&q=o.r.Cars()[size_t(prey)].p; const double rest=std::hypot(p.x-q.x,p.y-q.y);
+            const Pose &p=s->r.Cars()[size_t(prey)].p,&q=o.r.Cars()[size_t(prey)].p; const double late=std::max(0.,std::hypot(p.x-q.x,p.y-q.y)-2.5), rest=std::max(0.,std::hypot(p.x-q.x,p.y-q.y)-std::max(std::abs(p.speed),std::abs(q.speed))*(std::max(o.g->words.Behind(s->me),s->g->words.Behind(o.me))+.1)); if(o.r.Cars()[size_t(prey)].loose || late>0.) { std::printf("  after it: %.1f m/s here, %.1f there\n",p.speed,q.speed); crowd(o); }
             std::printf("knocked by %d: car %d lies there too %d, %.2f m apart at most, %.2f at rest; drives on %d, then %.2f m apart; heard %zu bangs\n",s->me,prey,int(lay),apart,still,int(back && !o.r.Cars()[size_t(prey)].loose),rest,o.v.bangs.size());
-            Check(lay && still<.25 && apart<3.5,"a car that he knocks over lies in both games",apart,still); Check(!o.r.Cars()[size_t(prey)].loose && rest<2.5,"and it drives on in both",rest); o.v.bangs.clear();
+            Check(lay && still<.25 && apart<3.5,"a car that he knocks over lies in both games",apart,still); Check(!o.r.Cars()[size_t(prey)].loose && rest<2.5,"and it drives on in both",rest); o.v.bangs.clear(); }
+            Check(drove,"one of four finds its way back into its lane");
         }
         Check(t.a.jumps==0 && t.b.jumps==0,"nothing jumps while cars are knocked over",t.a.jumps,t.b.jumps);
     });
     // ---- The line goes silent: everything goes on by itself, and nothing stays standing. And nonsense does nothing.
-    chapter([&road] {
-        Two t(40.); t.a.at=On(road,road.Length()*.5,8.); t.b.at=On(road,road.Length()*.5+4.,8.); t.a.look=t.b.look=t.a.at.yaw; t.judge=true;
+    chapter([&road,side] {
+        Two t(40.); t.a.at=On(road,road.Length()*.5,side); t.b.at=On(road,road.Length()*.5+4.,side); t.a.look=t.b.look=t.a.at.yaw; t.judge=true;
         for(int k=0;k<60*30;k++) t.Step();
         const int hits=t.b.hits; t.a.tells=t.b.tells=false; for(int k=0;k<60*120;k++) t.Step();
         const auto stuck=[&](const Side& s) { int n=0; for(int i=0;i<int(s.r.Cars().size());i++) n+=!s.r.Cars()[size_t(i)].loose && std::hypot(s.r.Cars()[size_t(i)].p.x-s.at.x,s.r.Cars()[size_t(i)].p.y-s.at.y)<250. && s.r.Where(i).still>45.; return n; };
@@ -190,8 +195,8 @@ int main()
         t.b.v.Alone(t.b.r); t.b.g->words.Alone(); for(int k=0;k<600;k++) t.b.r.Step(1./60.,t.b.at,true,false);
     });
     // ---- What falls there falls here, once, and a bang goes off in both.
-    chapter([&road] {
-        Two t(5.); t.a.at=On(road,road.Length()*.5,8.); t.b.at=On(road,road.Length()*.5+4.,8.);
+    chapter([&road,side] {
+        Two t(5.); t.a.at=On(road,road.Length()*.5,side); t.b.at=On(road,road.Length()*.5+4.,side);
         for(Side* s:{&t.a,&t.b}) for(int k=0;k<12;k++) s->g->crash.AddFrail(Brittle::Lamp,t.a.at.x+6.+k*3.,t.a.at.y+20.,t.a.at.z,5.,.15);
         const auto step=[&](int n) { for(int k=0;k<n;k++) { for(Side* s:{&t.a,&t.b}) s->g->crash.Begin(*s->g,t.dt);
             t.now+=t.dt; for(size_t i=0;i<t.line.size();i++) if(t.line[i].due<=t.now) { Side& to=t.line[i].from==0?t.b:t.a; to.g->words.Heard(Topic::Verkeer,t.line[i].from,t.line[i].bytes); t.line.erase(t.line.begin()+long(i)); --i; }
@@ -204,8 +209,8 @@ int main()
     // ---- He drives through a row of cones and into a tower of crates: on the other half of the screen they fly the same way, and lie in the same place.
     for(int bad=0;bad<2;bad++) chapter([&road,bad] {
         std::unique_ptr<Game> g[2]={std::make_unique<Game>(),std::make_unique<Game>()}; Rommel r[2]; std::vector<Letter> line; std::mt19937 dice{3}; double now=50.; std::vector<int> all;
-        const double from=road.Length()*.35; for(int i=0;i<2;i++) for(int k=0;k<18;k++) { const Pose at=k<10?On(road,from+k*3.,3.+.4*(k%3-1)):On(road,from+38.,3.+(k%2?.6:-.6)); const int id=g[i]->AddProp(k<10?Toy::Cone:Toy::Box,at.x,at.y,at.yaw); if(!i) all.push_back(id); }
-        g[0]->model[Garage]=FindModel("Sport"); g[0]->SetActiveForTest(Garage); { const Pose p=On(road,from-40.,3.),q=On(road,from+10.,-9.); g[0]->Teleport(p.x,p.y,p.yaw); g[0]->fleet[Garage].speed=16.; g[1]->Teleport(q.x,q.y,q.yaw+1.5); }
+        const double from=road.Length()*.35; const Pose go=On(road,from-40.,3.); const auto Ahead=[&](double far,double left) { Pose q=go; q.x+=far*std::cos(go.yaw)-left*std::sin(go.yaw); q.y+=far*std::sin(go.yaw)+left*std::cos(go.yaw); return q; }; /* in his line, for a street bends */ for(int i=0;i<2;i++) for(int k=0;k<18;k++) { const Pose at=k<10?Ahead(40.+k*3.,.4*(k%3-1)):Ahead(78.,k%2?.6:-.6); const int id=g[i]->AddProp(k<10?Toy::Cone:Toy::Box,at.x,at.y,at.yaw,1.,-1,g[i]->Floor(at.x,at.y,at.z+.6)+(k<10?0.:(k-10)/2*1.)); if(!i) all.push_back(id); }
+        g[0]->model[Garage]=FindModel("Sport"); g[0]->present[Garage]=true; g[0]->SetActiveForTest(Garage); { const Pose p=go,q=Ahead(50.,-9.); g[0]->Teleport(p.x,p.y,p.yaw); g[0]->fleet[Garage].speed=16.; g[1]->Teleport(q.x,q.y,q.yaw+1.5); }
         double worst=0.,late=0.,jump=0.; std::vector<Pose> was(all.size()); std::vector<Pose> past; int flew=0,same=0; const double delay=bad?.12:.03,loss=bad?.05:.0;
         for(int n=0;n<60*14;n++) {
             now+=1./60.; Control c; c.go=n<150?.6:0.; c.brake=n<150?0.:1.; past.push_back(g[0]->Player());

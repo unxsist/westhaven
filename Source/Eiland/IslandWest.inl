@@ -512,6 +512,8 @@ void FIslandBuilder::TallLamp(const FVector2D& P,double In,double Z,bool East)
 {
     const FVector2D To(FMath::Cos(In),FMath::Sin(In));
     const double H=FMath::RadiansToDegrees(In);
+    // Under the viaduct of the train there is no room for its head.
+    for(double Off:{0.,2.,4.}) if(double Along=0.,Side=0.,Rails=0.;island::RailNear(P.X+To.X*Off,P.Y+To.Y*Off,4.2,Along,Side,Rails) && Rails>Z+2. && Rails-2.8<Z+8.9) return;
     Wall(P.X,P.Y,.4,.4,Z+5.);
     Weak(Brittle::Lamp,[&]{
         const auto At=[&](double Off,double Up) { return FVector(P.X+To.X*Off,P.Y+To.Y*Off,Z+Up); };

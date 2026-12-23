@@ -13,13 +13,14 @@ constexpr double Close=170., Off=230.;       // the teams come out when he is th
 }
 
 bool Stadion::OnPitch(double x,double y,double more) { return std::abs(x-PitchX)<voetbal::Long+3.2+more && std::abs(y)<voetbal::Wide+2.6+more; }
+double Stadion::Mouth(double x,double y) { return std::abs(x-PitchX)<2.2?std::clamp((y+54.)/12.5,0.,1.):0.; }
 
 void Stadion::Restart()
 {
     // Another place on the map: the match goes on where it was, he is not in it.
     const Stadion was=*this;
     *this=Stadion();
-    open=was.open; show=wish=was.show; team=was.team; keeper=was.keeper; number=was.number; cups=was.cups; wears=false; goals=was.goals; matches=was.matches; leads=was.leads; me=was.me; presses=was.presses; evenings=was.evenings; linked=was.linked; spare=was.spare; told=was.told; heard=was.heard; arena.cups=won=was.arena.cups;
+    open=was.open; show=wish=was.show; team=was.team; keeper=was.keeper; number=was.number; cups=was.cups; wears=false; goals=was.goals; matches=was.matches; leads=was.leads; me=was.me; presses=was.presses; evenings=was.evenings; linked=was.linked; spare=was.spare; told=was.told; heard=was.heard; blows=was.blows; drummed=was.drummed; arena.cups=won=was.arena.cups;
 }
 
 std::string Stadion::Tell() const { char text[80]; std::snprintf(text,sizeof text,"%d,%d,%d,%d,%d",cups,goals,matches,number,team); return text; }
@@ -180,8 +181,9 @@ void Stadion::Step(Game& g,const Control& c,double dt)
     const Pose& p=g.Player();
     const double far=std::hypot(p.x-PitchX,p.y);
     if(!here && far<Close) { here=true; if(match.phase==voetbal::Phase::Empty) match.Open(unsigned(std::fmod(g.time*97.,1.e6))+11u); }
-    if(here && far>Off) { here=plays=wears=drums=false; match.Close(); arena.Close(); }
+    if(here && far>Off) { here=plays=wears=drums=false; match.Close(); arena.Close(); trom.Restart(); }
     if(!here) return;
+    trom.Step(dt); struck+=dt;
     Cage(g,dt);
     if(change>0.) {
         const double was=change; change=std::max(0.,change-dt/3.2);

@@ -1,6 +1,7 @@
 // The animals he rides on and lives with: see IslandDieren.h. No engine types.
 #include "IslandSim.h"
 #include "IslandDierenWild.h"
+#include "IslandOutline.h"
 #include "IslandView.h"
 #if __has_include("IslandSites.h")
 #include "IslandSites.h"
@@ -103,6 +104,17 @@ static void Streekplek(const Game& g,int i,double& x,double& y)
         x=px; y=py; return;
     }
 }
+// And those of the sea: as near as can be to the place in the table, deep enough, with nothing built there, and open water on at least half its sides.
+static void Zeeplek(const Game& g,const Dieren::Aard& a,double k,double& x,double& y)
+{
+    const double diep=-(a.hang+a.tall)*k-.8,wijd=a.half*k+.8,x0=x,y0=y;
+    for(double r=0.;r<320.;r+=8.) for(int q=0;q<(r<1.?1:16);q++) {
+        const double px=x0+r*std::cos(q*.3927+r),py=y0+r*std::sin(q*.3927+r); if(Terrain(px,py)>diep || g.Obstructed(px,py,-.4,wijd+a.front*k,1.)) continue;
+        int open=0; for(int n=0;n<8;n++) { bool vrij=true; for(double d:{9.,18.,30.}) { const double ox=px+d*std::cos(n*.7854),oy=py+d*std::sin(n*.7854); vrij=vrij && Terrain(ox,oy)<diep && !g.Obstructed(ox,oy,-.4,wijd,1.); } open+=vrij; }
+        if(open<4) continue;
+        x=px; y=py; return;
+    }
+}
 // Everybody where he belongs: at home, or on the meadow when he knows him.
 void Dieren::Thuis(const Game& g,Dier& b,int i,bool far)
 {
@@ -112,6 +124,7 @@ void Dieren::Thuis(const Game& g,Dier& b,int i,bool far)
     else if(a.waar!=Waar::Zee && i!=Drie && i!=Lang && i!=Klein) { auto& q=streek[size_t(i)]; if(q.z<1.) { Streekplek(g,i,x,y); q={x,y,1.}; } x=q.x; y=q.y; }
     else if(i==Drie || i==Lang) { x=WeiX; y=WeiY; Plek(x,y); x+=a.weiX; y+=a.weiY; b.range=15.; }
     if(a.waar==Waar::Zee && Kent(i)) { x=-575.+14.*(i-Dolfijn); y=640.+22.*(i-Dolfijn); Plek(x,y); b.range=i==Walvis?70.:45.; }
+    if(a.waar==Waar::Zee) { auto& q=streek[size_t(i)]; const double welk=Kent(i)?2.:1.; if(q.z!=welk) { zelf=i; Zeeplek(g,a,b.scale,x,y); zelf=-1; q={x,y,welk}; } x=q.x; y=q.y; }
     if(i==Klein) { x=NestX; y=NestY; Plek(x,y); b.range=9.; }
     b.hx=x; b.hy=y;
     if(!far) return;
@@ -150,7 +163,7 @@ bool Dieren::Vol(const Game& g,const Dier& b,double x,double y,double yaw,double
 {
     const int who=int(b.soort); const Aard& a=Van(who); const double k=b.scale,c=std::cos(yaw),s=std::sin(yaw),c0=std::cos(b.yaw),s0=std::sin(b.yaw),r=a.half*k;
     const bool sea=a.waar==Waar::Zee; const double at=z+(sea?-.3*k:a.step*k);
-    const double u[3]={a.front*k-r*.6,(a.front+a.rear)*.5*k,a.rear*k*.72+r*.4}; const int n=a.front-a.rear>3.?3:2;
+    const double u[3]={a.front*k-r*.6,(a.front+a.rear)*.5*k,a.rear*k*.72+r*.4}; const int n=u[0]-u[2]>1.7*std::max(.55,r)?3:2;        // and its middle, when a post or the corner of a wall would fit between the two others
     zelf=who; bool full=false;
     for(int q=0;q<3 && !full;q++) {
         if(n==2 && q==1) continue;
@@ -285,8 +298,9 @@ void Dieren::Draaf(Game& g,const Control& c,Dier& b,double dt)
     const double water=b.swims?.52:1.;
     double want=gas*(c.boost?a.fast:a.run)*k*water; if(brake>.05) want=b.speed>.5?0.:-1.1*a.walk*brake;
     // With its nose in a corner it takes a few steps back and looks for the open side.
-    if(b.stuck>.9 && gas>.3 && !b.swims && b.terug<=0.) { b.terug=.9; b.stuck=0.; if(b.wijk==0.) b.wijk=b.luck>.5?1.:-1.; }
-    if(b.terug>0.) { b.terug-=dt; if(gas>.3) { want=-1.5*a.walk; steer=-(b.wijk!=0.?std::copysign(1.,b.wijk):steer); } else b.terug=0.; }
+    const bool wil=gas>.3 || (pad.gaat && gas>0.);
+    if(b.stuck>.9 && wil && !b.swims && b.terug<=0.) { b.terug=.9; b.stuck=0.; if(b.wijk==0.) b.wijk=b.luck>.5?1.:-1.; }
+    if(b.terug>0.) { b.terug-=dt; if(wil) { want=-1.5*a.walk; steer=-(b.wijk!=0.?std::copysign(1.,b.wijk):steer); } else b.terug=0.; }
     const double step=.55*a.walk; if(std::abs(steer)>.1 && std::abs(want)<step && brake<.05) want=step*std::abs(steer);                   // it turns by taking a few steps
     // Uphill it works harder.
     if(!b.air && !b.swims && want>2.) { const double r=1.2*a.front*b.scale+.8, up=(Hoog(g,b,b.x+std::cos(b.yaw)*r,b.y+std::sin(b.yaw)*r,b.z+.5)-b.z)/r; want*=std::clamp(1.1-.55*std::max(0.,up),.45,1.); }
@@ -645,13 +659,14 @@ void Dieren::Haal(Game& g,int who)
     if(d<7.) { b.met=0.; b.joy=1.5; b.call=-.3; return; }
     if(a.waar==Waar::Zee && d>140. && Terrain(him.x,him.y)>.4) return;
     if(d>75.) {
-        // Out of sight, at the end of a free way to him.
-        bool found=false;
-        for(int n=0;n<40 && !found;n++) {
-            const double way=him.yaw+Pi+(Rand()-.5)*(n<20?2.4:6.),r=30.+22.*Rand()+(a.waar==Waar::Lucht?25.:0.),x=him.x+r*std::cos(way),y=him.y+r*std::sin(way);
+        // Out of sight, at the end of a free way to him. Not on his own height (a roof, a tower): then at the foot of it.
+        bool found=false; const double voet=std::max(.4,Terrain(him.x,him.y)); const int keer=him.z-voet>5.?80:40;
+        for(int n=0;n<keer && !found;n++) {
+            const double grond=n<40?him.z:voet,way=him.yaw+Pi+(Rand()-.5)*(n%40<12?2.4:6.),r=30.+22.*Rand()+(a.waar==Waar::Lucht?25.:0.),x=him.x+r*std::cos(way),y=him.y+r*std::sin(way);
             if(a.waar==Waar::Zee) { if(Terrain(x,y)>-(a.hang+a.tall)*b.scale-1.) continue; b.x=x; b.y=y; b.z=-a.hang*b.scale-1.5; b.deep=1.5; b.swims=true; found=true; break; }
-            const double f=Hoog(g,b,x,y,him.z+1.); if(f<.4 || std::abs(f-him.z)>9.) continue;
+            const double f=Hoog(g,b,x,y,grond+1.); if(f<.4 || std::abs(f-grond)>9.) continue;
             Dier t=b; t.x=x+300.; t.y=y; t.z=f; t.yaw=way+Pi; if(Vol(g,t,x,y,way+Pi,f)) continue;
+            if(n%40<30 && a.waar==Waar::Land) { t.x=x; if(Vrij(g,t,way+Pi,r-5.)<r-8.) continue; }          // a way without a house in it goes before one round the corner
             b.x=x; b.y=y; b.z=f+(a.waar==Waar::Lucht?26.:0.); b.air=a.waar==Waar::Lucht; b.flap=b.air?1.:0.; found=true;
         }
         if(!found) return;
@@ -712,7 +727,7 @@ void Dieren::Leeft(Game& g,Dier& b,int i,double dt)
     if(b.what==Doet::Komt) {
         const double pace=std::clamp(d*.55,a.walk,a.fast*.9); b.feel.happy=d<14.?1.:0.; look();
         // Somebody who knows him goes round a corner by himself when nobody sees it.
-        if(b.stuck>1.6 && d>9.) { b.x+=(him.x-b.x)*.06; b.y+=(him.y-b.y)*.06; b.z=Hoog(g,b,b.x,b.y,him.z+1.); b.gz=b.z; b.stuck=.8; }
+        if(b.stuck>1.6 && d>9.) { b.x+=(him.x-b.x)*.06; b.y+=(him.y-b.y)*.06; b.z=Hoog(g,b,b.x,b.y,std::min(him.z,b.z+4.)+1.); b.gz=b.z; b.stuck=.8; }
         if(Loop(g,b,him.x,him.y,pace,a.front*b.scale+1.5,dt) || b.clock>25.) { b.what=Doet::Volgt; b.clock=0.; b.wait=30.; b.joy=3.; }
         return;
     }
@@ -794,7 +809,8 @@ bool Dieren::Zitplaats(const Game& g,int nr,Zit& q)
     if(((m.kind==Kind::Plane || m.kind==Kind::Heli) && !stand) || !std::strcmp(m.id,"Duikboot")) return false;
     if(!p || p->how==Pet::Perch::Window) {
         const Dak* found=nullptr; for(const Dak& k:Daken) if(*k.id && !std::strcmp(k.id,m.id)) found=&k;
-        q.up=found?found->up:p && m.length<5.2?p->z+.24:m.width>2.3?2.75:p?p->z+.75:1.45; q.along=found?found->along:-.10*m.length; const double room=std::min(1.,m.length/4.4);
+        q.up=found?found->up:p && m.length<5.2?p->z+.24:m.width>2.3?2.75:p?p->z+.75:1.45; if(!found) if(const double top=OutlineOf(m).rims[0].high; top>.6 && top<2.29) q.up=std::min(q.up,top);      // no higher than the car itself is (IslandOutline.inl, which stops counting at 2.30)
+        q.along=found?found->along:-.10*m.length; const double room=std::min(1.,m.length/4.4);
         if(nr) { q.along-=.55*room; q.side=nr==1?.27:-.27; }
         return true;
     }
@@ -842,10 +858,10 @@ bool Dieren::Meerijden(Game& g,Dier& b,double dt)
     }
     // Down again, to a free place beside him.
     if(b.nr>=0) {
-        b.nr=-1; b.clock=0.; b.van={b.x,b.y,b.z}; b.gx=p.x; b.gy=p.y; for(double r:{1.4,2.,2.8,3.8}) { bool free=false; for(int n=0;n<10 && !free;n++) { const double w=p.yaw+Pi+(n&1?-1.:1.)*.63*((n+1)/2),x=p.x+r*std::cos(w),y=p.y+r*std::sin(w),f=g.Floor(x,y,p.z+.8); if(std::abs(f-p.z)<1.2 && !g.Obstructed(x,y,f+.1,.4,.8)) { b.gx=x; b.gy=y; free=true; } } if(free) break; }
+        b.nr=-1; b.clock=0.; b.van={b.x,b.y,b.z}; b.gx=p.x; b.gy=p.y; b.leapX=p.z; for(double r:{1.4,2.,2.8,3.8}) { bool free=false; for(int n=0;n<10 && !free;n++) { const double w=p.yaw+Pi+(n&1?-1.:1.)*.63*((n+1)/2),x=p.x+r*std::cos(w),y=p.y+r*std::sin(w),f=g.Floor(x,y,p.z+.8); if(std::abs(f-p.z)<1.2 && !g.Obstructed(x,y,f+.1,.4,.8)) { b.gx=x; b.gy=y; free=true; } } if(free) break; }
         Tell(Zeg::Sprong,b.x,b.y,b.z,.4,Klein); b.air=true;
     }
-    const double u=std::min(1.,b.clock/.7),f=std::max(g.Floor(b.gx,b.gy,p.z+.8),g.Water(b.gx,b.gy,0.)-.3*b.scale); b.x=b.van.x+(b.gx-b.van.x)*u; b.y=b.van.y+(b.gy-b.van.y)*u; b.z=b.van.z+(f-b.van.z)*u*u+.9*std::sin(Pi*u)*(1.-.4*u); b.gz=b.z; b.bank=Ga(b.bank,0.,6.,dt); b.pitch=Ga(b.pitch,0.,6.,dt);
+    const double u=std::min(1.,b.clock/.7),f=std::max(g.Floor(b.gx,b.gy,b.leapX+.8),g.Water(b.gx,b.gy,0.)-.3*b.scale); b.x=b.van.x+(b.gx-b.van.x)*u; b.y=b.van.y+(b.gy-b.van.y)*u; b.z=b.van.z+(f-b.van.z)*u*u+.9*std::sin(Pi*u)*(1.-.4*u); b.gz=b.z; b.bank=Ga(b.bank,0.,6.,dt); b.pitch=Ga(b.pitch,0.,6.,dt);
     if(const double e=Rond(std::atan2(b.gy-b.van.y,b.gx-b.van.x)-b.yaw); std::hypot(b.gx-b.van.x,b.gy-b.van.y)>.3) b.yaw=Rond(b.yaw+std::clamp(e*6.,-7.,7.)*dt);
     b.at.look={p.x,p.y,p.z+1.2}; b.feel.happy=1.; b.feel.open=.4;
     if(u>=1.) { b.air=false; b.vz=b.gv=0.; b.gz=b.z=f; b.what=Doet::Volgt; b.clock=0.; b.joy=2.; b.pitch=b.bank=0.; Tell(Zeg::Land,b.x,b.y,b.z,.3,Klein); if(groei<.3 && !g.Swimming() && (++b.jumps%3)!=0) { b.trip=1.3; Tell(Zeg::Bonk,b.x,b.y,b.z+.2,.25,Klein); } }
@@ -892,7 +908,7 @@ void Dieren::Kleine(Game& g,Dier& b,double dt)
     const bool dog=g.pet.met && std::hypot(g.pet.x-b.x,g.pet.y-b.y)<18. && std::sin(clock*.13+1.)>.1 && him.speed<1.5;
     const double keep=1.5+.55*b.scale; double x=him.x-std::cos(him.yaw)*keep,y=him.y-std::sin(him.yaw)*keep,pace=std::clamp((d-keep)*1.6,.9,Van(Klein).fast*std::sqrt(b.scale/1.2));
     if(dog) { const double w=clock*1.15; x=him.x+(3.4+.6*b.scale)*std::cos(w); y=him.y+(3.4+.6*b.scale)*std::sin(w); pace=3.4*std::sqrt(b.scale); b.feel.happy=1.; b.met+=dt; if(b.met>9.) { b.met=0.; Groeit(.03); } }
-    else if(d<keep+1.2 && him.speed<.7) { Halt(g,b,dt); b.feel.happy=std::sin(clock*.7)>.1?1.:0.; if(b.call==0. && Rand()<dt*.16) { b.call=2.; b.feel.open=1.; Tell(Zeg::Zacht,b.x,b.y,b.z+.4,b.scale,Klein); } return; }
+    else if(d<keep+(std::abs(b.speed)<.05?1.2:.25) && him.speed<.7) { Halt(g,b,dt); b.feel.happy=std::sin(clock*.7)>.1?1.:0.; if(b.call==0. && Rand()<dt*.16) { b.call=2.; b.feel.open=1.; Tell(Zeg::Zacht,b.x,b.y,b.z+.4,b.scale,Klein); } return; }
     else if(him.speed>4.) { b.met+=dt; if(b.met>14.) { b.met=0.; Groeit(.03); } }
     if(b.swims) pace=std::min(pace,4.);
     Loop(g,b,x,y,pace,.5,dt);
@@ -907,7 +923,7 @@ double Dieren::Boven(double z) const { if(!Busy()) return 1.e9; const double low
 bool Dieren::Vaart(double yaw,bool pijl)
 {
     if(stap!=Stap::Rijdt || mount<0) return false;
-    Dier& b=all[size_t(mount)]; if(pijl && (b.air || b.swims)) return false;
+    Dier& b=all[size_t(mount)]; if((pijl && (b.air || b.swims)) || pad.gaat) return false;             // strolling by itself, with him looking about, it walks over an arrow and under a ring at its own pace
     if(pijl && std::cos(b.yaw-yaw)>.3) b.yaw=Rond(b.yaw+Rond(yaw-b.yaw)*.25);
     vaart=pijl?1.5:1.1; ++vaarten; b.joy=std::max(b.joy,1.1); cheer=std::max(cheer,1.6); if(b.call<=0. && (vaarten&1)) { b.call=.9; ++b.voices; const V3 q=b.body.Mouth(); Tell(Zeg::Stem,q.x,q.y,q.z,b.scale,mount); } return true;
 }
@@ -1043,8 +1059,31 @@ void Dieren::Step(Game& g,const Control& c,double dt)
 }
 
 // Once for every picture: where they are goes to the bones, and what is solid is measured again.
+// ---- The line from the lens to him (IslandDieren.h).
+void Dieren::Kijkt(double x,double y,double z) { wild->lens={x,y,z}; wild->lensOud=0.; }
+double Dieren::Lijn(double x,double y,double z,V3& op,V3& langs,double& deel) const
+{
+    const V3& lens=wild->lens;
+    const V3 b{him.x-lens.x,him.y-lens.y,him.z+.8-lens.z}; const double len=std::sqrt(b.x*b.x+b.y*b.y+b.z*b.z); langs=len>1.e-6?V3{b.x/len,b.y/len,b.z/len}:V3{0.,0.,0.};
+    const double t=std::clamp((x-lens.x)*langs.x+(y-lens.y)*langs.y+(z-lens.z)*langs.z,0.,len); deel=len>1.e-6?t/len:0.; op={lens.x+langs.x*t,lens.y+langs.y*t,lens.z+langs.z*t};
+    return std::sqrt((x-op.x)*(x-op.x)+(y-op.y)*(y-op.y)+(z-op.z)*(z-op.z));
+}
+double Dieren::Lijn(double x,double y,double z) const { V3 op,langs; double t=0.; return wild->lensOud>.5?1.e9:Lijn(x,y,z,op,langs,t); }
+void Dieren::Ruimt(double& x,double& y,double& z,double r) const
+{
+    if(wild->lensOud>.5 || r<=.01) return;
+    V3 op,a; double t=0.; const double d=Lijn(x,y,z,op,a,t),ver=1.3*r; if(d>=ver) return;
+    // From the edge inwards everything is squeezed into the rim; whoever comes right at the line goes over it.
+    const V3 n=d>1.e-9?V3{(x-op.x)/d,(y-op.y)/d,(z-op.z)/d}:V3{0.,0.,0.}; const double wil=r+(ver-r)*d/ver,weg=wil-d,zij=std::min(1.,d/(.5*r));
+    V3 v{d*n.x+weg*n.x*zij,d*n.y+weg*n.y*zij,d*n.z+weg*(.6+.4*(1.-zij))};
+    const double gaatmee=v.x*a.x+v.y*a.y+v.z*a.z; if((t>0. && t<1.) || (t>=1. && gaatmee<0.) || (t<=0. && gaatmee>0.)) v={v.x-gaatmee*a.x,v.y-gaatmee*a.y,v.z-gaatmee*a.z};
+    double l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z); if(l<1.e-6) { const double q=std::hypot(a.x,a.y); v=q>1.e-3?V3{-a.y/q,a.x/q,0.}:V3{1.,0.,0.}; l=1.; }
+    x=op.x+v.x*wil/l; y=op.y+v.y*wil/l; z=op.z+v.z*wil/l;
+}
+
 void Dieren::Show(Game& g,double dt)
 {
+    wild->lensOud+=dt;
     if(!awake) return;
     if(mount<0 && wild->leen>=0) wild->Terug(g,*this);
     blobs.clear(); beatAt++;
@@ -1059,6 +1098,7 @@ void Dieren::Show(Game& g,double dt)
             dino::Place p=b.at; p.x=b.x; p.y=b.y; p.z=b.z-a.low*k; p.yaw=b.yaw; p.scale=k; p.speed=b.speed; p.pitch=b.pitch; p.bank=b.bank; p.flying=(b.air && !(i==Rendier && wild->zweef>0.)) || (b.swims && a.waar==Waar::Land);
             dino::Feel feel=b.feel;
             if(a.waar==Waar::Lucht) { p.flying=true; feel.flap=b.air?b.flap:0.; feel.fold=b.air?0.:.82; }
+            if(i!=mount && b.air && a.waar==Waar::Lucht) Ruimt(p.x,p.y,p.z,(Vrijuit+a.half*k)*(him.flies?1.:std::clamp((b.z-him.z)/3.,0.,1.)));       // it comes down round him, not past the lens
             if(i==Draak) { p.flying=b.air; feel.fold=b.air || feel.rise>0.?0.:b.joy>0. || feel.happy>.95?.35:1.; if(feel.rise>0.) feel.flap=.5; }
             if(i==Lang) { const bool eats=b.what==Doet::Eet && b.at.reach>0.; const bool sleeps=b.what==Doet::Slaapt; if(!eats && !sleeps) { p.reach=1.; p.nose=.06; p.to=b.body.Out(b.top); p.watching=false; } }
             if(b.air && a.waar==Waar::Land) p.speed=.35*b.speed;

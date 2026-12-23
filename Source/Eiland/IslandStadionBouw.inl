@@ -64,6 +64,20 @@ bool FIslandBuilder::StadiumHall()
         Walls.push_back({Px,Py,.30,.30,G+1.7});
         Spots.push_back({Puts[k],Px,Py+1.0,G,-UE_DOUBLE_PI*.5,.85});
     }
+    // The big drum of the supporters, before the stand on the other side: he looks over it at all of them (IslandTrom.h, AnimatePubliek).
+    {
+        auto& Fans=Pawn->Grounds->Volk; Fans.DrumAt=FVector(Stadion::TromX,Stadion::TromY,G+.16);
+        Fans.Drum=KitPiece(nullptr,Kit,TEXT("Trom"),Fans.DrumAt,180.);
+        if(Fans.Drum) {
+            Walls.push_back({Stadion::TromX,Stadion::TromY,Stadion::TromR,Stadion::TromR,G+.80});
+            Spots.push_back({"stadion_trommel",Stadion::TromX,Stadion::TromY-1.35,G+.16,UE_DOUBLE_PI*.5,1.15});
+        }
+    }
+    // The television camera: beside the goal under the big screen, so that he sees himself above it.
+    {
+        auto& Tv=Pawn->Grounds->Tv; Tv.At=FVector(X+57.9,11.5,G+.16);
+        if(KitPiece(nullptr,Kit,TEXT("TvPoot"),Tv.At,0.)) { Tv.Head=KitPiece(nullptr,Kit,TEXT("TvCamera"),Tv.At+FVector(0.,0.,1.02),180.); Walls.push_back({Tv.At.X,Tv.At.Y,.36,.36,G+1.45}); }
+    }
     // The lamps inside: they burn when he is near (IslandStadionHuis.cpp).
     Huis.Lamps={{At(0.,10.,2.8),6.f,20.f},{At(0.,17.5,3.),8.f,32.f},{At(5.6,16.2,3.1),11.f,46.f},{At(11.2,17.2,3.1),11.f,46.f},{At(-5.6,17.2,3.1),11.f,40.f},{At(-11.2,17.2,3.1),11.f,40.f}};
     // Where his cups stand: six bays of three on four shelves, the row at the height of his eyes first.
@@ -113,6 +127,15 @@ void FIslandBuilder::StadiumSquare()
         Row(657.,681.6,9.3,Edge); Row(681.6,X+79.5,64.3,Edge); Row(681.6,X-65.,43.8,64.3); Row(X+65.,X+79.5,43.8,64.3); Row(X+79.5,X+88.5,0.,Edge);
         Row(681.6,X-66.8,9.3,12.4);                                         // under the gate, on both sides of the lane: there lay bare earth
     }
+    // Kerb stones in black and white where it meets a road: there lay a strip of bare earth.
+    const auto Kerb=[&](double X0,double Q0,double X1,double Q1) {
+        const double Long=FMath::Max(FMath::Abs(X1-X0),FMath::Abs(Q1-Q0)); const int n=FMath::Max(1,FMath::RoundToInt(Long/2.)); const bool bAlong=FMath::Abs(X1-X0)>FMath::Abs(Q1-Q0);
+        for(int i=0;i<n;i++) { const double T=(i+.5)/n, Piece=Long/n-.02; Put(Box,i%2?0x1b1e22:0xeceeed,{X0+(X1-X0)*T,Q0+(Q1-Q0)*T,G+.0},bAlong?FVector(Piece,.5,.18):FVector(.7,Piece,.18)); }
+    };
+    for(double S:{-1.,1.}) {
+        const double Edge=S<0.?78.15:75.85;
+        Kerb(657.,S*9.17,X-66.8,S*9.17); Kerb(656.75,S*8.94,656.75,S*(Edge-.22)); Kerb(656.4,S*Edge,X+79.5,S*Edge);
+    }
     // ---- What stands on it.
     auto& Walls=Pawn->Game.walls;
     const auto Stands=[&](const TCHAR* Name,double Px,double Py,double Turn,double Wide,double Deep,double Tall) {
@@ -142,7 +165,7 @@ void FIslandBuilder::StadiumSquare()
     }
     // The fence with the scarves, with gaps to walk through.
     for(int i=0;i<13;i++) {
-        const double Py=-35.-i*3.; if(i%5==4 || FMath::Abs(Py+36.)<3.9 || FMath::Abs(Py+54.)<3.9) continue;      // not before the paintings on the ticket booths
+        const double Py=-35.-i*3.; if(i%5==4 || i==8 || FMath::Abs(Py+36.)<3.9 || FMath::Abs(Py+54.)<3.9) continue;      // the wide opening is for the popcorn cart (IslandWagensLots.inl); not before the paintings on the ticket booths
         Plek6(TEXT("SjaalHek"),{657.6,Py,G+.05},90.,320.f); Walls.push_back({657.6,Py,.10,1.5,G+1.15});
     }
     for(int i=0;i<14;i++) { const double Py=33.5+i*3.; if(i%5==4 || FMath::Abs(Py-62.)<3.9) continue; Plek6(TEXT("SjaalHek"),{657.6,Py,G+.05},90.,320.f); Walls.push_back({657.6,Py,.10,1.5,G+1.15}); }

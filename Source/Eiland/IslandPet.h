@@ -41,7 +41,7 @@ struct Pet
     bool chute=false;                // its own little parachute is open
     double opened=0.;                // and how far, 0 to 1
     int carry=-1;                    // the ball in its mouth: a place in Game::props
-    uint8_t aloft=0;                 // with him to the stars (IslandRuimteHond.cpp): 1 in the rocket, 2 weightless, 3 on the moon, 4 on the sledge, 5 in the little plane ZOEF
+    uint8_t aloft=0;                 // with him to the stars (IslandRuimteHond.cpp): 1 in the rocket, 2 weightless, 3 on the moon, 4 on the sledge, 5 in the little plane ZOEF, 6 in the wind hall
     bool tricked=false;              // that plane is doing its trick
     bool thrills=false;              // it sits beside him in De Draak: where that is, is known to the fair
     bool unseen=false;               // nobody can see it: no need to move its legs

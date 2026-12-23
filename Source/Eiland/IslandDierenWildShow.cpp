@@ -88,7 +88,7 @@ static void WildCoat(UInstancedStaticMeshComponent* Body,int Place,int Row,doubl
 
 void AIslandPilot::AnimateWild(double Dt)
 {
-    using namespace wildshow;
+    using namespace wildshow; VlinderTijd(Dt); { const FVector Lens=Camera->GetComponentLocation()*.01; Game.dieren.Kijkt(Lens.X,Lens.Y,Lens.Z); }      // whatever flies stays out of the line from the lens to him
     if(!WildShow) WildShow=MakeShared<FWildShow>();
     auto& S=*WildShow; const auto& D=Game.dieren;
     // What samen heard of the others goes to the animals (IslandDieren.h, Dieren::Vriend).
@@ -176,9 +176,9 @@ void AIslandPilot::AnimateWild(double Dt)
                 S.bWit=true;
             }
             if(!Z.wit && S.bWit) for(int i=0;i<Many*4;i++) { const float L=.012f+.010f*FMath::Frac(i/4*.377f); S.ZwermC[i]=FLinearColor(L,L*.92f,L*1.15f,1.f); }
-            S.bWit=Z.wit;
+            S.bWit=Z.wit; const bool Dichtbij=FVector::Dist(Mid,Eye)<90.;
             for(int i=0;i<Many;i++) {
-                dino::V3 At,Way; double Slag; Z.Vogel(i,At,Way,Slag); const FVector P0(At.x,At.y,At.z),Ahead=FVector(Way.x,Way.y,Way.z).GetSafeNormal(1.e-9,FVector::ForwardVector),Side=FVector(-Ahead.Y,Ahead.X,0.).GetSafeNormal(1.e-9,FVector::RightVector); const double Big=.92+.2*FMath::Frac(i*.617);
+                dino::V3 At,Way; double Slag; Z.Vogel(i,At,Way,Slag); if(Dichtbij) D.Ruimt(At.x,At.y,At.z); const FVector P0(At.x,At.y,At.z),Ahead=FVector(Way.x,Way.y,Way.z).GetSafeNormal(1.e-9,FVector::ForwardVector),Side=FVector(-Ahead.Y,Ahead.X,0.).GetSafeNormal(1.e-9,FVector::RightVector); const double Big=.92+.2*FMath::Frac(i*.617);
                 const FVector Up=FVector(0.,0.,Slag*.19*Big),Vlerk=Side*.27*Big*(1.-.25*FMath::Abs(Slag)); FVector* V=S.ZwermV.GetData()+i*4;
                 V[0]=(P0+Ahead*.17*Big)*100.; V[1]=(P0-Ahead*.15*Big)*100.; V[2]=(P0+Vlerk+Up-Ahead*.05)*100.; V[3]=(P0-Vlerk+Up-Ahead*.05)*100.;
                 // They all turn at once, and the whole cloud goes from white to dark and back: a wave that runs through it.
@@ -224,15 +224,37 @@ void AIslandPilot::WildStem(int Which,bool bSoft,const FVector& At)
     Sounds.Play(Eigen?V.Eigen:V.Leen,K,.75*FVector::DotProduct(To/FMath::Max(1.,Far),Camera->GetRightVector()),(Eigen?1.:double(V.Toon))*(Vogel?1.:(1.08-.2*W.luck)*(W.jong?1.32:W.scale<.8?1.2:1.)));
 }
 
-// Whoever stands still in the sun gets a butterfly on his hand, and his dog one on its nose. He moves: off they go.
-bool AIslandPilot::VlinderKomt() const { return DierShow.Vlinder[0]>.45 && Game.dieren.Hem().quiet>5. && Game.active==Foot; }
+// Whoever stands still in the grass, by day and in dry weather, now and then gets a butterfly on his hand, and his dog one on its nose. A present, so it is
+// rare: it sits there for some eight seconds, his hand goes down again, and for more than two minutes there is none. He moves: off it goes.
+bool AIslandPilot::VlinderKomt() const { return DierShow.VlinderBij[0]>0. && DierShow.Vlinder[0]>.45 && Game.active==Foot; }
+// Grass under his feet and all round him, the sky above him: no paving, deck, floor, sand, mud or snow.
+bool AIslandPilot::VlinderPlek() const
+{
+    const Pose& P=Game.Player(); const auto& W=Game.weather;
+    if(Game.dieren.Nacht()>.3 || W.now==Climate::Storm || W.wet>.3 || W.snow>.1 || W.white>.15 || Game.Roof(P.x,P.y,P.z)<P.z+9.) return false;
+    const auto Gras=[&](double X,double Y) { const double Z=Game.Floor(X,Y,P.z+.8); double Drawn=0.,Soggy=0.; return FMath::Abs(Z-P.z)<1.2 && (!(GroundAt(X,Y)&3) || Tended(X,Y)) && SpoorGround(X,Y,Z,Drawn,Soggy)==FSporen::EGround::Grass; };
+    if(!Gras(P.x,P.y)) return false;
+    int Round=0; for(int i=0;i<8;i++) { const double A=i*UE_DOUBLE_PI/4.,R=i%2?3.4:1.8; Round+=Gras(P.x+R*FMath::Cos(A),P.y+R*FMath::Sin(A)); }
+    return Round>=7;
+}
+void AIslandPilot::VlinderTijd(double Dt)
+{
+    auto& S=DierShow; const auto& H=Game.dieren.Hem(); const Pose& P=Game.Player(); const Pose Dog=Game.pet.World(Game); const double Dx=Dog.x-P.x,Dy=Dog.y-P.y;
+    const bool Stil=Game.active==Foot && H.foot && !Game.dieren.Busy() && Game.dieren.petting<=0. && !Game.airborne && Game.pet.stroking<=0.;
+    for(int Nth=0;Nth<2;Nth++) {
+        const double Komt=Nth?4.5:3.2; double& Bij=S.VlinderBij[Nth]; double& Rust=S.VlinderRust[Nth]; S.VlinderDaar[Nth]+=Dt; Rust=FMath::Max(0.,Rust-Dt); S.VlinderKijk[Nth]-=Dt;
+        const bool Goed=Stil && H.quiet>(Nth?9.:5.) && S.VlinderDaar[Nth]<.5 && (Nth==0 || (Dx*Dx+Dy*Dy<64. && FMath::Abs(Dog.speed)<.1));          // Daar: there is one flying about here at all
+        if(Bij>0.) { Bij=Goed?Bij-Dt:0.; if(Bij<=0.) { Bij=0.; Rust=130.+110.*FMath::FRand(); } }
+        else if(Goed && Rust<=0. && S.VlinderKijk[Nth]<=0.) { S.VlinderKijk[Nth]=.8; if(VlinderPlek()) Bij=Komt+7.+2.*FMath::FRand(); }
+        S.Vlinder[Nth]=FMath::Clamp(S.Vlinder[Nth]+(Bij>0.?Dt/Komt:-Dt*1.1),0.,1.);
+    }
+}
 void AIslandPilot::DierVlinder(int Nth,double Time,FVector& At,FVector& Ahead,double& Flap)
 {
+    Game.dieren.Ruimt(At.X,At.Y,At.Z);
     if(Nth>1) return;
-    using namespace wildshow; auto& S=DierShow; const auto& H=Game.dieren.Hem(); const Pose& P=Game.Player(); const Pose Dog=Game.pet.World(Game); const double Dx=Dog.x-P.x,Dy=Dog.y-P.y;
-    double& Dt=S.VlinderDt; if(Nth==0) { Dt=FMath::Clamp(Time-S.VlinderT,0.,.05); S.VlinderT=Time; }
-    const bool Goed=H.foot && !Game.dieren.Busy() && Game.dieren.petting<=0. && !Game.airborne && H.quiet>(Nth?9.:5.) && Game.pet.stroking<=0. && (Nth==0 || (Dx*Dx+Dy*Dy<64. && FMath::Abs(Dog.speed)<.1));
-    double& K=S.Vlinder[Nth]; K=FMath::Clamp(K+(Goed?Dt/(Nth?4.5:3.2):-Dt*1.1),0.,1.); if(K<=0.) return;
+    using namespace wildshow; auto& S=DierShow; const Pose& P=Game.Player(); const Pose Dog=Game.pet.World(Game); S.VlinderDaar[Nth]=0.;
+    const double K=S.Vlinder[Nth]; if(K<=0.) return;
     // Where it wants to sit: his raised right hand; the tip of a wet nose.
     const double C=FMath::Cos(Nth?Dog.yaw:P.yaw),Q=FMath::Sin(Nth?Dog.yaw:P.yaw); const FVector Seat=Nth?FVector(Dog.x+.42*C,Dog.y+.42*Q,Dog.z+.50):FVector(P.x+HandVoor*C-HandRechts*Q,P.y+HandVoor*Q+HandRechts*C,P.z+HandHoog);
     const double E=FMath::SmoothStep(0.,1.,K),Loose=(1.-E)*E*1.6; const FVector Dance(FMath::Sin(Time*3.1)*Loose*.5,FMath::Cos(Time*2.6)*Loose*.5,FMath::Sin(Time*4.3)*Loose*.35);

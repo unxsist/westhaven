@@ -309,6 +309,7 @@ def export(P, table, args):
         ob = to_object(m, table)
         bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.context.view_layer.objects.active = ob
         f = out / (ob.name + ".fbx")
+        f.unlink(missing_ok=True)                                # the old one can be shared with another copy of the project
         bpy.ops.export_scene.fbx(filepath=str(f), use_selection=True, add_leaf_bones=False, object_types={"MESH"}, bake_anim=False, path_mode="STRIP", use_custom_props=False,
                                  mesh_smooth_type="OFF", use_tspace=False, colors_type="SRGB", use_mesh_modifiers=False)
         V = np.concatenate([v for d in m.parts.values() for v in d["P"]])
@@ -316,4 +317,4 @@ def export(P, table, args):
         print("FBX %s %d tris %.1f MB" % (ob.name, m.tris(), f.stat().st_size / 1e6), flush=True)
         bpy.data.objects.remove(ob, do_unlink=True)
     man = out / "manifest.json"; old = json.loads(man.read_text()) if man.exists() and pick else {}
-    old.update(rows); man.write_text(json.dumps(old, indent=1, sort_keys=True), encoding="ascii")
+    old.update(rows); man.unlink(missing_ok=True); man.write_text(json.dumps(old, indent=1, sort_keys=True), encoding="ascii")

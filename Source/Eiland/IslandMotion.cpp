@@ -59,7 +59,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     LastRide=Game.active;
     // On a ride of the fair the picture is made in IslandParkShow.cpp. It flows in from where this one stood, and back.
     const bool Waves=Game.werf.zwaai.mine && OwnEyes.in<.02;                            // he waves to the little plane, and looks at himself from behind
-    const bool Mounted=(Game.dinos.Busy() || Game.dieren.Busy() || Game.werf.Busy() || Game.dorp.Busy() || Game.regie.Busy() || Game.klein.on || Waves) && !bPhoto;            // the same for whoever sits on a dinosaur (IslandDinoShow.cpp)
+    const bool Mounted=(Game.dinos.Busy() || Game.dieren.Busy() || Game.werf.Busy() || Game.dorp.Busy() || Game.tocht.Busy() || Game.regie.Busy() || Game.klein.on || Waves) && !bPhoto;            // the same for whoever sits on a dinosaur (IslandDinoShow.cpp)
     const bool Thrill=Game.fair.Busy() && !bPhoto, Drawn=Game.pencil.Busy() && !bPhoto;      // Drawn: on the line he drew himself (IslandPotloodShow.cpp)
     const bool Plays=Game.spel.busy && !bPhoto;                 // and on a toy of the play meadow (IslandSpelWeideShow.cpp)
     const FTransform Before=Camera->GetComponentTransform();
@@ -129,6 +129,8 @@ void AIslandPilot::ChaseCamera(double Dt)
         KleinCamera(Dt,Before,Angle); DinoShow.bRiding=true;
     } else if(Mounted && Game.dorp.Busy()) {                       // in the cable car, on the sledge, in the mine train (IslandDorpShow.cpp)
         DorpCamera(Dt,Before,Angle); DinoShow.bRiding=true;
+    } else if(Mounted && Game.tocht.Busy()) {                      // in the mine train of the volcano, up the chimney (IslandTochtShow.cpp)
+        TochtCamera(Dt,Before,Angle); DinoShow.bRiding=true;
     } else if(Mounted && Game.regie.Busy()) {                      // a story carries him (IslandRegieShow.cpp)
         RegieCamera(Dt,Before,Angle); DinoShow.bRiding=true;
     } else if(Mounted) {
@@ -140,11 +142,12 @@ void AIslandPilot::ChaseCamera(double Dt)
         PenShow->Ride(Dt,Before,Angle);
         FTransform Sits; if(PenShow->Seat(Sits)) {
             const FVector At=Sits.GetLocation()*.01,Ahead=Sits.GetUnitAxis(EAxis::X),Up=Sits.GetUnitAxis(EAxis::Z);
-            PerchCamera({300+Game.pencil.rides,{At.X,At.Y,At.Z},{Ahead.X,Ahead.Y,Ahead.Z},{Up.X,Up.Y,Up.Z}},0,Dt);
+            PerchCamera({300+Game.pencil.rides,{At.X,At.Y,At.Z},{Ahead.X,Ahead.Y,Ahead.Z},{Up.X,Up.Y,Up.Z},.62*FMath::Min(HeroTall,1.3)},0,Dt);
         }
     }
     if(!Game.werf.Busy() && !Waves) WerfShow.bRiding=false;
     if(!Game.dorp.Busy() || bPhoto) DorpShow.bRiding=false;
+    TochtUit();
     if(Picture==6 && !bPhoto) RegieCamera(Dt,Before,Angle);         // "tot morgen": the lamps in his garden
     if(KleinShow && (!Game.klein.on || bPhoto)) KleinShow->bRiding=false;
     // Through the telescope: far away comes close, and he looks around by turning it.

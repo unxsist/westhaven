@@ -40,6 +40,9 @@ struct Child
 
 int main()
 {
+    // Out of the tunnel: the noise swells with every step, never in a jump; in the rooms and beside the stand there is no tunnel.
+    { double was=0.,most=0.; for(double y=-60.;y<=-38.;y+=.1) { const double m=Stadion::Mouth(PitchX,y); Expect(m>=was,"the noise only grows on the way out"); most=std::max(most,m-was); was=m; }
+      Expect(was==1. && most<.02 && Stadion::Mouth(PitchX,-54.5)==0. && Stadion::Mouth(PitchX+6.,-50.)==0.,"the mouth of the tunnel"); }
     // Nothing at all while it is not there, and nothing from far away.
     { Game g; g.active=Foot; Control c; for(int i=0;i<240;i++) g.Step(c,dt); Expect(!g.stadion.here && g.stadion.match.phase==Phase::Empty,"no stadium, no match"); }
     {
@@ -206,7 +209,7 @@ int main()
         Game g[2]; Ready(g[0],-6.,-10.); Ready(g[1],-6.,10.); g[1].stadion.team=against?1:0; g[0].time=g[1].time=71.;
         struct Letter { double at; int to; bool shows; Topic t; std::string bytes; double sent; }; std::vector<Letter> post; uint32_t luck=77u;
         const auto Dice=[&]() { luck=luck*1664525u+1013904223u; return double(luck>>8&0xffffff)/16777216.; };
-        Child child[2]; double leap=0.,apart=0.,sum=0.,late=0.,asked=-1.,silent=0.; int looks=0,goals[2]={},kicks[2]={},answers=0,wasPress=0; double lx=0.,ly=0.; bool once=false;
+        Child child[2]; double leap=0.,apart=0.,sum=0.,late=0.,asked=-1.,silent=0.; int looks=0,goals[2]={},kicks[2]={},answers=0,wasPress=0; double lx=0.,ly=0.; bool once=false; int drummed=0,read[2]={},booms[2]={},claps[2]={};
         const double Ends=against?150.:260.;
         for(double t=0.;t<Ends;t+=dt) {
             for(int i=0;i<2;i++) {
@@ -226,10 +229,14 @@ int main()
             if(t>4. && !once && g[0].stadion.match.phase==g[1].stadion.match.phase) { const auto& a=g[0].stadion.match.ball; const double d=std::hypot(a.x-b.x,a.y-b.y); sum+=d; ++looks; apart+=d>2.+.13*std::hypot(a.vx,a.vy); }        // a hard shot is three metres on in the time a message takes
             for(int i=0;i<2;i++) { for(const auto& w:g[i].stadion.match.words) goals[i]+=w.what==voetbal::Says::Goal; g[i].stadion.match.words.clear(); kicks[i]=g[i].stadion.presses; }
             if(against && std::abs(t-100.)<dt*.5) g[1].stadion.Choose(Stadion::Show::Penalties);
+            // The second one beats the big drum: both stands hear it and both clap it back.
+            if(!against && t>60. && t<62.) { const int k=int((t-60.)/.4); if(k>=drummed && drummed<5) { g[1].stadion.Drum(); ++drummed; } }
+            for(int i=0;i<2;i++) { auto& d=g[i].stadion.trom; for(;read[i]<d.said;++read[i]) { const auto& w=d.words[size_t(read[i])%d.words.size()]; booms[i]+=w.what==Trom::Says::Boom; claps[i]+=w.what==Trom::Says::Clap; } }
             if(against && t>108. && t<108.+dt) Expect(g[0].stadion.show==Stadion::Show::Penalties && g[1].stadion.show==Stadion::Show::Penalties,"the lever is there for both");
         }
         std::printf("over the line, %s: goals %d and %d, kicks %d and %d, places %d and %d; the ball on average %.2f m elsewhere (more than the line can help in %.1f%%), at most %.2f m in one step; of %d kicks with the ball %.0f showed nothing, the slowest after %.2f s\n",against?"against each other":"together, the first leaves after 150 s",goals[0],goals[1],kicks[0],kicks[1],g[0].stadion.me,g[1].stadion.me,sum/std::max(1,looks),100.*apart/std::max(1,looks),leap,answers,silent,late);
         Expect(g[0].stadion.me==0 && g[1].stadion.me==1,"everybody his own number"); Expect(goals[1]>0,"goals on both"); Expect(apart<looks*.03,"one ball");
+        if(!against) { std::printf("the big drum: %d and %d blows, %d and %d claps\n",booms[0],booms[1],claps[0],claps[1]); Expect(booms[1]==5 && claps[1]==5,"he drums and they answer"); Expect(booms[0]==5 && claps[0]==5,"and on the other side as well"); }
         Expect(leap<2.,"the ball flies and does not vanish"); Expect(late<.12,"his kick shows at once"); Expect(silent<=answers*.1,"and nearly every one");
         if(!against) { Expect(g[1].stadion.leads,"he plays on alone"); Expect(g[1].stadion.match.score[0]+g[1].stadion.match.score[1]+g[1].stadion.cups>0,"with the same score"); }
         // And alone again.

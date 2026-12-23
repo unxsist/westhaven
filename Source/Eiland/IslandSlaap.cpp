@@ -55,7 +55,7 @@ bool Slaap::Wake(Game& g,int which)
     if(On() || g.active!=Foot || g.riding>=0 || which<0 || which>=Beds || taken[which] || !Beside(g,which,fromX,fromY,fromZ,fromYaw)) return false;
     const Place& b=Places[which]; Pose& me=g.fleet[Foot];
     bed=which; at=Night; early=true; ++earlies; turn=goal=wish=0.; use=jump=false;
-    me.x=b.x; me.y=b.y; me.z=b.z; me.yaw=me.speed=me.vz=me.pitch=me.bank=0.; g.hoist=0.; g.swim=g.airborne=false;
+    me.x=b.x; me.y=b.y; me.z=b.z; me.yaw=me.speed=me.vz=me.pitch=me.bank=0.; g.hoist=0.; g.swim=g.airborne=false; g.feetX=me.x; g.feetY=me.y;
     return true;
 }
 

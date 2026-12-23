@@ -305,6 +305,16 @@ def _():
     prop(code("return N*(sin(P.x*.045+T*2.3)+sin(P.y*.051-T*1.9)+sin(P.z*.048+T*2.7))*1.1;",{"N":up,"P":loc,"T":node("Time")}),MP.MP_WORLD_POSITION_OFFSET)
 
 
+@material("M_WerfHelder",nanite=False,two_sided=True,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE)
+def _():
+    """The glass of the wind tube: as good as nothing in the middle, a cool edge where it bends away, and threads of wind that run up along it."""
+    up=node("VertexNormalWS"); eye=node("CameraVectorWS"); loc=node("LocalPosition")
+    rim=code("return pow(1.-saturate(abs(dot(normalize(N),normalize(V)))),3.);",{"N":up,"V":eye},1)
+    wind=code("float a=atan2(P.y,P.x)*9.; float s=sin(a*3.1+sin(P.z*.004-T*1.3)*1.7)*.5+.5; float z=frac(P.z*.0011-T*.55+sin(floor(a*1.7))*7.3); return pow(s,14.)*smoothstep(0.,.25,z)*smoothstep(1.,.45,z);",{"P":loc,"T":node("Time")},1)
+    prop(code("return lerp(float3(.75,.88,.95),float3(.55,.78,.88),R);",{"R":(rim,"")}),MP.MP_BASE_COLOR)
+    prop(code("return lerp(.022,.34,R)+W*.10;",{"R":(rim,""),"W":(wind,"")},1),MP.MP_OPACITY); prop(node("Constant",r=.06),MP.MP_ROUGHNESS); prop(node("Constant",r=.6),MP.MP_SPECULAR)
+
+
 @material("M_WerfVlies",nanite=False,two_sided=True,blend_mode=u.BlendMode.BLEND_ADDITIVE,shading_model=u.MaterialShadingModel.MSM_UNLIT)
 def _():
     """The skin of light in a door of the station (red of the model: 1 in the middle, 0 at the rim): threads of light that drift, and rings that run outwards after somebody went through."""
@@ -387,14 +397,14 @@ for slot in ("paint","glowpaint","gloss","rubber","stone","fabric","wood","steel
 WEAR["goud"]=lib.load_asset(PLEK+"/M_PlekGoud"); WEAR["leaf"]=lib.load_asset(SHIP+"/MI_Ship_leaf"); WEAR["raam"]=lib.load_asset(STAD+"/M_StadRaam"); WEAR["scherm"]=lib.load_asset(STAD+"/M_StadScherm"); WEAR["glass"]=lib.load_asset(SHIP+"/MI_Ship_glass")
 for slot,name in dict(golf="MI_Plek_golf",staal="MI_Plek_staal",roest="M_PlekStaal",doek="M_PlekDoek",touw="MI_Plek_touw",plank="MI_Plek_plank",plankdonker="MI_Plek_plankdonker",steen="MI_Plek_steen",steenrond="MI_Plek_steenrond",leien="MI_Plek_leien",brugbol="M_PlekBol",beeld="M_PlekBeeld").items(): WEAR[slot]=lib.load_asset(PLEK+"/"+name)
 WEAR["vlam"]=lib.load_asset(DEST+"/M_WerfVlam")
-WEAR["maan"]=lib.load_asset(DEST+"/M_WerfMaan"); WEAR["druppel"]=lib.load_asset(DEST+"/M_WerfDruppel"); WEAR["vlies"]=lib.load_asset(DEST+"/M_WerfVlies"); WEAR["wolkstraal"]=lib.load_asset(DEST+"/M_WerfStraal"); WEAR["wolkbeeld"]=lib.load_asset(DEST+"/M_WerfBeeld")
+WEAR["maan"]=lib.load_asset(DEST+"/M_WerfMaan"); WEAR["druppel"]=lib.load_asset(DEST+"/M_WerfDruppel"); WEAR["helder"]=lib.load_asset(DEST+"/M_WerfHelder"); WEAR["vlies"]=lib.load_asset(DEST+"/M_WerfVlies"); WEAR["wolkstraal"]=lib.load_asset(DEST+"/M_WerfStraal"); WEAR["wolkbeeld"]=lib.load_asset(DEST+"/M_WerfBeeld")
 # In the sky: slot, how it is tinted, rough, metal, grain. (lak and laknieuw stay: sneeuw() leaves them clean up there, and some copies bring their own colour.)
 HEMEL={slot:instance("MI_Werf_hemel_"+slot,"M_WerfHemel",{"Rough":rough,"Metal":metal,"Grain":grain},{},{"Tint":tint}) for slot,tint,rough,metal,grain in (
     ("gloss",(1.,1.,1.),.16,0.,0.),("fabric",(1.,1.,1.),.92,0.,0.),("paint",(1.,1.,1.),.55,0.,0.),("rubber",(1.,1.,1.),.82,0.,0.),("stone",(.9,.9,.88),.88,0.,0.),
     ("teak",(.75,.55,.40),.62,0.,1.),("wood",(.75,.55,.40),.66,0.,1.),("bark",(.55,.45,.38),.9,0.,1.),("touw",(.85,.70,.50),.9,0.,.5),("beton",(.35,.34,.31),.85,0.,0.),("goud",(1.,.62,.16),.24,1.,0.),("staal",(.62,.63,.65),.34,1.,0.),("steel",(.62,.63,.65),.34,1.,0.))}
 AARDS=("AardePijp","AardeDeksel","AardeHoop","AardeHendel","AardeArm","AardeBord","AardeBoor","AardeKind")       # these stand on the ground
 def zweeft(name): return name.startswith(("Ster","Maan","Aarde")) and name not in AARDS
-SHEETS=("gaas","glass","vlam","druppel","vlies","wolkstraal","wolkbeeld")      # masked or see-through: not for Nanite
+SHEETS=("gaas","glass","helder","vlam","druppel","vlies","wolkstraal","wolkbeeld")      # masked or see-through: not for Nanite
 for slot,item in WEAR.items():
     if not item: problems.append("nothing to wear for "+slot)
 

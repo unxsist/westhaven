@@ -648,7 +648,7 @@ def walvisring(L=5.):
 
 
 def glasring(L=5.):
-    """A piece of the glass tube: ribs of white steel and the bars between them. What one sees as glass is a shine on the bars."""
+    """A piece of the glass tube: ribs of white steel and the bars between them. What one sees as glass is a shine on the bars (streaks of light in the panes became dark stripes in the game)."""
     p = Part()
     q = boog(WALVIS, 26, .10)
     for x in (-L / 2 + .12,):
@@ -657,10 +657,6 @@ def glasring(L=5.):
     for i in (1, 6, 10, 14, 18, 22, 27):
         a = q[min(i, len(q) - 1)]
         p.cyl((-L / 2, a[0], a[1]), (L / 2, a[0], a[1]), .045, "paint", "#dfe8ee", 8)
-    for i, (a, b) in enumerate(((3, 5), (8, 9), (16, 17), (23, 25))):      # streaks of light in the panes
-        for s0, s1 in ((-.42, -.30), (-.24, -.21)):
-            w = [np.array([L * u, q[c][0] * .998, q[c][1]]) for u, c in ((s0, a), (s1, a), (s0 + .22, b), (s1 + .22, b))]
-            p.sheet(np.array([[w[0], w[1]], [w[2], w[3]]]), "glasvloer", rgb("#eafcff"), None, False, two=True)
     vloer(p, WALVIS, L, kleur="#7d8a94", stoep="#c9d3da", band=("#f4fbfd", "#2f7fb8"))
     return p
 

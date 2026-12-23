@@ -63,7 +63,7 @@ bool AIslandPilot::DressDorp()
     S.Smokes.Add({FVector(TreasureX+dorp::KampX,TreasureY+dorp::KampY,Ground+.05),2,0.});            // the fire of the pirates
     S.Smokes.Add({FVector(SummitX-19.,SummitY+28.,SummitTop+.05),2,0.});                 // the fire on the summit
     using namespace dorpshow;
-    S.Smokes.Add({FVector(WestX+80.,WestY+36.,WestHigh+.05),2,0.});                       // the fire of the diggers
+    S.Smokes.Add({FVector(WestX+75.,WestY+36.,WestHigh+.05),2,0.});                       // the fire of the diggers
     for(int i=0;i<2;i++) S.Wheel[i]=One(TEXT("Schachtrad"),FVector(ShaftX+(i?.31:-.31),ShaftY,Terrain(ShaftX,ShaftY)+14.8),180.,60000.f);
     S.Vane=One(TEXT("Windkop"),FVector(WindX,WindY,WestHigh+11.6),0.,60000.f);
     S.Sails=One(TEXT("Windrad"),FVector(WindX,WindY,WestHigh+11.6),0.,60000.f);
@@ -99,6 +99,7 @@ void AIslandPilot::AnimateDorp(double Dt)
     const bool New=S.bNew || Fire!=S.bVuur || Schat!=S.bSchat || Zon!=S.bZon || Winter!=S.bWinter || Gold!=S.bGold || Farm!=S.bFarm || Race!=S.bRace || Sea!=S.bSea; S.bNew=false; S.bVuur=Fire; S.bSchat=Schat; S.bZon=Zon; S.bRace=Race; S.bSea=Sea; S.bWinter=Winter; S.bGold=Gold; S.bFarm=Farm;
     if(Moves || New) {
         for(auto& R:S.Rows) for(auto& T:R.Now) T=Away;
+        S.bTank=S.bBord=false;
         const auto Put=[&](int Kind,int i,const FTransform& At) { auto& R=S.Rows[Kind]; if(R.Now.IsValidIndex(i)) R.Now[i]=At; };
         if(Winter) {
             for(int k=0;k<2;k++) {
@@ -134,6 +135,7 @@ void AIslandPilot::AnimateDorp(double Dt)
         // The great drop over the filling station: it turns, and while it fills somebody's tank it spins and hops for joy.
         int Nth=0; for(const dorp::Huis& H:dorp::Huizen()) if(dorp::V At;!std::strcmp(H.naam,"Tankplek") && dorp::Vind(H,"Druppel",At)) {
             const int k=Nth++; if(k>=4 || !Shown || FVector::DistSquared(To(At),Eye)>800.*800.) continue;
+            S.bTank=true;
             auto& O=S.Drops[k]; double Busy=0.; for(const auto& T:D.things) if(T.kind==Dorp::Kind::Tank && T.clock>Dorp::Napret && std::hypot(T.at.x-H.x,T.at.y-H.y)<20.) Busy=1.;
             O.V+=((Busy>0.?5.5:.6)-O.V)*(1.-FMath::Exp(-Dt*2.5)); O.Turn=FMath::Fmod(O.Turn+O.V*Dt,2.*PI); O.Up+=(Busy-O.Up)*(1.-FMath::Exp(-Dt*4.));
             const double Hop=FMath::Abs(FMath::Sin(Game.time*7.))*O.Up,Wide=1.+.05*FMath::Sin(Game.time*2.+k)-.10*Hop;
@@ -142,8 +144,9 @@ void AIslandPilot::AnimateDorp(double Dt)
         // The signs that laugh at whoever comes by fast.
         if(Shown) for(int i=0;i<int(D.borden.size()) && i<40;i++) {
             const auto& B=D.borden[size_t(i)]; const FVector At=To(B.at); if(!B.er || FVector::DistSquared(At,Eye)>420.*420.) continue;
+            S.bBord=true;
             const FQuat Bend(FVector(-FMath::Sin(B.kant),FMath::Cos(B.kant),0.),B.buig), Front(FVector::UpVector,B.yaw-PI*.5);
-            const double Beat=B.hoe==0?.02*FMath::Sin(Game.time*1.6+i):B.hoe==1?0.:.05*(B.hoe-1)*FMath::Sin(Game.time*(B.hoe==3?17.:12.)), Nod=B.hoe==0?.10+.05*FMath::Sin(Game.time*1.6+i):B.hoe>=2?.10*FMath::Sin(Game.time*13.):0.;
+            const bool Near=FVector::DistSquared(At,Eye)<140.*140.; const double Beat=B.hoe==0?(Near?.02*FMath::Sin(Game.time*1.6+i):0.):B.hoe==1?0.:.05*(B.hoe-1)*FMath::Sin(Game.time*(B.hoe==3?17.:12.)), Nod=B.hoe==0?.10+(Near?.05*FMath::Sin(Game.time*1.6+i):0.):B.hoe>=2?.10*FMath::Sin(Game.time*13.):0.;
             Put(K::SignPost,i,FTransform(Bend*Front,At*100.));
             Put(K::Face0+FMath::Clamp(B.hoe,0,3),i,FTransform(Bend*FQuat(FVector::UpVector,B.toer)*Front*FQuat(FVector::ForwardVector,-Nod),(At+Bend.RotateVector(FVector(0.,0.,Dorp::Bordhoog)))*100.,FVector(1.+Beat+.08*B.hoe)));
         }
@@ -349,14 +352,18 @@ void AIslandPilot::AnimateDorp(double Dt)
         }
         for(int k=0;k<K::KindCount;k++) {
             auto& R=S.Rows[k]; if(!R.Body) continue;
-            const bool Up=k>=K::Tongue?Schat:k>=K::Parade0?Zon:k==K::Bucket?Sea:k>=K::Dome?Winter:k>=K::WheelNew?Race:k>=K::Mill?Farm:k<=K::Sledge || k==K::Bell?Winter:Gold; if(R.Body->IsVisible()!=Up) R.Body->SetVisibility(Up);
+            const bool Up=k>=K::SignPost?S.bBord:k==K::Drop?S.bTank:k>=K::FireCab?Fire:k>=K::Tongue?Schat:k>=K::Parade0?Zon:k==K::Bucket?Sea:k>=K::Dome?Winter:k>=K::WheelNew?Race:k>=K::Mill?Farm:k==K::Bell?Winter || Fire:k<=K::Sledge?Winter:Gold; if(R.Body->IsVisible()!=Up) R.Body->SetVisibility(Up);
             if(!Up) continue;
+            // A row in which nothing moves is laid once more, so that nothing smears, and then left alone.
+            bool Still=!New; for(int i=0;Still && i<R.Now.Num();i++) Still=R.Now[i].Equals(R.Was[i],0.);
+            if(Still && R.bStill) continue;
+            R.bStill=Still;
             for(int i=0;i<R.Now.Num();i++) if(New || FVector::DistSquared(R.Now[i].GetLocation(),R.Was[i].GetLocation())>160000.) R.Was[i]=R.Now[i];
             R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true);
             R.Was=R.Now;
         }
     }
-    if(Dt<=0. || !Shown || (!Winter && !Gold && !Farm && !Race && !Sea && !Zon && !Schat)) { S.Heard=D.events; return; }
+    if(Dt<=0. || !Shown || (!Winter && !Gold && !Farm && !Race && !Sea && !Zon && !Schat && !Fire && !S.bTank && !S.bBord)) { S.Heard=D.events; return; }
     DorpFires(Dt);
     DorpSounds(Dt);
 }
@@ -542,10 +549,12 @@ void AIslandPilot::DorpSounds(double Dt)
     const bool Down=D.on==Dorp::Sledge || D.on==Dorp::Behind;
     if(Down) {
         const auto& Q=D.slee; const double Fast=FMath::Clamp(Q.v/(Q.baan?22.:28.),0.,1.);
-        if(Q.hop<=0.) Sounds.Hold(KlankOf(TEXT("dorp_slee"),N::wagen_bobslee),.10+.55*Fast,.72+.55*Fast);
+        if(Q.hop<=0.) Sounds.Hold(Q.baan?KlankOf(TEXT("dorp_asplank"),KlankOf(TEXT("dorp_slee"),N::wagen_bobslee)):KlankOf(TEXT("dorp_slee"),N::wagen_bobslee),.10+.55*Fast,.72+.55*Fast);
         Sounds.Hold(N::wind_fast,.05+.42*Fast*Fast,.8+.4*Fast);
     }
-    for(const auto& A:D.anderen) if(A.rijdt && !A.achterop && A.age<1.) { const FVector At=dorpshow::To(Dorp::OnSledge(A.s,A.w,A.hop,A.baan).at); Loop(KlankOf(TEXT("dorp_slee"),N::wagen_bobslee),At,.4*FMath::Clamp(A.v/20.,0.,1.),60.,.8+.3*FMath::Clamp(A.v/28.,0.,1.)); }
+    for(const auto& A:D.anderen) if(A.rijdt && !A.achterop && A.age<1.) { const FVector At=dorpshow::To(Dorp::OnSledge(A.s,A.w,A.hop,A.baan).at); Loop(A.baan?KlankOf(TEXT("dorp_asplank"),KlankOf(TEXT("dorp_slee"),N::wagen_bobslee)):KlankOf(TEXT("dorp_slee"),N::wagen_bobslee),At,.4*FMath::Clamp(A.v/20.,0.,1.),60.,.8+.3*FMath::Clamp(A.v/28.,0.,1.)); }
+    // The teeth of the rack railway, while a cabin takes him up the volcano or down again.
+    if(Game.riding>=0 && Game.riding<int(Game.chutes.size()) && !FCStringAnsi::Strcmp(Game.chutes[size_t(Game.riding)].id,"vuurbaan")) if(const N Teeth=KlankOf(TEXT("dorp_tandrad"),N::Count);Teeth!=N::Count) Sounds.Hold(Teeth,.35,1.);
     if(S.bWinter) for(int k=0;k<2;k++) if(D.lift.way) { const FVector At=dorpshow::To(D.InCabin(k,0.,0.,2.).at); Loop(KlankOf(TEXT("dorp_kabel"),N::lijn_kabel),At,.30*FMath::Clamp(D.lift.v/6.,.2,1.),D.on==Dorp::Cabin && D.cabin==k?200.:70.,.8+.02*D.lift.v); }
     if(S.bFarm && D.molen.er) { const FVector At(D.molen.as.x,D.molen.as.y,D.molen.as.z); Loop(KlankOf(TEXT("dorp_wieken"),N::Count),At,.3,90.); if(D.on==Dorp::Wiek) Sounds.Hold(N::wind_fast,.05+.07*FMath::Max(0.,FMath::Cos(D.WiekHoek(D.molen.wiek))),.7); }
     if(D.on==Dorp::Cabin && D.lift.way) Sounds.Hold(N::snow_wind,.16,.9);

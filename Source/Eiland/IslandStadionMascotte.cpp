@@ -83,7 +83,7 @@ void FStadionShow::AnimateMascot(double Dt)
     for(const auto& F:S.friends) if(F.known) Adds(F.x,F.y,F.yaw,F.speed,F.foot,F.nose);
     const auto& M=S.match; const auto Kind=S.arena.kind;
     Sees.football=S.Busy() && M.phase!=voetbal::Phase::Empty; Sees.ballX=PitchX+M.ball.x; Sees.ballY=M.ball.y; Sees.heat=Sees.football?M.heat:.7;
-    Sees.music=Kind==avond::Kind::Concert; Sees.drives=Kind==avond::Kind::Monster || Kind==avond::Kind::CarBall || Kind==avond::Kind::Pull;
+    Sees.music=Kind==avond::Kind::Concert || (S.trom.Busy() && S.trom.heat>.25); Sees.drives=Kind==avond::Kind::Monster || Kind==avond::Kind::CarBall || Kind==avond::Kind::Pull;
     if(Sees.football && ((M.phase==voetbal::Phase::Goal && M.clock>.7) || (M.phase==voetbal::Phase::Cup && M.bearer>=0))) {
         const int Who=M.phase==voetbal::Phase::Cup?M.bearer:M.scorer; Sees.feast=Who>=0;
         if(Who>=voetbal::Men) { Sees.feastX=PitchX+M.humans[size_t(Who-voetbal::Men)].x; Sees.feastY=M.humans[size_t(Who-voetbal::Men)].y; }

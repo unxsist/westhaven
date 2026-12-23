@@ -50,7 +50,7 @@ def zonnetoren():
     for r0, r1, kl, n in ((0, 1., (GEEL_,), 24), (1., 1.12, (WIT,), 24), (1.12, 2.6, (GEEL_, "#f7e3b4"), 24), (2.6, 2.75, (WIT,), 24), (2.75, 3.6, (TURK, "#2f8fc0"), 24)):
         for k in range(n):
             t = np.linspace(2 * PI * k / n, 2 * PI * (k + 1) / n, 4)
-            vel(p, "stone", np.array([[(M[0] + r * math.cos(a), M[1] + r * math.sin(a), .06) for a in t] for r in (max(r0, .01), r1)]), rgb(kl[k % len(kl)]), None, om=False)
+            vel(p, "stone", np.array([[(M[0] + r * math.cos(a), M[1] + r * math.sin(a), .06) for a in t] for r in (max(r0, .01), r1)]), rgb(kl[k % len(kl)]), None, om=True)
     for sx in (-1, 1):                                       # what stands in his way: the four corners
         for sy in (-1, 1):
             x0, x1 = sorted((M[0] + sx * 1.7, M[0] + sx * b / 2))
@@ -531,7 +531,7 @@ def zonneplein():
             else:
                 c = kl[(k + (i % 2)) % len(kl)] if len(kl) > 1 else kl[0]
             K = np.array([[(r * math.cos(a), r * math.sin(a), .055) for a in t] for r in (r0, r1 - .015)])
-            vel(p, "stone", K, rgb(tone(c, rng.uniform(.93, 1.05))), None, om=False)
+            vel(p, "stone", K, rgb(tone(c, rng.uniform(.93, 1.05))), None, om=True)
     p.lathe([(PLEIN + .35, -.25), (PLEIN + .35, .05), (PLEIN + .2, .085), (PLEIN - .02, .055)], "stone", "#d8ccb0", 128)
     # a hopscotch on the south side, a snail of coloured stones in the south-east
     for k in range(9):
@@ -567,7 +567,7 @@ def zonnespoor():
         w, z = np.broadcast_to(w, k + 1).copy(), np.broadcast_to(z, k + 1).copy()
         w[-1], z[-1] = w[0], z[0]
         K[:, j, :2], K[:, j, 2] = c + n * w[:, None], z
-    vel(p, "stone", K, rgb("#a79c8b"), None, om=True)
+    vel(p, "stone", K, rgb("#a79c8b"), None, om=False)
     m = 5200                                                 # loose stones on it
     c2, n2 = op(rng.uniform(0, L, m))
     w = rng.uniform(-1.9, 1.9, m)

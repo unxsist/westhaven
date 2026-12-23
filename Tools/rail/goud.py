@@ -7,14 +7,16 @@ from stoom import star
 W1, W2, W3, NUT, GOLDY = "#a9713c", "#8f5c30", "#c08a50", "#3a3532", "#ffbf24"
 
 
-def nugget(p, q, r, rng, col=GOLDY, mat="lak"):
-    """A lump of gold: a ball with dents."""
-    b = Part(); b.ball((0, 0, 0), 1., mat, col, 12, 8)
+def nugget(p, q, r, rng, col=GOLDY, mat="messing"):
+    """A lump of gold: knobs and hollows, and small flat faces that catch the sun (smooth and round it was a lemon)."""
+    b = Part(); b.ball((0, 0, 0), 1., mat, col, 13, 9)
+    k = unit(rng.normal(size=(7, 3))); h = rng.uniform(.22, .50, 7); d_ = unit(rng.normal(size=(3, 3)))
     for m, l in b.mats.items():
         for c in l:
-            n = c[0].shape[0]
-            f = rng.uniform(0, 6, 4); c[0][:] = c[0] * (1 + .16 * np.sin(c[0][:, [0]] * 2.6 + c[0][:, [2]] * 2.1 + f[0]) + .13 * np.sin(c[0][:, [1]] * 3.1 - c[0][:, [2]] * 2.7 + f[1]))
-    p.put(b, [tuple(q)], yaw=rng.uniform(0, 6), scale=np.array([[r * rng.uniform(.8, 1.35), r * rng.uniform(.8, 1.2), r * rng.uniform(.65, .95)]]))
+            d = unit(c[0].copy()); f = np.maximum(d @ k.T, 0) ** 5 @ h - .34 * (np.maximum(d @ d_.T, 0) ** 8).sum(1)
+            c[0][:] = d * (.74 + f)[:, None]
+            c[2] = np.asarray(flat(c[0], c[1]), c[2].dtype)
+    p.put(b, [tuple(q)], yaw=rng.uniform(0, 6), scale=np.array([[r * rng.uniform(.9, 1.3), r * rng.uniform(.8, 1.15), r * rng.uniform(.7, .95)]]))
 
 
 def heap(p, rng):
@@ -22,11 +24,11 @@ def heap(p, rng):
     nx, ny = 66, 17
     X, Y = np.meshgrid(np.linspace(-6.5, 6.5, nx), np.linspace(-1.30, 1.30, ny), indexing="ij")
     Z = -.62 + 1.12 * np.clip(1 - (Y / 1.42) ** 2, 0, 1) * (.76 + .24 * np.sin(X * 1.25 + 1.1)) * np.clip((6.62 - np.abs(X)) * .75, 0, 1) + rng.normal(0, .022, X.shape)
-    p.sheet(np.stack([X, Y, Z], 2), "lak", "#f3a516", None, False)
+    p.sheet(np.stack([X, Y, Z], 2), "lak", "#e8950f", None, False)
     for _ in range(230):
         x, y = rng.uniform(-6.2, 6.2), rng.uniform(-1.12, 1.12)
         z = float(Z[np.abs(X[:, 0] - x).argmin(), np.abs(Y[0] - y).argmin()])
-        nugget(p, (x, y, z + .02), rng.uniform(.06, .17), rng, (GOLDY, "#ffd65a", "#f2b21e")[rng.integers(3)], "messing" if rng.random() < .3 else "lak")
+        nugget(p, (x, y, z + .02), rng.uniform(.06, .17), rng, *((WHITE, "messing") if rng.random() < .3 else (("#f5a81c", "#ffc43a", "#e8930f")[rng.integers(3)], "lak")))
 
 
 def loader(p, rng):
@@ -63,10 +65,10 @@ def loader(p, rng):
             p.box(x - .09, x + .09, y - .09, y + .09, zb, zt + .15, "plankhout", W2, .012)
     X, Y = np.meshgrid(np.linspace(x0 + .06, x1 - .06, 22), np.linspace(y0 + .06, y1 - .06, 20), indexing="ij")
     Z = zt - .45 + .95 * np.clip(1 - (X / 2.9) ** 2, 0, 1) * np.clip(1 - ((Y - (y0 + y1) / 2) / 2.8) ** 2, 0, 1) + rng.normal(0, .03, X.shape)
-    p.sheet(np.stack([X, Y, Z], 2), "lak", "#f3a516", None, False)
+    p.sheet(np.stack([X, Y, Z], 2), "lak", "#e8950f", None, False)
     for _ in range(110):
         i, j = rng.integers(1, 21), rng.integers(1, 19)
-        nugget(p, (X[i, j], Y[i, j], Z[i, j] + .03), rng.uniform(.10, .24), rng, (GOLDY, "#ffd65a", "#f2b21e")[rng.integers(3)], "messing" if rng.random() < .3 else "lak")
+        nugget(p, (X[i, j], Y[i, j], Z[i, j] + .03), rng.uniform(.10, .24), rng, *((WHITE, "messing") if rng.random() < .3 else (("#f5a81c", "#ffc43a", "#e8930f")[rng.integers(3)], "lak")))
     # four posts and a roof of planks over it, with a star on both ends
     for x in (x0, x1):
         for y in (y0, y1):
@@ -126,7 +128,7 @@ def stand(p):
     plaat(p, rrect(-.42, .42, 1.12, 1.80, .08), (), -.05, 1, .05, "lak", "#7a2f22"); plaat(p, rrect(-.46, .46, 1.08, 1.84, .10), [rrect(-.40, .40, 1.14, 1.78, .07)], -.03, 1, .08, "messing", WHITE)
     rng = np.random.default_rng(4)
     for x, z, r in ((-.17, 1.32, .13), (.13, 1.30, .14), (-.01, 1.50, .13), (.02, 1.29, .10)):
-        nugget(p, (x, .01, z), r, rng)
+        nugget(p, (x, .01, z), r, rng, "#ffb727", "lak")
 
 
 def wheel_(p):
@@ -140,7 +142,7 @@ def wheel_(p):
 
 def make(parts, seats):
     rng = np.random.default_rng(31)
-    loader(parts["Goudlader"], rng); spout(parts["GoudTuit"]); stand(parts["GoudPost"]); wheel_(parts["GoudRad"]); heap(parts["GoudBult"], rng); nugget(parts["GoudKlomp"], (0, 0, 0), .11, rng, "#ffc52e")
+    loader(parts["Goudlader"], rng); spout(parts["GoudTuit"]); stand(parts["GoudPost"]); wheel_(parts["GoudRad"]); heap(parts["GoudBult"], rng); nugget(parts["GoudKlomp"], (0, 0, 0), .11, rng, "#ffb727", "lak")
 
 
 LOOSE = ("GoudBult", "Goudlader")
