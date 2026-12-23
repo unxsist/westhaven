@@ -206,7 +206,7 @@ void AIslandPilot::TownJoins(Control& Input)
         EDuo What=EDuo::None; const int Who=TownFriend(What); if(Who<0) return;
         const FFolk& F=Folk[Who]; const int Slot=F.Lives; if(!Nearby.IsValidIndex(Slot)) return;
         Input.use=false; W.What=What; W.Who=Who; W.T=0.; W.Off=-1.; W.Times++; W.Him=DuoHere();
-        W.Them.x=F.Spot.X; W.Them.y=F.Spot.Y; W.Them.z=F.Height+F.Lift; W.Them.yaw=FMath::DegreesToRadians(F.Face); W.Them.tall=F.Size*KinOf(IslandTown::People[F.Person].Rig).Tall; W.Theirs=DuoAt(W.Them); W.Does=FTwo();
+        W.Them.x=F.Spot.X; W.Them.y=F.Spot.Y; W.Them.z=F.Height; W.Them.yaw=FMath::DegreesToRadians(F.Face); W.Them.tall=F.Size*KinOf(IslandTown::People[F.Person].Rig).Tall; W.Theirs=DuoAt(W.Them); W.Does=FTwo();
     }
     // For as long as their hands are on their way he stays where he is; after that he may go when he likes.
     const double Bound=W.What==EDuo::Five?.55:W.What==EDuo::Hug?1.1:W.What==EDuo::Selfie?2.5:.8;
@@ -225,7 +225,7 @@ void AIslandPilot::StepWithTown(double Dt)
         const bool Child=TownChild(F); F.Say=uint8(Child || F.Luck<.4?IslandTown::EDo::Cheer:IslandTown::EDo::Wave); F.SayLeft=Child?1.5:2.; F.bFaces=true; F.Calm=2.; if(Child) F.Hop=1.;
         W.Off=1.; Ends(); return;
     }
-    duo::Spot Now=W.Them; Now.x=F.Spot.X; Now.y=F.Spot.Y; Now.z=F.Height+F.Lift; Now.yaw=FMath::DegreesToRadians(F.Face);
+    duo::Spot Now=W.Them; Now.x=F.Spot.X; Now.y=F.Spot.Y; Now.z=F.Height; Now.yaw=FMath::DegreesToRadians(F.Face);
     FMateDoes Does; DuoStep(W.What,W.T,true,0,W.Him,W.Them,Now,Does,W.Theirs,W.Off); W.Does=Does.Duo;
     if(W.Off>=0.) return;
     // What is heard and seen of it.

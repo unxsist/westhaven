@@ -427,16 +427,6 @@ struct Planner
         return true;
     }
     static int KeyOf(const B::Spot& s,int i) { return s.table>=0?1000000+s.table:i; }
-    // And where everybody stands or sits then: two shop windows, two stalls or a bench beside a window can be so close that whoever stands before the one stands in who stands before the other.
-    struct Foot { double x,y,from,to; };
-    std::unordered_map<long long,std::vector<Foot>> feet;
-    static long long Tile(double x,double y,int dx=0,int dy=0) { return static_cast<long long>(std::floor(x)+dx+20000.)*100000+static_cast<long long>(std::floor(y)+dy+20000.); }
-    bool Room(const B::Leg& l,int count,double from,double to) const
-    {
-        for(int m=0;m<count;m++) for(int dx=-1;dx<2;dx++) for(int dy=-1;dy<2;dy++) if(const auto f=feet.find(Tile(l.seat[m].x,l.seat[m].y,dx,dy));f!=feet.end())
-            for(const Foot& q:f->second) if(std::hypot(q.x-l.seat[m].x,q.y-l.seat[m].y)<.55) for(double day:{-B::Day,0.,B::Day}) if(from+day<q.to+3. && to+day>q.from-3.) return false;
-        return true;
-    }
 
     // To a place, and what he does there; false when it cannot be done.
     bool Go(const B::Group& one,std::vector<B::Leg>& legs,const Stop& s,double stay,B::Does does,double reach,double shift,double& t,int& here,int& there)
@@ -456,17 +446,16 @@ struct Planner
         const B::Spot& p=out.spots[size_t(s.spot)];
         const int key=KeyOf(p,s.spot);
         const double from=std::fmod(walk.to+shift,B::Day),till=from+stay;
+        if(does!=D::In && !Clear(key,from,till)) { out.tracks.resize(size_t(walk.first)); out.crossings.resize(size_t(walk.over)); return false; }
+        if(does!=D::In) taken[key].push_back({from,till});
         B::Leg rest; rest.does=does; rest.spot=s.spot; rest.from=walk.to; rest.to=walk.to+stay; Sit(rest,one,s.spot);
-        if(does!=D::In && (!Clear(key,from,till) || !Room(rest,one.count,from,till))) { out.tracks.resize(size_t(walk.first)); out.crossings.resize(size_t(walk.over)); return false; }
-        if(does!=D::In) { taken[key].push_back({from,till}); for(int m=0;m<one.count;m++) feet[Tile(rest.seat[m].x,rest.seat[m].y)].push_back({rest.seat[m].x,rest.seat[m].y,from,till}); }
         walk.seat[0]=rest.seat[0]; walk.seat[1]=rest.seat[1]; walk.seat[2]=rest.seat[2];
         legs.push_back(walk); legs.push_back(rest); for(int j:way) used[size_t(j)]++; load[Quarter(p.x,p.y)]++; busy++; if(does!=D::In) stayed[Quarter(p.x,p.y)]+=stay*one.count;
         t=rest.to; here=s.joint; there=s.spot; return true;
     }
     // Nothing came of this day: the places he had taken are free again.
-    void Undo(const std::vector<B::Leg>& legs,int count)
+    void Undo(const std::vector<B::Leg>& legs)
     {
-        for(const B::Leg& l:legs) if(l.does!=B::Does::In && l.does!=B::Does::Walk) for(int m=0;m<count;m++) if(const auto f=feet.find(Tile(l.seat[m].x,l.seat[m].y));f!=feet.end() && !f->second.empty()) f->second.pop_back();
         for(const B::Leg& l:legs) if(l.does!=B::Does::In && l.does!=B::Does::Walk) if(const auto t=taken.find(KeyOf(out.spots[size_t(l.spot)],l.spot));t!=taken.end() && !t->second.empty()) t->second.pop_back();
     }
     // He is one of the people of the town from now on.
@@ -553,7 +542,7 @@ struct Planner
             }
             if(legs.size()<3 || !go(home,6.,D::In,1200.) || t>B::Day-3.) bad=true;
             if(!bad) { legs.back().to=B::Day; }
-            if(bad) { Undo(legs,one.count); out.tracks.resize(tracks); out.crossings.resize(crossings); continue; }
+            if(bad) { Undo(legs); out.tracks.resize(tracks); out.crossings.resize(crossings); continue; }
             Settle(one,legs,shift); g++;
         }
         (void)mine;
@@ -632,7 +621,7 @@ struct Planner
                 }
                 if(Go(one,legs,to,stay,does,360.,shift,t,here,there)) out_++;
             }
-            if(!out_ || !Go(one,legs,*home,6.,D::In,900.,shift,t,here,there) || t>B::Day-3.) { Undo(legs,one.count); out.tracks.resize(tracks); out.crossings.resize(crossings); thin->failed++; continue; }
+            if(!out_ || !Go(one,legs,*home,6.,D::In,900.,shift,t,here,there) || t>B::Day-3.) { Undo(legs); out.tracks.resize(tracks); out.crossings.resize(crossings); thin->failed++; continue; }
             legs.back().to=B::Day; const double was=thin->met; Settle(one,legs,shift); count(out.groups.back()); g++; if(thin->met<was+60.) thin->failed++;
         }
     }
@@ -671,7 +660,7 @@ struct Planner
                 const double go=std::hypot(p.x-at.x,p.y-at.y)*1.45/one.pace, after=std::hypot(p.x-door.x,p.y-door.y)*1.45/one.pace+40., room=B::Day-t-go-after; if(room<70.) break;
                 if(Go(one,legs,next->chair,std::min(room,dice(150.,270.)),one.count>1?D::Chat:D::Sit,420.,shift,t,here,there)) sat++;
             }
-            if(!sat || !Go(one,legs,*home,6.,D::In,900.,shift,t,here,there) || t>B::Day-3.) { Undo(legs,one.count); out.tracks.resize(tracks); out.crossings.resize(crossings); first->failed++; continue; }
+            if(!sat || !Go(one,legs,*home,6.,D::In,900.,shift,t,here,there) || t>B::Day-3.) { Undo(legs); out.tracks.resize(tracks); out.crossings.resize(crossings); first->failed++; continue; }
             const double was=first->sat; legs.back().to=B::Day; Settle(one,legs,shift); count(); if(first->sat<was+60.) first->failed++;
         }
     }
@@ -760,7 +749,7 @@ struct Planner
                 const D does=one.kin==K::Jogger?D::Stand:window?D::Look:one.count>1?D::Talk:dice()<.5?D::Ring:D::Look; const double stay=one.kin==K::Jogger?dice(1.5,3.):one.count>1 && !window?dice(6.,18.):dice(3.,10.);
                 if(Go(one,legs,to->stop,stay,does,520.,shift,t,here,there)) { far_++; side=to->side; way=-way; } else missed++;
             }
-            if(far_<2 || !Go(one,legs,*home,6.,D::In,1000.,shift,t,here,there) || t>B::Day-3.) { Undo(legs,one.count); out.tracks.resize(tracks); out.crossings.resize(crossings); thin->failed++; continue; }
+            if(far_<2 || !Go(one,legs,*home,6.,D::In,1000.,shift,t,here,there) || t>B::Day-3.) { Undo(legs); out.tracks.resize(tracks); out.crossings.resize(crossings); thin->failed++; continue; }
             legs.back().to=B::Day; const double was=thin->met; Settle(one,legs,shift); count(out.groups.back()); g++; if(thin->met<was+30.) thin->failed++;
         }
     }
