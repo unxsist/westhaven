@@ -4,8 +4,10 @@
 // into and is not solid yet gets a Block of its own, as large as it is drawn (IslandSolid.cpp).
 #include "IslandSim.h"
 #include "IslandAtlas.h"
+#include "IslandOpen.h"
 #include <functional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace island
@@ -16,14 +18,20 @@ struct Cut { float x,y,halfX,halfY,low,high,turn; };
 enum class Round : uint8_t { Box, Cylinder, Cone, Ball };
 const std::vector<Cut>& CutsOf(Round shape);                          // a cube, cylinder, cone or ball of one metre
 const std::vector<Cut>* CutsOf(const std::string& mesh);              // by the last part of its name; null: nothing to bump into, or not known
+void OwnPlan(const std::string& mesh,std::vector<Cut>& cuts);         // of a building with a plan of its own (IslandGevelVrij.cpp): takes out what would close its doors, halls, stairs, lifts
+void OwnTown(const std::string& mesh,std::vector<Cut>& cuts);         // the same for what I built in the towns and by the water (IslandKoepel.cpp): terraces, stairs, slides, dens
 double TrunkOf(const std::string& mesh,double& x,double& y);          // how thick the trunk of a tree is, and where it stands; 0 when it is not known
 bool GiantTree(const std::string& mesh);                                  // a tree nothing brings down: a wall as it is drawn
+// Is it so large that it is always drawn, also between him and the lens? Half sizes in metres. Whatever is smaller goes out of the picture as a
+// whole there (IslandVeil.cpp, by this same rule). Then the lens has to stay in front of it, as in front of a wall.
+bool Stays(const std::string& mesh,double halfX,double halfY,double halfZ);
+inline bool Goes(double halfX,double halfY) { return (halfX<halfY?halfX:halfY)>.25; }          // of those: also when it only stands in between. A sign or a pole stays
 bool Yields(const std::string& path,const std::string& skin);         // leaves, water, ropes, flags, people: he goes through those
 
 struct Firm
 {
-    enum Why : uint8_t { Added, Flat, Known, Reachless, Tread, Road, Rails, Taken, Whys, Second };   // Second: to be put down in the second round
-    struct Drawn { const std::vector<Cut>* cuts=nullptr; double x=0.,y=0.,z=0.; double ax[3][3]={{1,0,0},{0,1,0},{0,0,1}}; double size[3]={1,1,1}; bool wild=false; };      // wild: a rock in the land, there are twenty thousand of them; only the land itself is asked
+    enum Why : uint8_t { Added, Flat, Known, Reachless, Tread, Road, Rails, Taken, Hall, Whys, Second };   // Hall: its owner has a room there; Second: to be put down in the second round
+    struct Drawn { const std::vector<Cut>* cuts=nullptr; double x=0.,y=0.,z=0.; double ax[3][3]={{1,0,0},{0,1,0},{0,0,1}}; double size[3]={1,1,1}; bool wild=false; bool stays=false,goes=false; };      // stays, goes: see Stays; wild: a rock in the land, there are twenty thousand of them; only the land itself is asked
     using Many=std::function<void(int,const std::function<void(int)>&)>;    // does something so many times, in any order: over all cores
     explicit Firm(Game& game);
     void Add(const Drawn& thing,int tag=0);                            // everything that is drawn, one after the other
@@ -31,12 +39,20 @@ struct Firm
     void Weak(int wall,const Drawn& part);
     int Settle(const Many& many={});                                   // and then once: gives the walls. How many
     std::function<bool(const Block&)> keep;                            // must stay free: a road, a landing strip, a race line
-    struct Piece { Block b; int tag; Why why=Flat; float rise=0.f; bool wild=false; int wall=-1,walls=0; };     // rise: how much a slanting one climbs from its one end to the other; wall: the first one it got in Game::walls, and how many
+    struct Piece { Block b; int tag; Why why=Flat; float rise=0.f; bool wild=false; int wall=-1,walls=0; std::vector<Block> rest{}; };     // rise: how much a slanting one climbs from its one end to the other; wall: the first one it got in Game::walls, and how many; rest: what is left of one that shut something
     std::vector<Piece> pieces;                                         // what was asked, and why it got a wall or not
-    int count[Whys]={}, things=0, grown=0, halves=0, flush=0, second=0;
+    int count[Whys]={}, things=0, grown=0, halves=0, flush=0, second=0, unbarred=0;
 private:
     Why Judge(Block& b,double land,double rise) const;          // may make it lower: a pier up to the road it carries
-    Why Wild(const Block& b) const;
+    Why Wild(Block& b) const;
+    Why End(Block& b,bool wild) const;                          // it is solid to the eye and to nobody else. Does it shut something that has to stay open?
+    enum Fill : uint8_t { None, Under, Over, Hollow };
+    Fill Room(Block& b,bool wild,bool part=false,double* share=nullptr) const;        // would it bury a floor of the owner (Under: lowered to below that floor; Over: nothing is left of it) or fill a room he left open (Hollow)?
+    void Rest(const Block& b,bool wild,std::vector<Block>& out) const;     // of one that shuts something: the parts that do not
+    bool Kept(const Block& b) const;                            // does anything have to stay free there: a road, a stair, the rails, somebody's place?
+    bool Bars(const Block& b) const;                            // does it close a stair?
+    bool OnRails(const Block& b) const;
+    bool Parked(const Block& b) const;                          // a ride, or right in front of one?
     bool Already(const Block& b,double ribs) const;
     bool Open(const Block& b) const;
     struct Whole { int first,count; double x,y; bool small; };
@@ -45,9 +61,13 @@ private:
     std::vector<Large> larges;
     bool Stands(const Block& b) const;                                 // does somebody have to be able to stand there?
     void Flush(size_t first);
+    void Unbar(size_t first);
+    void Unfill(size_t first);
+    void Carve(int wall,double floor);
     bool Backed(const Block& b) const;                                 // a thin panel against the wall of a building?
     Game& g;
-    std::vector<body::Vec> free;                                       // places he has to be able to stand: where he arrives, gets in, or picks something up
+    std::vector<open::Place> free;                                     // places where somebody has to be able to stand or go by (IslandOpen.h)
+    std::unordered_map<int,std::vector<int>> plots;                    // and which of them are in a square of 16 m
 };
 
 const std::vector<Cut>* PlugsOf(const std::string& mesh,Firm::Drawn& at);    // of the ship, his house and other models that stand there once: what their plan left open

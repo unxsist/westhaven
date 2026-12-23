@@ -8,6 +8,7 @@
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 using namespace island;
@@ -27,6 +28,7 @@ void AIslandPilot::VerteKnoppen(const TMap<FString,double>& Keys)
     Turned.Reset();
     for(const auto& Key:Keys) {
         FString Who,Dial; if(!Key.Key.Split(TEXT(":"),&Who,&Dial)) continue;
+        if(Who==TEXT("engine")) { if(auto* Var=IConsoleManager::Get().FindConsoleVariable(*Dial)) Var->Set(float(Key.Value),ECVF_SetByCode); else UE_LOG(LogTemp,Warning,TEXT("WESTHAVEN_DIAL_UNKNOWN %s"),*Dial); continue; }      // "engine:r.Something=0": holds until the next picture that says otherwise
         FString Part; const bool bColour=Dial.Split(TEXT("."),&Dial,&Part);
         int Found=0;
         for(auto& Each:GrowthSkins) {
