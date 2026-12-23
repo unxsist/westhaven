@@ -89,7 +89,7 @@ void AIslandPilot::DumpWorld() const
             }
         }
     }
-    for(const auto& W:Game.walls) Text+=FString::Printf(TEXT("w %.3f %.3f %.3f %.3f %.3f %.3f %d %.5f %d\n"),W.x,W.y,W.halfX,W.halfY,W.top,FMath::Max(-1000.,W.low),int(W.deck),W.turn.angle,int(W.firm));
+    for(const auto& W:Game.walls) Text+=FString::Printf(TEXT("w %.3f %.3f %.3f %.3f %.3f %.3f %d %.5f %d\n"),W.x,W.y,W.halfX,W.halfY,W.top,FMath::Max(-1000.,W.low),int(W.deck),W.turn.angle,W.firm?W.stays?2:W.goes?3:1:0);
     for(const auto& S:Game.stairs) Text+=FString::Printf(TEXT("a %.3f %.3f %.3f %.3f %.3f %.3f %.3f\n"),S.x0,S.y0,S.z0,S.x1,S.y1,S.z1,S.half);
     for(const auto& P:Game.props) Text+=FString::Printf(TEXT("p %d %.3f %.3f %.3f %.2f\n"),int(P.kind),P.x,P.y,P.z,P.size);
     for(const auto& L:Lanterns) Text+=FString::Printf(TEXT("l %.3f %.3f %.3f %.1f\n"),L.At.X,L.At.Y,L.At.Z,L.Power);

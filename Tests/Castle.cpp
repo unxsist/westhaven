@@ -143,13 +143,13 @@ int main()
         Walk w(*g); Control c; c.go=1.;
         double wet=0.;
         // The foot of the corner towers stands in the moat, with a rim above the water. Whoever has swum against that for twelve seconds turns to and fro, as a child does.
-        while(w.t<40.) { c.viewYaw=yaw+(w.t>12.?1.3*std::sin((w.t-12.)*.7):0.); w.Step(c); turned+=w.t>12. && w.t<=12.+Dt; wet=std::max(wet,double(g->Swimming())); if(std::max(std::abs(X(*g)),std::abs(Y(*g)))>50.5) break; }
+        while(w.t<40.) { if(w.t>12.) w.eye.yaw=Wrap(yaw+1.3*std::sin((w.t-12.)*.7)); w.Step(c); turned+=w.t>12. && w.t<=12.+Dt; wet=std::max(wet,double(g->Swimming())); if(std::max(std::abs(X(*g)),std::abs(Y(*g)))>50.5) break; }
         const bool dry=std::max(std::abs(X(*g)),std::abs(Y(*g)))>50.;
         all++; out+=dry; longest=std::max(longest,w.t);
         if(!dry || (wet<.5 && !(side==3 && k==0))) { std::printf("  side %d at %.0f: %.1f %.1f %.1f after %.1f s, swam %d\n",side,u,X(*g),Y(*g),Z(*g),w.t,int(wet)); Check(dry,"out of the moat"); }
     }
     std::printf("CASTLE moat: %d of %d out, slowest %.1f s, %d had to turn\n",out,all,longest,turned);
-    Check(turned<=4,"most of them get out of the moat straight on");
+    Check(turned==0,"they all get out of the moat straight on");
     // ---- On foot over the bridge, under the portcullis, into the yard: nothing he cannot see may hang there.
     for(int n=0;n<6;n++) {
         auto g=World();

@@ -36,7 +36,7 @@ int main(int argc,char** argv)
     double box[4]={-world::HalfX,-world::HalfY,world::HalfX,world::HalfY}; if(const char* a=std::getenv("SOLID_AREA")) std::sscanf(a,"%lf %lf %lf %lf",box,box+1,box+2,box+3);
     const auto& map=g.crash.Walls(g.walls);
     const std::vector<Sheet> sheets=Sheets(std::string(argv[1])+"/World.bin");
-    for(Form& f:forms) if(f.uses>10 && f.tri.size()>3000) Thin(f);
+    for(Form& f:forms) Shape(f);
     // Which things reach into which square.
     const int nx=int(std::ceil((box[2]-box[0])/Tile)),ny=int(std::ceil((box[3]-box[1])/Tile));
     std::vector<std::vector<int>> in(size_t(nx*ny)); std::vector<std::vector<std::array<int,2>>> flat(size_t(nx*ny));

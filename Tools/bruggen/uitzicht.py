@@ -37,6 +37,9 @@ def plek_():
             p.put(q, [(math.cos(m) * R, math.sin(m) * R, z)], m)
             a = b
         z += h
+    for i in range(42):                                    # the mortar inside: without it the sea shines through every joint
+        m = math.radians(-105 + 5 * (i + .5))
+        p.put(Part().box(-.165, .165, -.275, .275, -.4, z - .02, "steenrond", "#6b655a", 0), [(math.cos(m) * R, math.sin(m) * R, 0)], m)
     n = 21
     for i in range(n):                                     # teak on top: warm to lean on
         m = math.radians(-105 + 210 * (i + .5) / n)

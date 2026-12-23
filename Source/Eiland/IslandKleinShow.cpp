@@ -134,9 +134,10 @@ void AIslandPilot::AnimateKlein(double Dt)
         if(L.klappen!=S.Klappen) { S.Klappen=L.klappen; if(Muis) Sounds.Play(N::landing_thud,.10,0.,2.); else if(Big<=2.) Sounds.Play(N::landing_thud,.25,0.,1.2); else { Sounds.Play(N::boom_big,.55,0.,.8); Rumble=1.; Toon(EToon::Stofring,Voet,5.); } }
         S.Tik=0.;
     } else S.Wissels=Me.wissels;
-    if(Me.on && Me.in && Me.in->lijf.doet==klein::Doet::Zweeft) {
+    const bool Gehaald=Me.on && Me.in && Me.in->rit.in>=0 && Me.in->rit.zweef>0.;       // carried back to the road, car and all
+    if(Me.on && Me.in && (Gehaald || Me.in->lijf.doet==klein::Doet::Zweeft)) {
         S.Open=FMath::Min(1.,S.Open+Dt*5.); const double Zwaai=.12*FMath::Sin(T*3.3),Uit=S.Open*(1.+.18*FMath::Sin(S.Open*PI));
-        S.Rows[K::Paraplu].Now[0]=FTransform(FQuat(FVector::ForwardVector,Zwaai)*FQuat(FVector::RightVector,.10*FMath::Sin(T*2.6)),(Voet+FVector(0.,0.,1.18*KleinTall()))*100.,FVector(KleinTall()*FMath::Max(.02,Uit)));
+        S.Rows[K::Paraplu].Now[0]=FTransform(FQuat(FVector::ForwardVector,Zwaai)*FQuat(FVector::RightVector,.10*FMath::Sin(T*2.6)),(Voet+FVector(0.,0.,(Gehaald?.9:1.18)*KleinTall()))*100.,FVector(KleinTall()*(Gehaald?1.7:1.)*FMath::Max(.02,Uit)));
     } else S.Open=0.;
     S.bLeeg=true;
     for(auto& R:S.Rows) if(R.Body) {
@@ -213,6 +214,7 @@ void AIslandPilot::KleinBaan(double Dt)
     if(R.toetsen!=S.Toetsen && R.toets>=0) {      // a scale down the piano: white keys only
         static constexpr int Wit[7]={0,2,4,5,7,9,11}; const int Key=51-R.toets,Note=12*(Key/7)+Wit[Key%7]-27; Sounds.Play(N::piano_note,.62*R.luid,0.,FMath::Pow(2.,FMath::Clamp(Note,-26,26)/12.));
     }
+    if(R.gered!=S.Gered) { S.Gered=R.gered; Sounds.Play(N::whoosh,.4,0.,1.3); Sounds.Play(N::magic_sparkle,.5,0.,1.2); Toon(EToon::Glitter,Naar(A.at)+FVector(0.,0.,.06),.12); }
     S.Botst=A.botst; S.Landt=A.landt; S.Zoet=A.zoet; S.Snoep=R.snoep; S.Toetsen=R.toetsen;
 }
 

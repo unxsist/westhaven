@@ -265,6 +265,7 @@ private:
         // Halls he can walk into (IslandGevelHal.cpp). Kind 0: a tower (a floor that plays, a machine with balls, a sofa that bounces), 2: the library, 3: the toy shop, 4: the church.
         struct FHall { FVector At=FVector::ZeroVector; double Yaw=0.,Wide=0.,Deep=3.5,High=4.,BoxX=0.,SofaX=0.,Next=0.,Sat=-99.,Boing=0.; int Kind=0,Key=0,Turns=0,Run=0; int Last[4]={-1,-1,-1,-1}; double Rang[8]={-99.,-99.,-99.,-99.,-99.,-99.,-99.,-99.}; double Look=0.,Hail=0.,Puff=0.; bool bIn=false; TArray<USceneComponent*> Parts; }; TArray<FHall> Halls;
         TArray<UStaticMeshComponent*> Tiles; TArray<double> TileTill;
+        UPointLightComponent* Room[2]{};                       // the lamps of the hall he is at: the street's burn only after dark (Lanterns), and by day a hall was a dark hole
         int Lifts=0;
         // The radio as big as a block of flats plays and its loudspeakers jump; the steamer that ran ashore blows its horn. Both answer his own horn.
         struct FRadio { USceneComponent* Cone[2]{}; FVector At=FVector::ZeroVector,Stand=FVector::ZeroVector,Rest[2]; double Yaw=0.,Next=0.,Quiet=0.,Punch=0.; int Song=0,Step=-1; }; TArray<FRadio> Radios;
@@ -1810,7 +1811,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     // ---- The play meadow opposite the fair (IslandSpelWeide.h; built by IslandSpelWeide.inl, moved by IslandSpelWeideShow.cpp).
     struct FWeideParts {
         UStaticMeshComponent *Ball=nullptr,*Handle=nullptr,*Rubber[2]={},*Board=nullptr,*Plank=nullptr,*Disc=nullptr,*Thrown=nullptr,*Squirt=nullptr,*Water=nullptr,*Knot=nullptr,*Pails[2]={},*Small[2]={};
-        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1;
+        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1,PinWalls=-1;
     } WeideParts;
     TSharedPtr<struct FWeideShow> Wei;
     // ---- The kart track (IslandSpelKart.h, drawn by IslandSpelKartShow.cpp).

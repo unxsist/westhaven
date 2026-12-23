@@ -78,6 +78,9 @@ def plan():
         z = FL + (DECK - FL) * k / n
         s(a, b, RAMP[2], RAMP[3], -1, z - .05)
         s(a, b, RAMP[2] - .06, RAMP[2] + .02, z, z + 1.2)
+    for k in range(1, 8):                                                                 # and so is it below the steps
+        a, b = STEPS[0] + (STEPS[1] - STEPS[0]) * k / 8, STEPS[0] + (STEPS[1] - STEPS[0]) * (k + 1) / 8
+        s(a, b, STEPS[2], STEPS[3], -1, FL + (DECK - FL) * k / 8 - .05)
     for x, y in COLUMNS:
         s(x - .28, x + .28, y - .28, y + .28, -1 if x < DX else DECK, 8.5)
     # the bridge to the plane, as far as it does not move: a tube, and the round room where the rest slides in
