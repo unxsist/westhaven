@@ -115,6 +115,15 @@ def touw():
     return p
 
 
+
+def slinger():
+    """Five little flags on a cord, along x from 0 to 5, beside the rope way: so that he sees from afar where a rope runs to. The game stretches it."""
+    p = Part(); t = np.linspace(0, 5, 31); hang = -.05 * np.sin((t % 1.) * PI); p.pipe(np.column_stack([t, 0 * t, hang]), .012, "stof", rgb("#fff4dc"), 5, caps=False)
+    for k, c in enumerate(("#e5352d", "#ffd21f", "#2aa4dc", "#ff7fb8", "#3fb54a")):
+        x = np.linspace(k + .34, k + .66, 7); z0 = -.05 * np.sin((x % 1.) * PI); q = np.linspace(0, 1, 6); m = k + .5; P = np.stack([m + (x - m)[None] * (1 - q)[:, None] ** .9, .05 * np.sin(q[:, None] * 4. + (x[None] - m) * 9. + k), z0[None] - .48 * q[:, None]], 2)
+        p.sheet(P, "stof", rgb(c), None, True, two=True)
+    return p
+
 def tak():
     """The bough that carries the swings, for house 1: from its trunk over the edge, in the axes of the world; a cross beam hangs under it."""
     p = Part(); g = np.random.default_rng(75); c, s = math.cos(ZWAAI), math.sin(ZWAAI); r = 5.2 + .55; pt = lambda u, v, z: np.array([c * u - s * v, s * u + c * v, z]); f = geo.Field(); f.tube([pt(.3, 0, 5.4), pt(1.6, .05, 6.7), pt(3.6, -.05, 7.55), pt(5.4, .05, 7.85), pt(6.9, .1, 7.8), pt(8.0, .3, 8.3)], [.50, .36, .28, .22, .15, .04], k=.2); f.tube([pt(3.8, 0, 7.6), pt(4.7, .9, 8.3), pt(5.5, 1.7, 9.1)], [.16, .10, .03], k=.1); f.tube([pt(2.4, 0, 7.1), pt(3.0, -1.0, 7.9), pt(3.9, -1.9, 8.8)], [.17, .10, .03], k=.1)
@@ -134,4 +143,4 @@ def schommel():
 
 
 def maak():
-    d = {"Vloer%d" % i: (lambda i=i: vloer(i)) for i in range(4)}; d.update(Grepen=grepen, Luik=luik, Zitje=zitje, Touw=touw, Tak=tak, Schommel=schommel); return d
+    d = {"Vloer%d" % i: (lambda i=i: vloer(i)) for i in range(4)}; d.update(Grepen=grepen, Luik=luik, Zitje=zitje, Slinger=slinger, Touw=touw, Tak=tak, Schommel=schommel); return d

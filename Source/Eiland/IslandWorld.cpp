@@ -1368,8 +1368,10 @@ void FIslandBuilder::GroundMesh()
     Swelling.Moving->SetMaterial(0,Ocean);
     Swelling.Moving->SetVisibility(false);
     // Beyond the bottom that was drawn lies one more, in the dark.
-    auto* Abyss=Moving(nullptr,Box,0x24424a,{0.,0.,-41.},{34000.,34000.,1.});
-    Abyss->SetCastShadow(false);
+    // In four pieces, with a hole where the treasure hall lies deeper still (IslandTochtHol.h: Droog): in one piece it ran right through that hall, a flat green ceiling over the gold.
+    constexpr double West=tocht::hol::SchatX-34.,East=tocht::hol::SchatX+34.,North=tocht::hol::SchatZ_-44.,South=tocht::hol::SchatN+24.,Far=17000.;
+    for(const auto& P:{FVector4(-Far,West,-Far,Far),FVector4(East,Far,-Far,Far),FVector4(West,East,-Far,North),FVector4(West,East,South,Far)})
+        Moving(nullptr,Box,0x24424a,{(P.X+P.Y)*.5,(P.Z+P.W)*.5,-41.},{P.Y-P.X,P.W-P.Z,1.})->SetCastShadow(false);
 }
 
 void FIslandBuilder::Tree(double X,double Y,double H,bool Collider)

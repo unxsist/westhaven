@@ -90,7 +90,26 @@ void Boom::Step(Kern& k,Game& g,const Control& c,double dt)
         if(k.drukt && k.since>.3) { const double w=om; stam=-1; k.Tell(Zeg::Hop,Zitten(k).at); k.Los(g,{q.voet.x+std::cos(w)*(q.r+.9),q.voet.y+std::sin(w)*(q.r+.9),q.voet.z+hoog},w,4.,3.); }
         return;
     }
+    if(k.on==Rit::Geen && Rent(k,g)) return;
     Rots(k,g,c,dt);
+}
+
+void Boom::Pakt(Kern& k,Game& g,int nr,double begin,double vaart)
+{
+    const V a=OpTouw(nr,begin); touw=nr; t=begin; v=std::clamp(vaart,2.2,8.); wieg=vwieg=0.; k.Stap(g,Rit::Touw); k.Tell(Zeg::Rol,a); k.Tell(Zeg::Lach,a);
+}
+
+// In the rail is a gap where the rope begins. Who comes running and shoots through it does not fall twelve metres: he takes the rope as he goes by.
+bool Boom::Rent(Kern& k,Game& g)
+{
+    const Pose& p=g.fleet[size_t(Foot)]; if(p.x<2575. || p.x>2675. || p.y<2705. || p.y>2862. || g.active!=Foot || g.chute || g.Hauled() || g.Swimming()) return false;
+    for(int i=0;i<Touwen;i++) {
+        if(i==1 && !open::Rotstouw) continue;
+        const Huis& h=Van(i); const Touw& q=Lijn(i); const double dx=p.x-h.at.x,dy=p.y-h.at.y,d=std::hypot(dx,dy); if(d<h.r+.05 || d>h.r+1.6 || p.z<h.at.z-1.6 || p.z>h.at.z+2.2) continue;
+        if(std::abs(Rond(std::atan2(dy,dx)-std::atan2(q.naar.y-q.van.y,q.naar.x-q.van.x)))*d>1.35) continue;
+        Pakt(k,g,i,std::clamp((d-h.r+.7)/Lang(i),0.,.08),p.speed); return true;
+    }
+    return false;
 }
 
 // Any cliff: he pushes against it for a moment, takes hold, and up he goes. No getting tired, no slipping; at the edge he pulls himself over it.

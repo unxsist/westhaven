@@ -52,6 +52,10 @@ def beeld_hal():
     licht((0, 0, 60), 34000, (1, .62, .34)); licht((30, -30, 18), 5000, (1, .5, .2)); licht((-34, 26, 18), 5000, (1, .5, .2)); licht((28, 30, 18), 4000, (1, .5, .2)); licht((0, 0, 118), 9000, (.7, .85, 1.))
     q = lambda r, g, z: tuple(pool(r, g, z))
     schiet("hal-in", q(76, 224, 16.6), (6, 0, 26), 78); schiet("hal-trein", q(72, 197, 61.), (20, -10, 20), 78); schiet("hal-draak", q(68, 320, 20), q(60, 262, 18), 70); schiet("hal-midden", (2, 0, 16.6), q(80, 20, 40), 80)
+def beeld_kegel():
+    import hal
+    schrijf(dict(kegel=hal.kegel(), grond=vlak(242.3, 60., (.30, .06, .01))), fbx=False); regels.append("sky .4") if "snel" in los else None; zon((-.5, .35, -.75), 3.)
+    schiet("kegel-ver", (52, -30, 262), (0, 0, 246), 50); schiet("kegel-na", (24, 14, 250), (4, 0, 247.5), 60)
 def beeld_klein():
     import spul as m, lucht as l
     d = m.maak(); P = dict(grond=vlak(0., 60., (.30, .26, .20))); q = P.setdefault("alles", Part()); q.put(d["Poot"](), [(0, 0, 0)]); q.put(d["Paddo"](), [(0, 3.2, 0)]); q.put(l.maak()["GansLijf"](), [(3, 3, .6)]); q.put(d["Bril"](), [(3.665, 3, .6 + .115)])

@@ -93,6 +93,12 @@ void FIslandBuilder::TochtReis()
         const auto Recht=[&](const FVector& A,const FVector& B) { const FVector D=B-A; const double L=D.Size(); if(L>.02) Touw->AddInstance(FTransform(FRotationMatrix::MakeFromXZ(D/L,FVector::UpVector).ToQuat(),A*100.,FVector(L,1.,1.))); };
         const int N=FMath::Max(8,int(Boom::Lang(I)/1.6)); for(int K=0;K<N;K++) Recht(Hier(Boom::OpTouw(I,double(K)/N)),Hier(Boom::OpTouw(I,double(K+1)/N)));
         const FVector A=Hier(Boom::Lijn(I).van),B=Hier(Boom::Lijn(I).naar); const auto &M=Boom::Van(I).at,&N_=Boom::Van(I+1).at; Recht(FVector(M.x,M.y,A.Z+.5),A); Recht(B,FVector(N_.x,N_.y,B.Z+.5));
+        // Little flags on a cord beside it, on the side of the valley: from afar he sees where each rope runs to, and as he flies along them they whizz past him, never through the lens.
+        if(auto* Vlag=TochtRij(TEXT("Slinger"),700.f)) {
+            const FVector Dwars=FVector::CrossProduct(FVector::UpVector,(B-A).GetSafeNormal2D()); const auto Koord=[&](int K,double Kant) { const double T=double(FMath::Min(N,K))/N; return Hier(Boom::OpTouw(I,T))+Dwars*Kant*(.9+1.1*FMath::Sin(T*PI))+FVector(0.,0.,.35); };
+            double Lucht[2]={1.e9,1.e9}; for(int S=0;S<2;S++) for(int K=0;K<=N;K+=2) { const FVector P=Koord(K,S?1.:-1.); Lucht[S]=FMath::Min(Lucht[S],P.Z-island::Terrain(P.X,P.Y)); }
+            const double Kant=Lucht[1]>Lucht[0]?1.:-1.; for(int K=0;K<N;K+=5) { const FVector P=Koord(K,Kant),D=Koord(K+5,Kant)-P; if(const double L=D.Size();L>2.) Vlag->AddInstance(FTransform(FRotationMatrix::MakeFromXZ(D/L,FVector::UpVector).ToQuat(),P*100.,FVector(L/5.,1.,1.))); }
+        }
     }
 
     // The sunken city between the islands, and the dry hall of the treasure behind the gate of pearl.

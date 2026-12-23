@@ -83,6 +83,8 @@ struct Boom
     struct Hut { int huis; double hoek,ver,diep,wijd; }; static constexpr int Hutten=2; static constexpr Hut Hut_[]={{0,.10,4.05,1.50,1.65},{2,.55,3.55,1.20,1.45}};      // on which floor, which way from the trunk, how far, half as deep and half as wide
     static double Vloer(double x,double y,double z,double f); static bool Vast(double x,double y,double z,double radius);
     Zit Zitten(const Kern& k) const;
+    void Pakt(Kern& k,Game& g,int nr,double begin,double vaart);      // takes hold of a rope
+    bool Rent(Kern& k,Game& g);                                       // runs off the floor at the rope: he has it in his hands
     void Step(Kern& k,Game& g,const Control& c,double dt); void Rots(Kern& k,Game& g,const Control& c,double dt);
 };
 
