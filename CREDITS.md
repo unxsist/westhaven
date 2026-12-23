@@ -8,7 +8,7 @@ The landscape, plants, animals, people, buildings, trains, ships, the fair, the 
 
 ## Vehicles in the pictures
 
-These vehicles appear in the pictures and clips on the landing page. They are community mods made by others, imported on our own PC. **They are not in this repository.** Thank you to their makers:
+These vehicles appear in the pictures and clips on the landing page and in the README. They are community mods made by others, imported on our own PC. **They are not in this repository.** Thank you to their makers:
 
 | In the picture | Mod | Maker | Page |
 |---|---|---|---|
@@ -16,6 +16,8 @@ These vehicles appear in the pictures and clips on the landing page. They are co
 | The red sports car on the bridge | 2015 Ferrari LaFerrari | Vans123 | <https://www.gta5-mods.com/vehicles/2015-ferrari-laferrari-hq-autospoiler> |
 | The green monster truck | Ford Raptor Monster Truck | ChOcOsKiZo | <https://www.gta5-mods.com/vehicles/raptor-truck> |
 | The blue jet ski | 2011 Yamaha FX HO Waverunner Jetski | [DTD] Asyr0n | <https://www.gta5-mods.com/vehicles/2011-yamaha-fx-ho-waverunner-jetski-add-on> |
+| The green kart in the importer | Go-kart | kjb33 | <https://www.gta5-mods.com/vehicles/gokart> |
+| The yellow hot rod in the importer | 1934 Ford Hot/Rat Rod | GreenAid | <https://www.gta5-mods.com/vehicles/ford-hot-rat-rod-34-add-on-lods> |
 
 `Tools/Mods/vehicles.json` names the maker and the page of every other vehicle the game knows.
 
@@ -27,6 +29,7 @@ Brand names, logos and designs belong to their owners.
 |---|---|---|
 | `Tools/hero/base/*.npz`: the plain bodies our people are shaped from | [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) by Blender Studio | CC0 1.0, see `Tools/hero/base/LICENSE.txt` |
 | `Tools/ship/plants.npz`: plants on board of the ship | [Poly Haven](https://polyhaven.com) | CC0 1.0 |
+| `Tools/Importer/web/cooper.woff2`: the letter of the importer | Cooper, see `Tools/Importer/web/cooper-licence.txt` for its makers | SIL Open Font License 1.1 |
 | `docs/font`: Barlow and Barlow Condensed | [The Barlow Project Authors](https://github.com/jpt/barlow) | SIL Open Font License 1.1, see `docs/font/OFL.txt` |
 
 ## In the game and its pictures, not in this repository yet
@@ -41,5 +44,7 @@ Brand names, logos and designs belong to their owners.
 ## Tools
 
 Unreal Engine by Epic Games, Blender, Python, NumPy, Pillow, FFmpeg.
+
+The importer fetches these from the sites of their makers when somebody needs them. They are not in this repository: [7-Zip](https://www.7-zip.org) by Igor Pavlov, [CodeWalker](https://github.com/dexyfex/CodeWalker) by dexyfex, and Blender.
 
 Westhaven has no tie to any of the people, companies or sites named here.
