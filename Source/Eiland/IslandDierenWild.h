@@ -46,6 +46,7 @@ struct Dieren::Wild
         double tx=0.,ty=0.,tz=0.,tyaw=0.; bool heen=false; Vlucht straks=Vlucht::Zit;       // where it flies to, and what it does there; heen: and then it is gone
         double clock=0.,wait=3.,luck=0.,call=0.,flap=0.,lag=0.; int voices=0,beurt=0;
         double lookX=0.,lookY=0.,lookZ=0.; dino::Body body; dino::Feel feel; dino::Place at;
+        double kijkt=0.,wijkt=0.,recht=0.; bool muur=false;                                          // on the wing it looks before it: when again, how far it bends off round a trunk, and that there is a wall
     };
     static constexpr int VogelStem=200;                                    // Tell(Stem): Wilde + this + 0 is the owl, 1 the storks, 2 the toucans, 3 the wings of whoever takes off
     static constexpr int Uil=0,Ooievaar=1,Toekan=3,Vogels=6,UilBit=28;    // UilBit: the owl knows him (in his save, beyond the families)

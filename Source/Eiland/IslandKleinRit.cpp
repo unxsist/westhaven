@@ -12,6 +12,7 @@ namespace klein
 namespace
 {
 #include "IslandKleinBaan.inl"
+#include "IslandKleinRuim.inl"
 constexpr double Rondje=2.*3.14159265358979323846;
 P3 Som(const P3& a,const P3& b,double k=1.) { return {a.x+b.x*k,a.y+b.y*k,a.z+b.z*k}; }
 double Dot1(const P3& a,const P3& b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
@@ -25,6 +26,7 @@ constexpr double Zwaar1=1.75;                              // how hard a toy car
 }
 
 const Baan1& Huisbaan() { static const Baan1 b{BaanN,BaanStap}; return b; }
+double Zijruimte(double s,double w) { const uint8_t v=BaanRuim[w<0.?0:1][int(Rond1(s,Huisbaan().Long())/BaanStap+.5)%BaanN]; return v==255?9.:v*.002; }
 const std::vector<Snoepje>& Snoepjes() { static const std::vector<Snoepje> all=[] { std::vector<Snoepje> v; for(const auto& q:BaanSuiker) v.push_back({double(q[0]),double(q[1])}); return v; }(); return all; }
 
 Baanpunt Baan1::On(double s) const
@@ -96,7 +98,7 @@ void Rit::Instap(Game& g,int nr)
 
 void Rit::Uitstap(Game& g)
 {
-    const Auto1 a=autos[0]; in=-1; race.stand=Race1::Vrij; Pose& p=g.fleet[Foot]; const P3 right=Eenheid(Kruis1({0.,0.,1.},{std::cos(a.yaw),std::sin(a.yaw),0.}));
+    const Auto1 a=autos[0]; in=-1; race.stand=Race1::Vrij; weg=-1.; zweef=vast=0.; Pose& p=g.fleet[Foot]; const P3 right=Eenheid(Kruis1({0.,0.,1.},{std::cos(a.yaw),std::sin(a.yaw),0.}));
     // Beside it, on whichever side there is room; else on top of its nose.
     for(const double side:{-.105,.105,-.14,.14}) { const double x=a.at.x+right.x*side,y=a.at.y+right.y*side; const Voel v=Feel(g,x,y,a.at.z+.02,Muis); if(v.deep<.004 && v.floor>a.at.z-.06) { p.x=x; p.y=y; p.z=v.floor; p.yaw=a.yaw; autos[0].v*=.3; return; } }
     p.x=a.at.x; p.y=a.at.y; p.z=a.at.z+.09; p.yaw=a.yaw; autos[0].v=0.;
@@ -155,17 +157,22 @@ void Rit::Baanrit(Auto1& a,double gas,double stuur,bool boost,bool hopt,double d
     a.v=Approach(a.v,want,dt*(a.turbo>0. && want>a.v?6.:std::abs(gas)<.05 && !lus && !sprong?.8:want<a.v?1.5:2.3)); if(!lus && !sprong) a.v-=q.ahead.z*.9*dt; if(a.turbo>0.) a.v=std::max(a.v,1.6);
     a.stuur+=(stuur-a.stuur)*(1.-std::exp(-dt*10.));
     if(sprong) a.e*=std::exp(-dt*4.); else a.e+=(a.stuur*3.0-a.e*(std::abs(stuur)<.1?6.5:3.2))*dt; a.e=std::clamp(a.e,-.75,.75);
-    a.w+=a.v*std::sin(a.e)*dt-(sprong || lus?0.:q.bocht*a.v*a.v*.055*dt); const double rand=std::max(.01,q.half-.066); a.klap=std::max(0.,a.klap-dt);
+    a.w+=a.v*std::sin(a.e)*dt-(sprong || lus?0.:q.bocht*a.v*a.v*.055*dt); if(vast>0. && &a==autos.data()) a.w*=std::exp(-dt*2.); const double rand=std::max(.01,q.half-.066); a.klap=std::max(0.,a.klap-dt);
+    // What stands along the road, such as the board over the keys of the piano, is a wall, also where the road has no edge.
+    if(const double muur=Zijruimte(a.s,a.w);std::abs(a.w)>muur) { if(std::abs(a.e)>.16 && a.e*a.w>0. && a.klap<=0.) { ++a.botst; a.klap=.3; } a.w=std::clamp(a.w,-muur,muur); if(a.e*a.w>0.) a.e*=-.25; a.v*=std::exp(-dt*.7); }
     if(std::abs(a.w)>rand) {
         // Only who steers off it leaves it: with one key he comes round.
-        if(q.soort&Open && gas>=0. && std::abs(a.w)>q.half && stuur*a.w>0. && std::abs(stuur)>.3) { a.los=true; a.yaw=std::atan2(q.ahead.y,q.ahead.x)+a.e; a.grond=true; a.pitch=std::asin(std::clamp(q.ahead.z,-1.,1.)); return; }
+        if(q.soort&Open && gas>=0. && std::abs(a.w)>q.half && stuur*a.w>0. && std::abs(stuur)>.3 && !(vast>0. && &a==autos.data())) { a.los=true; a.yaw=std::atan2(q.ahead.y,q.ahead.x)+a.e; a.grond=true; a.pitch=std::asin(std::clamp(q.ahead.z,-1.,1.)); return; }
         if(q.soort&Open && std::abs(a.w)>q.half) { a.w=std::clamp(a.w,-q.half,q.half); if(a.e*a.w>0.) a.e*=std::exp(-dt*12.); }
         if(!(q.soort&Open)) { if(std::abs(a.e)>.16 && a.klap<=0.) { ++a.botst; a.klap=.3; } a.w=std::clamp(a.w,-rand,rand); if(a.e*a.w>0.) a.e*=-.25; a.v*=std::exp(-dt*.7); }
     }
     a.s+=a.v*std::cos(a.e)*dt/std::max(.4,1.+q.bocht*a.w*-1.); const double lang=b.Long(); a.s=Rond1(a.s,lang); a.wiel+=a.v*dt/.034;
     if(hopt && a.hop<=0. && !lus && !sprong) a.hv=.66;
     if(a.hv!=0. || a.hop>0.) { a.hv-=Zwaar1*dt; a.hop+=a.hv*dt; if(a.hop<=0.) { if(a.hv<-.4) ++a.landt; a.hop=a.hv=0.; } }
-    const Baanpunt n=b.On(a.s); const P3 right=Kruis1(n.up,n.ahead); a.at=Som(Som(n.at,right,a.w),n.up,a.hop); const double ce=std::cos(a.e),se=std::sin(a.e);
+    const Baanpunt n=b.On(a.s);
+    // Under the bed he does not jump through its boards: his head comes near them, and down he goes.
+    if(a.hop>0. && n.up.z>.8) for(double f:{-.12,0.,.12}) { const double x1=n.at.x+n.ahead.x*f,y1=n.at.y+n.ahead.y*f; if(!OpKaart(x1,y1)) continue; const Ruimte1 k1=Kijk(x1,y1,n.at.z+.04,.03,.02); if(const double most=k1.open?std::max(0.,k1.roof-n.at.z-.135):9.;a.hop>most) { a.hop=most; a.hv=std::min(0.,a.hv); } }
+    const P3 right=Kruis1(n.up,n.ahead); a.at=Som(Som(n.at,right,a.w),n.up,a.hop); const double ce=std::cos(a.e),se=std::sin(a.e);
     a.ahead=Eenheid(Som({n.ahead.x*ce,n.ahead.y*ce,n.ahead.z*ce},right,se)); const double lean=std::clamp(-a.stuur*.05*a.v-n.bocht*a.v*.03,-.12,.12); a.up=Eenheid(Som(n.up,right,-lean)); a.yaw=std::atan2(a.ahead.y,a.ahead.x); a.pitch=std::asin(std::clamp(a.ahead.z,-1.,1.)); a.roll=lean; a.grond=a.hop<=0. && !sprong; a.lucht=a.grond?0.:a.lucht+dt;
 }
 
@@ -200,7 +207,7 @@ void Rit::Mee(const Game& g)
 void Rit::Aan(const Game& g)
 {
     Auto1& a=autos[0]; const double lang=Huisbaan().Long(); const Samen1& s=g.klein.in->samen; const Vriend* v=s.Op(OpAuto); const bool twee=v && !v->los && ander>0; const bool rechts=twee && int(v-s.al.data())<g.words.me;
-    const double best=race.best,ver=ander>0?race.ver[size_t(ander)]:0.; race=Race1{}; race.best=best; race.stand=Race1::Telt; wachtte=0.; a.s=BaanStart; a.w=rechts?.075:-.05; a.e=a.v=a.hop=a.hv=0.; race.ver.fill(0.); if(ander>0) race.ver[size_t(ander)]=ver; int n=twee?1:0;
+    const double best=race.best,ver=ander>0?race.ver[size_t(ander)]:0.; race=Race1{}; race.best=best; race.stand=Race1::Telt; wachtte=0.; weg=-1.; zweef=vast=0.; eraf=0; a.s=BaanStart; a.w=rechts?.075:-.05; a.e=a.v=a.hop=a.hv=0.; race.ver.fill(0.); if(ander>0) race.ver[size_t(ander)]=ver; int n=twee?1:0;
     for(int i=1;i<Autos;i++) if(i!=ander) { Auto1& o=autos[size_t(i)]; const int kleur=o.kleur; const double terug=n==0?0.:.36; o=Auto1{}; o.kleur=kleur; o.los=false; o.s=Rond1(BaanStart-terug,lang); o.w=n==0?.075:n==1?-.05:.075; race.ver[size_t(i)]=-terug; Baanrit(o,0.,0.,false,false,1e-6); ++n; }
     Baanrit(a,0.,0.,false,false,1e-6);
 }
@@ -213,7 +220,7 @@ void Rit::Wedstrijd(const Game& g,double dt)
         if(in==0 && !a.los && Huisbaan().On(a.s).soort&Meet && a.v>0.) Aan(g);
         return;
     }
-    if(in!=0 || a.los) { if(race.stand!=Race1::Feest || race.t>6.) race.stand=Race1::Vrij; return; }
+    if(in!=0 || (a.los && weg<0.)) { if(race.stand!=Race1::Feest || race.t>6.) race.stand=Race1::Vrij; return; }
     // Together they start together: whoever is there first waits a while for the other one, who is on his way in his car.
     if(race.stand==Race1::Telt && race.t<.05+dt) { const Vriend* v=g.klein.in->samen.Op(OpAuto); if(v && v->stand==Race1::Vrij && wachtte<14.) { wachtte+=dt; race.t=0.; } }
     if(race.stand==Race1::Telt) { a.v=0.; if(race.t>3.2) { race.stand=Race1::Loopt1; race.t=0.; } return; }
@@ -221,6 +228,30 @@ void Rit::Wedstrijd(const Game& g,double dt)
     for(int i=0;i<Autos;i++) if(!race.klaar[size_t(i)] && race.ver[size_t(i)]>=lang*Rondes) race.klaar[size_t(i)]=1;
     const int ronde=std::min(Rondes,int(std::floor(race.ver[0]/lang))); if(ronde>race.ronde) { race.ronde=ronde; if(ronde>=Rondes) { race.stand=Race1::Feest; race.t=0.; race.laatste=race.tijd; race.nieuw=race.best<=0. || race.tijd<race.best; if(race.nieuw) race.best=race.tijd; } }
     if(race.stand==Race1::Feest && race.t>9.) { const double best=race.best; race=Race1{}; race.best=best; }
+}
+
+// Beside the road in the middle of a race: by himself he may come back on it close by; else he is fetched.
+void Rit::Buiten(double dt)
+{
+    Auto1& a=autos[0]; const double lang=Huisbaan().Long(); if(race.stand!=Race1::Loopt1) { weg=-1.; zweef=0.; return; }
+    if(!a.los) { const double ga=Rond1(a.s-weg+lang*.5,lang)-lang*.5; if(std::abs(ga)<2.5) { race.ver[0]+=zweef>0.?0.:ga; weg=-1.; zweef=0.; return; } a.los=true; }
+    if(zweef>0.) return;
+    spoor.push_back({a.at,a.ahead,a.up}); wegt+=dt;
+    if(wegt>(a.at.z<spoor.front().at.z-.10?.85:1.7)) {
+        // Fetched three times one after the other, and off it again: then that is what he wants, and he is free.
+        eraf=sinds<9.?eraf+1:1; sinds=0.; if(eraf>3) { weg=-1.; eraf=0; return; }
+        zweef=1.e-6; duur=std::max(.8,wegt*.95); ++gered;
+    }
+}
+
+// Back along his own track, so there is always room: slowly off, slowly there.
+void Rit::Terug(Auto1& a,double dt)
+{
+    zweef+=dt; const double u=std::clamp(zweef/duur,0.,1.),f=(1.-u*u*(3.-2.*u))*double(spoor.size()-1); const size_t i=std::min(size_t(f),spoor.size()-1),j=std::min(i+1,spoor.size()-1); const double k=f-double(i);
+    const auto mix=[k](const P3& p,const P3& q) { return P3{p.x+(q.x-p.x)*k,p.y+(q.y-p.y)*k,p.z+(q.z-p.z)*k}; };
+    a.at=mix(spoor[i].at,spoor[j].at); a.ahead=Eenheid(mix(spoor[i].ahead,spoor[j].ahead)); a.up=Eenheid(mix(spoor[i].up,spoor[j].up)); a.yaw=std::atan2(a.ahead.y,a.ahead.x); a.pitch=std::asin(std::clamp(a.ahead.z,-1.,1.)); a.v=.6; a.vz=0.; a.stuur*=std::exp(-dt*6.); a.grond=false;
+    if(u<1.) return;
+    a.los=false; a.s=weg; a.w=wegw; a.e=wege; a.hop=a.hv=a.lucht=0.; a.grond=true; vast=2.5; Baanrit(a,0.,0.,false,false,1.e-6);
 }
 
 void Rit::Step(Game& g,const Control& c,double dt)
@@ -231,7 +262,10 @@ void Rit::Step(Game& g,const Control& c,double dt)
     for(float& l:lampen) l=std::max(0.f,l-float(dt)*1.6f);
     if(in==0) {
         Auto1& a=autos[0]; const double gas=std::clamp(c.go,0.,1.)-std::clamp(c.brake,0.,1.); const bool wacht=race.stand==Race1::Telt; const double s0=a.s; const bool was=!a.los;
-        if(a.los) Los(g,a,gas,std::clamp(c.steer,-1.,1.),c.boost,c.jump,dt); else if(!wacht) Baanrit(a,gas,std::clamp(c.steer,-1.,1.),c.boost,c.jump,dt);
+        const double w0=a.w,e0=a.e; vast=std::max(0.,vast-dt); sinds+=dt;
+        if(zweef>0.) Terug(a,dt); else if(a.los) Los(g,a,gas,std::clamp(c.steer,-1.,1.),c.boost,c.jump,dt); else if(!wacht) Baanrit(a,gas,std::clamp(c.steer,-1.,1.),c.boost,c.jump,dt);
+        if(was && a.los && race.stand==Race1::Loopt1) { weg=s0; wegw=w0; wege=e0; wegt=0.; spoor.clear(); spoor.push_back({a.at,a.ahead,a.up}); }
+        if(weg>=0.) Buiten(dt);
         const double lang=Huisbaan().Long(); if(was && !a.los && !wacht) race.ver[0]+=Rond1(a.s-s0+lang*.5,lang)-lang*.5;
         race.best=g.klein.rondje; Wedstrijd(g,dt); g.klein.rondje=race.best; Anderen(dt);
         if(!a.los) {
@@ -243,6 +277,7 @@ void Rit::Step(Game& g,const Control& c,double dt)
         const P3 q=Stoel(); p.x=q.x; p.y=q.y; p.z=q.z; p.yaw=a.yaw; p.speed=a.v; p.vz=a.vz; return;
     }
     if(race.stand!=Race1::Vrij) race.stand=Race1::Vrij;
+    weg=-1.; zweef=0.;
     for(auto& a:autos) if((!a.los || a.v>0. || !a.grond) && ander!=int(&a-autos.data())) { if(!a.los) { a.v=Approach(a.v,0.,dt*1.2); Baanrit(a,0.,0.,false,false,dt); } else Los(g,a,0.,0.,false,false,dt); }
     if(lijn>=0) {
         const Lijn1& l=Lijnen()[size_t(lijn)]; lv=Approach(lv,l.snel,dt*(l.soort==Lijn1::Jojo?.5:.9)); ls+=lv*dt; P3 ahead; const P3 q=l.On(ls,&ahead); const double hangs=l.soort==Lijn1::Spaghetti?.0:.105;

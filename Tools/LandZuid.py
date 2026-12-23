@@ -63,10 +63,10 @@ float2 off=p-Him.xy; float d=length(off); float close=exp(-d*.42)*step(abs(WP.z/
 float2 e=float2(.02,0.), q1=p/4.1+float2(t*.016,t*.010), q2=p/1.7-float2(t*.021,-t*.013);
 float n1=Noise.Sample(NoiseSampler,q1).g, n2=Noise.Sample(NoiseSampler,q2).r;
 float2 g=(float2(Noise.Sample(NoiseSampler,q1+e.xy).g-n1,Noise.Sample(NoiseSampler,q1+e.yx).g-n1)*.55+float2(Noise.Sample(NoiseSampler,q2+e.xy).r-n2,Noise.Sample(NoiseSampler,q2+e.yx).r-n2)*.30)*Ripple;
-float2 e2=float2(.05,0.); float2 clod=float2(Noise.Sample(NoiseSampler,p/.83+e2.xy).g-Noise.Sample(NoiseSampler,p/.83-e2.xy).g,Noise.Sample(NoiseSampler,p/.83+e2.yx).g-Noise.Sample(NoiseSampler,p/.83-e2.yx).g)*1.2;
+float2 e2=float2(.014,0.), c1=p/3.7, c2=float2(p.x*.78-p.y*.63,p.x*.63+p.y*.78)/2.3; float2 clod=(float2(Noise.Sample(NoiseSampler,c1+e2.xy).g-Noise.Sample(NoiseSampler,c1-e2.xy).g,Noise.Sample(NoiseSampler,c1+e2.yx).g-Noise.Sample(NoiseSampler,c1-e2.yx).g)*2.+float2(Noise.Sample(NoiseSampler,c2+e2.xy).r-Noise.Sample(NoiseSampler,c2-e2.xy).r,Noise.Sample(NoiseSampler,c2+e2.yx).r-Noise.Sample(NoiseSampler,c2-e2.yx).r)*1.3)*smoothstep(1.,1.09,r);      // smooth where it is wet, and no tile of less than a metre: that made a chain mail of blue sky round every pool
 // Bubbles that rise: rings of their own, now here now there.
 float2 cell=floor(p/1.7), at=(cell+.2+.6*frac(sin(float2(dot(cell,float2(127.1,311.7)),dot(cell,float2(269.5,183.3))))*43758.5))*1.7; float when=frac(t*.31+frac(sin(dot(cell,float2(41.3,289.1)))*2741.7)); float bd=length(p-at); float bub=sin(saturate(1.-abs(bd-when*.8)/.09)*3.14)*(1.-when)*Boil;
-float2 bump=lerp(clod,-g+(d>.05?off/d:0.)*ring*.16+(bd>.02?(p-at)/bd:0.)*bub*.35,water); Out=normalize(float3(bump,1.)); float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy+5.588238*View.StateFrameIndexMod8,float2(.06711056,.00583715)))); Alpha=saturate(smoothstep(1.13,1.04,r+(b-.5)*.10)-grain*.98+.32); Rough=lerp(lerp(.24,.72,smoothstep(1.,1.09,r)),Mirror,water);
+float2 bump=lerp(clod,-g+(d>.05?off/d:0.)*ring*.16+(bd>.02?(p-at)/bd:0.)*bub*.35,water); Out=normalize(float3(bump,1.)); float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy+5.588238*View.StateFrameIndexMod8,float2(.06711056,.00583715)))); Alpha=saturate(smoothstep(1.13,1.04,r+(b-.5)*.10)-grain*.98+.32); Rough=lerp(lerp(.30,.74,smoothstep(1.,1.09,r)),Mirror,water);
 float3 V=normalize(Cam-WP); float s=r+(k-.5)*.10*Ragged*6.; float deep=smoothstep(1.,1.-Shelf,s);
 float2 low=p-V.xy/max(.35,V.z)*lerp(.05,.9,deep)*Clear+bump*.8; float3 bed=TA.Sample(TASampler,float3(low/3.1,Bed)).rgb*BedTint;
 float3 paint=lerp(Edge,Rim,smoothstep(1.,1.-Shelf*.55,s)); paint=lerp(paint,Deep,smoothstep(1.-Shelf*.40,1.-Shelf,s));
@@ -126,11 +126,12 @@ float t=View.GameTime; float2 p=WP.xy*.01; float dist=length(Cam-WP)*.01; float3
 float a=Noise.Sample(NoiseSampler,p/6.7).r, b=Noise.Sample(NoiseSampler,p/1.9).g, f=Noise.Sample(NoiseSampler,p/.41).r, big=Noise.SampleLevel(NoiseSampler,p/83.,5).g;
 float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy+5.588238*View.StateFrameIndexMod8,float2(.06711056,.00583715))));
 // Sand runs out: over some fourteen metres it gets thinner (second coordinate: 1 on the dune, 0 where the last grain lies), in streaks along the wind, grain by grain between the stones; dots that change every frame make that soft.
-float streak=Noise.SampleLevel(NoiseSampler,float2(dot(p,w)/37.,dot(p,v)/5.3),3).r, patchy=Noise.SampleLevel(NoiseSampler,p/8.7,3).g; float cover=smoothstep(.08,.86,UV.y+saturate(UV.x)*.6+(streak-.5)*1.15*(1.-saturate(UV.x*2.))+(patchy-.5)*.7*(1.-saturate(UV.x*2.))); cover*=saturate(UV.y*6.);
+float sv=dot(p,v)+(Noise.SampleLevel(NoiseSampler,p/47.,5).r-.5)*16.; float streak=.5+((Noise.SampleLevel(NoiseSampler,float2(dot(p,w)/43.,sv/14.3),2).r-.5)*.6+(Noise.SampleLevel(NoiseSampler,float2(dot(p,w)/29.+.37,sv/6.1),3).g-.5)*.45)*1.3, patchy=Noise.SampleLevel(NoiseSampler,p/8.7,3).g; float cover=smoothstep(.08,.86,UV.y+saturate(UV.x)*.6+(streak-.5)*1.15*(1.-saturate(UV.x*2.))+(patchy-.5)*.7*(1.-saturate(UV.x*2.))); cover*=saturate(UV.y*6.);
 Alpha=cover-grain*.98+.32;
 // The lee side is smooth: there the sand runs down in tongues. Elsewhere ripples.
 float down=dot(n.xy,w); float lee=smoothstep(.30,.44,down); float lay=saturate(1.-lee)*lerp(.45,1.,saturate(UV.x*1.4));
-float al=dot(p,w)+(a-.5)*1.5+(b-.5)*.32, r1=al*6.2832/.17, r2=al*6.2832/1.35, r3=(dot(p,w)+(Noise.SampleLevel(NoiseSampler,p/61.,5).r-.5)*22.+(Noise.SampleLevel(NoiseSampler,p/17.,5).g-.5)*3.)*6.2832/4.1; float n1=smoothstep(26.,7.,dist), n2=smoothstep(150.,40.,dist), n3=smoothstep(620.,160.,dist);
+float pu=dot(p,w), pv=dot(p,v), al=pu+.17*sin(pv*1.1+2.1*sin(pu*.37)+pu*.23)+.055*sin(pv*2.9+pu*1.3+1.7*sin(pv*.41))+(Noise.SampleLevel(NoiseSampler,p/7.9,6).r-.5)*.30+(Noise.SampleLevel(NoiseSampler,p/2.3,5).g-.5)*.035, r1=al*6.2832/.17,      // a slow bend only: with the fine grain of the noise in it the small ripples curled into black squiggles
+ r2=al*6.2832/1.35, r3=(dot(p,w)+(Noise.SampleLevel(NoiseSampler,p/61.,5).r-.5)*22.+(Noise.SampleLevel(NoiseSampler,p/17.,5).g-.5)*3.)*6.2832/4.1; float n1=smoothstep(26.,7.,dist), n2=smoothstep(150.,40.,dist), n3=smoothstep(620.,160.,dist);
 float s1=cos(r1+.55*sin(r1)), s2=cos(r2+.6*sin(r2)), s3=cos(r3+.7*sin(r3)); float tongue=Noise.Sample(NoiseSampler,float2(dot(p,v)/1.4,dot(p,w)/11.)).r-.5;
 float2 bump=-w*(s1*.20*n1+s2*.055*n2+s3*.085*n3)*lay+v*tongue*.30*lee+(f-.5)*.05*n1;
 // His furrow: pressed down, darker and rough at its edges.
