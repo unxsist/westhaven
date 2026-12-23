@@ -1,5 +1,6 @@
 // See IslandBruggen.h. The measures of the parts are those of Tools/bruggen/*.py.
 #include "IslandBruggen.h"
+#include "IslandSolid.h"
 #include "IslandRail.h"
 #include <algorithm>
 #include <array>
@@ -52,6 +53,7 @@ struct Bouw {
             Block q{(A.x+B.x)*.5,(A.y+B.y)*.5,std::hypot(B.x-A.x,B.y-A.y)*.5+.03,dik,(A.z+B.z)*.5+hoog,(A.z+B.z)*.5+laag}; q.turn=std::atan2(B.y-A.y,B.x-A.x); p.muur.push_back(q); }
     }
     void Lamp(double s,double zij,double op,float sterk,float straal,float r=1.f,float g=.74f,float b=.42f) { const Waypoint w=l.Op(s,zij,op); p.licht.push_back({w.x,w.y,w.z,r,g,b,sterk,straal}); }
+    void Schijn(double s,double zij,double op,float sterk,float straal,float r,float g,float b) { Lamp(s,zij,op,sterk,straal,r,g,b); p.licht.back().kaal=true; }
     void Doe(const char* id,double s,double zij,double op,double draai,double bereik) { const Waypoint w=l.Op(s,zij,op); p.doe.push_back({id,w.x,w.y,w.z,(l.Koers(s)+draai)/Graad,bereik}); }
     // Nothing of the railway within r metres, and no asphalt of another road under it as far as r-2 to both sides: trains and cars go under some of the bridges.
     bool Spoorvrij(double s,double zij,double r) const {
@@ -207,5 +209,16 @@ void Zet(Game& game)
     const Plan& p=Overgangen();
     game.walls.insert(game.walls.end(),p.muur.begin(),p.muur.end()); game.stairs.insert(game.stairs.end(),p.trap.begin(),p.trap.end()); game.windings.insert(game.windings.end(),p.wentel.begin(),p.wentel.end());
     game.chutes.insert(game.chutes.end(),p.lift.begin(),p.lift.end()); game.spots.insert(game.spots.end(),p.doe.begin(),p.doe.end()); game.basins.insert(game.basins.end(),p.bekken.begin(),p.bekken.end());
+}
+}
+
+// What he walks into, climbs or floats through has every wall and stair in the plan above, and Tests/Bruggen goes all of those ways. The measured walls (IslandCuts.inl) fill the opening
+// under the crane where he steps into the basket, the stairs of the huts and of the great arch, the sand castle, and the river under the animals.
+namespace island
+{
+void OwnBridge(const std::string& mesh,std::vector<Cut>& cuts)
+{
+    for(const char* own:{"SM_BruggenKraan","SM_BruggenSteiger","SM_BruggenVlot","SM_BruggenWadHut","SM_BruggenBoogRib","SM_BruggenBoogTrap","SM_BruggenBoogBordes","SM_BruggenBoogKroon","SM_BruggenZandkasteel","SM_BruggenRiv"})
+        if(mesh.rfind(own,0)==0) cuts.clear();
 }
 }

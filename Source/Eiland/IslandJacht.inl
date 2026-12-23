@@ -53,7 +53,7 @@ void FIslandBuilder::Marina()
     KitPiece(nullptr,Kit,TEXT("JachtBaan"),{J::QuayX,J::DuckY,Q},0.); Lantern({J::QuayX-10.4,J::DuckY+3.98,1.7},FLinearColor(1.f,.86f,.6f),420.,.3);
     for(double H:{0.,180.}) { KitPiece(nullptr,Kit,TEXT("JachtWastoren"),{J::BrushX,J::DuckY,Q},H); KitPiece(nullptr,Kit,TEXT("JachtVerf"),{J::PaintX,J::DuckY,Q},H); }
     KitPiece(nullptr,Kit,TEXT("JachtDroger"),{J::DryX+6.,J::DuckY,Q},0.); KitPiece(nullptr,Kit,TEXT("JachtKnop"),{J::ButtonX,J::ButtonY+.75,Q},0.);
-    Lantern({J::BrushX+4.,J::DuckY-3.9,Q+7.},FLinearColor(1.f,.92f,.8f),1500.,.4); Lantern({J::BrushX+4.,J::DuckY+3.9,Q+7.},FLinearColor(.75f,.92f,1.f),0.,.4); Mark(J::QuayX+20.,J::DuckY,24.,8.,0.,3);
+    Lantern({J::BrushX+1.15,J::DuckY-3.9,Q+6.5},FLinearColor(1.f,.92f,.8f),1500.,.4); Lantern({J::BrushX+1.15,J::DuckY+3.9,Q+6.5},FLinearColor(.75f,.92f,1.f),0.,.4); Mark(J::QuayX+20.,J::DuckY,24.,8.,0.,3);
 
     // ---- The tower with its lift and slide, the shops.
     KitPiece(nullptr,Kit,TEXT("JachtToren"),{J::TowerX,J::TowerY,Q},0.); Mark(J::TowerX,J::TowerY,6.,8.,0.,3); Lantern({J::TowerX,J::TowerY,J::Balcony+3.75},FLinearColor(1.f,.9f,.65f),2600.,1.1); Lantern({J::TowerX-3.4,J::TowerY,Q+3.},FLinearColor(1.f,.84f,.58f),500.,.3);
