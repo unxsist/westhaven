@@ -1,4 +1,5 @@
 #include "IslandSolid.h"
+#include "IslandKoepel.h"
 #include "IslandDinoLand.h"
 #include "IslandRail.h"
 #include "IslandTraffic.h"
@@ -40,7 +41,7 @@ template<size_t N> Shapes Sorted(const Cut* row,const Owned (&names)[N])
     for(const Owned& o:names) { auto& its=all[o.mesh]; its.insert(its.end(),row,row+o.count); row+=o.count; }
     return all;
 }
-const Shapes& Table() { static const Shapes all=[] { Shapes made=Sorted(CutRows,CutNames); for(auto& [mesh,cuts]:made) OwnPlan(mesh,cuts); return made; }(); return all; }
+const Shapes& Table() { static const Shapes all=[] { Shapes made=Sorted(CutRows,CutNames); for(auto& [mesh,cuts]:made) { OwnPlan(mesh,cuts); OwnTown(mesh,cuts); } return made; }(); return all; }
 double Brink(double half) { return half-std::min(.1,half*.3); }
 struct Trunk { const char* mesh; float radius,x,y; };
 const Trunk Trunks[]={
@@ -133,6 +134,7 @@ Firm::Firm(Game& game):g(game)
 {
     for(const Spot3& s:g.spots) free.push_back({s.x,s.y,s.z});
     for(const Pickup& p:g.pickups) free.push_back({p.x,p.y,p.z});
+    for(const Waypoint& p:koepel::Stands()) free.push_back({p.x,p.y,p.z});
     for(const Chute& c:g.chutes) if(!c.line.empty()) { free.push_back({c.line.front().x,c.line.front().y,c.line.front().z}); free.push_back({c.line.back().x,c.line.back().y,c.line.back().z}); }
 }
 

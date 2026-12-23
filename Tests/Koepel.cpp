@@ -17,7 +17,10 @@ static double Walk(Game& g,const Waypoint& to,double near=.8,double most=20.) { 
 static bool Along(Game& g,int row,double a0,double a1) { const double r=kd::Edge(row)+1.8,d=a1>a0?1.:-1.; for(double a=a0;(a1-a)*d>0.;a+=d*2.5/r) if(Walk(g,kd::At(r,a),1.,8.)<0.) return false; return Walk(g,kd::At(r,a1),.8,8.)>=0.; }
 int main() {
     if(!kd::Open) { std::printf("KOEPEL is not open yet\n"); return 0; }
-    Game g; kd::Build(g); wijkmuren::Lay(g,-2125.,3160.,-1900.,3390.);
+    Game g; kd::Build(g); { std::vector<wijkmuren::Stand> put; for(int row=0;row<kd::Rows;row++) for(char k='a';k<'j';k++) put.push_back({"SM_StadKoepelrij"+std::to_string(row)+k,kd::X,kd::Y,90.});
+        for(const char* n:{"SM_StadBovenplein","SM_StadCabinespoor","SM_StadGlijgoot"}) put.push_back({n,kd::X,kd::Y,90.});
+        for(const auto& h:kd::Houses()) put.push_back({std::string("SM_Stad")+h.model,h.x,h.y,h.yaw*57.29577951308232});
+        wijkmuren::Lay(g,-2125.,3160.,-1900.,3390.,put,kd::Stands()); }
     std::printf("%zu houses, %zu domes, %zu stairs, %zu openings, the slide has %zu places\n",kd::Houses().size(),kd::Domes().size(),kd::Flights().size(),kd::Gaps().size(),kd::Slide().size());
     // ---- The land: never through a floor, and at the edge of the bowl it is what it was.
     { double most=-99.; Waypoint at{}; for(int row=0;row<kd::Rows;row++) for(double r=kd::Edge(row)+.2;r<kd::First+kd::Deep*(row+1);r+=.8) for(double a=-kd::Wide;a<=kd::Wide;a+=1./r) { const Waypoint p=kd::At(r,a); const double h=Terrain(p.x,p.y)-kd::Level(row); if(h>most) { most=h; at=p; } }

@@ -17,7 +17,7 @@ static double Walk(Game& g,double x,double y,double near=.8,double most=90.) {
     return -1.;
 }
 int main() {
-    Game g; lagune::Build(g); wijkmuren::Lay(g,2360.,2560.,2600.,2820.);
+    Game g; lagune::Build(g); wijkmuren::Lay(g,2360.,2560.,2600.,2820.,{{"SM_StadDuiktoren",lagune::TowerX,lagune::TowerY,-90.}});
     // ---- The place: water under the village, sand under the ramp.
     { double least=99.,most=-99.; for(size_t j=0;j<lagune::Jetties().size();j++) for(const Waypoint& q:lagune::Jetties()[j].line) { const double h=Terrain(q.x,q.y); if(j) { least=std::min(least,-h); } most=std::max(most,h-q.z); }
       Check(most<.02,"the ground nowhere comes through the boards",most); Check(least>.35,"there is water under the village, metres at least",least); }
