@@ -1810,7 +1810,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     // ---- The play meadow opposite the fair (IslandSpelWeide.h; built by IslandSpelWeide.inl, moved by IslandSpelWeideShow.cpp).
     struct FWeideParts {
         UStaticMeshComponent *Ball=nullptr,*Handle=nullptr,*Rubber[2]={},*Board=nullptr,*Plank=nullptr,*Disc=nullptr,*Thrown=nullptr,*Squirt=nullptr,*Water=nullptr,*Knot=nullptr,*Pails[2]={},*Small[2]={};
-        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1;
+        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1,PinWalls=-1;
     } WeideParts;
     TSharedPtr<struct FWeideShow> Wei;
     // ---- The kart track (IslandSpelKart.h, drawn by IslandSpelKartShow.cpp).

@@ -27,7 +27,7 @@ WATER=u.MaterialShadingModel.MSM_SINGLE_LAYER_WATER
 OPEN="""
 float2 p=WP.xy*.01,dx=ddx(p),dy=ddy(p);
 float wind=.75+.9*Wind,m=D*.01;
-Lean=0; Lost=0.; High=.5; Crest=0.;
+Lean=0; Lost=0.; High=.5; Crest=0.; Trail=0.; Tone=0.;
 // Out of the wind, close under a shore and in a harbour, it lies calm.
 float open_=lerp(.35,1.,saturate(Deep.y/260.))*saturate(Deep.x*.3);
 float2 way=float2(.42,.907)*T;
@@ -39,7 +39,6 @@ Gust=.5; Smooth=0.; Tongue=0.;
     float rough=(.45+1.1*smoothstep(.32,.7,Gust))*(1.-.6*Smooth)*open_*wind*Swell;
     static const float4 kind[4]={float4(26.,.8,.2,1.7),float4(74.,.62,-.35,3.4),float4(211.,.42,.5,5.6),float4(640.,.2,.1,9.)};
     static const float from[4]={20.,55.,170.,520.};
-    float sum=0.;
     [loop] for(int k=0;k<4;k++) {
         float4 o=kind[k]; float w=smoothstep(from[k],from[k]*4.,m);
         [branch] if(w>0.) {
@@ -50,17 +49,32 @@ Gust=.5; Smooth=0.; Tongue=0.;
             float a=o.y*rough*w;
             Lost+=max(q.a*.5-dot(g,g),0.)*a*a;
             Lean+=mul(g,r)*a;
-            High+=(q.b-.31)*o.y*w; Crest+=q.b*w*(k==0?.42:k==1?.4:.18); sum+=w*(k==0?.42:k==1?.4:.18);
+            High+=(q.b-.31)*o.y*w;
         }
     }
-    Crest/=max(sum,.01);
+    // White horses: heads that break, some large, most small, whole stretches none, and behind each its foam, drawn out along the wind. From high up
+    // and far away they are no dots but rows of lighter water that lie with the wind.
+    float2 blow=float2(.42,.907); float2 row=float2(p.x*blow.y-p.y*blow.x,dot(p,blow)),rx=float2(dx.x*blow.y-dx.y*blow.x,dot(dx,blow)),ry=float2(dy.x*blow.y-dy.y*blow.x,dot(dy,blow));
+    float up=m*abs(V.z),some=smoothstep(15.,45.,m)*(1.-smoothstep(45.,170.,up))*(1.-smoothstep(260.,700.,m)),edge=1.06-.42*Wind-.2*saturate(Gust-.45);
+    [branch] if(some>.004) {
+        float2x2 ra=float2x2(.98007,-.19867,.19867,.98007),rb=float2x2(.93937,.3429,-.3429,.93937);
+        float some_=(Texture2DSampleGrad(Zee,ZeeSampler,p/124.+float2(.25,-.016*T),dx/124.,dy/124.).b-.36);
+        float2 at=(mul(ra,p)-float2(0.,1.7*T))/26.;
+        float c0=Texture2DSampleGrad(Zee,ZeeSampler,at,mul(ra,dx)/26.,mul(ra,dy)/26.).b;
+        #define LAP(d) Texture2DSampleGrad(Zee,ZeeSampler,(mul(rb,p+blow*d)-float2(0.,3.4*T))/74.,mul(rb,dx)/74.,mul(rb,dy)/74.).b
+        Crest=smoothstep(edge-.22,edge-.1,c0*.5+LAP(0.)*.5+some_*.36)*some;
+        Trail=max(smoothstep(edge-.13,edge+.03,LAP(1.2)+some_*.5),.6*smoothstep(edge-.13,edge+.03,LAP(4.)+some_*.5))*some;
+        #undef LAP
+    }
+    float lies=Texture2DSampleGrad(Zee,ZeeSampler,row/float2(46.,760.)+.2,rx/float2(46.,760.),ry/float2(46.,760.)).b*.5+Texture2DSampleGrad(Zee,ZeeSampler,row/float2(190.,2900.)+.6,rx/float2(190.,2900.),ry/float2(190.,2900.)).b*.5;
+    Tone=(.35+1.3*smoothstep(.42,.85,lies))*saturate(Wind*1.1-.25)*(.35+1.2*saturate(Gust-.3))*max(smoothstep(45.,170.,up),smoothstep(180.,700.,m));
 }
 Lost+=Rain*.012;
 return Lean.x;"""
 def open_water(deep,wp,t,away):
-    n=code(OPEN,{"WP":wp,"T":t,"D":away,"Deep":deep,"Wind":dial("Wind"),"Rain":dial("Rain"),"Plan":thing("SkyPlan"),"Zee":thing("Zee"),"Swell":number("Swell",1.)},1,
-        {"Lean":2,"Lost":1,"High":1,"Crest":1,"Gust":1,"Smooth":1,"Tongue":1})
-    return {k:(n,k) for k in ("Lean","Lost","High","Crest","Gust","Smooth","Tongue")}
+    n=code(OPEN,{"V":node("CameraVectorWS"),"WP":wp,"T":t,"D":away,"Deep":deep,"Wind":dial("Wind"),"Rain":dial("Rain"),"Plan":thing("SkyPlan"),"Zee":thing("Zee"),"Swell":number("Swell",1.)},1,
+        {"Lean":2,"Lost":1,"High":1,"Crest":1,"Trail":1,"Tone":1,"Gust":1,"Smooth":1,"Tongue":1})
+    return {k:(n,k) for k in ("Lean","Lost","High","Crest","Trail","Tone","Gust","Smooth","Tongue")}
 OUT[2]=u.CustomMaterialOutputType.CMOT_FLOAT2; OUT[4]=u.CustomMaterialOutputType.CMOT_FLOAT4
 replace("M_Ocean")
 if begin("M_Ocean",two_sided=False,shading=WATER,nanite=False):
@@ -93,18 +107,20 @@ float lace=saturate(max(a.r,b.r*.8)+a.g*.55*near_);
 float run=off*.115+T*.21+sin(p.x*.0011+p.y*.0004)*.55+sin(p.y*.0013)*.5+broad*.9+(a.r+b.g-.5)*.07*near_;      // ragged from close by: its front was a line drawn with a ruler
 float phase=frac(run);
 float roll=smoothstep(0.,.05,phase)*pow(1.-phase,2.6)*saturate(1.-off/24.)*saturate(deep*1.4+.15)*(.55+.45*sin(floor(run)*2.4+T*.05));
-float rim=saturate(1.-deep/(.34+.2*sin(T*.9+p.x*.004+p.y*.003)));
-float storm=smoothstep(.54,.72,broad+.18*Texture2DSample(Broad,BroadSampler,p/1500.-float2(.004,.006)*T).r)*saturate(Wind*1.7-.75)*saturate(deep*.2);
-float edge=1.06-.42*Wind-.2*saturate(Gust-.45);
-float heads=smoothstep(edge-.3,edge-.16,Crest)*saturate(deep*.22)*(1.-Smooth)*Caps;
+float rim=saturate(1.-deep/(.34+.2*sin(T*.9+p.x*.004+p.y*.003)))*(1.-smoothstep(2.5,7.,off));      // on a mud flat the sea is a hand deep for twenty metres: all of it was one white net
+float storm=smoothstep(.54,.72,broad+.18*Texture2DSample(Broad,BroadSampler,p/1500.-float2(.004,.006)*T).r)*saturate(Wind*1.7-.75)*saturate(deep*.2)*(1.-smoothstep(9000.,38000.,D));      // from high up it was a handful of white grains; there the rows of Tone take over
+float2 lies=float2(p.x*.907-p.y*.42,p.x*.42+p.y*.907)/float2(440.,2400.),lx=ddx(lies),ly=ddy(lies);
+float drag=0.;
+[branch] if(Trail>.003) { float3 q=Texture2DSampleGrad(Lace,LaceSampler,lies,lx,ly).rgb; drag=Trail*.7*smoothstep(.15,.6,q.r+q.g*.5); }
+float heads=max(Crest*saturate(.45+lace*1.2),drag)*saturate(deep*.22)*(1.-Smooth)*Caps,tone=Tone*Rows*saturate(deep*.12)*(1.-.7*Smooth);
 float much=saturate(max(max(roll*1.15,rim*.95),storm*.75))*lerp(.8,1.,saturate(D/5000.));      // near him there are always holes in it: a strong wave was a sheet of white paper
 float drawn=saturate(smoothstep(1.02-much,1.42-much,lace+.32*much)+much*much*.42);
 drawn=lerp(drawn,much*(.35+.4*much)+saturate(1.-off/34.)*saturate(deep*2.)*Surf,far_);
-drawn=max(drawn,heads*lerp(saturate(.35+lace*1.4),.75,saturate(D/9000.)));
+drawn=max(max(drawn,heads),tone);
 Front=saturate(max(roll,rim));
 return drawn*step(-.4,deep);""",
         {"UV":deep,"WP":wp,"T":t,"D":away,"Wind":dial("Wind"),"Lace":thing("Lace"),"Broad":node("TextureObject",texture=lib.load_asset(DEST+"/Scenery/aerial_rocks_02_Diffuse")),
-         "Crest":sea["Crest"],"Gust":sea["Gust"],"Smooth":sea["Smooth"],"Caps":number("Caps",1.),"Surf":number("Surf",.3)},1,{"Front":1})
+         "Crest":sea["Crest"],"Trail":sea["Trail"],"Tone":sea["Tone"],"Rows":number("Rows",.17),"Gust":sea["Gust"],"Smooth":sea["Smooth"],"Caps":number("Caps",1.),"Surf":number("Surf",.3)},1,{"Front":1})
     white=(foam,"return")
     prop(code("return lerp(float3(.004,.01,.012),float3(.86,.91,.93),F);",{"F":white}),MP.MP_BASE_COLOR)
     # As dull as the waves in it that are too small to see.
@@ -147,7 +163,10 @@ float3 v=normalize(V),h=normalize(v+SunWay.xyz);
     float2 p=WP.xy*.01;
     float2 need=h.xy/max(h.z,.05)+Lean;
     float wide=Lost*.5+.0035,chance=exp(-dot(need,need)/(2.*wide));
-    [branch] if(chance>.004) {
+    // From the air every flash was a white crumb as large as a ship: there they melt into the one soft light they are together (.111 is what the loop below gives on average; half of that, or it lies on the blue like patches of fog).
+    float melt=smoothstep(45.,180.,D*.01*abs(v.z));
+    o+=chance*.055*melt;
+    [branch] if(chance>.004 && melt<1.) {
         float size=log2(max(sqrt(length(ddx(p))*length(ddy(p)))*Fine,.02)),base=floor(size),blend=size-base;
         for(int k=0;k<2;k++) {
             float cell=exp2(base+k); float2 g=p/cell,c=floor(g),f=g-c-.5;
@@ -155,10 +174,10 @@ float3 v=normalize(V),h=normalize(v+SunWay.xyz);
             float beat=T*(1.1+1.7*r.x)+r.y*9.,turn=floor(beat),on=frac(beat);
             float luck=frac(sin(dot(float2(r.z*91.7+turn*3.17,r.w*57.3+turn*1.93),float2(12.9898,78.233)))*43758.5453);
             float flash=step(1.-chance*.3,luck)*sin(on*3.14159)*saturate(1.6-length(f)*2.6);
-            o+=flash*(k==0?1.-blend:blend);
+            o+=flash*(k==0?1.-blend:blend)*(1.-melt);
         }
-        o*=SunTint.rgb*Glint*(1.-saturate(F*2.))*saturate(D/6000.);
     }
+    o*=SunTint.rgb*Glint*(1.-saturate(F*2.))*saturate(D/6000.);
 }
 [branch] if(Night>.02 && Glow>0.) {
     float ring=0.;

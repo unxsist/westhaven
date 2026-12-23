@@ -159,7 +159,7 @@ void AIslandPilot::AnimateReis(double Dt)
     }
     const auto Licht=[&](UPointLightComponent* L,bool On,const FVector& At,double Kracht) { if(!L) return; if(L->IsVisible()!=On) L->SetVisibility(On); if(On) { L->SetWorldLocation(At*100.); L->SetIntensity(float(Kracht)); } }; const auto& D=T.diep;
     Licht(S.Vislamp,Shown && D.hier && !D.binnen && FVector::Dist(Eye,Mtr(D.vis))<160.,Mtr(D.vis)+FVector(FMath::Cos(D.vk),FMath::Sin(D.vk),.55)*.9,IslandTune(TEXT("tochtvis"),900.)*(1.+.15*FMath::Sin(Klok*7.)+.8*FMath::Min(1.,D.blij)));
-    const bool Zaal=Shown && D.hier && (D.binnen || ((T.on==Rit::Bel || T.on==Rit::Kwal) && Eye.Z<hol::SchatVloer+20.)); Licht(S.Zaallamp[0],Zaal,FVector(hol::SchatX,hol::SchatZ_+2.,hol::SchatVloer+10.5),IslandTune(TEXT("tochtschat"),2600.)); Licht(S.Zaallamp[1],Zaal,FVector(hol::SchatX,hol::SchatN-9.,hol::SchatVloer+8.),IslandTune(TEXT("tochtschat2"),1200.)); Licht(S.Zaallamp[2],Zaal,Mtr(tocht::Diep::Kwal())+FVector(0.,0.,3.4),IslandTune(TEXT("tochtkwal"),700.)*(1.+.25*FMath::Sin(Klok*1.8)));
+    const bool Zaal=Shown && D.hier && (D.binnen || ((T.on==Rit::Bel || T.on==Rit::Kwal) && Eye.Z<hol::SchatVloer+20.)); Licht(S.Zaallamp[0],Zaal,FVector(hol::SchatX,hol::SchatZ_+2.,hol::SchatVloer+7.4),IslandTune(TEXT("tochtschat"),900.)); Licht(S.Zaallamp[1],Zaal,FVector(hol::SchatX,hol::SchatN-9.,hol::SchatVloer+8.),IslandTune(TEXT("tochtschat2"),600.)); Licht(S.Zaallamp[2],Zaal,Mtr(tocht::Diep::Kwal())+FVector(0.,0.,3.4),IslandTune(TEXT("tochtkwal"),380.)*(1.+.25*FMath::Sin(Klok*1.8)));
     if(Dt<=0. || !Shown) { S.Heard=T.events; return; }
     ReisSpat(Dt); ReisGeluid(Dt);
 }

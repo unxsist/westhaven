@@ -54,9 +54,11 @@ void FIslandBuilder::Speelwei()
         for(int i=0;i<pins::Alley::Count;i++) { const pins::V H=Big.Home(i); Toys.Pins[0].Add(Mover(TEXT("PinA"),F,H.x,H.y,0.)); }
         Toys.Ball=Mover(TEXT("Ball"),F,0.,0.,Big.ballR); Stand(TEXT("Cradle"),F); Toys.Handle=Mover(TEXT("Handle"),F,-.3,0.,.95);
         for(auto*& One:Toys.Rubber) One=Mover(TEXT("Rubber"),F,0.,0.,1.,false,200.f);
+        // As long as they stand they are as solid as they look: ten walls in a row, let down for the throw by IslandSpelWeideShow.cpp.
+        Toys.PinWalls=int(Walls.size()); for(int i=0;i<pins::Alley::Count;i++) { const pins::V H=Big.Home(i); Solid(F,H.x-.40,H.x+.40,H.y-.40,H.y+.40,2.75); }
         Toys.BallWall=Solid(F,-1.05,1.05,-1.05,1.05,2.1);
         for(double S:{-1.,1.}) {
-            Solid(F,.32,1.35,S*2.85-.42,S*2.85+.42,3.3); Solid(F,1.2,Big.run-2.9,S*4.6-.42,S*4.6+.42,.78);
+            Solid(F,.32,1.35,S*2.85-.42,S*2.85+.42,3.3); Solid(F,1.2,Big.run+12.2,S*4.6-.42,S*4.6+.42,.78);
             Solid(F,Big.run-2.95,End+1.45,S*5.35-.34,S*5.35+.34,5.9);
             for(double X:{8.,17.,26.}) Solid(F,X-.12,X+.12,S*5.25-.14,S*5.25+.14,2.6);
             for(double X:{4.,14.,24.}) Glow(In(F,X,S*3.6,3.7),S<0.?Pink:Sky,190.f,15.f);
