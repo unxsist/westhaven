@@ -68,7 +68,7 @@ void AIslandPilot::AnimateLines(double Dt)
         B.Left-=Dt; if(B.Left<=0.) { B.Body->SetVisibility(false); continue; }
         if(!B.bLies) {
             B.Phase+=Dt*3.1; B.Go.Z=FMath::Max(-1.5,B.Go.Z-6.*Dt); B.Go.X-=B.Go.X*FMath::Min(1.,1.3*Dt); B.Go.Y-=B.Go.Y*FMath::Min(1.,1.3*Dt); B.Turn+=70.*Dt;
-            B.At+=(B.Go+FVector(FMath::Cos(B.Phase),FMath::Sin(B.Phase*.8),0.)*1.1)*Dt; const double Floor=Game.Floor(B.At.X,B.At.Y,B.At.Z+.6);
+            B.At+=(B.Go+FVector(FMath::Cos(B.Phase),FMath::Sin(B.Phase*.8),0.)*1.1)*Dt; const double Floor=FloorDrawn(B.At.X,B.At.Y,B.At.Z+.6);
             if(B.At.Z<Floor+.06) { B.At.Z=Floor+.05; B.bLies=true; B.Left=FMath::Min(B.Left,4.); }
         }
         const double Big=FMath::Min(1.,B.Left*1.8); const FQuat Q=B.bLies?FQuat(FRotator(0.,B.Turn,86.)):FQuat(FRotator(FMath::Sin(B.Phase)*38.,B.Turn,FMath::Cos(B.Phase*1.3)*46.));

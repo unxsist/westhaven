@@ -41,37 +41,84 @@ struct Room {
 static Pose Stand(Game& g,const Inside& place,double x,double y,double z,double yaw)
 {
     g.SetActiveForTest(Foot);
+    // The rocket stays on the ground: its flames blow whoever stands near off his feet, as they should, and that is not what is asked here.
+    g.space.stage=Spaceport::Waiting; g.space.made=0.; g.space.clock=99.; g.space.apart=-1.;
     Pose p; p.x=place.x+x; p.y=place.y+y; p.yaw=yaw;
     p.z=g.Floor(p.x,p.y,place.z+z+.4);
     return g.fleet[Foot]=p;
 }
 
-// Up and down every stair, at any pace, across its whole width, and never off his feet.
-static void Stairs()
+// A slope as broad as a square is a floor with things on it (the roof of the cruise terminal: a wave of 31 metres broad with loungers, palms and a dragon).
+// There he walks lane after lane over the whole breadth, every free piece of a lane up and down, and must come to its end.
+static void Slopes(const Inside& place,int i,int& climbs,int& stuck,int& loose,int& lanes,int& pieces,double& walked,int& thrown,int& taken)
 {
+    Game g; g.Furnish(place); Pose& me=g.fleet[Foot];
+    const Stair& s=place.stairs[i]; const double length=std::hypot(s.x1-s.x0,s.y1-s.y0),ux=(s.x1-s.x0)/length,uy=(s.y1-s.y0)/length;
+    const auto at=[&](double t,double aside,double& x,double& y,double& z) { x=place.x+s.x0+ux*t-uy*aside; y=place.y+s.y0+uy*t+ux*aside; z=place.z+s.z0+(s.z1-s.z0)*t/length; };
+    const auto stands=[&](double x,double y,double z,double r) { const Block* hit=nullptr; g.crash.Walls(g.walls).Near(x,y,r,[&](int k) { const Block& b=g.walls[size_t(k)]; if(b.top>z+.3 && b.low<z+1.6 && b.Touches(x,y,r)) hit=&b; }); return hit; };
+    for(double aside=-s.half+.6;aside<s.half-.5;aside+=1.) {
+        ++lanes; double from=-1.;
+        for(double t=0.;t<length+.11;t+=.1) {      // one step past the end, so that a lane with nothing on it is a piece as well
+            double x,y,z; at(std::min(t,length),aside,x,y,z); const bool free=t<=length && !stands(x,y,z,.5);
+            if(free && from<0.) from=t;
+            if(free || from<0.) continue;
+            const double to=std::min(t-.1,length),far=to-from; const double begin=from; from=-1.; if(far<1.) continue;
+            ++pieces; walked+=far;
+            for(int down=0;down<2;down++) for(double fps:{20.,60.,144.}) for(bool run:{false,true}) {
+                double x0,y0,z0,x1,y1,z1; at(down?to:begin,aside,x0,y0,z0); at(down?begin:to,aside,x1,y1,z1);
+                const double yaw=std::atan2(y1-y0,x1-x0),cx=std::cos(yaw),cy=std::sin(yaw);
+                Stand(g,place,x0-place.x,y0-place.y,z0-place.z,yaw);
+                const bool thing=down?begin>.05:to<length-.05;               // the piece ends against a thing: his belly touches it before his feet are there
+                const double reach=thing?.4:.15;
+                Control c; c.go=1.; c.boost=run; c.viewYaw=yaw; bool there=false,fell=false,up=false;
+                for(double q=0.;q<12. && !there && !up && g.riding<0;q+=1./fps) {
+                    g.Step(c,1./fps); const double along=(me.x-x0)*cx+(me.y-y0)*cy,ground=z0+(z1-z0)*along/far;
+                    there=along>far-reach && std::abs(me.z-ground)<.5; up=me.z>ground+.9;      // a jellyfish has thrown him (only the ship has them)
+                    fell|=g.airborne && along<far-.5;
+                }
+                const bool rides=g.riding>=0;                               // the tongue of the dragon: he sat down on a slide
+                const bool toss=up && !std::strcmp(place.id,"schip");
+                ++climbs; thrown+=toss; taken+=rides; if(!toss && !rides) loose+=fell;
+                if(!there && !toss && !rides) {
+                    const Block* b=stands(me.x,me.y,me.z,.6);
+                    if(stuck++<40) std::printf("  %s slope %d lane %.1f %s from %.1f to %.1f m: stuck at (%.2f,%.2f,%.2f), against %s (%.2f,%.2f half %.2f %.2f, %.2f..%.2f)\n",place.id,i,aside,down?"down":"up",begin,to,me.x-place.x,me.y-place.y,me.z-place.z,b?"a wall":"nothing",b?b->x-place.x:0.,b?b->y-place.y:0.,b?b->halfX:0.,b?b->halfY:0.,b?b->low:0.,b?b->top:0.);
+                }
+            }
+        }
+    }
+}
+
+// Up and down every stair, at any pace, across its whole width, and never off his feet.
+static void Stairs(const char* only=nullptr,bool not_=false)
+{
+    int lanes=0,pieces=0,thrown=0,taken=0; double walked=0.;
     int climbs=0,stuck=0,loose=0;
     for(const Inside* place:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside}) {
+        if(only && (std::strcmp(place->id,only)==0)==not_) continue;
         Game g; g.Furnish(*place);
         Pose& me=g.fleet[Foot];
-        for(int i=0;i<place->stairCount;i++) for(int down=0;down<2;down++) for(double fps:{20.,60.,144.}) for(bool run:{false,true}) for(double aside=-.8;aside<.81;aside+=.4) {
+        for(int i=0;i<place->stairCount;i++) if(place->stairs[i].half>4.) Slopes(*place,i,climbs,stuck,loose,lanes,pieces,walked,thrown,taken);
+        for(int i=0;i<place->stairCount;i++) if(place->stairs[i].half<=4.) for(int down=0;down<2;down++) for(double fps:{20.,60.,144.}) for(bool run:{false,true}) for(double aside=-.8;aside<.81;aside+=.4) {
             const Stair& s=place->stairs[i];
             if(std::abs(aside)>s.half-.35) continue;
             const double length=std::hypot(s.x1-s.x0,s.y1-s.y0),ux=(s.x1-s.x0)/length*(down?-1.:1.),uy=(s.y1-s.y0)/length*(down?-1.:1.);
             const double fromX=down?s.x1:s.x0,fromY=down?s.y1:s.y0,fromZ=down?s.z1:s.z0,toZ=down?s.z0:s.z1;
             Stand(g,*place,fromX+ux*.1-uy*aside,fromY+uy*.1+ux*aside,fromZ,std::atan2(uy,ux));
             Control c; c.go=1.; c.boost=run; c.viewYaw=me.yaw;
-            bool there=false,fell=false;
+            bool there=false,fell=false; double off=0.,offZ=0.;
             for(double t=0.;t<12. && !there && g.riding<0;t+=1./fps) {
                 g.Step(c,1./fps);
                 const double along=(me.x-place->x-fromX)*ux+(me.y-place->y-fromY)*uy;
                 there=along>length-.05 && std::abs(me.z-place->z-toZ)<.5;
-                fell|=g.airborne && along<length-.5;
+                if(g.airborne && along<length-.5 && !fell) { fell=true; off=along; offZ=me.z-place->z; }
             }
+            if(fell && loose<40) std::printf("  %s stair %d %s, %.1f aside, %.0f pictures a second%s: off his feet at %.2f of %.2f m, height %.2f\n",place->id,i,down?"down":"up",aside,fps,run?", running":"",off,length,offZ);
             ++climbs; loose+=fell;
-            if(!there) { if(!stuck++) std::printf("  %s stair %d %s: stuck at height %.2f\n",place->id,i,down?"down":"up",me.z-place->z); }
+            if(!there && stuck++<40) std::printf("  %s stair %d %s, %.1f aside: stuck at (%.2f,%.2f,%.2f)\n",place->id,i,down?"down":"up",aside,me.x-place->x,me.y-place->y,me.z-place->z);
         }
     }
     std::printf("  %d times up or down a stair, %d stuck, %d times off his feet\n",climbs,stuck,loose);
+    if(lanes) std::printf("  broad slopes: %d lanes, %d free pieces, %.0f m of them walked up and down, %d times a jellyfish threw him, %d times he sat down on a slide\n",lanes,pieces,walked,thrown,taken);
     Check(stuck==0 && loose==0,"every stair goes up and down");
 }
 
@@ -339,8 +386,10 @@ static void Ashore()
     std::printf("ashore at %d places, at most %.2f s late\n",shores,worst);
 }
 
-int main()
+int main(int n,char** a)
 {
+    // "stairs schip" or "stairs -schip": all the others
+    if(n>1 && !std::strcmp(a[1],"stairs")) { const bool Not=n>2 && a[2][0]=='-'; Stairs(n>2?a[2]+Not:nullptr,Not); std::puts(bad?"FOOTING NOT YET":"FOOTING PASS"); return bad?1:0; }
     Boarding();
     Ashore();
     Stairs();
