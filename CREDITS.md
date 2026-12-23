@@ -27,6 +27,7 @@ Brand names, logos and designs belong to their owners.
 |---|---|---|
 | `Tools/hero/base/*.npz`: the plain bodies our people are shaped from | [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) by Blender Studio | CC0 1.0, see `Tools/hero/base/LICENSE.txt` |
 | `Tools/ship/plants.npz`: plants on board of the ship | [Poly Haven](https://polyhaven.com) | CC0 1.0 |
+| `Tools/Importer/web/cooper.woff2`: the letter of the importer | Cooper, see `Tools/Importer/web/cooper-licence.txt` for its makers | SIL Open Font License 1.1 |
 | `docs/font`: Barlow and Barlow Condensed | [The Barlow Project Authors](https://github.com/jpt/barlow) | SIL Open Font License 1.1, see `docs/font/OFL.txt` |
 
 ## In the game and its pictures, not in this repository yet
@@ -41,5 +42,7 @@ Brand names, logos and designs belong to their owners.
 ## Tools
 
 Unreal Engine by Epic Games, Blender, Python, NumPy, Pillow, FFmpeg.
+
+The importer fetches these from the sites of their makers when somebody needs them. They are not in this repository: [7-Zip](https://www.7-zip.org) by Igor Pavlov, [CodeWalker](https://github.com/dexyfex/CodeWalker) by dexyfex, and Blender.
 
 Westhaven has no tie to any of the people, companies or sites named here.

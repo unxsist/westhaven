@@ -93,6 +93,18 @@ UTexture2D* AIslandHUD::Album(int Which)
     return Albums[Which];
 }
 
+UTexture2D* AIslandHUD::OwnRide(int Model)
+{
+    // The importer lays them beside the game, one small picture for each ride. Whoever imported nothing has no such folder.
+    static const FString Folder=FPaths::ProjectContentDir()/TEXT("Rides");
+    static const bool bAny=IFileManager::Get().DirectoryExists(*Folder);
+    if(!bAny || Model<0 || Model>=ModelCount()) return nullptr;
+    if(const auto* Known=OwnRides.Find(Model)) return *Known;
+    const FString File=Folder/ANSI_TO_TCHAR(ModelAt(Model).id)+TEXT(".png");
+    const int64 Size=IFileManager::Get().FileSize(*File);
+    return OwnRides.Add(Model,Size>0 && Size<(8<<20)?FImageUtils::ImportFileAsTexture2D(File):nullptr);
+}
+
 namespace
 {
 enum EKept : uint32 { KDial=1, KBoost, KHeight, KCalm, KPurse, KWho, KCorner=16, KToast=40, KPrompt, KEvent, KTag, KRescue, KCount, KRoll, KHands };

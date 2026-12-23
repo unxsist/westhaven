@@ -85,7 +85,11 @@ UMaterialInterface* MaterialNamed(const FString& Name)
 UStaticMesh* VehiclePart(const FString& Id,const TCHAR* Suffix)
 {
     static const TSet<FString> Parts={
+#if __has_include("Mine/IslandParts.inl")
+#include "Mine/IslandParts.inl"
+#else
 #include "IslandParts.inl"
+#endif
     };
     const FString Name=TEXT("SM_")+Id+Suffix;
     if(*Suffix && !Parts.Contains(Name)) return nullptr;

@@ -1938,12 +1938,14 @@ public:
     // The sheets with pictures that are only fetched when a screen asks for them: the photographs of the places, the
     // rides, the logo and the picture behind it.
     UTexture2D* Album(int Which);
+    UTexture2D* OwnRide(int Model);                          // the picture of a ride that somebody imported (Tools/Importer), or none
     UPROPERTY() TObjectPtr<UTexture2D> Sheet;
     UPROPERTY() TObjectPtr<UTexture2D> PlaySheet;
     UPROPERTY() TObjectPtr<UTexture2D> WorkSheet;
     UPROPERTY() TObjectPtr<UTexture2D> HomeSheet;           // cake, pancakes, a suitcase ... (Dash::Hapje)
     bool bHomeAsked=false;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Albums;
+    UPROPERTY() TMap<int32,TObjectPtr<UTexture2D>> OwnRides;
     int LastCard=-1;
     double CardTime=0.;
 };

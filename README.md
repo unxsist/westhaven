@@ -34,7 +34,7 @@ This repository is new (December 2026) and is filled step by step. Please read t
 |---|---|
 | Source code, tools and tests | Here. Updated regularly from the working copy. |
 | Our own art (models, textures, sounds) | **Not here yet.** It will come as downloads under [Releases](https://github.com/unxsist/westhaven/releases). Without it you can read the code and run part of the tests, but you cannot build a playable game. |
-| The importer for your own cars | In the making. See [Bring your own cars](#bring-your-own-cars). |
+| The importer for your own cars | Here, on the branch `wip/game-without-imported-cars` until it is joined. The last step waits for the art. See [Bring your own cars](#bring-your-own-cars). |
 | The game without any imported cars | Not proven yet. Many rides in the game wear a body from a vehicle mod. Those are not in this repository, so their tables here are emptied or hold plain guesses. We still have to make sure a missing ride leaves no hole. |
 | A ready-to-play download | There is none, and none is promised. |
 | Building from a fresh clone on another PC | Not tried yet. The steps below are the ones used on the PC the game is made on. |
@@ -116,7 +116,18 @@ The server only answers addresses of a home network. It keeps no files and knows
 
 The game can use vehicles from community mods. **They are not in this repository, and never will be.** You download a mod yourself, from the page of its maker, and import it on your own PC, for yourself.
 
-The importer that makes this easy is being built now: one double-click, a wall of rides, drop in the file you downloaded, done. Until it is here, `Tools/Mods/vehicles.json` shows which vehicles the game knows, who made them and where their pages are.
+Double-click `Import cars.bat`. An album opens.
+
+| 1. Click a ride | 2. Drop the file | 3. Done |
+|---|---|---|
+| ![The album: drawings of cars on a road, one with a button that says Get it](docs/img/importer-1.webp) | ![Three files are being made into rides](docs/img/importer-2.webp) | ![A yellow hot rod that you can turn round](docs/img/importer-3.webp) |
+| The page of its maker opens. Press Download there. | Drop what you downloaded in the window, just as it is. One file, ten, or a whole folder. | It sees which ride it is, makes a model and puts it in the game. |
+
+It speaks English and Dutch. It finds Unreal, Visual Studio and Blender by itself and tells you when one is missing. A ride that is not in the album works too: then it asks for a name, a kind and a colour. Nothing in a download is ever started, nothing leaves your PC, and you can take a ride out again with one click. How it works, and what it cannot do, is in [Tools/Importer](Tools/Importer/README.md).
+
+**How far it is:** opening, recognising and converting were tried with real downloads on one Windows PC. Putting them in the game needs the art of the game, which is not here yet, so the last step has only been tried with a stand-in.
+
+`Tools/Mods/vehicles.json` names the vehicles the game knows, their makers and their pages.
 
 ## Where things are
 

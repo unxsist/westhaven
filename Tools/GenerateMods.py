@@ -6,8 +6,12 @@ Handling is chosen here so every ride feels like what it is.
   IslandOwnMods.inl   rides of whoever plays, that are not on our list (Tools/Mods/own.json, written by the importer). At the very end of the table.
   IslandFittings.inl  where wheels, lamps, seats, doors and exhausts sit in each model, metres.
   IslandParts.inl     the meshes that exist.
-A model that is not there is no hole: its ride keeps its place with a guessed size, and wears one of our own bodies (IslandStandIn.h)."""
+A model that is not there is no hole: its ride keeps its place with a guessed size, and wears one of our own bodies (IslandStandIn.h).
+--mine: for whoever has the game from GitHub. Writes into Source/Eiland/Mine and Art/Mods/ModScales.json, which git leaves alone, and which
+the game takes instead of the tables that come with it (Tools/Importer)."""
 import json, sys
+MINE = "--mine" in sys.argv
+sys.argv = [a for a in sys.argv if a != "--mine"]
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -232,7 +236,7 @@ for ident, (ride, measure, want) in REPLACES.items():
     else:
         have = info["length"]
     SCALES[ident] = round(want / have, 4)
-(root / "Tools" / "ModScales.json").write_text(json.dumps(dict(sorted(SCALES.items())), indent=2) + "\n", encoding="utf8", newline="\n")
+(mods if MINE else root / "Tools").joinpath("ModScales.json").write_text(json.dumps(dict(sorted(SCALES.items())), indent=2) + "\n", encoding="utf8", newline="\n")
 
 
 def fitting(info):
@@ -304,7 +308,12 @@ for order, table in ((FIRST, lines), (NEW, later), (OWN, own)):
             table.append(absent(ident, LISTED.get(ident, {})))
             print("note: %s has not been imported here" % ident)
 source = root / "Source" / "Eiland"
+if MINE:
+    source = source / "Mine"
+    source.mkdir(exist_ok=True)
 for file, text in (("IslandMods.inl", lines), ("IslandNewMods.inl", later), ("IslandOwnMods.inl", own), ("IslandFittings.inl", fits), ("IslandParts.inl", parts)):
-    (source / file).write_text("\n".join(text) + "\n", encoding="utf8", newline="\n")
+    text = "\n".join(text) + "\n"
+    if not (source / file).exists() or (source / file).read_text(encoding="utf8") != text:      # the same again: nothing has to be compiled anew
+        (source / file).write_text(text, encoding="utf8", newline="\n")
 print("MODS", len(names), " ".join(names))
 print("still the old body:", " ".join(ride for body, (ride, _, _) in REPLACES.items() if body not in found) or "none")
