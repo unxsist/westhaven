@@ -3,7 +3,7 @@ const EN = {
   title: 'Your own rides', help: 'How it works', other: 'Nederlands', letgo: 'Let go. We’ll see what it is.',
   score: (n, all) => n ? `${n} of ${all} ${n === 1 ? 'is' : 'are'} yours` : `${all} places to fill`,
   groups: { own: 'Your own finds', air: 'In the air', big: 'Big ones', cars: 'On the road', help: 'To the rescue', water: 'On the water' },
-  get: 'Get it', missing: 'not here yet', here: 'yours', fresh: 'goes in next', leaving: 'goes out next',
+  get: 'Get it', missing: 'not here yet', here: 'yours', fresh: 'goes in next', leaving: 'goes out next', making: 'being made',
   dropHead: 'Drop it here', dropText: 'The file you downloaded, just as it is. One, ten, or a whole folder.', choose: 'Choose files',
   steps: ['Click a ride. The page of its maker opens.', 'Press Download on that page.', 'Drop the file here. We do the rest.'],
   opened: (maker, ride) => `The page of ${maker || 'the maker'} is open`, openedText: 'Press Download there. When the file is in, drop it here.',
@@ -48,14 +48,14 @@ const EN = {
     locked: 'The maker locked this file, so only the other game can open it. Choose another ride, or see whether the page has an unlocked one.',
     shape: 'This ride is put together in a way we don’t understand. Another version of it on the same page may work.',
     again: 'What we had of it is gone. Drop the file once more.', strange: 'That went wrong, and we don’t know why. Trying again is safe.',
-    playing: 'The game is running. Close it, then we go on.', build: 'The game could not be made with these rides. The game you have still works. Try again, or take the newest ride out.',
+    playing: 'The game is running. Close it, then we go on.', build: w => `The game could not be made ${w.name ? 'with ' + w.name : 'with these rides'}. ${w.built ? 'The game you have still works. ' : ''}${w.name ? 'Take it out, then the others go in. Or try once more.' : 'Try again, or take the newest ride out.'}`,
   },
 };
 const NL = {
   title: 'Je eigen wagens', help: 'Hoe het werkt', other: 'English', letgo: 'Laat maar los. Wij kijken wat het is.',
   score: (n, all) => n ? `${n} van de ${all} ${n === 1 ? 'is' : 'zijn'} van jou` : `${all} plekken om te vullen`,
   groups: { own: 'Zelf gevonden', air: 'In de lucht', big: 'De groten', cars: 'Op de weg', help: 'Te hulp', water: 'Op het water' },
-  get: 'Ophalen', missing: 'nog niet hier', here: 'van jou', fresh: 'gaat er straks in', leaving: 'gaat er straks uit',
+  get: 'Ophalen', missing: 'nog niet hier', here: 'van jou', fresh: 'gaat er straks in', leaving: 'gaat er straks uit', making: 'wordt gemaakt',
   dropHead: 'Laat hier vallen', dropText: 'Het bestand dat je hebt gedownload, precies zoals het is. Eén, tien, of een hele map.', choose: 'Kies bestanden',
   steps: ['Klik op een wagen. De pagina van de maker gaat open.', 'Druk op die pagina op Download.', 'Sleep het bestand hierheen. Wij doen de rest.'],
   opened: maker => `De pagina van ${maker || 'de maker'} staat open`, openedText: 'Druk daar op Download. Is het bestand binnen, sleep het dan hierheen.',
@@ -100,7 +100,7 @@ const NL = {
     locked: 'De maker heeft dit bestand op slot gedaan, alleen het andere spel kan erin. Kies een andere wagen, of kijk of er op de pagina een open versie staat.',
     shape: 'Deze wagen zit in elkaar op een manier die we niet begrijpen. Misschien lukt een andere versie op dezelfde pagina wel.',
     again: 'Wat we ervan hadden is weg. Sleep het bestand nog een keer hierheen.', strange: 'Dat ging mis, en we weten niet waarom. Opnieuw proberen kan geen kwaad.',
-    playing: 'Het spel staat nog aan. Sluit het, dan gaan we verder.', build: 'Het spel kon met deze wagens niet worden gemaakt. Het spel dat je hebt werkt nog. Probeer het opnieuw, of haal de nieuwste wagen eruit.',
+    playing: 'Het spel staat nog aan. Sluit het, dan gaan we verder.', build: w => `Het spel kon ${w.name ? 'met ' + w.name : 'met deze wagens'} niet worden gemaakt. ${w.built ? 'Het spel dat je hebt werkt nog. ' : ''}${w.name ? 'Haal die eruit, dan gaan de andere erin. Of probeer het nog een keer.' : 'Probeer het opnieuw, of haal de nieuwste wagen eruit.'}`,
   },
 };
 export const WORDS = { en: EN, nl: NL };

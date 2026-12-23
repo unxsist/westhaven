@@ -9,7 +9,7 @@ let lang = localStorage.lang || (navigator.language.toLowerCase().startsWith('nl
 let S = null, turn = -1, opened = null, uploads = [], seenDone = 0, askedFor = new Set(), stopTurning = null, card = null, dockNow = '', known = new Set();
 const send = (path, what = {}) => fetch(path, { method: 'POST', headers: { 'X-Key': KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(what) });
 const nameOf = r => r ? r[lang] || r.en : T.something, ride = id => S.rides.find(r => r.id === id);
-const the = (id, own) => { const r = ride(id) || own; if (!r) return T.thing; const n = nameOf(r); return r.group === 'own' ? n : lang === 'nl' ? 'de ' + n.charAt(0).toLowerCase() + n.slice(1) : 'the ' + n.charAt(0).toLowerCase() + n.slice(1); };
+const the = (id, own) => { const r = ride(id) || own; if (!r) return T.thing; const n = nameOf(r); return r.group === 'own' ? n : r[lang + '_the'] ? r[lang + '_the'] : lang === 'nl' ? 'de ' + n.charAt(0).toLowerCase() + n.slice(1) : 'the ' + n.charAt(0).toLowerCase() + n.slice(1); };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const pic = r => r.here && r.card ? `<img class="sticker" alt="" src="ride/${r.id}/card.png?${r.version}">` : draw(r.look, r.paint, r.paint2);
 
@@ -23,11 +23,13 @@ function land() {
     + (own.length ? `<section class="part own"><h2>${T.groups.own}</h2><div class="row">${own.map(spot).join('')}</div></section>` : '') + '<div class="end"></div>';
   for (const r of S.rides) known.add(mark(r));
 }
-const mark = r => [r.id, r.version || '', r.card ? 1 : 0, r.game].join('.');
+// Dropped and not finished yet: then there is nothing to fetch any more.
+const busy = r => !r.here && S.drops.some(d => ['opening', 'ready', 'making'].includes(d.state) && (d.now === r.id || d.rides?.some(x => x[0] === r.id)));
+const mark = r => [r.id, r.version || '', r.card ? 1 : 0, r.game, busy(r) ? 1 : 0].join('.');
 function spot(r) {
-  const inside = r.here, state = r.game === 'new' ? T.fresh : r.game === 'out' ? T.leaving : '';
+  const inside = r.here, state = r.game === 'new' ? T.fresh : r.game === 'out' ? T.leaving : busy(r) ? T.making : '';
   return `<button class="spot${inside ? ' here' : ''}${known.size && inside && !known.has(mark(r)) ? ' new' : ''}${opened === r.id ? ' open' : ''}" data-id="${r.id}" data-mark="${mark(r)}" style="--tilt:${((r.id.length * 37) % 9 - 4) * .8}deg" aria-label="${esc(nameOf(r))}, ${inside ? T.here : T.missing}">
-    <span class="art">${pic(r)}</span>${state ? `<span class="flag">${state}</span>` : ''}${inside || r.gone ? '' : `<span class="get">${T.get}</span>`}<span class="name">${esc(nameOf(r))}<span class="maker">${r.maker ? esc(r.maker) : '&nbsp;'}</span></span></button>`;
+    <span class="art">${pic(r)}</span>${state ? `<span class="flag">${state}</span>` : ''}${inside || r.gone || busy(r) ? '' : `<span class="get">${T.get}</span>`}<span class="name">${esc(nameOf(r))}<span class="maker">${r.maker ? esc(r.maker) : '&nbsp;'}</span></span></button>`;
 }
 function refresh() {
   const all = document.querySelectorAll('.spot'), own = S.rides.filter(r => r.group === 'own').length;
@@ -71,11 +73,11 @@ function dock() {
   else if (S.round.state === 'busy') {
     const r = ride(S.round.rides[0]) || S.rides.find(x => x.here) || S.rides[0], m = Math.max(1, Math.round((S.round.left || 0) / 60));
     html = `<div class="way" style="--part:${S.round.part || 0}">${ISLE}<div class="rider">${pic(r).replace('class="sticker"', '')}</div></div><h2>${T.roundHead}</h2><p>${T.steps2[S.round.step] || T.steps2.tables}. ${S.round.step === 'playing' ? '' : T.roundLeft(m)}${S.round.first ? ' ' + T.roundFirst : ''}</p>`;
-  } else if (S.failed) html = `<div class="said"><div><h2>${say(S.failed)}</h2>${S.failed.words?.ride ? `<p>${esc(nameOf(ride(S.failed.words.ride)))}</p>` : ''}</div><div class="acts">${S.failed.words?.ride ? `<button class="go second" data-do="out" data-id="${S.failed.words.ride}">${T.out}</button>` : ''}<button class="go" data-do="go">${T.retry}</button></div></div>`;
+  } else if (S.failed) { const [, head, rest] = say(S.failed).match(/^(.+?[.?!])(?:\s+(.+))?$/s), bad = S.failed.words?.ride; html = `<div class="said">${stack(bad ? [bad] : [])}<div><h2>${esc(head)}</h2>${rest ? `<p>${esc(rest)}</p>` : ''}</div><div class="acts">${S.failed.words?.ride ? `<button class="go second" data-do="out" data-id="${S.failed.words.ride}">${T.out}</button>` : ''}<button class="go" data-do="go">${T.retry}</button></div></div>`; }
   else if (S.away && opened && ride(opened) && !ride(opened).here) { const r = ride(opened); html = `<div class="idle">${CRATE}<div><h2>${esc(T.opened(r.maker))}</h2><p>${T.openedText}</p></div><div class="acts"><button class="plain" data-do="pick">${T.choose}</button>${S.waiting.length && !missing.length ? `<button class="go second" data-do="go">${T.nowOthers(S.waiting.length)}</button>` : ''}</div></div>`; }
-  else if (S.waiting.length && missing.length) html = `<div class="said"><div><h2>${soonHead()}</h2><p>${T.cantYet}</p></div><div class="acts"><button class="go" data-do="needs">${T.whatNeeds}</button></div></div>`;
-  else if (S.waiting.length) html = `<div class="said"><div><h2>${soonHead()}</h2><p id="soon"></p></div><div class="acts">${S.hold ? '' : `<button class="go second" data-do="pause">${T.more}</button>`}<button class="go" data-do="go">${fresh ? T.now(fresh) : T.leaveNow}</button></div></div>`;
-  else if (S.round.done && S.round.at > seenDone) { const n = S.round.done.length; html = `<div class="said"><div><h2>${n ? T.doneHead(n) : T.doneOut}</h2><p>${n ? (n === 1 ? T.doneText : T.doneTextMany) : ''}</p></div><div class="acts"><button class="go second" data-do="seen">${T.close}</button><button class="go" data-do="play">${T.play}</button></div></div>`; }
+  else if (S.waiting.length && missing.length) html = `<div class="said">${stack(S.waiting)}<div><h2>${soonHead()}</h2><p>${T.cantYet}</p></div><div class="acts"><button class="go" data-do="needs">${T.whatNeeds}</button></div></div>`;
+  else if (S.waiting.length) html = `<div class="said">${stack(S.waiting)}<div><h2>${soonHead()}</h2><p id="soon"></p></div><div class="acts">${S.hold ? '' : `<button class="go second" data-do="pause">${T.more}</button>`}<button class="go" data-do="go">${fresh ? T.now(fresh) : T.leaveNow}</button></div></div>`;
+  else if (S.round.done && S.round.at > seenDone) { const n = S.round.done.length; html = `<div class="said">${stack(S.round.done)}<div><h2>${n ? T.doneHead(n) : T.doneOut}</h2><p>${n ? (n === 1 ? T.doneText : T.doneTextMany) : ''}</p></div><div class="acts"><button class="go second" data-do="seen">${T.close}</button><button class="go" data-do="play">${T.play}</button></div></div>`; }
   else if (opened && ride(opened) && !ride(opened).here) { const r = ride(opened); html = `<div class="idle">${CRATE}<div><h2>${esc(T.opened(r.maker))}</h2><p>${T.openedText}</p></div><div class="acts"><button class="plain" data-do="pick">${T.choose}</button></div></div>`; }
   else html = `<div class="idle">${CRATE}<div><h2>${T.dropHead}</h2><p>${T.dropText}</p><button class="plain" data-do="pick">${T.choose}</button></div><ol>${T.steps.map(s => `<li>${s}</li>`).join('')}</ol></div>`;
   if (html !== dockNow) {                 // a bar that moves on is no reason to make everything anew
@@ -87,15 +89,26 @@ function dock() {
   }
   soon();
 }
+// The rides it is about, as they turned out: a click shows them all round.
+function stack(ids) {
+  const list = ids.map(ride).filter(r => r?.here && r.card), most = 5; if (!list.length) return '';
+  return `<div class="stack">${list.slice(-most).map(r => `<button data-do="show" data-id="${r.id}" aria-label="${esc(nameOf(r))}" title="${esc(nameOf(r))}">${pic(r)}</button>`).join('')}${list.length > most ? `<b>+${list.length - most}</b>` : ''}</div>`;
+}
 const coming = () => S.waiting.filter(i => ride(i)?.game === 'new').length;
-function say(t) { const s = T.trouble[t.key] || T.trouble.strange; return typeof s === 'function' ? s(t.words || {}) : s; }
+function say(t) { const s = T.trouble[t.key] || T.trouble.strange; return typeof s === 'function' ? s({ ...t.words, name: t.words?.ride && ride(t.words.ride) ? the(t.words.ride) : '', built: S.pc.built }) : s; }
 let until = 0;
 function soon() { const el = $('#soon'); if (el) el.textContent = S.hold ? T.holdText : S.left == null ? '' : (coming() ? T.soonText : T.leaveText)(Math.max(1, Math.round((until - Date.now()) / 1000)), coming()); }
 setInterval(() => S && soon(), 1000);
 setInterval(() => S?.left != null && $('#talk').open && send('stay'), 5000);          // nothing goes into the game while somebody is still looking at it
 
+let shown = null, touched = 0; for (const e of ['pointerdown', 'wheel', 'keydown', 'touchmove']) addEventListener(e, () => { touched = Date.now(); }, { passive: true });
+function follow() {                                        // a ride that is ready comes into view, unless somebody is busy with the page
+  const here = S.rides.filter(r => r.here && r.card).map(r => r.id), fresh = shown && here.filter(i => !shown.has(i)); shown = new Set(here);
+  if (fresh?.length && !$('#talk').open && Date.now() - touched > 4000) document.querySelector(`.spot[data-id="${fresh.at(-1)}"]`)?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' });
+}
 function show() {
   refresh(); dock();
+  follow();
   const n = S.rides.filter(r => r.here).length; $('#score').textContent = T.score(n, S.rides.length);
   const missing = needs(), b = $('#setup'); b.hidden = !missing.length; b.textContent = T.pcShort(missing.length); b.classList.toggle('alert', missing.length > 0);
   const ask = S.drops.find(d => d.state === 'ask' && !askedFor.has(d.n)); if (ask && !$('#talk').open) question(ask);
@@ -168,12 +181,12 @@ function help() { talk(`<h2>${T.helpHead}</h2>${[...T.helpText, T.insides].map(p
 
 // ---------------------------------------------------------------- what somebody does
 const DO = {
-  pick: () => $('#pick').click(), go: () => send('go'), pause: () => send('pause'), play: () => { seenDone = S.round.at; send('play'); dock(); }, seen: () => { seenDone = S.round.at; dock(); }, needs: () => setup(), blender: () => send('helper', { what: 'blender' }), site: b => send('site', { what: b.dataset.what }),
+  show: b => one(ride(b.dataset.id)), pick: () => $('#pick').click(), go: () => send('go'), pause: () => send('pause'), play: () => { seenDone = S.round.at; send('play'); dock(); }, seen: () => { seenDone = S.round.at; dock(); }, needs: () => setup(), blender: () => send('helper', { what: 'blender' }), site: b => send('site', { what: b.dataset.what }),
   again: b => send('again', { n: +b.dataset.n }), forget: b => send('forget', { n: +b.dataset.n }), reload: b => { const u = uploads.find(u => u.id === b.dataset.n); if (u) { uploads = uploads.filter(x => x !== u); up(u.some); } }, unload: b => { uploads = uploads.filter(u => u.id !== b.dataset.n); dock(); }, ask: b => question(S.drops.find(d => d.n === +b.dataset.n)), none: b => form(S.drops.find(d => d.n === +b.dataset.n)),
   answer: b => { send('answer', { n: +b.dataset.n, ...JSON.parse(b.dataset.what) }); shut(); }, out: b => { send('out', { id: b.dataset.id }); shut(); }, back: b => { send('back', { id: b.dataset.id }); shut(); }, get: b => send('get', { id: b.dataset.id }), stand: b => stand(ride(b.dataset.id)).catch(shut),
   log: async b => { const old = $('#inner pre'); if (old) { old.remove(); b.textContent = T.log; return; } b.textContent = T.logHide; const pre = document.createElement('pre'); $('#inner').append(pre); while (pre.isConnected) { const low = pre.scrollTop + pre.clientHeight > pre.scrollHeight - 30; pre.textContent = await fetch('log').then(r => r.text()).catch(() => ''); if (low) pre.scrollTop = 1e9; await new Promise(r => setTimeout(r, 1500)); } },
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) return DO[b.dataset.do](b); const s = e.target.closest('.spot'); if (!s) return; const r = ride(s.dataset.id); if (r.here || r.gone) return one(r); opened = r.id; send('get', { id: r.id }); refresh(); dock(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) return DO[b.dataset.do](b); const s = e.target.closest('.spot'); if (!s) return; const r = ride(s.dataset.id); if (r.here || r.gone) return one(r); if (busy(r)) return; opened = r.id; send('get', { id: r.id }); refresh(); dock(); });
 $('#help').onclick = help; $('#setup').onclick = () => setup(); $('#lang').onclick = () => { localStorage.lang = lang = lang === 'nl' ? 'en' : 'nl'; words(); dockNow = ''; land(); show(); };
 $('#pick').onchange = e => { take([...e.target.files].map(f => [f.webkitRelativePath || f.name, f])); e.target.value = ''; };
 

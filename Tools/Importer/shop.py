@@ -106,7 +106,7 @@ class Shop:
             here = (MODS / ident / "manifest.json").exists()
             listed = known.LISTED.get(ident) or next((o for o in own if o["id"] == ident), {})
             if r["group"] == "own" and not here and ident not in self.ingame and not (HOME / "gone" / ident).exists(): continue
-            item = {"id": ident, "en": r["en"], "nl": r["nl"], "look": r["look"], "group": r["group"], "paint": listed.get("paint", "#C0C8D0"), "paint2": listed.get("paint2", "#2A2F36"),
+            item = {"id": ident, "en": r["en"], "nl": r["nl"], **({"nl_the": r["nl_the"]} if "nl_the" in r else {}), "look": r["look"], "group": r["group"], "paint": listed.get("paint", "#C0C8D0"), "paint2": listed.get("paint2", "#2A2F36"),
                     "maker": listed.get("author", ""), "page": listed.get("source_url") or listed.get("url", ""), "here": here, "gone": not here and (HOME / "gone" / ident / "manifest.json").exists()}
             if here:
                 item["version"] = print_of(ident)
@@ -450,13 +450,14 @@ class Shop:
                           "raw": str(raw), "out": str(out), "model": model or listed.get("model"), "default_paint": listed.get("paint", "#C8C8C8"), "default_paint2": listed.get("paint2", "#1A1A1A"), "options": {"no_preview": True, **listed.get("options", {}), **more}, "notes": ""}
                 if not config["model"]: del config["model"]
                 write(out.parent / (ident + ".json"), config)
-                far_on = lambda line: self.step(d, base + share * min(.97, (time.time() - began) / took), "make")
+                far_part = lambda: (lambda x: .75 * x if x < 1 else 1 - .25 / x)((time.time() - began) / took)              # slower than last time: it slows down, it never stands full and waits
+                far_on = lambda line: self.step(d, max(d["part"], base + share * far_part()), d.get("note") if d.get("note") == "picture" else "make")
                 self.step(d, base, "make")
                 said = self.run([pc.blender(), "-b", "--factory-startup", "--python-exit-code", "3", "--python", TOOLS / "Mods" / "build_vehicle.py", "--", out.parent / (ident + ".json")], timeout=1500, line=far_on)
                 if "] done " in said and (out / "manifest.json").exists(): break
                 if "No space left" in said: raise Trouble("disk", need=6)
             else: raise Trouble("shape")
-            self.step(d, base + share * .8, "picture")
+            self.step(d, max(d["part"], base + share * .75), "picture")
             self.run([pc.blender(), "-b", "--factory-startup", "--python-exit-code", "3", "--python", TOOLS / "Importer" / "picture.py", "--", out], timeout=900, line=far_on)
             self.times["make"] = round(.5 * took + .5 * (time.time() - began), 1)
             man = read(out / "manifest.json", {})
