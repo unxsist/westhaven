@@ -119,7 +119,7 @@ void Islands()
 {
     Game g=Fresh(); int holes=0,looked=0;
     for(int i=0;i<2;i++) for(double u=-16.7;u<16.8;u+=.35) for(double v=-16.7;v<16.8;v+=.35) if(std::hypot(u,v)<16.7) {
-        const double x=Spaceport::PadX[i]+u,y=Spaceport::PadY[i]+v; ++looked; if(std::abs(g.Floor(x,y,Ground+.4)-Ground)<.05 && !g.Obstructed(x,y,Ground+.03,.28)) continue;
+        const double x=Spaceport::PadX[i]+u,y=Spaceport::PadY[i]+v; ++looked; if(std::abs(g.Floor(x,y,Ground+.4)-Ground)<.05 && (std::hypot(u,v)>15.5 || !g.Obstructed(x,y,Ground+.03,.28))) continue;       // (at the rim stand the railings of the walkway)
         if(holes++<12) std::printf("  island %d: no floor at (%.1f,%.1f): %.2f\n",i,u,v,g.Floor(x,y,Ground+.4));
     }
     std::printf("  %d places on the landing islands, %d without a floor\n",looked,holes); assert(holes==0);

@@ -80,7 +80,7 @@ def plan():
         s(-HX, HX, a - .02, a + .14, -1, HATCH)
         s(-HX, HX, b - .14, b + .02, -1, HATCH)
         stairs.append((-7.65, a + 1.0, FLOOR, -7.65, b - 1.6, HATCH, .62))
-        s(-8.36, -7.03, b - 1.6, b - .1, HATCH - .15, HATCH)
+        s(-8.36, -7.03, b - 1.6, b + .05, HATCH - .15, HATCH)                                  # onto the hatch without a gap
         for k in (1, 2, 3):                                                                # closed below, as far as he could get stuck
             y0, y1 = a + 1.0 + (b - a - 2.6) * k / 4, a + 1.0 + (b - a - 2.6) * (k + 1) / 4
             s(-8.36, -7.03, y0, y1, -1, FLOOR + (HATCH - FLOOR) * k / 4 - .1)
@@ -90,7 +90,7 @@ def plan():
     stairs.append((10.1, 72.0, DECK, 8.2, 72.0, HATCH, .8))
     stairs.append((13.55, 9.0, 3.09, 10.75, 9.0, DECK, .85))                                # the gangway
     s(-HOUSE[2], HOUSE[2], HOUSE[0], HOUSE[1], DECK - .1, UP[4])
-    s(-11.4, 11.4, 74.4, 78.0, UP[4] - .25, UP[4])
+    s(-11.4, 11.4, 74.4, 78.25, UP[4] - .25, UP[4])                                        # up to the last step, without a gap
     s(-11.4, -HOUSE[2], 78.0, 84.0, UP[4] - .25, UP[4])
     for k in range(4):                                                                     # the zigzag at the side of the quay
         a, b = (78.2, 83.0) if k % 2 == 0 else (83.0, 78.2)
