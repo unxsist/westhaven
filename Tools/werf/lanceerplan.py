@@ -364,7 +364,7 @@ def landen():
     """The landing circles stand on the beach and in the sea: floors he walks and drives on, a walkway between them, steps out of the water."""
     top = G + .014
     for (x, y), foot in zip(CIRCLES, CIRCLE_FOOT):
-        round_(x, y, CIRCLE_R + .1, foot, top, 13, "landing")
+        round_(x, y, CIRCLE_R, foot, top, 13, "landing")
     x0, x1, y0, y1 = APRON
     slab(x0, x1, y0, y1, -1.6, top, "landing")
     x0, x1, y0, y1 = WALKWAY
@@ -376,7 +376,8 @@ def landen():
             slab(x - .58, x + .58, y - .58, y + .58, -4.6, G - .6, "leg")
         slab(x0 + .25, x1 - .25, y - .7, y + .7, G - .98, G - .6, "leg")
     xa, xb, y, w, za, zb, n = SEA_STEPS
-    STAIRS_.append((xa, y, za, xb, y, zb, w))
+    low = -.30                                                              # the sand lies there; and its top ends just before the edge of the floor, or he bumps into the last step
+    STAIRS_.append((xa + (xb - xa) * (low - za) / (zb - za), y, low, xb - .13, y, zb, w))
     for k in range(4, n, 2):                                                # closed under the steps
         a = xa + (xb - xa) * k / n
         slab(a, a + (xb - xa) * 2 / n, y - w, y + w, za - 1.6, za + (zb - za) * k / n - .12, "steps")
@@ -400,7 +401,7 @@ def outside():
         for k in range(8):                                                # its legs
             a = PI / 8 + k * PI / 4
             lx, ly = x + r * .99 * math.cos(a), y + r * .99 * math.sin(a)
-            slab(lx - .34, lx + .34, ly - .34, ly + .34, G, cz - r * .36, "leg")
+            slab(lx - .24, lx + .24, ly - .24, ly + .24, G, cz - r * .36, "leg")      # a round leg of .34: its square corners would stand on the steps
         P = [(x + (r + BALL_OUT) * math.cos(a), y + (r + BALL_OUT) * math.sin(a)) for a in [-PI * .55 + PI * .70 * k / BALL_STEPS for k in range(BALL_STEPS + 1)]]
         for k in range(BALL_STEPS):                                       # the steps that wind up round it, to a place at its waist
             z0, z1 = G + (cz + .2 - G) * k / BALL_STEPS, G + (cz + .2 - G) * (k + 1) / BALL_STEPS

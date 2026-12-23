@@ -4,6 +4,7 @@
 #include "IslandSites.h"
 #include "IslandRail.h"
 #include "IslandZuidHart.h"
+#include "IslandTochtHol.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -89,28 +90,22 @@ bool Hot(double x,double y)
     return false;
 }
 
-double Lake::Top(int i,int j,double land) const
-{
-    const size_t at=size_t(j)*size_t(nx)+size_t(i);
-    if(!in[at]) return land-1.;
-    const double top=std::min(level,land+Shin); return top-(top-land+.8)*dry[at];
-}
+double Lake::Top(int i,int j,double land) const { return in[size_t(j)*size_t(nx)+size_t(i)] || land>=level?level:land-1.; }
 const Lake& Crater()
 {
     static const Lake lake=[] {
-        // The floor: everything that hangs together with the middle and is no more than two metres up its walls.
-        Lake a; constexpr int Half=60; a.nx=a.ny=2*Half+1; a.x0=VolcanoX-Half*Lake::step; a.y0=VolcanoY-Half*Lake::step;
-        a.in.assign(size_t(a.nx*a.ny),0); a.dry.assign(size_t(a.nx*a.ny),0.f); std::vector<double> low; std::vector<int> open{Half*a.nx+Half}; const double middle=Terrain(VolcanoX,VolcanoY);
-        a.in[size_t(open[0])]=1;
-        while(!open.empty()) {
-            const int at=open.back(); open.pop_back(); const int i=at%a.nx,j=at/a.nx; low.push_back(Terrain(a.x0+i*Lake::step,a.y0+j*Lake::step));
-            for(int k=0;k<4;k++) { const int u=i+(k==0)-(k==1),v=j+(k==2)-(k==3); if(u<0 || v<0 || u>=a.nx || v>=a.ny || a.in[size_t(v*a.nx+u)]) continue; if(Terrain(a.x0+u*Lake::step,a.y0+v*Lake::step)<middle+1.8) { a.in[size_t(v*a.nx+u)]=1; open.push_back(v*a.nx+u); } }
-        }
-        // As high as leaves more than half of the floor dry.
-        std::sort(low.begin(),low.end()); a.level=low[size_t(double(low.size()-1)*.42)];
-        for(const auto& w:zuid::Wonders()) for(int j=0;j<a.ny;j++) for(int i=0;i<a.nx;i++) if(const double d=std::hypot(a.x0+i*Lake::step-w.x,a.y0+j*Lake::step-w.y),r=2.6+2.2*w.size;d<r+2.6) { float& f=a.dry[size_t(j*a.nx+i)]; f=std::max(f,float(1.-Ease(r,r+2.6,d))); }
+        namespace hol=tocht::hol; constexpr int Half=33; Lake a; a.nx=a.ny=2*Half+1; a.x0=hol::Cx-Half*Lake::step; a.y0=hol::Cy-Half*Lake::step; a.level=hol::KraterVloer(hol::KegelR+1.);
+        a.in.assign(size_t(a.nx*a.ny),0);
+        for(int j=0;j<a.ny;j++) for(int i=0;i<a.nx;i++) { const double x=a.x0+i*Lake::step,y=a.y0+j*Lake::step,r=std::hypot(x-hol::Cx,y-hol::Cy); a.in[size_t(j*a.nx+i)]=r>hol::KegelR-3. && r<62. && Terrain(x,y)<a.level; }
         return a;
     }();
     return lake;
+}
+bool InLake(double x,double y,double more)
+{
+    namespace hol=tocht::hol; const double r=std::hypot(x-hol::Cx,y-hol::Cy); if(r>62.+more) return false;
+    if(Terrain(x,y)<Crater().level+.1) return true;
+    for(int k=0;k<8 && more>0.;k++) if(Terrain(x+more*std::cos(k*.7854),y+more*std::sin(k*.7854))<Crater().level) return true;
+    return false;
 }
 }
