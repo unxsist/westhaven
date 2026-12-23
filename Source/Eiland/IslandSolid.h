@@ -17,6 +17,7 @@ enum class Round : uint8_t { Box, Cylinder, Cone, Ball };
 const std::vector<Cut>& CutsOf(Round shape);                          // a cube, cylinder, cone or ball of one metre
 const std::vector<Cut>* CutsOf(const std::string& mesh);              // by the last part of its name; null: nothing to bump into, or not known
 void OwnPlan(const std::string& mesh,std::vector<Cut>& cuts);         // of a building with a plan of its own (IslandGevelVrij.cpp): takes out what would close its doors, halls, stairs, lifts
+void OwnTown(const std::string& mesh,std::vector<Cut>& cuts);         // the same for what I built in the towns and by the water (IslandKoepel.cpp): terraces, stairs, slides, dens
 double TrunkOf(const std::string& mesh,double& x,double& y);          // how thick the trunk of a tree is, and where it stands; 0 when it is not known
 bool GiantTree(const std::string& mesh);                                  // a tree nothing brings down: a wall as it is drawn
 // Is it so large that it is always drawn, also between him and the lens? Half sizes in metres. Whatever is smaller goes out of the picture as a

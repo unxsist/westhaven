@@ -360,11 +360,23 @@ def round_(x, y, r, low, top, n, tag):
             slab(x - w, x + w, y + s * r * math.sin(a), y + s * r * math.sin(b), low, top, tag)
 
 
+def carries(x, y, r, low, top, n, tag):
+    """A great round floor he can STAND on: a slab only carries him when it reaches 2.2 m to every side (Game::Floor, Furnish), so no strips but
+    rectangles over each other, all round one middle, their corners just as far outside the circle as the notches between them lie inside. Returns how far it reaches along x."""
+    lo = math.asin(2.25 / r)
+    step = (PI / 2 - 2 * lo) / (n - 1)
+    r2 = r * (1 + math.sin(step) / 4)
+    for k in range(n):
+        a = lo + step * k
+        slab(x - r2 * math.cos(a), x + r2 * math.cos(a), y - r2 * math.sin(a), y + r2 * math.sin(a), low, top, tag)
+    return r2 * math.cos(lo)
+
+
 def landen():
     """The landing circles stand on the beach and in the sea: floors he walks and drives on, a walkway between them, steps out of the water."""
     top = G + .014
     for (x, y), foot in zip(CIRCLES, CIRCLE_FOOT):
-        round_(x, y, CIRCLE_R, foot, top, 13, "landing")
+        reach = carries(x, y, CIRCLE_R, foot, top, 26, "landing")
     x0, x1, y0, y1 = APRON
     slab(x0, x1, y0, y1, -1.6, top, "landing")
     x0, x1, y0, y1 = WALKWAY
@@ -377,7 +389,7 @@ def landen():
         slab(x0 + .25, x1 - .25, y - .7, y + .7, G - .98, G - .6, "leg")
     xa, xb, y, w, za, zb, n = SEA_STEPS
     low = -.30                                                              # the sand lies there
-    edge = CIRCLES[1][0] - CIRCLE_R * math.cos(PI / 52)                     # the slope runs a finger past the edge of the floor: only then he steps over it (UnderStair)
+    edge = CIRCLES[1][0] - reach                                            # the slope runs a finger past the edge of the floor: only then he steps over it (UnderStair)
     STAIRS_.append((xa + (xb - xa) * (low - za) / (zb - za), y, low, edge + .02, y, zb, w))
     for k in range(4, n, 2):                                                # closed under the steps
         a = xa + (xb - xa) * k / n
