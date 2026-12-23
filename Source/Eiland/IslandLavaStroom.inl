@@ -12,16 +12,16 @@ void FIslandBuilder::LavaWeg()
         if(F.sea && I+1==F.line.size()) Berg.Seas.Add(FVector(S.x,S.y,0.));
     }
     const auto& Lake=island::stroom::Crater();
-    for(int J=0;J<Lake.ny;J+=2) for(int I=0;I<Lake.nx;I+=2) { const double X=Lake.x0+I*Lake.step,Y=Lake.y0+J*Lake.step; if(Lake.in[size_t(J*Lake.nx+I)] && Lake.Wet(I,J,Terrain(X,Y))) Mark(X,Y,2.6,2.6,0.,2); }
+    for(int J=0;J<Lake.ny;J+=3) for(int I=0;I<Lake.nx;I+=3) { const double X=Lake.x0+I*Lake.step,Y=Lake.y0+J*Lake.step; if(Lake.Wet(I,J,Terrain(X,Y))) Mark(X,Y,3.8,3.8,0.,2); }
 }
-// The lake in the crater lies in the hollows of the floor as it is drawn. (It was a round disc once, and since the new land that hung over his head as a yellow ceiling.)
+// The lake in the crater, from shore to shore round the little cone, as high as it carries him. (It has the skin of M_Lavameer; the ring that came with the cone is no longer drawn.)
 void FIslandBuilder::LavaMeer()
 {
     const auto& Lake=island::stroom::Crater(); TArray<FVector> P,N; TArray<FVector2D> UV; TArray<int32> I,Corner; TArray<double> Land; Corner.Init(-1,Lake.nx*Lake.ny); Land.Init(0.,Lake.nx*Lake.ny);
-    for(int J=0;J<Lake.ny;J++) for(int K=0;K<Lake.nx;K++) if(Lake.in[size_t(J*Lake.nx+K)]) Land[J*Lake.nx+K]=Drawn(Lake.x0+K*Lake.step,Lake.y0+J*Lake.step);
-    const auto Wet=[&](int K,int J) { return Lake.in[size_t(J*Lake.nx+K)] && Lake.Wet(K,J,Land[J*Lake.nx+K]); };
+    for(int J=0;J<Lake.ny;J++) for(int K=0;K<Lake.nx;K++) Land[J*Lake.nx+K]=Drawn(Lake.x0+K*Lake.step,Lake.y0+J*Lake.step);
+    const auto Wet=[&](int K,int J) { return Lake.Wet(K,J,Land[J*Lake.nx+K]); };
     const auto At=[&](int K,int J) {
-        int32& C=Corner[J*Lake.nx+K]; if(C>=0) return C; const double X=Lake.x0+K*Lake.step,Y=Lake.y0+J*Lake.step; if(!Lake.in[size_t(J*Lake.nx+K)]) Land[J*Lake.nx+K]=Drawn(X,Y);
+        int32& C=Corner[J*Lake.nx+K]; if(C>=0) return C; const double X=Lake.x0+K*Lake.step,Y=Lake.y0+J*Lake.step;
         C=P.Add(Point(X,Y,Lake.Top(K,J,Land[J*Lake.nx+K]))); N.Add(FVector(0.,0.,1.)); UV.Add({X-VolcanoX,Y-VolcanoY}); return C;
     };
     for(int J=0;J+1<Lake.ny;J++) for(int K=0;K+1<Lake.nx;K++) if(Wet(K,J) || Wet(K+1,J) || Wet(K,J+1) || Wet(K+1,J+1)) {
@@ -36,9 +36,34 @@ void FIslandBuilder::LavaMeer()
     Sheet->CreateMeshSection_LinearColor(0,P,I,N,UV,TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false); Sheet->SetMaterial(0,Skin?Skin:Color(0xff4a0b));
     UE_LOG(LogTemp,Display,TEXT("KNAL lake in the crater: level %.2f, %d triangles"),Lake.level,I.Num()/3-1);
 }
+// The little cone in the middle of it, with the mouth of the chimney: as KraterVloer has it (his feet go by that), with lumps no higher than his ankles. Its fire: Tools/vuur/kegel.hlsl.
+void FIslandBuilder::LavaKegel()
+{
+    namespace hol=island::tocht::hol; constexpr int Round=168; TArray<FVector2D> Line{{25.,237.6},{23.2,240.6}};
+    for(int K=0;K<=26;K++) { const double R=FMath::Lerp(22.,8.2,K/26.); Line.Add({R,K?hol::KraterVloer(R+.001):hol::KraterVloer(21.999)}); }
+    for(const FVector2D& Q:{FVector2D(7.6,251.5),FVector2D(7.1,251.2),FVector2D(6.8,250.4),FVector2D(6.6,249.)}) Line.Add(Q);
+    const int Rows=Line.Num(); TArray<FVector> P,N; TArray<FVector2D> UV; TArray<int32> I; const double A0=2.*UE_DOUBLE_PI/Round;
+    for(int J=0;J<=Round;J++) for(const FVector2D& Q:Line) {
+        const double A=(J%Round)*A0,R=Q.X,Lump=.24*FMath::SmoothStep(8.3,11.,R)*(.5*FMath::Sin(A*9.+2.*FMath::Sin(R*.35))+.32*FMath::Sin(A*17.+1.3*FMath::Sin(R*.8+A*3.))+.22*FMath::Sin(R*1.9+2.*FMath::Sin(A*5.))+.16*FMath::Sin(A*31.+R*1.1));
+        const double X=R*FMath::Cos(A),Y=R*FMath::Sin(A); P.Add(Point(hol::Cx+X,hol::Cy+Y,Q.Y+Lump)); UV.Add({X,Y});
+    }
+    N.Init(FVector::ZeroVector,P.Num());
+    for(int J=0;J<Round;J++) for(int K=0;K+1<Rows;K++) { const int32 A=J*Rows+K,B=A+Rows; for(const int32 T:{A,B,A+1,B,B+1,A+1}) I.Add(T); }
+    for(int T=0;T<I.Num();T+=3) {
+        FVector Way=FVector::CrossProduct(P[I[T+2]]-P[I[T]],P[I[T+1]]-P[I[T]]); const FVector2D M=(UV[I[T]]+UV[I[T+1]]+UV[I[T+2]])/3.; const double Out=M.X*Way.X+M.Y*Way.Y;
+        if(M.Size()>8.?Way.Z<0.:Out>0.) { Swap(I[T+1],I[T+2]); Way=-Way; }       // the slope looks up, the mouth looks inward
+        for(int K=0;K<3;K++) N[I[T+K]]+=Way;
+    }
+    for(int K=0;K<Rows;K++) { const FVector Both=N[K]+N[Round*Rows+K]; N[K]=N[Round*Rows+K]=Both; }
+    for(FVector& V:N) V=V.GetSafeNormal();
+    auto* Cone=Part<UProceduralMeshComponent>(); Cone->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Vuur/M_Lavakegel.M_Lavakegel"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+    if(!Skin) UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MODEL_MISSING M_Lavakegel"));
+    Cone->CreateMeshSection_LinearColor(0,P,I,N,UV,TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false); Cone->SetMaterial(0,Skin?Skin:Color(0x2c2828));
+}
 void FIslandBuilder::LavaStroom()
 {
-    LavaMeer();
+    LavaMeer(); LavaKegel();
     auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Vuur/M_LavaStroom.M_LavaStroom"),nullptr,LOAD_NoWarn|LOAD_Quiet);
     if(!Skin) { UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MODEL_MISSING M_LavaStroom")); return; }
     constexpr int Row=19,Piece_=36; int Sheets=0,Faces=0;

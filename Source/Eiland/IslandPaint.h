@@ -248,13 +248,7 @@ struct FSketch
             if(KeyName==TEXT("A")) Stamp(Dash::Cross,X,Yk,Size*.52,Size*.52,Faded(Ink(0x8fbcff),Alpha));
             else if(KeyName==TEXT("B")) { Disc(X,Yk,Size*.56,Faded(Ink(0xff7a72),Alpha)); Disc(X,Yk,Size*.36,Faded(Ink(0x2a3558),Alpha)); }
             else if(KeyName==TEXT("X")) { Plate(X,Yk,Size*.50,Size*.50,Faded(Ink(0xff9bd6),Alpha),Size*.06); Plate(X,Yk,Size*.32,Size*.32,Faded(Ink(0x2a3558),Alpha),Size*.03); }
-            else {
-                // Three sides and round corners: a triangle, not an arrow that points up. The wider, thin line below it softens the slanted edges.
-                const double R=Size*.30, Low=Yk+Size*.05, Broad=Size*.105; const FLinearColor Tone=Faded(Ink(0x66e6b4),Alpha);
-                const FVector2D Top(X,Low-R), Right(X+R*.866,Low+R*.5), Left(X-R*.866,Low+R*.5), Foot(X,Low+R*.5);
-                Stroke({Foot,Right,Top,Left,Foot},Broad+1.5/S,Faded(Tone,.4)); Stroke({Foot,Right,Top,Left,Foot},Broad,Tone);
-                for(const FVector2D& At:{Top,Right,Left}) Disc(At.X,At.Y,Broad*1.08,Tone);
-            }
+            else Stamp(Dash::Next,X,Yk-Size*.02,Size*.60,Size*.60,Faded(Ink(0x66e6b4),Alpha),-90.);
             return;
         }
         if(Round) {
