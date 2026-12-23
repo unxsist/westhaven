@@ -19,15 +19,15 @@ const FLY = new Set(['heli', 'rescue', 'bomber']), rowOf = (g, which, more = '')
 function land() {
   const own = S.rides.filter(r => r.group === 'own');
   const clouds = [[27, 4, 12], [63, 13, 8], [86, 74, 10], [9, 78, 9], [47, 71, 10]].map(([x, y, w]) => `<i class="cloud" style="--x:${x}vw;--y:${y}%;--w:${w}vw"><svg viewBox="0 0 120 52"><path d="M20 48C4 48 1 28 18 26C18 10 40 6 47 17C56 2 84 4 85 23C102 18 118 27 112 40C110 46 104 48 98 48Z" fill="#fff" opacity=".78"/></svg></i>`).join('');
-  $('#land').innerHTML = PARTS.map(g => `<section class="part ${g}">${g === 'air' ? clouds : ''}<h2>${T.groups[g]}</h2>${g === 'help' ? rowOf(g, r => FLY.has(r.look), 'sky') + rowOf(g, r => !FLY.has(r.look)) : rowOf(g, () => true)}</section>`).join('')
-    + (own.length ? `<section class="part own"><h2>${T.groups.own}</h2><div class="row">${own.map(spot).join('')}</div></section>` : '') + '<div class="end"></div>';
+  $('#land').innerHTML = (own.length ? `<section class="part own"><h2>${T.groups.own}</h2><div class="row">${own.map(spot).join('')}</div></section>` : '') + PARTS.map(g => `<section class="part ${g}">${g === 'air' ? clouds : ''}<h2>${T.groups[g]}</h2>${g === 'help' ? rowOf(g, r => FLY.has(r.look), 'sky') + rowOf(g, r => !FLY.has(r.look)) : rowOf(g, () => true)}</section>`).join('') + '<div class="end"></div>';
   for (const r of S.rides) known.add(mark(r));
 }
 // Dropped and not finished yet: then there is nothing to fetch any more.
 const busy = r => !r.here && S.drops.some(d => ['opening', 'ready', 'making'].includes(d.state) && (d.now === r.id || d.rides?.some(x => x[0] === r.id)));
-const mark = r => [r.id, r.version || '', r.card ? 1 : 0, r.game, busy(r) ? 1 : 0].join('.');
+const going = r => r.game === 'new' && S.round.state === 'busy' && S.round.rides.includes(r.id);
+const mark = r => [r.id, r.version || '', r.card ? 1 : 0, r.game, busy(r) ? 1 : 0, going(r) ? 1 : 0].join('.');
 function spot(r) {
-  const inside = r.here, state = r.game === 'new' ? T.fresh : r.game === 'out' ? T.leaving : busy(r) ? T.making : '';
+  const inside = r.here, state = going(r) ? T.onway : r.game === 'new' ? T.fresh : r.game === 'out' ? T.leaving : busy(r) ? T.making : '';
   return `<button class="spot${inside ? ' here' : ''}${known.size && inside && !known.has(mark(r)) ? ' new' : ''}${opened === r.id ? ' open' : ''}" data-id="${r.id}" data-mark="${mark(r)}" style="--tilt:${((r.id.length * 37) % 9 - 4) * .8}deg" aria-label="${esc(nameOf(r))}, ${inside ? T.here : T.missing}">
     <span class="art">${pic(r)}</span>${state ? `<span class="flag">${state}</span>` : ''}${inside || r.gone || busy(r) ? '' : `<span class="get">${T.get}</span>`}<span class="name">${esc(nameOf(r))}<span class="maker">${r.maker ? esc(r.maker) : '&nbsp;'}</span></span></button>`;
 }
@@ -53,10 +53,10 @@ function jobs() {
   list.sort((a, b) => order(a) - order(b));
   const most = Math.max(6, list.filter(d => order(d) < 2).length), rest = list.length - most;      // a whole folder at once: the ones that wait are only counted
   return list.slice(0, rest > 0 ? most : undefined).map(d => {
-    const id = d.now || d.rides?.[0]?.[0], r = ride(id) || d.own, look = r ? r.look : 'van', paint = r ? r.paint : '#8fa7b3', step = d.state === 'waiting' ? 'wait' : d.up ? 'upload' : d.state === 'ready' ? 'ready' : d.note || 'open';
-    const asks = d.state === 'ask', note = T.notes[step], text = asks ? T.askNow : cap(typeof note === 'function' ? note(the(id, d.own)) : note), bad = d.state === 'trouble' || d.up && d.key, trouble = bad ? T.trouble[d.key] || T.trouble.strange : '';
+    const asks = d.state === 'ask', id = d.now || d.rides?.[0]?.[0], r = ride(id) || d.own, look = r ? r.look : asks && d.kind_guess || 'van', paint = r ? r.paint : asks && d.paint_guess || '#8fa7b3', step = d.state === 'waiting' ? 'wait' : d.up ? 'upload' : d.state === 'ready' ? 'ready' : d.note || 'open';
+    const note = T.notes[step], text = asks ? (d.ask === 'replace' ? cap(T.replaceHead(the(d.names?.[0] || id))) : T.askNow) : cap(typeof note === 'function' ? note(the(id, d.own)) : note), bad = d.state === 'trouble' || d.up && d.key, trouble = bad ? T.trouble[d.key] || T.trouble.strange : '';
     const svg = draw(look, paint, r?.paint2);
-    return `<div class="job${bad ? ' bad' : ''}" style="--part:${bad || asks || d.state === 'ready' ? 0 : d.part || 0}"><div class="fill"><div class="ghost">${svg}</div><div class="full">${svg}</div></div><b>${r ? esc(nameOf(r)) : esc(short(d.name)) || T.something}</b><span>${bad ? (typeof trouble === 'function' ? trouble(d.words || {}) : trouble) : text}
+    return `<div class="job${bad ? ' bad' : ''}" style="--part:${asks ? 1 : bad || d.state === 'ready' ? 0 : d.part || 0}"><div class="fill"><div class="ghost">${svg}</div><div class="full">${svg}</div></div><b>${r ? esc(nameOf(r)) : esc(d.name_guess || short(d.name)) || T.something}</b><span>${bad ? (typeof trouble === 'function' ? trouble(d.words || {}) : trouble) : text}
       ${asks ? `<span class="acts"><button class="go" data-do="ask" data-n="${d.n}">${T.askButton}</button></span>` : ''}${bad ? `<span class="acts">${AGAIN.has(d.key) ? `<button class="plain" data-do="${d.up ? 'reload' : 'again'}" data-n="${d.n ?? d.id}">${T.retry}</button>` : ''}<button class="plain" data-do="${d.up ? 'unload' : 'forget'}" data-n="${d.n ?? d.id}">${T.forget}</button></span>` : ''}</span></div>`;
   }).join('') + (rest > 0 ? `<p class="rest">${T.rest(rest)}</p>` : '');
 }
@@ -64,22 +64,22 @@ const AGAIN = new Set(['disk', 'space', 'helper', 'internet', 'unreal', 'strange
 const short = n => { n = String(n || '').replace(/_+/g, ' '); return n.length > 30 ? n.slice(0, 18) + '…' + n.slice(-9) : n; };
 function dock() {
   let html = '';
-  const ask = S.drops.find(d => d.state === 'ask'), line = jobs(), missing = needs(), fresh = coming(), soonHead = () => fresh ? T.soonHead(fresh) : T.leaveHead(S.waiting.length);
+  const ask = S.drops.find(d => d.state === 'ask'), line = jobs(), missing = needs(), fresh = coming(), soonHead = () => fresh ? T.soonHead(fresh) : T.leaveHead(S.waiting.length), joy = S.waiting.filter(i => ride(i)?.game === 'new' && joyful.has(i)).length ? ' fresh' : '';
   // Something we can fetch ourselves: how far it is, or a button.
-  const fetched = (what, head, text, front = '') => {
+  const fetched = (what, head, text, front = '', more = '') => {
     const f = S.fetching?.what === what ? S.fetching : null, bad = f?.key;
-    return `<div class="said">${front}<div><h2>${head}</h2><p>${bad ? say(f) : f ? T.fetching(Math.round((f.part || 0) * 100)) : text}</p>${f && !bad ? `<div class="bar" style="--part:${f.part || 0}"><i></i></div>` : ''}</div>${f && !bad ? '' : `<div class="acts"><button class="go" data-do="fetch" data-what="${what}">${bad ? T.retry : T.parts.blender[2]}</button></div>`}</div>`;
+    return `<div class="said${more}">${front}<div><h2>${head}</h2><p>${bad ? say(f) : f ? T.fetching(Math.round((f.part || 0) * 100)) : text}</p>${f && !bad ? `<div class="bar" style="--part:${f.part || 0}"><i></i></div>` : ''}</div>${f && !bad ? '' : `<div class="acts"><button class="go" data-do="fetch" data-what="${what}">${bad ? T.retry : T.parts.blender[2]}</button></div>`}</div>`;
   };
-  if (!S.pc.blender && 'blender' in S.pc && S.drops.some(d => d.state === 'ready')) html = fetched('blender', T.needBlender, T.needBlenderText); else if (ask && !line) html = `<div class="said"><div><h2>${ask.ask === 'replace' ? cap(T.replaceHead(the(ask.names?.[0] || ask.rides?.[0]?.[0]))) : T.askNow}</h2><p>${ask.ask === 'replace' ? T.replaceText : esc(short(ask.name))}</p></div><div class="acts"><button class="go" data-do="ask" data-n="${ask.n}">${T.askButton}</button></div></div>`;
+  if (!S.pc.blender && 'blender' in S.pc && S.drops.some(d => d.state === 'ready')) html = fetched('blender', T.needBlender, T.needBlenderText); else if (ask && !line) html = `<div class="said"><div><h2>${ask.ask === 'replace' ? cap(T.replaceHead(the(ask.names?.[0] || ask.rides?.[0]?.[0]))) : esc(T.askHead(ask.name_guess || short(ask.name)))}</h2><p>${ask.ask === 'replace' ? T.replaceText : T.askText}</p></div><div class="acts">${fresh && !missing.length ? `<button class="plain" data-do="go">${T.nowOthers(fresh)}</button>` : ''}<button class="go" data-do="ask" data-n="${ask.n}">${T.askButton}</button></div></div>`;
   else if (line) html = `<div class="line">${line}</div>`;
   else if (S.round.state === 'busy') {
     const r = ride(S.round.rides[0]) || S.rides.find(x => x.here) || S.rides[0], m = Math.max(1, Math.round((S.round.left || 0) / 60));
     html = `<div class="way" style="--part:${S.round.part || 0}">${ISLE}<div class="rider">${pic(r).replace('class="sticker"', '')}</div></div><h2>${T.roundHead}</h2><p>${T.steps2[S.round.step] || T.steps2.tables}. ${S.round.step === 'playing' ? '' : T.roundLeft(m)}${S.round.first ? ' ' + T.roundFirst : ''}</p>`;
   } else if (S.failed) { const [, head, rest] = say(S.failed).match(/^(.+?[.?!])(?:\s+(.+))?$/s), bad = S.failed.words?.ride; html = `<div class="said">${stack(bad ? [bad] : [])}<div><h2>${esc(head)}</h2>${rest ? `<p>${esc(rest)}</p>` : ''}</div><div class="acts">${S.failed.words?.ride ? `<button class="go second" data-do="out" data-id="${S.failed.words.ride}">${T.out}</button>` : ''}<button class="go" data-do="go">${T.retry}</button></div></div>`; }
   else if (S.away && opened && ride(opened) && !ride(opened).here) { const r = ride(opened); html = `<div class="idle">${CRATE}<div><h2>${esc(T.opened(r.maker))}</h2><p>${T.openedText}</p></div><div class="acts"><button class="plain" data-do="pick">${T.choose}</button>${S.waiting.length && !missing.length ? `<button class="go second" data-do="go">${T.nowOthers(S.waiting.length)}</button>` : ''}</div></div>`; }
-  else if (S.waiting.length && missing.join() === 'art' && S.pc.art_gb) html = fetched('art', soonHead(), T.needArt(gb(S.pc.art_gb)), stack(S.waiting));
-  else if (S.waiting.length && missing.length) html = `<div class="said">${stack(S.waiting)}<div><h2>${soonHead()}</h2><p>${T.cantYet}</p></div><div class="acts"><button class="go" data-do="needs">${T.whatNeeds}</button></div></div>`;
-  else if (S.waiting.length) html = `<div class="said">${stack(S.waiting)}<div><h2>${soonHead()}</h2><p id="soon"></p></div><div class="acts">${S.hold ? '' : `<button class="go second" data-do="pause">${T.more}</button>`}<button class="go" data-do="go">${fresh ? T.now(fresh) : T.leaveNow}</button></div></div>`;
+  else if (S.waiting.length && missing.join() === 'art' && S.pc.art_gb) html = fetched('art', soonHead(), T.needArt(gb(S.pc.art_gb), fresh), stack(S.waiting), joy);
+  else if (S.waiting.length && missing.length) html = `<div class="said${joy}">${stack(S.waiting)}<div><h2>${soonHead()}</h2><p>${T.cantYet(missing.map(k => T.short[k]), fresh || S.waiting.length)}</p></div><div class="acts"><button class="go" data-do="${missing.length > 1 ? 'needs' : 'site'}" data-what="${missing[0]}">${missing.length > 1 ? T.whatNeeds : T.parts[missing[0]][2]}</button></div></div>`;
+  else if (S.waiting.length) html = `<div class="said${joy}">${stack(S.waiting)}<div><h2>${soonHead()}</h2><p id="soon"></p></div><div class="acts">${S.hold ? '' : `<button class="plain" data-do="pause">${T.more}</button>`}<button class="go big" data-do="go">${fresh ? T.now(fresh) : T.leaveNow}</button></div></div>`;
   else if (S.round.done && S.round.at > seenDone) { const n = S.round.done.length; html = `<div class="said">${stack(S.round.done)}<div><h2>${n ? T.doneHead(n) : T.doneOut}</h2><p>${n ? (n === 1 ? T.doneText : T.doneTextMany) : ''}</p></div><div class="acts"><button class="go second" data-do="seen">${T.close}</button><button class="go" data-do="play">${T.play}</button></div></div>`; }
   else if (opened && ride(opened) && !ride(opened).here) { const r = ride(opened); html = `<div class="idle">${CRATE}<div><h2>${esc(T.opened(r.maker))}</h2><p>${T.openedText}</p></div><div class="acts"><button class="plain" data-do="pick">${T.choose}</button></div></div>`; }
   else html = `<div class="idle">${CRATE}<div><h2>${T.dropHead}</h2><p>${T.dropText}</p><button class="plain" data-do="pick">${T.choose}</button></div><ol>${T.steps.map(s => `<li>${s}</li>`).join('')}</ol></div>`;
@@ -95,27 +95,28 @@ function dock() {
 // The rides it is about, as they turned out: a click shows them all round.
 function stack(ids) {
   const list = ids.map(ride).filter(r => r?.here && r.card), most = 5; if (!list.length) return '';
-  return `<div class="stack">${list.slice(-most).map(r => `<button data-do="show" data-id="${r.id}" aria-label="${esc(nameOf(r))}" title="${esc(nameOf(r))}">${pic(r)}</button>`).join('')}${list.length > most ? `<b>+${list.length - most}</b>` : ''}</div>`;
+  return `<div class="stack">${list.slice(-most).map((r, i, a) => `<button style="--i:${a.length - 1 - i}" data-do="show" data-id="${r.id}" aria-label="${esc(nameOf(r))}" title="${esc(nameOf(r))}">${pic(r)}</button>`).join('')}${list.length > most ? `<b>+${list.length - most}</b>` : ''}</div>`;
 }
 const gb = n => n.toLocaleString(lang);
 const coming = () => S.waiting.filter(i => ride(i)?.game === 'new').length;
 function say(t) { const s = T.trouble[t.key] || T.trouble.strange; return typeof s === 'function' ? s({ ...t.words, name: t.words?.ride && ride(t.words.ride) ? the(t.words.ride) : '', built: S.pc.built }) : s; }
-let until = 0;
+let until = 0, joyful = new Set();           // finished while this page was open: worth a little joy
 function soon() { const el = $('#soon'); if (el) el.textContent = S.hold ? T.holdText : S.left == null ? '' : (coming() ? T.soonText : T.leaveText)(Math.max(1, Math.round((until - Date.now()) / 1000)), coming()); }
 setInterval(() => S && soon(), 1000);
 setInterval(() => S?.left != null && $('#talk').open && send('stay'), 5000);          // nothing goes into the game while somebody is still looking at it
 
 let shown = null, touched = 0; for (const e of ['pointerdown', 'wheel', 'keydown', 'touchmove']) addEventListener(e, () => { touched = Date.now(); }, { passive: true });
 function follow() {                                        // a ride that is ready comes into view, unless somebody is busy with the page
-  const here = S.rides.filter(r => r.here && r.card).map(r => r.id), fresh = shown && here.filter(i => !shown.has(i)); shown = new Set(here);
+  const here = S.rides.filter(r => r.here && r.card).map(r => r.id), fresh = shown && here.filter(i => !shown.has(i)); shown = new Set(here); for (const i of fresh || []) joyful.add(i);
   if (fresh?.length && !$('#talk').open && Date.now() - touched > 4000) document.querySelector(`.spot[data-id="${fresh.at(-1)}"]`)?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' });
 }
-function show() {
-  refresh(); dock();
-  follow();
+function show(first) {
+  refresh(); follow(); dock();
   const n = S.rides.filter(r => r.here).length; $('#score').textContent = T.score(n, S.rides.length);
   const missing = needs(), b = $('#setup'); b.hidden = !missing.length; b.textContent = S.fetching && !S.fetching.key ? T.fetching(Math.round((S.fetching.part || 0) * 100)) : T.pcShort(missing.length); b.classList.toggle('alert', missing.length > 0);
-  const ask = S.drops.find(d => d.state === 'ask' && !askedFor.has(d.n)); if (ask && !$('#talk').open) question(ask);
+  // A question comes up by itself only when it is the one thing going on. Otherwise it waits in its card until somebody clicks it.
+  const asks = S.drops.filter(d => d.state === 'ask' && !askedFor.has(d.n)), alone = asks.length === 1 && !first && !uploads.length && !S.busy && S.round.state !== 'busy' && S.drops.every(d => d === asks[0] || d.state === 'done');
+  for (const d of asks) askedFor.add(d.n); if (alone && !$('#talk').open) question(asks[0]);
   if (card?.kind === 'needs') setup(true);
   if (card?.kind === 'ride') { const r = ride(card.id); if (!r) shut(); else if (card.mark !== mark(r)) one(r); }
 }
@@ -127,7 +128,7 @@ $('#shut').onclick = shut; $('#talk').addEventListener('close', () => { if (stop
 $('#talk').addEventListener('click', e => { if (e.target === $('#talk')) shut(); });
 
 async function one(r) {
-  const state = r.gone ? T.outText : r.game === 'in' ? T.stays : r.here ? T.waits : '';
+  const state = r.gone ? T.outText : r.game === 'in' ? T.stays : going(r) ? T.isgoing : r.here ? needs().length ? T.waitsFor(needs().map(k => T.short[k])) : T.waits : '';
   talk(`${r.here && r.turn ? `<div class="turn"><canvas></canvas><small>${T.turnHint}</small></div>` : r.here ? '' : `<div class="turn" style="display:grid;place-items:center"><div style="width:52%">${draw(r.look, r.paint, r.paint2)}</div></div>`}
     <h2>${esc(nameOf(r))}</h2><p>${[r.maker && esc(T.by(r.maker)) + '.', state].filter(Boolean).join(' ')}</p>${(r.doubt || []).length ? `<p class="warn">${r.doubt.map(d => T.doubt[d]).join(' ')}</p>` : ''}
     <div class="acts">${r.here && r.group === 'own' ? `<button class="go ${r.doubt?.length ? '' : 'ink'}" data-do="stand" data-id="${r.id}">${T.placeHead}</button>` : ''}${r.here ? `<button class="plain" data-do="out" data-id="${r.id}">${r.game === 'new' ? T.remove : T.out}</button>` : `<button class="go" data-do="back" data-id="${r.id}">${T.back}</button>`}${r.page ? `<button class="plain" data-do="get" data-id="${r.id}">${T.page}</button>` : ''}</div>`, { kind: 'ride', id: r.id, mark: mark(r) });
@@ -137,15 +138,14 @@ async function one(r) {
 
 const PAINTS = ['#e2261c', '#ff8a1f', '#ffc917', '#2fa84f', '#1ba7b8', '#1f56c4', '#6b3fc4', '#ff7fb2', '#f7f7f2', '#aeb9bf', '#20282d', '#7b4a24'];
 function question(d) {
-  askedFor.add(d.n);
   if (d.ask === 'replace') return talk(`<h2>${cap(T.replaceHead(the(d.names?.[0] || d.rides?.[0]?.[0])))}</h2><p>${T.replaceText}</p><div class="acts"><button class="go" data-do="answer" data-n="${d.n}" data-what='{"replace":true}'>${T.replaceYes}</button><button class="plain" data-do="answer" data-n="${d.n}" data-what='{"replace":false}'>${T.replaceNo}</button></div>`, { kind: 'ask' });
   if (d.maybe?.length && !d.fresh) return talk(`<h2>${T.whichHead}</h2><p>${T.looks}</p><div class="choice">${d.maybe.map(i => `<button data-do="answer" data-n="${d.n}" data-what='{"ride":"${i}"}'>${pic(ride(i))}${esc(nameOf(ride(i)))}</button>`).join('')}</div><div class="acts"><button class="go ink" data-do="none" data-n="${d.n}">${T.none}</button></div>`, { kind: 'ask' });
   form(d);
 }
 function form(d) {
-  const pick = { name: d.name_guess || '', kind: d.kind_guess || 'car', paint: PAINTS[(d.n * 5) % 7] };
-  talk(`<h2>${T.whichHead}</h2><p>${T.whichText}</p><div class="duo"><label class="ask">${T.name}<input type="text" maxlength="32" value="${esc(pick.name)}" autocomplete="off" spellcheck="false"></label><div><span class="ask" id="lc">${T.colour}</span><div class="paints" role="group" aria-labelledby="lc">${PAINTS.map(c => `<button data-paint="${c}" style="--c:${c}" aria-label="${c}" aria-pressed="${c === pick.paint}"></button>`).join('')}</div></div></div><span class="ask" id="lk">${T.kind}</span><div class="choice kinds" role="group" aria-labelledby="lk">${S.kinds.map(k => `<button data-kind="${k}" aria-pressed="${k === pick.kind}"></button>`).join('')}</div><div class="acts stick"><button class="go" id="make">${T.make}</button></div>`, { kind: 'ask' });
-  const inner = $('#inner'), paint = () => inner.querySelectorAll('[data-kind]').forEach(b => { b.innerHTML = draw(b.dataset.kind, pick.paint) + T.kinds[b.dataset.kind]; }); paint();
+  const pick = { name: d.name_guess || '', kind: d.kind_guess || 'car', paint: d.paint_guess || '' }, plain = d.paint_guess || '#c8cdd0';
+  talk(`<h2>${T.whichHead}</h2><p>${T.whichText}</p><div class="duo"><label class="ask">${T.name}<input type="text" maxlength="32" value="${esc(pick.name)}" autocomplete="off" spellcheck="false"></label><div role="group" aria-labelledby="lc"><span class="ask tint"><span id="lc">${T.colour}</span><button class="asis" data-paint="" style="--c:${plain}" aria-pressed="true">${T.asis}</button></span><div class="paints">${PAINTS.map(c => `<button data-paint="${c}" style="--c:${c}" aria-label="${c}" aria-pressed="false"></button>`).join('')}</div></div></div><span class="ask" id="lk">${T.kind}</span><div class="choice kinds" role="group" aria-labelledby="lk">${S.kinds.map(k => `<button data-kind="${k}" aria-pressed="${k === pick.kind}"></button>`).join('')}</div><div class="acts stick"><button class="go" id="make">${T.make}</button></div>`, { kind: 'ask' });
+  const inner = $('#inner'), paint = () => inner.querySelectorAll('[data-kind]').forEach(b => { b.innerHTML = draw(b.dataset.kind, pick.paint || plain) + T.kinds[b.dataset.kind]; }); paint();
   inner.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { pick.kind = b.dataset.kind; inner.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   inner.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => { pick.paint = b.dataset.paint; inner.querySelectorAll('[data-paint]').forEach(x => x.setAttribute('aria-pressed', x === b)); paint(); });
   const input = inner.querySelector('input'); $('#make').onclick = () => { const name = input.value.trim(); if (!name) return input.focus(); send('answer', { n: d.n, new: { ...pick, name } }); shut(); }; input.onkeydown = e => { if (e.key === 'Enter') $('#make').click(); };
@@ -226,6 +226,6 @@ words();
 addEventListener('focus', () => S && needs().length && send('look')); addEventListener('pagehide', () => navigator.sendBeacon && fetch('bye', { method: 'POST', headers: { 'X-Key': KEY }, body: '{}', keepalive: true }));
 let lost = 0;
 for (;;) {
-  try { const r = await fetch('state?since=' + turn); if (!r.ok) throw 0; const first = !S; S = await r.json(); turn = S.turn; lost = 0; until = Date.now() + (S.left || 0) * 1000; if (first) { seenDone = S.round.at && Date.now() / 1000 - S.round.at > 600 ? S.round.at : 0; land(); } show(); if (document.body.classList.contains('lost')) location.reload(); }
+  try { const r = await fetch('state?since=' + turn); if (!r.ok) throw 0; const first = !S; S = await r.json(); turn = S.turn; lost = 0; until = Date.now() + (S.left || 0) * 1000; if (first) { seenDone = S.round.at && Date.now() / 1000 - S.round.at > 600 ? S.round.at : 0; land(); } show(first); if (document.body.classList.contains('lost')) location.reload(); }
   catch (e) { if (e !== 0 && !(e instanceof TypeError)) console.error(e); if (++lost > 3) { document.body.classList.add('lost'); $('#dock').innerHTML = `<h2>${T.gone}</h2><p>${T.goneText}</p>`; dockNow = ''; } await new Promise(r => setTimeout(r, 1200)); }
 }
