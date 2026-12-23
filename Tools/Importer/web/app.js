@@ -62,7 +62,12 @@ function jobs() {
 }
 const AGAIN = new Set(['disk', 'space', 'helper', 'internet', 'unreal', 'strange', 'lost']);     // for the others the same file gives the same trouble
 const short = n => { n = String(n || '').replace(/_+/g, ' '); return n.length > 30 ? n.slice(0, 18) + '…' + n.slice(-9) : n; };
+// Between pressing and letting go nothing is drawn anew: the button under the mouse would be another one, and the click would be lost.
+let held = false, later = false;
+addEventListener('pointerdown', () => { held = true; }, true);
+for (const e of ['pointerup', 'pointercancel', 'dragstart', 'blur']) addEventListener(e, () => setTimeout(() => { held = false; if (later) { later = false; show(); } }), true);
 function dock() {
+  if (held) { later = true; return; }
   let html = '';
   const ask = S.drops.find(d => d.state === 'ask'), line = jobs(), missing = needs(), fresh = coming(), soonHead = () => fresh ? T.soonHead(fresh) : T.leaveHead(S.waiting.length), joy = S.waiting.filter(i => ride(i)?.game === 'new' && joyful.has(i)).length ? ' fresh' : '';
   // Something we can fetch ourselves: how far it is, or a button.
@@ -111,6 +116,7 @@ function follow() {                                        // a ride that is rea
   if (fresh?.length && !$('#talk').open && Date.now() - touched > 4000) document.querySelector(`.spot[data-id="${fresh.at(-1)}"]`)?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' });
 }
 function show(first) {
+  if (held) { later = true; return; }
   refresh(); follow(); dock();
   const n = S.rides.filter(r => r.here).length; $('#score').textContent = T.score(n, S.rides.length);
   const missing = needs(), b = $('#setup'); b.hidden = !missing.length; b.textContent = S.fetching && !S.fetching.key ? T.fetching(Math.round((S.fetching.part || 0) * 100)) : T.pcShort(missing.length); b.classList.toggle('alert', missing.length > 0);
