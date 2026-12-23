@@ -51,7 +51,7 @@ struct Ganger
         c=Control(); const Kern& k=*g.tocht; const Pose& p=g.fleet[size_t(Foot)]; c.viewYaw=p.yaw; t+=dt; rust=std::max(0.,rust-dt); if(deel>=DKlaar) return;
         if(k.on!=Rit::Geen) {
             zat=zat || Hoort(deel,k.on); vast=0.; if(k.on==Rit::Klim) c.go=1.;
-            if(k.on==Rit::Trein && k.berg.trein.halte==1 && !k.berg.trein.rijdt && k.since>10. && rust<=0.) { c.use=true; rust=1.5; }      // before her nose he gets off
+            if(k.on==Rit::Trein && k.berg.trein.halte==1 && !k.berg.trein.rijdt && k.since>2.5 && rust<=0.) { c.use=true; rust=1.5; }      // before her nose he gets off
             return; }
         if(g.airborne) return;      // under his parachute, or in a hop
         const auto Verder=[&] { ++deel; t=0.; rust=1.2; punt=0; zat=false; vast=om=0.; };

@@ -50,7 +50,7 @@ double Boom::Vloer(double x,double y,double z,double f)
 {
     if(x<2575. || x>2675. || y<2705. || y>2862.) return f;
     for(int i=0;i<Huizen;i++) { const Huis& h=Van(i); const double d=std::hypot(x-h.at.x,y-h.at.y); if(d<h.r && h.at.z>f && h.at.z<=z+.62) f=h.at.z; }
-    for(int i=0;i<Huizen;i++) { const Richel& q=Rots_(i); const double t=q.voet.z+RichelZ; if(t<=f) continue; const double d=std::hypot(x-q.voet.x,y-q.voet.y); if(t<=z+.62?d<q.r-.15:d<q.r-1.2 && z>t-14.) f=t; }      // whoever is put in the middle of the stone comes out on top of it
+    for(int i=0;i<Huizen;i++) { const Richel& q=Rots_(i); const double t=q.voet.z+RichelZ; if(t>f && t<=z+.62 && std::hypot(x-q.voet.x,y-q.voet.y)<q.r-.15) f=t; }
     return f;
 }
 const std::vector<Boom::Open_>& Boom::Open(int nr)
@@ -121,7 +121,10 @@ void Boom::Pakt(Kern& k,Game& g,int nr,double begin,double vaart)
 // In the rail is a gap where the rope begins. Who comes running and shoots through it does not fall twelve metres: he takes the rope as he goes by.
 bool Boom::Rent(Kern& k,Game& g)
 {
-    const Pose& p=g.fleet[size_t(Foot)]; if(p.x<2575. || p.x>2675. || p.y<2705. || p.y>2862. || g.active!=Foot || g.chute || g.Hauled() || g.Swimming()) return false;
+    Pose& p=g.fleet[size_t(Foot)]; if(p.x<2575. || p.x>2675. || p.y<2705. || p.y>2862. || g.active!=Foot) return false;
+    // Whoever is put in the middle of a ledge (an old save, a friend's place) comes out on top of it.
+    for(int i=0;i<Huizen;i++) { const Richel& q=Rots_(i); const double top=q.voet.z+RichelZ; if(p.z<top-.7 && p.z>top-14. && std::hypot(p.x-q.voet.x,p.y-q.voet.y)<q.r-1.2 && Terrain(p.x,p.y)<top-.7) { p.z=top; p.vz=0.; g.airborne=false; } }
+    if(g.chute || g.Hauled() || g.Swimming()) return false;
     for(int i=0;i<Touwen;i++) {
         if(i==1 && !open::Rotstouw) continue;
         const Huis& h=Van(i); const Touw& q=Lijn(i); const double dx=p.x-h.at.x,dy=p.y-h.at.y,d=std::hypot(dx,dy); if(d<h.r+.05 || d>h.r+1.6 || p.z<h.at.z-1.6 || p.z>h.at.z+2.2) continue;

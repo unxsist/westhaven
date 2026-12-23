@@ -621,6 +621,17 @@ void AIslandPilot::Enliven(FPuppet& One,int Clip,double Frame,double Speed,doubl
             const float Up=float(FMath::Clamp(A.Burner.At,0.,1.)); const FVector3f Hand=Bones.P[B::HandR],Cord=Bones.P[B::Chest]+FVector3f(-24.f,16.f+float(1.5*FMath::Sin(A.Clock*9.)),50.f);
             FSeated::Reach(S,Bones,B::UarmR,B::FarmR,B::HandR,FMath::Lerp(Hand,Cord,Up),FVector3f(-.8f,-.5f,-.2f)); FSeated::All(S,Bones);
         }
+        // Arms in the air, seen through his own eyes: straight up they are above the picture. There he throws them out before him, over the nose of the train.
+        if(PerchSort==0 && OwnPerch.in>.2 && HeroArms>.001) {
+            const float Up=float(FMath::SmoothStep(0.,1.,HeroArms)*FMath::SmoothStep(.2,.9,OwnPerch.in)); FSeated::All(S,Bones);
+            for(int e=0;e<2;e++) {
+                const int Upper=e?B::UarmR:B::UarmL, Fore=e?B::FarmR:B::FarmL, Hand=e?B::HandR:B::HandL;
+                const float Side=e?-1.f:1.f, Long=FVector3f::Dist(Bones.P[Upper],Bones.P[Fore])+FVector3f::Dist(Bones.P[Fore],Bones.P[Hand]);
+                const FVector3f Out(Side*(.16f+.05f*float(FMath::Sin(A.Clock*8.3+e*1.1))),.74f,.64f+.06f*float(FMath::Sin(A.Clock*13.1+e*2.3)));
+                FSeated::Reach(S,Bones,Upper,Fore,Hand,FMath::Lerp(Bones.P[Hand],Bones.P[Upper]+Out.GetSafeNormal()*Long*.95f,Up),FVector3f(Side*.7f,-.2f,-.7f));
+            }
+            FSeated::All(S,Bones);
+        }
     } else A.SitsIn=-1;
     if(Sat<1.) {
         // Halfway in the air his knees come up; only then he takes hold of the wheel.

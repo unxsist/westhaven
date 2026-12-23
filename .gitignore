@@ -17,6 +17,9 @@ __pycache__/
 /Art/*
 !/Art/README.md
 /Tools/samen/server/build/
+# your own rides (Tools/Importer): the tables that go before those of the repository, and the list of what you found yourself
+/Source/Eiland/Mine/
+/Tools/Mods/own.json
 
 # never by accident
 .env
