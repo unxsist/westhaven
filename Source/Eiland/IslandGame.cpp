@@ -120,7 +120,7 @@ void AIslandPilot::BeginPlay()
     Part_(TEXT("world"));
     ShowLoading(.62);
     // Beside the asphalt, the stone and everything that is built, he drives on grass or sand: that holds his tyres less.
-    Game.paved=[this](double X,double Y,double Z) { return Z>Surface(X,Y)+.04 || RoadDeck.Rise(X,Y,Z)>0.; };
+    Game.paved=[this](double X,double Y,double Z) { if(Z>Surface(X,Y)+.04) return true; const double Up=RoadDeck.Rise(X,Y,Z); return Up>0. && Up>dorp::Voet(X,Y,Z,true)+.003; };      // the trodden snow, dust and clay of the villages stay soft: prints, dust, the sound of a step
     BeginTale();
     PenShow=NewObject<UIslandPenShow>(this); PenShow->RegisterComponent(); PenShow->Ready(this);
     LoadProgress();
@@ -853,9 +853,9 @@ void AIslandPilot::UpdateWorld(double Dt)
 // sounds for whatever just happened. Nothing here is heard while a menu is open.
 void AIslandPilot::PlaySounds()
 {
-    Sounds.Quiet();
+    Sounds.Temper();                                          // what UpdateWorld asked for; Quiet() comes after Flush (IslandHearing.cpp)
+    if(InMenu() && !bFilm) { Sounds.Quiet(); if(bGarage) HearHall(); return; }      // behind the map the world goes on, without a sound
     if(bGarage) HearHall();
-    if(InMenu() && !bFilm) return;
     WorkHum();
     const Pose& P=Game.Player();
     const Model& Type=Game.Ride();
