@@ -464,8 +464,8 @@ def sloep(col="#2f7fb0", rand=WHITE, L=4.4):
         rows.append([(u * L / 2, w * math.sin(b) * (abs(math.sin(b)) ** -.25 if abs(math.sin(b)) > .01 else 1), sheer - (sheer - keel) * math.cos(b) ** .7) for b in a])
         w2, k2 = max(.0, w - .06), keel + .07
         inn.append([(u * (L / 2 - .06), w2 * math.sin(b) * (abs(math.sin(b)) ** -.25 if abs(math.sin(b)) > .01 else 1), sheer - (sheer - k2) * math.cos(b) ** .7) for b in a])
-    q.sheet(rows, "gloss", col, two=False)
-    q.sheet(inn, "wood", "#c89a62", flip=True)
+    q.sheet(rows, "gloss", col, flip=True)                 # the paint outside, the wood inside (it was the other way round until 24 December)
+    q.sheet(inn, "wood", "#c89a62")
     for s in (0, n - 1):
         q.pipe([rows[i][s] for i in range(len(t))], .045, "gloss", rand, 7)
     q.pipe([rows[0][j] for j in range(n)], .04, "gloss", rand, 6)

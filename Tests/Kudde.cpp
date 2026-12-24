@@ -48,7 +48,7 @@ int main()
             for(int k=0;k<Wild::Volken;k++) if(k!=v) W.troepen[size_t(k)].rust=1.e9;
             ++done; g.weather.hour=11.; for(bool& q:o.on) q=false; Control c; const auto member=[&](int k) -> Wild::Wezen& { return W.alle[size_t(Wild::Eerste[v]+k)]; };
             const double ring=v==int(Volk::Giraf) || v==int(Volk::Olifant)?4.:v==int(Volk::Flamingo)?99.:v==int(Volk::Krokodil)?3.2:2.4; double t=0.; for(;t<60. && Near(g,v)>ring;t+=F) Tick(g,c,v);
-            const bool here=Near(g,v)<=ring; came+=here; first+=here?t:0.; if(luid) std::printf("  %s at %.0f %.0f: %s after %.0f s\n",Wild::Naam(v),x,y,here?"with him":"stayed away",t);
+            const bool here=Near(g,v)<=ring; came+=here; first+=here?t:0.; if(luid) std::printf("  %s at %.0f %.0f: %s after %.0f s\n",Wild::Naam(v),x,y,here?"with him":"stayed away",t); if(luid && !here) { const Pose& p=g.Player(); const auto& q=W.troepen[size_t(v)]; std::printf("    put at %.1f %.1f, he is at %.1f %.1f %.1f (ground %.1f); family %d home %.1f %.1f goes round %.1f %.1f\n",hx,hy,p.x,p.y,p.z,Terrain(p.x,p.y),q.is,q.hx,q.hy,q.x,q.y); for(int k=0;k<Wild::Eerste[v+1]-Wild::Eerste[v];k++) { const auto& w=member(k); std::printf("      %d at %.1f %.1f %.1f, goes %d stuck %.1f wants %.1f %.1f\n",k,w.x,w.y,w.z,w.gaat,w.lag,w.gx,w.gy); } }
             const int douche=o.douche,hap=o.hap; double special=0.; bool good=false;
             for(double u=0.;u<24.;u+=F) {
                 Tick(g,c,v); const Pose& p=g.Player();
@@ -90,6 +90,34 @@ int main()
         }
         const std::string n=Wild::Naam(v); std::printf("%-13s %d places: %d come (after %.0f s), %d stroked, %d do their own thing (%d); fastest %.1f m/s, turns %.1f rad/s, in a wall %.2f%%\n",n.c_str(),done,came,came?first/came:0.,stroked,fun,more,o.hop,o.spin,100.*o.wall/std::max(1.,o.time));
         Must(done>=3,n+" find a place"); Must(came*4>=done*3,n+" come to him"); if(v!=int(Volk::Flamingo)) Must(stroked*2>=done,n+" let him stroke them"); Must(fun*4>=done*3,n+" do what they are for"); Must(o.hop<20.,n+" do not leap"); Must(o.spin<16.,n+" do not twist"); Must(o.wall<.01*o.time,n+" keep out of the walls");
+    }
+    // Streams and tarns on the land. Nobody lives in one; and whoever falls into it swims on top of it, and is out again in a moment.
+    if(only<0 || only==99) {
+        auto gp=std::make_unique<Game>(); Game& g=*gp; g.Restart(); g.weather.hour=11.; g.dieren.kent=0; Tick(g,{},0); auto& W=*g.dieren.wild; int homes=0,wet=0;
+        const auto deep=[&](double x,double y) { const double z=Terrain(x,y); if(z<.35) return 0.; const Basin* p=g.Pool(x,y,z+.12); return p?p->level-z:0.; };
+        for(int v=0;v<Wild::Volken;v++) {
+            if(v==int(Volk::Otter) || v==int(Volk::Flamingo)) continue;
+            const double cel=wildernis::Kaarten[v].cel; const int I=int(world::HalfX/cel)+1,J=int(world::HalfY/cel)+1;
+            for(int i=-I;i<=I;i++) for(int j=-J;j<=J;j++) if(double x=0.,y=0.;W.Woont(g,v,i,j,x,y)) { ++homes; if(const double q=deep(x,y);q>.15) { ++wet; std::printf("  %s live %.1f m under water at %.0f %.0f\n",Wild::Naam(v),q,x,y); } }
+        }
+        std::printf("homes: %d, %d of them in the water\n",homes,wet); Must(wet==0,"nobody lives in a stream");
+        Rnd dice{77u}; int places=0,out=0,runs=0; double under=0.,slow=0.;
+        for(int tries=0;tries<400000 && places<6;tries++) {
+            const double x=-3400.+6800.*dice(),y=-3400.+6800.*dice(); if(const double q=deep(x,y);q<.8 || q>2.2) continue;
+            double hx=0.,hy=0.; bool found=false; for(int k=0;k<24 && !found;k++) { hx=x+(9.+k%3*4.)*std::cos(k*.785); hy=y+(9.+k%3*4.)*std::sin(k*.785); found=Roomy(g,hx,hy,3.); } if(!found) continue;
+            ++places;
+            for(const int v:{int(Volk::Vos),int(Volk::Konijn),int(Volk::Hert),int(Volk::Leeuw)}) {
+                for(int k=0;k<Wild::Volken;k++) W.Weg(k);
+                Put(g,hx,hy); if(!W.Zet(g,g.dieren,v,hx,hy)) continue;
+                for(int k=0;k<Wild::Volken;k++) if(k!=v) W.troepen[size_t(k)].rust=1.e9;
+                ++runs; for(bool& q:o.on) q=false;
+                auto& w=W.alle[size_t(Wild::Eerste[v])]; w.x=x; w.y=y; w.z=Terrain(x,y); w.air=false; double dry=-1.,below=0.;
+                for(double t=0.;t<25. && dry<0.;t+=F) { Tick(g,{},v); const double q=deep(w.x,w.y); if(t>1.5 && q>0. && Terrain(w.x,w.y)+q>w.z+w.scale*w.body.high) below+=F; if(t>.5 && q<.15) dry=t; }
+                under=std::max(under,below); out+=dry>=0.; slow=std::max(slow,dry); if(luid || dry<0. || below>.5) std::printf("  %s in %.1f m at %.0f %.0f: out after %.1f s, under water for %.1f s\n",Wild::Naam(v),deep(x,y),x,y,dry,below);
+            }
+        }
+        std::printf("fell into a stream %d times at %d places: %d got out (at most after %.0f s), longest under water %.1f s\n",runs,places,out,slow,under);
+        Must(places>=4,"there are streams to fall into"); Must(out>=runs-1,"whoever falls into a stream gets out of it"); Must(under<.6,"nobody walks over the bottom of a stream");
     }
     std::printf(poor?"ISLAND_KUDDE_FAIL %d\n":"ISLAND_KUDDE_PASS\n",poor); return poor?1:0;
 }

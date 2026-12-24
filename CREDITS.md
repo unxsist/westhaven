@@ -4,7 +4,7 @@ Westhaven is made by one father, with the help of an AI assistant (Claude) for m
 
 ## Made for this project
 
-The landscape, plants, animals, people, buildings, trains, ships, the fair, the castle, the stadium and most other things are made by scripts in `Tools`, most of them with [Blender](https://www.blender.org). Many sounds are calculated by scripts as well. The logo, the icons and some pictures on walls and billboards were drawn with an AI image generator, for this project.
+The landscape, plants, animals, people, buildings, trains, ships, the fair, the castle, the stadium and most other things are made by scripts in `Tools`, most of them with [Blender](https://www.blender.org). Many sounds are calculated by scripts as well. The logo and its title, the icons, the pages and pictures of the story book, and some pictures on walls, shop windows and billboards were drawn with an AI image generator, for this project. Some of these files still carry the generator's own mark that says so.
 
 ## Vehicles in the pictures
 
@@ -16,8 +16,13 @@ These vehicles appear in the pictures and clips on the landing page and in the R
 | The red sports car on the bridge | 2015 Ferrari LaFerrari | Vans123 | <https://www.gta5-mods.com/vehicles/2015-ferrari-laferrari-hq-autospoiler> |
 | The green monster truck | Ford Raptor Monster Truck | ChOcOsKiZo | <https://www.gta5-mods.com/vehicles/raptor-truck> |
 | The blue jet ski | 2011 Yamaha FX HO Waverunner Jetski | [DTD] Asyr0n | <https://www.gta5-mods.com/vehicles/2011-yamaha-fx-ho-waverunner-jetski-add-on> |
-| The green kart in the importer | Go-kart | kjb33 | <https://www.gta5-mods.com/vehicles/gokart> |
-| The yellow hot rod in the importer | 1934 Ford Hot/Rat Rod | GreenAid | <https://www.gta5-mods.com/vehicles/ford-hot-rat-rod-34-add-on-lods> |
+| The green kart in the importer | Go-kart | kjb33 (model: Spaehling) | <https://www.gta5-mods.com/vehicles/gokart> |
+| The yellow hot rod in the importer | 1934 Ford Hot/Rat Rod | GreenAid (original model: Mindfuck, liveries: ReNNie) | <https://www.gta5-mods.com/vehicles/ford-hot-rat-rod-34-add-on-lods> |
+| The silver time machine in the importer | Back To The Future - Delorean Time Machine | Madgaz | <https://www.gta5-mods.com/vehicles/back-to-the-future-delorean-time-machine> |
+| The small white plane in the importer | Cessna 172N Skyhawk II | CANAL EMBRAER GTA | <https://www.gta5-mods.com/vehicles/cessna-172n-skyhawk-ii-add-on> |
+| The yellow school bus in the importer | Caisson Elementary C School Bus | SkylineGTRFreak | <https://www.gta5-mods.com/vehicles/caisson-elementary-c-school-bus> |
+| The blue tractor in the importer | Farmtrac 6069 Tractor INDIA | jaysingh | <https://www.gta5-mods.com/vehicles/farmtrac-6069-tractor-indian-mods-add-on> |
+| The quad at the castle gate, in "how it grew" | Yamaha 450 QUAD | zeroasus | <https://www.gta5-mods.com/vehicles/yamaha-450-quad-add-on-1-1> |
 
 `Tools/Mods/vehicles.json` names the maker and the page of every other vehicle the game knows.
 

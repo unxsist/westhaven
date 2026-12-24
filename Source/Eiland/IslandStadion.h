@@ -76,7 +76,6 @@ struct Stadion
     // The pitch belongs to the match now: the old goalkeeper and the loose balls stay out of it.
     bool Busy() const { return open && Of(show)==avond::Kind::None; }
     static bool OnPitch(double x,double y,double more=0.);      // on the island
-    static double OwnLight(double x,double y) { return OnPitch(x,y)?.12:x>656.7 && x<681.6 && std::fabs(y)<78.?.35:1.; }      // how much light of his own he needs here in the evening: beside the lamps it burned the people before him white
     static bool Bowl(double x,double y) { return std::abs(x-761.)<84. && std::abs(y)<62.; }      // within the stands, where one hears the stadium and nothing else
 private:
     bool runs=false; double ran=0.,keen=6.;                             // his dog: after the ball, how long already, and when it feels like it again

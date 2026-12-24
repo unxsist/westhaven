@@ -30,6 +30,7 @@ def zadel(p, w, d, z0, z1, mat="dakpan", col=WHITE, y0=-.30, over=.12):
     for s in (-1, 1):
         vlak(p, [(s * b, y0, z0 - .05), (0, y0, z1), (0, -d - .1, z1), (s * b, -d - .1, z0 - .05)], m, mat, col)
         p.box(s * b, s * (b - .1), y0, -d - .1, z0 - .2, z0 - .02, "paint", WHITE, 0)
+        p.box(s * (w / 2 + .03), s * (w / 2 - .25), -.34, -d - .02, z0 - .40, z0 - .07, "paint", WHITE, 0)     # from the side wall up to the tiles: there one looked right through the house
     p.cyl((0, y0, z1), (0, -d - .1, z1), .12, mat, col, 8)
     upright(p, np.array([(-w / 2, z0 - .3), (w / 2, z0 - .3), (w / 2, z0), (0, z1 - .08), (-w / 2, z0)]), (), -d + .2, .2, "baksteen", BRICKS["rood"])
 
@@ -140,7 +141,7 @@ def gracht(naam, w, etages, mat, col, vorm, seed, deurkol, frame=WHITE, luiken=N
         q = blokvorm(w, D)
         strook(p, q, [(.0, .85), (-1.5, 3.2)], dak, WHITE, z=z)
         plaat(p, dij(q, -1.5), z + 3.0, z + 3.25, "stone", trim)
-        p.plate(q, (), z + .5, .3, mat, col)
+        p.plate(q, (), z + .5, .54, mat, col)                  # down onto the walls: at .3 a slit of 20 cm stayed open
         for x in ((-w * .24, w * .24) if w > 6 else (0,)):
             dakkapel(p, x, .02, z + .95, 1.35, 1.55, 1.6, rng, "zadel", dak)
         zz = None

@@ -8,7 +8,15 @@
 #include <cmath>
 #include <vector>
 
-namespace island { struct Waypoint; }
+namespace island { struct Waypoint; struct Block; }
+// What others must leave free for the long adventure (IslandTochtBal.cpp).
+namespace island::tocht
+{
+bool NaarBal(double x,double y);                                               // on the way he walks on the summit to the snowball: the fence of poles and ropes (IslandDorpPlek.inl) is open there
+struct Vrijbaan { double x,y,z,koers,half,laag,hoog; };                        // the room that the snowball and the raft need, with the lens behind them: `half` to both sides, from laag to hoog above z
+const std::vector<Vrijbaan>& Vrij();
+void Boven(std::vector<Block>& walls);                                         // walls on the mountain end above the hall and the tunnels (IslandTochtBerg.cpp); how many it was: Tests/Reis.cpp counts
+}
 // Which doors stand open (the robots of Tests open them all before they begin). A door that no robot has finished behind stays shut: everything is there and can be seen, but nobody can get in and be stuck.
 namespace island::tocht::open
 {

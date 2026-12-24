@@ -9,7 +9,7 @@ using namespace island;
 
 struct FDierAppel
 {
-    UInstancedStaticMeshComponent *Kist=nullptr,*Appel=nullptr; bool bTried=false,bStaat=false,bWas=false; int Gegeten=0; double Bek=9.,Draai=0.,KX=0.,KY=0.; FTransform Was;
+    UInstancedStaticMeshComponent *Kist=nullptr,*Appel=nullptr; bool bTried=false,bStaat=false,bWas=false,bStil=false; int Gegeten=0; double Bek=9.,Draai=0.,KX=0.,KY=0.; FTransform Was;
 };
 
 void AIslandPilot::DierenAppel(double Dt)
@@ -17,7 +17,8 @@ void AIslandPilot::DierenAppel(double Dt)
     if(!DierAppel) DierAppel=MakeShared<FDierAppel>();
     auto& S=*DierAppel; const auto& D=Game.dieren;
     if(!S.bTried) { if(!D.awake) return; S.bTried=true; S.Kist=DierDing(TEXT("krat"),40000.f); S.Appel=DierDing(TEXT("appel"),16000.f); S.Gegeten=D.gegeten; }
-    if(Dt<=0.) return;
+    if(Dt<=0. && S.bStil) return;
+    S.bStil=Dt<=0.;                                    // once more in the pause: then it lies still and does not stay smeared
     if(S.Kist) { double X=0.,Y=0.,Z=0.,Yaw=0.; if(D.Kist(X,Y,Z,&Yaw) && (!S.bStaat || FMath::Abs(X-S.KX)+FMath::Abs(Y-S.KY)>.1)) { S.bStaat=true; S.KX=X; S.KY=Y; S.Kist->UpdateInstanceTransform(0,FTransform(FRotator(0.,FMath::RadiansToDegrees(Yaw),0.),FVector(X,Y,Z)*100.),true,true,true); S.Kist->SetVisibility(true); } }
     if(!S.Appel) return;
     // Where is it? In the air or in the grass; in his hand; or between the teeth of the last one that got it.
@@ -41,5 +42,5 @@ void AIslandPilot::DierenAppel(double Dt)
     if(!bShow) { S.bWas=false; return; }
     if(S.bWas && !D.worp.er) { const FVector Er=S.Was.GetLocation(),Heen=Nu.GetLocation(); if(FVector::DistSquared(Er,Heen)<14400.) Nu.SetLocation(FMath::Lerp(Er,Heen,1.-FMath::Exp(-22.*Dt))); }        // from the walk into his outstretched hand, and into the mouth, without a jump
     if(!S.bWas) S.Was=Nu;
-    S.Appel->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Nu},TArray<FTransform>{S.Was},true,true,true); S.Was=Nu; S.bWas=true;
+    S.Appel->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Nu},TArray<FTransform>{S.Was},true,false,true); S.Was=Nu; S.bWas=true;
 }

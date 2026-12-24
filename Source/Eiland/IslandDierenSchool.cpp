@@ -45,20 +45,40 @@ void Wild::School(Game& g,Dieren& d,double dt)
     s.lag-=dt; if(toeter>.25 && dh<330. && s.lag<=0. && s.roept<0.) { s.roept=.35+dh*.0016; s.lag=3.2; s.gehoord=true; }
     if((s.sprong-=dt)<0.) { s.sprong=(samen?17.:30.)+22.*Rand(); if(s.roept<0.) { s.roept=0.; s.gehoord=false; } }
     unsigned nu=0u; if(s.roept>=0. && (s.roept-=dt)<0.) { if(s.gehoord) { const int n=s.nr++%4; nu=n==0?4u:n==1?2u:n==2?1u:7u; } else nu=1u<<int(Rand()*2.999); }
+    // The room between a whale and what he is on, so many seconds from now when both go straight on: from side to side and from end to end, for both of them are long.
+    const double boot=g.active==Foot?d.Busy()?5.:1.6:g.Ride().length,breed=g.active==Foot?d.Busy()?2.4:.8:g.Ride().width,ch=std::cos(h.yaw),sh=std::sin(h.yaw);
+    const auto kier=[&](const Dier& w,double go,double t) {
+        const double k=w.scale,cw=std::cos(w.yaw),sw=std::sin(w.yaw),x=h.x-w.x+(h.speed*ch-go*cw)*t,y=h.y-w.y+(h.speed*sh-go*sw)*t; double least=1.e9;
+        for(double u:{-.45,0.,.45}) { const double px=x+u*boot*ch,py=y+u*boot*sh,m=std::clamp(px*cw+py*sw,a.rear*k,a.front*k); least=std::min(least,std::hypot(px-m*cw,py-m*sw)); }
+        return least-1.6*k-.5*breed; };
+    // A leap goes straight on for three seconds: only when that does not take her over his boat or onto it. Whoever cannot now lets another one go first; and when
+    // none of them can, he hears her at once, and sees her blow when she is up: the leap comes as soon as there is room for it.
+    const auto kan=[&](int i) {
+        const Dier& w=school[size_t(i)]; if(!water) return true;
+        for(double t=0.;t<=3.3;t+=.3) if(kier(w,std::max(w.speed,a.run*(i==2?.75:.9)),t)<1.5+w.scale) return false;
+        return true; };
+    if(nu && s.gehoord) {
+        const auto nuKan=[&](int i) { const Dier& b=school[size_t(i)]; return !b.air && Terrain(b.x,b.y)<-8. && kan(i); };
+        bool een=false; for(int i=0;i<Scholen;i++) een|=(nu>>i&1u) && nuKan(i);
+        for(int i=Scholen-1;i>=0 && !een;i--) if(nuKan(i)) { nu=nu==7u?7u:1u<<i; een=true; }
+        ++s.antwoorden; if(!een) for(int i=0;i<Scholen;i++) if(nu>>i&1u) { Dier& b=school[size_t(i)]; const double k=b.scale; d.Tell(Zeg::Stem,b.x,b.y,0.,k,Walvis); if(b.deep<.6*k) { ++s.pluimen; b.wait=6.; d.Tell(Zeg::Spuit,b.x+3.6*k*std::cos(b.yaw),b.y+3.6*k*std::sin(b.yaw),d.Water(g,b.x,b.y,0.),1.9*k,Walvis); } }
+    }
     if((s.zingt-=dt)<0.) { s.zingt=21.+14.*Rand(); if(dh<270.) d.Tell(Zeg::Stem,school[0].x,school[0].y,0.,1.1,Walvis); }
     for(int i=0;i<Scholen;i++) {
         Dier& b=school[size_t(i)]; const double k=b.scale,c=std::cos(s.way),q=std::sin(s.way),along=Naast[i][0]*(stil?.6:1.),side=Naast[i][1]*(samen?s.kant:1.);
         double tx=s.x+along*c-side*q,ty=s.y+along*q+side*c; const double far=std::hypot(tx-b.x,ty-b.y),ver=std::hypot(h.x-b.x,h.y-b.y); b.clock+=dt; b.luck=std::fmod(b.luck+dt*.01,1.);
-        // He is in her way: round him, never through his boat. And who is close beside him goes down, and drifts off a little.
-        const double ruim=3.5+4.5*k,cb=std::cos(b.yaw),sb=std::sin(b.yaw),hx=h.x-b.x,hy=h.y-b.y,voor=hx*cb+hy*sb,opzij=hy*cb-hx*sb; const bool tegen=water && voor>-8.*k-3. && voor<14.+8.*k && std::abs(opzij)<ruim;
+        // He is in her way: round him, never through his boat. Who would come too close within two and a half seconds dives, and goes through under him.
+        const double ruim=3.5+4.5*k,cb=std::cos(b.yaw),sb=std::sin(b.yaw),hx=h.x-b.x,hy=h.y-b.y,opzij=hy*cb-hx*sb,marge=2.+1.5*k; const double nu0=water && ver<70.?kier(b,b.speed,0.):99.;
+        const bool naastHem=nu0<marge; bool tegen=naastHem; for(double t=.4;t<2.6 && !tegen && nu0<60.;t+=.4) tegen=kier(b,b.speed,t)<marge;
         if(water && far>1. && ver<90.) { const double ux=(tx-b.x)/far,uy=(ty-b.y)/far,op2=hx*ux+hy*uy,naast=hy*ux-hx*uy,m=ruim+5.; if(op2>0. && op2<far && std::abs(naast)<m) { const double kant=naast>0.?-1.:1.; tx=h.x-uy*kant*1.3*m; ty=h.y+ux*kant*1.3*m; } }
         // Up for air, a plume, a while along the top, and down again with a bent back. Beside him they stay up longer.
-        const double ronde=i==2?12.5:19.,op=samen?.74:.46,u=std::fmod(b.clock+1000.*ronde,ronde)/ronde; const bool boven=(u<op && !tegen) || b.air; const double want=boven?0.:(samen?3.2:7.5)*std::sqrt(k);
-        b.deep=Toe(b.deep,want,(boven?1.9:1.25)*dt); if(!b.air && b.deep<.25*k && b.wait<=0.) { b.wait=ronde*.55; ++s.pluimen; d.Tell(Zeg::Spuit,b.x+3.6*k*std::cos(b.yaw),b.y+3.6*k*std::sin(b.yaw),d.Water(g,b.x,b.y,0.),1.9*k,Walvis); } b.wait-=dt;
-        if((nu>>i&1u) && !b.air) { b.leap=.01+.35*i*(nu==7u); } if(b.leap>0. && (b.leap-=dt)<=0. && Terrain(b.x,b.y)<-8.) if(b.leap=.3;ver>3.+4.*k) { b.leap=0.; b.deep=0.; b.vz=a.jump*(i==2?.92:1.16+.06*(s.nr%3)); b.air=true; b.speed=std::max(b.speed,a.run*(i==2?.75:.9)); ++s.sprongen; d.Tell(Zeg::Sprong,b.x,b.y,0.,2.6*k,Walvis); d.Tell(Zeg::Spuit,b.x,b.y,0.,2.*k,Walvis); }
+        const double ronde=i==2?12.5:19.,op=samen?.74:.46,u=std::fmod(b.clock+1000.*ronde,ronde)/ronde; const bool boven=(u<op && !tegen) || b.air; const double want=tegen && !b.air?std::clamp(-Terrain(b.x,b.y)-4.,1.5,5.5):boven?0.:(samen?3.2:7.5)*std::sqrt(k);
+        b.deep=Toe(b.deep,want,(tegen?3.6:boven?1.9:1.25)*dt); if(!b.air && b.deep<.25*k && b.wait<=0.) { b.wait=ronde*.55; ++s.pluimen; d.Tell(Zeg::Spuit,b.x+3.6*k*std::cos(b.yaw),b.y+3.6*k*std::sin(b.yaw),d.Water(g,b.x,b.y,0.),1.9*k,Walvis); } b.wait-=dt;
+        if((nu>>i&1u) && !b.air) { b.leap=.01+.35*i*(nu==7u); } if(b.leap>0. && (b.leap-=dt)<=0. && Terrain(b.x,b.y)<-8.) if(b.leap=.3;kan(i)) { b.leap=0.; b.deep=0.; b.vz=a.jump*(i==2?.92:1.16+.06*(s.nr%3)); b.air=true; b.speed=std::max(b.speed,a.run*(i==2?.75:.9)); ++s.sprongen; d.Tell(Zeg::Sprong,b.x,b.y,0.,2.6*k,Walvis); d.Tell(Zeg::Spuit,b.x,b.y,0.,2.*k,Walvis); }
+        if(b.leap>0. && !b.air && !kan(i)) { tx=b.x+30.*(c-hx/std::max(1.,ver)); ty=b.y+30.*(q-hy/std::max(1.,ver)); }        // she wants to leap: first a little further from him
         const double most=samen?a.fast*1.3:4.6,v=std::clamp(pace*(.55+.09*far)+(i==2?.4:0.),.7,most); const double ax=far<9.?tx+14.*c:tx,ay=far<9.?ty+14.*q:ty;
         if(b.air) { b.speed=std::max(b.speed,2.); d.Loop(g,b,b.x+40.*std::cos(b.yaw),b.y+40.*std::sin(b.yaw),b.speed,.5,dt); } else d.Loop(g,b,ax,ay,far<9.?std::max(.7,std::min(v,pace*(1.+.05*((tx-b.x)*c+(ty-b.y)*q)))):v,.5,dt);
-        if(tegen && !b.air) { const double weg=(opzij>0.?-1.:1.)*std::min(3.5*dt,ruim-std::abs(opzij)),nx=b.x-sb*weg,ny=b.y+cb*weg; if(Terrain(nx,ny)<-6.) { b.x=nx; b.y=ny; } }
+        if(water && naastHem && !b.air && b.deep<3.) { const double weg=(opzij>0.?-1.:1.)*std::min(3.5*dt,marge-nu0),nx=b.x-sb*weg,ny=b.y+cb*weg; if(Terrain(nx,ny)<-6.) { b.x=nx; b.y=ny; } }
         b.at.watching=ver<40.; b.joy=std::max(0.,b.joy-dt); if(ver<16. && h.swims && b.met<=0.) { b.met=30.; d.Tell(Zeg::Zacht,b.x,b.y,0.,k,Walvis); } b.met=std::max(0.,b.met-dt);
     }
 }
