@@ -87,7 +87,10 @@ const std::vector<Cut>* CutsOf(const std::string& mesh)
 }
 const std::vector<Cut>* PlugsOf(const std::string& mesh,Firm::Drawn& drawn)
 {
-    static const Shapes all=[] { Shapes made=Sorted(PlugRows,PlugNames); for(auto& [name,cuts]:made) OwnHome(name,cuts); return made; }();
+    static const Shapes all=[] { Shapes made=Sorted(PlugRows,PlugNames); for(auto& [name,cuts]:made) OwnHome(name,cuts);
+        // The rock of the log flume stands in a deck with its back, and its foot comes out in front of it, down on the square: that part from the other table.
+        if(const auto at=made.find("SM_ParkFlumeRock");at!=made.end()) if(const std::vector<Cut>* whole=CutsOf(at->first)) for(const Cut& c:*whole) if(c.x>8.f && c.high<2.f) at->second.push_back(c);
+        return made; }();
     // One that lies on its side (the wreck) has a list of its own, upright and only turned as it lies.
     const bool leans=std::abs(drawn.ax[2][2])<.995;
     if(leans) {

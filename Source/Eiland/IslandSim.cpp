@@ -886,13 +886,14 @@ struct Refuge
               !g.Obstructed(x+std::cos(yaw)*(far+6.),y+std::sin(yaw)*(far+6.),.13,2.)) far+=6.;
         return far;
     }
-    // The bow at open water, keeping his own heading when that is as good.
-    double Seaward(double x,double y,double yaw) const
+    // The bow at open water, keeping his own heading when that is as good and when he fits that way: `lies` is how he was put down.
+    double Seaward(double x,double y,double yaw,double lies) const
     {
-        double best=yaw,room=Sail(x,y,yaw,90.);
+        const auto fits=[&](double way) { return Hull(x,y,way) && !Sunken(x,y,Afloat,way); };
+        double best=fits(yaw)?yaw:lies,room=Sail(x,y,best,90.);
         for(int k=1;k<16 && room<90.;k++) {
             const double other=yaw+Tau*((k+1)/2)/16.*(k%2?1.:-1.),clear=Sail(x,y,other,90.);
-            if(clear>room*1.25+3. && Hull(x,y,other)) { best=other; room=clear; }
+            if(clear>room*1.25+3. && fits(other)) { best=other; room=clear; }
         }
         return Wrap(best);
     }
@@ -921,7 +922,7 @@ struct Refuge
         const auto turned=[&](int k) { return Wrap(yaw+Tau*((k+1)/2)/16.*(k%2?1.:-1.)); };
         if(boat) {
             if(!Deep(x,y) || (wings && g.Obstructed(x,y,.13,2.,80.))) return false;
-            const bool lies=Hull(x,y,yaw);
+            const bool lies=Hull(x,y,yaw) && !Sunken(x,y,Afloat,yaw);
             for(int k=0;k<16;k++) if((lies || Hull(x,y,turned(k))) && !Sunken(x,y,Afloat,turned(k)) && Sail(x,y,turned(k),36.)>=36.) { if(!lies) yaw=turned(k); return !Crowded(x,y,Afloat,yaw); }
             return false;
         }
@@ -1190,9 +1191,10 @@ double Game::Stand(double x,double y,double z) const
 // Search outwards for a spot that suits the ride: open water for boats, firm ground clear of scenery
 // for everything else, and always with a way on from there. He never comes back in a closed room,
 // behind a wall or at the bottom of a pool.
-Pose Game::Place(Kind kind,const Pose& around,double size) const
+Pose Game::Place(Kind kind,const Pose& around,double size,int mover) const
 {
     Refuge way(*this,kind,size);
+    way.mover=mover;
     return way.Find(around);
 }
 
@@ -1284,7 +1286,7 @@ void Game::Summon(int index)
         else if(std::hypot(here.x-Toren::X,here.y-Toren::Y)<11.) { from.x=Toren::X-9.; from.y=Toren::Y-10.; from.z=Ground; from.yaw=3.14159265; }
     }
     Pose spot=flying?here:way.Find(from);
-    if(!flying && way.boat) spot.yaw=way.Seaward(spot.x,spot.y,here.yaw);
+    if(!flying && way.boat) spot.yaw=way.Seaward(spot.x,spot.y,here.yaw,spot.yaw);
     spot.pitch=spot.bank=0.;
     spot.vz=0.;
     spot.speed=flying?here.speed:(same && !airborne?carried:0.);
@@ -1555,7 +1557,7 @@ void Game::Recover()
         way.mud=Wades(Ride());
         way.beam=Ride().width*.5+.1;
         Pose p=way.Find(Player());
-        if(way.boat && way.Sail(p.x,p.y,p.yaw,36.)<36.) p.yaw=way.Seaward(p.x,p.y,p.yaw);
+        if(way.boat && way.Sail(p.x,p.y,p.yaw,36.)<36.) p.yaw=way.Seaward(p.x,p.y,p.yaw,p.yaw);
         fleet[active]=p;
         SetActive(active);
         sound=Cue::Reset; notice=show=splash=0.;
@@ -1763,6 +1765,7 @@ void Game::Step(const Control& asked,double seconds)
         crash.Step(*this,dt);
         if(active==driven && active==Foot) crash.Afoot(*this,was,hands,dt);
         if(active==driven) crash.Contour(*this,was,hands,dt);           // after everything that moved him or turned him
+        if(active==driven) crash.Loosen(*this,dt);
         // Against the side of a tunnel: whatever pushes him there, never by a hair into the mountain. After a hop he would land on top of it at once, and on his wheels he would be shoved right into it.
         if(Pose& q=fleet[active];active==driven && Is(Kind::Car) && (q.x!=was.x || q.y!=was.y)) {
             const double high=max(q.z,was.z);

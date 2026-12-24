@@ -32,6 +32,8 @@ bool Dented(const Rim& rim,const Pose& p,const Pose& was,const Block& b,Dent& d)
 bool Meets(const Rim& rim,const Pose& p,double reach,const Block& b);
 // For the tests: how deep a ride is in anything that stands fast, walls and railway.
 double Buried(const Game& g,Vehicle ride,const Pose& p,int* wall=nullptr);
+// The shortest way aside, at most `far`, to where all of it is clear of everything: for what was shoved or tilted into something. False when there is none.
+bool Aside(const Game& g,Vehicle ride,const Pose& p,double far,double& ox,double& oy,double& gone);
 // A tree stands where it would stand.
 bool Rooted(const Game& g,Vehicle ride,const Pose& p);
 }

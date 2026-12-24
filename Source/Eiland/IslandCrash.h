@@ -209,6 +209,7 @@ public:
     bool Ledge(Game& g,const Pose& prev,double radius,double gas,double steer,double dt);
     // The rest of the ride, by its real outline: corners, flanks, tail and wings come out of whatever they went into (IslandOutline.cpp).
     void Contour(Game& g,const Pose& was,const Control& c,double dt);
+    void Loosen(Game& g,double dt);
     void Shoulder(Game& g,const Control& c,double dt);
     // He himself on foot against what is parked or waits in the street (IslandOutline.cpp).
     void Around(const Game& g,double x,double y,double reach,const std::function<void(const struct Rim&,const Pose&)>& see) const;
@@ -219,6 +220,7 @@ public:
     bool Bumper(const Game& g,const Pose& prev);
     bool ledge=false;          // a step in the land: he bumps against it, but nothing breaks
     double Given() const { return given; }        // how much the sides of his ride give, because he is wedged and trying to get out
+    double Sliding() const { return easing; }     // above 0 while it slides out of what it was in
     double Pressed() const { return press; }     // seconds that he leans on another car
     // An aircraft touched the ground. True when it was hard enough to blow up.
     bool Touchdown(Game& g,const Pose& prev,double gas);
@@ -292,6 +294,7 @@ private:
     double slipX=0.,slipY=0.;   // and the way to the nearest place beside it, once he does not get off by himself
     double wriggle=0.,given=0.,yielded=0.; // how long he has been steering in a spot he does not get out of, and how much the sides give there
     bool squeezed=false;        // something on both sides of him
+    double easing=0.,easeLook=0.,easeX=0.,easeY=0.; // how long he goes on sliding out of what he was in, when he looks again, and which way
     double recent=0.;                            // damage of the last two seconds: one pile-up is one crash
     double leanX=0.,leanY=0.,propped=0.,corner=0.; // the last wall he leaned on, and how long he still sits in a corner of two
     double trodX=0.,trodY=0.,lastX=0.,lastY=0.,ridge=0.,ridgeX=0.,ridgeY=0.;

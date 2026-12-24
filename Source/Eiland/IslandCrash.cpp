@@ -748,6 +748,14 @@ bool Crash::Settle(Game& g,Loose& l,double dt)
     if(l.owner==Owner::Ride) {
         if(l.rest<=1.2) return false;
         if(!upright) { l.right=0.; return false; }
+        // It came to rest with its tail or its rotor in a hedge, which its body does not feel: it rolls out of that again, before he gets in.
+        double ox=0.,oy=0.,gone=0.; const Pose at=l.Shown();
+        if(l.age<40. && Buried(g,Vehicle(l.id),at)>.05 && Aside(g,Vehicle(l.id),at,4.,ox,oy,gone)) {
+            const double off=std::min(6.,std::sqrt(10.*(gone+.15)));
+            b.v.x=ox*off; b.v.y=oy*off; b.friction=0.; l.rest=0.;
+            g.bodies.Wake(l.body);
+            return false;
+        }
         return true;
     }
     if(hidden && l.rest>1.5) return true;
@@ -1316,10 +1324,14 @@ bool Crash::Bounce(Game& g,const Pose& prev,double radius,double gas,double stee
     // Only the end of it is in his way, like a door post or the corner of a house: which way
     // is out, and how far. The side he steers to, or else the nearest.
     double outX=0.,outY=0.,gap=1e9;
+    const double wide=g.Ride().width*.5;
     if(single) for(int k=0;k<2;k++) {
         const double far=past[k],way=k?1.:-1.,sx=wx*way,sy=wy*way;
         if(far>1.35) continue;
         const double wish=std::abs(steer)>.25 && (sy*std::cos(p.yaw)-sx*std::sin(p.yaw))*steer>0.?1.5:0.;
+        // Past the post of a door that is narrower than he is there is no way: he would only go from the one post to the other and back.
+        const double lead=bumper?far+.05:far+.05+std::max(0.,wide-r),mx=bumper?prev.x+nose*std::cos(prev.yaw):ox-nx*.4,my=bumper?prev.y+nose*std::sin(prev.yaw):oy-ny*.4;
+        if(g.Driving() && wide>r && g.Obstructed(mx+sx*lead,my+sy*lead,p.z,wide)) continue;
         if(far-wish>=gap || (bumper?g.Obstructed(prev.x+sx*(far+.05),prev.y+sy*(far+.05),p.z,radius*.98):g.Obstructed(ox+sx*(far+.05)-nx*.4,oy+sy*(far+.05)-ny*.4,p.z,r*.98))) continue;
         gap=far-wish; outX=sx; outY=sy;
     }
@@ -1834,7 +1846,8 @@ void Crash::Boom(Game& g)
     const Kind kind=m.kind;
     const double size=std::clamp(.85+Mass(m)*.07,1.,1.7);
     // Where the new one comes back, and firm ground in case he lands in the sea.
-    const Pose home=g.Place(kind,at,m.length);
+    const int hull=kind==Kind::Boat?ride:-1;                 // a boat is as long as it is: its own outline has to fit between the quays
+    const Pose home=g.Place(kind,at,m.length,hull);
     const Pose shore=g.Place(Kind::Walk,at);
     g.present[ride]=false;
     lost=ride; spot=home; back=0.; boarding=-1;
@@ -1890,7 +1903,8 @@ void Crash::Arrive(Game& g)
     const double length=g.Ride(Vehicle(ride)).length,wide=g.Ride(Vehicle(ride)).width;
     const Pose& me=g.fleet[Foot];
     // Beside him, not where it happened: under a parachute he may have come a long way.
-    Pose best=g.Place(kind,me,length);
+    const int hull=kind==Kind::Boat?ride:-1;
+    Pose best=g.Place(kind,me,length,hull);
     if(std::hypot(best.x-me.x,best.y-me.y)>std::hypot(spot.x-me.x,spot.y-me.y)) best=spot;
     double nearest=1e9;
     for(int k=0;k<8;k++) {
@@ -1900,7 +1914,7 @@ void Crash::Arrive(Game& g)
         Pose want=me;
         want.x+=std::cos(a)*d; want.y+=std::sin(a)*d;
         want.yaw=Wrap(me.yaw+(k%2?1.2:-1.2));
-        const Pose got=g.Place(kind,want,length);
+        const Pose got=g.Place(kind,want,length,hull);
         const double away=std::hypot(got.x-me.x,got.y-me.y);
         if(away<std::max(2.8,wide*.5+1.4)) continue;
         bool free=true;
@@ -2158,10 +2172,10 @@ void Crash::Step(Game& g,double dt)
         if(boat && ejected && g.chute && me.vz<0. && below<.1 && me.z<13.) {
             // A boat waits right under him, so he does not even get wet. Over the deck of a ship or a jetty he just lands on that.
             if(boarding<0 && Ground(g,me.x,me.y,me.z)<.5) {
-                const Pose got=g.Place(Kind::Boat,me,g.Ride(Vehicle(lost)).length);
+                const Pose got=g.Place(Kind::Boat,me,g.Ride(Vehicle(lost)).length,lost);
                 if(std::hypot(got.x-me.x,got.y-me.y)<45.) {
                     boarding=lost;
-                    g.fleet[lost]=got; g.fleet[lost].yaw=me.yaw;
+                    g.fleet[lost]=got;
                     g.present[lost]=true;
                     Say(Happening::Poof,got.x,got.y,1.,g.Ride(Vehicle(lost)).length*.5,0.,0.,lost,true);
                     Say(Happening::Fresh,got.x,got.y,1.,1.,0.,0.,lost,true);

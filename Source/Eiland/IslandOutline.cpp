@@ -309,12 +309,41 @@ double Buried(const Game& g,Vehicle ride,const Pose& p,int* wall)
             if(!Meets(o.rims[r],p,o.reach,b)) continue;
             // The least of all sides: `was` is this place itself, and then every side counts by how deep it is.
             Dent d;
-            if(Dented(o.rims[r],p,p,b,d) && d.deep>deep) { deep=d.deep; if(wall) *wall=i; }
+            if(!Dented(o.rims[r],p,p,b,d)) continue;
+            // Up and down counts as well: with a nose that is two metres past the edge of a rock and one centimetre below its top he is one centimetre in it.
+            const double z=Level(p,o.reach,b),over=b.top-z-std::max(.3,o.rims[r].low),under=z+(o.rims[r].low>1.?o.rims[r].high:std::min(1.6,o.rims[r].high))-b.low;
+            if(const double in=std::min({d.deep,over,under});in>deep) { deep=in; if(wall) *wall=i; }
         }
     });
     Tracks(g,o,p,p,[&](const Dent& d) { if(d.deep>deep) { deep=d.deep; if(wall) *wall=-1; } });
     if(g.KindOf(ride)==Kind::Boat && Ashore(p,o.reach)) Banks(o,p,p,[&](const Dent& d) { if(d.deep>deep) { deep=d.deep; if(wall) *wall=-1; } });
     return deep;
+}
+
+bool Aside(const Game& g,Vehicle ride,const Pose& p,double far,double& ox,double& oy,double& gone)
+{
+    const bool boat=g.KindOf(ride)==Kind::Boat;
+    const double floor=g.Floor(p.x,p.y,p.z+.3);
+    const bool high=!boat && p.z>floor+.6,held=g.Obstructed(p.x,p.y,p.z+.5,.05,.3);
+    for(const double d:{.08,.16,.3,.5,.8,1.1,1.5,2.,2.6,3.2,4.}) {
+        if(d>far) break;
+        double best=.04;
+        bool found=false;
+        for(int k=0;k<16;k++) {
+            const double ux=std::cos(k*.39269908169872414),uy=std::sin(k*.39269908169872414);
+            Pose q=p; q.x+=ux*d; q.y+=uy*d;
+            if(boat) { if(Surface(q.x,q.y)>-.6) continue; }
+            else if(const double there=g.Floor(q.x,q.y,p.z+.3);high?there>p.z:std::abs(there-floor)>.15+.8*d) continue;       // not off an edge, nor up onto something
+            const double deep=Buried(g,ride,q);
+            if(deep>=best) continue;
+            bool shut=false;
+            if(!held) for(double part=.1;part<d && !shut;part+=.15) shut=g.Obstructed(p.x+ux*part,p.y+uy*part,p.z+.5,.05,.3);
+            if(shut) continue;
+            best=deep; ox=ux; oy=uy; found=true;
+        }
+        if(found) { gone=d; return true; }
+    }
+    return false;
 }
 
 // Standing there, it would have the trunk of a tree inside it. (A lamp post or a sign gives way; a tree only does when he comes at it with a run.)
@@ -535,7 +564,8 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
             const Block& b=near[k];
             if(b.low<was.z) continue;
             double qx=0.,qy=0.; b.Nearest(p.x,p.y,qx,qy);
-            const double top=o.rims[r].low>1.?o.rims[r].high:std::min(1.6,o.rims[r].high),head=top+Tilt(p,qx-p.x,qy-p.y,o.reach)+.005; Dent d;
+            // (A low car as well at the height of a man, as `Hits` counts it: nearer to it everything round him would be shut, and he hung there below a gangway.)
+            const double top=o.rims[r].low>1.?o.rims[r].high:1.6,head=top+Tilt(p,qx-p.x,qy-p.y,o.reach)+.005; Dent d;
             if(b.low-head>=most || was.z+top+Tilt(was,qx-p.x,qy-p.y,o.reach)>b.low+.05 || !Meets(o.rims[r],p,o.reach,b) || !Dented(o.rims[r],p,p,b,d) || d.deep<.1) continue;
             most=std::max(was.z-.3,b.low-head);
         }
@@ -787,6 +817,30 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
     if(into>1.5 && g.bounceCooldown<=0.) { g.sound=Cue::Thud; g.bounceCooldown=.6; }
     else g.bounceCooldown=std::max(g.bounceCooldown,.1);
     if(into>Tap && crunch<=0.) { crunch=.2; Say(Happening::Wall,felt[0].x,felt[0].y,p.z+.6,into,felt[0].nx,felt[0].ny,-1,true); }
+}
+
+// What is still in something after all that: another car shoved it into a hedge while he was away, it came to lie across a slope, or he stopped wriggling
+// halfway. It slides out of it by itself, the shortest way that is free, fast when it is deep and gently at the end. Never while its sides are giving for him.
+void Crash::Loosen(Game& g,double dt)
+{
+    const Vehicle ride=g.active;
+    if(ride==Foot || g.hoist>0. || lost==ride) { easing=0.; return; }
+    easeLook-=dt;
+    if(easing<=0. && easeLook>0.) return;                                 // he is clear nearly always: thirty times a second is soon enough to see that he is not
+    easeLook=.03;
+    Pose& p=g.fleet[ride];
+    const double deep=Buried(g,ride,p);
+    if(deep<=std::max(.04,yielded+.02)) { easing=0.; return; }
+    if(easing<=0.) {
+        double gone=0.;
+        if(!Aside(g,ride,p,4.,easeX,easeY,gone)) { easeLook=.4; return; }
+        easing=.35;
+    }
+    easing-=dt;
+    const double step=std::min(9.,.8+8.*deep)*dt;
+    p.x+=easeX*step; p.y+=easeY*step;
+    const double vx=p.speed*std::cos(p.yaw-g.motion.slip)+kickX,vy=p.speed*std::sin(p.yaw-g.motion.slip)+kickY,in=-(vx*easeX+vy*easeY);
+    if(in>0.) Steer(g,vx+easeX*in,vy+easeY*in);
 }
 
 // ---- He himself, on foot. His own rides where he left them, by their outline; the cars in the street and the lorries at their work,

@@ -171,6 +171,7 @@ private:
     void ThinkFoot(); void ThinkWheels(); void ThinkWings(); void ThinkBoat();
     void Watch(const Control& given,const Pose& old,Vehicle rode,double splashing,bool carried,int railBits);
     void Report(const char* sort,const std::string& what,double again=12.,double weight=1.);
+    Pose parked; double parkedAt=-1.;
     bool Excused() const { return g.fair.Busy() || g.toybox.round.piece>=0 || g.space.Busy() || g.rail.aboard>=0 || g.riding>=0 || g.Splashing() || g.hoist>0. || (g.active!=Foot && g.crash.lost==g.active); }
     int RandomRide();
     void Call(int model);
@@ -531,7 +532,7 @@ void Episode::Watch(const Control& given,const Pose& old,Vehicle rode,double spl
         int wall=-1; const double poke=Buried(g,g.active,p,&wall),over=poke-std::max(gave,g.crash.Given());
         gave=std::max(g.crash.Given(),poke>.05?gave:0.);
         poked=over>.05?std::max(poked,over):0.; poking=over>.05?poking+dt:0.;
-        if(trace && poke>.05 && std::getenv("CHILD_POKE")) std::printf("  %6.2f  steekt %.2f (mag %.2f) wand %d top %.2f | %.2f %.2f %.2f yaw %.2f p %.1f b %.1f v %.1f vz %.1f %s kick %.1f %.1f gas %.0f\n",t,poke,g.crash.Given(),wall,wall>=0?g.walls[size_t(wall)].top:0.,p.x,p.y,p.z,p.yaw,p.pitch*57.3,p.bank*57.3,p.speed,p.vz,g.airborne?"lucht":"",g.crash.kickX,g.crash.kickY,c.go);
+        if(trace && poke>.05 && std::getenv("CHILD_POKE")) std::printf("  %6.2f  steekt %.2f (mag %.2f) wand %d top %.2f | %.2f %.2f %.2f yaw %.2f p %.1f b %.1f v %.1f vz %.1f %s kick %.1f %.1f gas %.0f glijdt %.2f\n",t,poke,g.crash.Given(),wall,wall>=0?g.walls[size_t(wall)].top:0.,p.x,p.y,p.z,p.yaw,p.pitch*57.3,p.bank*57.3,p.speed,p.vz,g.airborne?"lucht":"",g.crash.kickX,g.crash.kickY,c.go,g.crash.Sliding());
         if(poking>.3 && wall>=0) { const Block& at=g.walls[size_t(wall)]; std::snprintf(text,sizeof text,"%.2f m in blok %.2f %.2f half %.2f %.2f van %.2f tot %.2f",poked,at.x,at.y,at.halfX,at.halfY,at.low,at.top); Report("steekt ergens in (rit)",text); poking=0.; }
     } else { poking=poked=0.; gave=0.; }
     // Below the ground: not in a tunnel, a pool, the sea or under a bridge.
@@ -633,6 +634,11 @@ Result Episode::Play()
             std::printf("%7.2f %-10s %8.2f %8.2f %6.2f yaw %5.2f v %5.1f vz %5.1f p %4.1f b %4.1f %s| gas %.0f rem %.0f stuur %4.1f op %.0f kijk %5.2f%s%s%s%s\n",t,g.active==Foot?"voet":g.Ride().id,p.x,p.y,p.z,p.yaw,p.speed,p.vz,p.pitch/Degree,p.bank/Degree,
                 g.airborne?"lucht ":g.Swimming()?"zwemt ":g.riding>=0?"glijdt ":g.rail.aboard>=0?"trein ":g.space.Busy()?"raket ":"",given.go,given.brake,given.steer,given.up,given.viewYaw,given.boost?" turbo":"",given.use?" E":"",given.jump?" SPRING":"",given.reset?" R":"");
         }
+        // His own ride while he is out of it: when it moves, somebody shoved it.
+        if(trace && g.active!=Garage && g.present[Garage]) {
+            const Pose& q=g.fleet[Garage];
+            if(std::hypot(q.x-parked.x,q.y-parked.y)+std::abs(q.z-parked.z)>.02 && t>=parkedAt+.25) { std::printf("%7.2f   (%s staat op %.2f %.2f %.2f yaw %.2f%s, %.2f m in iets)\n",t,g.Ride(Garage).id,q.x,q.y,q.z,q.yaw,g.crash.Tossed(Garage)?" los":"",Buried(g,Garage,q)); parked=q; parkedAt=t; }
+        }
         // CHILD_NEAR=1: and what he touches.
         static const bool near=std::getenv("CHILD_NEAR")!=nullptr;
         if(trace && near && g.active!=Foot && int(t*2.)!=int((t-dt)*2.)) {
@@ -641,6 +647,8 @@ Result Episode::Play()
             { const double r=g.Radius(g.active),ca=std::cos(q.yaw),sa=std::sin(q.yaw); std::string who; for(double d:{.3,-.3}) { const double x=q.x+ca*d,y=q.y+sa*d; who+=d>0.?" ahead":" behind";
                 if(g.toybox.Solid(x,y,q.z,r,1.6,&q)) who+=" toys";
                 if(g.dinos.Solid(x,y,q.z,r,1.6,&q)) who+=" dino";
+                if(g.dieren.Solid(x,y,q.z,r,1.6,&q)) who+=" beast"; if(g.schat.Solid(g,x,y,q.z,r,1.6,&q)) who+=" treasure"; if(g.stadion.Solid(x,y,q.z,r,&q)) who+=" stadium"; if(g.rail.hef.Solid(x,y,q.z,r,&q)) who+=" lift";
+                if(g.werf.Solid(x,y,q.z,r,1.6,&q)) who+=" werf"; if(g.dorp.Solid(x,y,q.z,r,1.6)) who+=" dorp"; if(g.tocht.Solid(x,y,q.z,r,1.6)) who+=" tocht"; if(g.space.Solid(x,y,q.z,r,1.6,&q)) who+=" space"; if(g.pencil.Solid(x,y,q.z,r,1.6,&q)) who+=" pencil"; if(g.regie.Solid(x,y,q.z,r,1.6,&q)) who+=" story";
                 if(g.rail.Solid(x,y,q.z,r)) who+=" rail";
                 if(g.crash.Post(q,x,y,q.z,r)) who+=" post";
                 if(g.Hits(q,x,y,q.z,r)) who+=" hits";
