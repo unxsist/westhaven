@@ -334,6 +334,7 @@ def wit1(rng):
     half = np.array([(1.05 * math.cos(u), 3.05 + .85 * math.sin(u)) for u in np.linspace(0, PI, 11)])
     upright(p, om, [rect(-.55, .55, .02, 2.3), rect(-2.3, -1.2, .95, 2.15), rect(1.2, 2.3, .95, 2.15), half], 0., .30, "paint", KALK)
     p.box(-e, e, -D, -.29, 0, h, "paint", KALK, 0); w = np.array([[(R * math.cos(u), y, h + .05 + 1.55 * math.sin(u)) for u in t] for y in (-.28, -1.4, -2.6, -D)]); vel(p, w, "paint", KALK, np.stack([np.cos(t), 0 * t, np.sin(t)], 1)[None].repeat(4, 0))
+    upright(p, np.array([(R * math.cos(u), h - .02 + (.07 + 1.55 * math.sin(u) if 0 < u < PI else 0)) for u in t]), (), -D + .10, .10, "paint", KALK)      # the vault is shut at the back too: he comes over the roofs
     p.pipe(np.array([(R * math.cos(u), -.13, h + .05 + 1.55 * math.sin(u)) for u in t]), .17, "paint", KALK, 10); huizen.kamer(p, -1.05, 1.05, 3.05, 3.9, -.14); p.box(-1.05, 1.05, -.12, -.05, 3.02, 3.10, "paint", BLAUW, .01); p.box(-.03, .03, -.12, -.06, 3.05, 3.9, "paint", BLAUW, 0)
     for s in (-1, 1): p.box(s * 2.62 - (.38 if s < 0 else 0), s * 2.62 + (.38 if s > 0 else 0), -D + .02, .03, h, h + .12, "paint", KALK, .03)
     deur(p, 0, 1.1, .02, 2.3, BLAUW, True, -.14); blauw_raam(p, -1.75, 1.1, .95, 2.15, BLAUW, True, True, rng); blauw_raam(p, 1.75, 1.1, .95, 2.15, BLAUW); lampje(p, .85, 2.0); potten(p, ((.95, .42, 1.15), (2.6, .36, .9)), rng)
