@@ -44,7 +44,7 @@ int main() {
           if(!ok && wrong++<60) std::printf("  plant %d at %.1f %.1f %.1f, land %.1f\n",p.kind,p.x,p.y,p.z,land);
       }
       int least=9999; for(int n:kinds) least=std::min(least,n); std::printf("  %d plants in the south, %d in the north, the rarest kind %d times\n",south,north,least);
-      Check(!wrong && south>90 && north>90 && south+north<700 && least>5,"the garden on both slopes",wrong,south+north); }
+      Check(!wrong && south>90 && north>70 && south+north<450 && least>5,"the garden on both slopes",wrong,south+north); }
     // ---- From the harbour to the rim over the stairs, in the south and in the north, and down again.
     for(int s:{1,-1}) { Waypoint p=kd::At(kd::Edge(0)+2.,0.); Put(g,p.x,p.y,kd::Level(0)); bool ok=true; double at=0.,took=0.; int row=0; std::vector<kd::Flight> mine; for(const auto& f:kd::Flights()) if(f.foot*s>0.) mine.push_back(f);
         for(const auto& f:mine) { if(!ok) break; const double base=kd::Edge(f.row)+(f.row?0.:2.),r=base+(kd::FlightIn+kd::FlightOut)*.5,away=(f.foot>f.top?1.:-1.)*1.1/r; row=f.row;

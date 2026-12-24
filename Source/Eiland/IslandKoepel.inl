@@ -17,11 +17,11 @@ void FIslandBuilder::Koepel()
         for(int k=0;k<Pieces;k++) Stad(*FString::Printf(TEXT("Koepelrij%d%c"),Row,TEXT('a')+k),kd::X,kd::Y,0.,90.);
     }
     for(const TCHAR* Whole:{TEXT("Bovenplein"),TEXT("Cabinespoor"),TEXT("Glijgoot")}) Stad(Whole,kd::X,kd::Y,0.,90.);
-    // ---- The houses, and a warm light at some of the doors.
+    // ---- The houses, and a warm light in every second lamp beside a door.
     int Nth=0;
     for(const auto& H:kd::Houses()) {
         Stad(ANSI_TO_TCHAR(H.model),H.x,H.y,H.z,Deg(H.yaw));
-        if(Nth++%3==0) Lantern({H.x+FMath::Cos(H.yaw)*.8,H.y+FMath::Sin(H.yaw)*.8,H.z+2.3},FLinearColor(1.f,.74f,.42f),260.,.3);
+        if(FVector Lamp;DoorLamp(H.model,{H.x,H.y,H.z},H.yaw,Lamp) && Nth++%2==0) Lantern(Lamp,FLinearColor(1.f,.74f,.42f),260.,.2);
     }
     Nth=0;
     for(const auto& L:kd::Lamps()) {

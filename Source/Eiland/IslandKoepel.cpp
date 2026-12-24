@@ -132,7 +132,7 @@ const std::vector<Plant>& Garden()
         const Waypoint low=At(RopeLowR,RopeA,Level(0)),high=At(RopeHighR,RopeA,Level(Rows-1)); const double run=std::hypot(high.x-low.x,high.y-low.y);
         for(double s:{1.,-1.}) for(double r=30.;r<98.;r+=2.1) for(double along=1.4;along<(1.33-Wide)*r+4.;along+=2.1) {
             const double rr=r+(roll()-.5)*1.7,a=s*(Wide+(along+(roll()-.5)*1.7)/rr),luck=roll(),pick=roll(),big=roll(),yaw=roll()*2.*Pi,wild=std::max(0.,(std::abs(a)-1.33)*rr);
-            const Waypoint p=At(rr,a); const double z=Terrain(p.x,p.y); if(z<2.4 || luck>.74-.1*wild) continue;
+            const Waypoint p=At(rr,a); const double z=Terrain(p.x,p.y); if(z<2.4 || luck>.82-.1*wild) continue;
             if(std::hypot(p.x+2014.,p.y-3203.)<18.) continue;                       // a crag of the wild land stands there
             if((std::abs(a)-Wide)*rr<1.5 || (rr>Edge(Rows-1)-3. && rr<Edge(Rows-1)+8. && (std::abs(a)-Wide)*rr<15.)) continue;           // the wall of the terraces, and the landings on top
             // Drifts: what grows at a place depends on the place, with now and then a stranger in between.
