@@ -2156,8 +2156,8 @@ void Crash::Step(Game& g,double dt)
         }
         const double below=Surface(me.x,me.y);
         if(boat && ejected && g.chute && me.vz<0. && below<.1 && me.z<13.) {
-            // A boat waits right under him, so he does not even get wet.
-            if(boarding<0) {
+            // A boat waits right under him, so he does not even get wet. Over the deck of a ship or a jetty he just lands on that.
+            if(boarding<0 && Ground(g,me.x,me.y,me.z)<.5) {
                 const Pose got=g.Place(Kind::Boat,me,g.Ride(Vehicle(lost)).length);
                 if(std::hypot(got.x-me.x,got.y-me.y)<45.) {
                     boarding=lost;
@@ -2169,8 +2169,12 @@ void Crash::Step(Game& g,double dt)
             }
             if(boarding>=0) {
                 const Pose& deck=g.fleet[boarding];
-                const double pull=1.-std::exp(-2.4*dt);
-                me.x+=(deck.x-me.x)*pull; me.y+=(deck.y-me.y)*pull;
+                // The wind carries him there: no faster than he can see it, and round what stands in between instead of through it.
+                const double dx=deck.x-me.x,dy=deck.y-me.y,far=std::hypot(dx,dy),step=std::min(far*(1.-std::exp(-2.4*dt)),18.*dt);
+                if(far>1e-6) for(double aside:{0.,.6,-.6,1.2,-1.2}) {
+                    const double c=std::cos(aside),n=std::sin(aside),x=me.x+(dx*c-dy*n)/far*step,y=me.y+(dx*n+dy*c)/far*step;
+                    if(!g.Hits(me,x,y,me.z,.28,true)) { me.x=x; me.y=y; break; }
+                }
                 if(me.z<1.5) {
                     const int ride=boarding;
                     g.SetActive(Vehicle(ride));

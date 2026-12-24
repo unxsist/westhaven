@@ -13,6 +13,7 @@ struct PetWatch
     bool on=false;
     double hit=0.,hitOther=0.,lastX=0.,lastY=0.,lastZ=0.; island::Pet::Where lastWhere=island::Pet::Where::Home; int lastRide=-1,lastBack=0;
     double jumpFar=0.,seenJump=0.,wall=0.,wallMost=0.,water=0.,waterMost=0.,alone=0.,quiet=0.,hisX=0.,hisY=0.,next=0.; bool tell=false;
+    const char* came="van het begin";
     void Start(island::Game& g,unsigned number)
     {
         on=true;
@@ -116,9 +117,17 @@ struct PetWatch
             if(g.crash.roads) for(const island::Driver& c:g.crash.roads->Cars()) if(std::abs(c.p.speed)>1. && over(c.p,c.type==island::Body::Bus?5.3:2.3,c.type==island::Body::Bus?1.25:.95,1.3)) { under=true; std::snprintf(text,sizeof text,"auto met %.1f m/s, hond %s v %.1f",c.p.speed,d.where==W::Leaping?"springt":"loopt",d.speed); }
         }
         if(under) { if(hit<=0.) say("hond: onder een auto",text,1.); hit=1.; } else hit-=dt;
-        // In a wall or walking under water.
+        // In a wall or walking under water. (How it got there: with its last jump, or on its feet.)
+        if(wall<=0. && d.where!=W::Walking) came=d.where==W::Leaping?"met een sprong":"van elders"; else if(wall==0. && lastWhere==W::Walking && gone>1e-4) came="te voet";
         const bool in=d.where==W::Walking && g.Obstructed(p.x,p.y,p.z+.32,.0,.2);
-        wall=in?wall+dt:0.; if(wall>.5) { std::snprintf(text,sizeof text,"in iets vasts op %.2f %.2f %.2f",p.x,p.y,p.z); say("hond: in een muur",text,1.); wall=-20.; }
+        wall=in?wall+dt:0.;
+        if(wall>.5) {
+            const island::Block* what=nullptr;
+            g.crash.Walls(g.walls).Near(p.x,p.y,0.,[&](int i) { const island::Block& b=g.walls[size_t(i)]; if(b.At(p.z+.32,.2) && b.Touches(p.x,p.y,0.)) what=&b; });
+            if(what) std::snprintf(text,sizeof text,"op %.2f %.2f %.2f in blok %.2f %.2f half %.2f %.2f van %.2f tot %.2f%s, gekomen %s",p.x,p.y,p.z,what->x,what->y,what->halfX,what->halfY,what->low,what->top,what->firm?" gemeten":"",came);
+            else std::snprintf(text,sizeof text,"in iets vasts op %.2f %.2f %.2f, gekomen %s",p.x,p.y,p.z,came);
+            say("hond: in een muur",text,1.); wall=-20.;
+        }
         const bool wet=d.where==W::Walking && g.Floor(p.x,p.y,p.z+.3)<-1. ;
         water=wet?water+dt:0.; if(water>.4) { say("hond: loopt onder water","",1.); water=-20.; }
         const bool sunk=d.where==W::Walking && p.z<g.Floor(p.x,p.y,p.z+.3)-.15 && g.Floor(p.x,p.y,p.z+.3)<p.z+2. && !g.Pool(p.x,p.y,p.z+.3);

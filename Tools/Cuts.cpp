@@ -77,10 +77,25 @@ static void Split(const Bit& c,double s,int depth,double want,std::vector<Bit>& 
 }
 static void Height(const Bit& c,float& low,float& high) { low=1e9f; high=-1e9f; for(const Cell& e:c) { low=std::min(low,e.low); high=std::max(high,e.high); } }
 // A rock has no straight sides: the box as far out as half of it reaches, not up to its furthest corner, or he would bump into air.
-static void Trim(const Bit& c,Rect& r,double s,double want)
+// Not where the next piece of the same rock begins: there it goes on, and two sides taken back left a slit in the cliff that a kart fell into.
+using Whole=std::unordered_map<long long,int>;
+static long long Key(int x,int y) { return (static_cast<long long>(x)<<32)^static_cast<long long>(static_cast<unsigned>(y)); }
+static void Trim(const Bit& c,Rect& r,double s,double want,const Whole& whole,int mine)
 {
     const double ca=std::cos(r.turn),sa=std::sin(r.turn);
-    for(int side=0;side<4;side++) for(double off=0.;off<want;off+=s) {
+    bool goes[4]={};
+    for(int side=0;side<4;side++) {
+        const bool wide=side<2; const double h=wide?r.hx:r.hy,other=wide?r.hy:r.hx,sign=side%2?-1.:1.; int on=0,all=0;
+        for(double at=-other+s*.5;at<other;at+=s) {
+            ++all;
+            for(int k=0;k<4;k++) {
+                const double a=sign*(h+(k-.5)*s),u=wide?a:at,v=wide?at:a,x=r.x+u*ca-v*sa,y=r.y+u*sa+v*ca; const auto it=whole.find(Key(int(std::floor(x/s)),int(std::floor(y/s))));
+                if(it!=whole.end() && it->second!=mine) { ++on; break; }
+            }
+        }
+        goes[side]=on*2>=all;
+    }
+    for(int side=0;side<4;side++) for(double off=0.;off<want && !goes[side];off+=s) {
         const bool wide=side<2; double &h=wide?r.hx:r.hy; const double other=wide?r.hy:r.hx,sign=side%2?-1.:1.; int n=0;
         if(h<.35) break;
         for(const Cell& e:c) { const double x=(e.x+.5)*s-r.x,y=(e.y+.5)*s-r.y,u=x*ca+y*sa,v=y*ca-x*sa; n+=sign*(wide?u:v)>h-s && sign*(wide?u:v)<=h && std::abs(wide?v:u)<=other; }
@@ -103,10 +118,12 @@ static void Join(std::vector<Bit>& all,double s,double foot,double base,double w
         }
         if(least<1e17) { all[a].insert(all[a].end(),all[b].begin(),all[b].end()); all[b].swap(all.back()); all.pop_back(); again=true; }
     }
-    for(const Bit& c:all) {
+    Whole whole; if(want>.45) for(size_t i=0;i<all.size();i++) for(const Cell& e:all[i]) whole[Key(e.x,e.y)]=int(i);
+    for(size_t i=0;i<all.size();i++) {
+        const Bit& c=all[i];
         Rect r=Fit(c,s); float low,high; Height(c,low,high);
         if(high<-1e8f) { low=float(foot); high=float(foot+1.7); }          // nothing but what is shut in: as high as he is
-        if(want>.45) Trim(c,r,s,want);
+        if(want>.45) Trim(c,r,s,want,whole,int(i));
         const double b=low<foot+.36?std::min(foot-.05,base):low,fill=c.size()*s*s/(4*r.hx*r.hy),thin=std::min(r.hx,r.hy),wide=std::max(r.hx,r.hy);
         if(fill<.86 && fill>.7 && wide<thin*1.12 && thin>.3) { out.push_back({r.x,r.y,r.hx*.93,r.hy*.56,b,high,r.turn}); out.push_back({r.x,r.y,r.hx*.56,r.hy*.93,b,high,r.turn}); }
         else out.push_back({r.x,r.y,r.hx,r.hy,b,high,r.turn});

@@ -5,6 +5,7 @@
 #include "IslandTraffic.h"
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <map>
 #include <cstring>
@@ -86,7 +87,7 @@ const std::vector<Cut>* CutsOf(const std::string& mesh)
 }
 const std::vector<Cut>* PlugsOf(const std::string& mesh,Firm::Drawn& drawn)
 {
-    static const Shapes all=Sorted(PlugRows,PlugNames);
+    static const Shapes all=[] { Shapes made=Sorted(PlugRows,PlugNames); for(auto& [name,cuts]:made) OwnHome(name,cuts); return made; }();
     // One that lies on its side (the wreck) has a list of its own, upright and only turned as it lies.
     const bool leans=std::abs(drawn.ax[2][2])<.995;
     if(leans) {
@@ -128,6 +129,7 @@ bool Yields(const std::string& path,const std::string& skin)
     if(has(name,"SM_StadToy")) return true;                 // crates, bales and barrels: those are the toy box's, he runs them over
     if(name=="SM_StadTrampoline") return true;              // has a deck of its own at the height he bounces from
     if(name=="SM_WerfAardePijp") return true;               // he jumps into it: measured, its hole has a lid
+    if(name=="SM_TochtRotsvoet") return true;               // the ledges under the climbing trees: solid by a rule of their owner (tocht::Boom::Vast), and he climbs up their side
     for(const char* s:{"Zacht","Lava","Water","M_Pool","water","Foam","Glow","Light","Beam","Leaf","Cloth","Flag","Banner","Rope","Smoke","Halo","Shadow","Shade"}) if(has(skin,s)) return true;
     return false;
 }
@@ -146,14 +148,16 @@ Firm::Firm(Game& game):g(game)
 }
 
 // Does one wall cover the whole of it already, or several together? The cheap question, for nearly everything the builder put down with a wall.
-bool Firm::Already(const Block& b,double ribs) const
+bool Firm::Already(const Block& b,double ribs,bool wild) const
 {
     const auto& map=g.crash.Walls(g.walls);
     // Something tall counts twice: where it stands on the ground, and up on its top. Only a roof, or only a kerb, is not the whole of it.
     const double foot=std::max(b.low,-.1),low=std::max(foot,b.top-1.2); const bool tall=b.top-foot>2.4;
-    for(int k=0;k<5;k++) {
+    // The four corners and the middle; of a face of rock every few metres.
+    const int nx=wild?std::clamp(int(std::ceil(b.halfX/1.5)),1,40):1,ny=wild?std::clamp(int(std::ceil(b.halfY/1.5)),1,40):1,many=wild?(nx+1)*(ny+1):4;
+    for(int k=0;k<=many;k++) {
         // A wall that is a hand narrower than what is drawn is not the whole of it.
-        double x,y; b.Out(k==4?0.:(k&1?1.:-1.)*Brink(b.halfX),k==4?0.:(k&2?1.:-1.)*Brink(b.halfY),x,y);
+        double x,y; b.Out(k==many?0.:(2.*(k%(nx+1))/nx-1.)*Brink(b.halfX),k==many?0.:(2.*(k/(nx+1))/ny-1.)*Brink(b.halfY),x,y);
         bool up=false,down=!tall;
         map.Near(x,y,0.,[&](int i) {
             const Block& w=g.walls[size_t(i)];
@@ -265,7 +269,9 @@ void Firm::Weak(int wall,const Drawn& t)
 // the ones that need a wall one after the other, because the first of two that lie in the same place is enough.
 int Firm::Settle(const Many& many)
 {
-    const size_t first=g.walls.size();
+    const size_t first=before=g.walls.size();
+    auto mark=std::chrono::steady_clock::now(); int part=0;
+    const auto clock=[&] { const auto now=std::chrono::steady_clock::now(); took[part++]=std::chrono::duration<double>(now-mark).count(); mark=now; };
     for(const Large& l:larges) {
         Block& w=g.walls[size_t(l.wall)]; Block b=l.b;
         if(b.halfX<0. || b.halfX>6. || b.halfY>6.) continue;
@@ -298,17 +304,18 @@ int Firm::Settle(const Many& many)
         if(Kept(at)) continue;
         w=b; g.crash.Rebuilt(l.wall,b); ++grown;
     }
-    g.crash.Walls(g.walls);
+    g.crash.Walls(g.walls); clock();
     constexpr int Hand=64;
     const int hands=int((wholes.size()+Hand-1)/Hand);
     const std::function<void(int)> one=[&](int k) {
         for(size_t i=size_t(k)*Hand;i<std::min(wholes.size(),size_t(k+1)*Hand);i++) {
             const Whole& w=wholes[i];
             const double land=w.small?Terrain(w.x,w.y):-99.;          // of a small thing: asked once for all its parts
-            for(int p=w.first;p<w.first+w.count;p++) { Piece& q=pieces[size_t(p)]; q.why=q.wild?Wild(q.b):Judge(q.b,land,double(q.rise)); if(q.why==Hall || q.why==Rails || q.why==Taken) Rest(q.b,q.wild,q.rest); }
+            for(int p=w.first;p<w.first+w.count;p++) { Piece& q=pieces[size_t(p)]; q.why=q.wild?Wild(q.b):Judge(q.b,land,double(q.rise)); if(q.why==Hall || q.why==Rails || q.why==Taken || (q.wild && q.why==Road)) Rest(q.b,q.wild,q.rest); }
         }
     };
     if(many) many(hands,one); else for(int k=0;k<hands;k++) one(k);
+    clock();
     const auto place=[&](Piece& p) {
         const int before=int(g.walls.size());
         if(p.why==Added) {
@@ -316,9 +323,9 @@ int Firm::Settle(const Many& many)
             const double sx=b.SpanX(),sy=b.SpanY();
             bool beside=false;
             g.crash.Walls(g.walls).Near(b.x,b.y,std::max(sx,sy),[&](int i) { const Block& w=g.walls[size_t(i)]; beside|=w.firm && w.top>b.low && w.low<b.top && std::abs(w.x-b.x)<w.SpanX()+sx && std::abs(w.y-b.y)<w.SpanY()+sy; });
-            if(beside && (Already(b,p.wild?.45:Ribs) || (!p.wild && !Open(b)))) p.why=Known;
+            if(beside && (Already(b,p.wild?.45:Ribs,p.wild) || (!p.wild && !Open(b)))) p.why=Known;
             else g.walls.push_back(b);
-        } else if(p.why==Road && std::max(p.b.halfX,p.b.halfY)>.6) {
+        } else if(p.why==Road && !p.wild && std::max(p.b.halfX,p.b.halfY)>.6) {
             // Something long that only reaches the road with one end: the rest of it is solid.
             const bool wide=p.b.halfX>=p.b.halfY; const double half=wide?p.b.halfX:p.b.halfY; const int n=std::clamp(int(std::ceil(half)),2,60);
             int from=-1;
@@ -329,13 +336,13 @@ int Firm::Settle(const Many& many)
                 if(!clear && from>=0) { g.walls.push_back(part(from,k)); from=-1; ++halves; }
             }
         }
-        for(const Block& b:p.rest) if(!Already(b,p.wild?.45:Ribs)) { g.walls.push_back(b); ++halves; }
+        for(const Block& b:p.rest) if(!Already(b,p.wild?.45:Ribs,p.wild)) { g.walls.push_back(b); ++halves; }
         if((p.walls=int(g.walls.size())-before)>0) p.wall=before;
     };
     for(Piece& p:pieces) place(p);
     // What stands on something that only became solid just now had nothing below it a moment ago: the end of a landing strip on its
     // sill, a crate on a slab. Those are asked once more.
-    g.crash.Walls(g.walls);
+    g.crash.Walls(g.walls); clock();
     constexpr size_t Lot=8192;
     const std::function<void(int)> again=[&](int k) {
         for(size_t i=size_t(k)*Lot;i<std::min(pieces.size(),size_t(k+1)*Lot);i++) {
@@ -348,14 +355,17 @@ int Firm::Settle(const Many& many)
     };
     const int lots=int((pieces.size()+Lot-1)/Lot);
     if(many) many(lots,again); else for(int k=0;k<lots;k++) again(k);
+    clock();
     for(Piece& p:pieces) {
         if(p.why==Second) { p.why=Added; place(p); second+=p.why==Added; }
         ++count[p.why];
     }
-    g.crash.Walls(g.walls);
+    g.crash.Walls(g.walls); clock();
     Unfill(first);
     Unbar(first);
+    clock();
     Flush(first);
+    clock();
     return count[Added]+halves;
 }
 
@@ -492,23 +502,33 @@ bool Firm::Parked(const Block& b) const
 }
 
 // A rock in the land. It lies in the side of a mountain up to its middle, and all that matters is where it comes out of the grass, and
-// whether he can stand there: ten thousand of them hang in cliffs.
+// whether he can stand there: ten thousand of them hang in cliffs. The land is asked every five metres, and every metre and a half where
+// it passes the height of this piece.
 Firm::Why Firm::Wild(Block& b) const
 {
     if(b.top<-.5 || (b.halfX<.05 && b.halfY<.05)) return Flat;
-    double lie[3][3],least=1e9,most=-1e9;
-    for(int i=0;i<3;i++) for(int j=0;j<3;j++) { double x,y; b.Out((i-1)*(b.halfX+.34),(j-1)*(b.halfY+.34),x,y); lie[i][j]=std::max(-.1,Terrain(x,y)); least=std::min(least,lie[i][j]); most=std::max(most,lie[i][j]); }
-    if(b.top<least+Knee) return Flat;
-    if(b.low>most+Head) return Reachless;
-    bool meets=false;
-    for(int i=0;i<3 && !meets;i++) for(int j=0;j<3 && !meets;j++) {
-        if((i==1 && j==1) || b.top<lie[i][j]+Knee || b.low>lie[i][j]+Head) continue;
-        double x,y; b.Out((i-1)*(b.halfX+.34),(j-1)*(b.halfY+.34),x,y); const double h=lie[i][j];
-        meets=h<12. || std::hypot(Terrain(x+.8,y)-h,Terrain(x,y+.8)-h)<.8*1.15;
+    const double from=b.low-Head,to=b.top-Knee,reachX=b.halfX+.34,reachY=b.halfY+.34;
+    constexpr int Most=48;
+    const int nx=std::clamp(int(std::ceil(reachX/2.5)),2,Most),ny=std::clamp(int(std::ceil(reachY/2.5)),2,Most);
+    const auto land=[&](double u,double v,double& x,double& y) { b.Out(u,v,x,y); return std::max(-.1,Terrain(x,y)); };
+    const auto meets=[&](double x,double y,double h) { return h>=from && h<=to && (h<12. || std::hypot(Terrain(x+.8,y)-h,Terrain(x,y+.8)-h)<.8*1.15); };
+    double row[2][Most+1]; bool buried=true,met=false;
+    for(int j=0;j<=ny && !met;j++) {
+        double* now=row[j&1]; const double* last=row[(j&1)^1];
+        const double v=reachY*(2.*j/ny-1.);
+        for(int i=0;i<=nx && !met;i++) { double x,y; const double h=now[i]=land(reachX*(2.*i/nx-1.),v,x,y); buried&=h>to; met=meets(x,y,h); }
+        for(int i=1;i<=nx && j>0 && !met;i++) {
+            const double least=std::min({now[i],now[i-1],last[i],last[i-1]}),most=std::max({now[i],now[i-1],last[i],last[i-1]});
+            if(most+1.5<from || least-1.5>to) continue;
+            const double wide=2.*reachX/nx,deep=2.*reachY/ny; const int a=int(std::ceil(wide/1.5)),e=int(std::ceil(deep/1.5));
+            for(int k=0;k<=a && !met;k++) for(int m=0;m<=e && !met;m++) {
+                if((k==0 || k==a) && (m==0 || m==e)) continue;
+                double x,y; const double h=land(reachX*(2.*(i-1)/nx-1.)+wide*k/a,v-deep*m/e,x,y); buried&=h>to; met=meets(x,y,h);
+            }
+        }
     }
-    if(!meets) return Reachless;
-    if(Already(b,.45)) return Known;
-    return End(b,true);
+    if(!met) return buried?Flat:Reachless;
+    return Already(b,.45,true)?Known:End(b,true);
 }
 
 Firm::Why Firm::Judge(Block& b,double land,double rise) const
@@ -652,13 +672,13 @@ void Firm::Rest(const Block& b,bool wild,std::vector<Block>& out) const
     std::vector<Block> todo{b};
     while(!todo.empty()) {
         const Block p=todo.back(); todo.pop_back(); Block q=p; double share=0.; const Fill room=Room(q,wild,true,&share);
-        if(room==None && !Kept(p)) { out.push_back(p); continue; }
+        if(room==None && !Kept(p)) { if(!wild || Wild(q)==Added) out.push_back(p); continue; }          // of a rock: only where it comes out of the grass
         const bool wide=p.halfX>=p.halfY; const double half=wide?p.halfX:p.halfY;
         if(room==Under && (share>.6 || half<=.7) && q.top>q.low+.4 && !Kept(q)) { out.push_back(q); continue; }
-        if(half<=.7 || (room==Over && share>.8)) continue;
+        if(half<=(wild?1.:.7) || (room==Over && share>.8)) continue;
         for(double side:{-.5,.5}) { Block e=p; (wide?e.halfX:e.halfY)=half*.5; p.Out(wide?side*half:0.,wide?0.:side*half,e.x,e.y); todo.push_back(e); }
     }
-    if(out.size()>48) out.clear();                                  // riddled: then it is no wall
+    if(out.size()>(wild?400:48)) out.clear();                                  // riddled: then it is no wall
 }
 
 bool Firm::Kept(const Block& b) const { return Stands(b) || Parked(b) || OnRails(b) || Bars(b) || (keep && keep(b)); }

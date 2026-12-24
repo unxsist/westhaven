@@ -1302,6 +1302,17 @@ void Pet::Step(Game& g,const Control& c,double dt)
             break;
         }
         if(g.skydive || g.chute) break;
+        // In something solid after all (it jumped after him to a place that is only his size): out it hops, to the nearest free ground, and otherwise to him.
+        if(where==Where::Walking && ride<0 && g.Obstructed(x,y,z+.3,.02,.3)) {
+            if((walled+=dt)>.15) {
+                walled=-1.5;
+                const double to=std::atan2(he.y-y,he.x-x); double sx=0.,sy=0.,sz=0.;
+                if(Spot(g,x,y,z,.3,3.3,to,sx,sy,sz,false) || Spot(g,he.x,he.y,he.z,.6,2.8,to+Turn*.5,sx,sy,sz,false)) {
+                    Leap(sx,sy,sz,std::atan2(sy-y,sx-x),std::clamp(.3+.07*std::hypot(sx-x,sy-y)+.05*std::abs(sz-z),.3,.7),.35,Deep(g,sx,sy,sz)?Where::Water:Where::Walking);
+                    break;
+                }
+            }
+        } else walled=0.;
         if(where==Where::Water) { mood.swim=1.; Look(he.x,he.y,he.z+(g.Swimming()?1.:1.2)); Paddle(g,dt); }
         else {
             // Into the water with him.

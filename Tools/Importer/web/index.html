@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="key" content="{{KEY}}">
+<title>Westhaven: your own rides</title>
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="cooper.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="look.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <p id="score"></p>
+  <nav><button id="setup" class="plain" hidden></button><button id="help" class="plain" data-t="help"></button><button id="lang" class="plain"></button></nav>
+</header>
+<main id="land"></main>
+<div id="dock" aria-live="polite"></div>
+<div id="cover" hidden><p data-t="letgo"></p></div>
+<input id="pick" type="file" multiple hidden>
+<dialog id="talk"><button class="shut" id="shut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button><div id="inner"></div></dialog>
+<noscript>This page needs JavaScript.</noscript>
+</body>
+</html>

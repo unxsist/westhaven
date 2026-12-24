@@ -865,12 +865,14 @@ int main()
     uint64_t seed=from;
     uint64_t count=hours>0.?uint64_t(hours*3600./90.):320;      // eight hours: in four one unlucky afternoon decides
     const int jobs=hours>0.?int(number("CHILD_JOBS",4.)):4;
-    if(std::getenv("CHILD_SEED")) { seed=uint64_t(number("CHILD_SEED",1.)); count=1; }
+    // One afternoon again, or several: CHILD_SEED="48 275", one after the other, for with CHILD_TRACE each tells its own story.
+    std::vector<uint64_t> these;
+    if(const char* at=std::getenv("CHILD_SEED")) { char* end=nullptr; for(uint64_t n=std::strtoull(at,&end,10);end!=at;n=std::strtoull(at,&end,10)) { these.push_back(n); at=end; } count=std::max<uint64_t>(1,these.size()); if(these.empty()) these.push_back(1); }
     std::vector<Result> parts(count);
     std::atomic<uint64_t> next{0};
     std::vector<std::thread> crew;
-    for(int j=0;j<std::max(1,std::min(jobs,int(count)));j++) crew.emplace_back([&] {
-        for(uint64_t k=next++;k<count;k=next++) { auto e=std::make_unique<Episode>(*world,seed+k,only); parts[k]=e->Play(); }
+    for(int j=0;j<std::max(1,std::min(these.empty()?jobs:1,int(count)));j++) crew.emplace_back([&] {
+        for(uint64_t k=next++;k<count;k=next++) { const uint64_t mine=these.empty()?seed+k:these[k]; if(!these.empty()) std::printf("\n==== seed %llu\n",(unsigned long long)mine); auto e=std::make_unique<Episode>(*world,mine,only); parts[k]=e->Play(); }
     });
     for(std::thread& w:crew) w.join();
     Result all;

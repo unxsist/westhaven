@@ -9,6 +9,7 @@
 #include "IslandCityPlan.h"
 #include "IslandOutline.h"
 #include "IslandTochtHol.h"
+#include "IslandStandIn.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -83,14 +84,22 @@ const std::vector<Model>& Table()
         {"Yacht","Jacht","Mod",K::Boat,{19.,8.,0.,.72},14.,4.6,0.,0.,0.,T::Horn,0xedf2fb,true,{0.,0.,0.},{0.,0.,0.},0.,0.,{.25,.42,2.4},"SeaRay510"},
         {"Ferry","Veerboot","Ferry",K::Boat,{14.,5.,0.,.5},24.,8.,0.,0.,0.,T::Horn,0x0451c7,true},
         {"Sail","Zeilboot","Sail",K::Boat,{12.,5.,0.,.85},9.,3.,0.,0.,0.,T::Horn,0xe82118,true},
+#if __has_include("Mine/IslandMods.inl")
+#include "Mine/IslandMods.inl"
+#else
 #include "IslandMods.inl"
+#endif
         {"Vliegauto","Vliegauto","Mod",K::Car,{78.,24.,11.6,1.08},5.074,2.343,2.773,1.746,0.33,T::Horn,0x12a8ff,true,{0.,0.,0.},{0.,0.,0.},0.,0.376,{0.25,0.42,1.202},"Aventador",true},
         // The work machines: IslandWork.h. Always at the end, a save counts on the places.
         {"Graafmachine","Graafmachine","Mod",K::Car,{10.,7.,8.5,1.7},4.7,3.1,2.9,2.6,.5,T::Horn,0xf2a516,true,{0.,0.,0.},{0.,0.,0.},0.,0.,{-.6,.5,3.2}},
         {"Vuilniswagen","Vuilniswagen","Mod",K::Car,{30.,8.2,7.6,1.15},7.1,2.6,3.733,2.1,.58,T::Horn,0xf4f6f2,true,{0.,0.,0.},{0.,0.,0.},0.,.531,{.25,.42,2.65},"Scania"},
         {"Hijskraan","Hijskraan","Mod",K::Car,{28.,7.6,7.4,1.},8.4,2.55,5.8,2.12,.535,T::Horn,0xf2b61c,true,{0.,0.,0.},{0.,0.,0.},-1.55,0.,{2.6,.5,2.7}},
         // Everything that came later, in the order in which it came.
+#if __has_include("Mine/IslandNewMods.inl")
+#include "Mine/IslandNewMods.inl"
+#else
 #include "IslandNewMods.inl"
+#endif
         // Our own: a van that sells ice cream, and a plane on floats (Tools/ritten).
         {"IJscowagen","IJscowagen","Mod",K::Car,{39.,9.4,7.4,.95},5.6,2.05,3.58,2.,.335,T::Horn,0xff8fb8,true,{0.,0.,0.},{0.,0.,0.},0.,0.,{.25,.42,2.4},"Sprinter"},
         {"Watervliegtuig","Watervliegtuig","Mod",K::Plane,{56.,14.,0.,1.},8.306,11.009,0.,0.,0.,T::Horn,0xffffff,true,{2.548,-.001,1.328},{0.,0.,0.},0.,0.,{.25,.42,2.4},"Cessna172"},
@@ -100,7 +109,13 @@ const std::vector<Model>& Table()
         // The open jeep of the dinosaur island (Tools/dino/jeep.py, IslandDino.inl).
         {"Dinojeep","Dino-jeep","Kit",K::Car,{44.,12.4,8.2,1.12},4.15,1.95,2.70,1.66,.42,T::Horn,0x3fa34a,true},
 #include "IslandWagens.inl"
-    }; for(Model& m:all) if((m.wagen=wagen::Find(m.id))) { int pieces=0; wagen::PiecesOf(m.id,pieces); m.garage=m.garage && pieces>0; } return all; }();
+        // What whoever plays imported himself and is not on our list (Tools/Mods/own.json).
+#if __has_include("Mine/IslandOwnMods.inl")
+#include "Mine/IslandOwnMods.inl"
+#else
+#include "IslandOwnMods.inl"
+#endif
+    }; for(Model& m:all) if((m.wagen=wagen::Find(m.id))) { int pieces=0; wagen::PiecesOf(m.id,pieces); m.garage=m.garage && pieces>0; } standin::Dress(all); return all; }();
     return table;
 }
 }
@@ -1064,8 +1079,8 @@ bool Game::Hits(const Pose& from,double x,double y,double z,double radius,bool b
         if (!b.Touches(x,y,b.turn.angle!=0.?radius-1.e-7:radius)) return;
         // On foot he steps onto whatever Floor() would let him stand on.
         if (walker && ((b.top<=z+.55 && b.halfX>2.2 && b.halfY>2.2) || UnderStair(stairs,b,x,y,z))) return;
-        // Standing on the roof or already overlapping: only block moving deeper in.
-        if (b.Leaves(from.x,from.y,x,y,radius)) return;
+        // Standing on the roof or already overlapping: only block moving deeper in. (Not what hangs over his head: uphill under an overhang he would walk up into the rock.)
+        if (b.Leaves(from.x,from.y,x,y,radius) && !(walker && b.firm && z>from.z && b.low>from.z+1.2 && !b.At(from.z))) return;
         // The next piece of a row he leans on already is no new wall: no deeper than he is in the one before it, he goes on.
         if (b.turn.angle!=0.) {
             if(sunk<0.) sunk=min(.12,Sunk(from.x,from.y,z,radius));
@@ -2319,8 +2334,10 @@ void Game::Move(const Control& c,double dt)
         }
     }
     else if (!boat && p.z<.14 && (floor<.14 || !airborne) && !(car && (dino::Fords(p.x,p.y) || shape::Fords(p.x,p.y)))) { Wet(); return; }      // through a ford it drives on
-    if (!airborne && !boat && p.z>2.65 && !OnRamp(p.x,p.y) && Distance(safe,p)>14. && !toybox.On(p.x,p.y)) {
-        safe=p; safe.speed=0.; safe.yaw=Wrap(p.yaw+Tau*.5);
+    // (Where he goes back to out of the sea. Not halfway up a rock or with his nose in one; and turned round, what was up is down.)
+    if (!airborne && !boat && p.z>2.65 && !OnRamp(p.x,p.y) && Distance(safe,p)>14. && !toybox.On(p.x,p.y) && abs(p.pitch)+abs(p.bank)<.6) {
+        Pose back=p; back.speed=0.; back.yaw=Wrap(p.yaw+Tau*.5); back.pitch=-p.pitch; back.bank=-p.bank;
+        if(foot || Buried(*this,active,back)<.1) safe=back;
     }
     if (Outward(p.x,p.y)>4850. && recenter<=0.) {
         p.yaw=std::atan2(-p.y,110.-p.x); recenter=1.;

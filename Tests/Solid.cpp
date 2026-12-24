@@ -211,6 +211,7 @@ struct Reach {
 };
 // What the builder does at the end (IslandSolid.cpp), on this dump. SOLID_PLAN=file writes the walls it gave as lines for Tests/World.txt.
 std::vector<std::array<int,2>> Began;                      // the first piece of each thing that came to the builder, and which thing
+std::function<void(Game&,Firm&)> Before;             // the same, with everything put down and nothing asked yet (Tests/Muren.cpp)
 std::function<void(Game&,const Firm&,const std::vector<const std::string*>&,size_t)> After;      // for whoever wants to look at them with their names: the walls from this number on
 void Harden(Game& g,const double* box)
 {
@@ -238,6 +239,7 @@ void Harden(Game& g,const double* box)
         const auto put=names.emplace(m.name+"/"+m.skin,int(names.size())); if(put.second) { name.push_back(&put.first->first); by.push_back({}); }
         ++by[size_t(put.first->second)][Firm::Whys]; Began.push_back({int(firm.pieces.size()),int(&t-things.data())}); firm.Add(d,put.first->second);
     }
+    if(Before) Before(g,firm);
     const auto laid=std::chrono::steady_clock::now();
     const int jobs=std::getenv("SOLID_JOBS")?std::atoi(std::getenv("SOLID_JOBS")):3;
     firm.Settle([&](int n,const std::function<void(int)>& one) { std::atomic<int> next{0}; std::vector<std::thread> crew; for(int i=0;i<jobs;i++) crew.emplace_back([&] { for(int k;(k=next++)<n;) one(k); }); for(std::thread& c:crew) c.join(); });
@@ -396,8 +398,16 @@ int main(int argc,char** argv)
         std::map<int,std::map<std::array<int,3>,std::array<double,2>>> open; int boxes=0;
         for(const Gap& p:gaps) {
             const Thing& t=things[size_t(p.thing)]; const Mesh& m=meshes[size_t(t.mesh)];
-            if(t.sort!='s' || !(Has(m.path,"/Ship/") || Has(m.path,"/House/") || Has(m.path,"/Space/") || Has(m.path,"/Park/") || Has(m.path,"/Rail/") || Has(m.path,"/Plek/") || Has(m.path,"/Dino/"))) continue;
-            bool moves=false; for(const char* s:{"Lift","Door","WheelRim","Carousel","Water","Horse","Cabin","Chair","Train","Curtain","Hatch","Flag","Gangway","Vlag","Banier","PlekDoelNet","PlekLDeur","PlekLRadar","PlekLProp","PlekXPlaneet","PlekPRoer","PlekPPapegaai","PlekKDraakKop","PlekKRook","PlekPDeksel","PlekLedRij","SchipZeil","PlekKKlep","PlekKWater","PlekPKist"}) moves|=Has(m.name,s);
+            if(t.sort!='s') continue;
+            bool his=false; for(const char* f:{"/Ship/","/House/","/Space/","/Park/","/Rail/","/Plek/","/Dino/","/Dorp/","/Werf/","/Stad/","/Tocht/","/Spel/","/Gevel/","/Bruggen/","/Brug/"}) his|=Has(m.path,f);
+            if(!his) continue;
+            bool moves=false; for(const char* s:{"Lift","Door","WheelRim","Carousel","Water","Horse","Cabin","Chair","Train","Curtain","Hatch","Flag","Gangway","Vlag","Banier","PlekDoelNet","PlekLDeur","PlekLRadar","PlekLProp","PlekXPlaneet","PlekPRoer","PlekPPapegaai","PlekKDraakKop","PlekKRook","PlekPDeksel","PlekLedRij","SchipZeil","PlekKKlep","PlekKWater","PlekPKist",
+                // Tracks he slides, rides or drives through himself, ropes, land that is drawn as one piece, and what its maker wants open.
+                "DorpSlee","DorpRails","DorpGrond","DorpKabel","DorpRenwagen","DorpZonnespoor","DorpVuur","DorpAs","DorpBok","DorpRailbok","DorpSchedel","DorpTong","DorpHooischuur","DorpRotsberg","DorpTeamhuis","DorpDuiktoren","DorpPier","DorpSterrenwacht","DorpSchans","DorpAanloop","DorpWieken","DorpEmmer","DorpZomerwagen","DorpKoepel","DorpKlapdeur","TochtHalPijp","TochtHalRing","TochtHalEiland","PoortBoven","PoortOnder",
+                "Deur","Schuif","Borstel","Trekker","Kotter","Loopplank","Zitje","StadWip","SwingCrown","TorenSlang","Kraan","WerfSchip","BrugSchuif","RailPlatform","RailLuchtPerron","RailPortal","RailKoffer","RailHoedendoos","TochtSpoor","TochtGang","TochtKlim","TochtKei","TochtTak","SpelBall","SpelPin","SpelLane","SpelHay","SpelCow","SpelSheep","SpelHat","SpelDisc","BallPit","WerfLanceerCirkels","WerfAarde","WerfBak","WerfBoor","RailHalte3","RailHalte11","RailLuchtRand","RailLuchtTrap","BruggenVlot","BruggenWadJuk","BruggenDek"}) moves|=Has(m.name,s);
+            // Bruggen and gevel, by what they asked: he floats, drives, climbs or slides through these, or they move.
+            if(m.name.compare(0,10,"SM_Bruggen")==0) for(const char* w:{"Riv","Poort","Ring","Hal","Toren","Galerij","Klap","Schildpad","Delta","WadHut","WadPlein","Duikplank","KwalGroot","Steiger","Tribune","Zandkasteel","elescoop","Dolfijn","Krab","Zeester","Papegaai","Kop","ReusArm","Mijnkar","KarSpoor","Slagboom","Vlag"}) moves|=Has(m.name,w);
+            if(m.name.compare(0,8,"SM_Gevel")==0) for(const char* w:{"HofTafel","HofWalvis","HofLaars","HofOctopus","HofOlifant","HofGiraf","HofDoolhof","Wad","Paal","Rorbu","Zuil","Boom","kooi","deur"}) moves|=Has(m.name,w);
             if(moves) continue;
             const auto put=open[p.thing].emplace(std::array<int,3>{int(std::floor(p.x*4.)),int(std::floor(p.y*4.)),int(std::lround(p.floor*4.))},std::array<double,2>{p.z,p.z}).first;
             put->second[0]=std::min(put->second[0],p.z); put->second[1]=std::max(put->second[1],p.z);

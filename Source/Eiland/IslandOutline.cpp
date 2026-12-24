@@ -16,7 +16,11 @@ struct Raw { const char* id; std::vector<RawRim> rims; };
 const std::vector<Raw>& Drawn()
 {
     static const std::vector<Raw> all={
+#if __has_include("Mine/IslandOutline.inl")
+#include "Mine/IslandOutline.inl"
+#else
 #include "IslandOutline.inl"
+#endif
 #include "IslandWagensOutline.inl"
     };
     return all;
@@ -73,13 +77,19 @@ const Outline& OutlineOf(const Model& ride)
 
 namespace
 {
-// How high the ride is where it is nearest to that wall: on a slope its nose is higher than its tail.
+// How much higher than its middle the ride is at that place: on a slope its nose is higher than its tail, and its one flank than the other.
+double Tilt(const Pose& p,double dx,double dy,double reach)
+{
+    if(p.pitch==0. && p.bank==0.) return 0.;
+    const double c=std::cos(p.yaw),s=std::sin(p.yaw);
+    return std::clamp(dx*c+dy*s,-reach,reach)*std::sin(p.pitch)-std::clamp(dy*c-dx*s,-reach,reach)*std::sin(p.bank)*std::cos(p.pitch);
+}
+// How high it is where it is nearest to that wall.
 double Level(const Pose& p,double reach,const Block& b)
 {
     double qx=0.,qy=0.;
     b.Nearest(p.x,p.y,qx,qy);
-    const double along=std::clamp((qx-p.x)*std::cos(p.yaw)+(qy-p.y)*std::sin(p.yaw),-reach,reach);
-    return p.z+along*std::sin(p.pitch);
+    return p.z+Tilt(p,qx-p.x,qy-p.y,reach);
 }
 double Underside(const Rim& rim,const Pose& p,double reach,const Block& b) { return Level(p,reach,b)+std::max(.3,rim.low); }
 }
@@ -417,6 +427,50 @@ void Crash::Shoulder(Game& g,const Control& c,double dt)
     else p.yaw=Wrap(p.yaw+sheer*dt);
 }
 
+namespace
+{
+// He lies on top of things that hold him up between them. The nearest place beside them where he can come down, over nothing that is higher than
+// where he lies (or no higher than `climb`): which way that is. Of two as near the lower one, and rather on the way he was going. Where he can stand, on
+// top of one of them, is as good.
+bool Downhill(const Game& g,const Outline& o,const Pose& p,double vx,double vy,double climb,double& ox,double& oy)
+{
+    constexpr double Far=8.;
+    Block near[64]; int many=0;
+    const auto add=[&](const Block& b) { if(many<64 && b.top>p.z-.6 && b.low<p.z+2.5+climb) near[many++]=b; };
+    g.crash.Walls(g.walls).Near(p.x,p.y,o.reach+Far,[&](int i) {
+        const Block& b=g.walls[size_t(i)];
+        if(b.Away(p.x,p.y)>o.reach+Far) return;
+        for(int k=0;k<many;k++) if(near[k].x==b.x && near[k].y==b.y && near[k].top==b.top && near[k].halfX==b.halfX) return;
+        add(b);
+    });
+    g.crash.Posts(p.x,p.y,o.reach+Far,[&](int,const Frail& f) { Block b{}; if(Crash::Upright(f,b)) add(b); });
+    // What holds him there: how far below him he may go at that place, and whether something higher is in the way.
+    const auto free=[&](double x,double y,double z) {
+        Pose q=p; q.x=x; q.y=y; q.z=z; q.pitch=q.bank=0.;
+        for(int k=0;k<many;k++) for(int r=0;r<o.count;r++) { Dent d; if(Meets(o.rims[r],q,o.reach,near[k]) && Dented(o.rims[r],q,q,near[k],d) && d.deep>.1) return false; }
+        return true;
+    };
+    const double v=std::hypot(vx,vy); double best=1e9;
+    for(int k=0;k<16;k++) {
+        const double ux=std::cos(k*.39269908169872414),uy=std::sin(k*.39269908169872414),rather=v>.5?-.8*(ux*vx+uy*vy)/v:0.;
+        for(double d=.75;d<=Far && d+rather<best;d+=.75) {
+            const double x=p.x+ux*d,y=p.y+uy*d;
+            if(!free(x,y,p.z+climb)) break;
+            const double land=g.Floor(x,y,p.z+climb);
+            if(land<p.z-.3) { if(!free(x,y,p.z-.5)) continue; }
+            else {
+                bool flat=land<p.z+climb+.05 && free(x,y,land);
+                for(int side=0;side<4 && flat;side++) { const double a=p.yaw+.6+side*1.5707963267948966,far=std::min(1.3,o.reach*.6); flat=std::abs(g.Floor(x+far*std::cos(a),y+far*std::sin(a),land+.3)-land)<.5; }
+                if(!flat) continue;
+            }
+            best=d+rather; ox=ux; oy=uy;
+            break;
+        }
+    }
+    return best<1e9;
+}
+}
+
 // After he moved: every corner, flank and wing that went into something comes out of it, within the same step. He is shoved aside and
 // turned a little, whichever is less, and what drove him into it is gone from his speed. What was in there already (he got in where
 // it stands half in a wall) comes out slowly, and only when he does something.
@@ -428,8 +482,9 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
     Pose& p=g.fleet[ride];
     const bool wants=std::max({c.go,c.brake,std::abs(c.steer)})>.1;
     const bool falls=g.airborne && !g.Sailing() && p.vz<=0. && p.z<was.z;
-    if(!g.airborne) perch=0.;
-    if(!falls && p.x==was.x && p.y==was.y && p.yaw==was.yaw && (!wants || std::abs(p.speed)>4.)) return;
+    if(!g.airborne) { perch=0.; slipX=slipY=0.; }
+    const bool tips=std::abs(p.z-was.z)+std::abs(p.pitch-was.pitch)+std::abs(Wrap(p.bank-was.bank))>1e-4;       // standing still, but coming to lie as the ground does
+    if(!falls && !tips && p.x==was.x && p.y==was.y && p.yaw==was.yaw && (!wants || std::abs(p.speed)>4.)) return;
     if(std::hypot(p.x-was.x,p.y-was.y)>6.) return;                       // he was put somewhere else
     const Outline& o=OutlineOf(g.Ride());
     Block near[40]; int which[40],many=0;             // copies: walls, and what stands there without one (from -2 down)
@@ -445,6 +500,10 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
         for(int k=0;k<many;k++) if(which[k]==-2-id) return;
         which[many]=-2-id; near[many++]=b;
     });
+    // Between two of them he would lie there for ever, now shoved by the one and then by the other: he looks for the nearest place beside them, and goes that
+    // way. And where there is none he does go through after a while, all the way and not a finger's breadth at a time.
+    constexpr double Lying=2.2;
+    bool rests=false;
     // He comes down on something too small to stand on: a hedge, a garden wall, a parked lorry's railing. He lies on top of it and slides
     // off, to the side where most of him is. It used to be that he sank straight into it.
     if(falls) {
@@ -452,17 +511,17 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
         for(int k=0;k<many;k++) for(int r=0;r<o.count;r++) {
             const Block& b=near[k];
             double qx=0.,qy=0.; b.Nearest(p.x,p.y,qx,qy);
-            const double along=std::clamp((qx-p.x)*std::cos(p.yaw)+(qy-p.y)*std::sin(p.yaw),-o.reach,o.reach);
-            const double foot=std::max(.3,o.rims[r].low)+along*std::sin(p.pitch)-.005,then=foot+along*(std::sin(was.pitch)-std::sin(p.pitch)); Dent d;
+            const double low=std::max(.3,o.rims[r].low)-.005,foot=low+Tilt(p,qx-p.x,qy-p.y,o.reach),then=low+Tilt(was,qx-p.x,qy-p.y,o.reach); Dent d;
             if(b.top-foot<=rest || was.z+then<b.top-.05 || !Meets(o.rims[r],p,o.reach,b) || !Dented(o.rims[r],p,p,b,d) || d.deep<.1) continue;
             rest=b.top-foot;
             ox=p.x-qx; oy=p.y-qy;
             if(std::hypot(ox,oy)<.05) { const bool wide=b.halfX>b.halfY; ox=wide?-b.turn.s:b.turn.c; oy=wide?b.turn.c:b.turn.s; if(ox*(p.x-b.x)+oy*(p.y-b.y)<0.) { ox=-ox; oy=-oy; } }
         }
-        // Between two of them he would lie there for ever: after a while he does go through.
-        if(rest>p.z && perch<2.5) {
+        if(rest>p.z && perch<Lying) {
+            rests=true;
             if(p.vz<-3. && g.bounceCooldown<=0.) { g.sound=Cue::Thud; g.bounceCooldown=.6; }
-            p.z=rest; p.vz=0.; perch+=1.5*dt; p.pitch*=1.-std::min(1.,5.*dt);
+            p.z=rest; p.vz=0.; p.pitch*=1.-std::min(1.,5.*dt);
+            if(slipX!=0. || slipY!=0.) { ox=slipX; oy=slipY; }
             const double far=std::hypot(ox,oy),drag=1.-std::min(1.,1.5*dt);
             const double vx=(p.speed*std::cos(p.yaw-g.motion.slip)+kickX)*drag,vy=(p.speed*std::sin(p.yaw-g.motion.slip)+kickY)*drag;
             const double more=std::min(12.*dt,std::max(0.,5.-(vx*ox+vy*oy)/far));
@@ -476,30 +535,54 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
             const Block& b=near[k];
             if(b.low<was.z) continue;
             double qx=0.,qy=0.; b.Nearest(p.x,p.y,qx,qy);
-            const double along=std::clamp((qx-p.x)*std::cos(p.yaw)+(qy-p.y)*std::sin(p.yaw),-o.reach,o.reach);
-            const double top=o.rims[r].low>1.?o.rims[r].high:std::min(1.6,o.rims[r].high),head=top+along*std::sin(p.pitch)+.005; Dent d;
-            if(b.low-head>=most || was.z+top+along*std::sin(was.pitch)>b.low+.05 || !Meets(o.rims[r],p,o.reach,b) || !Dented(o.rims[r],p,p,b,d) || d.deep<.1) continue;
+            const double top=o.rims[r].low>1.?o.rims[r].high:std::min(1.6,o.rims[r].high),head=top+Tilt(p,qx-p.x,qy-p.y,o.reach)+.005; Dent d;
+            if(b.low-head>=most || was.z+top+Tilt(was,qx-p.x,qy-p.y,o.reach)>b.low+.05 || !Meets(o.rims[r],p,o.reach,b) || !Dented(o.rims[r],p,p,b,d) || d.deep<.1) continue;
             most=std::max(was.z-.3,b.low-head);
         }
         if(most<p.z) { p.z=most; p.vz=std::min(0.,p.vz); p.pitch*=1.-std::min(1.,5.*dt); }
     }
-    // On wheels too: uphill, under something that hangs low. Where his roof would come up into it he goes no further that way; back is free.
-    if(!g.airborne && !g.Sailing() && p.z>was.z+1e-4 && p.speed!=0.) {
+    // On wheels too: uphill, under something that hangs low. Where his roof would come up into it he goes no further that way; back is free. It is
+    // the place where he would touch it that counts: on a slope of thirty degrees his bonnet is there long before his middle.
+    if(!g.airborne && !g.Sailing()) {
         bool under=false;
-        for(int k=0;k<many && !under;k++) for(int r=0;r<o.count && !under;r++) {
+        for(int k=0;k<many && !under;k++) {
             const Block& b=near[k];
-            if(b.low<was.z+.5) continue;
-            const double top=o.rims[r].low>1.?o.rims[r].high:std::min(1.6,o.rims[r].high); Dent d;
-            under=was.z+top<=b.low+.05 && p.z+top>b.low+.05 && Meets(o.rims[r],p,o.reach,b) && Dented(o.rims[r],p,p,b,d) && d.deep>=.1;
+            double qx=0.,qy=0.; b.Nearest(p.x,p.y,qx,qy);
+            const double now=p.z+Tilt(p,qx-p.x,qy-p.y,o.reach),then=was.z+Tilt(was,qx-p.x,qy-p.y,o.reach);
+            if(now<=then+1e-4 || b.low<then+.5) continue;
+            for(int r=0;r<o.count && !under;r++) {
+                const double top=o.rims[r].low>1.?o.rims[r].high:std::min(1.6,o.rims[r].high); Dent d;
+                under=then+top<=b.low+.05 && now+top>b.low+.05 && Meets(o.rims[r],p,o.reach,b) && Dented(o.rims[r],p,p,b,d) && d.deep>=.1;
+            }
         }
-        if(under) { p.x=was.x; p.y=was.y; p.z=was.z; p.yaw=was.yaw; p.speed*=-.15; }
+        if(under) { p.x=was.x; p.y=was.y; p.z=was.z; p.yaw=was.yaw; p.pitch=was.pitch; p.bank=was.bank; p.speed*=-.15; }
     }
     double s=0.,side=0.,high=0.;
     const bool rails=RailNear(p.x,p.y,o.reach+24.,s,side,high) && std::abs(p.z-high)<14. && Railside(g,s,side,o.reach);
     // Anything else that he comes into from above or below: a nose that goes down over the edge of a roof, a wing that sinks onto a wall while he glides
     // along it. He was over it, so there he stays, as high and as level as he was, and he slides on or off. He is never shoved aside by metres for it.
+    // On his wheels as well: over a stone that is no road, with his nose or his flank still above it while the ground under him falls away. Then the stone
+    // carries that end of him until he is past it. Before this he sank into it where he was, and stood with his bonnet in a rock.
     bool lies=false;
-    if(g.airborne && !g.Sailing() && perch<2.5) {
+    const auto news=[&](bool& over,bool& under) {
+        over=under=false;
+        for(int k=0;k<many;k++) for(int r=0;r<o.count;r++) {
+            Dent d;
+            if(!Meets(o.rims[r],p,o.reach,near[k]) || Meets(o.rims[r],was,o.reach,near[k]) || !Dented(o.rims[r],p,was,near[k],d) || std::min(d.was,d.deep)<.1) continue;
+            (Underside(o.rims[r],was,o.reach,near[k])>(near[k].top+std::max(near[k].low,near[k].top-6.))*.5?over:under)=true;
+        }
+        return over || under;
+    };
+    if(!g.airborne && !g.Sailing()) {
+        bool over=false,under=false;
+        if(tips && news(over,under)) {
+            p.pitch=was.pitch; p.bank=was.bank;
+            p.z=over&&under?was.z:over?std::max(p.z,was.z):std::min(p.z,was.z);
+            if(news(over,under)) { p.x=was.x; p.y=was.y; p.z=was.z; p.yaw=was.yaw; p.speed*=-.15; }
+        }
+    }
+    const Pose clear=p;
+    if(g.airborne && !g.Sailing() && perch<Lying) {
         double ox=0.,oy=0.,most=0.,sunk=0.;
         bool over=false,under=false;
         for(int k=0;k<many;k++) for(int r=0;r<o.count;r++) {
@@ -520,11 +603,32 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
             p.pitch=was.pitch; p.bank=was.bank;
             if(over) { p.z=std::max(p.z,was.z+(under?0.:std::min(sunk,2.*dt))); p.vz=std::max(0.,p.vz); }
             if(under) { p.z=std::min(p.z,was.z); p.vz=std::min(0.,p.vz); }
+            if(slipX!=0. || slipY!=0.) { ox=slipX; oy=slipY; }
             const double vx=p.speed*std::cos(p.yaw-g.motion.slip)+kickX,vy=p.speed*std::sin(p.yaw-g.motion.slip)+kickY,more=std::min(8.*dt,std::max(0.,3.-(vx*ox+vy*oy)));
             Steer(g,vx+ox*more,vy+oy*more);
         }
     }
-    perch=lies?perch+dt:std::max(0.,perch-.5*dt);
+    // And a car whose wheels just reach what stands on both sides of it hangs there as well, with nothing under its middle: it cannot drive, and it does not
+    // fall. That one rolls off to where there is room, and when that does not help it hops out.
+    const bool hangs=!lies && !rests && g.airborne && g.KindOf(ride)==Kind::Car && std::abs(p.z-was.z)<dt && std::hypot(p.x-was.x,p.y-was.y)<dt;
+    if(lies || rests || hangs) {
+        const double lay=perch,vx=p.speed*std::cos(p.yaw-g.motion.slip)+kickX,vy=p.speed*std::sin(p.yaw-g.motion.slip)+kickY; perch+=dt;
+        for(double when:{.35,.9,1.5}) if(lay<when && perch>=when && !Downhill(g,o,p,vx,vy,.35,slipX,slipY)) slipX=slipY=0.;
+        if(hangs && (slipX!=0. || slipY!=0.)) { const double more=std::min(12.*dt,std::max(0.,3.-(vx*slipX+vy*slipY))); Steer(g,vx+slipX*more,vy+slipY*more); }
+        if(hangs && lay<1.2 && perch>=1.2) {
+            if(!Downhill(g,o,p,vx,vy,1.,slipX,slipY)) slipX=slipY=0.;
+            p.vz=6.; Steer(g,slipX*3.5,slipY*3.5);
+        }
+        if(perch>=Lying) perch=hangs?.9:Lying+1.6;
+    } else {
+        perch=std::max(0.,perch-.5*dt);
+        if(perch==0.) slipX=slipY=0.;
+        // Up out of the gap, and only then to the side: what he leaned on took his speed.
+        if(perch>.5 && g.airborne && g.KindOf(ride)==Kind::Car && (slipX!=0. || slipY!=0.)) {
+            const double vx=p.speed*std::cos(p.yaw-g.motion.slip)+kickX,vy=p.speed*std::sin(p.yaw-g.motion.slip)+kickY,more=std::min(16.*dt,std::max(0.,3.5-(vx*slipX+vy*slipY)));
+            Steer(g,vx+slipX*more,vy+slipY*more);
+        }
+    }
     // Full on against a wall with a flat nose he would stand there for ever: to turn, a corner of it has to go through the wall. So
     // whoever keeps pushing and steers comes round, and what goes in backs him off a little. The same after a second in which nothing
     // helped, whatever it is that holds him: a lorry at its work, a tower of blocks.
@@ -621,7 +725,9 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
         pressed=post==pushed?pressed+dt:0.; pushed=post;
         if(pressed>.4) { pressed=0.; pushed=-1; Topple(g,post,way*1.6*std::cos(p.yaw),way*1.6*std::sin(p.yaw),1.6); }
     } else pressed=std::max(0.,pressed-.5*dt);
-    if(!feels) { beach(); return; }
+    // Coming round on a slope his tail goes up on the one side and down on the other: not into what he was still clear of. Also when nothing pushes him aside,
+    // for in plan he was below it (or over it) already.
+    if(!feels) { if(bool over=false,under=false; !g.airborne && !g.Sailing() && p.yaw!=clear.yaw && news(over,under)) p=clear; beach(); return; }
     squeezed=false;
     for(int a=0;a<feels;a++) for(int b=0;b<a;b++) squeezed|=felt[a].nx*felt[b].nx+felt[a].ny*felt[b].ny<-.2;
     for(int k=0;k<feels;k++) if(effort>.4 && (felt[k].nx*std::cos(p.yaw)+felt[k].ny*std::sin(p.yaw))*way<-.6) { leaned=std::min(1.,leaned+2.*dt); break; }
@@ -638,6 +744,7 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
         good=then>.12 && (now<then+1e-4 || now<given+.02) && fits();
     }
     if(!good) { p=want; p.x=was.x; p.y=was.y; p.yaw=was.yaw; }
+    if(bool over=false,under=false; !g.airborne && !g.Sailing() && (p.yaw!=clear.yaw || p.x!=clear.x || p.y!=clear.y) && news(over,under)) { p=was; p.speed=0.; }
     // With the throttle down against a bank a boat comes round by itself until it lies along it, and so he sails on: to the nearest side, or
     // straight on against it to the side he steers to. In a canal that is narrower than his boat is long there is no other way out.
     if(shore && !g.airborne && effort>.4 && std::abs(p.speed)<4.) {

@@ -27,8 +27,13 @@ namespace
 constexpr double Tau=6.283185307179586;
 int bad=0;
 void Say(bool yes,const char* what,const std::string& more="") { if(!yes) { ++bad; std::printf("FAIL  %s  %s\n",what,more.c_str()); } }
-#ifdef _WIN32      // there is no such clock there: the time since the program began (std::clock counts wall time on Windows) is what comes closest
-double Clock() { return double(std::clock())*1.e3/CLOCKS_PER_SEC; }
+#ifdef _WIN32      // the cycles this thread has had; how long one of them lasts is measured once, against the times Windows keeps (in steps of 16 ms)
+extern "C" __declspec(dllimport) void* __stdcall GetCurrentThread(); extern "C" __declspec(dllimport) int __stdcall QueryThreadCycleTime(void*,unsigned long long*); extern "C" __declspec(dllimport) int __stdcall GetThreadTimes(void*,unsigned long long*,unsigned long long*,unsigned long long*,unsigned long long*);
+double Clock()
+{
+    static const double rate=[] { unsigned long long c=0,made=0,left=0,kernel=0,user=0; do { QueryThreadCycleTime(GetCurrentThread(),&c); GetThreadTimes(GetCurrentThread(),&made,&left,&kernel,&user); } while(kernel+user<3000000ull); return double(kernel+user)*1.e-4/double(c); }();
+    unsigned long long c=0; QueryThreadCycleTime(GetCurrentThread(),&c); return double(c)*rate;
+}
 #else
 double Clock() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t); return t.tv_sec*1.e3+t.tv_nsec*1.e-6; }     // of this test alone: the machine is shared
 #endif
@@ -176,10 +181,10 @@ void Shapes(const char* dir)
 namespace
 {
 struct Play {
-    std::unique_ptr<Game> g; std::string name; double t=0.,worst=0.,sum=0.; int pictures=0; std::vector<pen::Event> seen;
+    std::unique_ptr<Game> g; std::string name; double t=0.,worst=0.,when=0.,sum=0.; int pictures=0; std::vector<pen::Event> seen;
     explicit Play(const std::string& n,double x=-1000.,double y=62.,double yaw=0.):g(World(x,y,yaw)),name(n) {}
     void Step(Control c={},double dt=1./60.) {
-        const double from=Clock(); g->Step(c,dt); const double cost=Clock()-from; worst=std::max(worst,cost); if(cost>4. && std::getenv("PRAAT")) { std::printf("  %.1f ms at %.2f s:",cost,t); for(const auto& e:g->pencil.events) std::printf(" event %d",int(e.what)); std::printf(" draws %d lines %zu\n",int(g->pencil.draws),g->pencil.lines.size()); } sum+=cost; ++pictures; t+=dt;
+        const double from=Clock(); g->Step(c,dt); const double cost=Clock()-from; if(cost>worst) { worst=cost; when=t; } if(cost>4. && std::getenv("PRAAT")) { std::printf("  %.1f ms at %.2f s:",cost,t); for(const auto& e:g->pencil.events) std::printf(" event %d",int(e.what)); std::printf(" draws %d lines %zu\n",int(g->pencil.draws),g->pencil.lines.size()); } sum+=cost; ++pictures; t+=dt;
         for(const pen::Event& e:g->pencil.events) seen.push_back(e);
     }
     int Count(pen::Did d) const { int n=0; for(const auto& e:seen) n+=e.what==d; return n; }
@@ -519,13 +524,15 @@ void Wilds(int third)
 // What it costs, with everything full.
 void Cost()
 {
+    // What a program does once, whoever asks for it first (the map of the coast): not the pencil's, and in the game long done before he draws.
+    { Play first("before anything is drawn"); first.Wait(5.); std::printf("the first five seconds: worst picture %.1f ms, at %.2f s\n",first.worst,first.when); }
     Play p("twenty of them and a long one"); p.g->pencil.open=true; Dice d;
     std::vector<Raw> h; for(int i=0;i<500;i++) { const double a=i*.012; h.push_back({-600.+380.*std::cos(a)+i*.4,-200.+300.*std::sin(a),12.+10.*std::sin(i*.07)}); } p.g->pencil.Add(*p.g,pen::Sort::Coaster,0,h,false,true);
     for(int k=0;k<20;k++) { h.clear(); double x=-1050.+30.*(k%7),y=20.+40.*(k/7),a=k; for(int i=0;i<30;i++) { h.push_back({x,y,3.+d(0.,12.)}); a+=d(-.4,.4); x+=3.*std::cos(a); y+=3.*std::sin(a); } p.g->pencil.Add(*p.g,pen::Sort(k%pen::Sorts),k%6,h,false,true); }
-    p.worst=p.sum=0.; p.pictures=0; p.Wait(5.); const double full=p.sum/p.pictures;
+    const double from=p.t; p.worst=p.sum=0.; p.pictures=0; p.Wait(5.); const double full=p.sum/p.pictures;
     Play q("nothing drawn"); q.Wait(5.); const double none=q.sum/q.pictures;
-    std::printf("cost: %d lines, %d m: %.3f ms a picture with, %.3f without, worst %.2f\n",int(p.g->pencil.lines.size()),p.g->pencil.Metres(),full,none,p.worst);
-    Say(full-none<.15,"it costs next to nothing",p.name+F(" %.3f",full-none));
+    std::printf("cost: %d lines, %d m: %.3f ms a picture with, %.3f without, worst %.2f at %.2f s\n",int(p.g->pencil.lines.size()),p.g->pencil.Metres(),full,none,p.worst,p.when-from);
+    Say(full-none<.15,"it costs next to nothing",p.name+F(" %.3f",full-none)); Say(p.worst<9.,"no hiccup with them lying there",p.name+F(" %.1f",p.worst));
     // And while he draws two kilometres.
     p.worst=p.sum=0.; p.pictures=0; const auto at=[](double t) { return Raw{-985.+55.*std::cos(t*70.),62.+50.*std::sin(t*61.),12.+9.*std::sin(t*47.)}; }; p.Draw(at,20.);
     std::printf("drawing over all that: %.2f ms a picture, worst %.2f\n",p.sum/p.pictures,p.worst); Say(p.sum/p.pictures<1.2,"drawing keeps the picture smooth",p.name+F(" %.2f",p.sum/p.pictures)); Say(p.worst<9.,"no hiccup",p.name+F(" %.1f",p.worst));

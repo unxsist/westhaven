@@ -250,7 +250,7 @@ void FIslandBuilder::GevelMoves(const gevel::FShape& S,const FVector2D& Front,do
         C.Cradle=Solo(nullptr,TEXT("gevel/Bak"),C.At+FVector(0.,0.,C.Now),H); if(!C.Cradle) return;
         C.Arm=Solo(C.Cradle,TEXT("gevel/Zwaaiarm"),{-.25,.75,1.45},90.);
         for(auto* Each:{C.Cradle,C.Arm}) if(Each) Cast<UStaticMeshComponent>(Each)->SetCullDistance(26000.f);
-        for(double E:{-1.,1.}) { const FVector P=At(X+E*1.66,Y+.75,(High+7.)*.5+1.); Put(Box,0x3a4148,P,{.035,.035,High+5.},FRotator(0.,H,0.)); }
+        for(double E:{-1.,1.}) { const FVector P=At(X+E*1.66,Y+.75,(High+Low+7.4)*.5); Put(Box,0x3a4148,P,{.035,.035,High-Low+4.6},FRotator(0.,H,0.)); }   // not below his lowest place: there they hung loose before the shop door
         for(double E:{-1.,1.}) Put(Box,0xffd23f,At(X+E*1.66,Y+.1,High+6.),{1.5,.16,.16},FRotator(0.,H,0.));
     };
     if(Id==TEXT("Vin")) Cleaner(-8.2,.45,3.2,24.);
