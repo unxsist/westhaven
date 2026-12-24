@@ -160,24 +160,46 @@ void FIslandSounds::Hold(ESound Which,double Gain,double Rate)
     Ask.Aim=Loud; Ask.Rate=FMath::Clamp(Rate,.3,3.5);
 }
 
+void FIslandSounds::Temper()
+{
+    // Measured per file (klank/tmp/plafond.py). These gains were chosen in the time that nobody could hear them; what is not in this list is soft enough at 0.7.
+    using S=ESound;
+    static constexpr struct { S Which; float Most; } Loudest[]={
+        {S::crunch_roll,.40f},{S::water_hose,.40f},{S::slide_water,.45f},{S::sea_waves,.46f},{S::crowd_murmur,.46f},{S::crowd_stadium,.24f},{S::engine_f1,.47f},{S::engine_small,.49f},
+        {S::snow_wind,.49f},{S::waterfall,.49f},{S::engine_truck,.50f},{S::wind_fast,.50f},{S::siren_nl,.51f},{S::jet_engine,.52f},{S::fair_crowd,.52f},{S::under_water,.53f},
+        {S::boost_whoosh,.53f},{S::bubbles,.53f},{S::coaster_clack,.54f},{S::sleigh_bells,.55f},{S::dragon_purr,.56f},{S::coaster_roar,.57f},{S::engine_v8,.58f},{S::plane_prop,.61f},
+        {S::road_roll,.63f},{S::wind_gusts,.65f},{S::boat_motor,.67f},{S::engine_electric,.67f},{S::fire_burn,.70f},
+        {S::zoef_motor,.65f},{S::werf_motoren,.65f},{S::stadion_slee,.61f},{S::stadion_band_c,.65f}};
+    for(const auto& One:Loudest) { FAsk& Ask=Asks[int(One.Which)]; Ask.Aim=FMath::Min(Ask.Aim,double(One.Most)); }
+    // Only what was on the tape of build 10 and was judged there may be heard from the world. All other loops the world asks for stay silent, as they always were,
+    // until a tape has them; PlaySounds itself still plays them. Not in the list though it was on the tape: tocht_rivier, for the ears already make that river.
+    static constexpr S Judged[]={
+        S::aarde_val, S::boat_motor, S::boost_whoosh, S::crowd_murmur, S::crowd_stadium, S::dier_wei_dag, S::dragon_purr, S::engine_f1, S::engine_truck,
+        S::engine_v8, S::fire_burn, S::fire_crackle, S::klein_auto, S::klein_baan, S::klein_trein, S::lift_hum, S::lijn_teken, S::raket_druk, S::road_roll,
+        S::siren_nl, S::sleigh_bells, S::slide_water, S::speeldoos, S::tocht_meer, S::tocht_rolbal, S::volcano_rumble, S::water_hose, S::waterfall, S::werf_motoren,
+        S::wind_fast, S::wind_tunnel, S::wonder_fanfare, S::zoef_motor };
+    static const TArray<bool> May=[] { TArray<bool> Out; Out.Init(false,int(S::Count)); for(const S One:Judged) Out[int(One)]=true; return Out; }();
+    for(int i=0;i<int(S::Count);i++) if(!May[i]) Asks[i].Aim=Asks[i].Left>0.?Asks[i].Stay:0.;     // what lingers was always heard
+}
+
 void FIslandSounds::Hush(double K)
 {
     for(FAsk& Ask:Asks) Ask.Aim*=FMath::Clamp(K,0.,1.);
 }
 
-void FIslandSounds::Flush(double Dt)
+void FIslandSounds::Flush(double Dt,bool bScreen)
 {
     if(!Mixer.IsValid()) return;
-    for(FAsk& Ask:Asks) Ask.Left=FMath::Max(0.,Ask.Left-Dt);
+    if(!bScreen) for(FAsk& Ask:Asks) Ask.Left=FMath::Max(0.,Ask.Left-Dt);
     for(int i=0;i<int(ESound::Count);i++) {
         FAsk& Ask=Asks[i];
         const bool bNow=Ask.Aim>.0015 && Bank[i].Num()>0;
-        if(!bNow && !Ask.bOn) continue;
-        if(bNow && Ask.bOn && FMath::Abs(Ask.Aim-Ask.Told)<.003+.02*Ask.Told && FMath::Abs(Ask.Rate-Ask.ToldRate)<.004) continue;
+        if(!bNow && (!Ask.bOn || (bScreen && !Ask.bScreen))) continue;
+        if(bNow && Ask.bOn && Ask.bScreen==bScreen && FMath::Abs(Ask.Aim-Ask.Told)<.003+.02*Ask.Told && FMath::Abs(Ask.Rate-Ask.ToldRate)<.004) continue;
         const ESound Which=ESound(i);
         // A full queue: the same order goes out again next frame.
-        if(Mixer->Loop(MixLoops+i,bNow?Bank[i][0]:-1,bNow?float(Ask.Aim):0.f,float(Ask.Rate),0.f,World(Which)?klank::Bus::World:klank::Bus::Near,20000.f,float(.5*Answers(Which)))) {
-            Ask.bOn=bNow; Ask.Told=Ask.Aim; Ask.ToldRate=Ask.Rate;
+        if(Mixer->Loop(MixLoops+i,bNow?Bank[i][0]:-1,bNow?float(Ask.Aim):0.f,float(Ask.Rate),0.f,bScreen?klank::Bus::Screen:World(Which)?klank::Bus::World:klank::Bus::Near,20000.f,bScreen?0.f:float(.5*Answers(Which)))) {
+            Ask.bOn=bNow; Ask.bScreen=bScreen; Ask.Told=Ask.Aim; Ask.ToldRate=Ask.Rate;
         }
     }
 }

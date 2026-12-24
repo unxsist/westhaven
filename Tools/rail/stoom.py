@@ -284,7 +284,7 @@ def engine(parts):
     c = parts["StoomKruis"]                                      # crosshead and piston rod
     c.box(-.16, .16, -.055, .055, -.155, .155, "chroom", "#b9bdc0", .02); c.cyl((.1, 0, 0), (1.35, 0, 0), .038, "chroom", "#e6e8ea", 14)
     b = parts["StoomBel"]                                        # the bell, hanging from its pivot (0,0,0); it swings along the train
-    turned(b, [(.03, -.05), (.07, -.07), (.10, -.12), (.115, -.24), (.15, -.33), (.19, -.39), (.185, -.41), (.16, -.40), (.12, -.30), (.09, -.15), (.02, -.09)], (0, 0, 0), "z", "messing", WHITE, 32, hard=60)
+    turned(b, [(.03, -.05), (.07, -.07), (.10, -.12), (.115, -.24), (.15, -.33), (.19, -.39), (.185, -.41), (.16, -.40), (.12, -.30), (.09, -.15), (.02, -.09)][::-1], (0, 0, 0), "z", "messing", WHITE, 32, hard=60)
     b.cyl((0, -.25, 0), (0, .25, 0), .022, "ijzer", BLACK, 10); b.cyl((0, 0, -.08), (0, 0, -.40), .012, "ijzer", BLACK, 6); b.ball((0, 0, -.42), .035, "ijzer", BLACK, 10, 6)
 
 

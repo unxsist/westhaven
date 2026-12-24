@@ -9,6 +9,7 @@
 // so it works for two as every story does. Where they lie follows from the land itself (a chain round a place, a rule for each kind), and is the same on
 // every machine. Plain arithmetic, no engine: Tests/Geheim.cpp finds and plays every one of them.
 #include "IslandRegie.h"
+#include <memory>
 
 namespace island
 {
@@ -48,8 +49,16 @@ struct Geheim
     int Near(double x,double y,double within) const;
     void Find(Game& g,Regie& r,int k);
 
-    struct Wisp { int to=-1; double x=0.,y=0.,z=0.,yaw=0.,since=0.,still=0.; bool On() const { return to>=0; } } wisp;
+    // It leads him along a way that he can walk: round the houses, up the stairs, over the bridges. That way is looked for a little every step (Seek), and the light
+    // never goes on further than he can run to in a straight line, so at every corner it waits.
+    struct Seek;
+    struct Wisp
+    {
+        int to=-1; double x=0.,y=0.,z=0.,yaw=0.,since=0.,still=0.; bool On() const { return to>=0; }
+        std::shared_ptr<Seek> seek; std::vector<regie::V> way; double along=0.,shut=0.; int asked=0,look=0; bool open=true,led=false;      // led: it has a way; asked: how often it looked for one
+    } wisp;
 private:
+    void Lead(const Game& g,Regie& r,double dt);
 public:
     double nap=0.;
 private:

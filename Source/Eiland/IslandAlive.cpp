@@ -600,7 +600,7 @@ void AIslandPilot::Enliven(FPuppet& One,int Clip,double Frame,double Speed,doubl
         const bool bOffroad=bOwn && !Rig && Game.active==Trail && StoryHelm;
         const FGrasp* Grasp=!bWheel && Which!=EClip::Drive?nullptr:bOwn?GraspOf(Type.id,Type.body):GraspOf("Botsauto",nullptr);
         const FPost* Post=Rig && Grasp && !bOffroad?PostOf(*Grasp):nullptr;                       // the same angle as ShowWagens gives that piece
-        const double Round=Post?Post->Amount*(Type.kind==island::Kind::Car && Game.Driving()?Rig->Wheel.Steer:PostSteer*M.steering):bOffroad?StoryWheel[0].Steer*2.4:Rig?Rig->Helm?Rig->Wheel.Steer*2.4:Rig->Wheel.Steer:0.;
+        const double Round=Post?Post->Paddle()?Paddles(*Post,Game.time,Game.Player().speed):Post->Amount*(Type.kind==island::Kind::Car && Game.Driving()?Rig->Wheel.Steer:PostSteer*M.steering):bOffroad?StoryWheel[0].Steer*2.4:Rig?Rig->Helm?Rig->Wheel.Steer*2.4:Rig->Wheel.Steer:0.;
         if(bOffroad) StoryHelm->SetRelativeRotation(FQuat(FVector(-FMath::Sin(1.10),0.,FMath::Cos(1.10)),FMath::DegreesToRadians(Round)));      // as IslandPerks.cpp does it for the others
         const double Steers=bOwn?M.steering:Which==EClip::Drive && Game.fair.on==Park::Bumpers?FMath::Clamp(Game.fair.cars[size_t(FMath::Clamp(Game.fair.seat,0,Park::BumperCount-1))].wheel,-1.,1.):0.;
         if(!HeroGuest) A.Seat.Sit(Grasp,Saddle,Steers,bOwn?FMath::Clamp(M.throttle,0.,1.):0.,Dt,S,Bones,Post || bOffroad || (Rig && (Rig->Fork || Rig->Helm))?&Round:nullptr);
@@ -975,7 +975,7 @@ void AIslandPilot::EnlivenMate(int Who,FPuppet& One,const FMateDoes& Does,double
         Turned(B::Chest,About(X,.9*Air)); Turned(B::Neck,About(X,-.6*Air));
         if(Does.Guest) GoesAlong(A.Seat,*Does.Guest,S,Bones);
         else {
-            const FGrasp* Grasp=Does.Ride?GraspOf(Does.Ride,Does.RideBody):nullptr; const FPost* Post=Grasp && Does.bFront?PostOf(*Grasp):nullptr; const double Round=Post?Post->Amount*Does.Front:0.;
+            const FGrasp* Grasp=Does.Ride?GraspOf(Does.Ride,Does.RideBody):nullptr; const FPost* Post=Grasp && Does.bFront?PostOf(*Grasp):nullptr; const double Round=Post?Post->Paddle()?Paddles(*Post,Game.time,A.Pace.Size()):Post->Amount*Does.Front:0.;
             A.Seat.Sit(Grasp,Saddle,FMath::Clamp(Does.Steers,-1.,1.),0.,Dt,S,Bones,Post?&Round:nullptr);
         }
         if(const EFeet On=Saddle.bUp?FeetOf(In):EFeet::None; On!=EFeet::None) A.Feet.Stand(On,A.Pace.Size(),FMath::Clamp(Does.Steers,-1.,1.),false,-1.,island::wagen::BeatOf(Game.time),island::wagen::PushOf(A.Pace.Size(),1.),Dt,S,Bones);

@@ -525,6 +525,25 @@ void FIslandBuilder::TallLamp(const FVector2D& P,double In,double Z,bool East)
         Lantern(At(3.34,8.34),East?FLinearColor(.92f,.94f,1.f):FLinearColor(1.f,.74f,.42f),640.,.42);
         Put(Box,East?0x17a3b8:0xf2711c,At(-.68,6.05),{1.24,.08,2.65},FRotator(0.,H,0.));
         Put(Box,White,At(-.68,4.96),{1.24,.091,.16},FRotator(0.,H,0.));
+        // A picture on it, the same on both sides: a sun, a fish, a balloon or a flower.
+        const auto Dot=[&](double Off,double Up,int Tint,double Wide,double High,double Thick) { Put(Cylinder,Tint,At(Off-.68,Up+6.12),{High,Wide,Thick},FRotator(90.,H+90.,0.)); };
+        const int Fair=East?0xffc52e:White;
+        switch((FMath::RoundToInt(P.X/7.)+FMath::RoundToInt(P.Y/5.))&3) {
+        case 0:
+            for(int k=0;k<4;k++) Put(Box,0xffc52e,At(-.68,6.2),{1.14,.088,.11},FRotator(45.*k,H,0.));
+            Dot(0.,.08,White,.8,.8,.094); Dot(0.,.08,0xffc52e,.66,.66,.1);
+            break;
+        case 1:
+            Dot(.09,.08,Fair,.88,.54,.09); Dot(-.43,.08,Fair,.24,.56,.09); Dot(.34,.17,Ink,.1,.1,.1);
+            break;
+        case 2:
+            Dot(0.,.36,East?0xe8362f:0x2f7fd0,.92,1.04,.09); Dot(0.,.36,White,.34,1.04,.096);
+            Put(Box,0xffc52e,At(-.68,5.82),{.3,.09,.22},FRotator(0.,H,0.));
+            break;
+        default:
+            for(int k=0;k<5;k++) Dot(.31*FMath::Cos(k*TWO_PI/5.+.31),.08+.31*FMath::Sin(k*TWO_PI/5.+.31),White,.38,.38,.09);
+            Dot(0.,.08,0xffc52e,.36,.36,.1);
+        }
     },LastWall());
 }
 

@@ -17,6 +17,7 @@ constexpr double Idle=.075;        // rad: a mouse that is only nudged (a millim
 constexpr double Near=1.72;        // metres: no closer behind him than this for a wall, it looks through the wall instead
 constexpr double Thin=.25;         // metres: half of a pole
 constexpr double Brow=.35;         // metres: with nothing in between the picture begins this near (what hangs there is gone as a whole: IslandVeil.cpp)
+constexpr double Leaf=1.;          // metres: the same for a ride with a house in its back, where the lens hangs in the plants of the front (they are part of the house)
 constexpr double Honour=.9;        // seconds of walking or driving that a look of his own counts
 double Dot(const Point& a,const Point& b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
 double Keep(double v,double most) { return std::clamp(v,-most,most); }
@@ -399,7 +400,10 @@ double Chase::Through(const Game& g,const Point& eye,const Point& him,double tal
     if(under) first=0.;
     else for(const auto& [u,v]:{std::pair{-1.,-1.},{0.,-1.},{1.,-1.},{-1.,0.},{1.,0.},{-1.,1.},{0.,1.},{1.,1.},{-.5,-.4},{.5,-.4},{-.5,.2},{.5,.2}})
         first=std::min(first,lens::Edge(g,around,eye,eye+(way+right*(u*wide)+up*(v*high))*far,water));
-    const double open=std::clamp(first*far-.15,.1,lens::Brow);
+    // Pressed in by a house behind it the lens is close to the front, and the little trees and flower boxes there belong to the house: IslandVeil.cpp
+    // cannot hide those. So it looks a bit further, past the plants; never into his own tail.
+    const double brow=g.active==Foot?lens::Brow:std::max(lens::Brow,std::min(Mix(lens::Leaf,lens::Brow,Soft(.9,1.,arm)),far-.4));
+    const double open=std::clamp(first*far-.15,.1,brow);
     if(snap) fore=open;
     else fore+=open<fore?(open-fore)*Part(12.,dt):std::min((open-fore)*Part(3.,dt),3.*dt);
     return std::max({.1,std::min(seeThrough,most),std::min(fore,far)});

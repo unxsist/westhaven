@@ -150,8 +150,10 @@ private:
         int beside=-1,side=0,facing=-1;  // lane: the next lane and where it lies, and the oncoming one
         double offset=0.,right=0.,left=0.; // lane: distance to the middle, and room to swerve
         double want=0.;                  // cars it should have
+        double share=0.;                 // connector: the part of the cars of its lane that takes it
         double filled=0.;                // metres its cars would need if they stood in a queue
         double booked=0.;                // and metres promised to cars that are on their way to it
+        double halt=0.,asks=0.,calm=0.;  // lane: who comes here waits before the first until the second, so that somebody from the other side gets past what stands in his way; and not again before the third
         int head=-1,tail=-1,busy=0,astray=0;
         int road=-1,turn=0,rank=1,yield=0;
         bool eastWest=false,wide=false,coach=false;
@@ -207,6 +209,7 @@ private:
     void Town(int town);         // the streets of one of the towns (IslandCityPlan.h)
     void Country();
     void Weave();
+    void Balance();
     void Populate();
     int Lay(const std::vector<Waypoint>& raw,bool given,double step,double limit,double grip,const double* ends);
     Spot At(const Path& p,double s) const;

@@ -182,7 +182,7 @@ def schedel():
         p.pipe(L + np.column_stack([ri * s * .62, np.full(len(L), .60)]), .065, "gloss", "#d8f2ff", 8)
     for k in range(4, 84, 9):                               # light drops painted in it
         x, y, z = L[k]
-        p.lathe([(0, .012), (.20, .012)], "gloss", "#a9e2ff", 14, (x, y, z), 50)
+        p.lathe([(0, .012), (.20, .012)][::-1], "gloss", "#a9e2ff", 14, (x, y, z), 50)
     for x, y, z in L[::3]:                                  # low down it stands in the way
         if .4 < z < 2.6 and x > -12.6:
             g.doos(x - .55, x + .55, y - .55, y + .55, z + .5, max(0., z - .25))

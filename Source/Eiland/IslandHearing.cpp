@@ -81,7 +81,8 @@ void AIslandPilot::UpdateSound()
             }
             if(ChimeAge<=0.) Sounds.Play(ESound::chime_win,.26);
             Sounds.Flush(Dt);
-        }
+        } else Sounds.Flush(Dt,true);                         // a menu: the motor in the garage hall
+        Sounds.Quiet();                                       // only now: the world (UpdateWorld) asks for its loops BEFORE this function, and they have to reach Flush
     }
     ButtonAge+=Dt; ChimeAge+=Dt;
     // In a menu the game holds its breath. The guide and the music play on.

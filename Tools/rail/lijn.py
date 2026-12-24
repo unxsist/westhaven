@@ -291,7 +291,7 @@ def tunnel(parts):
         c = np.array([-.62, s * (BORE + 1.35), 3.5])
         q.pipe([(-.05, c[1], 3.9), (-.62, c[1], 4.1), (-.62, c[1], 3.95)], .035, "ijzer", INK, 8); turned(q, [(.08, .45), (.20, .40), (.24, .30), (.17, 0), (.05, -.05)][::-1], tuple(c), "z", "ijzer", INK, 6); turned(q, [(.02, 0), (.15, .02), (.21, .29), (.02, .30)], tuple(c + [0, 0, .01]), "z", "lamp", rgb("#ffd59a"), 6)
     q.box(-.42, .8, -W + 1.4, W - 1.4, H - .10, H + .22, "blok", "#f6eedc", .04) if False else None
-    for a, b in zip(top[:-1], top[1:]):
+    for b, a in zip(top[:-1], top[1:]):
         q.sweep([(.2, a[0], a[1] + .1), (.2, b[0], b[1] + .1)], [(-.12, -.72), (.14, -.72), (.14, .72), (-.12, .72)], "blok", "#f6eedc", True, frames=(np.tile([0, 0, 1.0], (2, 1)), np.tile([1.0, 0, 0], (2, 1))))
     rng = np.random.default_rng(8)
     from panorama import leafs
@@ -425,7 +425,7 @@ def things(parts):
     for name, L, w in (("WijzerUur", .23, .026), ("WijzerMin", .35, .018)):
         h = parts[name]; q = Part().plate(np.array([(-w * .8, -.06), (w * .8, -.06), (w, L * .7), (0, L), (-w, L * .7)]), (), .004, .008, "lak", INK); q.plate(circle(0, 0, .035, 14), (), .008, .010, "lak", RED if name.endswith("Min") else INK); h.put(q, R=FRONT)
     g = parts["KlokGevel"]                                        # the large face for a building: radius .85, looks along -y
-    turned(g, [(.86, 0), (.95, .02), (.95, .10), (.86, .13)], (0, 0, 0), "y", "messing", WHITE, 48, s=-1); turned(g, [(.87, .06), (.01, .062)], (0, 0, 0), "y", "glowpaint", rgb("#fffdf4", .5), 48, s=-1)
+    turned(g, [(.86, 0), (.95, .02), (.95, .10), (.86, .13), (.86, .06)], (0, 0, 0), "y", "messing", WHITE, 48, s=-1); turned(g, [(.87, .06), (.01, .062)], (0, 0, 0), "y", "glowpaint", rgb("#fffdf4", .5), 48, s=-1)
     for h_ in range(12):
         a = h_ / 12 * 2 * PI; q = Part().box(-.035 if h_ % 3 == 0 else -.018, .035 if h_ % 3 == 0 else .018, -.006, .006, .62 if h_ % 3 == 0 else .68, .80, "lak", INK, 0); g.put(q, [(0, -.070, 0)], R=roty(a))
     for name, L, w in (("GevelUur", .48, .055), ("GevelMin", .74, .038)):
@@ -490,7 +490,7 @@ def things(parts):
         e = np.array([rng.normal() * .28, rng.normal() * .28, 1.5 + rng.uniform(0, .75)]); w.pipe([(0, 0, 0), (e[0] * .4, e[1] * .4, e[2] * .55), tuple(e)], .004, "lak", WHT, 4)
         w.put(Part().ball((0, 0, 0), 1., "gloss", ("#ff4438", "#ffc91f", "#2fa8ff", "#42c84f", "#ff7fc0", "#a36bff")[k % 6], 18, 12), [tuple(e + [0, 0, .2])], scale=np.array([[.17, .17, .21]]))
     d = parts["Dorpsbel"]                                          # a brass bell on a bracket, for the station master (and him): swings round y... origin at its pivot
-    turned(d, [(.03, -.03), (.06, -.05), (.085, -.10), (.10, -.20), (.14, -.30), (.17, -.34), (.16, -.35), (.10, -.24), (.02, -.08)], (0, 0, 0), "z", "messing", WHITE, 28, hard=60); d.cyl((0, 0, -.05), (0, 0, -.62), .010, "stof", "#e2445f", 5); d.ball((0, 0, -.36), .032, "ijzer", INK, 10, 6); d.ball((0, 0, -.64), .03, "stof", "#e2445f", 8, 5)
+    turned(d, [(.03, -.03), (.06, -.05), (.085, -.10), (.10, -.20), (.14, -.30), (.17, -.34), (.16, -.35), (.10, -.24), (.02, -.08)][::-1], (0, 0, 0), "z", "messing", WHITE, 28, hard=60); d.cyl((0, 0, -.05), (0, 0, -.62), .010, "stof", "#e2445f", 5); d.ball((0, 0, -.36), .032, "ijzer", INK, 10, 6); d.ball((0, 0, -.64), .03, "stof", "#e2445f", 8, 5)
     s = parts["Hefboom"]                                           # a big lever in a frame: he pulls it, the signal changes
     s.box(-.46, .46, -.27, .27, 0, .10, "lak", "#1f4a43", .02); s.box(-.41, .41, -.22, .22, .08, .34, "lak", YEL, .04)
     for k in range(5):                                             # a red and white band round its foot
