@@ -99,6 +99,9 @@ void Ways(const Game& world)
 // A wall beside his window: then through the other one. Walls on both sides: from above, and the picture begins behind the roof.
 void Close(const Game& world)
 {
+    // Without the vehicle mods no ride has an inside of its own: every view is from the bonnet, and that one always comes from above.
+    bool own=false; for(int i=0;i<ModelCount();i++) own|=seat::CabinOf(ModelAt(i)).own;
+    if(!own) { std::puts("  (no windows to go in by: the insides come with the vehicle mods)"); return; }
     for(int k=0;k<4;k++) {
         Bench s(world); s.Ride("Suv",-1060.,0.,0.);
         const Pose p=s.g.Player(); const seat::Cabin cab=seat::CabinOf(s.g.Ride());
