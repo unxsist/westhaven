@@ -1263,6 +1263,38 @@ void Work::Drive(Game& g,int site,bool flat)
     l.p=OnRound(l.s,flat,s.pit.x,s.pit.y);
     l.p.speed=l.v;
 }
+// Does he, or what he drives, leave this place free for something so large? Measured round his ride itself: with one wide circle round its middle a new box never came as long
+// as the crane stood where the arrow had just sent him, and the tower waited for ever.
+static bool Leaves(const Game& g,double x,double y,double wide)
+{
+    const Pose& p=g.Player();
+    const double dx=x-p.x,dy=y-p.y;
+    if(g.active==Foot) return std::hypot(dx,dy)>std::max(2.6,wide+.6);
+    return std::abs(dx*std::cos(p.yaw)+dy*std::sin(p.yaw))>g.Ride().length*.5+wide || std::abs(dy*std::cos(p.yaw)-dx*std::sin(p.yaw))>g.Ride().width*.5+wide;
+}
+// He stands on the very place and stays there: then the thing the job waits for comes beside it, where the hook gets at it and nothing else stands or drives.
+static bool Elsewhere(Game& g,const Work& w,int which,Vec& to)
+{
+    const Work::Cargo& c=w.cargo[size_t(which)];
+    const Work::Site& s=w.sites[size_t(c.site)];
+    const double own=std::hypot(Stuff[c.kind].half.x,Stuff[c.kind].half.y),wide=own+.4;
+    for(double far:{2.5,4.,5.5,7.,8.5,10.,12.,14.}) for(int k=0;k<16;k++) {
+        const double x=c.home.x+far*std::cos(k*Pi*.125),y=c.home.y+far*std::sin(k*Pi*.125),lx=x-s.pit.x,ly=y-s.pit.y,off=std::hypot(lx-CraneX,ly-CraneY);
+        if(off<6.4 || off>17. || !Work::Yard(x,y,-.5) || !Leaves(g,x,y,wide) || std::hypot(lx-TowerX,ly-TowerY)<wide+2.6) continue;
+        bool free=true;
+        for(const auto& o:w.cargo) if(&o!=&c && o.state!=Work::Cargo::Away && std::hypot(o.x.x-x,o.x.y-y)<wide+std::hypot(Stuff[o.kind].half.x,Stuff[o.kind].half.y)) free=false;
+        for(bool flat:{false,true}) for(double u=0.;free && u<Work::RoundLength(flat);u+=1.) { const Waypoint r=Work::RoundAt(u,flat); if(std::hypot(r.x-lx,r.y-ly)<wide+1.7) free=false; }
+        for(int v=1;free && v<VehicleCount;v++) if(v!=g.active && g.present[size_t(v)] && std::hypot(g.fleet[size_t(v)].x-x,g.fleet[size_t(v)].y-y)<wide+g.Ride(Vehicle(v)).length*.5) free=false;
+        for(int j=-1;free && j<=1;j++) for(int i=-1;i<=1;i++) if(std::abs(g.Floor(x+i*wide,y+j*wide,Ground+1.)-Ground)>.06) free=false;
+        if(!free) continue;
+        g.crash.Walls(g.walls).Near(x,y,wide,[&](int i) {
+            const Block& b=g.walls[size_t(i)];
+            if(b.top>Ground+.2 && b.low<Ground+3. && b.Touches(x,y,wide)) free=false;
+        });
+        if(free) { to={x,y,c.home.z}; return true; }
+    }
+    return false;
+}
 void Work::Goods(Game& g)
 {
     auto& all=g.bodies.bodies;
@@ -1274,10 +1306,12 @@ void Work::Goods(Game& g)
         if(c.state==Cargo::Away) {
             // A new one comes where the old one stood, as soon as nobody is in the way.
             c.lost+=Beat;
-            const Pose& p=g.Player();
-            if(c.lost>2.5 && std::hypot(p.x-c.home.x,p.y-c.home.y)>(g.active==Foot?2.6:2.+g.Ride().length*.5)) {
+            Vec to{c.home.x,c.home.y,c.home.z};
+            bool room=c.lost>2.5 && Leaves(g,to.x,to.y,std::hypot(f.half.x,f.half.y));
+            if(!room && c.lost>4. && i==Asked(true) && task.cheer<=0. && int(c.lost*2.)!=int((c.lost-Beat)*2.)) room=Elsewhere(g,*this,i,to);
+            if(room) {
                 c.state=Cargo::Loose; c.lost=0.; c.pop=0.;
-                c.x={c.home.x,c.home.y,c.home.z}; c.q=body::Attitude(c.home.yaw,0.,0.);
+                c.x=to; c.q=body::Attitude(c.home.yaw,0.,0.);
                 Say(Event::Puff,c.x.x,c.x.y,c.x.z,2.);
             } else continue;
         }
