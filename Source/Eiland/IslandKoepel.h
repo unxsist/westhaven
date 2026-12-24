@@ -47,6 +47,7 @@ constexpr double RopeLowR=26.5,RopeHighR=89.;
 constexpr double PoortR=88.6;                                                       // the gate with the five bells, where the square begins
 struct Hook { double x,y,z; }; Hook Hang(int bell);                                   // where a bell hangs
 const std::vector<Waypoint>& Slide();                                               // from the top terrace into the harbour
+std::vector<Waypoint> Stands();                      // where the terraces run up against the rock: no measured wall may stand there (IslandSolid.cpp)
 void Build(Game& game);
 bool Taken(double x,double y,double within);
 

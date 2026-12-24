@@ -20,7 +20,7 @@ bool Tocht::Use(Game& g)
     Kern& k=*kern; Pose& p=g.fleet[size_t(Foot)];
     switch(k.Wat(g)) {
     case Aanbod::Niets: return k.on!=Rit::Geen;
-    case Aanbod::Uitstappen: if(k.since>.5) Drop(g); return true;
+    case Aanbod::Uitstappen: if(k.since>(k.on==Rit::Touw?1.2:.5)) Drop(g); return true;      // who took the rope in his run and presses as well does not let go of it
     case Aanbod::Instappen: {
         Berg& b=k.berg; double d=1.e9;
         for(int i=0;i<Berg::Plaatsen;i++) { const V q=b.InKar(i/2,0.,i%2?.42:-.42,.6).at; double e=std::hypot(p.x-q.x,p.y-q.y); for(const V& o:k.anderen) if(std::hypot(o.x-q.x,o.y-q.y)<.5) e+=50.; if(e<d) { d=e; b.plaats=i; } }
@@ -29,14 +29,14 @@ bool Tocht::Use(Game& g)
     case Aanbod::Steen: k.berg.Nies(k,true); return true;
     case Aanbod::Vlot: {
         // The raft of a friend who still lies at the jetty, or one of his own.
-        Vlot& v=k.vlot; v.Los(9.); v.kolkNr=-1; v.baas=g.words.on?g.words.me:0; v.plaats=0;
+        Vlot& v=k.vlot; v.Los(9.); if(const double s=g.Swimming()?Vlot::Drijft({p.x,p.y,p.z}):-1.;s>Vlot::Begin+6.) { v.s=s; v.z=Vlot::Rivier().loop.Op(s).at.z+.22; v.vertrek=1.2; } v.kolkNr=-1; v.baas=g.words.on?g.words.me:0; v.plaats=0;
         for(int i=0;i<Words::Friends;i++) if(const auto& a=k.ander[size_t(i)];a.hier && a.on==Rit::Vlot && a.baas==i && a.s<Vlot::Begin+3.) { bool vrij[Vlot::Zitplaatsen]={true,true,true,true}; for(const auto& b:k.ander) if(b.hier && b.on==Rit::Vlot && b.baas==i) vrij[b.plaats&3]=false; for(int q=0;q<Vlot::Zitplaatsen;q++) if(vrij[q]) { v.baas=i; v.plaats=q; break; } break; }
         k.Stap(g,Rit::Vlot); k.Tell(Zeg::Stap,{p.x,p.y,p.z}); return true; }
     case Aanbod::Bal: { Bal& b=k.bal; const V q=Bal::Start(); const double w=std::atan2(p.y-q.y,p.x-q.x); const auto weg=b.weg; b=Bal(); b.weg=weg; b.x=q.x; b.y=q.y; b.z=q.z+b.r; if(g.words.on && g.words.me%2) { b.x+=std::cos(w)*2.; b.y+=std::sin(w)*2.; b.z=Terrain(b.x,b.y)+b.r; } k.Stap(g,Rit::Bal); k.Tell(Zeg::Bons,q,.8); k.Tell(Zeg::Lach,q); return true; }
     case Aanbod::Pak: k.lucht.Op(k,g,Doek::Pak,0,{p.x,p.y,p.z+1.4},std::atan2(Lucht::Route(0).Op(60.).at.y-p.y,Lucht::Route(0).Op(60.).at.x-p.x),17.,11.); return true;
     case Aanbod::Scherm: k.lucht.Op(k,g,Doek::Scherm,0,{p.x,p.y,p.z+1.4},std::atan2(Lucht::Route(0).Op(60.).at.y-p.y,Lucht::Route(0).Op(60.).at.x-p.x),11.,8.); return true;
     case Aanbod::Kanon: { Kanon& q=k.kanon; for(int i=0;i<Kanon::Stuks;i++) if(std::hypot(p.x-Kanon::Van(i).at.x,p.y-Kanon::Van(i).at.y)<4. && std::abs(p.z-Kanon::Van(i).at.z)<3.) { q.welk=i; q.tijd=0.; q.los=false; q.plaats=g.words.on?g.words.me:0; k.Stap(g,Rit::Kogel); k.Tell(Zeg::Stap,{p.x,p.y,p.z}); break; } return true; }
-    case Aanbod::Touw: for(int i=0;i<Boom::Touwen;i++) if(const V& a=Boom::Lijn(i).van;std::hypot(p.x-a.x,p.y-a.y)<2.6 && std::abs(p.z+3.3-a.z)<1.5) { k.boom.touw=i; k.boom.t=0.; k.boom.v=2.2; k.boom.wieg=k.boom.vwieg=0.; k.Stap(g,Rit::Touw); k.Tell(Zeg::Rol,a); k.Tell(Zeg::Lach,a); break; } return true;
+    case Aanbod::Touw: for(int i=0;i<Boom::Touwen;i++) if(const V& a=Boom::Lijn(i).van;std::hypot(p.x-a.x,p.y-a.y)<2.6 && std::abs(p.z+3.3-a.z)<1.5) { k.boom.Pakt(k,g,i,0.,2.2); break; } return true;
     case Aanbod::Schommel: { int best=0; double d=1.e9; for(int i=0;i<Boom::Zwaaien;i++) { const auto& q=Boom::Zwaai(i); double e=std::hypot(p.x-q.haak.x,p.y-q.haak.y); for(const V& o:k.anderen) if(std::hypot(o.x-q.haak.x,o.y-q.haak.y)<1. ) e+=9.; if(e<d) { d=e; best=i; } } k.boom.zwaai=best; k.boom.hoek=-.35; k.boom.vhoek=.3; k.boom.zwier=0.; k.Stap(g,Rit::Schommel); return true; }
     case Aanbod::Springen: { // off the swing at its highest: a long arc out over the bay
         const Zit q=k.boom.Zitten(k); const auto& s=Boom::Zwaai(k.boom.zwaai); const double vh=k.boom.vhoek*s.lang; k.boom.vrij[size_t(k.boom.zwaai)]=k.boom.hoek; k.boom.vvrij[size_t(k.boom.zwaai)]=k.boom.vhoek; k.boom.zwaai=-1; draagt=false; k.Tell(Zeg::Juich,q.at); k.juich=2.; k.Los(g,Plus(q.at,{std::cos(s.yaw)*.6,std::sin(s.yaw)*.6,0.}),s.yaw,std::max(4.5,std::abs(vh)*std::cos(k.boom.hoek)+2.),std::max(3.,vh*std::sin(k.boom.hoek)+4.)); return true; }
@@ -142,7 +142,7 @@ Aanbod Kern::Wat(const Game& g) const
     const Pose& p=g.fleet[size_t(Foot)]; const V me{p.x,p.y,p.z};
     // The beginnings of the journey (what is far away costs one comparison each).
     if(std::abs(me.x+1420.)<40. && std::abs(me.y+3400.)<40.) if(const V j=Vlot::Steiger();std::hypot(me.x-j.x,me.y-j.y)<(me.z<j.z-.8?10.:5.4) && me.z<j.z+2.6 && me.z>j.z-6.) return Aanbod::Vlot;      // also for who fell in beside it
-    if(g.Swimming()) return Aanbod::Niets;
+    if(g.Swimming()) return Vlot::Drijft(me)>=0.?Aanbod::Vlot:Aanbod::Niets;      // slipped into the river: the raft comes to him, he never has to climb back up the fall
     if(std::abs(me.x-SummitX)<90. && std::abs(me.y-SummitY)<90.) { if(const V b=Bal::Start();std::hypot(me.x-b.x,me.y-b.y)<3.4 && std::abs(me.z-b.z)<3.) return Aanbod::Bal; for(int d=0;d<2;d++) if(const V a=Lucht::Start(d);std::hypot(me.x-a.x,me.y-a.y)<3.2 && std::abs(me.z-a.z)<3.) return d?Aanbod::Scherm:Aanbod::Pak; }
     for(int i=0;i<(open::Zeekanon?Kanon::Stuks:1);i++) if(const V& a=Kanon::Van(i).at;std::hypot(me.x-a.x,me.y-a.y)<3.4 && std::abs(me.z-a.z)<2.5) return Aanbod::Kanon;
     if(me.x>2570. && me.x<2680. && me.y>2700. && me.y<2865.) {

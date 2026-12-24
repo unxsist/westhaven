@@ -1,7 +1,7 @@
 // The magic pencil. Whatever he scribbles can be ridden: never too steep, no bend too sharp, never in the ground, never through a
 // road with cars; it never stops half way and always lets him out. What he drew stays, small, and is the same tomorrow.
 //   Potlood            all checks
-//   Potlood teken DIR  writes the test lines to DIR, for a picture (work/potlood/teken.py)
+//   Potlood teken DIR  writes the test lines to DIR, for a picture
 #include "IslandSim.h"
 #include "IslandCityPlaces.h"
 #include "IslandAtlas.h"
@@ -213,7 +213,7 @@ struct Play {
         for(int i=0;i<90*60 && g->airborne;i++) Step();
         Wait(3.); const Pose& p=g->fleet[Foot];
         Say(!g->airborne || g->swim,"he stands with both feet on the ground afterwards",name+F(" %.1f %.1f %.1f",p.x,p.y,p.z));
-        Say(g->Swimming() || !g->Obstructed(p.x,p.y,p.z+.05,.3),"and nowhere inside something",name);
+        Say(g->Swimming() || !g->Obstructed(p.x,p.y,p.z+.05,.3),"and nowhere inside something",name+F(" %.2f %.2f %.2f",p.x,p.y,p.z)+F(" free at %.0f %.0f %.0f cm",g->Obstructed(p.x,p.y,p.z+.05,.28)?0.:28.,g->Obstructed(p.x,p.y,p.z+.05,.2)?0.:20.,g->Obstructed(p.x,p.y,p.z+.05,.05)?0.:5.));
         const double bx=p.x,by=p.y; double most2=0.; for(double way:{0.,1.57,3.14,4.71}) { g->fleet[Foot].yaw=way; Control c; c.go=1.; for(int i=0;i<90;i++) { Step(c); most2=std::max(most2,std::hypot(g->fleet[Foot].x-bx,g->fleet[Foot].y-by)); } }
         Say(most2>1.5,"he can walk away",name+F(" %.1f",most2));
     }
