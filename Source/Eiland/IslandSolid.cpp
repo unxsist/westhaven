@@ -87,7 +87,7 @@ const std::vector<Cut>* CutsOf(const std::string& mesh)
 }
 const std::vector<Cut>* PlugsOf(const std::string& mesh,Firm::Drawn& drawn)
 {
-    static const Shapes all=Sorted(PlugRows,PlugNames);
+    static const Shapes all=[] { Shapes made=Sorted(PlugRows,PlugNames); for(auto& [name,cuts]:made) OwnHome(name,cuts); return made; }();
     // One that lies on its side (the wreck) has a list of its own, upright and only turned as it lies.
     const bool leans=std::abs(drawn.ax[2][2])<.995;
     if(leans) {
