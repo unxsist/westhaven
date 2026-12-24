@@ -490,7 +490,7 @@ void FIslandBuilder::Lay(const TArray<FVector>& Path,double Width,int Tint,bool 
     Pave(Path,Width,Tint,.06,Lines?Width*.5-.6:0.,0xd1ccbb);
 }
 
-void FIslandBuilder::Pave(const TArray<FVector>& Path,double Width,int Tint,double Top,double Line,int LineTint,double Depth)
+void FIslandBuilder::Pave(const TArray<FVector>& Path,double Width,int Tint,double Top,double Line,int LineTint,double Depth,const double* Skew)
 {
     const int Num=Path.Num();
     if(Num<2) return;
@@ -498,7 +498,8 @@ void FIslandBuilder::Pave(const TArray<FVector>& Path,double Width,int Tint,doub
     const bool Driven=Tint==Road || Tint==Runway || Tint==Dirt;
     for(int i=0;i+1<Num;i++) {
         // What the wheels feel, where nothing grows and what the land stays under: the same as a box of road.
-        const FVector D=Path[i+1]-Path[i], Mid=(Path[i]+Path[i+1])*.5+FVector(0.,0.,Top-Depth*.5), Size(D.Size()+.6,Width,Depth);
+        const FVector Way=(Path[i+1]-Path[i]).GetSafeNormal(), A=Path[i]-Way*(Skew && !i?FMath::Max(Skew[0],Skew[1]):0.), B=Path[i+1]+Way*(Skew && i+2==Num?FMath::Max(Skew[2],Skew[3]):0.);
+        const FVector D=B-A, Mid=(A+B)*.5+FVector(0.,0.,Top-Depth*.5), Size(D.Size()+.6,Width,Depth);
         Pawn->RoadDeck.Add(Mid,Size,D.Rotation());
         if(Driven) { Ways.Add(Mid,Size,D.Rotation()); Mark(Mid.X,Mid.Y,Size.X*.5,Width*.5,D.Rotation().Yaw,4); }
         Mark(Mid.X,Mid.Y,Size.X*.5+1.6,Width*.5+1.6,D.Rotation().Yaw,3);
@@ -521,14 +522,16 @@ void FIslandBuilder::Pave(const TArray<FVector>& Path,double Width,int Tint,doub
             const FVector Side=FVector(-Along.Y,Along.X,0.).GetSafeNormal(), Up=FVector::CrossProduct(Along,Side).GetSafeNormal();
             if(i>From) Run+=In.Size();
             const FVector At=Path[i]+FVector(0.,0.,Top);
+            const double* Askew=!Skew?nullptr:i==0?Skew:i==Num-1?Skew+2:nullptr;
+            const auto On=[&](double Off) { return Askew?Along*((i?1.:-1.)*FMath::Lerp(Askew[0],Askew[1],(Off+H)/Width)):FVector::ZeroVector; };
             for(const FSide& S:Profile) {
-                Pt.Add((At+Side*S.Off+FVector(0.,0.,S.Z))*100.); Nm.Add(S.Face?Side*double(S.Face):Up);
+                Pt.Add((At+Side*S.Off+On(S.Off)+FVector(0.,0.,S.Z))*100.); Nm.Add(S.Face?Side*double(S.Face):Up);
                 Uv.Add({Run/6.6,S.Off/6.6}); Tg.Emplace(Along,false);
             }
             if(i>From) for(int k:{0,2,4}) { const int A=Pt.Num()-6+k; Id.Append({A-6,A-5,A+1,A-6,A+1,A}); }
             if(Line<=0.) continue;
             for(double S:{-1.,1.}) for(double E:{-1.,1.}) {
-                LinePt.Add((At+Side*(S*Line+E*.08)+Up*.012)*100.); LineNm.Add(Up); LineUv.Add({Run/6.6,E}); LineTg.Emplace(Along,false);
+                LinePt.Add((At+Side*(S*Line+E*.08)+On(S*Line)+Up*.012)*100.); LineNm.Add(Up); LineUv.Add({Run/6.6,E}); LineTg.Emplace(Along,false);
             }
             if(i>From) for(int k:{0,2}) { const int A=LinePt.Num()-4+k; LineId.Append({A-4,A-3,A+1,A-4,A+1,A}); }
         }

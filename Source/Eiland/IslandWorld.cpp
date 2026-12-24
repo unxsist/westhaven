@@ -455,7 +455,7 @@ public:
     void Artists();                                                  // on the squares of both cities (IslandArtiestPlek.inl)
     void Lay(const TArray<FVector>& Path,double Width,int Tint,bool Lines);
     // One unbroken strip of road along a path, with its edge lines: no steps or gaps at the joints.
-    void Pave(const TArray<FVector>& Path,double Width,int Tint,double Top,double Line=0.,int LineTint=0,double Depth=.6);
+    void Pave(const TArray<FVector>& Path,double Width,int Tint,double Top,double Line=0.,int LineTint=0,double Depth=.6,const double* Skew=nullptr);      // Skew: metres that the corners reach on past the first point (left, right) and past the last
     FIslandRoadDeck Ways;         // only what is driven on
     bool OnRoad(double X,double Y) const { return island::wijk::Driven(X,Y) || Ways.Rise(X,Y,Terrain(X,Y))>0.; }
     // Everything put down inside `Make` is one thing that falls over when something drives
@@ -1219,6 +1219,13 @@ void FIslandBuilder::GroundMesh()
         if(H>2.85 || H<1.2 || !RailNear(X,Y,17.,S,Off,Rails) || FMath::Abs(Rails-H-.85)>1.1) return 1.;
         return FMath::SmoothStep(11.,17.,FMath::Abs(Off));
     };
+    // From sand to grass within sixty centimetres of height: on a bank that is steeper than that from one point to the next, every point is either all sand or all grass, and the
+    // border went through the triangles like the teeth of a saw. There the change is as wide as the bank rises over two points, and lies a little lower. (vorm)
+    const auto Sandy=[this](double X,double Y,double H,double Side) {
+        if(H>=5.7 || H<-3.3) return H<0.?1.:0.;
+        const double Rise=FMath::Min(4.,.5*FMath::Sqrt(FMath::Square(Drawn(X+Side,Y)-Drawn(X-Side,Y))+FMath::Square(Drawn(X,Y+Side)-Drawn(X,Y-Side))));
+        return .46+(2.566-.25*Rise-H)/FMath::Max(1./1.62,2.2*Rise);      // .46 is where the ground's own paint (M_Meadow) turns from grass to sand
+    };
     auto* SurfaceMat=Pawn->Living(MaterialNamed(TEXT("Meadow")));
     struct FTile { TArray<FVector> P,N; TArray<int32> I; TArray<FVector2D> UV,Country; TArray<FLinearColor> Colors; };
     int Triangles=0;
@@ -1254,7 +1261,7 @@ void FIslandBuilder::GroundMesh()
                     FMath::PerlinNoise2D(FVector2D(X,Y)*.0035)*.81+.47;
                 const double Reef=H<14.?shape::Shelved(X,Y):0.;      // the shelves with pools are bare rock
                 const double Stone=FMath::Max(FMath::Clamp((H-136.)*.004+(1.-Normal.Z)*2.13+Shade*.11,0.,1.),Reef*.86);
-                T.Colors.Emplace(float(Stone),float(FMath::Clamp(.18+Shade*.79,.28,1.)),float((dino::Near(X,Y)?dino::Shore(X,Y,H):FMath::Clamp(FMath::Max3(island::wijk::Planned(X,Y)?0.:(2.85-H)*1.62*Beached(X,Y,H),Strand(X,Y),Trodden(X,Y)),0.,1.))*(1.-Reef)),1.f);
+                T.Colors.Emplace(float(Stone),float(FMath::Clamp(.18+Shade*.79,.28,1.)),float((dino::Near(X,Y)?dino::Shore(X,Y,H):FMath::Clamp(FMath::Max3(island::wijk::Planned(X,Y)?0.:Sandy(X,Y,H,FMath::Max(Coordinate(xx-NX/2+1)-X0,Coordinate(yy-NY/2+1)-Y0)*.25*LandStep(xx,yy))*Beached(X,Y,H),Strand(X,Y),Trodden(X,Y)),0.,1.))*(1.-Reef)),1.f);
                 return Id;
             };
             const int Leap=Above?1:2;

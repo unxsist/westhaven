@@ -15,11 +15,12 @@ void FIslandBuilder::Countryside()
         const CountryRoad& R=All[size_t(Nth)];
         const bool Main=R.rank>1; const double Half=R.half;
         // The asphalt lies eight centimetres over the ground, and over a bridge on the line of its deck. In the red country it is a dirt track.
-        TArray<FVector> Path; bool Dusty=false;
+        TArray<FVector> Path; bool Dusty=false; double Skew[4]={};
         const auto Done=[&] {
+            ON_SCOPE_EXIT { for(double& Each:Skew) Each=0.; };
             if(Path.Num()<2) return;
             if(R.rank==3) { Pave(Path,2.4,0xb59a6a,.05); return; }
-            Pave(Path,Half*2.,Dusty?Dirt:Road,.08,Dusty?0.:Main?5.96:Half-.6,Main?White:0xd1ccbb,Main?.88:.72);
+            Pave(Path,Half*2.,Dusty?Dirt:Road,.08,Dusty?0.:Main?5.96:Half-.6,Main?White:0xd1ccbb,Main?.88:.72,Skew);
             if(!Dusty) for(int i=0;i+1<Path.Num();i++) {
                 const FVector D=Path[i+1]-Path[i];
                 if(Main) Beam(Path[i]+FVector(0.,0.,.092),Path[i+1]+FVector(0.,0.,.092),.21,0xd4ac62,.023);
@@ -40,14 +41,31 @@ void FIslandBuilder::Countryside()
             }
             if(bGap) continue;
             const auto Edge=[&](int In,int Off) { FVector A(R.line[size_t(In)].x,R.line[size_t(In)].y,High(In)),B(R.line[size_t(Off)].x,R.line[size_t(Off)].y,High(Off)); for(int k=0;k<7;k++) { const FVector M=(A+B)*.5; (Paved(M.X,M.Y)?A:B)=M; } return A; };
+            // The asphalt it ends at (the street of a city, or another road) mostly lies at a slant to it: there the end is cut along that edge, or a wedge of bare ground lies across the lane. (vorm)
+            const auto Reach=[&](const FVector& A,int In,int Off,int End) {
+                const Waypoint &I=R.line[size_t(In)],&O=R.line[size_t(Off)]; const FVector2D To=FVector2D(I.x-O.x,I.y-O.y).GetSafeNormal(),Side=FVector2D(-To.Y,To.X)*(End?1.:-1.);
+                const auto Beside=[](const CountryRoad& W,double X,double Y) {
+                    double Best=1.e9; for(size_t k=0;k+1<W.line.size();k++) { const Waypoint &U=W.line[k],&V=W.line[k+1]; if(FMath::Abs(U.x-X)>60. || FMath::Abs(U.y-Y)>60.) continue;
+                        const double Dx=V.x-U.x,Dy=V.y-U.y,L=Dx*Dx+Dy*Dy; if(L<1.e-9) continue; const double At=((X-U.x)*Dx+(Y-U.y)*Dy)/L; if(At>=0. && At<=1.) Best=FMath::Min(Best,FMath::Sqrt(FMath::Square(U.x+Dx*At-X)+FMath::Square(U.y+Dy*At-Y))); }
+                    return Best;
+                };
+                const CountryRoad* Meets=nullptr; for(const CountryRoad& W:All) if(&W!=&R && Beside(W,A.X,A.Y)<W.half+3.) Meets=&W;
+                const double Far=Meets?12.:4.;
+                const auto Gap=[&](double S) { const FVector2D E=FVector2D(A.X,A.Y)+Side*(S*(Half-.1)); double T=-8.; while(T<Far && !Paved(E.X+To.X*T,E.Y+To.Y*T) && !(Meets && Beside(*Meets,E.X+To.X*T,E.Y+To.Y*T)<Meets->half)) T+=.1; return T; };
+                const double L=Gap(-1.),M=Gap(0.),Q=Gap(1.);      // left, middle, right; only where it is one straight cut
+                if(FMath::Max(L,Q)<.1 || FMath::Max(L,Q)>=Far || FMath::Min(L,Q)<-7.9 || FMath::Abs((L+Q)*.5-M)>1.) return;
+                // Shorter only where the other road goes on past it: two roads that meet end to end would both step back from the same corner.
+                const auto Past=[&](const Waypoint& W) { return FMath::Square(W.x-A.X)+FMath::Square(W.y-A.Y)>100.; }; const double Least=Meets && Past(Meets->line.front()) && Past(Meets->line.back())?-8.:0.;
+                Skew[End]=FMath::Max(Least,L+.15); Skew[End+1]=FMath::Max(Least,Q+.15);
+            };
             if(Paved(P.x,P.y)) {
-                if(Path.Num()) { Path.Add(Edge(i,i-1)); Done(); Path.Reset(); }
-                if(i+1<int(R.line.size()) && !Paved(R.line[size_t(i+1)].x,R.line[size_t(i+1)].y)) { Path.Add(Edge(i,i+1)); Dusty=!Main && Desert(P.x,P.y)>.6; }
+                if(Path.Num()) { Path.Add(Edge(i,i-1)); Reach(Path.Last(),i,i-1,2); Done(); Path.Reset(); }
+                if(i+1<int(R.line.size()) && !Paved(R.line[size_t(i+1)].x,R.line[size_t(i+1)].y)) { Path.Add(Edge(i,i+1)); Reach(Path.Last(),i,i+1,0); Dusty=!Main && Desert(P.x,P.y)>.6; }
                 continue;
             }
             const bool Dust=!Main && Desert(P.x,P.y)>.6;
             if(Path.Num() && Dust!=Dusty) { Path.Add(Spot); Done(); Path.Reset(); }
-            Dusty=Dust; Path.Add(Spot);
+            Dusty=Dust; Path.Add(Spot); if(!i) Reach(Spot,0,1,0); else if(i+1==int(R.line.size())) Reach(Spot,i,i-1,2);
         }
         Done();
         // White posts with a red eye along both sides. Where a guard rail stands (shape::Guards) there is none.
