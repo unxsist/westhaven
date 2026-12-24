@@ -37,9 +37,9 @@ inline void Gone(std::vector<island::Block>& w,const std::vector<Stand>& put)
     }
     std::printf("%zu walls of the last dump are not laid any more\n",many);
 }
-inline std::vector<island::Block> Read(double x0,double y0,double x1,double y1,bool all=false)
+inline std::vector<island::Block> Read(double x0,double y0,double x1,double y1,bool all=false,const char* file="Tests/World.txt")
 {
-    std::vector<island::Block> w; FILE* f=std::fopen("Tests/World.txt","rb"); if(!f) { std::puts("no Tests/World.txt: without the measured walls"); return w; }
+    std::vector<island::Block> w; FILE* f=std::fopen(file,"rb"); if(!f) { std::printf("no %s: without the measured walls\n",file); return w; }
     static char line[4096];
     while(std::fgets(line,sizeof line,f)) if(line[0]=='W') {
         island::Block b{}; int deck=0,firm=0; double turn=0.; const int n=std::sscanf(line+1,"%lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm);

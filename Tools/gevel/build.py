@@ -1,4 +1,5 @@
 """The buildings with a face, in Blender: blender -b --factory-startup --python build.py -- [names, or a part of them] [nofbx]
+With alleennieuw a model that is the same as its stats/ is not written, also when its file is not there (a machine that only gets the stats).
 Writes Art/Gevel/SM_Gevel<Name>.fbx (only what changed), stats/<Name>.json and vorm/<Name>.json; then run vorm.py. all.sh does everything."""
 import sys
 import time
@@ -8,7 +9,7 @@ from bouw import *
 import importlib
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 fbx = "nofbx" not in argv
-wil = [a for a in argv if a not in ("nofbx", "grond")]
+wil = [a for a in argv if a not in ("nofbx", "grond", "alleennieuw")]
 gebouwen, parts = [], Parts()
 import bouw
 for mod in ("slank", "wolken", "villa", "berg", "berg2", "smal", "steiger", "verre", "verre2", "verre3", "verre4", "water", "erf", "oever", "huizen_", "blokken", "publiek", "diensten", "groot", "torens", "nieuw", "los", "lijnen", "flank", "klein", "schuiten", "speeltuin", "speeltuin2", "giraf", "rij", "feest", "feest2", "bezoek", "zalen", "spel"):

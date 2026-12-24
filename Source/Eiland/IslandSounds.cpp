@@ -179,7 +179,8 @@ void FIslandSounds::Temper()
         S::siren_nl, S::sleigh_bells, S::slide_water, S::speeldoos, S::tocht_meer, S::tocht_rolbal, S::volcano_rumble, S::water_hose, S::waterfall, S::werf_motoren,
         S::wind_fast, S::wind_tunnel, S::wonder_fanfare, S::zoef_motor };
     static const TArray<bool> May=[] { TArray<bool> Out; Out.Init(false,int(S::Count)); for(const S One:Judged) Out[int(One)]=true; return Out; }();
-    for(int i=0;i<int(S::Count);i++) if(!May[i]) Asks[i].Aim=Asks[i].Left>0.?Asks[i].Stay:0.;     // what lingers was always heard
+    static const bool bAll=FParse::Param(FCommandLine::Get(),TEXT("IslandAlleLussen"));             // only for the tape that has to judge the others
+    if(!bAll) for(int i=0;i<int(S::Count);i++) if(!May[i]) Asks[i].Aim=Asks[i].Left>0.?Asks[i].Stay:0.;     // what lingers was always heard
 }
 
 void FIslandSounds::Hush(double K)
