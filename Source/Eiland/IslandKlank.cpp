@@ -266,10 +266,11 @@ void Mixer::Shots(int count)
 
 void Mixer::Loops(int count)
 {
-    if(hear<.002f && hearAim<=0.f) return;
+    const bool still=hear<.002f && hearAim<=0.f;                            // the game stands still: only what belongs to a screen goes on
     const float swell=Way(.12f,count), slide=Way(.06f,count), under=1.f-.5f*thump;
     for(size_t k=active.size();k-->0;) {
         Hold& h=holds[size_t(active[k])];
+        if(still && h.bus!=Bus::Screen) continue;
         const Wave& w=waves[size_t(h.wave)];
         const float g0=h.gain, r0=h.rate, p0=h.pan;
         h.gain+=(h.aim*(h.bus==Bus::World?theirs:1.f)-h.gain)*swell; h.rate+=(h.rateAim-h.rate)*slide; h.pan+=(h.panAim-h.pan)*slide; h.cut+=(h.cutAim-h.cut)*slide;

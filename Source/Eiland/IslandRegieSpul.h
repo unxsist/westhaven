@@ -80,6 +80,7 @@ Range Reach(const Game& g,const Regie& r);                   // how far away som
 // Tries places at the edge of his picture until `good` likes one.
 template<class F> bool Seek(const Game& g,Regie& r,double near,double far,int tries,F&& good);
 bool Walks(const Game& g,double x0,double y0,double x1,double y1);        // can he walk there straight on?
+bool Comes(const Game& g,double x0,double y0,double x1,double y1,double close,V* by=nullptr);      // so near to it, straight on or round one corner; `by`: where to first
 V Hands(const Game& g,int who,double bob=0.);                // where somebody holds what he carries: over his head, or on the roof of his car
 bool Aboard(Regie& r,Act& a,const Game& g,double x,double y,double wait,bool& left);        // while people get on: true when it may go; `left`: nobody wants to
 struct Cove { double cx=0.,cy=0.,round=0.,sx=0.,sy=0.,out=0.; };      // a round of open water, and the beach before it: `out` is the way from the beach to the water

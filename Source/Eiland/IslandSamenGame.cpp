@@ -182,7 +182,7 @@ void AIslandPilot::SamenHear(double Dt)
         if(!FParse::Value(FCommandLine::Get(),TEXT("Samen="),Where)) FFileHelper::LoadFileToString(Where,*(FPaths::ProjectSavedDir()/TEXT("Samen.txt")));
         if(const uint32 Ip=AddressOf(Where)) S.Link.fixed={Ip,samen::Port};
         S.Open();
-        UE_LOG(LogTemp,Display,TEXT("SAMEN_ISLAND %u, packets %d"),S.Link.stamp,int(samen::Version));
+        UE_LOG(LogTemp,Display,TEXT("SAMEN_ISLAND %u, %s"),S.Link.stamp,ANSI_TO_TCHAR(samen::Mark()));
         if(FParse::Param(FCommandLine::Get(),TEXT("SamenIn"))) S.Link.Join({Game.weather.hour,uint8(Game.weather.now),Game.weather.winter,0});
     }
     FSamen& S=*Samen;
@@ -286,7 +286,7 @@ void AIslandPilot::SamenSend(double Dt)
         if(One.Clip) {
             const int Which=HeroClip();
             const auto& K=IslandHero::Clips[Which];
-            M.clip=uint8(Which); M.frame=K.Loop?FMath::Fmod(FMath::Max(0.,One.At),double(K.Frames)):FMath::Clamp(One.At,0.,double(K.Frames));
+            M.clip=uint8(Which); M.frame=K.Loop && K.Frames>0?FMath::Fmod(FMath::Max(0.,One.At),double(K.Frames)):FMath::Clamp(One.At,0.,double(K.Frames));
         }
         const bool Air=Game.airborne || Game.Aloft() || Game.skydive || Game.chute;
         if(Game.siren) M.flags|=Flag::Siren;

@@ -220,7 +220,7 @@ def poort():
 
 def lamp(name, col):
     def make():
-        k = Mesh(name); k.lathe([(0, .012), (.010, .010), (.018, .005), (.0225, 0)], "Neon", col, 24); return k      # looks along +z; turned by whoever hangs it
+        k = Mesh(name); k.lathe([(.0225, 0), (.018, .005), (.010, .010), (0, .012)], "Neon", col, 24); return k      # looks along +z; turned by whoever hangs it
     return make
 
 

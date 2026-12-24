@@ -272,7 +272,7 @@ def bandentent():
     for x in (-.55, .55):
         for y in (-2.8, -2.3):
             p.cyl((x - .03, y, .12), (x + .03, y, .12), .12, "rubber", "#1b1d20", 12)
-    g.lamp(-2.2, -2.6, 2.6, 320, "#ffe6c0", .3), g.lamp(2.2, -2.6, 2.6, 320, "#ffe6c0", .3)
+    g.lamp(-2.2, -2.6, 2.6, 320, "#ffe6c0", .3), g.lamp(2.2, -2.6, 2.6, 320, "#ffe6c0", .3), hanglamp(p, -2.2, -2.6, 2.6, 3.85, ROOD), hanglamp(p, 2.2, -2.6, 2.6, 3.85, "#2466b8")
     return g.klaar()
 
 
@@ -410,7 +410,7 @@ def helmkiosk():
     for k in range(5):
         t = PI / 2 + (-.7, -.35, 0, .35, .7)[k]
         x, y = c[0] + R * .93 * math.cos(t) * .94, c[1] + R * .93 * math.sin(t) * 1.06
-        glas_(p, x, y, 1.06, rng, True) if k % 2 else p.lathe([(.10, 0), (.12, .16), (.125, .16), (.105, .0)], "gloss", ROOD, 14, (x, y, 1.06))
+        glas_(p, x, y, 1.06, rng, True) if k % 2 else p.lathe([(.10, 0), (.12, .16), (.125, .16), (.105, .0)][::-1], "gloss", ROOD, 14, (x, y, 1.06))
     for s in (-1, 1):                                       # chequered flags at both sides
         x = s * 3.4
         p.cyl((x, -.6, 0), (x, -.6, 3.9), .035, "paint", WIT, 8), p.ball((x, -.6, 3.95), .07, "gloss", GOLD, 9, 7), g.doos(x - .06, x + .06, -.66, -.54, 3.)
@@ -421,7 +421,7 @@ def helmkiosk():
                     p.sheet(K, "fabric", (WIT, "#20262c")[(i + j) % 2], None, True, flip=om)
     g.doos(-R * .94, R * .94, c[1] - R * .55, c[1] + R * .55, 4.4), g.doos(-R * .6, R * .6, c[1] - R, c[1] + R, 4.4), g.doos(-R * .8, R * .8, c[1] - R * .8, c[1] + R * .85, 4.4)
     g.plek["Bar"] = (0, c[1] + R + .75, .0)
-    g.lamp(0, c[1] + 1.4, 2.6, 420, "#ffe6c0", .35)
+    g.lamp(0, c[1] + 1.4, 2.6, 420, "#ffe6c0", .35), hanglamp(p, 0, c[1] + 1.4, 2.6, 4.46, "#ffd23a")
     return g.klaar()
 
 
