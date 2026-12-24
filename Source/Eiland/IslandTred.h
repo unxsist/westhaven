@@ -1,7 +1,7 @@
 #pragma once
 
-// How the hero stands and goes: what his dog has, for somebody on two legs. His movements are still made beforehand (IslandPoses.inl:
-// the arms, the back, the face), but what makes them real is worked out here, every picture anew:
+// How the hero stands and goes. The movement itself is that of real people, recorded (IslandOpname.inl): their backs, their arms, and also the
+// way their feet go. What a recording cannot know is worked out here, every picture anew:
 //  - a foot that is put down stays where it is in the world until it is lifted again. It rolls over its ball, or turns on it, and never
 //    slides: not when he sets off, not in a bend, not on stairs. Where it comes down follows from where he will be by then;
 //  - standing still he steps after himself when he turns, one foot and then the other;
@@ -47,8 +47,17 @@ struct Body                                         // where the bones of the le
     const V* rest=nullptr;                          // metres
 };
 
+// How the feet of somebody real go in one kind of stride, measured from recordings and brought to his size (Tools/hero/opname/maak.py). Metres and radians.
+struct Tread
+{
+    float duty,front,back,side,yaw;                 // the part of a stride that a foot stands; how far it comes down ahead of his hips and leaves behind them; how far beside the middle; toes out
+    float go[25],high[25],out[25],tip[25],turn[25]; // through the air: how far it has come (0 to 1), how high, how far outward, heel up, and turned
+    float roll[17];                                 // on the ground: from the heel to the toes
+};
+
 struct On                                           // what is asked of him in this picture
 {
+    const Tread* tread=nullptr;                     // how his feet go at this speed
     double dt=0.;
     Q turn; V at;                                   // from the space of the mesh to the world, as he is drawn
     double phase=0.;                                // of his stride: 0 = the left heel comes down, .5 = the right one
@@ -79,7 +88,7 @@ public:
         double x=0.,y=0.,z=0.,yaw=0.,tip=0.;        // the flat place under the ankle in the world, and how far the heel is up
         double fx=0.,fy=0.,fz=0.,fz0=0.,fyaw=0.,ftip=0.;   // where the step began
         double s=0.,u0=0.,took=.25,nudge=0.,up=0.,swapped=9.; bool timed=false; double lands=0.,since=9.;
-        double slopeP=0.,slopeR=0.;
+        double slopeP=0.,slopeR=0.,aside=0.,twist=0.;
         V ankle,ran,axis,axisOff; Q turn; V off,offPace,offTurn,offSpin;
         double slid=0.;                             // how far it slid while it was down, in this picture
     } foot[2];
@@ -88,7 +97,7 @@ public:
 private:
     bool flew=false,fresh=true,freshZ=true,freshYaw=true,owned=false,grounded=true,swam=false;
     double zs=0.,zv=0.,zg=0.,lastZ=0.; double yawOff=0.,yawV=0.,lastYaw=0.;
-    double vx=0.,vy=0.,lastX=0.,lastY=0.,lastPhase=0.,beat=0.,drop=0.,bounce=0.,bounceV=0.,lastClimb=0.,quiet=0.,ready=0.;
+    double ax=0.,ay=0.,steps=0.,vx=0.,vy=0.,lastX=0.,lastY=0.,lastPhase=0.,beat=0.,drop=0.,bounce=0.,bounceV=0.,lastClimb=0.,quiet=0.,ready=0.,stands=1.;
 };
 }
 }

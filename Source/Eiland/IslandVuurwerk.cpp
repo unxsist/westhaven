@@ -230,7 +230,8 @@ void AIslandPilot::LightShell(const Shell& S,double T,bool bAll)
     const double WindX=.6+4.2*Wind, WindY=.35+2.6*Wind;
     int Busy=0; for(const auto& F:V.Sparks) Busy+=F.Until>=T;
     const double Share=(bUp?(Far<420. && Busy<30?1.:.3):Far<(S.size>1.25?950.:420.) && Busy<40?1.:Far<900.?.5:.3)*(S.kind==Soort::Figure || S.kind==Soort::Letter?1.:V.Thrift);
-    const double Bright=IslandTune(TEXT("vuurlicht"),1.)*FMath::Lerp(1.,IslandTune(TEXT("vuurdag"),7.),Day);
+    // By day a burst needs more light to be seen against the sky; what stands on the ground has the land behind it, and became a row of white blocks along the beach.
+    const double Bright=IslandTune(TEXT("vuurlicht"),1.)*FMath::Lerp(1.,bGround?IslandTune(TEXT("vuurgrond"),1.8):IslandTune(TEXT("vuurdag"),7.),Day);
     const double Under=bGround?(S.kind==Soort::Curtain?0.:FMath::Max(0.,Surface(S.x,S.y)))-S.z:-S.z;
     vuur::Row Row=vuur::Dress(S,WindX,WindY,Under,Share,Bright);
     const auto Put=[&](TArray<FVuurwerk::FFire>& Pool,const vuur::Row& R,const FVector& Spot,double Lasts) {
@@ -604,6 +605,8 @@ void AIslandPilot::AnimateVuurwerk(double Dt,double Dark)
     // ---- What leaves the ground now, and what bursts now.
     for(int r=V.Runs.Num()-1;r>=0;r--) {
         auto& R=V.Runs[r];
+        // A show of the town belongs to the night. When he makes it day while it is on, it stops: torn patches of coloured smoke hung over the beach, and nobody knew what they were.
+        if(Photo<=0. && !R.bHis && Dark<.35 && R.Next<int(R.Show.cues.size())) { R.Next=int(R.Show.cues.size()); R.Show.length=FMath::Min(R.Show.length,T-R.Start+4.); }
         while(R.Next<int(R.Show.cues.size()) && T>=R.Start+R.Show.cues[size_t(R.Next)].at) {
             const vuur::Cue& C=R.Show.cues[size_t(R.Next++)]; const double Born=R.Start+C.at;
             if(T-Born>24.) continue;

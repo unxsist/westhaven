@@ -1,5 +1,6 @@
 // What all screens share: things that slide and bounce, confetti, and the larger strokes of the brush.
 #include "IslandPaint.h"
+#include "IslandPotloodShow.h"
 #include "ChartArt.inl"
 
 using namespace island;
@@ -234,7 +235,8 @@ bool FSketch::Tile(EAct Act,int32 Value,Dash::Part Picture,const TCHAR* Button,c
     Soft(X,Y,A*K,B*K,28.); Plate(X,Y,A*K+8.,B*K+8.,Over?Lemon:White,30.); Plate(X,Y,A*K,B*K,Color,26.); Shine(X,Y,A*K,B*K,26.);
     // The picture comes out of its frame a little when he points at it.
     const double D=FMath::Min(A*.86,B*.80)*K;
-    Mark(Picture,X,Y-(Word.IsEmpty()?0.:B*.075)-Up*B*.04,D*(1.+.10*Up),D*(1.+.10*Up),Turn+Up*4.*FMath::Sin(Now*9.));
+    if(Act==EAct::Draw) UIslandPenShow::Sign(*this,X,Y-(Word.IsEmpty()?0.:B*.075)-Up*B*.04,D*(1.+.10*Up),Up*4.*FMath::Sin(Now*9.));       // the pencil has no picture of its own: it is drawn
+    else Mark(Picture,X,Y-(Word.IsEmpty()?0.:B*.075)-Up*B*.04,D*(1.+.10*Up),D*(1.+.10*Up),Turn+Up*4.*FMath::Sin(Now*9.));
     if(!Word.IsEmpty()) Label(Word,X,Y+B*K*.5-17.,15.,White,false,A-20.);
     if(Button) Key(Button,X-A*K*.5+8.+KeyWide(Button,30.)*.5,Y-B*K*.5+21.,30.);
     return Over;

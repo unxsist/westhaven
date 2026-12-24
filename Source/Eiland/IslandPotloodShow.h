@@ -5,6 +5,7 @@
 #include "Components/ActorComponent.h"
 #include "IslandSim.h"
 #include "IslandPotloodLijn.h"
+#include "IslandView.h"
 #include "IslandPotloodShow.generated.h"
 
 class AIslandPilot;
@@ -26,11 +27,13 @@ public:
     bool Points() const;                                                       // the mouse is a pencil now, not a head
     void Read(island::Control& C,APlayerController* PC,double Rx,double Dt);   // his hands; also for a robot
     void Update(double Dt);
+    void Above(double Dt,bool bMay);                                           // with the pencil in his hand the picture hangs higher: there is room to draw in
     void Ride(double Dt,const FTransform& Before,double Angle);                // the picture on his own line
     void Hear();
     bool Seat(FTransform& At) const;                                           // under his hips
     double Beam(int Which,FVector& At,FVector& Aim) const;                     // the lamps of his train
     void Draw(FSketch& Sketch);                                                // the row with pictures
+    static void Sign(const FSketch& Sketch,double X,double Y,double D,double Spin);     // the pencil itself
     void Offer(FSketch& Sketch,double X,double Y);                             // the big button for it in the toy box
     void Coin(FSketch& Sketch,double X,double Y,double Angle,double Out) const;                // and the small one beside the map
     void Chart(const FSketch& Sketch,TFunctionRef<bool(double,double,FVector2D&)> On,double Least,double Night) const;       // what he drew, on both maps
@@ -45,6 +48,9 @@ public:
     bool bRiding=false;
     double Arms=0.;
     const FString& Saved();                                                     // all of it in one line of the save; made anew only when something changed
+    // For the test: how many finished lines something rides on, how many of those have it in the picture, how many carriages that are, and what it costs (seconds a picture).
+    struct FTally { int Lines=0,Distant=0,Shown=0,Carriages=0,Rooms=0; double Cost=0.; }; FTally Tally() const; bool Gums() const { return bGum; } bool Rubs() const { return bRubs; }
+    double Spent=0.; int32 Spends=0; int32 Most=0;                              // Most: no more carriages than this, to measure what they cost (0: all)
 private:
     enum { Gloss, Steel, Wood, Glow, Fall, Asphalt, Shine, Stone, Glass, Skins };
     UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Skin;
@@ -71,18 +77,19 @@ private:
     UPROPERTY() TObjectPtr<class UTexture2D> Lawn;
     TArray<int32> Bulbs;                                                         // which of the island's lanterns are his
     TArray<FStrand> Strands;
-    int RobotFigure=-1; double RobotTime=0.,RobotLasts=1.,RobotLookX=0.,RobotLookY=0.; bool bRobotTrail=false;
+    int RobotFigure=-1; double RobotTime=0.,RobotLasts=1.,RobotLookX=0.,RobotLookY=0.; bool bRobotTrail=false,bRobotEasy=false;
     int Held=-1;                                                               // the sum of all stamps: the posts were made for that
     double Staked=-9.;                                                         // when they were set up last
-    int CarsUsed=0; bool bCrowd=false;
+    struct FCarKey { uint32 Key=0; int32 Turn=0; }; TArray<FCarKey> CarKeys; TMap<uint32,int32> CarOf; TSet<int32> Ridden; int32 CarTurn=0; bool bCrowd=false;
     TArray<FTransform> Cloths;                                                    // his flags, as they hang without wind
     TArray<FYoung> Young; TMap<uint32,double> Births; double Clock=0.,Heard=0.;
     TArray<FVector2D> Heads;                                                     // where a train is running now
     island::pen::View View;
+    double Fulls=9.; island::sight::Track Over,Free1;
     double In=0.,HandX=0.,HandY=0.,FromFov=76.,Clear=0.,Turn=0.,Up=0.,Jolt=9.,Spark=0.,Clack=0.,Tune=0.;
     float Swell[16]={};
     FString Kept; int KeptOf=-1;
-    int Seated=-1; bool bOnRow=false,bScream=false;
+    int Seated=-1; bool bOnRow=false,bScream=false,bGum=false,bRubs=false;                       // bGum: the rubber is in his hand instead of a line; bRubs: and it rubs
     FVector From=FVector::ZeroVector; FQuat FromTurn=FQuat::Identity;
     void Weave(FStrand& Strand,const island::pen::Line& Line);
     void Knit();                                                               // the finished lines, a few pieces for each picture, the nearest first
@@ -100,6 +107,8 @@ private:
     void Resow(int I,int J);
     void Unrolled(double Dt);
     void Trains(double Dt);
+    bool Twin(const island::pen::Line& Line);                                  // a lift has room beside it for the cable that comes back
+    TMap<int32,TPair<int32,bool>> Twins;
     void Point(double Dt);
     UProceduralMeshComponent* Fresh();
     void Free(UProceduralMeshComponent* Mesh);

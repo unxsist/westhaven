@@ -261,7 +261,8 @@ void AIslandPilot::HeroWeighs(double Dt,double Speed,bool bFeet,double Lift,doub
     auto& G=Alive->Gang;
     const Pose& P=Game.Player();
     G.Weigh(bFeet?Speed:0.,FMath::RadiansToDegrees(Game.motion.lean),bFeet,Dt);
-    Yaw=G.Feet.Heading(P.yaw,Dt); Z=G.Feet.Height(P.z+Lift,bFeet?0.:P.vz,bFeet,Dt);
+    // Along a fence he turns the way he goes, in stead of running sideways with his nose to it. Only as he is drawn: where he goes, and the camera, do not notice.
+    Yaw=G.Feet.Heading(P.yaw+(bFeet?.85*Game.motion.beside:0.),Dt); Z=G.Feet.Height(P.z+Lift,bFeet?0.:P.vz,bFeet,Dt);
     Pitch=-G.Lean.At; Roll=G.Side.At;
 }
 
@@ -524,6 +525,7 @@ void AIslandPilot::Enliven(FPuppet& One,int Clip,double Frame,double Speed,doubl
     // Somebody bigger takes bigger steps, and fewer: to him the world is so much smaller.
     const double Big=Body.GetScale3D().X; const bool bOther=FMath::Abs(Big-1.)>.01;
     if(bOther) A.Phase=FMath::Frac(A.Phase+(FMath::Abs(M.gait)>.05?Dt*FMath::Abs(M.gait)/Big/tred::Stride(FMath::Abs(M.gait)/Big):0.)); else A.Phase=M.stride;
+    A.Gang.bTogether=HeroDuo.What!=EDuo::None && !bRides && !bDress;
     A.Gang.Play(Which,Frame,Walks?Speed/Big:-1.,A.Phase,Dt,Fade,S);
     A.Gang.Fly(S,P.vz,P.z-Game.Floor(P.x,P.y,P.z+.1),!bRides && (Which==EClip::Air || Which==EClip::Jump) && A.Hopping()>=1.,Dt);
     // A ball at his feet: a quick kick on top of whatever he does.
@@ -733,7 +735,11 @@ void AIslandPilot::Enliven(FPuppet& One,int Clip,double Frame,double Speed,doubl
         };
         const double Real=FMath::Abs(M.gait);                       // also when his arms do something else: he skids to a stop
         const bool Own=OwnFeet(Which) && !(A.Kick<.5 && Real<1.5);
+        // A pose that is no number stays in his legs for good: he starts afresh, and the log says where it came from.
+        bool bSound=!Body.ContainsNaN() && FMath::IsFinite(A.Phase+Real+P.vz+Dt+Big); for(int i=0;i<Kinds;i++) { const int K=B::Keep[i].Bone; bSound=bSound && !Bones.P[K].ContainsNaN() && !Bones.G[K].ContainsNaN(); }
+        if(!bSound) { static int Said=0; if(Said++<6) UE_LOG(LogTemp,Warning,TEXT("WESTHAVEN_NAN %s clip %d frame %.2f phase %.2f real %.2f vz %.2f dt %.3f big %.2f gait %.2f speed %.2f place %.1f %.1f %.1f yaw %.2f, body %s"),bOther?TEXT("friend"):TEXT("him"),int(Which),double(Frame),A.Phase,Real,P.vz,Dt,Big,M.gait,P.speed,P.x,P.y,P.z,P.yaw,*Body.ToString()); A.Gang.Forget(); return; }
         A.Gang.Stand(Bones,Body,A.Phase,Real,Own && Real>.12,!Flies,Own,Water,P.vz,Dt,Soil,Big);
+        if(Bones.P[B::FootL].ContainsNaN() || Bones.P[B::FootR].ContainsNaN()) { static int Told=0; if(Told++<6) UE_LOG(LogTemp,Warning,TEXT("WESTHAVEN_NAN out of his feet: clip %d phase %.2f real %.2f vz %.2f dt %.4f place %.1f %.1f %.1f"),int(Which),A.Phase,Real,P.vz,Dt,P.x,P.y,P.z); A.Gang.Forget(); return; }
         if(!bOther) HeroTell(Bones,Body,Soil,Flies || Water,Dt);
     }
     if(!bRides) A.Two.Take(Bones);
@@ -946,6 +952,7 @@ void AIslandPilot::EnlivenMate(int Who,FPuppet& One,const FMateDoes& Does,double
     const double Big=FMath::Max(.5,Does.Tall), Pace=Does.Speed/Big; const bool Walks=!Sits && Kin(Which) && Does.Speed>=0.;
     if(Walks) A.Phase=FMath::Frac(A.Phase+(Pace>.05?Dt*Pace/tred::Stride(Pace):0.));
     static FStance S; static FBody Bones;
+    A.Gang.bTogether=bTwo;
     A.Gang.Play(Which,Row,Walks?Pace:-1.,A.Phase,Dt,bTwo?.16:Does.Fade,S);
     A.Gang.Fly(S,!Sits && Dt>0. && !A.bFresh?(Body.GetLocation().Z-A.At.Z)*.01/Dt:0.,Body.GetLocation().Z*.01-Game.Floor(Body.GetLocation().X*.01,Body.GetLocation().Y*.01,Body.GetLocation().Z*.01+.1),!Sits && (Which==EClip::Air || Which==EClip::Jump),Dt);
     const auto Turned=[&](int Bone,const FQuat4f& By) { auto& Q=S.Turn[Place(Bone)]; Q=Q*By; };

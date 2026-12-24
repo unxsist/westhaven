@@ -239,17 +239,18 @@ void AIslandPilot::SamenNote(int Who,int Sort,double Life)
     All.Add({Who,Sort,0.,Life});
 }
 
-// The small button on the left of a pad: a tap is his wardrobe, and held for half a second it is "Samen". Without friends it is his wardrobe at once.
+// The small button on the left of a pad. A PlayStation controller has its map on the touchpad: there it is always "Samen" (2). The other sort has no
+// such pad: a tap is the map (1) and held for half a second it is "Samen". With the cross it points: look over there!
 int AIslandPilot::SamenView(APlayerController* PC,double Dt)
 {
-    const bool bPress=PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left);
+    const bool bPress=PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left), bSony=bank::Sony();
     FString Program;
-    if(!Samen || Samen->bFilm || !(Samen->Link.In() || Samen->Link.Wants() || Samen->Link.found.here || bank::Starter(Program))) return bPress?1:0;
+    if(!Samen || Samen->bFilm || !(Samen->Link.In() || Samen->Link.Wants() || Samen->Link.found.here || bank::Starter(Program))) return bPress?(bSony?2:1):0;
     double& Held=Samen->Pressed;
     if(bPress) Held=0.;
     if(Held<0.) return 0;
-    if(Samen->Link.In() && PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)) { Held=-1.; SamenPoint(); return 0; }      // with A: look over there!
-    if(!PC->IsInputKeyDown(EKeys::Gamepad_Special_Left)) { const bool bTap=Held<.45; Held=-1.; return bTap?1:0; }
+    if(Samen->Link.In() && PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)) { Held=-1.; if(!InMenu()) SamenPoint(); return 0; }
+    if(!PC->IsInputKeyDown(EKeys::Gamepad_Special_Left)) { const bool bTap=Held<.45; Held=-1.; return bTap?(bSony?2:1):0; }
     Held+=Dt;
     if(Held<.45 && Samen->Invite.Who<0) return 0;
     Held=-1.; return 2;

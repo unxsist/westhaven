@@ -53,6 +53,8 @@ void FIslandBuilder::Furnish(const Inside& Plan,const TCHAR* Folder)
         if(!Mesh) continue;
         const FString Id=ANSI_TO_TCHAR(Q.mesh);
         auto* Model=Body(Mesh,Deck(Id,Q.x,Q.z),Base+FVector(Q.x,Q.y,Q.z),Q.yaw);
+        // Parts that share a plane with their neighbour (Tools/keur/wereld.cpp) stand three millimetres further out, or the card shows jagged pieces of both.
+        if(!Q.x && !Q.y && !Q.z) for(const TCHAR* Out:{TEXT("SM_ShipSide"),TEXT("SM_ShipDome"),TEXT("SM_ShipBridge"),TEXT("SM_ShipPark"),TEXT("SM_ShipToneel"),TEXT("SM_Roof")}) if(Id.StartsWith(Out)) { Model->SetRelativeScale3D(FVector(1.00015)); break; }
         if(bLiner && Id.Contains(TEXT("Gangway"))) Pawn->Loopplank.Add(Model);
         if(Id.StartsWith(TEXT("SM_ShipRontgen"))) { if(!Pawn->Thuiswerk) Pawn->Thuiswerk=MakeShared<FThuis>(); auto& Belt=Pawn->Thuiswerk->Koffers; Belt.Screens[Belt.Screens[0]?1:0]=Model; Model->SetCastShadow(false); }
         if(Id==TEXT("SM_ShipStempel")) { if(!Pawn->Thuiswerk) Pawn->Thuiswerk=MakeShared<FThuis>(); Pawn->Thuiswerk->Koffers.Stamp=Model; }

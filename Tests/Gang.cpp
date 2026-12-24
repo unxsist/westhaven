@@ -47,6 +47,7 @@ struct Placed {                                       // what FTransform does, a
 struct Key { double at; const char* what; double value; };
 struct Scene { const char* name; int place; double x,y,z,yaw; double seconds; std::vector<Key> keys; const char* say; };
 static const std::vector<Scene> Scenes={
+    {"stil",0,0,0,0,0,11.,{{1.,"go",1},{3.,"go",0}},"off, stop, and then he just stands there"},
     {"vlak",0,0,0,0,0,9.0,{{1.,"go",1},{3.,"go",0},{4.5,"go",1},{4.5,"yaw",1.5708},{6.,"yaw",-1.5708},{7.3,"go",0}},"standing, off, stop, off to the side, right round, stop"},
     {"draf",0,0,0,0,0,8.0,{{.5,"go",1},{1.5,"boost",1},{3.5,"go",0},{4.5,"go",1},{5.5,"boost",0},{6.8,"go",0}},"running, sprinting, stop, sprinting, slower"},
     {"stap",0,0,0,0,0,8.0,{{.5,"go",.35},{3.,"yaw",.9},{4.5,"go",.55},{6.5,"go",0}},"walking (a stick half way), a bend, a trot"},

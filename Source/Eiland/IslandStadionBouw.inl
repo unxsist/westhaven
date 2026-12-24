@@ -120,7 +120,7 @@ void FIslandBuilder::StadiumSquare()
         Huis.Beams.Add(One); Huis.BeamSkins.Add(PlekSkin(One,TEXT("straal")));
     }
     // ---- The pavement all round: wide in front, eleven metres beside the stands.
-    const auto Pave=[&](double X0,double X1,double Q0,double Q1) { Put(Box,plekveld::Square,{(X0+X1)*.5,(Q0+Q1)*.5,G-.02},{X1-X0,Q1-Q0,.16}); };
+    const auto Pave=[&](double X0,double X1,double Q0,double Q1) { Put(Box,plekveld::Square,{(X0+X1)*.5,(Q0+Q1)*.5,G-.016},{X1-X0,Q1-Q0,.16}); };
     for(double S:{-1.,1.}) {
         const double Edge=S<0.?78.:75.7;
         const auto Row=[&](double X0,double X1,double Q0,double Q1) { Pave(X0,X1,FMath::Min(S*Q0,S*Q1),FMath::Max(S*Q0,S*Q1)); };

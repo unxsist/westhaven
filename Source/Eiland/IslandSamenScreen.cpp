@@ -246,7 +246,7 @@ void FSketch::SamenHeads() const
             // Who asks for something: her face, and the star that they both get.
             const int Of=FMath::Clamp(M.Duet.offer,0,int(Quests().size())-1); Face(Quests()[size_t(Of)].giver,X0-84.,By-2.,58.,Ink(0xffc27a)); Mark(Dash::Play::Star,X0+74.,By-2.,50.+4.*Beat,50.+4.*Beat,8.*Beat); Label(TEXT("Samen?"),X0+4.,By,26.,Navy,true,96.);
         } else { Mark(Ask>=2?FunPicture(Ask-2):Ask<0?Dash::Play::Wheel:Ask?Dash::Play::Flag:Dash::Play::Go,X0-84.,By-2.,56.,56.,Ask<0?20.*FMath::Sin(Now*4.):0.); Label(Ask>=2?FunWord(Ask-2):Ask<0?TEXT("Mag ik?"):Ask?TEXT("Racen?"):TEXT("Kom je?"),X0+18.,By,26.,Navy,true,140.); }
-        Key(Pad?TEXT("View"):TEXT("U"),X0+150.,By,Pad?34.:46.);
+        Key(Pad?TEXT("Samen"):TEXT("U"),X0+150.,By,Pad?34.:46.);
         Spot(EAct::Samen,0,X0,By,430.,84.);
     } else glass::Spring(glass::Id(820),0.,900.,60.);
     // He is not in, and somebody plays: the button by itself, in the corner, for as long as he stands still.
@@ -331,7 +331,7 @@ void FSketch::SamenBoard()
     if(Who.Num()) {
         // Hold U out there: look over there! Shown as it goes: the key goes down, stays down, and the arrow with his face stands somewhere.
         const double X=150., Yt=bTall?Low:Low-100., T=FMath::Frac(Now*.34), Held=FMath::SmoothStep(.12,.2,T)*(1.-FMath::SmoothStep(.62,.68,T)), Out=FMath::SmoothStep(.34,.44,T)*(1.-FMath::SmoothStep(.93,1.,T));
-        Card(X,Yt,252.,82.,Ink(0x173780,.95f),30.); Key(Pad?TEXT("View"):TEXT("U"),X-84.,Yt+5.*Held,50.-4.*Held); if(Held>.01) Stamp(Dash::Ring,X-84.,Yt+5.*Held,74.,74.,Faded(Lemon,Held));
+        Card(X,Yt,252.,82.,Ink(0x173780,.95f),30.); Key(Pad?TEXT("Samen"):TEXT("U"),X-84.,Yt+5.*Held,50.-4.*Held); if(Held>.01) Stamp(Dash::Ring,X-84.,Yt+5.*Held,74.,74.,Faded(Lemon,Held));
         Mark(Dash::Play::Look,X-18.,Yt-2.,56.,52.); if(Out>.01) { Kid(L.face,L.slot,X+72.,Yt-12.-8.*Out,42.*Out); Stamp(Dash::Nav,X+72.,Yt+24.,24.*Out,24.*Out,Ink(Tone(uint8(FMath::Max(0,L.slot)))),180.); }
     }
     if(bank::On()) {

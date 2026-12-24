@@ -161,6 +161,7 @@ struct Control
     bool build = false, whistle = false;   // the toy box and calling his dog
     build::Making make{};                  // what he does with the toy box while it is open: IslandBuild.h
     pen::Hand pen{};                       // and with the magic pencil: IslandPotlood.h
+    int grip = 0;                         // a controller has two buttons for what is one key: 1 the ride goes first, 2 only what stands here, never a ride
 };
 
 // What the thing he is busy with asks of the camera. All zero: the ordinary picture behind him.
@@ -224,6 +225,7 @@ struct Motion {
     // `springSpeed` is the way to knock on it: metres a second downward, used up in the next step.
     Chassis chassis;
     std::array<double,6> hub{};
+    double beside=0.;                 // on foot: how far the way he really goes lies beside the way he wants to go, radians (along a fence or a wall)
 };
 Outing Trip(int index);
 
@@ -539,6 +541,7 @@ public:
     bool OnVine() const { return riding>=0 && chutes[riding].rope>3.; }
     int nook=-1;                         // the thing to do that is within reach, or -1
     int used=-1;                         // set for one step when he does it
+    int grip=0;                          // with which button of a controller: Control::grip
     double throne=0.;                    // how long he has been sitting on the throne of the castle (0: he is not)
     Pose throneFrom;
     bool Reign(const Control& c,double dt);

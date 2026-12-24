@@ -155,7 +155,7 @@ void FIslandBuilder::TownHouses()
             const double Tall=Shop+Storeys*Storey;             // (what hangs on its side walls: Walls(), below)
             // The roofs of the kit rest on their neighbours: between the wall and the tiles a band of stone, or one looks through it.
             const double Up=High-Tall,Fill=!Storeys?0.:Up>3.3?.52:Up>3.15?.19:Up>3.?.49:Up>2.?.24:0.;
-            if(Fill>0.) { const FVector2D C=Mid-Out*.16; Put(Box,0xd9d0be,{C.X,C.Y,Z+Tall+Fill*.5},{L.depth-.34,L.front-.01,Fill},FRotator(0.,H,0.)); }
+            if(Fill>0.) { const FVector2D C=Mid-Out*.16; Put(Box,0xd9d0be,{C.X,C.Y,Z+Tall+Fill*.5},{L.depth-.352,L.front-.022,Fill-.006},FRotator(0.,H,0.)); }
             if(L.street>=0 && island::wijk::Of(InTown).streets[size_t(L.street)].lane) Alley(L,Which);
             // Signs that hang over the pavement, in the narrow streets.
             if(!L.home && Dice.FRand()<.45) { const FVector2D Q=Front+Side*(L.front*.5-.35)+Out*.02; Stad(*FString::Printf(TEXT("Uithang%d"),Dice.RandRange(1,12)),Q.X,Q.Y,Z+Shop+1.9,H,-1,-1,1.,.8); }

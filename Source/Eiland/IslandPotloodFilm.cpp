@@ -4,6 +4,7 @@
 //   penwild n      surprise me                              pennext n     another sort      penundo 1     the rubber
 //   penin 1        he sits in the last line                 penat m       the train is m metres from its beginning
 //   peneyes 1      through his own eyes                     pentrail 1    the line comes out behind him (0 stops it)
+//   peneasy 1      with one button, the way he has it in the game               pengum 1     the rubber in his hand (0 the pencil again)
 //   penclear 1     everything gone                          penlook r u   turns his head on a ride (radians)
 #include "IslandPotloodShow.h"
 #include "IslandGame.h"
@@ -49,6 +50,8 @@ bool UIslandPenShow::FilmStep(const FString& Channel,double Value,double Second,
     else if(Channel==TEXT("penclear")) P.Read(G,"");
     else if(Channel==TEXT("pendraw")) { RobotFigure=int(Value); RobotLasts=FMath::Max(.5,Second); RobotTime=0.; }
     else if(Channel==TEXT("penmate")) { Mate1.Figure=int(Value); Mate1.Lasts=FMath::Max(.5,Second); Mate1.T=0.; Mate1.Dots=0; Mate1.Key++; Mate1.Hand.clear(); }
+    else if(Channel==TEXT("peneasy")) bRobotEasy=Value>0.;
+    else if(Channel==TEXT("pengum")) bGum=Value>0.;
     else if(Channel==TEXT("pentrail")) bRobotTrail=Value>0.;
     else if(Channel==TEXT("penlay")) {
         std::vector<pen::Raw> Hand; const pen::Sort Kind=pen::Sort(FMath::Clamp(int(Second),0,pen::Sorts-1));
@@ -70,7 +73,7 @@ bool UIslandPenShow::FilmStep(const FString& Channel,double Value,double Second,
 void UIslandPenShow::FilmDraw(Control& Input,const FVector& Here,double Heading,double Dt)
 {
     auto& H=Input.pen;
-    H.trail=bRobotTrail;
+    H.trail=bRobotTrail; H.easy=bRobotEasy; bRubs=false;
     if(Pawn->Game.pencil.Busy() && (RobotLookX!=0. || RobotLookY!=0.)) { View.lookX=RobotLookX; View.lookY=RobotLookY; View.still=0.; }
     if(Mate1.Figure>=0) {
         auto& P=Pawn->Game.pencil; Mate1.T+=Dt; char Text[96];
@@ -92,7 +95,7 @@ void UIslandPenShow::FilmDraw(Control& Input,const FVector& Here,double Heading,
     const double X=Here.X+F.X*FMath::Cos(Heading)-F.Y*FMath::Sin(Heading),Y=Here.Y+F.X*FMath::Sin(Heading)+F.Y*FMath::Cos(Heading);
     const FVector Eye=Pawn->Camera->GetComponentLocation()*.01,Line=(FVector(X,Y,FMath::Max(0.,Surface(X,Y))+F.Z)-Eye).GetSafeNormal();
     H.aimed=true; H.eye[0]=Eye.X; H.eye[1]=Eye.Y; H.eye[2]=Eye.Z; H.line[0]=Line.X; H.line[1]=Line.Y; H.line[2]=Line.Z;
-    H.draw=RobotTime>0. && RobotTime<RobotLasts;
+    H.draw=RobotTime>0. && RobotTime<RobotLasts; if(bGum) { H.rub=bRubs=H.draw; H.draw=false; }
     Pawn->CameraWait=1.35;
     RobotTime+=Dt;
     if(RobotTime>RobotLasts+.3) RobotFigure=-1;
@@ -102,5 +105,5 @@ void UIslandPenShow::FilmStart()
 {
     auto& P=Pawn->Game.pencil;
     P.Read(Pawn->Game,""); P.open=false; P.sort=pen::Sort::Coaster;
-    Mate1.Figure=-1; RobotFigure=-1; bRobotTrail=false; RobotLookX=RobotLookY=0.; View.own=false; View.zoom=1.; Pawn->OwnPerch.wish[0]=false;
+    Mate1.Figure=-1; RobotFigure=-1; bRobotTrail=bRobotEasy=bGum=false; RobotLookX=RobotLookY=0.; View.own=false; View.zoom=1.; Pawn->OwnPerch.wish[0]=false;
 }

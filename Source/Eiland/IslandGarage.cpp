@@ -361,7 +361,7 @@ void AIslandPilot::OpenGarage()
     if(!Shelf.Num() || !Hall.Root) return;
     LiftVeil();
     bGarage=true; bHelp=false;
-    ButtonAge=0.; ShelfSwap=0.;
+    ButtonAge=0.; ShelfSwap=0.; ShelfAge=0.;
     bMenuStick=true;
     // Start on what he is sitting in, otherwise where he left off.
     const int Found=Game.active==Foot?INDEX_NONE:Shelf.Find(Game.model[Game.active]);
@@ -377,6 +377,7 @@ void AIslandPilot::OpenGarage()
 void AIslandPilot::BrowseGarage(double Dt,int Move,int Jump,bool Colour,bool Confirm,bool Cancel)
 {
     const int N=Shelf.Num();
+    ShelfAge+=Dt; Confirm=Confirm && ShelfAge>.25;        // the press that opened it never chooses
     if(Move) {
         ShelfIndex=(ShelfIndex+Move+N)%N;
         ShelfSwap=0.; ButtonAge=0.; ShelfPaint=-1;
@@ -396,6 +397,7 @@ void AIslandPilot::BrowseGarage(double Dt,int Move,int Jump,bool Colour,bool Con
     if(Colour) { ShelfPaint=ShelfPaint+1>=PaintCount?-1:ShelfPaint+1; ButtonAge=0.; }
     if(Confirm || Cancel) {
         bGarage=false;
+        if(Dt>0.) UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_SCREEN garage: %s, ride %d, open for %.1f s"),Confirm?TEXT("chosen"):TEXT("back"),Shelf[ShelfIndex],ShelfAge);
         for(auto* Lamp:Heavens.Show) if(Lamp) Lamp->SetVisibility(false);
         CloseHall();
         if(Confirm) {

@@ -16,6 +16,7 @@ bool On();                                         // one of two halves
 bool Right();                                      // his father's half
 bool Keys();                                       // this half has the keyboard and the mouse now
 bool Pads();                                       // there is a controller in the hands of this half
+const FKey& Touch();                               // the touchpad of a PlayStation controller, pressed
 bool Sony();                                       // and it is one with a cross, a circle, a square and a triangle
 bool Five();                                       // of the PlayStation 5: the two small buttons have a sign instead of a name
 int Helper();                                      // a program that meddles with it: 1 Steam, 2 DS4Windows, 0 nobody

@@ -294,8 +294,6 @@ void FSketch::MapSky(const FOver& V)
             Stamp(Dash::Glow,At.X,At.Y-60.,300.,300.,Ink(0xbfe0ff,.8f*A)); Stroke(Way,12.,Ink(0x8fc4ff,.55f*A)); Stroke(Way,5.,Ink(0xffffff,A));
         }
     }
-    // And after the rain the bow, right over the island.
-    if(Sky.bow>.03 && Fog>.05) Mark(Dash::Play::Rainbow,X0,H*.42,H*.95,H*.62,0.,FLinearColor(1.f,1.f,1.f,float(.46*Sky.bow*Fog)),true);
 }
 
 // Trains, ferries and planes: a click on one and it toots, and the map goes along with it until he drags the paper or chooses something else.
@@ -366,6 +364,8 @@ void FSketch::MapWindow(double X,double Y)
         const bool Over=Spot(EAct::Clock,0,Bx,Y,A,B+8.); const double K=Lift(EAct::Clock,0,Over,.05);
         Plate(Bx,Y,A*K+7.,B*K+7.,Over?Lemon:White,30.); Card(Bx,Y,A*K,B*K,Air,27.);
         if(Dark>.05) for(int i=0;i<9;i++) Disc(Bx-A*.44+A*.88*Dice(i,11),Y-B*.36+B*.62*Dice(i,23),2.2+1.6*Dice(i,5),Ink(0xfff6cf,float(Dark*(.55+.45*FMath::Sin(Now*2.+i*2.3)))));
+        // After the rain the bow stands here in the little sky. It used to hang over the whole map, half a screen wide, and hid the places he wanted to click on.
+        if(Sky.bow>.03) Mark(Dash::Play::Rainbow,Bx,Y+4.,92.,50.,0.,FLinearColor(1.f,1.f,1.f,float(.92*Sky.bow)),true);
         // Its way: up on the left, down on the right.
         constexpr double Rise=6.25, Set=18.75; const bool bSun=Sky.hour>=Rise-.4 && Sky.hour<=Set+.4;
         const double T=bSun?FMath::Clamp((Sky.hour-Rise)/(Set-Rise),0.,1.):FMath::Clamp((Sky.hour>Set?Sky.hour-Set:Sky.hour+24.-Set)/(24.-Set+Rise),0.,1.);
@@ -373,13 +373,13 @@ void FSketch::MapWindow(double X,double Y)
         for(int i=0;i<=8;i++) { const FVector2D P=Way(i/8.); Disc(P.X,P.Y,4.,FLinearColor(1.f,1.f,1.f,.55f)); }
         const FVector2D At=Way(T); if(bSun) Stamp(Dash::Glow,At.X,At.Y,118.,118.,Ink(0xffe27a,.75f));
         Mark(bSun?Dash::Play::Sun:Dash::Play::Moon,At.X,At.Y,56.+Beat*1.5,56.+Beat*1.5,bSun?Now*9.:0.);
-        Key(Pad?TEXT("LB"):TEXT("N"),Bx-A*.5+4.,Y+B*.5-4.,26.);
+        if(!Pad) Key(TEXT("N"),Bx-A*.5+4.,Y+B*.5-4.,26.);
     }
     {
         const Dash::Part Signs[]={Dash::Play::Sun,Dash::Play::Cloud,Dash::Play::Rain,Dash::Play::Storm,Dash::Play::Mist,Dash::Play::Snow};
         const int Which=FMath::Clamp(int(Sky.now),0,5); const double Cx=X+116., New=glass::Since(glass::Id(472),Which), Hop=New<.5?.3*FMath::Sin(PI*New/.5):0.;
         const bool Over=Spot(EAct::Weather,0,Cx,Y,72.,72.); const double K=Lift(EAct::Weather,0,Over,.10)*(1.+Hop);
         Coin(Cx,Y,70.*K,Over?Lemon:White); Disc(Cx,Y,62.*K,Ink(0x5aa8ff)); Mark(Which==0 && Dark>.5?Dash::Play::Moon:Signs[Which],Cx,Y-2.,62.*K,60.*K,3.*FMath::Sin(Now*1.7));
-        Key(Pad?TEXT("RB"):TEXT("T"),Cx-25.,Y+B*.5-4.,26.);
+        if(!Pad) Key(TEXT("T"),Cx-25.,Y+B*.5-4.,26.);
     }
 }

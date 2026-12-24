@@ -16,11 +16,13 @@ int AIslandPilot::SweepShelf(const APlayerController* PC,double Dt)
     const auto Down=[&](FKey K) { return PC->IsInputKeyDown(K); };
     const int Way=int(Down(EKeys::D)||Down(EKeys::Right)||Down(EKeys::Gamepad_DPad_Right)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX)>.62f)-
                   int(Down(EKeys::A)||Down(EKeys::Left)||Down(EKeys::Gamepad_DPad_Left)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX)<-.62f);
-    static double Held=0.; static int Last=0;
-    if(!Way || Way!=Last) { Held=0.; Last=Way; return 0; }
+    static double Held=0.; static int Last=0, Seen=0;
+    if(!Way || Way!=Last) { Held=0.; Last=Way; Seen=0; return 0; }
+    // Once round is all of them: a key that never comes up (another window took the keyboard, a stick that hangs) does not go on for ever.
+    if(Seen>=Shelf.Num()) return 0;
     Held+=Dt;
     if(Held<.42) return 0;
-    Held-=.105;
+    Held-=.105; Seen++;
     return Way;
 }
 

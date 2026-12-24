@@ -171,6 +171,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     LaunchCamera(Dt);
     if(!Own && OwnPerch.in<=0. && !(Mounted && Game.klein.on)) ViewClip=.1;
     KleinPalm(Dt);                                               // somebody as small as a mouse on his hand (IslandKleinReusShow.cpp)
+    PenShow->Above(Dt,Own && !Within && OwnPerch.in<=0.);
     VeilAspect=Around.aspect;
     { PACE(DrawVeil); DrawVeil(Dt,Own && !Within); }             // from inside nothing has to make way
     { PACE(Growth); UpdateGrowth(Dt,Own && !Within); }

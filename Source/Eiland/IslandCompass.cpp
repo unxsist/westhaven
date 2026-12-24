@@ -418,7 +418,7 @@ void FSketch::Compass()
             compass::FPot Pot(*this); const FVector2D Br=compass::Aside(Way); Pot.Plain(Head+Way*11.*Q,Head+Br*10.*Q,Head-Br*10.*Q,Navy); Pot.Pour();
         }
     }
-    if(!Pawn->Contest.Active()) Key(Pad?TEXT("+"):TEXT("M"),X-70.,Y+80.,34.);
+    if(!Pawn->Contest.Active()) Key(Pad?TEXT("Touch"):TEXT("M"),X-70.,Y+80.,34.);
 }
 
 // Through the periscope or a telescope: round glass in a ring of brass, dark about it, and marks along the top that slide past as he looks round.

@@ -208,11 +208,18 @@ bool Hold(const Game& g,const Pencil& all,Line& l,Prop& job,int most)
         return false;
     };
     if(l.sort==Sort::Zip) {
-        // One mast at either end; beside the road if the cable ends over it.
-        for(int i:{0,n-1}) {
-            const Node& d=l.nodes[size_t(i)]; const double flat=std::max(.05,std::hypot(d.fx,d.fy)),rx=-d.fy/flat,ry=d.fx/flat; bool put_=false;
-            for(double w:{0.,1.6,-1.6,3.,-3.,5.,-5.,7.5,-7.5}) { const double x=d.x+rx*w,y=d.y+ry*w,z=base(x,y,d.z-1.); if(z<-32. || !stands(x,y,z,d.x,d.y,d.z+2.4,i)) continue; l.posts.push_back({x,y,z,d.x,d.y,d.z+2.4,.22,0}); put_=true; break; }
-            if(!put_) l.posts.push_back({d.x,d.y,d.z+2.4,d.x,d.y,d.z+2.4,.2,1});
+        // A mast at either end and one every fifty metres, between his cable and the one that comes back (IslandPotloodShow.cpp); beside the road if the cable ends over it.
+        constexpr double Between=1.4,Up=2.35;
+        const int spans=std::max(1,int(std::lround((n-1)/50.)));
+        for(int k=0;k<=spans;k++) {
+            const int i=int(std::lround(double(n-1)*k/spans)); const Node& d=l.nodes[size_t(i)]; const double flat=std::max(.05,std::hypot(d.fx,d.fy)),rx=-d.fy/flat,ry=d.fx/flat,tx=d.x+rx*Between,ty=d.y+ry*Between,tz=d.z+Up; bool put_=false;
+            for(double w:{0.,1.6,-2.9,3.,-4.5,5.,-6.5,7.5}) {
+                const double x=tx+rx*w,y=ty+ry*w,z=base(x,y,d.z-1.),h=tz-z;
+                if(z<-32. || h>58. || !stands(x,y,z,tx,ty,tz,i)) continue;
+                l.posts.push_back({x,y,z,tx,ty,tz,Kept(.17+h*.0065,.2,.42),0}); put_=true; break;
+            }
+            // In the middle it can do without; at an end balloons hold it.
+            if(!put_ && (k==0 || k==spans)) l.posts.push_back({tx,ty,tz,tx,ty,tz,.2,1});
         }
         return true;
     }
@@ -364,7 +371,10 @@ bool Pencil::Point(const Game& g,const Hand& h,double& x,double& y,double& z)
         if(deep(b)) { double lo=a,hi=b; for(int i=0;i<7;i++) { const double c=(lo+hi)*.5; if(deep(c)) hi=c; else lo=c; } hit=hi; break; }
         a=b;
     }
-    if(!draws || desk->depth<=0.) desk->depth=hit>0. && hit<170.?hit:begin+26.;
+    const bool cable=h.easy && draws && sort==Sort::Zip;     // from here to there: also to the top of a mountain far away
+    if(h.easy && hit>begin+(cable?300.:120.)) hit=-1.;
+    if(cable) desk->depth=hit>0.?hit:desk->depth;
+    else if(!draws || desk->depth<=0.) desk->depth=hit>0. && hit<170.?hit:begin+26.;
     else if(hit>0. && hit<desk->depth*1.32+2.) {
         if(hit>desk->depth*.74-2.) desk->depth=hit;
         else {
@@ -373,11 +383,11 @@ bool Pencil::Point(const Game& g,const Hand& h,double& x,double& y,double& z)
             if(pz<Surface(px,py)-45. || pz<-20. || desk->depth-hit>150.) desk->depth=hit;
         }
     }
-    desk->depth=Kept(desk->depth,begin+2.,260.);
+    desk->depth=Kept(desk->depth,begin+2.,cable?310.:260.);
     x=h.eye[0]+h.line[0]*desk->depth; y=h.eye[1]+h.line[1]*desk->depth; z=h.eye[2]+h.line[2]*desk->depth;
     // Loose ends pull at the point: where he almost touches one in the picture, he touches it.
     desk->caught=false; double nearest=1.e9;
-    if(Of(sort).cars) for(const Line& l:lines) {
+    if(Of(sort).cars && !(h.easy && sort==Sort::Zip)) for(const Line& l:lines) {
         const bool own=l.id==desk->mine;
         // Also what his friend is drawing at this moment: their two points find each other in the air.
         const bool his=l.open && l.owner;
@@ -416,12 +426,12 @@ void Pencil::Begin(double x,double y,double z)
     if(int(lines.size())>=Most || Metres()>MostNodes) { Tell(Did::Full,x,y,z); desk->held=true; return; }
     draws=true; desk->drawn=0.; desk->hop=false; desk->laid.clear(); desk->were.clear();
     // Beside the loose end of a line he goes on with that; a bit further away the train will have to jump.
-    int at=-1; double best=46.;
-    for(size_t i=0;i<lines.size();i++) {
+    int at=-1; double best=46.; desk->ring=false; desk->cut=0;
+    if(!(desk->easy && sort==Sort::Zip)) for(size_t i=0;i<lines.size();i++) {
         const Line& l=lines[i];
         if(l.closed || l.open || l.nodes.size()<12 || (on==l.id && l.train.phase==Train::Goes)) continue;
         const Node& e=l.nodes.back(); const double d=std::sqrt((e.x-x)*(e.x-x)+(e.y-y)*(e.y-y)+(e.z-z)*(e.z-z)*.6);
-        if(d<(l.id==desk->last && desk->since<25. && Of(l.sort).loops?46.:carpet.on?14.:9.) && d<best && l.sort==sort) { best=d; at=int(i); }
+        if(d<(desk->easy && !carpet.on?(l.nodes.size()<size_t(EasyWhole)?6.:0.):l.id==desk->last && desk->since<25. && Of(l.sort).loops?46.:carpet.on?14.:9.) && d<best && l.sort==sort) { best=d; at=int(i); }
     }
     if(at>=0) {
         Line& l=lines[size_t(at)];
@@ -430,6 +440,7 @@ void Pencil::Begin(double x,double y,double z)
         if(l.owner) { l.both=true; l.owner=0; }                  // he goes on where his friend stopped: now it is of the two of them
         desk->mine=l.id; Reopen(l,desk->live,desk->laid,to); desk->hop=to.what==2;
         for(const Node& q:l.nodes) (void)q,desk->drawn+=1.;
+        desk->cut=int(desk->laid.size());
         { char bit[96]; std::snprintf(bit,sizeof bit,"C %x %d %ld %ld %ld",unsigned(l.key),int(to.what),std::lround(x*10.),std::lround(y*10.),std::lround(z*10.)); Word(bit); }
         if(desk->hop) Tell(Did::Leap,x,y,z,l.id);
         Tell(Did::Begin,x,y,z,l.id);
@@ -449,6 +460,7 @@ void Pencil::Dot(Game& g,double x,double y,double z)
 {
     const int i=Index(desk->mine);
     if(i<0) { draws=false; return; }
+    if(desk->easy && !desk->trailing && sort==Sort::Zip) { Taut(g,x,y,z); return; }
     const double d=std::sqrt((x-desk->lastX)*(x-desk->lastX)+(y-desk->lastY)*(y-desk->lastY)+(z-desk->lastZ)*(z-desk->lastZ)),least=desk->trailing?1.4:Kept(desk->depth*.022,.8,2.6);
     if(d<least) return;
     // A jump of the pointer (over the edge of a roof, say) is desk->drawn in steps.
@@ -461,7 +473,7 @@ void Pencil::Dot(Game& g,double x,double y,double z)
     desk->live.Weave(g,*this,l,true);
     if(l.nodes.size()>l.firm+122) { const size_t was=l.firm; desk->live.Harden(l,100.,&desk->laid); if(l.firm>was) { const std::vector<Node> tail(l.nodes.begin()+int(l.firm),l.nodes.end()); l.nodes.resize(l.firm); Enter(i,was); l.nodes.insert(l.nodes.end(),tail.begin(),tail.end()); } }
     Run(l); ++l.stamp;
-    if(int(l.nodes.size())>Longest || Metres()>MostNodes) { Lift(g); desk->held=true; }
+    if(int(l.nodes.size())>Longest || Metres()>MostNodes || (desk->easy && !desk->trailing && Enough())) { Lift(g); desk->held=true; }
 }
 
 void Pencil::Lift(Game& g)
@@ -480,11 +492,13 @@ void Pencil::Lift(Game& g)
     Line& l=lines[size_t(i)];
     std::vector<Raw> hand=desk->laid; hand.insert(hand.end(),desk->live.hand.begin(),desk->live.hand.end());
     desk->laid.clear();
+    if(desk->easy && l.sort!=Sort::Zip && !carpet.on) desk->ring=Neat(g,hand);
+    if(desk->easy && !desk->ring && !desk->cut && !carpet.on) Ample(l.sort,hand);
     double long_=0.;
     for(size_t k=1;k<hand.size();k++) long_+=std::sqrt((hand[k].x-hand[k-1].x)*(hand[k].x-hand[k-1].x)+(hand[k].y-hand[k-1].y)*(hand[k].y-hand[k-1].y)+(hand[k].z-hand[k-1].z)*(hand[k].z-hand[k-1].z));
     for(const Raw& r:hand) if(r.what==1) long_+=30.;
     desk->dots.clear();
-    if(long_<9. || l.nodes.size()<9) { Tell(Did::Small,tipX,tipY,tipZ); char bit[24]; std::snprintf(bit,sizeof bit,"R %x",unsigned(l.key)); Word(bit); lines.erase(lines.begin()+i); Grid(); return; }
+    if(long_<9. || (l.nodes.size()<9 && !desk->easy)) { Tell(Did::Small,tipX,tipY,tipZ); char bit[24]; std::snprintf(bit,sizeof bit,"R %x",unsigned(l.key)); Word(bit); lines.erase(lines.begin()+i); Grid(); return; }
     // It ends at the beginning (or the end) of another one of the same sort: from now on they are one.
     const int me=l.id;
     for(size_t k=0;k<lines.size();k++) {
@@ -514,12 +528,13 @@ void Pencil::Lift(Game& g)
     // The end near the beginning: they grow together.
     const Raw &a=hand.front(),&b=hand.back();
     const bool closed=Of(mine.sort).cars>0 && mine.sort!=Sort::Zip && long_>75. && std::hypot(a.x-b.x,a.y-b.y)<18. && std::abs(a.z-b.z)<40.;
+    if(desk->easy && closed) Tell(Did::Ring,b.x,b.y,b.z,mine.id);
     desk->last=mine.id; desk->since=0.; desk->fresh=true;
     if(!desk->were.empty()) { desk->strokes.push_back({mine.id,std::move(desk->were)}); desk->were.clear(); if(desk->strokes.size()>40) desk->strokes.erase(desk->strokes.begin()); }
     Thin(hand);
     Start(mine.id,hand,mine.sort,mine.look,closed,false);
     if(!desk->jobs.empty()) { Line it=desk->jobs.back().made; it.key=mine.key; it.closed=closed; it.both=mine.both; WordLine(it); }
-    (void)g;
+    if(desk->easy) Over(g,me);
 }
 
 void Pencil::Start(int id,const std::vector<Raw>& hand,Sort what,uint8_t look,bool closed,bool quiet)
@@ -645,7 +660,7 @@ void Pencil::Rub(Game& g,int index)
 {
     if(index<0 || index>=int(lines.size())) return;
     const Line& l=lines[size_t(index)];
-    if(!l.open && l.hand.size()>1) { desk->rubbed.push_back({l.hand,l.sort,l.look,l.closed,++desk->rubs}); if(desk->rubbed.size()>90) desk->rubbed.erase(desk->rubbed.begin()); }
+    if(!l.open && l.hand.size()>1) { desk->rubbed.push_back({l.hand,l.sort,l.look,l.closed,desk->sweep?desk->sweep:++desk->rubs}); desk->rubbed.back().when=g.time; if(desk->rubbed.size()>90) desk->rubbed.erase(desk->rubbed.begin()); }
     desk->fresh=false;
     const Node d=l.nodes.empty()?Node{}:l.nodes[l.nodes.size()/2];
     Tell(Did::Rub,d.x,d.y,d.z,l.id);
@@ -700,7 +715,7 @@ void Pencil::Clear(Game& g)
     if(on>=0) Drop(g);
     // All of it at once; and with one press of the rubber all of it is back.
     desk->rubbed.clear(); ++desk->rubs; desk->fresh=false;
-    for(size_t k=lines.size();k-->0;) if(!lines[k].open && lines[k].hand.size()>1) desk->rubbed.push_back({lines[k].hand,lines[k].sort,lines[k].look,lines[k].closed,desk->rubs});
+    for(size_t k=lines.size();k-->0;) if(!lines[k].open && lines[k].hand.size()>1) desk->rubbed.push_back({lines[k].hand,lines[k].sort,lines[k].look,lines[k].closed,desk->rubs,false,-1,g.time});
     for(const Line& l:lines) { char bit[24]; std::snprintf(bit,sizeof bit,"R %x",unsigned(l.key)); Word(bit); }
     desk->drafts.clear();
     draws=false; desk->mine=-1; desk->jobs.clear(); desk->props.clear(); desk->dream.left=0; lines.clear(); Grid(); ++edits;
@@ -737,11 +752,28 @@ void Yield(Game& g,const std::vector<Line>& lines,Desk& desk)
     }
 }
 
+// The last stroke went on with something, or tied two together: only that stroke goes, what was there is there again.
+bool Pencil::Unstroke(Game& g,int id)
+{
+    if(!desk->fresh || id!=desk->last || desk->strokes.empty() || desk->strokes.back().id!=id || Index(id)<0 || on==id) return false;
+    const Desk::Stroke back=std::move(desk->strokes.back()); desk->strokes.pop_back();
+    const Line& l=lines[size_t(Index(id))]; const Node& d=l.nodes[l.nodes.empty()?0:l.nodes.size()-1]; Tell(Did::Rub,d.x,d.y,d.z,id);
+    { char bit[24]; std::snprintf(bit,sizeof bit,"R %x",unsigned(l.key)); Word(bit); }
+    Erase(g,Index(id)); ++edits;
+    for(const Desk::Rubbed& one:back.were) {
+        const int now=Add(g,one.sort,one.look,one.hand,one.closed,false); if(now<0) continue;
+        if(const int i=Index(now);i>=0 && one.both) { lines[size_t(i)].both=true; if(!desk->jobs.empty()) { Line it=desk->jobs.back().made; it.key=lines[size_t(i)].key; it.closed=one.closed; it.both=true; WordLine(it); } }
+        for(Desk::Stroke& each:desk->strokes) if(each.id==one.id) each.id=now;
+        desk->last=now; desk->since=0.;
+    }
+    aimed=-1;
+    return true;
+}
 void Pencil::Step(Game& g,const Control& c,double dt)
 {
     events.clear();
     const Hand& h=c.pen;
-    desk->since+=dt;
+    desk->since+=dt; desk->easy=h.easy;
     for(Line& l:lines) l.born+=dt;
     Imagine(g);
     Labour(g,2);
@@ -764,7 +796,7 @@ void Pencil::Step(Game& g,const Control& c,double dt)
     double street=0.; bool paved=drives && Deck(sort) && desk->world.Road(me.x,me.y,0.,street) && std::abs(street-me.z)<2.;             // no road over a road
     // Nor over one of his own: he only drives there, and it stays as firm as it is.
     if(drives && Deck(sort) && !paved && !draws) Around(me.x,me.y,5.,[&](const Line& l,size_t i) { const Node& q=l.nodes[i]; paved=paved || (Deck(l.sort) && !l.open && std::abs(q.z-Bed(l.sort)-me.z)<1.6 && std::hypot(q.x-me.x,q.y-me.y)<Of(l.sort).half); });
-    const bool trail=!h.draw && !Busy() && (h.trail || flies) && !paved;
+    const bool trail=!h.draw && !Busy() && ((h.trail && !h.easy) || flies) && !paved;
     const bool pointed=Point(g,h,x,y,z);
     if(trail) {
         const double back=drives?g.Ride().length*.5+1.2:.9;
@@ -772,7 +804,7 @@ void Pencil::Step(Game& g,const Control& c,double dt)
     }
     if(!h.draw && !trail) desk->held=false;
     if(trail || pointed) { tip=true; tipX=x; tipY=y; tipZ=z; }
-    const bool want=(h.draw && pointed) || trail;
+    const bool want=(h.draw && !(h.easy && h.rub) && pointed) || trail;
     if(want && !desk->held) {
         if(!draws) { desk->trailing=trail; Begin(x,y,z); desk->pausing=0.; }
         else { if(desk->trailing!=trail) { Lift(g); } else Dot(g,x,y,z); desk->pausing=0.; }
@@ -807,29 +839,21 @@ void Pencil::Step(Game& g,const Control& c,double dt)
         if(meets) { desk->mine=l.id; desk->laid=l.hand; desk->were.clear(); desk->were.push_back({l.hand,l.sort,l.look,l.closed,0,l.both,l.id}); desk->live.hand.clear(); draws=true; Lift(g); }
     }
     if(desk->last>=0 && Index(desk->last)<0) desk->last=-1;                 // it was rubbed out, or his friend did that
+    if(h.easy) {
+        // Picking a picture only says what the next one will be; what lies there stays what it is.
+        if((h.pick>=0 || h.next) && !draws) sort=h.pick>=0?Sort(std::min(h.pick,Sorts-1)):Next(sort,h.next);
+        Gum(g,h.rub && !draws?dt:0.);
+        if(h.undo && !draws) Undo(g);
+        if(h.wild && !draws && Surprise(g,uint32_t(desk->ids*7919+int(g.time*60.)+1)) && h.aimed) desk->dream.yaw=std::atan2(h.line[1],h.line[0]);
+        return;
+    }
     if(aimed<0 && !draws && desk->last>=0 && desk->since<9.) aimed=desk->last;
     if(h.pick>=0 || h.next) {
         const int was=aimed>=0?int(Find(aimed)->sort):int(sort);
         const Sort to=Sort(h.pick>=0?std::min(h.pick,Sorts-1):(was+h.next%Sorts+Sorts)%Sorts);
         if(!draws) { sort=to; if(aimed>=0) Change(g,Index(aimed),to); }
     }
-    // The last stroke went on with something, or tied two together: only that stroke goes, what was there is there again.
-    const auto stroke=[&](int id) {
-        if(!desk->fresh || id!=desk->last || desk->strokes.empty() || desk->strokes.back().id!=id || Index(id)<0 || on==id) return false;
-        const Desk::Stroke back=std::move(desk->strokes.back()); desk->strokes.pop_back();
-        const Line& l=lines[size_t(Index(id))]; const Node& d=l.nodes[l.nodes.empty()?0:l.nodes.size()-1]; Tell(Did::Rub,d.x,d.y,d.z,id);
-        { char bit[24]; std::snprintf(bit,sizeof bit,"R %x",unsigned(l.key)); Word(bit); }
-        Erase(g,Index(id)); ++edits;
-        for(const Desk::Rubbed& one:back.were) {
-            const int now=Add(g,one.sort,one.look,one.hand,one.closed,false); if(now<0) continue;
-            if(const int i=Index(now);i>=0 && one.both) { lines[size_t(i)].both=true; if(!desk->jobs.empty()) { Line it=desk->jobs.back().made; it.key=lines[size_t(i)].key; it.closed=one.closed; it.both=true; WordLine(it); } }
-            for(Desk::Stroke& each:desk->strokes) if(each.id==one.id) each.id=now;
-            desk->last=now; desk->since=0.;
-        }
-        aimed=-1;
-        return true;
-    };
-    if(h.undo && !draws && (stroke(aimed>=0?aimed:desk->last))) {}
+    if(h.undo && !draws && (Unstroke(g,aimed>=0?aimed:desk->last))) {}
     else if(h.undo && !draws) { if(aimed>=0) Rub(g,Index(aimed)); else if(desk->fresh && desk->last>=0) Rub(g,Index(desk->last)); else if(!desk->rubbed.empty()) Back(g); else if(desk->last>=0) Rub(g,Index(desk->last)); }
     if(h.wild && !draws && Surprise(g,uint32_t(desk->ids*7919+int(g.time*60.)+1)) && h.aimed) desk->dream.yaw=std::atan2(h.line[1],h.line[0]);       // where he looks, there it comes
     if(h.clear>1.4 && !draws) { if(!desk->cleared && !lines.empty()) Clear(g); desk->cleared=true; } else if(h.clear<=0.) desk->cleared=false;

@@ -80,8 +80,6 @@ void AIslandPilot::Narrate(double Dt)
     const auto Explain=[&](const TCHAR* Stem,double Patience=14.) {
         const FName Pad(*(FString(Stem)+TEXT("_pad"))), Keys(*(FString(Stem)+TEXT("_key")));
         if(V.Said(Pad) || V.Said(Keys)) return false;
-        // These name the colour of a button, and on a controller of the PlayStation sort the green one is another one, or none has a colour: there the picture says it.
-        if(bPad && bank::Sony()) for(const TCHAR* Coloured:{TEXT("enter"),TEXT("fly"),TEXT("heli"),TEXT("swim"),TEXT("vliegauto")}) if(!FCString::Strcmp(Stem,Coloured)) return false;
         return V.Once(bPad?Pad:Keys,Patience);
     };
     FRandomStream Luck(int32(Game.time*977.)+Game.stars*13+Game.smashed);
@@ -245,7 +243,7 @@ void AIslandPilot::Narrate(double Dt)
     if(Riding && Family==Kind::Car) {
         G.Driven+=Dt;
         G.Stuck=Speed<1.2 && Game.motion.throttle>.5 && !Game.airborne && !Game.yards.Busy()?G.Stuck+Dt:0.;
-        if(G.Stuck>4. && !(bPad && bank::Sony())) V.Say(Button(TEXT("reset")),600.,4.);
+        if(G.Stuck>4. && !bPad) V.Say(Button(TEXT("reset")),600.,4.);
     }
     if(Riding && Family==Kind::Plane) {
         G.Flown=Game.airborne?G.Flown+Dt:G.Flown;

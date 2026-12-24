@@ -39,10 +39,10 @@ int main()
     for(int n=0;n<200000;n++) { for(int i=0;i<40;i++) { dice=dice*1664525u+1013904223u; r[i]=uint8_t(dice>>24); } const int size=int(dice>>16)%600; if(r[0]==1 || r[0]==0x31 || (r[0]>=0x11 && r[0]<=0x19)) { Greep g; g.Read(r,size,n&1); for(double v:g.axis) Check(v>=-1. && v<=1.,"an axis stays an axis"); } else Check(!keep.Read(r,size,n&1) && keep.buttons==Greep::B,"rubbish"); }
     { auto gone=Say(0); gone[31]=4; Greep g; Check(!g.Read(gone.data(),64,false),"the little receiver with nobody there"); }
 
-    // The PS button, the click of the touch pad and the microphone: whoever leans on them notices nothing, in every shape of the 5.
+    // The PS button and the microphone: whoever leans on them notices nothing, in every shape of the 5. The click of the touch pad is his map.
     for(int i=3;i<6;i++) for(int bit=1;bit<8;bit*=2) {
         auto one=Say(i); const size_t third=i==3?10u:i==5?11u:7u; one[third]=uint8_t(one[third]|bit);
-        Greep g; Check(g.Read(one.data(),int(one.size()),true) && g.buttons==(Greep::A|Greep::ShoulderL|Greep::Left),"PS, touch pad and microphone are nobody's");
+        Greep g; Check(g.Read(one.data(),int(one.size()),true) && g.buttons==(Greep::A|Greep::ShoulderL|Greep::Left|(bit&2?Greep::Touch:0)),"PS and microphone are nobody's, the touch pad is a button");
     }
     { // Every button of the 5 by itself, as Linux (hid-playstation.c) and SDL number them, in its three shapes.
       const struct { int byte,bit; uint16_t is; const char* name; } each[]={{0,0x10,Greep::X,"square"},{0,0x20,Greep::A,"cross"},{0,0x40,Greep::B,"circle"},{0,0x80,Greep::Y,"triangle"},{1,0x01,Greep::ShoulderL,"L1"},{1,0x02,Greep::ShoulderR,"R1"},

@@ -18,7 +18,7 @@ bool ReadWave(const FString& Path,FIslandVoice::FClip& Clip)
 
 void FIslandVoice::Load(const FString& Folder)
 {
-    TArray<FString> Files;
+    TArray<FString> Files; Bron=Folder;
     IFileManager::Get().FindFiles(Files,*(Folder/TEXT("*.wav")),true,false);
     int Spoken=0, Played=0;
     for(const FString& File:Files) {
@@ -35,6 +35,19 @@ void FIslandVoice::Load(const FString& Folder)
     }
     Loaded=Spoken+Played;
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_VOICE %d lines, %d pieces of music"),Spoken,Played);
+}
+
+void FIslandVoice::Taal(bool bEnglish)
+{
+    if(bEnglish==bAnders) return;
+    if(!bGelezen) {
+        bGelezen=true; TArray<FString> Files; IFileManager::Get().FindFiles(Files,*(Bron/TEXT("en/vo_*.wav")),true,false);
+        for(const FString& File:Files) { FClip Clip; const FName Key(*FPaths::GetBaseFilename(File).Mid(3)); if(const FClip* Dutch=Lines.Find(Key); Dutch && ReadWave(Bron/TEXT("en")/File,Clip)) { Clip.Line=Dutch->Line; Ander.Add(Key,MoveTemp(Clip)); } }
+        UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_VOICE %d of %d lines in English"),Ander.Num(),Lines.Num());
+    }
+    // The two change places. The samples themselves stay where they are, so the mixer may finish what it is saying.
+    for(auto& Each:Ander) if(FClip* Here=Lines.Find(Each.Key)) { Swap(*Here,Each.Value); Rules.lines[size_t(Here->Line)].length=Here->Frames/Here->Rate; }
+    bAnders=bEnglish;
 }
 
 bool FIslandVoice::Say(FName Key,double Again,double Patience,bool SmallTalk)

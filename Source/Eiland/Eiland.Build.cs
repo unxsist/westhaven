@@ -13,7 +13,7 @@ public class Eiland : ModuleRules
         // Two parts of the game may use the same short name (a class member of one, a local of the other): worth a word, not a stop.
         CppCompileWarningSettings.ShadowVariableWarningLevel = WarningLevel.Warning;
         PublicDependencyModuleNames.AddRange(new[] {
-            "Core", "CoreUObject", "Engine", "AudioMixer", "EnhancedInput", "InputCore", "ProceduralMeshComponent", "RHI", "RenderCore", "MeshDescription", "StaticMeshDescription", "AssetRegistry", "ImageCore", "Slate", "SlateCore", "ApplicationCore", "Sockets"
+            "Core", "CoreUObject", "Engine", "AudioMixer", "AudioMixerCore", "EnhancedInput", "InputCore", "ProceduralMeshComponent", "RHI", "RenderCore", "MeshDescription", "StaticMeshDescription", "AssetRegistry", "ImageCore", "Slate", "SlateCore", "ApplicationCore", "Sockets"
         });
     }
 }

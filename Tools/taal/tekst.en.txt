@@ -1,0 +1,1121 @@
+# Dutch|English. # stands for a number, * for anything (a name). What is spoken comes from stem.en.json by itself.
+Fenna|Fenna
+snelste van het eiland|fastest on the island
+Sanne|Sanna
+De Gouden Ster|The Golden Star
+DE GOUDEN STER|THE GOLDEN STAR
+Helpen|Helping
+Onder water|Under water
+Naar de ruimte|Into space
+Klusjes|Little jobs
+Klusje|Little job
+Welkom in Westhaven|Welcome to Westhaven
+Rijd naar de vuurtoren|Drive to the lighthouse
+Praat met opa Kees|Talk to Grandpa Kees
+Ga naar jouw huis|Go to your house
+Ga naar binnen|Go inside
+Leren zwemmen|Learning to swim
+Praat met Sanne|Talk to Sanna
+Spring in het water|Jump into the water
+Zwem door de ringen|Swim through the rings
+Duik naar de schatkist|Dive to the treasure chest
+Op de racebaan|At the race track
+Praat met Snelle Noor|Talk to Speedy Noor
+Rijd een race|Drive a race
+Rikkie daagt je uit|Ricky's challenge
+Praat met Rikkie|Talk to Ricky
+Stap in een auto|Get into a car
+Spring over de schans|Jump off the ramp
+Rijd tien dingen omver|Knock over ten things
+De Grote Prijs|The Grand Prix
+Rijd de Grote Prijs|Race the Grand Prix
+Vliegles|Flying lesson
+Praat met piloot Pim|Talk to Pilot Pim
+Stap in het vliegtuig|Get into the plane
+Vlieg door de ringen|Fly through the rings
+Land op de landingsbaan|Land on the runway
+Springen maar!|Time to jump!
+Vlieg hoog de lucht in|Fly high up in the sky
+Land op het voetbalveld|Land on the football pitch
+De hoogste berg|The highest mountain
+Stap in een helikopter|Get into a helicopter
+Land op de bergtop|Land on the mountain top
+Pak het stuk van de ster|Take the piece of the star
+Brand!|Fire!
+Praat met Fenna|Talk to Fenna
+Stap in de brandweerauto|Get into the fire engine
+Blus de brand|Put out the fire
+Iedereen helpen|Helping everyone
+Stap in de ziekenwagen|Get into the ambulance
+Help de dokter|Help the doctor
+Stap in de politieauto|Get into the police car
+Help de politie|Help the police
+Flip de dolfijn|Flip the dolphin
+Stap in een boot|Get into a boat
+Volg Flip de dolfijn|Follow Flip the dolphin
+Duik naar het oude schip|Dive to the old ship
+De botenrace|The boat race
+Vaar een race|Race a boat
+Het schateiland|Treasure Island
+Ga naar het schateiland|Go to Treasure Island
+Zoek vijf gouden munten|Find five gold coins
+Graaf bij het kruis|Dig at the cross
+De raket is kapot|The rocket is broken
+Praat met professor Pluis|Talk to Professor Fluff
+Zoek de vier onderdelen|Find the four parts
+Naar de sterren|To the stars
+Stap in de raket|Get into the rocket
+De held van Westhaven|The hero of Westhaven
+Breng de ster naar opa Kees|Take the star to Grandpa Kees
+Kijk naar het vuurwerk|Watch the fireworks
+Pizza bezorgen|Pizza delivery
+Haal de pizza's|Pick up the pizzas
+Breng een pizza weg|Deliver a pizza
+Racen met Noor|Racing with Noor
+Rijd een kartrace|Drive a kart race
+De luchtrace|The air race
+Vlieg een race|Fly a race
+Racen in de baai|Racing in the bay
+Schatten duiken|Diving for treasure
+Duik naar vijf schatkisten|Dive to five treasure chests
+Stuntrijder|Stunt driver
+Spring dertig meter ver|Jump thirty metres
+Spring veertig meter ver|Jump forty metres
+De badeendjes|The rubber ducks
+Zoek zes badeendjes|Find six rubber ducks
+De vliegauto|The flying car
+Stap in de vliegauto|Get into the flying car
+Vlieg omhoog|Fly up
+Land op het water|Land on the water
+Machinist|Train driver
+Ga naar het station|Go to the station
+Rijd naar het volgende station|Drive to the next station
+Zweef bij het ruimtestation|Float at the space station
+Kom weer thuis|Come back home
+Racen door de oude stad|Racing through the old town
+Over de kerkheuvel en langs de zee. Wat een race!|Over the church hill and along the sea. What a race!
+De straten zijn leeg! Volg de gele pijlen, de heuvel op. Wie is het snelst?|The streets are empty! Follow the yellow arrows, up the hill. Who is the fastest?
+Race door de oude stad|Race through the old town
+Racen rond de haven|Racing around the harbour
+Over de witte bruggen en langs de torens. Goed gereden!|Over the white bridges and past the towers. Well driven!
+Een race door de grote stad, over de witte bruggen! Volg de gele pijlen.|A race through the big city, over the white bridges! Follow the yellow arrows.
+Race rond de haven|Race around the harbour
+Hoodie|Hoodie
+T-shirt|T-shirt
+Voetbalkleren|Football kit
+Geen hoed|No hat
+Duikbril|Goggles
+Gouden kroon|Golden crown
+Nieuwkomer|Newcomer
+Ontdekker|Explorer
+Bestuurder|Driver
+Durfal|Daredevil
+Coureur|Racing driver
+Kapitein|Captain
+Avonturier|Adventurer
+Superster|Superstar
+Superheld|Superhero
+Held van Westhaven|Hero of Westhaven
+KM/U|KM/H
+STER!|STAR!
+# van #|# of #
+ALLE STERREN!|ALL THE STARS!
+Kampioen van Westhaven|Champion of Westhaven
+RING!|RING!
+Pak de volgende|Get the next one
+STRIKE!|STRIKE!
+Alles om!|All of them!
+BOEM!|BOOM!
+# omver|# down
+GOAL!|GOAL!
+# gescoord|# scored
+GEBLUST!|FIRE OUT!
+Goed gedaan|Well done
+MELDING!|NEW CALL!
+AAN BOORD!|ALL ABOARD!
+GOED GEDAAN!|WELL DONE!
+Top!|Great!
+De wagen zit vol|The truck is full
+Het zwembad loopt vol|The pool is filling up
+Alles ligt erop|It's all loaded
+Wat een toren!|What a tower!
+De straat is schoon|The street is clean
+Het veld is klaar|The field is done
+De koeien smullen|The cows are munching
+ZON!|SUN!
+WOLKEN|CLOUDS
+REGEN!|RAIN!
+ONWEER!|THUNDER!
+MIST|MIST
+SNEEUW!|SNOW!
+Lekker weer|Lovely weather
+Het wordt bewolkt|It's getting cloudy
+Spetter door de plassen|Splash through the puddles
+Bliksem in de verte|Lightning far away
+Je ziet niet ver|You can't see far
+Alles wordt wit|Everything turns white
+REGENBOOG!|RAINBOW!
+Kijk eens omhoog|Look up
+GOEDEMORGEN!|GOOD MORNING!
+MIDDAG|MIDDAY
+AVOND|EVENING
+NACHT|NIGHT
+De zon komt op|The sun is rising
+De zon staat hoog|The sun is high
+De zon gaat onder|The sun is setting
+Alle lichtjes gaan aan|All the lights are coming on
+KABOEM!|KABOOM!
+Niks aan de hand|No worries
+EEN NIEUWE!|A NEW ONE!
+Stap maar weer in|Hop back in
+SPRING!|JUMP!
+Spring!|Jump!
+Spring|Jump
+E  Parachute|E  Parachute
+Driehoek: parachute|Triangle: parachute
+GELAND!|LANDED!
+Mooi gedaan|Nicely done
+Stap weer in!|Hop back in!
+Spatie|Space
+START!|START!
+Gered!|Saved!
+Naar de haven|To the harbour
+Pak de boot|Take the boat
+Slepen|Tow
+Sprong|Jump
+Nieuw record!|New record!
+Salto!|Flip!
+Salto|Flip
+Duik!|Dive!
+Schiet!|Shoot!
+Speel!|Play!
+DRIFT!|DRIFT!
+Rol!|Roll!
+Blussen!|Spray!
+Blussen|Spray
+Zoek brand|Find a fire
+Sirene aan|Siren on
+Melding!|New call!
+Sirene|Siren
+Omhoog|Up
+Omlaag|Down
+Duiken|Dive
+Vliegen!|Fly!
+Vliegen|Fly
+Varen|Sail
+Varen!|Sail!
+Pakjes!|Presents!
+Pakjes|Presents
+Sneeuwbal!|Snowball!
+Sneeuwbal|Snowball
+Slaan!|Hit!
+Blazen!|Blow!
+Blazen|Blow
+Toveren!|Magic!
+Spuiten!|Spray!
+Knuffel!|Hug!
+Knuffel|Hug
+Dansen!|Dance!
+Dansen|Dance
+Selfie!|Selfie!
+Bestelbus|Delivery van
+Stadsbus|City bus
+Vliegtuig|Plane
+Straaljager|Jet
+Helikopter|Helicopter
+Speedboot|Speedboat
+Jacht|Yacht
+Veerboot|Ferry
+Zeilboot|Sailing boat
+Dino-jeep|Dino jeep
+bij het stadion|by the stadium
+in het stuntpark|in the stunt park
+in West-stad|in West City
+in Oost-stad|in East City
+bij de haven|by the harbour
+op het vliegveld|at the airport
+bij de brug|by the bridge
+aan de oostkust|on the east coast
+bij het bos|by the forest
+op het plein|on the square
+aan de westkust|on the west coast
+op de landingsbaan|on the runway
+op zee|at sea
+op het westmeer|on West Lake
+op het oostmeer|on East Lake
+in de baai|in the bay
+op de heuvel|on the hill
+op de bergpas|on the mountain pass
+in de bergen|in the mountains
+naar het ziekenhuis|to the hospital
+De speelgoedauto van Tim is op hol geslagen!|Tim's toy car has run away!
+Vang hem|Catch it
+Hebbes!|Got it!
+Tim is superblij!|Tim is so happy!
+Reuze-eend Kwak is weggewaaid!|Quack the giant duck has blown away!
+Haal Kwak op|Fetch Quack
+Kwak klimt aan boord...|Quack is climbing aboard...
+Breng Kwak terug|Take Quack back
+Kwak is weer thuis!|Quack is home again!
+Sam is verdwaald en zoekt zijn mama.|Sam is lost and is looking for his mummy.
+Haal Sam op|Pick Sam up
+Sam stapt in...|Sam is getting in...
+Breng Sam naar mama|Take Sam to mummy
+Mama is heel blij!|Mummy is so happy!
+De wedstrijdbal is weggerold!|The match ball has rolled away!
+Haal de bal op|Get the ball
+Bal aan boord...|Ball on board...
+Breng de bal|Bring the ball
+De wedstrijd kan beginnen!|The match can start!
+Een wandelaar is verdwaald.|A hiker is lost.
+Zoek hem|Find him
+Gevonden! Schijn met je lamp...|Found him! Shine your light...
+De wandelaar weet de weg weer!|The hiker knows the way again!
+Een ballon is losgeraakt!|A balloon has come loose!
+Vlieg ernaartoe|Fly over there
+Je wijst hem de weg...|You're showing him the way...
+De ballon landt veilig!|The balloon lands safely!
+Brand! Een container staat in brand.|Fire! A container is burning.
+Rijd erheen|Drive there
+Blussen! Blijf dichtbij...|Spray! Stay close...
+Brand meester!|The fire is out!
+Het kampvuur is veel te groot geworden.|The campfire has grown much too big.
+Het vuur is uit!|The fire is out!
+De strandbal zit vast in de palmboom.|The beach ball is stuck in the palm tree.
+De ladder gaat omhoog...|The ladder is going up...
+De bal is weer beneden!|The ball is down again!
+De hooibalen roken!|The hay bales are smoking!
+Alles is weer veilig!|Everything is safe again!
+Een voetballer heeft zijn enkel verzwikt.|A football player has twisted his ankle.
+Haal hem op|Pick him up
+Voorzichtig instappen...|Getting in gently...
+Breng hem|Take him there
+De dokter helpt hem. Top!|The doctor is helping him. Great!
+Opa is een beetje duizelig.|Grandpa feels a little dizzy.
+Haal opa op|Pick Grandpa up
+Opa stapt rustig in...|Grandpa is getting in slowly...
+Breng opa|Take Grandpa there
+Opa voelt zich al beter!|Grandpa feels better already!
+Een fietser is gevallen en heeft een pleister nodig.|A cyclist fell over and needs a plaster.
+Haal haar op|Pick her up
+Instappen maar...|Hop in...
+Breng haar|Take her there
+Pleister erop. Klaar!|Plaster on. All done!
+Een zwemmer is moe geworden.|A swimmer is getting tired.
+Vlieg laag boven hem|Fly low above him
+Takelen! Blijf hangen...|Lifting! Stay right there...
+Vlieg hem|Fly him there
+Gered! Goed gedaan!|Saved! Well done!
+Iemand zit vast op een bootje.|Someone is stuck on a little boat.
+Vlieg laag erboven|Fly low above it
+Vlieg haar|Fly her there
+Veilig aan land!|Safely on land!
+Afstappen|Get off
+Uitstappen|Get out
+Instappen|Get in
+Instappen!|Get in!
+Naar de ruimte!|Into space!
+Aftellen!|Countdown!
+Lanceren!|Launch!
+Pak uit|Suit off
+Pak aan|Suit on
+De trein stopt voor jou|The train stops for you
+Machinist!|Train driver!
+Stoker!|Stoker!
+Meerijden|Ride along
+Opstaan|Get up
+Aan boord!|All aboard!
+Andere trein!|Other train!
+Goud laden!|Load the gold!
+Goud laden|Loading gold
+Openmaken!|Open it!
+Aaien|Stroke
+Aaien!|Stroke!
+High five!|High five!
+Opstappen|Get on
+Opstappen!|Get on!
+Klimmen|Climb
+Klimmen!|Climb!
+Gooien!|Throw!
+Glijden!|Slide!
+Oppakken|Pick up
+Oppakken!|Pick up!
+Meedoen!|Join in!
+Pakken|Pick up
+Pakken!|Pick up!
+Parachute|Parachute
+Vaar naar de kant|Sail to the shore
+Landen|Land
+Slapen|Sleep
+Verkleden|Get dressed
+Kies een auto|Pick a car
+Televisie|Television
+Smullen!|Yummy!
+Karten!|Karting!
+Karten|Karting
+Racen!|Race!
+Racen|Racing
+Muziek!|Music!
+Kijken|Look
+Kijken!|Look!
+In bad!|Bath time!
+Schat!|Treasure!
+Klim erop!|Climb on!
+Kussengevecht!|Pillow fight!
+Kussengevecht|Pillow fight
+Voeren!|Feed!
+Drummen!|Drums!
+Doe een wens|Make a wish
+Wens gedaan!|You made a wish!
+Een vallende ster|A shooting star
+Bubbels!|Bubbles!
+Golfen!|Golf!
+Nog een bolletje!|One more scoop!
+Drinken|Drink
+Ballon!|Balloon!
+Optreden!|On stage!
+Grijpen!|Grab!
+Zing maar!|Sing!
+Op de foto!|Photo time!
+Onder water kijken|Look under water
+Draaimolen!|Merry-go-round!
+Reuzenrad!|Big wheel!
+Praten|Talk
+Sturen!|Steer!
+Surfen!|Surf!
+Schaakfeest!|Chess party!
+Gooi maar!|Throw!
+Feest!|Party!
+Luiden!|Ring!
+Brief posten|Post a letter
+Warme choco!|Hot chocolate!
+Oliebol!|Doughnut!
+Kerstbal!|Bauble!
+Uitproberen!|Try it!
+Lichtjes!|Lights!
+Lampje!|Light!
+Aansteken!|Light it!
+Zitten|Sit
+Schatkist open!|Open the chest!
+Kist open!|Open the chest!
+Motor aan!|Engine on!
+Inchecken!|Check in!
+IJsje!|Ice cream!
+Eendjes!|Ducks!
+Koffer erop!|Suitcase on!
+Kleur kiezen!|Pick a colour!
+Verven!|Paint!
+Andere muts!|Another hat!
+Koekje!|Biscuit!
+Waterboog!|Water jet!
+Luisteren!|Listen!
+Boren!|Drill!
+Andere avond!|Another evening!
+Ander nummer!|Another song!
+Shirt aan!|Shirt on!
+Keepen!|In goal!
+Andere team!|Other team!
+Frietje!|Chips!
+Friet!|Chips!
+Tuut tuut!|Toot toot!
+Taart bakken!|Bake a cake!
+Pannenkoeken!|Pancakes!
+Pannenkoeken|Pancakes
+Trek aan het boek!|Pull the book!
+Popcorn!|Popcorn!
+Film kijken!|Watch a film!
+Volle kracht!|Full power!
+Brokjes!|Dog biscuits!
+Doortrekken!|Flush!
+Hoi Bliep!|Hi Bleep!
+Fotoboek!|Photo album!
+Tik op de parel!|Tap the pearl!
+Brug open!|Open the bridge!
+Koffer erbij!|Add a suitcase!
+Tik tik!|Tap tap!
+Hoe hoog?|How high?
+Zwemwedstrijd!|Swimming race!
+MIJN HUIS|MY HOUSE
+VILLA *|VILLA *
+VRIJ SPELEN!|FREE PLAY!
+HET VERHAAL GAAT DOOR!|THE STORY GOES ON!
+Het verhaal wacht op jou|The story will wait for you
+HET SNEEUWT!|IT'S SNOWING!
+SNEEUW WEG!|SNOW GONE!
+Kerst is aan|Christmas is on
+Kerst is uit|Christmas is off
+Klusje gedaan|Job done
+STER-STUK!|STAR PIECE!
+# van de #|# of #
+*   Nieuw: *|*   New: *
+Nieuwe plek ontdekt!|New place discovered!
+BIJNA!|ALMOST!
+# meter   Nog een keer!|# metres   One more time!
+# meter|# metres
+Probeer het nog een keer!|Try one more time!
+Nog een keer!|One more time!
+JE BENT ER!|YOU'RE THERE!
+Je bent er!|You're there!
+GAAN!|GO!
+Gaan!|Go!
+RONDE #|LAP #
+RONDE # / #|LAP # / #
+LAATSTE RONDE!|LAST LAP!
+PLEK #!|PLACE #!
+RAKETSTART!|ROCKET START!
+RACEBAAN|RACE TRACK
+Wheelie|Wheelie
+Kickflip|Kickflip
+Schuimbad|Bubble bath
+Sneeuwwolk|Snow cloud
+Afzetten|Push off
+Tollen|Spin
+Kwak|Quack
+Toverrol|Magic roll
+Bellenblaas|Bubbles
+Tringeling|Ding-a-ling
+Samen trappen|Pedal together
+Stuiteren|Bounce
+Remparachute|Brake chute
+Vlammen|Flames
+Op twee wielen|On two wheels
+Kamperen|Camping
+Stoomfluit|Steam whistle
+Toeteren|Honk
+Toeteren!|Honk!
+Kiepen|Tip
+Strobalen|Straw bales
+Relaxen|Relax
+Colaraket|Cola rocket
+Stampen|Stomp
+Superspring|Super jump
+Over de kop|Head over heels
+Windvlaag|Gust of wind
+Aanduwen|Push start
+Awoe|Awooo
+Sneeuwkanon|Snow cannon
+Hartjes|Hearts
+Omrollen|Roll over
+Bol zeil|Full sail
+Waterkanon|Water cannon
+Trommelen|Drumming
+Mega golf|Mega wave
+Warme lucht|Hot air
+Opspringen|Leap up
+Rood wit blauw|Red, white and blue
+Eendjesregen|Rain of ducks
+Schroef|Corkscrew
+Trekstraal|Tractor beam
+Zijspan omhoog|Sidecar up
+Ladder uit|Ladder out
+Harmonica|Accordion
+Mijn huis|My house
+Cruiseschip|Cruise ship
+Grote sprong|Big jump
+Vliegveld|Airport
+Haven|Harbour
+Brugsprint|Bridge sprint
+Hoogbouw|Skyscrapers
+Bergpas|Mountain pass
+Bergmeer|Mountain lake
+Zuidmeer|South Lake
+Westerstad|West City
+Oosterstad|East City
+Kermis|Funfair
+Boerderij|Farm
+Strand|Beach
+Kartbaan|Kart track
+Vulkaan|Volcano
+Schateiland|Treasure Island
+Kasteel|Castle
+Booreiland|Oil rig
+Megasprong|Mega jump
+Dorp|Village
+Waterval|Waterfall
+Raketbasis|Rocket base
+Containerhaven|Container port
+Oude stad|Old town
+Goudstad|Gold Town
+Winterdorp|Winter village
+Boemterrein|Boom yard
+Racebaan|Race track
+Vuurtoren|Lighthouse
+Brandweer|Fire station
+Ziekenhuis|Hospital
+Dino-eiland|Dino Island
+Drakenhol|Dragon's den
+Warme bronnen|Hot springs
+Scheepswrak|Shipwreck
+Verrekijker|Telescope
+Touwbrug|Rope bridge
+Zandbank|Sandbank
+Speelwei|Play meadow
+Paaldorp|Stilt village
+Regenboogbaai|Rainbow Bay
+Koepeldorp|Dome village
+Draak|Dragon
+De Draak|The Dragon
+Wildwater|Log flume
+Klimbomen|Climbing trees
+High five|High five
+Op de rug|Piggyback
+Overgooien|Catch
+Hand in hand|Hand in hand
+Selfie|Selfie
+Samen rijden|Ride together
+Om de beurt sturen|Take turns driving
+Mensen helpen|Help people
+Missie samen|A mission together
+Samen bouwen|Build together
+Tikkertje|Tag
+Verstoppertje|Hide and seek
+Wie eerst?|Who's first?
+Sneeuwballen|Snowballs
+Voetbal|Football
+Op een dier|On an animal
+Op reis|On a trip
+Met de trein|By train
+De ruimte in|Into space
+Trampoline|Trampoline
+Samen blussen|Fight a fire together
+Samen vliegen|Fly together
+Samen duiken|Dive together
+De beker|The cup
+Schommelen|Swinging
+Op de top|On the summit
+Kabelbaan|Cable car
+Samen sleeën|Sledge together
+Mijntrein|Mine train
+Toverpotlood|Magic pencil
+Logeren|Sleepover
+Samen stoken|Stoke together
+Zeil hijsen|Hoist the sail
+In de eend|In the duck
+Reddingsboot|Lifeboat
+Bij het kampvuur|By the campfire
+Naar de vulkaan|To the volcano
+Samen zwemmen|Swim together
+Zweven in de ruimte|Float in space
+Verder|Continue
+Van buiten|Outside
+Van binnen|Inside
+Eigen ogen|Own eyes
+Kaart|Map
+KAART|MAP
+Ander weer|Weather
+Later|Later
+Verhaal aan|Story on
+Verhaal uit|Story off
+Kerst aan|Christmas on
+Kerst uit|Christmas off
+Lopen|Walk
+Gas|Go
+Rijden|Drive
+Rijden!|Drive!
+Rem|Brake
+Sprint|Run
+Turbo|Turbo
+Kunstje|Trick
+Werken|Work
+Terugzetten|Put back
+Opnieuw|Again
+Houd vast|Hold
+Nog eens|Say again
+Pijlen|Arrows
+Stem uit|Voice off
+Stem rustig|Voice calm
+Stem extra|Voice extra
+Muziek aan|Music on
+Muziek zacht|Music soft
+Muziek uit|Music off
+Muis snel|Mouse fast
+Muis gewoon|Mouse normal
+Muis rustig|Mouse slow
+Afsluiten|Quit
+WAARHEEN?|WHERE TO?
+Beeld laag|Graphics low
+Beeld middel|Graphics medium
+Beeld hoog|Graphics high
+Beeld ultra|Graphics ultra
+Beeld vanzelf|Graphics auto
+Klein worden!|Get tiny!
+Reus worden!|Be a giant!
+Weer gewoon!|Normal again!
+Eraf!|Get off!
+Eraf|Get off
+Neerzetten|Put down
+Neerzetten!|Put down!
+Op mijn hand!|On my hand!
+Op zijn hand!|On his hand!
+Op zijn neus!|On his nose!
+Klop klop!|Knock knock!
+Vastpakken!|Hold on!
+Optillen!|Lift!
+Gaan zitten|Sit down
+Erin zetten!|Put it in!
+Geven!|Give!
+Duwen!|Push!
+Trekken!|Pull!
+Op de eend!|Onto the duck!
+Op de walvis!|Onto the whale!
+Meerijden!|Ride along!
+In het kanon!|Into the cannon!
+Meelopen!|Join in!
+Kloppen!|Knock!
+Omhoog!|Up!
+Opwinden!|Wind it up!
+Omhoog gooien!|Throw it up!
+Hup!|Hop!
+Wrijven!|Rub!
+Opnemen!|Pick up!
+Bellen!|Ring!
+Zingen!|Sing!
+Hoi!|Hi!
+Planten!|Plant!
+Water geven!|Water it!
+Schudden!|Shake!
+Op de wolk!|Onto the cloud!
+In de bel!|Into the bubble!
+Boekje!|Book!
+Vlag planten!|Plant the flag!
+Prik!|Pop!
+Wakker maken!|Wake up!
+Aanmoedigen!|Cheer!
+Uitblazen!|Blow it out!
+TOT MORGEN!|SEE YOU TOMORROW!
+Bloemeneiland|Flower Island
+Stenen Woud|Stone Forest
+Papegaaiduikereiland|Puffin Island
+Pinguineiland|Penguin Island
+IJsbergeiland|Iceberg Island
+Atol|Atoll
+Palmenring|Palm Ring
+Schildpadstrand|Turtle Beach
+Gletsjerhaven|Glacier Harbour
+Reuzenrots|Giant's Rock
+Karsteiland|Karst Island
+Bergtop|Mountain top
+Duizend Rotsen|Thousand Rocks
+Zoutmeer|Salt Lake
+Het Wad|The Mudflats
+Delta|Delta
+Oude Vuurberg|Old Fire Mountain
+Reuzenbos|Giant Forest
+Rode Kloof|Red Canyon
+Bloesemdal|Blossom Valley
+Savanne|Savannah
+Papegaaibaai|Parrot Bay
+Bloemenhof|Flower Garden
+Pinguindorp|Penguin Village
+Gletsjerhoek|Glacier Corner
+IJsbaken|Ice Beacon
+Atolhutten|Atoll Huts
+Dorpje Palmenring|Palm Ring Village
+Ananasbaai|Pineapple Bay
+Zuilenkamp|Pillar Camp
+Reuzenboom|Giant Tree
+Fjordkaap|Fjord Cape
+Joertenkamp|Yurt Camp
+Zoutoase|Salt Oasis
+Roodrots|Red Rock
+Deltahuizen|Delta Houses
+Wadpost|Mudflat Post
+Drakentempel|Dragon Temple
+Snoephuis|Sweet House
+Meeuwenrots|Seagull Rock
+Kaapkamp|Cape Camp
+Savannekamp|Savannah Camp
+Klifweide|Cliff Meadow
+Marktplein|Market Square
+Oude Stadspark|Old City Park
+Krabbenbrug|Crab Bridge
+Kwallenbrug|Jellyfish Bridge
+Zeesterbrug|Starfish Bridge
+Palmenbrug|Palm Bridge
+Schildpadbrug|Turtle Bridge
+Dolfijnenbrug|Dolphin Bridge
+Raketbrug|Rocket Bridge
+Racebrug|Race Bridge
+Havikstunnel|Hawk Tunnel
+Trollentunnel|Troll Tunnel
+Walvistunnel|Whale Tunnel
+Bergtunnel|Mountain Tunnel
+Dassentunnel|Badger Tunnel
+Fjordviaduct|Fjord Viaduct
+Fjordbrug|Fjord Bridge
+Reuzenviaduct|Giant Viaduct
+Goudviaduct|Gold Viaduct
+Wadweg|Mudflat Road
+Schelpenbrug|Shell Bridge
+Drakenbrug|Dragon Bridge
+IJsgrot|Ice Cave
+Walvisbotten|Whale Bones
+Holle Reus|Hollow Giant
+Hunebed|Stone Table
+IJswaterval|Frozen Waterfall
+Boomboot|Tree Boat
+Paddenstoelen|Mushrooms
+Oude Eik|Old Oak
+Beverburcht|Beaver Lodge
+Bloemendak|Flower Roof
+Scheepsribben|Ship's Ribs
+Regenboogbron|Rainbow Spring
+Oase|Oasis
+Zingend Duin|Singing Dune
+Tempel|Temple
+Baobab|Baobab
+Leeuwenrots|Lion Rock
+Lachend Hoofd|Laughing Head
+Steenorgel|Stone Organ
+Lavabuis|Lava Tube
+Diepe Put|Deep Well
+Blauwe Gat|Blue Hole
+Zonnezaal|Sun Hall
+Zeepoort|Sea Gate
+Stadsgiraf|City Giraffe
+Havengiraf|Harbour Giraffe
+Heuvelgiraf|Hill Giraffe
+Eendenrivier|Duck River
+Grote Spoorbrug|Great Rail Bridge
+Hoge Boog|High Arch
+Hoge Fjordbrug|High Fjord Bridge
+Houten Brug|Wooden Bridge
+Kleine Houten Brug|Little Wooden Bridge
+Zonnedorp|Sunny Village
+Naar beneden!|Down!
+Sleeën!|Sledge!
+Achterop!|On the back!
+Springen!|Jump!
+Daar komt hij!|Here it comes!
+Meedraaien!|Go round!
+Helpen pompen!|Help pump!
+Pompen!|Pump!
+Stampen!|Stomp!
+Water erin!|Add water!
+Klok luiden!|Ring the bell!
+Bel luiden!|Ring the bell!
+Spelen!|Play!
+Limonade!|Lemonade!
+Hameren!|Hammer!
+Douche!|Shower!
+Goud zoeken!|Pan for gold!
+Roepen!|Shout!
+Proeven!|Taste!
+Hout erop!|Add wood!
+Melken!|Milk!
+Eieren rapen!|Collect eggs!
+Wiel wisselen!|Change the wheel!
+Zwaaien!|Wave!
+Juichen!|Cheer!
+Vlag strijken!|Lower the flag!
+Vlag hijsen!|Raise the flag!
+Sterren kijken!|Stargazing!
+Omkiepen!|Tip it over!
+Trommelen!|Drum!
+Draaien!|Turn!
+Kietelen!|Tickle!
+Graven!|Dig!
+Tikkertje?|Tag?
+Verstoppen?|Hide and seek?
+Verstoppen|Hide
+Sneeuwballen?|Snowballs?
+Waterballonnen?|Water balloons?
+Voetbal?|Football?
+Zet de controller aan|Turn on the controller
+Steam gebruikt de controller ook.|Steam is using the controller too.
+DS4Windows gebruikt de controller ook.|DS4Windows is using the controller too.
+Sluit dat programma straks even af.|Please close that program later.
+Dag!|Bye!
+Nieuwe versie nodig|New version needed
+Rijdt mee!|Riding along!
+Geroepen|Called
+Ik kom!|I'm coming!
+Gewisseld!|Swapped!
+Doet mee!|Joined in!
+Samen!|Together!
+Samen?|Together?
+Mag ik?|May I?
+Racen?|Race?
+Kom je?|Coming?
+Erheen!|Go there!
+SAMEN|TOGETHER
+Wachten op een vriendje|Waiting for a friend
+Kom hier!|Come here!
+Alleen|Alone
+Karts|Karts
+Boten|Boats
+Grote stad|Big city
+Samen spelen|Play together
+SAMEN GEDAAN!|DONE TOGETHER!
+SAMEN GEDAAN|DONE TOGETHER
+Samen gedaan|Done together
+Ssst!|Shh!
+Verstop je!|Hide!
+nog niet|not yet
+Reus en dwerg!|Giant and dwarf!
+Badeendjes!|Rubber ducks!
+Superspringen!|Super jumps!
+Raketschoenen!|Rocket shoes!
+Regenboog!|Rainbow!
+Meer|More
+Meevliegen!|Fly along!
+Hijskraan!|Crane!
+Hap!|Chomp!
+Boem!|Boom!
+Verfkanon!|Paint cannon!
+Zoeklicht!|Searchlight!
+Hendel!|Lever!
+Spring erin!|Jump in!
+Plons!|Splash!
+Hijsen!|Hoist!
+Meetrekken!|Help pull!
+Zeil neer|Lower the sail
+Wissel!|Switch!
+Dak open!|Open the roof!
+Harder!|Faster!
+Meeroeien!|Help row!
+Roeien!|Row!
+Schuim!|Foam!
+HOI *!|HI *!
+HALLO *!|HELLO *!
+HE, *!|HEY, *!
+DAG *!|HELLO *!
+MOOIE AUTO!|NICE CAR!
+DAT IS EEN SNELLE!|THAT'S A FAST ONE!
+TOET TOET!|HONK HONK!
+LEUKE KLEREN!|NICE CLOTHES!
+WAT GA JIJ DOEN?|WHAT ARE YOU UP TO?
+FIJNE DAG!|HAVE A NICE DAY!
+*, ONZE HELD!|*, OUR HERO!
+BEDANKT, *!|THANK YOU, *!
+BRR, NAT!|BRR, WET!
+WAT EEN STERREN!|SO MANY STARS!
+BRR, KOUD!|BRR, COLD!
+JOEPIE, SNEEUW!|YIPPEE, SNOW!
+FIJN KERSTFEEST!|HAPPY CHRISTMAS!
+VROLIJK KERSTFEEST, *!|MERRY CHRISTMAS, *!
+DAG *! HO HO HO!|HELLO *! HO HO HO!
+Jouw plek|Your place
+Volg de pijlen|Follow the arrows
+Ga naar *|Go to *
+JIJ|YOU
+VAN #|OF #
+NAAR DE FINISH!|TO THE FINISH!
+Bij groen!|On green!
+# rondes   # racers|# laps   # racers
+DRAAI OM!|TURN AROUND!
+GEWONNEN!|YOU WON!
+#E PLAATS!|PLACE #!
+# min #.# sec|# min #.# sec
+Terug!|Go back!
+Terug|Back
+Overslaan|Skip
+WIE BEN JIJ?|WHO ARE YOU?
+KLEEDKAMER|DRESSING ROOM
+Klaar|Done
+Klaar!|Done!
+Gezicht|Face
+Kleren|Clothes
+Hoed|Hat
+Naam|Name
+Hond|Dog
+Hoe heet jij?|What's your name?
+Help *|Help *
+Word level #|Reach level #
+Zand in de wagen|Sand in the truck
+Storten!|Dump it!
+Scheppen!|Scoop!
+Graaf het zwembad|Dig the pool
+Laad de wagen|Load the truck
+Bouw de toren|Build the tower
+Naar de vuilstort|To the rubbish dump
+Leeg de bakken|Empty the bins
+Leegmaken!|Empty it!
+Ploeg het veld|Plough the field
+Naar de koeien|To the cows
+Haal de balen|Get the bales
+Uitladen!|Unload!
+Kriebelen!|Tickle!
+Op het vlot!|Onto the raft!
+In de sneeuwbal!|Into the snowball!
+Vleugels om!|Wings on!
+Zweven!|Float!
+Aan het touw!|Grab the rope!
+Schommelen!|Swing!
+Op de kwal!|Onto the jellyfish!
+De kaart wordt getekend...|Drawing the map...
+Kies een plek|Pick a place
+Klik waar je heen wilt|Click where you want to go
+HIERHEEN?|GO HERE?
+Wijs de weg|Show the way
+Vlieg mee!|Fly along!
+Vaar mee!|Sail along!
+Auto's|Cars
+Vliegtuigen|Planes
+Helikopters|Helicopters
+GARAGE|GARAGE
+Garage|Garage
+Blust brand|Puts out fires
+Springt hoog|Jumps high
+Met sirene|With a siren
+KAMPIOEN|CHAMPION
+druk op E|press E
+druk op X|press X
+Sterrenhuis|Star house
+Ruimteslee!|Space sledge!
+Happen!|Bite!
+Naar huis|Go home
+Zoef!|Zoom!
+Naar de boerderij|To the farm
+De wadweg|Mudflat Road
+De bergweg|Mountain Road
+De hoge weg|High Road
+Naar Goudstad|To Gold Town
+De baaiweg|Bay Road
+De eilandenweg|Islands Road
+Naar de raketbasis|To the rocket base
+Naar de racebaan|To the race track
+Naar het strand|To the beach
+Naar de kartbaan|To the kart track
+Rond de baai|Around the bay
+Naar het fjord|To the fjord
+Het reuzenbos|The Giant Forest
+Naar het zoutmeer|To the salt lake
+Naar de noordkaap|To the North Cape
+De vulkaanweg|Volcano Road
+Het kloofpad|Canyon Path
+De heuvelweg|Hill Road
+Rondweg Zonnedorp|Sunny Village Ring Road
+Het Reuzenpad|Giant's Path
+Kort haar|Short hair
+Lang haar|Long hair
+Heel kort|Very short
+Trui en spijkerbroek|Jumper and jeans
+T-shirt en korte broek|T-shirt and shorts
+Duikbril en snorkel|Goggles and snorkel
+Opa Kees|Grandpa Kees
+Snelle Noor|Speedy Noor
+Piloot Pim|Pilot Pim
+Brandweervrouw Fenna|Firefighter Fenna
+Professor Pluis|Professor Fluff
+Rikkie Raket|Ricky Rocket
+Duikster Sanne|Diver Sanna
+AW139 reddingshelikopter|AW139 rescue helicopter
+Ambulance VW Crafter|VW Crafter ambulance
+Brandweerwagen DAF CF|DAF CF fire engine
+Cessna 172 sportvliegtuig|Cessna 172 light aircraft
+Politiehelikopter AS350|AS350 police helicopter
+Mercedes G-Klasse|Mercedes G-Class
+Gulfstream privejet|Gulfstream private jet
+Volkswagen Kever|Volkswagen Beetle
+Politie Mercedes B-Klasse|Mercedes B-Class police car
+Subaru Impreza rallyauto|Subaru Impreza rally car
+Red Bull Formule 1|Red Bull Formula 1
+Scania vrachtwagen|Scania truck
+Sea Ray 650 jacht|Sea Ray 650 yacht
+Lamborghini speedboot|Lamborghini speedboat
+Yamaha WaveRunner jetski|Yamaha WaveRunner jet ski
+Amerikaanse brandweer|American fire engine
+Vliegend tapijt|Flying carpet
+Vliegende schotel|Flying saucer
+Motor met zijspan|Motorbike with sidecar
+Oude brandweerwagen|Old fire engine
+Door de oude stad|Through the old town
+Rond de haven|Around the harbour
+BOOREILAND|OIL RIG
+S T U N T P A R K|S T U N T  P A R K
+POLITIE|POLICE
+ZOEF|ZOOM
+HOERA!|HOORAY!
+LANDING|LANDING
+# m|# m
+Mooi huis, he? Je mag er altijd komen. Ga nu maar naar Sanne, op de steiger. Zij heeft iets zien glinsteren in het water.|Nice house, isn't it? You can always go there. Now go and see Sanna, on the jetty. She saw something glittering in the water.
+Ahoi! Ik ben opa Kees, van de vuurtoren. Wat fijn dat je er bent! Ik heb jouw hulp nodig.|Ahoy! I'm Grandpa Kees, from the lighthouse. How nice that you're here! I need your help.
+English|English
+Nederlands|Nederlands
+HUP *!|GO *!
+Plankgas|Full speed
+Banden|Tyres
+Finish!|Finish!
+Vroem!|Vroom!
+Olieveld|Oil field
+Noor Racing|Noor Racing
+Grote Prijs|Grand Prix
+Muis|Mouse
+Racer|Racer
+Superheld_|Superhero_
+Superheld |Superhero 
+Rikkie|Ricky
+Havenplein|Harbour Square
+Kaapplein|Cape Square
+Kerkplein|Church Square
+Burchtplein|Castle Square
+Waterplein|Water Square
+Vismarkt|Fish Market
+Stadspark|City Park
+Zonnepark|Sunny Park
+Dorpje *|Little village *
+My house|My house
+Icoon van de Zee|Icon of the Sea
+Jij bent hem!|You're it!
+Gevonden!|Found you!
+Gehaald!|You made it!
+Kia Stinger|Kia Stinger
+Esc|Esc
+Enter|Enter
+Shift|Shift
+WASD|WASD
+Noor|Noor
+Daan|Daan
+Saar|Saar
+Finn|Finn
+Mila|Mila
+Level #|Level #
+Circuit Westhaven|Circuit Westhaven
+Westhaven|Westhaven
+Circuit|Circuit
+Geiser|Geyser
+Mammoet|Mammoth
+S T A R T|S T A R T
+WESTHAVEN    /    AIRFIELD|WESTHAVEN    /    AIRFIELD
+Stoker|Stoker
+Aan boord|On board
+Springen|Jump
+Achterop|On the back
+Op de kwal|On the jellyfish
+Op het vlot|On the raft
+In de sneeuwbal|Into the snowball
+In het kanon|Into the cannon
+Vleugels om|Put on wings
+Op de eend|On the duck
+Op de walvis|On the whale
+Op de wolk|On the cloud
+In de bel|Into the bubble
+Op zijn hand|On his hand
+Op zijn neus|On his nose
+Meevliegen|Fly along
+Meeroeien|Row along
+Roeien|Row
+Ruimteslee|Space sled
+Zweven|Float
+Hijskraan|Crane
+Aan het touw|On the rope
+Bouwen|Build
+Doen|Do it
+Doe het|Do it
+Kies|Choose
+Verder spelen|Keep playing
+Houd: terug|Hold: reset
+Houd: stoppen|Hold: quit
+Kijken snel|Look fast
+Kijken gewoon|Look normal
+Kijken rustig|Look slow
+Achtbaan|Roller coaster
+Glijbaan|Slide
+Weg|Road
+Skilift|Ski lift
+Rivier|River
+Regenboog|Rainbow
+Gum|Eraser
+Vol! Gum eerst iets uit|Full! Rub something out first
+Houd vast en teken|Hold and draw

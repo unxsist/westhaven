@@ -9,7 +9,7 @@ namespace penshow
 using namespace island;
 using pen::Line; using pen::Node; using pen::Did;
 constexpr int SlabLong=40;                                       // metres in one piece of mesh
-enum : int32 { HitRub=100, HitWild, HitRide, HitShut, HitTake=200 };       // a click on the row: a sort by its number, or one of these
+enum : int32 { HitUndo=100, HitWild, HitRide, HitShut, HitTake=200 };       // a click on the row: a sort by its number, or one of these
 // The colours of a line, as they look on a screen: rails, the big tube, and what else there is to it.
 struct FCoat { uint32 Rail,Tube,Edge; };
 inline const FCoat Coats[6]={{0xffc21a,0xffc21a,0xe5322d},{0xff4a2e,0xffffff,0xffc21a},{0x2f8dff,0xffd02e,0xff5a36},{0xff5fb0,0x7b4be0,0xffd92e},{0x35c96a,0xffffff,0xff7a1a},{0xff8a1c,0x1fb5d8,0xffffff}};
@@ -64,6 +64,12 @@ inline void Disc(FSheet& S,const FVector& O,const FVector& Axis,const FVector& R
 }
 inline FVector Level(const Node& N) { const double L=FMath::Max(.05,FMath::Sqrt(N.fx*N.fx+N.fy*N.fy)); return V(-N.fy/L,N.fx/L,0.); }     // to the right, and flat
 enum EStand : int { Pillar, Sole, Trunk, Column, Bunch, Lamp, Flag, Puff, Gold, Gate, StandCount };
-enum EShape : int { Head, CarA, CarB, Tail, MineHead, MineCar, MineTail, Duck, Flamingo, Cloud, Bee, Gum, Lapbar, ShapeCount };
+enum EShape : int { Head, CarA, CarB, Tail, MineHead, MineCar, MineTail, Duck, Flamingo, Cloud, Bee, Gum, Lapbar, Chair, ChairB, ShapeCount };
+// The row: the pictures of pen::Row, and behind them the rubber.
+constexpr int RowCount=int(sizeof(island::pen::Row)/sizeof(island::pen::Sort)),RowGum=RowCount,RowAll=RowCount+1;
+constexpr double RowTall=150.;                                               // the strip at the bottom where the pictures are
+inline int RowOf(island::pen::Sort S) { for(int i=0;i<RowCount;i++) if(island::pen::Row[i]==S) return i; return 0; }
+// A lift: his cable, and beside it the one on which the chairs come back. Metres to the right of the line, above it, and round.
+constexpr double BackAside=2.8,CableUp=2.3,WheelRound=BackAside*.5;
 inline double Bounce(double T) { return T<=0.?0.:T>=1.?1.:1.-FMath::Exp(-7.*T)*FMath::Cos(T*9.); }
 }

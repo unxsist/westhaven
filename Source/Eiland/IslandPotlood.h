@@ -112,17 +112,22 @@ struct Hand {
     bool trail=false;                // held: the line comes out behind himself
     bool go=false;                   // ride it!
     bool undo=false,wild=false;
+    bool easy=false;                 // the way he has it in the game: one button draws and letting go is done (IslandPotloodMak.cpp). Without it: every freedom, for the tests
+    bool rub=false;                  // held: what he points at goes
     int next=0,pick=-1;              // another sort
     double clear=0.;
     bool aimed=false;
     double eye[3]={0.,0.,0.},line[3]={1.,0.,0.};
 };
-enum class Did : uint8_t { Out, Away, Begin, Loop, Leap, Click, Done, Small, Change, Rub, Back, Wild, Board, Go, Leave, Splash, Fly, End, Cheer, Clear, Full };
+enum class Did : uint8_t { Out, Away, Begin, Loop, Leap, Click, Done, Small, Change, Rub, Back, Wild, Board, Go, Leave, Splash, Fly, End, Cheer, Clear, Full, Ring, Same };
 struct Event { Did what; double x,y,z; int line; };
 
 constexpr int Most=48;               // lines
 constexpr int MostNodes=16000;       // metres of them all together
 constexpr int Longest=2600;          // and of one
+constexpr int EasyStroke=420,EasyWhole=1100;          // with one button: so long in one go, and so long is a line he can still go on with
+inline constexpr Sort Row[]={Sort::Coaster,Sort::Slide,Sort::Road,Sort::Zip,Sort::River,Sort::Rainbow};      // the pictures he picks from, big ones. A mine line, a row of lamps and a hill of his stay as they are
+inline Sort Next(Sort now,int by) { constexpr int n=int(sizeof Row/sizeof *Row); int at=0; for(int i=0;i<n;i++) if(Row[i]==now) at=i; return Row[((at+by)%n+n)%n]; }
 
 struct Desk; struct Job; class Weaver;
 class Pencil
@@ -215,6 +220,15 @@ private:
     void Pave(Game& g,const Control& c,double dt);
     void Carry(Game& g);
     void Erase(Game& g,int index);
+    // ---- For a small hand (IslandPotloodMak.cpp).
+    void Taut(Game& g,double x,double y,double z);           // a lift: straight from where he began to where he points
+    bool Enough();                                           // it bites its own tail, turns round and round, scratches or is long enough: done
+    void Ample(Sort what,std::vector<Raw>& hand);           // a very small stroke grows to something that can be ridden
+    bool Neat(const Game& g,std::vector<Raw>& hand);                       // what of such a scribble is worth keeping. True: a round
+    void Over(Game& g,int id);                               // drawn over an older one of the same sort: that makes way
+    void Gum(Game& g,double dt);
+    void Undo(Game& g);
+    bool Unstroke(Game& g,int id);                           // the last stroke went on with something: only that stroke goes
 };
 double When(const Line& l,double seconds);                   // how far the front of its train is, so long after it left
 }

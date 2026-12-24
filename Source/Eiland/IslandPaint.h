@@ -1,6 +1,7 @@
 #pragma once
 // The brush of the interface: every screen is drawn with these. A desk of 720 high, as wide as
 // the screen is, so that everything has the same size on any screen.
+#include "IslandTaal.h"
 #include "IslandGame.h"
 #include "Dashboard.inl"
 #include "Icons.inl"
@@ -101,7 +102,7 @@ struct FSketch
         Dt=FMath::Clamp(double(Owner->GetWorld()->GetDeltaSeconds()),0.,.05);
         Beat=FMath::Sin(Now*4.);
         Pad=Pawn->bPad;
-        Pointing=!Pad && Pawn->PointerAge<6.;
+        Pointing=Pad?Pawn->bHelp:Pawn->PointerAge<6.;           // a pad walks over the pictures of the pause
     }
     static FLinearColor Faded(FLinearColor C,double Alpha) { C.A*=float(Alpha); return C; }
     static FLinearColor Mixed(FLinearColor A,FLinearColor B,double T) { return FMath::Lerp(A,B,float(FMath::Clamp(T,0.,1.))); }
@@ -140,7 +141,8 @@ struct FSketch
     bool Ride(int Model,double X,double Y,double A,double B,double Spin=0.,FLinearColor Color=FLinearColor::White) const;
     void Logo(double X,double Y,double Wide,double Alpha=1.,double Shine=-1.,double Spin=0.) const;
 
-    double Length(const FString& Words,double Height,bool Display=false) const
+    double Length(const FString& Dutch,double Height,bool Display=false) const { return Measure(taal::Zeg(Dutch),Height,Display); }
+    double Measure(const FString& Words,double Height,bool Display=false) const
     {
         const auto* Letters=Dash::Type[Display?1:0];
         double L=0.;
@@ -148,8 +150,9 @@ struct FSketch
         return L*Height/Letters[0].Height;
     }
     // Align: 0 puts the middle at X, -1 begins there, 1 ends there.
-    void Label(const FString& Words,double X,double Y,double Height,FLinearColor Color,bool Display=false,double MaxWidth=1000.,int Align=0,int Style=-1) const
+    void Label(const FString& Dutch,double X,double Y,double Height,FLinearColor Color,bool Display=false,double MaxWidth=1000.,int Align=0,int Style=-1) const
     {
+        const FString Words=taal::Zeg(Dutch);                     // every word on the glass passes here (IslandTaal.h)
         const auto* Letters=Dash::Type[Display?1:0];
         const auto* Drawn=Style>=0?Dash::Type[Style]:Letters;
         double L=0.;
@@ -174,12 +177,13 @@ struct FSketch
     TArray<FString> Wrapped(const FString& Words,double Height,double Wide) const
     {
         TArray<FString> Parts,Lines; FString Line;
-        Words.ParseIntoArray(Parts,TEXT(" "));
+        taal::Zeg(Words).ParseIntoArray(Parts,TEXT(" "));
         for(const FString& Part:Parts) {
             const FString Longer=Line.IsEmpty()?Part:Line+TEXT(" ")+Part;
-            if(!Line.IsEmpty() && Length(Longer,Height)>Wide) { Lines.Add(Line); Line=Part; } else Line=Longer;
+            if(!Line.IsEmpty() && Measure(Longer,Height)>Wide) { Lines.Add(Line); Line=Part; } else Line=Longer;
         }
         if(!Line.IsEmpty()) Lines.Add(Line);
+        for(const FString& Each:Lines) taal::Ken(Each);
         return Lines;
     }
     // A picture cut in nine, so that its corners stay round at any size: `Cut` pixels of it make a corner of `Round`.
@@ -235,10 +239,26 @@ struct FSketch
         const bool Cross=KeyName.Len()==1 && (Down || KeyName==TEXT("+") || KeyName==TEXT("<") || KeyName==TEXT(">"));
         const bool Round=Pad && KeyName.Len()==1 && !Cross;
         const double A=KeyWide(KeyName,Size);        // as wide as the word was: what stands beside it was measured by that
+        // "Touch" is his map: the large pad of a PlayStation controller, and the small button on the left of the other sort. "Samen" is that small button.
+        if(Pad && !bank::Sony()) { if(KeyName==TEXT("Touch") || KeyName==TEXT("Samen")) KeyName=TEXT("View"); else if(KeyName==TEXT("L3")) KeyName=TEXT("LS in"); else if(KeyName==TEXT("R3")) KeyName=TEXT("RS in"); }
+        if(Pad && KeyName==TEXT("Samen")) KeyName=TEXT("View");
+        if(Pad && KeyName==TEXT("Touch")) {
+            const double B=Size*.86;
+            Plate(X,Y+Size*.07,A+Size*.12,B+Size*.12,Faded(Navy,Alpha),Size*.24); Plate(X,Y,A,B,Faded(White,Alpha),Size*.20); Plate(X,Y,A-Size*.16,B-Size*.16,Faded(Ink(0xc9d6ee),Alpha),Size*.14);
+            Disc(X,Y+Size*.02,Size*.30,Faded(Navy,Alpha)); Stamp(Dash::Ring,X,Y+Size*.02,Size*.50,Size*.50,Faded(Navy,.55*Alpha));
+            return;
+        }
+        if(Pad && (KeyName==TEXT("LS") || KeyName==TEXT("RS"))) {
+            // A stick to push, seen from above; pressing it in is L3 or R3.
+            const bool Left=KeyName==TEXT("LS"); Disc(X,Y+Size*.06,Size*1.12,Faded(Navy,Alpha)); Disc(X,Y,Size*.98,Faded(Ink(0x3a4668),Alpha)); Disc(X,Y-Size*.03,Size*.70,Faded(White,Alpha));
+            for(int i=0;i<4;i++) { const double T=i*90., Q=FMath::DegreesToRadians(T); Stamp(Dash::Next,X+Size*.42*FMath::Cos(Q),Y+Size*.42*FMath::Sin(Q),Size*.17,Size*.17,Faded(White,Alpha),T); }
+            Label(Left?TEXT("L"):TEXT("R"),X,Y-Size*.04,Size*.46,Faded(Navy,Alpha),false,Size);
+            return;
+        }
         const bool Small=Pad && bank::Sony() && (KeyName==TEXT("View") || KeyName==TEXT("Menu"));
         if(Pad && KeyName.Len()>1 && bank::Sony()) {
             // The same places have other names there.
-            static const TCHAR* Names[][2]={{TEXT("LB"),TEXT("L1")},{TEXT("RB"),TEXT("R1")},{TEXT("LT"),TEXT("L2")},{TEXT("RT"),TEXT("R2")},{TEXT("LS"),TEXT("L3")},{TEXT("RS"),TEXT("R3")},{TEXT("View"),TEXT("Share")},{TEXT("Menu"),TEXT("Options")}};
+            static const TCHAR* Names[][2]={{TEXT("LB"),TEXT("L1")},{TEXT("RB"),TEXT("R1")},{TEXT("LT"),TEXT("L2")},{TEXT("RT"),TEXT("R2")},{TEXT("View"),TEXT("Share")},{TEXT("Menu"),TEXT("Options")}};
             for(const auto& Each:Names) if(KeyName==Each[0]) { KeyName=Each[1]; break; }
         }
         if(Round && bank::Sony()) {
@@ -312,7 +332,7 @@ struct FSketch
     // The glove. Its finger tip is what points.
     void Finger() const
     {
-        if(!Pointing) return;
+        if(!Pointing || Pad) return;
         const double Gone=glass::Tapped(1u), Press=Gone<.22?FMath::Sin(PI*Gone/.22):0., D=54.*(1.-.14*Press);
         if(Gone<.4) Stamp(Dash::Thin,Pawn->Pointer.X,Pawn->Pointer.Y,24.+90.*Gone/.4,24.+90.*Gone/.4,Faded(Lemon,1.-Gone/.4));
         Mark(Dash::Play::Hand,Pawn->Pointer.X+D*.44,Pawn->Pointer.Y+D*.39,D,D);

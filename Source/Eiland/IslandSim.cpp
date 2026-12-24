@@ -1,4 +1,5 @@
 #include "IslandInside.h"
+#include "IslandTred.h"
 #include "IslandCityPlan.h"
 #include "IslandDinoLand.h"
 #include "IslandKoepel.h"
@@ -1425,6 +1426,7 @@ void Game::Bail()
 void Game::Interact()
 {
     if (dieren.Busy()) { dieren.Use(*this); return; }           // on the back of an animal: nothing beside the road goes before getting off
+    if (grip==2) { used=nook; return; }                         // the square of a controller: what stands here, and no ride
     if (klein.Use(*this)) return;
     if (space.Use(*this)) return;
     bool front=false;
@@ -1445,6 +1447,7 @@ void Game::Interact()
             return;
         }
         const Vehicle next=Nearby();
+        if (grip==1 && next!=Foot) { SetActive(next); sound=Cue::Switch; return; }            // and the triangle: the ride before anything beside it
         if (pet.strokable && (next==Foot || Distance(fleet[Foot],fleet[next])>Ride(next).length*.5+1.6) && pet.Stroke(*this)) return;
         if (next==Foot || (nook>=0 && Distance(fleet[Foot],fleet[next])>Ride(next).length*.5+1.6)) { used=nook; return; }
         SetActive(next);
@@ -1641,6 +1644,7 @@ void Game::Step(const Control& asked,double seconds)
     if(throne>0.) { if(throne>.8 && (c.use || c.jump)) c.go=1.; c.use=c.jump=false; }       // from the throne every key means: get up
     dek.Keys(*this,c); golf.Keys(*this,c); toneel.Keys(*this,c); speel.Keys(*this,c); kast.Keys(*this,c); drijf.Keys(*this,c); kussen.Keys(*this,c); slaap.Keys(*this,c); pan.Keys(*this,c); werf.zwaai.Keys(*this,c);
     if (c.use && splashTimer<=0 && riding<0 && company.Use(*this)) c.use=false;          // for a friend
+    grip=c.grip;
     if (c.use && splashTimer<=0 && riding<0) Interact();
     if (used>=0 && (!std::strcmp(spots[size_t(used)].id,"troon") || !std::strcmp(spots[size_t(used)].id,"bioscoop"))) { throne=1.e-6; throneFrom=fleet[Foot]; }
     if (used>=0 && !std::strcmp(spots[size_t(used)].id,"airhockey")) hockey.Sit(std::cos(spots[size_t(used)].yaw)>0.?0:1);
@@ -1823,7 +1827,8 @@ void Game::Stroll(const Control& c,double dt)
     // Wading is slow, and the deeper it gets the slower he goes. Against a bale he leans, and shoves it along step by step.
     const double pace=romp.pace*schat.Pace()*(move<.5?move*3.6:1.8+(move-.5)*(c.boost?11.2:6.4))*(1.-.5*wade)/(1.+1.9*max(0.,shoving-.16));
     const double target=pace*max(.0,std::cos(turn))*(airborne?1.:Toil(p));
-    const double accel=airborne?6.:target>p.speed?19.:27.;
+    // He is off at once, and a little later at full speed. Not slower than this, and stopping as short as ever: he jumps from lily to lily, and rolls off a slide onto a ledge.
+    const double accel=airborne?6.:target>p.speed?20.-7.*Ease((p.speed-1.2)/2.6):27.;
     p.speed=Approach(p.speed,target,accel*dt);
     motion.lean+=(clamp(angle/dt*.032,-.18,.18)*min(1.,p.speed/3.)-motion.lean)*(1.-std::exp(-dt*12.));
     motion.squat+=((p.speed-before)/dt*.003+min(.2,.3*max(0.,shoving-.1))*move-motion.squat)*(1.-std::exp(-dt*12.));
@@ -2283,6 +2288,7 @@ void Game::Move(const Control& c,double dt)
                 const double fell=-p.vz;
                 if(chute && floor>.14) Announce(Toast::Landed,0);
                 airborne=chute=skydive=false; p.vz=0.;
+                if(foot && p.speed>1.) motion.stride=std::floor(motion.stride*2.+1.)*.5;          // off one foot, down on the other
                 if(foot) BounceUp(p,fell,c);
             }
         }
@@ -2304,7 +2310,10 @@ void Game::Move(const Control& c,double dt)
         const double walked=min(Distance(prev,p),dt*8.);
         const double pace=walked/max(.00001,dt);
         motion.gait+=(pace-motion.gait)*(1.-std::exp(-dt*18.));
-        if(!airborne) motion.stride+=walked/(1.15+.95*Ease((pace-1.4)/2.4)+.8*Ease((pace-4.)/3.4));
+        motion.beside+=((!airborne && pace>1.?clamp(Wrap(std::atan2(p.y-prev.y,p.x-prev.x)-p.yaw),-1.3,1.3):0.)-motion.beside)*(1.-std::exp(-dt*9.));
+        // He sets off with the foot whose turn it is: it leaves the ground at once.
+        if(!airborne && pace>.05 && motion.gait-pace*(1.-std::exp(-dt*18.))<.02) { const double part=motion.stride-std::floor(motion.stride); motion.stride+=(part<.08?.08:part<.16?part:part<.58?.58:part<.66?part:1.08)-part; }
+        if(!airborne) motion.stride+=walked/tred::Stride(pace);
         const Basin* pool=Pool(p.x,p.y,p.z);
         const double level=pool?pool->level:tocht::hol::Droog(p.x,p.y,p.z)?-1.e3:0.;      // in the treasure hall under the sunken city it is dry
         const double bed=pool?PoolBed(*pool,p.x,p.y,p.z):p.z<1.?Bed(p.x,p.y):Surface(p.x,p.y);

@@ -79,21 +79,14 @@ V Tipped(double tip,double high)
     return pivot+Turned(About(X,-tip),ankle-pivot);
 }
 
-// How he goes at a speed: everything as a mix of walking (1), jogging (3) and running (5 metres a second and more).
-struct Gait { double duty,front,lift,push,curl,heel,wide,rises,low; };
-Gait GaitAt(double v)
-{
-    const double jog=Between(v,1.5,2.9), run=Between(v,3.2,5.), fast=Between(v,5.,7.6);
-    const auto of=[&](double a,double b,double c,double d) { return Mix(Mix(Mix(a,b,jog),c,run),d,fast); };
-    const double stride=Stride(v), carried=of(.57,.50,.45,.47);
-    return {std::clamp(carried/stride,.16,.60),carried*of(.45,.43,.42,.41),of(.060,.17,.25,.29),of(46.,50.,54.,58.)*Deg,of(0.,44.,58.,66.)*Deg,of(16.,7.,5.,4.)*Deg,of(.016,.012,.006,.004),of(.50,.34,.24,.20),of(0.,.010,.018,.022)};
-}
+// A curve of so many points at a moment from 0 to 1.
+template<int N> double At(const float (&c)[N],double k) { k=std::clamp(k,0.,1.)*(N-1); const int i=std::min(int(k),N-2); return c[i]+(c[i+1]-c[i])*(k-i); }
 }
 
 double Stride(double speed)
 {
     const auto ease=[](double t) { t=std::clamp(t,0.,1.); return t*t*(3.-2.*t); };
-    return 1.15+.95*ease((speed-1.4)/2.4)+.8*ease((speed-4.)/3.4);
+    return .85+.35*ease((speed-.6)/1.4)+.75*ease((speed-1.6)/3.)+.9*ease((speed-3.8)/3.8);
 }
 
 // ---------------------------------------------------------------- from one movement into another
@@ -180,26 +173,29 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
 
     if(!fresh && std::hypot(on.at.x-lastX,on.at.y-lastY)>2.5) fresh=true;                   // he turned up somewhere else
     // ---- How he really goes, and the beat of his steps.
-    if(fresh) { vx=on.speed*cy; vy=on.speed*sy; beat=0.; bounce=bounceV=drop=0.; lastClimb=0.; ready=0.; quiet=0.; }
+    if(fresh) { ax=ay=steps=0.; vx=on.speed*cy; vy=on.speed*sy; beat=0.; bounce=bounceV=drop=0.; lastClimb=0.; ready=0.; quiet=0.; stands=on.goes?0.:1.; }
     else if(dt>0.) {
-        const double k=Slack(30.,dt);
+        const double k=Slack(30.,dt),wx=vx,wy=vy,soon=Slack(16.,dt);
         vx+=((on.at.x-lastX)/dt-vx)*k; vy+=((on.at.y-lastY)/dt-vy)*k;
+        ax+=(std::clamp((vx-wx)/dt,-16.,16.)-ax)*soon; ay+=(std::clamp((vy-wy)/dt,-16.,16.)-ay)*soon;
     }
     const double v=std::hypot(vx,vy);
     const bool ground0=on.ground && !on.water && !on.goes && std::abs(on.speed)<.12;
-    double run=Part(on.phase-lastPhase); if(run>.5 || fresh) run=0.;
+    double run=Part(on.phase-lastPhase); if(run>.5 || fresh || !owned) run=0.;                 // out of the air his stride goes on where it comes down (IslandSim.cpp)
     // He stands, and yet he goes: something carries him, and his feet along with him.
     if(!fresh && !on.goes && ground0 && dt>0. && std::hypot(on.at.x-lastX,on.at.y-lastY)>.25*dt) for(Foot& F:foot) { F.x+=on.at.x-lastX; F.y+=on.at.y-lastY; }
     lastPhase=on.phase; lastX=on.at.x; lastY=on.at.y;
     const double wanted=std::max(v,on.speed*.6)/Stride(v);
     beat=fresh?wanted:Mix(beat,wanted,Slack(24.,dt));
-    const Gait gait=GaitAt(v);
+    static const Tread none{.6f,.2f,-.2f,.05f,.1f,{0.f,1.f},{},{},{},{},{}};
+    const Tread& gait=on.tread?*on.tread:none; const double duty=std::clamp(double(gait.front-gait.back)/Stride(v),.16,.62), roll0=gait.roll[0], roll1=gait.roll[16];
+    steps+=((on.goes && on.tread?Between(v,.3,1.2):0.)-steps)*(fresh?1.:Slack(14.,dt));       // how much of him goes by the recorded steps
     const bool ground=on.ground && !on.water;
     const bool ours=on.own && ground;
 
     // ---- Through his knees: he lands, he pushes off.
     if(dt>0. && !fresh) {
-        if(ground && !grounded) { knock=std::clamp(-lastClimb,0.,9.); bounceV-=knock*(v>1.5?.34:.52); }
+        if(ground && !grounded) { knock=std::clamp(-lastClimb,0.,9.); bounceV-=knock*Mix(.52,.20,Between(v,1.,4.)); }
         if(!ground && grounded && on.climb>2.) bounceV-=2.2;
         if(!ground) lastClimb=on.climb;
         const double stiff=ground?15.:22., soft=1.55;                       // a little less than no swing at all: he comes up lively
@@ -207,6 +203,7 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
         bounce=std::clamp(bounce,-.20,.05);
     }
     if(ground && !grounded) quiet=0.;
+    stands+=((on.goes || !ground?0.:1.)-stands)*(fresh?1.:Slack(on.goes || !ground?25.:3.5,dt));
     quiet+=dt;
 
     // ---- The flat place of each foot in the movement as it was made, in the space of the mesh.
@@ -237,7 +234,7 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
         if(!fresh && on.goes) {
             // He lands running: the leg that should be in the air goes on.
             const double u=Part(on.phase+(e?.5:0.));
-            if(u>=gait.duty) { F.down=false; F.s=0.; F.u0=std::min(u,.80); F.fx=F.x; F.fy=F.y; F.fz=F.fz0=F.z; F.fyaw=F.yaw; F.ftip=0.; }
+            if(u>=duty) { F.down=false; F.u0=duty; F.s=std::min(.85,(u-duty)/(1.-duty)); F.fx=F.x; F.fy=F.y; F.fz=F.fz0=F.z; F.fyaw=F.yaw; F.ftip=0.; }
         }
         // Out of the water: his legs were straight behind him. One comes forward, and the other a step later; not both in a flash.
         F.soak=0.; if(swam && !fresh && on.goes) { const double u=Part(on.phase+(e?.5:0.)); F.down=false; F.s=0.; F.u0=.80; F.fx=F.x; F.fy=F.y; F.fz=F.fz0=F.z; F.fyaw=F.yaw; F.ftip=0.; F.soak=.36+(u<.5?.5/std::max(beat,1.2):0.); }
@@ -248,7 +245,7 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
     };
 
     // ---- The hips as low as the landing makes them.
-    const double low=bounce-(ours?gait.low:0.);
+    const double low=bounce;
     const auto hip=[&](int e,double lower) { V h=P[body.leg[e].hip]; h.z+=low-lower; return h; };
     const double thigh=Long(body.rest[body.leg[0].knee]-body.rest[body.leg[0].hip]), shin=Long(body.rest[body.leg[0].ankle]-body.rest[body.leg[0].knee]), leg=(thigh+shin)*.9985;
 
@@ -271,13 +268,13 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
             F.since+=dt; F.slid=0.;
             double tip=F.tip;
             if(on.goes && F.down && F.timed) F.timed=false;
-            if(u<gait.duty || u>=.85 || !on.goes) F.odd=false;                       // it came down out of time: this step it only stands
+            if(u<duty || u>=.85 || !on.goes) F.odd=false;                       // it came down out of time: this step it only stands
             if(F.down) {
                 if(on.goes) {
                     // Time to lift it; or it is too far behind to stay.
                     const V reach=world({made[e].ankle.x,0.,0.});
                     const double behind=(reach.x-F.x)*cy+(reach.y-F.y)*sy;
-                    if((u>=gait.duty && u<.80 && !F.odd) || (behind>.50 && Other.down) || behind>.62 || (drop>.10 && behind>.30) || (F.over && u<.85)) lift(F,std::min(u,.80),false,.25);
+                    if((u>=duty && u<.80 && !F.odd) || (behind>.50 && Other.down) || behind>.62 || (drop>.10 && behind>.30) || (F.over && u<.85)) lift(F,std::min(u,.80),false,.25);
                 } else if(e==worst && Other.down && (quiet>.10 || most>2.)) lift(F,0.,true,std::clamp(.20+.05*most,.22,.34));
             } else if(on.goes && F.timed) { F.timed=false; F.u0=std::max(0.,std::min(.8,u-F.s*.4)); }
             if(!F.down) {
@@ -293,14 +290,19 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
                 // Where he will be by then, and his foot before him.
                 double tx,ty,tyaw;
                 if(on.goes) {
-                    const double front=std::min(gait.front,v*.30+.05), aside=(std::abs(made[e].ankle.x)*.25+(body.rest[body.leg[e].ankle].x*side+gait.wide)*.75)*side;
-                    tx=on.at.x+vx*rest+cy*front+sy*aside; ty=on.at.y+vy*rest+sy*front-cy*aside; tyaw=Wrap(heading+side*-4.*Deg);
+                    // He may be setting off or stopping: then he is further by then, or less far.
+                    const double front=std::min(double(gait.front),v*.30+.05), aside=std::max(.042,double(gait.side))*side, more=rest*rest*.5;
+                    double far=(vx*cy+vy*sy)*rest+(ax*cy+ay*sy)*more+front; const double over=(vx*sy-vy*cy)*rest+(ax*sy-ay*cy)*more;
+                    // Coming to a stop: no further than where he will stand, or he would have to step back.
+                    if(const double slows=-(ax*cy+ay*sy);slows>4.) far=Mix(far,std::min(far,v*v/(2.*slows)+.07),Between(slows,4.,8.));
+                    tx=on.at.x+cy*far+sy*(over+aside); ty=on.at.y+sy*far-cy*(over+aside); tyaw=Wrap(heading-side*gait.yaw);
                 } else { const double slow=std::min(rest,.12); tx=homes[e].x+vx*slow; ty=homes[e].y+vy*slow; tyaw=toes[e]; }
                 const double s=std::min(F.s,1.);
                 // Of the way that is left it takes the part that belongs to this moment: so the goal may move, and nothing jumps.
-                const double late=on.goes?1.-.06*Between(v,5.2,7.):1.;
-                const auto part=[&](double now,double then,double late2=1.) { const double a=Soft(std::pow(std::clamp(then,0.,1.),late2)), b=Soft(std::pow(std::clamp(now,0.,1.),late2)); return a>=1.?1.:std::clamp((b-a)/(1.-a),0.,1.); };
-                const double k=part(s*1.07,before*1.07,late);                 // it is above its place a moment before it is down
+                const double brisk=on.goes?Between(v,.3,1.2):0.;
+                const auto part=[&](double now,double then) { const double a=Soft(then), b=Soft(now); return a>=1.?1.:std::clamp((b-a)/(1.-a),0.,1.); };
+                const auto way=[&](double q) { return Mix(Soft(q*1.07),At(gait.go,q),brisk); };
+                const double k0=way(before), k=k0>=1.?1.:std::clamp((way(s)-k0)/(1.-k0),0.,1.);
                 // The whole of his shoe on one step: a little further or a little less far than he meant to. Settled well before it is there.
                 const double tc=std::cos(tyaw), ts=std::sin(tyaw);
                 const auto under=[&](double x,double y,double& uneven) { const double a=floor(x+tc*Ball,y+ts*Ball), b=floor(x-tc*Heel,y-ts*Heel); uneven=std::abs(a-b); return std::max(a,b); };
@@ -311,15 +313,17 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
                     for(const double by:{.05,-.05,.10,-.10,.15,-.15}) { double now=0.; under(tx+tc*by,ty+ts*by,now); if(now<best-.02) { best=now; F.nudge=by; if(now<.03) break; } }
                 }
                 tx+=tc*F.nudge; ty+=ts*F.nudge;
-                const double high=under(tx,ty,uneven), tz=uneven>.085?high:floor(tx,ty);
+                const double high=under(tx,ty,uneven); double tz=uneven>.085?high:floor(tx,ty);
+                // Over an edge he runs on level and falls: only where it goes down bit by bit, a stair or a slope, does his foot go down with it.
+                if(on.goes && tz<on.at.z-.28 && floor((on.at.x+tx)*.5,(on.at.y+ty)*.5)>on.at.z-.08) tz=on.at.z;
                 const double fromX=F.x, fromY=F.y;
                 F.x+=(tx-F.x)*k; F.y+=(ty-F.y)*k; F.yaw=Wrap(F.yaw+Wrap(tyaw-F.yaw)*part(s*1.15,before*1.15));
                 // Up a step early, down a step late.
                 F.fz+=(tz-F.fz)*(tz>F.fz?part(s*1.4,before*1.4):part((s-.35)/.65,(before-.35)/.65));
                 F.z=F.fz;
-                const double brisk=on.goes?Between(v,.3,1.2):0., far=std::hypot(tx-F.fx,ty-F.fy);
-                const double small=std::min(.055,.022+far*.12);
-                F.z+=Mix(small,gait.lift,brisk)*(1.-.62*std::clamp(std::abs(tz-F.fz0)/.30,0.,1.))*Arch(s,1.35,Mix(1.4,1.25,brisk));
+                const double far=std::hypot(tx-F.fx,ty-F.fy), small=std::min(.055,.022+far*.12);
+                F.z+=Mix(small*Arch(s,1.35,1.4),std::max(At(gait.high,s),.028*std::min(1.,std::min(s,1.-s)/.14)),brisk)*(1.-.62*std::clamp(std::abs(tz-F.fz0)/.30,0.,1.));
+                F.aside=brisk*side*At(gait.out,s); F.twist=-brisk*side*At(gait.turn,s);
                 // Over whatever is in its way: the edge of the next step, the slope. It sees it two pictures beforehand.
                 if(on.goes) {
                     const double fx=F.x+(F.x-fromX)*2., fy=F.y+(F.y-fromY)*2., c=std::cos(F.yaw), sn=std::sin(F.yaw);
@@ -327,21 +331,24 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
                     const double least=std::max(0.,way+.035*std::min(1.,s/.1)-F.z);
                     F.up+=(least-F.up)*Slack(least>F.up?45.:9.,dt); F.z+=F.up*std::min(1.,(1.-s)/.18);
                 } else F.up=0.;
-                tip=F.ftip*(1.-Soft(s/.70))+gait.curl*brisk*std::clamp(1.55-F.ftip/(80.*Deg),.35,1.)*Arch(s,1.6,2.4)-gait.heel*brisk*Soft((s-.55)/.45)+(1.-brisk)*14.*Deg*std::sin(Pi*s)*(1.-s);
-                if(F.s>=1.) { F.down=true; F.soak=0.; F.z=tz; F.since=0.; F.lands=tip; F.timed=false; F.odd=on.goes && u>=gait.duty*.8 && u<.85; }
+                tip=Mix(F.ftip*(1.-Soft(s/.70))+14.*Deg*std::sin(Pi*s)*(1.-s),At(gait.tip,s)+(F.ftip-gait.tip[0])*(1.-Soft(s/.45)),brisk);
+                if(F.s>=1.) { F.down=true; F.soak=0.; F.z=tz; F.since=0.; F.lands=tip; F.timed=false; F.odd=on.goes && u>=duty*.8 && u<.85; }
             }
             if(F.down) {
                 const double was=F.tip;
-                tip=F.lands*(1.-Soft(F.since/.075));
-                if(on.goes && u<.85 && !F.odd) tip+=gait.push*std::pow(std::clamp((u/gait.duty-gait.rises)/(1.-gait.rises),0.,1.1),1.7);
+                F.aside*=std::exp(-30.*dt); F.twist*=std::exp(-30.*dt);
+                // From his heel over the whole of his foot onto his toes, as they did it.
+                const double q=u<.85 && !F.odd?u/duty:0., rolls=steps*(q<=1.?At(gait.roll,q):roll1+(roll1-gait.roll[14])*std::min(q-1.,.12)*8.);
+                tip=rolls+(F.lands-steps*roll0)*(1.-Soft(F.since/.075));
                 // It may not wring his knee: then it turns on its ball.
                 const double wrung=Wrap(F.yaw-toes[e]);
                 if(std::abs(wrung)>.80) {
-                    const double bx=F.x+Ball*std::cos(F.yaw), by=F.y+Ball*std::sin(F.yaw);
+                    const double on2=F.tip<-.03?-Heel:Ball, bx=F.x+on2*std::cos(F.yaw), by=F.y+on2*std::sin(F.yaw);          // or on his heel, when he stands on that
                     F.yaw=Wrap(F.yaw-(wrung-(wrung>0.?.80:-.80)));
-                    F.x=bx-Ball*std::cos(F.yaw); F.y=by-Ball*std::sin(F.yaw);
+                    F.x=bx-on2*std::cos(F.yaw); F.y=by-on2*std::sin(F.yaw);
                 }
-                { const double c=std::cos(F.yaw), s=std::sin(F.yaw), a=floor(F.x+c*Ball,F.y+s*Ball), b=floor(F.x-c*Heel,F.y-s*Heel); F.z=std::abs(a-b)>.085?std::max(a,b):floor(F.x,F.y); }
+                { const double c=std::cos(F.yaw), s=std::sin(F.yaw), a=floor(F.x+c*Ball,F.y+s*Ball), b=floor(F.x-c*Heel,F.y-s*Heel), low=std::abs(a-b)>.085?std::max(a,b):floor(F.x,F.y);
+                    if(!(on.goes && low<F.z-.25 && low<on.at.z-.25)) F.z=low; }                // past the edge, and he himself is still on it: his foot does not drop down without him
                 if(F.since>.075 && !on.goes) tip=Mix(was,tip,Slack(16.,dt));
             }
             F.tip=tip;
@@ -362,10 +369,10 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
         const double side=e?-1.:1.;
         V A; Q T;
         if(mine) {
-            const Q lies=About(Z,F.yaw-Pi*.5)*About(X,F.slopeP)*About(Y,-F.slopeR);
+            const Q lies=About(Z,F.yaw+F.twist-Pi*.5)*About(X,F.slopeP)*About(Y,-F.slopeR);
             const auto ankle=[&](double tip) {
                 const V d=Turned(lies,Tipped(tip,tall));
-                return inside({F.x+d.x,F.y+d.y,F.z+d.z});
+                return inside({F.x+d.x+sy*F.aside,F.y+d.y-cy*F.aside,F.z+d.z});
             };
             A=ankle(F.tip);
             const V H=hip(e,drop), H0=hip(e,0.);
@@ -374,8 +381,8 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
             if(F.down && before<.02 && Long(A-H)>leg && F.tip<70.*Deg) {
                 double a=F.tip,b=70.*Deg;
                 for(int k=0;k<12;k++) { const double m=(a+b)*.5; (Long(ankle(m)-H)>leg?a:b)=m; }
-                F.over=on.goes && b>gait.push+6.*Deg;               // off the ground with it: he cannot reach it any more
-                F.tip=std::min(b,on.goes?gait.push+6.*Deg:70.*Deg); A=ankle(F.tip);
+                F.over=on.goes && b>roll1+6.*Deg;               // off the ground with it: he cannot reach it any more
+                F.tip=std::min(b,on.goes?roll1+6.*Deg:70.*Deg); A=ankle(F.tip);
             } else F.over=false;
             // His body goes down for a foot that stands, and beforehand for one that is about to.
             const double counts=F.down?1.:Soft((F.s-.5)/.5);
@@ -385,7 +392,7 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
             }
             if(!F.down) {
                 // A heel goes to his seat at the most, never through it: under his hips the foot stays lower.
-                const double across=std::hypot(A.x-H.x,A.y-H.y)/.21, most=H.z-.235*std::exp(-across*across), over=(A.z-most)/.035;
+                const double across=std::hypot(A.x-H.x,A.y-H.y)/.21, most=H.z-(.235-std::min(.055,F.up*.4))*std::exp(-across*across), over=(A.z-most)/.035;
                 if(over>-4.) A.z=most+.035*(over-std::log1p(std::exp(over)));
             }
             T=Back(on.turn)*lies*About(X,-F.tip);
@@ -424,17 +431,18 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
         if(!mine && !ground) A=A+down;                               // in the air his legs come along
         if(swap) {                                                  // from the movement to the ground or back: also here nothing jumps
             F.off=F.ankle-A; F.offPace=F.ran; F.offTurn=Log(F.turn*Back(T)); F.offSpin={};
-            if(const double n=Long(F.offPace), most=mine?3.:5.;n>most) F.offPace=F.offPace*(most/n);
+            if(const double n=Long(F.offPace), most=mine?2.:5.;n>most) F.offPace=F.offPace*(most/n);
         }
         if(fresh) F.off=F.offPace=F.offTurn=F.offSpin={};
         if(swap) F.swapped=0.; else F.swapped+=dt;
-        const double quick=mine?(on.goes?27.:20.):ground || on.water?15.:6.+8.*Soft(F.swapped/.15);     // a leg that swings as he jumps swings on for a moment
+        const double quick=mine?(on.goes?34.:20.):ground || on.water?15.:6.+8.*Soft(F.swapped/.15);     // a leg that swings as he jumps swings on for a moment
         Die(F.off,F.offPace,quick,dt); Die(F.offTurn,F.offSpin,quick,dt);
         A=A+F.off; T=Clean(Exp(F.offTurn)*T);
         if(!on.water) { V w=world(A); const double here=floor(w.x,w.y)+tall; if(w.z<here-.001 && w.z>here-.30 && !mine) { w.z=here; A=inside(w); } }
         const V H=P[L.hip]; V d=A-H; double l=Long(d);
         // A leg that comes near its full length gets there ever more slowly: a knee that shoots straight is what one sees as a jerk.
-        const double free=leg*(mine?(F.down?.988:.93):.985), slack=leg-free;
+        // Only when he just stands does it go nearly straight: with a step it is there again at once.
+        const double free=leg*(mine?(F.down?.988+.0105*stands:.93):.985), slack=leg-free;
         if(l>free) { const double now=free+slack*(1.-std::exp(-(l-free)/slack)); d=d*(now/l); A=H+d; l=now; }
         const double least=std::abs(thigh-shin)+.03; if(l<least) { d=Unit(d)*least; A=H+d; l=least; }
         const V way=d*(1./l);
@@ -443,7 +451,7 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
         const V toe=Turned(T,Y); const double toes=std::atan2(-toe.x,toe.y);
         const double aim=face+Wrap(toes-face)*.5-side*6.*Deg;
         // It is a hinge: whichever way the leg goes, also with his foot as high as his hip, the knee bends about the same axis.
-        V axis=mine?V{std::cos(aim),std::sin(aim),0.}:made[e].axis;
+        V axis=mine?Unit(V{std::cos(aim),std::sin(aim),0.}*(1.-steps*.8)+made[e].axis*(steps*.8),X):made[e].axis;
         if(fresh) F.axisOff={}; else if(swap) F.axisOff=F.axis-axis;
         F.axisOff=F.axisOff*std::exp(-11.*dt); axis=Unit(axis+F.axisOff,X); F.axis=axis;
         V bow=Cross(axis,way); bow=Long(bow)>1.e-3?Unit(bow):Y;

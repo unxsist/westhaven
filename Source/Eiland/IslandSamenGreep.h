@@ -17,13 +17,13 @@ namespace samen
 struct Greep
 {
     // The buttons as XInput numbers them.
-    enum : uint16_t { Up=0x1, Down=0x2, Left=0x4, Right=0x8, Start=0x10, Back=0x20, ThumbL=0x40, ThumbR=0x80, ShoulderL=0x100, ShoulderR=0x200, A=0x1000, B=0x2000, X=0x4000, Y=0x8000 };
+    enum : uint16_t { Up=0x1, Down=0x2, Left=0x4, Right=0x8, Start=0x10, Back=0x20, ThumbL=0x40, ThumbR=0x80, ShoulderL=0x100, ShoulderR=0x200, Touch=0x800, A=0x1000, B=0x2000, X=0x4000, Y=0x8000 };
     uint16_t buttons=0; double axis[6]{};          // left x and y (up is more), right x and y: -1 to 1; the triggers 0 to 1
 
     // One of the shapes that keeps coming, a few hundred times a second, whether he does something or not. Then silence does mean something.
     static bool Steady(const uint8_t* r,int size) { return size>0 && (r[0]!=0x01 || size==64); }
-    // False: that was something else, and what he does has not changed. The PS button, the click of the touch pad and the microphone (the third
-    // byte of the buttons) are nobody's: whoever leans on them by accident notices nothing.
+    // False: that was something else, and what he does has not changed. The PS button and the microphone (the third
+    // byte of the buttons) are nobody's: whoever leans on them by accident notices nothing. The click of the touch pad, in that same byte, is his map.
     bool Read(const uint8_t* r,int size,bool five)
     {
         const uint8_t *lever=nullptr,*face=nullptr,*pull=nullptr;
@@ -38,7 +38,7 @@ struct Greep
         axis[4]=pull[0]/255.; axis[5]=pull[1]/255.;
         static constexpr uint16_t hat[8]={Up,Up|Right,Right,Right|Down,Down,Down|Left,Left,Left|Up};
         if((face[0]&15)<8) buttons=uint16_t(buttons|hat[face[0]&15]);
-        static constexpr struct { int byte; uint8_t bit; uint16_t is; } map[]={{0,0x20,A},{0,0x40,B},{0,0x10,X},{0,0x80,Y},{1,0x01,ShoulderL},{1,0x02,ShoulderR},{1,0x10,Back},{1,0x20,Start},{1,0x40,ThumbL},{1,0x80,ThumbR}};
+        static constexpr struct { int byte; uint8_t bit; uint16_t is; } map[]={{0,0x20,A},{0,0x40,B},{0,0x10,X},{0,0x80,Y},{1,0x01,ShoulderL},{1,0x02,ShoulderR},{1,0x10,Back},{1,0x20,Start},{1,0x40,ThumbL},{1,0x80,ThumbR},{2,0x02,Touch}};
         for(const auto& each:map) if(face[each.byte]&each.bit) buttons=uint16_t(buttons|each.is);
         return true;
     }

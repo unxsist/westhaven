@@ -3,6 +3,7 @@
 #include "IslandGame.h"
 #include "IslandInside.h"
 #include "IslandPace.h"
+#include "IslandGrafiek.h"
 #include "IslandSamenBank.h"
 #include "IslandPaint.h"
 #include "IslandBuildIcons.inl"
@@ -100,6 +101,7 @@ void AIslandPilot::WatchCurtain(double Real)
     if(Veil.shut && Veil.age>0. && Tidied>15. && GEngine && !bTest) { Tidied=0.; GEngine->ForceGarbageCollection(false); }
     if(Veil.shut || Veil.cover>0.) Veil.Step(Real,PlaceReady(Real));
     pace::Dark(Veil.shut?1:0);
+    grafiek::Kijk(Real,!Veil.shut && !bWaking && FApp::HasFocus() && !bTest);
 }
 
 // Everybody's heads, clothes and hats come in on the side while the island is built, so that nobody has to wait for the

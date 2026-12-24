@@ -71,13 +71,14 @@ struct FDuoHands
             const FVector3f F=Fingers[e]; FVector3f N=Unit(Faces[e]-F*(Faces[e]|F));
             FQuat4f Goes=FSeated::Aim(FHands::Fingers(e),FHands::Palm(e),F,N)*Bones.G[E].Inverse();
             if(bWay[e]?(Goes|Way[e])<0.f:Goes.W<0.f) Goes=FQuat4f(-Goes.X,-Goes.Y,-Goes.Z,-Goes.W);
+            if(W>.998f && Goes.W<0.f) Goes=FQuat4f(-Goes.X,-Goes.Y,-Goes.Z,-Goes.W);       // as long as they hold on nothing shows of the way back: then it is the short one again, else his arm goes a whole turn round when they let go
             Way[e]=Goes; bWay[e]=true; FVector3f Spin(Goes.X,Goes.Y,Goes.Z); const float Far=2.f*FMath::Atan2(Spin.Size(),Goes.W); if(!Spin.Normalize()) Spin=FVector3f(0.f,0.f,1.f);
             const FQuat4f Hand=FQuat4f(Spin,Far*W)*Bones.G[E];
             const FVector3f Goal=Bones.P[E]+(Palm[e]-F*7.f-N*2.4f-Bones.P[E])*W;
             // His collarbone goes along a little.
             { const FQuat4f Q=FQuat4f::FindBetweenVectors(Bones.P[A]-Bones.P[C],Goal-Bones.P[C]); const FQuat4f Part=Nlerp(FQuat4f(0.f,0.f,0.f,1.f),Q,.16f*W); Moved(Bones,C,End,Bones.P[C],Part,Bones.P[C]); }
             const FVector3f P0=Bones.P[A],P1=Bones.P[M],P2=Bones.P[E]; const float L1=(P1-P0).Size(),L2=(P2-P1).Size();
-            FVector3f D=Goal-P0; const float Wants=D.Size(),L=FMath::Clamp(Wants,FMath::Abs(L1-L2)+2.f,(L1+L2)*.994f); D=D*(1.f/FMath::Max(Wants,.001f)); Off=FMath::Max(Off,double(FMath::Max(0.f,Wants-L)*W));
+            FVector3f D=Goal-P0; const float Wants=D.Size(),L=FMath::Clamp(Wants,FMath::Abs(L1-L2)+2.f,(L1+L2)*(1.f-.006f*W)); D=D*(1.f/FMath::Max(Wants,.001f)); Off=FMath::Max(Off,double(FMath::Max(0.f,Wants-L)*W));
             const float X=(L1*L1-L2*L2+L*L)/(2.f*L),H=FMath::Sqrt(FMath::Max(0.f,L1*L1-X*X));
             // The side that his elbow is on: from where it is to where it belongs.
             const auto& Points=Last.elbow[e]; FVector3f Now=P1-P0; Now=Now-D*(Now|D);
@@ -87,7 +88,10 @@ struct FDuoHands
                 const float Bent=Now.Size(); double Round=Bend[e].At;
                 if(Bent>1.2f) { Round=FMath::Atan2((Pole^Now)|D,Pole|Now); if(bBend[e]) Round-=6.283185307*FMath::FloorToInt((Round-Bend[e].At)/6.283185307+.5); }
                 if(!bBend[e]) { Bend[e]=FEase(); Bend[e].At=Round; bBend[e]=true; } else Bend[e].To(Round,26.,Step);
-                Pole=FQuat4f(D,float(Bend[e].At*(1.-W))).RotateVector(Pole);
+                if(W>.998f) { const double Turns=6.283185307*FMath::FloorToInt(Bend[e].At/6.283185307+.5); Bend[e].At-=Turns; Round-=Turns; }
+                // The looser the hand, the less his elbow lags behind his own movement: when it is free it is where it would have been.
+                const double Own=FMath::Clamp(W/.2,0.,1.),At=Round+(Bend[e].At-Round)*Own*Own*(3.-2.*Own);
+                Pole=FQuat4f(D,float(At*(1.-W))).RotateVector(Pole);
             }
             const FVector3f J=P0+D*X+Pole*H,T=P0+D*L;
             const FQuat4f Q1=FQuat4f::FindBetweenVectors(P1-P0,J-P0); Moved(Bones,A,End,P0,Q1,P0);

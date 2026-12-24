@@ -206,11 +206,12 @@ void FSketch::Corner(bool Shown)
     const Dash::Part Hour=Dark?Dash::Play::Night:Sky.hour<11.?Dash::Play::Dawn:Sky.hour<17.2?Dash::Play::Noon:Dash::Play::Dusk;
     struct FKnob { const TCHAR* Button; Dash::Part Picture; uint32 Tint; double Size; bool Here; };
     const FKnob Knobs[]={
-        {Pad?TEXT("LS"):TEXT("B"),Dash::Play::Toys,0xffb21e,64.,!G.space.Busy() && !G.Hauled()},
-        {Pad?TEXT("v"):TEXT("G"),Dash::Play::Garage,0x2f7df2,64.,true},
-        {Pad?TEXT("View"):TEXT("V"),Dash::Play::Shirt,0x36c46b,64.,Walking},
-        {Pad?TEXT(">"):TEXT("T"),Air,0x5aa8ff,64.,true},
-        {Pad?TEXT("<"):TEXT("N"),Hour,0x8a63f0,64.,true}};
+        // On a controller the cross holds what he can take out; the garage, his clothes, the weather and the hour are pictures in the pause.
+        {Pad?TEXT(">"):TEXT("B"),Dash::Play::Toys,0xffb21e,64.,!G.space.Busy() && !G.Hauled()},
+        {TEXT("G"),Dash::Play::Garage,0x2f7df2,64.,!Pad},
+        {TEXT("V"),Dash::Play::Shirt,0x36c46b,64.,Walking && !Pad},
+        {Pad?TEXT("<"):TEXT("T"),Pad?Dash::Part(Dash::Play::Hug):Air,0x5aa8ff,64.,!Pad || (G.pet.on && Walking)},
+        {Pad?TEXT("v"):TEXT("N"),Pad?Dash::Part(Dash::Play::Again):Hour,0x8a63f0,64.,true}};
     const double Mx=126.,My=H-126.;
     double Turn=-92.;
     int Row=0;
@@ -344,7 +345,7 @@ void AIslandHUD::DrawHUD()
     // Every button gives a little when he presses it, and sounds. So does whatever he does with a key.
     static double Heard=99.; static uint32 Touched=0;
     const uint32 Under=Pen.Pointing && Pawn->Target.Act!=AIslandPilot::EAct::None?FSketch::Zone(Pawn->Target.Act,Pawn->Target.Value):0;
-    if(Under && PlayerOwner->WasInputKeyJustPressed(EKeys::LeftMouseButton)) { glass::Tap(Under); Pawn->Sounds.Click(ESound::pop,.55,1.); }
+    if(Under && (PlayerOwner->WasInputKeyJustPressed(EKeys::LeftMouseButton) || (Pawn->bPad && PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)))) { glass::Tap(Under); Pawn->Sounds.Click(ESound::pop,.55,1.); }
     else if(Pawn->ButtonAge<Heard && Pawn->ButtonAge<.05) Pawn->Sounds.Click(ESound::pop,.42,1.12);
     else if(Under && Under!=Touched) Pawn->Sounds.Click(ESound::pop,.10,1.75);
     Heard=Pawn->ButtonAge; Touched=Under;
@@ -570,6 +571,11 @@ double FSketch::BesideDial() const { return W-338.-(Pawn->Game.airborne?152.:0.)
 // The yellow card at the bottom: the one thing the E key does here, as a picture.
 void FSketch::Ask() const
 {
+    // Held on the controller: putting back. The ring fills, and letting go is changing his mind.
+    if(const double Part=Pawn->Fingers.Back.part; Pad && Part>.12) {
+        Coin(X0,H*.5,104.,White); Mark(Dash::Play::Again,X0,H*.5,78.,78.,-Now*260.); Arc(Dash::Ring,X0,H*.5,132.,-90.,-90.+360.*FMath::Clamp(Part,0.,1.),Coral,Coral);
+        Card(X0,H*.5+88.,190.,42.,Glass,21.); Label(TEXT("Terugzetten"),X0,H*.5+88.,19.,White,false,170.);
+    }
     const auto& G=Pawn->Game;
     const bool Walking=G.active==Foot, Boat=G.KindOf(G.active)==Kind::Boat, Aloft=G.KindOf(G.active)==Kind::Plane || G.KindOf(G.active)==Kind::Heli;
     // High enough to jump: tell him the parachute is one button away.
@@ -583,7 +589,7 @@ void FSketch::Ask() const
     // In a ride it is a small card beside the big dial, with the picture alone.
     const double In=FromSeat(), Middle=FMath::Lerp(X0,BesideDial(),In), Wide=FMath::Lerp(356.,176.,In)*K;
     Card(Middle,Y,Wide,FMath::Lerp(68.,62.,In)*K,Lemon,34.);
-    Key(Pad?TEXT("Y"):TEXT("E"),Middle-Wide*.5+FMath::Lerp(40.,36.,In),Y-1.+1.5*Beat,FMath::Lerp(48.,42.,In));
+    Key(Pawn->UseSign(),Middle-Wide*.5+FMath::Lerp(40.,36.,In),Y-1.+1.5*Beat,FMath::Lerp(48.,42.,In));
     bool Front=false;
     const bool ByRail=G.rail.aboard>=0 || (Walking && (G.rail.Boardable(G,Front)>=0 || G.rail.AtLever(G)>=0));
     const double Px=Middle+Wide*.5-54., Py=Y-15.+Beat*2.5;

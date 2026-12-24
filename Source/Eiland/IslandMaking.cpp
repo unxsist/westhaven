@@ -85,7 +85,7 @@ void AIslandPilot::ReadMaking(Control& C,APlayerController* PC,double Rx,double 
     const double Ry=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY);
     if(Rx!=0. || FMath::Abs(Ry)>.2) {
         ViewYaw=Wrap(ViewYaw+Rx*Dt*2.7);
-        if(FMath::Abs(Ry)>.2) ViewPitch=FMath::Clamp(ViewPitch-Ry*Dt*1.6,-1.05,.34);
+        if(FMath::Abs(Ry)>.2) ViewPitch=FMath::Clamp(ViewPitch+Ry*Dt*1.6,-1.05,.34);
         CameraWait=1.35;
     } else if(Walking) CameraWait=FMath::Min(CameraWait,.3);
 }
@@ -141,8 +141,8 @@ void AIslandPilot::CheckMaking(int32 Step,const Control& Input,TFunctionRef<void
     case 149: Button(EKeys::Escape,false); break;
     case 150: Expect(!B.open && !bHelp); break;
     // And the pad.
-    case 152: Button(EKeys::Gamepad_LeftThumbstick,true); break;
-    case 153: Button(EKeys::Gamepad_LeftThumbstick,false); break;
+    case 152: Button(EKeys::Gamepad_DPad_Right,true); break;
+    case 153: Button(EKeys::Gamepad_DPad_Right,false); break;
     case 154: Expect(B.open && bPad); Button(EKeys::Gamepad_DPad_Right,true); break;
     case 155: Button(EKeys::Gamepad_DPad_Right,false); break;
     case 156: Expect(B.Chosen()==Part::Loop); Button(EKeys::Gamepad_DPad_Left,true); break;
@@ -410,7 +410,7 @@ void FSketch::Toybox()
         const double Hop=M.bKnown && !Near?0.:FMath::Abs(FMath::Sin(Now*3.2))*FMath::Max(0.,FMath::Sin(Now*.8));
         if(Near && G.active==Foot) {
             const double X=W-166.,Y=H-92.;
-            Card(X,Y,256.,90.,Lemon,45.); Key(Pad?TEXT("LS"):TEXT("B"),X-78.,Y-1.,56.); Mark(Dash::Play::Toys,X+42.,Y-20.-Hop*16.,168.,150.,-4.+Hop*6.);
+            Card(X,Y,256.,90.,Lemon,45.); Key(Pad?TEXT(">"):TEXT("B"),X-78.,Y-1.,56.); Mark(Dash::Play::Toys,X+42.,Y-20.-Hop*16.,168.,150.,-4.+Hop*6.);
         }
         return;
     }

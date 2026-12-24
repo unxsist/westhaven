@@ -139,7 +139,7 @@ const std::vector<Tapijt>& Tapijten()
 }
 double Voet(double x,double y,double z,bool zacht)
 {
-    double best=0.;
+    double best=0.; if(!std::isfinite(x+y)) return 0.;             // it once came as no number at all, and that ended the game (24 December)
     for(const Tapijt& t:Tapijten()) {
         const double u=x-t.x0,w=y-t.y0; if((zacht && !t.zacht) || u<0. || w<0. || u>=t.nx-1. || w>=t.ny-1.) continue;
         const int i=int(u),j=int(w); const double p=u-i,q=w-j; const uint8_t* r=t.hoog.data()+size_t(j)*size_t(t.nx)+size_t(i);

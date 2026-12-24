@@ -228,7 +228,7 @@ void FSketch::SamenCups()
     if(!bThrown && T>.7) { bThrown=true; glass::Burst(X0-W*.3,H*.3,70,860.,0); glass::Burst(X0+W*.3,H*.3,70,860.,0); }
     if(T>1.8) {
         const bool bAgain=Pawn->SamenAgain();
-        if(bAgain) Action(Pad?TEXT("View"):TEXT("U"),TEXT("Nog een keer!"),X0-(W>1000.?170.:150.),H-70.,300.,Mint,EAct::Samen);
+        if(bAgain) Action(Pad?TEXT("Samen"):TEXT("U"),TEXT("Nog een keer!"),X0-(W>1000.?170.:150.),H-70.,300.,Mint,EAct::Samen);
         Action(Pad?TEXT("A"):TEXT("Enter"),TEXT("Verder"),bAgain?X0+(W>1000.?170.:150.):X0,H-70.,230.,Lemon,EAct::Leave);
         Finger();
     }

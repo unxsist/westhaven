@@ -233,7 +233,7 @@ void Tell(APlayerController* PC,const FGrip& Now)
         {XINPUT_GAMEPAD_A,EKeys::Gamepad_FaceButton_Bottom},{XINPUT_GAMEPAD_B,EKeys::Gamepad_FaceButton_Right},{XINPUT_GAMEPAD_X,EKeys::Gamepad_FaceButton_Left},{XINPUT_GAMEPAD_Y,EKeys::Gamepad_FaceButton_Top},
         {XINPUT_GAMEPAD_DPAD_UP,EKeys::Gamepad_DPad_Up},{XINPUT_GAMEPAD_DPAD_DOWN,EKeys::Gamepad_DPad_Down},{XINPUT_GAMEPAD_DPAD_LEFT,EKeys::Gamepad_DPad_Left},{XINPUT_GAMEPAD_DPAD_RIGHT,EKeys::Gamepad_DPad_Right},
         {XINPUT_GAMEPAD_LEFT_SHOULDER,EKeys::Gamepad_LeftShoulder},{XINPUT_GAMEPAD_RIGHT_SHOULDER,EKeys::Gamepad_RightShoulder},{XINPUT_GAMEPAD_LEFT_THUMB,EKeys::Gamepad_LeftThumbstick},{XINPUT_GAMEPAD_RIGHT_THUMB,EKeys::Gamepad_RightThumbstick},
-        {XINPUT_GAMEPAD_BACK,EKeys::Gamepad_Special_Left},{XINPUT_GAMEPAD_START,EKeys::Gamepad_Special_Right}};
+        {XINPUT_GAMEPAD_BACK,EKeys::Gamepad_Special_Left},{XINPUT_GAMEPAD_START,EKeys::Gamepad_Special_Right},{uint16(FGrip::Touch),bank::Touch()}};
     for(const auto& Each:Buttons) if((Now.buttons^Before.buttons)&Each.Bit) Button(Each.Key,(Now.buttons&Each.Bit)!=0);
     static const FKey Axes[]={EKeys::Gamepad_LeftX,EKeys::Gamepad_LeftY,EKeys::Gamepad_RightX,EKeys::Gamepad_RightY,EKeys::Gamepad_LeftTriggerAxis,EKeys::Gamepad_RightTriggerAxis};
     for(int i=0;i<6;i++) if(Now.axis[i]!=Before.axis[i] || Now.axis[i]!=0.) PC->InputKey(FInputKeyEventArgs(Viewport,Device,Axes[i],float(Now.axis[i]),float(FApp::GetDeltaTime()),1,FPlatformTime::Cycles64()));
@@ -304,6 +304,13 @@ bool bank::Keys() { return Side<0 || (Both?int(Both->keys.load())==Side:Side==0)
 bool bank::Pads() { return Holding>0; }
 void bank::Pretend(int Sort) { if(Side<0) { Holding=Sort%10; Helps=Sort/10; } }
 bool bank::Sony() { return Holding>=2; }
+
+// Pressing the large pad in the middle of a PlayStation controller: the engine has no key for that.
+const FKey& bank::Touch()
+{
+    static const FKey Key=[] { const FKey K(TEXT("Westhaven_Touch")); EKeys::AddKey(FKeyDetails(K,FText::FromString(TEXT("Touchpad")),FKeyDetails::GamepadKey)); return K; }();
+    return Key;
+}
 bool bank::Five() { return Holding==3; }
 int bank::Helper() { return Helps.load(); }
 bool bank::Piped()

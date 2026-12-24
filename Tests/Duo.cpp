@@ -40,6 +40,7 @@ static void Play(One& o,EDuo what,double t,bool first,const duo::Spot& me,const 
     EClip clip=EClip::Idle; double row=(t+5.)*30.; const bool own=what==EDuo::None || !Together(what,t,first,fly,clip,row);
     if(own) { clip=speed>4.2?EClip::Sprint:speed>2.1?EClip::Run:speed>.1?EClip::Walk:EClip::Idle; row=(t+5.)*30.; }
     o.phase=FMath::Frac(o.phase+(speed>.05?dt*speed/me.tall/island::tred::Stride(speed/me.tall):0.));
+    o.gang.bTogether=what!=EDuo::None;
     o.gang.Play(clip,row,Kin(clip)?speed/me.tall:-1.,o.phase,dt,.16,s);
     o.hands.Lean(what,duo::Touch(what,t,me,you,first),first,[&](const duo::Dot& d) { return body.In(d); },[&](const duo::Dot& d) { return body.To(d); },me.tall,dt,s,o.bones);
     FSeated::All(s,o.bones);

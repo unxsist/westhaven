@@ -59,7 +59,7 @@ void FIslandBuilder::Fairground()
     };
 
     // ---- The ground. A slab under the paving keeps the land below it and the plants off it.
-    Stand(TEXT("Square"),-601.,99.,Z);
+    Stand(TEXT("Square"),-601.,99.,Z+.004);          // not in the plane of the cobbles
     Put(Box,0x857c6d,{-608.,94.,2.90},{127.,87.,.18}); Put(Box,0x857c6d,{-611.,145.,2.90},{42.,14.,.18});
     Put(Box,0x857c6d,{-601.,55.,2.90},{16.,12.,.18});
     Pawn->RoadDeck.Add({-608.,94.,2.93},{127.,87.,.18},FRotator::ZeroRotator);

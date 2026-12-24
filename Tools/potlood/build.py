@@ -362,6 +362,36 @@ def bee():
             p.box(x - .05, x + .05, s * .07 - .012, s * .07 + .012, 2.9, 3.22, "steel", IRON2, .008)
 
 
+# A chairlift for two: a bench of coloured slats on one arm that hangs on the cable, a bar for the feet. The arm goes up behind the
+# back and beside the head, so that nothing hangs in the picture of whoever rides it. The hips are where those on the bee are.
+def chair(name, a, b):
+    p = parts[name]
+    for k in range(4):                                     # the seat
+        p.box(-.34 + k * .155, -.34 + k * .155 + .135, -.66, .66, .43, .485, "gloss", a if k % 2 == 0 else b, .02)
+    for k in range(3):                                     # and its back: lower than he is, or from behind there is nobody on it
+        z = .56 + k * .12
+        x = -.40 - k * .024
+        p.box(x - .028, x + .028, -.66, .66, z, z + .102, "gloss", b if k % 2 == 0 else a, .02)
+    for s in (-1, 1):
+        q = s * .70
+        p.pipe(wave([(.31, q, .36), (-.10, q, .36), (-.36, q, .42), (-.43, q, .66), (-.48, q, .94)], 22), .036, "gloss", "#f4f6f7", 10)
+        p.pipe(wave([(-.45, q, .76), (-.18, q, .78), (.12, q, .75), (.24, q, .58), (.31, q, .36)], 22), .030, "gloss", "#f4f6f7", 10)
+        p.ball((.31, q, .36), .05, "gloss", a, 12, 8)
+        p.pipe(wave([(.31, q, .36), (.48, q, .10), (.55, q, -.08)], 12), .026, "gloss", "#f4f6f7", 8)
+    p.cyl((.55, -.74, -.08), (.55, .74, -.08), .034, "rubber", "#2b2f33", 10)
+    p.cyl((-.48, -.72, .94), (-.48, .72, .94), .040, "gloss", "#f4f6f7", 12)
+    p.cyl((.31, -.70, .36), (.31, .70, .36), .030, "gloss", "#f4f6f7", 10)
+    p.pipe(wave([(-.48, 0, .94), (-.66, 0, 1.6), (-.56, 0, 2.25), (-.28, 0, 2.7), (0, 0, 2.90)], 26), .048, "gloss", "#f4f6f7", 12)
+    p.ball((-.48, 0, .94), .085, "gloss", a, 14, 10)
+    p.box(-.26, .26, -.05, .05, 2.84, 3.0, "gloss", a, .03)
+    for x in (-.17, .17):
+        w = Part()
+        w.lathe([(0, -.04), (.13, -.04), (.13, -.03), (.10, 0), (.13, .03), (.13, .04), (0, .04)], "steel", "#dfe4e8", 20)
+        p.put(w, [(x, 0, 3.05 + .13)], R=rotx(PI / 2))
+        for s in (-1, 1):
+            p.box(x - .05, x + .05, s * .07 - .012, s * .07 + .012, 2.9, 3.22, "steel", IRON2, .008)
+
+
 # ---------------------------------------------------------------- the road: a rubber on wheels
 def gum():
     p = parts["Gum"]
@@ -489,6 +519,8 @@ mine()
 duck()
 cloud()
 bee()
+chair("Chair", RED, "#ffd23a")
+chair("ChairB", "#2f8dff", "#ffffff")
 gum()
 beside()
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -499,15 +531,15 @@ obs = export("Pen", parts, origins, fbx="fbx" in argv)
 if "shots" in argv:
     stage()
     look.gpu()
-    row = dict(Head=(0, 0), CarA=(-2.75, 0), CarB=(-5.5, 0), Tail=(-8.25, 0), MineHead=(0, 4), MineCar=(-2.5, 4), MineTail=(-5, 4), Duck=(0, 7.4), Flamingo=(-3.4, 7.4), Cloud=(0, 11), Bee=(-4.5, 11), Gum=(-9, 9),
+    row = dict(Head=(0, 0), CarA=(-2.75, 0), CarB=(-5.5, 0), Tail=(-8.25, 0), MineHead=(0, 4), MineCar=(-2.5, 4), MineTail=(-5, 4), Duck=(0, 7.4), Flamingo=(-3.4, 7.4), Cloud=(0, 11), Bee=(-4.5, 11), Chair=(-7, 14), ChairB=(-7, 17), Gum=(-9, 9),
                Gate=(-14, 9), Balloons=(-3, -7), Lamp=(-7, -7), Flag=(-10, -7), Foot=(-14, -5), Gold=(-13, 0))
     for k, ob in obs.items():
         if k in row:
-            place(ob, *row[k], {"Bee": .75, "Balloons": 1.}.get(k, 0.))
+            place(ob, *row[k], {"Bee": .75, "Chair": .75, "ChairB": .75, "Balloons": 1.}.get(k, 0.))
         else:
             ob.location = (0, 0, -50)
     want = [a[1:] for a in argv if a[0] == "="]
-    for name, at, to, lens in (("trein", (7, -4.5, 2.6), (-2.6, 0, .5), 40), ("kop", (5.4, -1.6, 1.5), (1.4, 0, .6), 45), ("mijn", (5, 6.6, 2.2), (-2, 4, .6), 40), ("eend", (3.6, 8.9, 1.5), (-1.2, 7.4, .5), 40), ("wolkbij", (4.5, 13, 2.8), (-2.2, 11, 1.2), 34), ("gum", (-5.6, 11.6, 1.9), (-9, 9, .5), 42), ("poort", (-4.5, 6.4, 2.6), (-14, 9, 2.3), 34), ("staart", (-13, -3.4, 2.2), (-6.5, 0, .5), 40), ("naast", (2, -13, 3.), (-8, -6, 2.), 30)):
+    for name, at, to, lens in (("stoel", (-3.4, 12.2, 2.6), (-7, 15.2, 1.9), 40), ("trein", (7, -4.5, 2.6), (-2.6, 0, .5), 40), ("kop", (5.4, -1.6, 1.5), (1.4, 0, .6), 45), ("mijn", (5, 6.6, 2.2), (-2, 4, .6), 40), ("eend", (3.6, 8.9, 1.5), (-1.2, 7.4, .5), 40), ("wolkbij", (4.5, 13, 2.8), (-2.2, 11, 1.2), 34), ("gum", (-5.6, 11.6, 1.9), (-9, 9, .5), 42), ("poort", (-4.5, 6.4, 2.6), (-14, 9, 2.3), 34), ("staart", (-13, -3.4, 2.2), (-6.5, 0, .5), 40), ("naast", (2, -13, 3.), (-8, -6, 2.), 30)):
         if want and name not in want:
             continue
         shoot(OUT / "obj" / "art" / (name + ".png"), at, to, lens, (800, 450), 10)

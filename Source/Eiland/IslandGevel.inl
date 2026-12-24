@@ -272,7 +272,7 @@ void FIslandBuilder::GevelMoves(const gevel::FShape& S,const FVector2D& Front,do
         const char* Called=LiftNames[Life.Lifts++];
         const double Up=Above->Z-Below->Z; const FVector P=On(*Below);
         auto* Cage=Part<USceneComponent>(); Cage->SetRelativeLocation(P*100.);
-        if(auto* Glass=Solo(Cage,TEXT("gevel/Liftkooi"),FVector::ZeroVector,H)) Glass->SetCullDistance(90000.f);
+        if(auto* Glass=Solo(Cage,TEXT("gevel/Liftkooi"),FVector::ZeroVector,H)) { Glass->SetCullDistance(90000.f); Glass->SetRelativeScale3D(FVector(.997)); }      // free of the wall it rises along
         Chute R{Called,{{P.X,P.Y,P.Z},{P.X,P.Y,P.Z+Up+.02}},{0.,Up},Up>60.?13.:5.,true,false}; G.chutes.push_back(std::move(R));
         auto& New=Pawn->Town.Cages.AddDefaulted_GetRef(); New.Body=Cage; New.Lift=FName(Called); New.At=P; New.Up=Up;
         // Up there he steps out on a floor, with a rail on the side of the street.

@@ -21,6 +21,8 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "GameFramework/GameUserSettings.h"
+#include "IslandGrafiek.h"
+#include "IslandTaal.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -87,6 +89,7 @@ void AIslandPilot::BeginPlay()
     FString Took; double Mark_=FPlatformTime::Seconds();
     const auto Part_=[&](const TCHAR* Name) { const double Now=FPlatformTime::Seconds(); Took+=FString::Printf(TEXT(" %s %.2f"),Name,Now-Mark_); Mark_=Now; };
     FitScreen();
+    taal::Begin(bTest || FPaths::FileExists(bank::Folder()/TEXT("Westhaven.sav")));
     ShowLoading(0.);
     FetchCast();
     Part_(TEXT("cast"));
@@ -144,6 +147,7 @@ void AIslandPilot::BeginPlay()
     Wreck.Smoke.Init(this,3400,false);
     Wreck.Fire.Init(this,2600,true);
     { const auto Heard=Hearing.Get(); Sounds=MoveTemp(Heard->Sounds); Voice=MoveTemp(Heard->Voice); }
+    Voice.Taal(taal::Nu()==taal::Engels);
     Voice.Volume=SavedVolume;
     Voice.SetMode(SavedSpeech);
     Part_(TEXT("sound"));
@@ -166,6 +170,7 @@ void AIslandPilot::BeginPlay()
         if(Saga.look==Look()) { Saga.look.grown=1; Saga.look.head=7; Saga.look.top=6; Saga.look.lower=2; Saga.look.shoes=7; }
     }
     else if(bNew && !bank::On()) BeginFilm();
+    taal::Borden(this);
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_READY   %d obstacles, auto-test %d"),int(Game.walls.size()),int(bTest));
 }
 
@@ -184,6 +189,7 @@ void AIslandPilot::FitScreen()
         int32 W=1280,H=720;
         FParse::Value(FCommandLine::Get(),TEXT("ResX="),W); FParse::Value(FCommandLine::Get(),TEXT("ResY="),H);
         if(W*H>2600000) Dial(TEXT("r.ScreenPercentage"),float(100.*FMath::Sqrt(2600000./(double(W)*H))));
+        if(int Step=0; FParse::Value(FCommandLine::Get(),TEXT("IslandGrafiek="),Step)) grafiek::Begin(W,H);      // the same picture in each of the four steps
         return;
     }
     if(bank::On()) { bank::Picture(); KeepTime(); return; }       // half a screen, and half a card
@@ -208,6 +214,7 @@ void AIslandPilot::FitScreen()
     Dial(TEXT("r.DynamicRes.MaxScreenPercentage"),88.f);
     Dial(TEXT("r.DynamicRes.OperationMode"),2.f);
     KeepTime();
+    grafiek::Begin(Whole.X,Whole.Y,FPaths::FileExists(bank::Folder()/TEXT("Westhaven.sav")));
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_SCREEN %d x %d"),Whole.X,Whole.Y);
 }
 
@@ -229,30 +236,30 @@ Control AIslandPilot::ReadInput(double Dt)
     if (!PC) return C;
     const auto Key=[&](FKey K){ return PC->IsInputKeyDown(K); };
     const auto Press=[&](FKey K){ return PC->WasInputKeyJustPressed(K); };
-    const auto Axis=[&](FKey K) {
-        const double V=PC->GetInputAnalogKeyState(K);
-        return FMath::Abs(V)<.16 ? 0. : FMath::Sign(V)*(FMath::Abs(V)-.16)/.84;
-    };
     // The raw movement: GetInputMouseDelta hands over a few percent of it, too little to look around with.
     constexpr double Paces[]={.55,1.,1.7};
     const auto Roll=[&](FKey K) { return PC->PlayerInput?double(PC->PlayerInput->GetRawKeyValue(K))*Paces[FMath::Clamp(MousePace,0,2)]:0.; };
     const double MX=Roll(EKeys::MouseX),MY=Roll(EKeys::MouseY);
     MouseStir=MouseStir*FMath::Exp(-Dt*7.)+FMath::Abs(MX)+FMath::Abs(MY);
     const bool Stirred=(MX!=0. || MY!=0.) && MouseStir>6.;       // more than a table that trembles
-    const bool Click=Press(EKeys::LeftMouseButton), RightClick=Press(EKeys::RightMouseButton);
+    // In the pause the cross is a click on the picture he has walked to.
+    const bool Click=Press(EKeys::LeftMouseButton)||(bHelp && !bGarage && !bDress && !bMap && !bSamen && Press(EKeys::Gamepad_FaceButton_Bottom)), RightClick=Press(EKeys::RightMouseButton);
     const int Wheel=int(Press(EKeys::MouseScrollUp))-int(Press(EKeys::MouseScrollDown));
-    const double Lx=Axis(EKeys::Gamepad_LeftX),Ly=Axis(EKeys::Gamepad_LeftY);
-    const double Rx=Axis(EKeys::Gamepad_RightX),Ry=Axis(EKeys::Gamepad_RightY);
-    const double RT=Axis(EKeys::Gamepad_RightTriggerAxis),LT=Axis(EKeys::Gamepad_LeftTriggerAxis);
+    // The sticks as the controller gives them, with the dead zone and the feel of IslandHandig.h: the engine's own takes a quarter off first.
+    const auto Raw=[&](FKey K) { return PC->PlayerInput?double(PC->PlayerInput->GetRawKeyValue(K)):0.; };
+    const hand::Two Walk=hand::Move(Raw(EKeys::Gamepad_LeftX),Raw(EKeys::Gamepad_LeftY)), Turns=hand::Round(Raw(EKeys::Gamepad_RightX),Raw(EKeys::Gamepad_RightY),hand::RightDead,hand::RightFull,1.5);
+    const double Lx=Walk.x,Ly=Walk.y,Rx=Turns.x,Ry=Turns.y;
+    const double RT=hand::Pull(Raw(EKeys::Gamepad_RightTriggerAxis)),LT=hand::Pull(Raw(EKeys::Gamepad_LeftTriggerAxis));
+    WatchFocus(PC,Dt); Fingers.Hush|=InMenu();
     if (Key(EKeys::W)||Key(EKeys::S)||Key(EKeys::A)||Key(EKeys::D)||Key(EKeys::E)||Key(EKeys::G)||
         Key(EKeys::SpaceBar)||Key(EKeys::R)||Key(EKeys::F)||Click||RightClick||Wheel||Press(EKeys::MiddleMouseButton)||(Stirred && MouseStir>25.)) bPad=false;
     if (Lx||Ly||Rx||Ry||RT||LT||Key(EKeys::Gamepad_FaceButton_Top)||Key(EKeys::Gamepad_FaceButton_Bottom)||
-        Key(EKeys::Gamepad_FaceButton_Left)||Key(EKeys::Gamepad_Special_Right)) bPad=true;
+        Key(EKeys::Gamepad_FaceButton_Left)||Key(EKeys::Gamepad_Special_Right)||Key(EKeys::Gamepad_Special_Left)||Key(bank::Touch())) bPad=true;
     if(Press(EKeys::J)||Press(EKeys::K)||Press(EKeys::L)||Press(EKeys::P)||Press(EKeys::C)||Press(EKeys::M)||Press(EKeys::Tab)||Press(EKeys::LeftShift)||Press(EKeys::RightShift)||Press(EKeys::H)||
        Press(EKeys::Escape)||Press(EKeys::F1)||Press(EKeys::Enter)||Press(EKeys::Left)||
        Press(EKeys::Right)||Press(EKeys::Up)||Press(EKeys::Down)) bPad=false;
     if(Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)||
-        Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_LeftThumbstick)) bPad=true;
+        Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_LeftThumbstick)||Press(EKeys::Gamepad_RightThumbstick)) bPad=true;
     const bool Wide=Contest.stage==Contest::Finished && Contest.since>2. && (!Contest.Shared() || Contest.racers.empty() || Contest.Podium()>1.8);
     const bool Building=Game.toybox.open || PenShow->Points();       // or the magic pencil; the toy box: the mouse points at the pictures and at the ground
     if(InMenu() || Wide || Building) {
@@ -285,6 +292,7 @@ Control AIslandPilot::ReadInput(double Dt)
         }
         return Way;
     };
+    if(bHelp && bPad && !bGarage && !bDress && !bMap && !bSamen) { FVector2D Way=Steps(false); if(Way.IsNearlyZero()) Way=StickStep(); WalkFocus(Way); } else Focus=FZone();
     const bool Yes=Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom), No=Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||RightClick;
     if(bTitle) {
         // Whatever he presses, on goes the game.
@@ -307,15 +315,18 @@ Control AIslandPilot::ReadInput(double Dt)
         }
         return C;
     }
+    if(WayOut(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Hit(EAct::Back),Key(EKeys::Escape)||Key(EKeys::Gamepad_FaceButton_Right),Dt)) return C;
+    // The small button on the left, and the touchpad: the map, and "Samen" (IslandSamenPlay.cpp).
+    const int View=SamenView(PC,Dt); const bool PadMap=Press(bank::Touch())||View==1;
     if(bMap) {
         const FVector2D Way=Steps(true);
         // The sun and the weather at the top of the map: the same two buttons as in the game.
-        C.weather=Press(EKeys::T)||Press(EKeys::Gamepad_RightShoulder)||Hit(EAct::Weather);
-        C.clock=Press(EKeys::N)||Press(EKeys::Gamepad_LeftShoulder)||Hit(EAct::Clock);
+        C.weather=Press(EKeys::T)||Hit(EAct::Weather);
+        C.clock=Press(EKeys::N)||Hit(EAct::Clock);
         // The stick and the triggers for the pad, dragging and the wheel for the mouse.
         BrowseMap(Dt,FVector2D(Lx,-Ly),Wheel*.22+(RT-LT+Ry*.8)*Dt*1.9+(Hit(EAct::MapZoom)?Target.Value*.45:0.)+.3*(int(Press(EKeys::Equals)||Press(EKeys::Add))-int(Press(EKeys::Hyphen)||Press(EKeys::Subtract))),
             Yes||Press(EKeys::E)||Hit(EAct::MapGo),Press(EKeys::SpaceBar)||Press(EKeys::F)||Press(EKeys::Gamepad_FaceButton_Left)||Hit(EAct::MapWalk),
-            No||Press(EKeys::M)||Press(EKeys::Tab)||Hit(EAct::Back),Click,Key(EKeys::LeftMouseButton),FVector2D(MX,-MY)*.8,Way);
+            No||Press(EKeys::M)||Press(EKeys::Tab)||PadMap||Press(EKeys::Gamepad_Special_Right)||Hit(EAct::Back),Click,Key(EKeys::LeftMouseButton),FVector2D(MX,-MY)*.8,Way);
         if(Hit(EAct::SamenGo)) SamenGo(Target.Value);
         return C;
     }
@@ -329,9 +340,8 @@ Control AIslandPilot::ReadInput(double Dt)
         BrowseWardrobe(Dt,PC,Way,Yes||Goes,No||(!Naming && Press(EKeys::V))||(Start && !Goes),Drawer,(Turning?-MX*.012:0.)-Rx*Dt*2.6,Click);
         return C;
     }
-    if(bSamen) { BrowseSamen(int(Steps(true).X)+int(StickStep().X),Yes||Press(EKeys::E),No||Press(EKeys::U)||Press(EKeys::M)||Hit(EAct::Back),Click); return C; }
+    if(bSamen) { BrowseSamen(int(Steps(true).X)+int(StickStep().X),Yes||Press(EKeys::E),No||Press(EKeys::U)||Press(EKeys::M)||View==2||Press(EKeys::Gamepad_Special_Right)||Hit(EAct::Back),Click); return C; }
     if(!bGarage && SamenRowOpen()) if(SamenRow(int(Steps(true).X)+int(StickStep().X),Yes||Press(EKeys::E)||Press(EKeys::SpaceBar),No||Hit(EAct::Back),Click)) return C;
-    const int View=SamenView(PC,Dt);
     if(!bGarage && (SamenTap(PC,Dt) || Hit(EAct::Samen) || (View==2 && !bHelp))) { SamenPress(); return C; }
     if(Wide && (Yes||Click||Press(EKeys::E)||Press(EKeys::SpaceBar))) { Contest.since=99.; return C; }
     // L or a click on the right stick: music normal, soft or off.
@@ -343,13 +353,13 @@ Control AIslandPilot::ReadInput(double Dt)
         ButtonAge=0.;
         SaveProgress();
     }
-    const bool Shop=Press(EKeys::G)||Press(EKeys::Gamepad_DPad_Down)||Hit(EAct::Shop);
+    const bool Shop=Press(EKeys::G)||Hit(EAct::Shop);
     if(bGarage) {
         // Left and right pick a ride, up and down change family, X paints it.
         if(FMath::Abs(Lx)<.31 && FMath::Abs(Ly)<.31) bMenuStick=false;
         const int Move=int(Press(EKeys::D)||Press(EKeys::Right)||Press(EKeys::Gamepad_DPad_Right)||(!bMenuStick && Lx>.62))-
                        int(Press(EKeys::A)||Press(EKeys::Left)||Press(EKeys::Gamepad_DPad_Left)||(!bMenuStick && Lx<-.62));
-        const int Jump=int(Press(EKeys::S)||Press(EKeys::Down)||Press(EKeys::Gamepad_RightShoulder)||(!bMenuStick && Ly<-.62))-
+        const int Jump=int(Press(EKeys::S)||Press(EKeys::Down)||Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::Gamepad_DPad_Down)||(!bMenuStick && Ly<-.62))-
                        int(Press(EKeys::W)||Press(EKeys::Up)||Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_DPad_Up)||(!bMenuStick && Ly>.62));
         bMenuStick|=FMath::Abs(Lx)>.62 || FMath::Abs(Ly)>.62;
         const int Along=SweepShelf(PC,Dt);
@@ -367,20 +377,20 @@ Control AIslandPilot::ReadInput(double Dt)
         BrowseGarage(Dt,Move?Move:Along?Along:Hit(EAct::Step)?Target.Value:-Wheel,Jump,
             Press(EKeys::C)||Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Left),
             Press(EKeys::Enter)||Press(EKeys::E)||Press(EKeys::F)||Press(EKeys::Gamepad_FaceButton_Bottom)||Hit(EAct::Go)||Again,
-            Shop||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||RightClick||Hit(EAct::Back));
+            Shop||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::Gamepad_Special_Right)||RightClick||Hit(EAct::Back));
         return C;
     }
     if(Shop && !Contest.Active() && Game.splash<=0.) {
         OpenGarage();
         return C;
     }
-    const bool Browse=Press(EKeys::M)||Press(EKeys::Tab)||(Press(EKeys::Gamepad_DPad_Up) && !Game.pencil.open)||Hit(EAct::Places);
+    const bool Browse=Press(EKeys::M)||Press(EKeys::Tab)||PadMap||Hit(EAct::Places);
     if(!bHelp || Browse) RestartProgress=0.;
     if(Browse && !Game.space.aboard) {
         OpenMap();
         return C;
     }
-    if((Press(EKeys::V)||(bHelp?Press(EKeys::Gamepad_FaceButton_Top):View==1)||Hit(EAct::Dress)) && !Contest.Active() && !Game.space.Busy() && !Game.Hauled()) {
+    if((Press(EKeys::V)||Hit(EAct::Dress)) && !Contest.Active() && !Game.space.Busy() && !Game.Hauled()) {
         OpenWardrobe(false);
         return C;
     }
@@ -390,42 +400,51 @@ Control AIslandPilot::ReadInput(double Dt)
         return C;
     }
     // The sky buttons: T or right on the pad for other weather, N or left for another time of day.
-    C.weather=Press(EKeys::T)||Press(EKeys::Gamepad_DPad_Right)||Hit(EAct::Weather);
-    C.clock=Press(EKeys::N)||Press(EKeys::Gamepad_DPad_Left)||Hit(EAct::Clock);
+    C.weather=Press(EKeys::T)||Hit(EAct::Weather);          // with a pad both are in the pause
+    C.clock=Press(EKeys::N)||Hit(EAct::Clock);
     if (bHelp) {
-        if((Press(EKeys::H)||Press(EKeys::Gamepad_LeftThumbstick)||Hit(EAct::Repeat)) && !Saga.resting && Voice.Repeat()) {
+        // The toy box and the pencil have no key of their own to learn first: here they stand as a picture.
+        if(Hit(EAct::Toys) || Hit(EAct::Draw)) {
+            bHelp=false; RestartProgress=0.; if(Contest.Active()) return C;
+            if(Hit(EAct::Toys)) C.build=!Game.toybox.open; else C.pen.take=!Game.pencil.open;
+            return C;
+        }
+        if((Press(EKeys::H)||Hit(EAct::Repeat)) && !Saga.resting && Voice.Repeat()) {
             if(Lore.Line==Voice.Latest()) Lore.WordsTime=Lore.WordsLife;
             bHelp=false;
             RestartProgress=0.;
             return C;
         }
         // Keep this inside Pause. The same shoulder button is turbo in play.
-        if(Press(EKeys::J)||Press(EKeys::Gamepad_RightShoulder)||Hit(EAct::Speech)) {
+        if(Press(EKeys::J)||Hit(EAct::Speech)) {
             Voice.SetMode((Voice.Mode()+2)%3);
             ButtonAge=0.;
             SaveProgress();
         }
         // K or a click: how quickly the mouse looks around.
+        if(!bank::On() && (Press(EKeys::F)||Hit(EAct::Beeld))) { grafiek::Volgende(); ButtonAge=0.; }      // low, medium, high, ultra or by itself (IslandGrafiek.h)
+        if(Press(EKeys::Y)||Hit(EAct::Taal)) { taal::Volgende(); Voice.Taal(taal::Nu()==taal::Engels); taal::Borden(this); ButtonAge=0.; }      // Dutch or English (IslandTaal.h)
         if(Press(EKeys::K)||Hit(EAct::Pace)) { MousePace=(MousePace+1)%3; ButtonAge=0.; SaveProgress(); }
         // P or a click: the yellow arrows on or off.
-        if(Press(EKeys::P)||Press(EKeys::Gamepad_LeftShoulder)||Hit(EAct::Arrows)) { Saga.guiding=!Saga.guiding; ButtonAge=0.; }
+        if(Press(EKeys::P)||Hit(EAct::Arrows)) { Saga.guiding=!Saga.guiding; ButtonAge=0.; }
         // I or a click: snow and Christmas on or off. O or a click: the story waits, or goes on. Then straight back to the game,
         // so that he sees it happen.
-        const bool Cold=Press(EKeys::I)||Press(EKeys::Gamepad_LeftTrigger)||Hit(EAct::Winter), Told=Press(EKeys::O)||Press(EKeys::Gamepad_RightTrigger)||Hit(EAct::Story);
+        const bool Cold=Press(EKeys::I)||Hit(EAct::Winter), Told=Press(EKeys::O)||Hit(EAct::Story);
         if(Cold || Told) {
             if(Cold) PullWinter(); else PullStory();
             bHelp=false;
             RestartProgress=0.;
             return C;
         }
-        if (C.weather || C.clock || RightClick || Hit(EAct::Resume) || Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom)||Press(EKeys::Gamepad_FaceButton_Right)) {
+        if (C.weather || C.clock || RightClick || Hit(EAct::Resume) || Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Right)) {
             bHelp=false;
             RestartProgress=0.;
             return C;
         }
         // A recovery tap should never clear the session's records, even in the menu.
-        const bool StartHold=Press(EKeys::R)||Press(EKeys::Gamepad_FaceButton_Left)||Hit(EAct::Again);
-        const bool Held=Key(EKeys::R)||Key(EKeys::Gamepad_FaceButton_Left)||(Key(EKeys::LeftMouseButton) && Target.Act==EAct::Again);
+        const bool Presses=Key(EKeys::LeftMouseButton)||Key(EKeys::Gamepad_FaceButton_Bottom);
+        const bool StartHold=Press(EKeys::R)||Hit(EAct::Again);
+        const bool Held=Key(EKeys::R)||(Presses && Target.Act==EAct::Again);
         RestartProgress=Held && (StartHold || RestartProgress>0.)?RestartProgress+Dt/1.2:0.;
         if (RestartProgress>=1.) {
             Game.Restart();
@@ -438,7 +457,9 @@ Control AIslandPilot::ReadInput(double Dt)
             ButtonAge=0.;
         }
         // No longer on Q: that is the key for his own seat now, and one press too many would have ended the game.
-        if (Press(EKeys::F10)||bank::Leave(Press(EKeys::Gamepad_Special_Left),Key(EKeys::Gamepad_Special_Left),Dt)||Hit(EAct::Quit))
+        // With a pad it has to be held, like beginning again: one press too many in this menu is easily made.
+        const bool Off=Fingers.Quit.Step(bPad && Target.Act==EAct::Quit && Key(EKeys::Gamepad_FaceButton_Bottom),.9,Dt);
+        if (Press(EKeys::F10)||(bank::On() && bank::Leave(Press(EKeys::Gamepad_Special_Left),Key(EKeys::Gamepad_Special_Left),Dt))||Off||(Hit(EAct::Quit) && !bPad))
         {
             if(bank::On()) bank::Stop(); else if(!Goodnight(true)) UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);
         }
@@ -450,37 +471,49 @@ Control AIslandPilot::ReadInput(double Dt)
     // began in play counts, so a click in a menu never sets anything in motion.
     bMouseGo=!Building && (bMouseGo || Click) && Key(EKeys::LeftMouseButton);
     bMouseStop=!Building && (bMouseStop || RightClick) && Key(EKeys::RightMouseButton);
-    C.go=(Key(EKeys::W)||Key(EKeys::Up)||bMouseGo)?1.:Walking?FMath::Max(0.,Ly):RT;
-    C.brake=(Key(EKeys::S)||Key(EKeys::Down)||(bMouseStop && !Walking))?1.:Walking?FMath::Max(0.,-Ly):LT;
-    C.steer=FMath::Clamp(Lx+double(Key(EKeys::D)||Key(EKeys::Right))-double(Key(EKeys::A)||Key(EKeys::Left)),-1.,1.);
-    C.up=FMath::Clamp(double(Key(EKeys::SpaceBar)||Key(EKeys::Gamepad_FaceButton_Bottom))-
-        double(Key(EKeys::LeftControl)||Key(EKeys::RightControl)||Key(EKeys::C)||Key(EKeys::Gamepad_FaceButton_Right)||(Swims && bMouseStop)),-1.,1.);
+    // On a controller: the left stick walks and steers, the triggers are gas and brake, also where he sits in something that he does not own (a train,
+    // a kart, his own chairlift). A helicopter hangs on its triggers and goes where the stick is pushed; a plane climbs when the stick is pulled back.
     const bool Along=!Walking || OwnSeat.rides;              // in a ride F is for the water, and for what he throws (IslandMaatShow.cpp)
-    C.use=Press(EKeys::E)||(!Along && Press(EKeys::F))||Press(EKeys::Enter)||Press(EKeys::ThumbMouseButton)||Press(EKeys::Gamepad_FaceButton_Top)||
+    const bool Hangs=Game.active!=Foot && Game.Is(Kind::Heli) && !Game.Ride().shifts, Wings=Game.active!=Foot && Game.Aloft() && !Hangs;
+    const double Gas=Hangs?FMath::Max(0.,Ly):Walking?FMath::Max(FMath::Max(0.,Ly),Along?RT:0.):RT, Rem=Hangs?FMath::Max(0.,-Ly):Walking?FMath::Max(FMath::Max(0.,-Ly),Along?LT:0.):LT;
+    C.go=(Key(EKeys::W)||Key(EKeys::Up)||bMouseGo)?1.:Gas;
+    C.brake=(Key(EKeys::S)||Key(EKeys::Down)||(bMouseStop && !Walking))?1.:Rem;
+    C.steer=FMath::Clamp((Walking?Lx:hand::Steer(Raw(EKeys::Gamepad_LeftX)))+double(Key(EKeys::D)||Key(EKeys::Right))-double(Key(EKeys::A)||Key(EKeys::Left)),-1.,1.);
+    // The button that shut a menu does nothing in the world before he has let it go.
+    Fingers.Hush=Fingers.Hush && (Key(EKeys::Gamepad_FaceButton_Bottom)||Key(EKeys::Gamepad_FaceButton_Right));
+    C.up=FMath::Clamp(double(Key(EKeys::SpaceBar)||(!Fingers.Hush && Key(EKeys::Gamepad_FaceButton_Bottom)))-
+        double(Key(EKeys::LeftControl)||Key(EKeys::RightControl)||Key(EKeys::C)||(!Fingers.Hush && Key(EKeys::Gamepad_FaceButton_Right))||(Swims && bMouseStop))+(Hangs?RT-LT:Wings && FMath::Abs(Ly)>.15?-Ly:0.),-1.,1.);
+    // Triangle gets in and out, and the ride goes before what stands beside it; the square is for his hands: use, talk, pick up. It never takes him away.
+    const bool Rides=Press(EKeys::Gamepad_FaceButton_Top), Hands=Press(EKeys::Gamepad_FaceButton_Left) && Walking && !Building, Boards=(Rides || Hands) && Boarding();
+    C.use=Press(EKeys::E)||(!Along && Press(EKeys::F))||Press(EKeys::Enter)||Press(EKeys::ThumbMouseButton)||Rides||(Hands && (!Boards || (Game.nook>=0 && !Along)))||
         (RightClick && Walking && Game.skydive);
-    C.reset=Press(EKeys::R)||Press(EKeys::BackSpace)||Press(EKeys::Gamepad_FaceButton_Left);
+    C.grip=Rides?1:Hands && Boards?2:0;
+    C.reset=Press(EKeys::R)||Press(EKeys::BackSpace)||Fingers.Back.Step(Key(EKeys::Gamepad_DPad_Down) && !Building,Contest.Active()?.35:.75,Dt);
     C.jump=Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom)||(RightClick && Walking && !Swims);
     if(C.use && Walking && HamletKey()) C.use=false;                     // a gong, a horn, a seesaw (IslandHamletShow.cpp)
     // On a toy of the meadow the left button is the same as the space bar: he plays with his hand on the mouse.
     if(Game.spel.busy && Walking) { if(bMouseGo) { C.go=0.; C.up=1.; } C.jump|=Click && !Building; }
     if(C.use && Walking) SamenGreets();                                  // nothing here to do, and a friend over there: he waves
-    C.build=(Press(EKeys::B)||Press(EKeys::Gamepad_LeftThumbstick)) && !Contest.Active();
-    C.whistle=Press(EKeys::X);
-    C.horn=Press(EKeys::H)||Press(EKeys::MiddleMouseButton)||Press(EKeys::Gamepad_LeftShoulder);
-    C.boost=Key(EKeys::LeftShift)||Key(EKeys::RightShift)||Key(EKeys::ThumbMouseButton2)||Key(EKeys::Gamepad_RightShoulder);
+    C.build=(Press(EKeys::B)||(Press(EKeys::Gamepad_DPad_Right) && !Building)) && !Contest.Active();
+    C.whistle=Press(EKeys::X)||(Press(EKeys::Gamepad_DPad_Left) && !Building);
+    C.horn=Press(EKeys::H)||Press(EKeys::MiddleMouseButton)||(!Building && (Press(EKeys::Gamepad_LeftShoulder)||(!Along && Press(EKeys::Gamepad_RightTrigger))));      // on foot the trigger throws, or calls
+    if(Game.spel.busy && Walking && !Building) { C.jump|=Press(EKeys::Gamepad_RightTrigger); if(Key(EKeys::Gamepad_RightTrigger)) C.up=1.; }
+    C.boost=Key(EKeys::LeftShift)||Key(EKeys::RightShift)||Key(EKeys::ThumbMouseButton2)||Key(EKeys::Gamepad_RightShoulder)||
+        Fingers.Run.Step(!Along && !Building && Press(EKeys::Gamepad_LeftThumbstick),Along?0.:Walk.Long(),Dt);
     if(Game.rail.aboard>=0 && Press(EKeys::Q)) RailSeatKey(true);                 // in the train: looking out of the window from his own seat, and back (IslandRailShow.cpp)
     // What the mouse, the right stick and the keys do to the view, and the view to the ride: IslandView.cpp.
     PenShow->Read(C,PC,Rx,Dt);
+    const hand::Two Round=Fingers.Look.Step(Building?0.:Raw(EKeys::Gamepad_RightX),Building?0.:Raw(EKeys::Gamepad_RightY),MousePace,Dt);
     if(Building) { if(Game.toybox.open) ReadMaking(C,PC,Rx,Dt); Chase.Look(Game,C,{},Dt); return C; }
     if(bScripted) return C;
     const double WasX=Chase.handX,WasY=Chase.handY;
-    Chase.Look(Game,C,{MX*.0022,MY*.0018,Rx*Dt*2.5,-Ry*Dt*1.5,!Walking && (bMouseGo || bMouseStop),Wheel},Dt);
+    Chase.Look(Game,C,{MX*.0022,MY*.0018,Round.x,Round.y,!Walking && (bMouseGo || bMouseStop),Wheel},Dt);
     OwnSeat.Look(Game,Chase.handX-WasX,Chase.handY-WasY,Chase.Aiming(),Chase.yaw,Dt);
     OwnEyes.Look(Game,Chase.handX-WasX,Chase.handY-WasY,Dt);
     if(Game.fair.on==Park::Bumpers) C.steer*=seat::BumperSteer(OwnPerch.in);           // round his own eyes the bumper car turns more calmly
     bMoused|=Chase.Aiming();
     if(C.horn && !OwnSeat.rides) SeatHorn();
-    MaatPress(C,Along && (Key(EKeys::F) || (Key(EKeys::Gamepad_FaceButton_Right) && !Game.Flying() && Game.active!=Foot && Game.Ride().kind!=Kind::Heli)),Dt);
+    MaatPress(C,Along && (Key(EKeys::F) || (Key(EKeys::Gamepad_FaceButton_Left) && !(Hands && C.use))),Dt);
     return C;
 }
 
@@ -506,6 +539,7 @@ void AIslandPilot::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if(bTest && !bReel) QualityTiming(false);
+    WatchEars();
     if(bank::Stopped() && !Goodnight(false)) {     // one of the two is done: both keep what they have and go
         static bool bGone=false;
         if(!bGone) { bGone=true; Lore.SaveAge=9.; if(!bWaking) SaveProgress(); FPlatformMisc::RequestExit(false); }
@@ -520,7 +554,8 @@ void AIslandPilot::Tick(float DeltaSeconds)
     Control Input;
     { PACE(Input); if(!Dusk()) Input=ReadInput(Dt); }                // good night: his hands do nothing any more
     if (bTest) {
-        if (bRailTest) RailTest();
+        if (HandTest()) {}
+        else if (bRailTest) RailTest();
         else if (InputFrame<InputTestLength() && !bSkies) CheckInput(Input);
         else TestDrive(Input);
     }
@@ -555,6 +590,7 @@ void AIslandPilot::Tick(float DeltaSeconds)
     if(bTest) FilmFrame();
     { PACE(Narrate); Narrate(Dt); }
     { PACE(Sound); FZeeView Zee(*this); UpdateSound(); }
+    Game.used=-1;         // seen by everybody now: a screen that this opened must not find it again when it shuts, and open once more
     // A resumed capture still simulates and mixes every frame, only skipping PNG readback.
     if(Recording() && ReelFrame++>=ResumeFrame) {
         const FString Frame=ReelDir/FString::Printf(TEXT("View%05d.png"),ReelFrame-1);
@@ -1058,7 +1094,7 @@ void AIslandPilot::CheckInput(Control& Input)
     case 16: Expect(Game.active==Rally); Axis(EKeys::Gamepad_RightTriggerAxis,1.f); Axis(EKeys::Gamepad_LeftX,.9f); break;
     case 17: Expect(Input.go>.8 && Input.steer>.5); Axis(EKeys::Gamepad_RightTriggerAxis,0.f); Axis(EKeys::Gamepad_LeftX,0.f); break;
     case 18: Button(EKeys::Gamepad_FaceButton_Left,true); break;
-    case 19: Expect(Input.reset); Button(EKeys::Gamepad_FaceButton_Left,false); break;
+    case 19: Expect(!Input.reset && Game.active==Rally); Button(EKeys::Gamepad_FaceButton_Left,false); break;       // his hands: nothing goes back to where it was by one press
     case 20: Button(EKeys::Gamepad_Special_Right,true); break;
     case 21: Expect(bHelp); Button(EKeys::Gamepad_Special_Right,false); break;
     case 23: Capture(TEXT("00-controls")); break;
@@ -1068,8 +1104,8 @@ void AIslandPilot::CheckInput(Control& Input)
     case 28: Button(EKeys::E,false); break;
     case 30: Button(EKeys::R,true); break;
     case 31: Button(EKeys::R,false); break;
-    case 32: Expect(Game.active==Foot); Button(EKeys::Gamepad_DPad_Up,true); break;
-    case 33: Expect(bMap && bPad); Button(EKeys::Gamepad_DPad_Up,false); break;
+    case 32: Expect(Game.active==Foot); Button(bank::Touch(),true); break;
+    case 33: Expect(bMap && bPad); Button(bank::Touch(),false); break;
     case 34: Button(EKeys::Gamepad_DPad_Right,true); break;
     case 35: Expect(Globe.Pick>=0); Button(EKeys::Gamepad_DPad_Right,false); PickPlace(3,true); break;       // the airfield
     case 39: Button(EKeys::Gamepad_FaceButton_Bottom,true); break;
@@ -1099,12 +1135,12 @@ void AIslandPilot::CheckInput(Control& Input)
     case 66: Expect(RestartProgress>0. && bHelp); Button(EKeys::R,false); break;
     case 68:
         Expect(RestartProgress==0. && Game.records[Jump]==173. && bHelp);
-        Button(EKeys::Gamepad_FaceButton_Left,true);
+        bPad=true; Focus={EAct::Again,0}; Button(EKeys::Gamepad_FaceButton_Bottom,true);
         break;
     case 90: Expect(bPad && bHelp && RestartProgress>.45); Capture(TEXT("00-hold")); break;
     case 111:
         Expect(!bHelp && Game.records[Jump]==0. && Game.active==Foot && RestartProgress==0.);
-        Button(EKeys::Gamepad_FaceButton_Left,false);
+        Button(EKeys::Gamepad_FaceButton_Bottom,false);
         break;
 
     // The mouse on foot: look, walk where he looks, jump.
@@ -1218,14 +1254,14 @@ void AIslandPilot::CheckInput(Control& Input)
         break;
     case 566: Button(EKeys::J,true); break;
     case 567: Expect(bHelp && Voice.Mode()==2); Button(EKeys::J,false); break;
-    case 568: Button(EKeys::Gamepad_RightShoulder,true); break;
+    case 568: bPad=true; Focus={EAct::Speech,0}; Button(EKeys::Gamepad_FaceButton_Bottom,true); break;
     case 569:
         Expect(bHelp && bPad && Voice.Mode()==1 && !Input.boost);
-        Button(EKeys::Gamepad_RightShoulder,false);
+        Button(EKeys::Gamepad_FaceButton_Bottom,false);
         Capture(TEXT("00-voice-pad"));
         break;
-    case 570: Button(EKeys::Gamepad_LeftThumbstick,true); break;
-    case 571: Expect(!bHelp && Voice.Talking()); Button(EKeys::Gamepad_LeftThumbstick,false); break;
+    case 570: Focus={EAct::Repeat,0}; Button(EKeys::Gamepad_FaceButton_Bottom,true); break;
+    case 571: Expect(!bHelp && Voice.Talking()); Button(EKeys::Gamepad_FaceButton_Bottom,false); break;
     case 573: Game.Restart(); Game.weather=Kept; bMoused=false; Walked=0.; break;
     default: if(InputFrame>=576 && InputFrame<InputTestLength()-1) CheckMaking(InputFrame-576,Input,Button,Axis,Expect,[&](int32 Value) { Aim(EAct::Build,Value); }); break;
     }

@@ -6,6 +6,7 @@
 #include "IslandCityPlaces.h"
 #include "IslandAtlas.h"
 #include "IslandPotloodLijn.h"
+#include <array>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -542,11 +543,99 @@ void Cost()
     p.worst=p.sum=0.; p.pictures=0; const auto at=[](double t) { return Raw{-985.+55.*std::cos(t*70.),62.+50.*std::sin(t*61.),12.+9.*std::sin(t*47.)}; }; p.Draw(at,20.);
     std::printf("drawing over all that: %.2f ms a picture, worst %.2f\n",p.sum/p.pictures,p.worst); Say(p.sum/p.pictures<1.2,"drawing keeps the picture smooth",p.name+F(" %.2f",p.sum/p.pictures)); Say(p.worst<9.,"no hiccup",p.name+F(" %.1f",p.worst));
 }
+// ---- The way he has it in the game: one button, a small hand (IslandPotloodMak.cpp).
+constexpr double Pi_=3.141592653589793; double Clamp(double v,double a,double b) { return v<a?a:v>b?b:v; }
+bool freely=false;                                           // the same hands without the help of IslandPotloodMak.cpp, to compare: Potlood kind7 vrij
+void Child(int which)
+{
+    using Sort=pen::Sort;
+    struct Kid : Play {
+        explicit Kid(const std::string& n,double x=-1000.,double y=62.,double yaw=0.):Play(n,x,y,yaw) { Take(); }
+        Dice luck{4242}; double sx=0.,sy=0.;
+        Control At(double x,double y,bool draw,bool rub=false) { Control c=Aim(x,y,Ground0(x,y),draw); c.pen.easy=!freely; c.pen.rub=rub; return c; }
+        void Easy(double s) { for(double u=0.;u<s;u+=1./60.) { Control c; c.pen.easy=true; Step(c); } }
+        void Pick(Sort s) { Control c; c.pen.easy=true; c.pen.pick=int(s); Step(c); Say(g->pencil.sort==s,"that is the picture he picked",name); }
+        void Undo() { Control c; c.pen.easy=true; c.pen.undo=true; Step(c); Easy(.4); }
+        // With a hand that trembles.
+        void Scribble(const std::function<Raw(double)>& at,double seconds) {
+            const auto shake=[&]() { sx+=(luck(-1.6,1.6)-sx)*.15; sy+=(luck(-1.6,1.6)-sy)*.15; };
+            const Raw a=at(0.); Step(At(a.x,a.y,false));
+            for(double u=0.;u<=seconds;u+=1./60.) { shake(); const Raw r=at(u/seconds); Step(At(r.x+sx,r.y+sy,true)); }
+            const Raw b=at(1.); for(int i=0;i<4;i++) Step(At(b.x,b.y,false)); Easy(2.5);
+        }
+        const std::vector<Line>& Lines() const { return g->pencil.lines; }
+        void Good() { g->pencil.Finish(*g); for(const Line& l:Lines()) Judge(*g,l,name+" "+pen::Of(l.sort).id+(l.closed?" round":" open")+F(" %.0f m",l.Long())+F(" of %.0f points",double(l.hand.size()))); }
+    };
+    const double X=-1000.,Y=62.;
+    const auto rounds=[&](double r,double turns,double drift=0.) { return [=](double t) { const double a=t*turns*2.*Pi_; return Raw{X+34.+drift*t+r*std::sin(a),Y+r-r*std::cos(a),0.}; }; };
+    if(which==0) {
+    for(Sort s:{Sort::Coaster,Sort::River,Sort::Road,Sort::Slide,Sort::Rainbow}) for(double r:{12.,20.}) {
+        Kid p("rounds and rounds "+std::string(pen::Of(s).id)+F(" %.0f",r)); p.Pick(s); p.Scribble(rounds(r,6.),14.);
+        Say(p.Lines().size()==1,"six rounds are one line",p.name+F(" %.0f",double(p.Lines().size()))); if(p.Lines().empty()) continue;
+        const Line& l=p.Lines()[0]; Say(l.closed && l.Long()>70. && l.Long()<190.,"and that is one neat round",p.name+F(" %.0f m",l.Long())+(l.closed?"":" open")); p.Good();
+    }
+    { Kid p("scratching"); p.Pick(Sort::River); p.Scribble([&](double t) { return Raw{X+20.+34.*std::abs(std::fmod(t*16.,2.)-1.),Y+8.*t,0.}; },12.);
+      Say(p.Lines().size()==1 && p.Lines()[0].Long()<90.,"scratching to and fro is one short river",p.name+F(" %.0f",p.Lines().empty()?0.:p.Lines()[0].Long())); p.Good(); }
+    for(Sort s:{Sort::River,Sort::Coaster}) { Kid p("no end to it "+std::string(pen::Of(s).id)); p.Pick(s); double most=0.; p.Scribble([&](double t) { return Raw{X+20.+70.*std::sin(t*9.)*(.4+.6*t),Y-60.+120.*std::fmod(t*2.3,1.),0.}; },30.);
+      for(const Line& l:p.Lines()) most=std::max(most,l.Long()); Say(p.Lines().size()<=2 && most<520.,"half a minute with the button down is one line of some length",p.name+F(" %.0f lines",double(p.Lines().size()))+F(" %.0f m",most)); p.Good(); }
+    { Kid p("the same spot ten times"); p.Pick(Sort::River); for(int k=0;k<10;k++) { const double e=p.luck(-3.,3.); p.Scribble([&](double t) { return Raw{X+16.+60.*t,Y+e+12.*std::sin(t*5.),0.}; },2.5); }
+      Say(p.Lines().size()<=2,"ten rivers on one spot are one or two",p.name+F(" %.0f",double(p.Lines().size()))); p.Good();
+      const size_t was=p.Lines().size(); p.Undo(); p.Undo(); p.Easy(1.); Say(p.Lines().size()==was || p.Lines().size()==was+1,"twice the button and it is as it was",p.name); }
+    { Kid p("a crossing stays"); p.Pick(Sort::Coaster); p.Scribble([&](double t) { const double a=t*2.*Pi_; return Raw{X+60.-38.*std::cos(a),Y-22.*std::sin(2.*a),0.}; },8.);
+      Say(p.Lines().size()==1 && p.Lines()[0].closed && p.Lines()[0].Long()>170.,"a figure of eight is a figure of eight",p.name+F(" %.0f",p.Lines().empty()?0.:p.Lines()[0].Long())); p.Good(); }
+    }
+    if(which==1) {
+    // A lift is straight, whatever way the pointer went.
+    { Kid p("a lift"); p.Pick(Sort::Zip); p.Scribble([&](double t) { return Raw{X+14.+100.*t,Y+30.*std::sin(t*9.)*(1.-t),0.}; },4.);
+      Say(p.Lines().size()==1,"one lift",p.name); if(p.Lines().size()==1) {
+        const Line& l=p.Lines()[0]; const Node &a=l.nodes.front(),&b=l.nodes.back(); double bow=0.; const double d=std::hypot(b.x-a.x,b.y-a.y);
+        for(const Node& n:l.nodes) bow=std::max(bow,std::abs((n.x-a.x)*(b.y-a.y)-(n.y-a.y)*(b.x-a.x))/d);
+        Say(bow<2.5,"the cable is straight",p.name+F(" %.1f",bow)); Say(std::hypot(b.x-X-114.,b.y-Y)<9.,"and ends where he pointed",p.name+F(" %.1f",std::hypot(b.x-X-114.,b.y-Y))); Say(std::hypot(a.x-X-14.,a.y-Y)<7.,"and begins where he began",p.name+F(" %.1f",std::hypot(a.x-X-14.,a.y-Y)));
+      } p.Good();
+      p.Scribble([&](double t) { return Raw{X+16.+100.*t,Y+4.,0.}; },2.); Say(p.Lines().size()==1,"the same lift again takes its place",p.name+F(" %.0f",double(p.Lines().size())));
+      p.Scribble([&](double t) { return Raw{X+16.+90.*t,Y+44.,0.}; },2.); Say(p.Lines().size()==2,"another one beside it is another one",p.name+F(" %.0f",double(p.Lines().size()))); p.Good();
+      p.Wait(2.); int seated=0; for(const Line& l:p.Lines()) seated+=l.Cars()>0; Say(seated==2,"with chairs",p.name); }
+    // The mouse over the screen, as the game shows it with the pencil in his hand (UIslandPenShow::Above): sizes in parts of the picture.
+    const auto screen=[&](Kid& p,double sx,double sy,bool draw) { Control c; c.pen.easy=!freely; const Pose& m=p.g->fleet[Foot]; const double tilt=-.31,half=std::tan(38.*Pi_/180.),r=(sx-.5)*2.*half,u=(.5-sy)*2.*half*9./16.,f=std::cos(tilt)-u*std::sin(tilt),v=std::sin(tilt)+u*std::cos(tilt),n=std::sqrt(f*f+r*r+v*v);
+      c.pen.aimed=true; c.pen.draw=draw; c.pen.eye[0]=m.x-13.; c.pen.eye[1]=m.y; c.pen.eye[2]=m.z+8.2; c.pen.line[0]=f/n; c.pen.line[1]=r/n; c.pen.line[2]=v/n; p.Step(c); };
+    const auto mouse=[&](Kid& p,double seconds,const std::function<std::array<double,2>(double)>& at) { for(double u=0.;u<seconds;u+=1./60.) { const auto q=at(u); screen(p,q[0],q[1],true); } const auto q=at(seconds); for(int i=0;i<4;i++) screen(p,q[0],q[1],false); p.Easy(2.5); };
+    for(Sort s:{Sort::Coaster,Sort::River,Sort::Rainbow}) { Kid p("rounds on the screen "+std::string(pen::Of(s).id)); p.Pick(s); mouse(p,4.8,[](double T) { T+=1.; return std::array<double,2>{.5+.13*std::sin(T*3.1)+.012*std::sin(T*17.),.52+.10*std::cos(T*3.1)+.01*std::sin(T*23.)}; });
+      if(!p.Lines().empty()) std::printf("  %s: %.0f m, %d loopings, %zu points%s\n",p.name.c_str(),p.Lines()[0].Long(),p.Lines()[0].loops,p.Lines()[0].hand.size(),p.Lines()[0].closed?" round":"");
+      Say(p.Lines().size()==1 && (p.Lines()[0].closed || p.Lines()[0].loops) && p.Lines()[0].loops<4 && p.Lines()[0].Long()<260.,"one neat round, or loopings",p.name+F(" %.0f lines",double(p.Lines().size()))+F(" %.0f m",p.Lines().empty()?0.:p.Lines()[0].Long())); p.Good(); }
+    for(Sort s:{Sort::Coaster,Sort::Zip,Sort::Road}) { Kid p("a stroke over the screen "+std::string(pen::Of(s).id)); p.Pick(s); mouse(p,1.6,[](double T) { return std::array<double,2>{.30+.36*T/1.6,.68-.20*T/1.6}; });
+      Say(p.Lines().size()==1 && p.Lines()[0].Long()>16. && p.Lines()[0].Long()<120.,"a line of some size",p.name+F(" %.0f m",p.Lines().empty()?0.:p.Lines()[0].Long())); p.Good(); if(!p.Lines().empty()) std::printf("  %s %.0f m\n",p.name.c_str(),p.Lines()[0].Long()); }
+    // A small stroke is something to ride on as well, and a tap is nothing.
+    for(Sort s:{Sort::Coaster,Sort::River,Sort::Road,Sort::Zip}) { Kid p("a small stroke "+std::string(pen::Of(s).id)); p.Pick(s); p.Scribble([&](double t) { return Raw{X+14.+7.*t,Y+2.*t,0.}; },1.);
+      Say(p.Lines().size()==1 && p.Lines()[0].Long()>24.,"it grows to a real one",p.name+F(" %.0f lines",double(p.Lines().size()))+F(" %.0f m",p.Lines().empty()?0.:p.Lines()[0].Long())); p.Good();
+      const size_t had=p.Lines().size(); p.Scribble([&](double) { return Raw{X+20.,Y+40.,0.}; },.3); Say(p.Lines().size()==had,"a tap draws nothing",p.name); }
+    // Picking, undoing and rubbing out.
+    { Kid p("the buttons"); p.Pick(Sort::Coaster); const auto one=[&](double y) { p.Scribble([&,y](double t) { return Raw{X+18.+60.*t,Y+y,0.}; },2.); };
+      one(0.); p.Pick(Sort::River); p.Step(p.At(X+40.,Y,false)); Say(p.Lines().size()==1 && p.Lines()[0].sort==Sort::Coaster,"another picture leaves the old line alone",p.name);
+      one(26.); one(-26.); Say(p.Lines().size()==3,"three",p.name+F(" %.0f",double(p.Lines().size())));
+      p.Undo(); Say(p.Lines().size()==2,"one press and the last is gone",p.name); p.Undo(); p.Easy(1.); Say(p.Lines().size()==3,"and one press and it is back",p.name+F(" %.0f",double(p.Lines().size())));
+      for(int k=0;k<20;k++) p.Undo(); p.Easy(1.); Say(p.Lines().size()>=2,"hammering on it does not eat what he made",p.name+F(" %.0f",double(p.Lines().size())));
+      const size_t had=p.Lines().size();
+      for(double u=0.;u<2.5;u+=1./60.) p.Step(p.At(X+45.,Y-40.+80.*u/2.5,false,true)); Say(p.Lines().empty(),"one sweep of the gum over all of them",p.name+F(" %.0f",double(p.Lines().size())));
+      p.Undo(); p.Easy(1.); Say(p.Lines().size()==had,"and one press brings them all back",p.name+F(" %.0f",double(p.Lines().size())));
+      p.Step(p.At(X+45.,Y+90.,false,true)); p.Easy(.2); Say(p.Lines().size()==had,"the gum on empty grass does nothing",p.name);
+      p.Pick(Sort::Rainbow); for(int k=0;k<pen::Sorts;k++) { Control c; c.pen.easy=true; c.pen.next=1; p.Step(c); bool in=false; for(Sort s:pen::Row) in=in || s==p.g->pencil.sort; Say(in,"only the pictures of the row",p.name); } p.Good(); }
+    }
+    // And everything at once, for minutes.
+    if(which>1) for(uint32_t seed=uint32_t(which)*2u-3u;seed<uint32_t(which)*2u-1u;seed++) { Kid p("a wild hand "+std::to_string(seed),seed%2?X:-640.,seed%2?Y:300.); p.luck.s=seed*977u; double x=30.,y=0.,vx=0.,vy=0.,hold=0.; bool draw=false,rub=false; size_t most=0;
+      for(double u=0.;u<90.;u+=1./60.) {
+          if((hold-=1./60.)<0.) { hold=p.luck(.2,4.); const double what=p.luck(0.,1.); draw=what<.62; rub=what>.92; if(p.luck(0.,1.)<.3) { Control c; c.pen.easy=true; c.pen.pick=int(pen::Row[int(p.luck(0.,5.99))]); p.Step(c); } if(p.luck(0.,1.)<.15) p.Undo(); }
+          vx+=(p.luck(-90.,90.)-vx)*.08; vy+=(p.luck(-90.,90.)-vy)*.08; x=Clamp(x+vx/60.*4.,8.,110.); y=Clamp(y+vy/60.*4.,-60.,60.);
+          const Pose& me=p.g->fleet[Foot]; p.Step(p.At(me.x+x,me.y+y,draw,rub)); most=std::max(most,p.Lines().size()); }
+      p.Easy(3.); double longest=0.; for(const Line& l:p.Lines()) longest=std::max(longest,l.Long()); Say(longest<1250.,"no line without an end",p.name+F(" %.0f",longest));
+      std::printf("  %s: %d lines at most, %d at the end, longest %.0f m, slowest picture %.1f ms\n",p.name.c_str(),int(most),int(p.Lines().size()),longest,p.worst); p.Good(); }
+}
+
 }
 
 int main(int argc,char** argv)
 {
     const char* dir=argc>2 && !std::strcmp(argv[1],"teken")?argv[2]:nullptr;
+    freely=argc>2 && !std::strcmp(argv[2],"vrij");
     const char* part=argc>1 && !dir?argv[1]:""; const auto all_=[&](const char* n) { return !*part || !std::strcmp(part,n); };
     if(dir || all_("vormen")) Shapes(dir);
     if(!dir && all_("handen")) Hands();
@@ -554,6 +643,7 @@ int main(int argc,char** argv)
     if(!dir && all_("heuvel")) Land1();
     if(!dir && all_("rollen")) Unrolls();
     if(!dir && all_("samen")) { Together(); OneThing(); }
+    for(int k=0;k<(*part?14:5);k++) if(!dir && all_(("kind"+std::to_string(k)).c_str())) Child(k);
     if(!dir && all_("wild")) Wilds(0);
     if(!dir && all_("wild2")) Wilds(1);
     if(!dir && all_("wild3")) Wilds(2);

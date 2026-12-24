@@ -638,6 +638,15 @@ void AIslandPilot::AnimateSealife(double Dt)
     // His own one goes first (IslandDieren.h): the others keep their places behind it.
     const auto HisOwn=[&](EAnimal Which,int Who,TArray<FTransform>& Here,TArray<FVector2f>& Zijden) { FTransform At; double Stroke=0.; if(DierZee(Who,At,Stroke)) { Here.Insert(At,0); Zijden.Insert(FVector2f(Play(Which,0,Stroke*Animals[int(Which)].Clips[0].Frames),.4f),0); } };
     const auto Deep=[](double X,double Y) { return -Surface(X,Y); };
+    // Whatever swims stays out of the line from the lens to him, as whatever flies does: a manta or a whale that went through the lens filled the whole
+    // picture with black skin for a second. Never up out of the water for it.
+    const auto Aside=[&](FVector At,double R) { const double Top=FMath::Max(At.Z,-.45*R); Game.dieren.Ruimt(At.X,At.Y,At.Z,R); At.Z=FMath::Min(At.Z,Top); return At; };
+    // Somebody long, from tail to head: the place along the body that is nearest to that line moves, and all of it goes along.
+    const auto AsideLong=[&](FTransform& Body,double Rear,double Front,double R) {
+        const FVector Mid=Body.GetLocation()*.01,Way=Body.GetRotation().GetRightVector(); double Best=1.e9; FVector Off=FVector::ZeroVector;
+        for(int k=0;k<=12;k++) { const FVector At=Mid+Way*FMath::Lerp(Rear,Front,k/12.); const double Gap=Game.dieren.Lijn(At.X,At.Y,At.Z); if(Gap<Best) { Best=Gap; Off=Aside(At,R)-At; } }
+        Body.SetLocation((Mid+Off)*100.);
+    };
 
     // ---- Dolphins. Flip has a home by the pier; the others find him when he is far out at sea.
     Now.Reset(); Lines.Reset();
@@ -793,7 +802,10 @@ void AIslandPilot::AnimateSealife(double Dt)
         }
         if(Now2.age-Dt<=.4 && Now2.age>.4) Sounds.Play(ESound::whale_song,.8*FMath::Clamp(1.3-FVector::Dist2D(FVector(Now2.x,Now2.y,0.),Me)/500.,.2,1.));
     }
-    HisOwn(EAnimal::Whale,Dieren::Walvis,Now,Lines); for(int i=0;i<Dieren::Walvissen;i++) HisOwn(EAnimal::Whale,100+i,Now,Lines);
+    HisOwn(EAnimal::Whale,Dieren::Walvis,Now,Lines); for(int i=0;i<Dieren::Walvissen;i++) {
+        const int32 Had=Now.Num(); HisOwn(EAnimal::Whale,100+i,Now,Lines); if(Now.Num()==Had) continue;
+        const auto& Kind3=Dieren::Van(Dieren::Walvis); const double K=Now[0].GetScale3D().X; AsideLong(Now[0],Kind3.rear*K,Kind3.front*K,1.9*K+.8);
+    }
     DrawHerd(EAnimal2::Whale,Now,Lines);
 
     // ---- Under water: each square of the bottom has its own inhabitants.
@@ -939,7 +951,7 @@ void AIslandPilot::AnimateSealife(double Dt)
                     const FVector Off=At-(Me+FVector(0.,0.,.6));
                     const double Gap=Off.Size();
                     if(Gap<2.2 && Gap>.01) At+=Off/Gap*(2.2-Gap)*.8;
-                    At.Z=FMath::Min(At.Z,-.25);
+                    At=Aside(At,1.1); At.Z=FMath::Min(At.Z,-.25);
                     const double Yaw=FMath::Atan2(FMath::Cos(A)*.8,-FMath::Sin(A));
                     Schools[Kind].Add(Put(At,Yaw,6.*FMath::Sin(T*.9+Own*9.),0.,(Kind==0?4.:3.6)*(.75+.6*Other)));
                     SchoolRows[Kind].Add({Play(EAnimal(int(EAnimal::Clown)+Kind),0,(T*(1.1+.5*Own)+Own*5.)*30.),float(Own)});
@@ -947,13 +959,13 @@ void AIslandPilot::AnimateSealife(double Dt)
             }
             if(Chance(X,Y,9)<.11 && Turtles.Num()<3) {
                 const double A=T*.09+Chance(X,Y,10)*6.28;
-                Turtles.Add(Put(Mid+FVector(FMath::Cos(A)*7.,FMath::Sin(A)*7.,-FMath::Clamp(Bottom*.5+.4*FMath::Sin(T*.4),1.,6.)),A+PI*.5,0.,-9.,1.1));
+                Turtles.Add(Put(Aside(Mid+FVector(FMath::Cos(A)*7.,FMath::Sin(A)*7.,-FMath::Clamp(Bottom*.5+.4*FMath::Sin(T*.4),1.,6.)),2.2),A+PI*.5,0.,-9.,1.1));
                 TurtleRows.Add({Play(EAnimal::Turtle,0,T*30.+X*13),.5f});
                 if(FVector::Dist2D(Mid,Me)<12. && Game.Under()>.6) Voice.Say(TEXT("dieren_schildpad"),1200.,6.,true);
             }
             if(Bottom>5.5 && Chance(X,Y,11)<.08 && Mantas.Num()<2) {
                 const double A=-T*.12+Chance(X,Y,12)*6.28;
-                Mantas.Add(Put(Mid+FVector(FMath::Cos(A)*10.,FMath::Sin(A)*10.,-FMath::Min(Bottom-1.2,4.6+.6*FMath::Sin(T*.3))),A-PI*.5,0.,14.,1.15));
+                Mantas.Add(Put(Aside(Mid+FVector(FMath::Cos(A)*10.,FMath::Sin(A)*10.,-FMath::Min(Bottom-1.2,4.6+.6*FMath::Sin(T*.3))),3.4),A-PI*.5,0.,14.,1.15));
                 MantaRows.Add({Play(EAnimal::Manta,0,T*26.),.5f});
                 if(FVector::Dist2D(Mid,Me)<15. && Game.Under()>.6) Voice.Say(TEXT("dieren_rog"),1200.,6.,true);
             }

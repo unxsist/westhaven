@@ -275,6 +275,8 @@ struct FIslandVoice
     TMap<FName,FClip> Lines, Tracks;
     int Loaded=0;
     void Load(const FString& Folder);
+    // The spoken lines in the other language (Art/Sounds/en), or back: read at the first change, kept after that. A line that is not there stays Dutch.
+    void Taal(bool bEnglish);
     bool Has(FName Key) const { return Lines.Contains(Key); }
     bool Knows(FName Track) const { return Tracks.Contains(Track); }
 
@@ -330,6 +332,7 @@ struct FIslandVoice
     // Which piece of music is on, and how many seconds of it have passed: a firework show falls on its beat.
     bool Playing(FName& Track,double& Seconds) const;
 private:
+    FString Bron; TMap<FName,FClip> Ander; bool bAnders=false, bGelezen=false;      // the lines of the language that is not on
     island::SpeechRules Rules;
     const FClip* Speaking=nullptr;
     uint32 Tag=0;             // the number of the line in the mixer

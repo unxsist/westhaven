@@ -44,6 +44,7 @@
 #include "IslandLines.h"
 #include "IslandZuidShow.h"
 #include "IslandDorpShow.h"
+#include "IslandHandig.h"
 #include "IslandGame.generated.h"
 
 class UCameraComponent;
@@ -149,7 +150,7 @@ public:
     // In a menu it moves a pointer, and the dashboard tells what lies under it.
     enum class EAct : uint8 { None, Back, Go, Card, Step, Family, Paint, Resume, Places, Shop, Again, Weather, Clock, Quit, Music, Pace, Speech, Repeat,
                                 MapPick, MapGo, MapWalk, MapJob, MapZoom, Dress, Tab, Wear, Tone, Letter, Rub, Ready, Arrows, Leave, Build, MapBunch, Winter, Story, MapPoke, Seat,
-                                Samen, SamenGo, SamenCall, SamenOff, SamenRace, Sofa, Swap, SamenFun, SamenHand, SamenBook, SamenPlak, Pencil };
+                                Samen, SamenGo, SamenCall, SamenOff, SamenRace, Sofa, Swap, SamenFun, SamenHand, SamenBook, SamenPlak, Pencil, Beeld, Taal, Toys, Draw };
     struct FZone { EAct Act=EAct::None; int32 Value=0; FBox2D Area=FBox2D(ForceInit); };
     TArray<FZone> Zones;              // what can be clicked in the last picture, the top one last
     FZone Target;                     // what he points at
@@ -1215,7 +1216,13 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     FMist Mist[48];
     int Puff=0;
     bool bMenuStick=false;
-    double ButtonAge=1.,ChimeAge=1.,RestartProgress=0.;
+    // The controller: IslandHandig.h, IslandKnoppen.cpp. And the way out of every screen: IslandUitweg.cpp.
+    struct { island::hand::Look Look; island::hand::Run Run; island::hand::Held Back,Quit; bool Hush=false; } Fingers;
+    FZone Focus;                                      // the picture of the pause that the d-pad stands on
+    void WalkFocus(FVector2D Way); bool Boarding() const; const TCHAR* UseSign() const;
+    int ScreensOpen() const; void ShutAll(const TCHAR* Why); bool WayOut(bool bBack,bool bHeld,double Dt); void WatchFocus(class APlayerController* PC,double Dt);
+    void WatchEars();                                 // which loudspeakers the game plays on (IslandOren.cpp)
+    double ButtonAge=1.,ChimeAge=1.,RestartProgress=0.,ShelfAge=9.;
     FVector RestOffsets[4]{};
     USceneComponent* StoryHelm=nullptr;      // the steering wheel of the buggy of the first story
     FWheelset StoryWheel[4];
@@ -1900,6 +1907,8 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     void CheckMaking(int32 Step,const island::Control& Input,TFunctionRef<void(FKey,bool)> Button,TFunctionRef<void(FKey,float)> Axis,TFunctionRef<void(bool)> Expect,TFunctionRef<void(int32)> Point);
     // -IslandRail (IslandRailTest.cpp): the railway and the launch centre through the real controls.
     void RailTest();
+    // -IslandHand (IslandHandTest.cpp): every screen opened and shut through the real controls.
+    bool HandTest();
     // -IslandPlay (IslandSession.cpp): an ordinary game, played by the machine, to measure how even the frames are.
     void PlaySession(double Dt);
     // IslandReady.cpp: the clock of the picture, and a dark curtain until what he is about to see is there.

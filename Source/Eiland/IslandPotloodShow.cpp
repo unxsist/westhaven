@@ -26,7 +26,7 @@ void UIslandPenShow::Ready(AIslandPilot* Owner)
         if(Paint && Skin.Num()-1==Shine) { auto* Matt=UMaterialInstanceDynamic::Create(Paint,this); Matt->SetScalarParameterValue(TEXT("Rough"),4.f); Matt->SetScalarParameterValue(TEXT("Dayglow"),.12f); Skin.Last()=Matt; }
         if(!Skin.Last()) UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_PENCIL_MISSING %s"),Each);
     }
-    static const TCHAR* Kit[ShapeCount]={TEXT("Head"),TEXT("CarA"),TEXT("CarB"),TEXT("Tail"),TEXT("MineHead"),TEXT("MineCar"),TEXT("MineTail"),TEXT("Duck"),TEXT("Flamingo"),TEXT("Cloud"),TEXT("Bee"),TEXT("Gum"),nullptr};
+    static const TCHAR* Kit[ShapeCount]={TEXT("Head"),TEXT("CarA"),TEXT("CarB"),TEXT("Tail"),TEXT("MineHead"),TEXT("MineCar"),TEXT("MineTail"),TEXT("Duck"),TEXT("Flamingo"),TEXT("Cloud"),TEXT("Bee"),TEXT("Gum"),nullptr,TEXT("Chair"),TEXT("ChairB")};
     const auto Fetch=[](const TCHAR* Kind,const TCHAR* Name) { const FString Asset=FString::Printf(TEXT("/Game/%s/SM_%s%s.SM_%s%s"),Kind,Kind,Name,Kind,Name); auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Asset); if(!Mesh) UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_PENCIL_MISSING %s"),*Asset); return Mesh; };
     for(const TCHAR* Each:Kit) Shapes.Add(Each?Fetch(TEXT("Pen"),Each):Fetch(TEXT("Park"),TEXT("Bar")));
     static const TCHAR* Rows[StandCount]={nullptr,nullptr,TEXT("Trunk"),TEXT("Column"),TEXT("Balloons"),TEXT("Lamp"),TEXT("Flag"),TEXT("Foot"),TEXT("Gold"),TEXT("Gate")};
@@ -257,7 +257,7 @@ void UIslandPenShow::Slab(UProceduralMeshComponent* Mesh,const Line& L,int First
             }
             for(double E:{-1.,1.}) Pull(S[Shine],L,A,B,Tube(E*3.22,.10,.30,12,Dye(E<0.?0xff3b3b:0xa44be8,.55f)));
             break; }
-        case pen::Sort::Zip: Pull(S[Steel],L,A,B,Tube(0.,2.3,.035,6,Dye(0x9aa3aa))); break;
+        case pen::Sort::Zip: Pull(S[Steel],L,A,B,Tube(0.,CableUp,.045,6,Dye(0x5a646c))); if(Twin(L)) Pull(S[Steel],L,A,B,Tube(BackAside,CableUp,.045,6,Dye(0x5a646c))); break;
         default:
             Pull(S[Steel],L,A,B,Tube(0.,0.,.02,5,Dye(0x3a4048)));
             for(int k=A;k<B;k+=2) { static const uint32 Party[]={0xffe28a,0xff6f6f,0x7fe9ff,0x9dff8a,0xffa9e8}; const Node& Q=Along(k); Bar(S[Glow],At(Q)-FVector(0.,0.,.30),At(Q)-FVector(0.,0.,.06),V(1.,0.,0.),.09,.09,Dye(Party[(k/2)%5])); }
@@ -351,6 +351,21 @@ void UIslandPenShow::Stakes()
         }
         if(L.open) continue;
         const int Stop=L.Station();
+        if(L.sort==pen::Sort::Zip) {
+            // A yoke on every mast that carries both cables, a large wheel lying flat at either end, and two flags where one gets in.
+            const bool bTwin=Twin(L); const double To=bTwin?BackAside:0.;
+            for(const pen::Post& Q:L.posts) if(!Q.kind) {
+                const Node* Best1=&L.nodes[0]; double Least=1.e9; for(const Node& M:L.nodes) { const double E=FMath::Square(M.x-Q.bx)+FMath::Square(M.y-Q.by); if(E<Least) { Least=E; Best1=&M; } }
+                const FVector R=Level(*Best1),O=At(*Best1)+V(0.,0.,CableUp+.12); Beam1(Pillar,O-R*.35,O+R*FMath::Max(To+.35,WheelRound),.085,When1(.5));
+                for(double E:{0.,To}) { Beam1(Pillar,O+R*E-Way(*Best1)*.55-V(0.,0.,.05),O+R*E+Way(*Best1)*.55-V(0.,0.,.05),.05,When1(.5)); if(!bTwin) break; }
+            }
+            for(int End=0;End<2;End++) {
+                const Node& Q=L.nodes[size_t(End?n-1:0)]; const FVector R=Level(Q),C=At(Q)+R*(bTwin?WheelRound:0.)+V(0.,0.,CableUp); const double Round=bTwin?WheelRound:.45;
+                Beam1(Pillar,C-V(0.,0.,.09),C+V(0.,0.,.09),Round,When1(End)); Beam1(Pillar,C-V(0.,0.,.16),C+V(0.,0.,.42),.24,When1(End));
+                if(!End) for(double E:{-1.3,To+1.3}) { FVector Spot=At(Q)+R*E; Spot.Z=FMath::Max(0.,Surface(Spot.X,Spot.Y)); double High1=0.; if(!P.Table().world.Road(Spot.X,Spot.Y,.6,High1)) Stand(Flag,Spot,V(Q.fx,Q.fy,0.).GetSafeNormal(),1.,.3); }
+            }
+            continue;
+        }
         if(L.nodes[0].tag&(pen::PlanksLeft|pen::PlanksRight)) {
             const Node &A=L.nodes[0],&B=L.nodes[size_t(Stop+2)]; const double Down=pen::BerthDown(L.sort);
             Stand(Gate,At(B)-V(0.,0.,Down),V(B.fx,B.fy,0.).GetSafeNormal(),1.,When1(0.)+.15);
@@ -419,14 +434,15 @@ void UIslandPenShow::Bow(double Dt)
         Each.AsideStamp=L->stamp; const pen::Spec& S=pen::Of(L->sort); const int n=int(L->nodes.size());
         for(;Each.AsideNext<n && Left>0;Each.AsideNext+=2,Left--) {
             const Node& Q=L->nodes[size_t(Each.AsideNext)]; if(Q.tag&pen::Tunnel) continue;
-            const double Low=Q.z-S.heart-S.below-.3,Top=Q.z+S.above,Wide=S.half+6.;
-            for(int X=FMath::FloorToInt((Q.x-Wide)/16.);X<=FMath::FloorToInt((Q.x+Wide)/16.);X++) for(int Y=FMath::FloorToInt((Q.y-Wide)/16.);Y<=FMath::FloorToInt((Q.y+Wide)/16.);Y++)
+            const bool bLift=L->sort==pen::Sort::Zip; const double Aside1=bLift?WheelRound:0.,Half1=S.half+Aside1; const FVector Mid=At(Q)+Level(Q)*Aside1;
+            const double Low=Q.z-S.heart-S.below-.3,Top=Q.z+(bLift?CableUp+.4:S.above),Wide=Half1+6.;
+            for(int X=FMath::FloorToInt((Mid.X-Wide)/16.);X<=FMath::FloorToInt((Mid.X+Wide)/16.);X++) for(int Y=FMath::FloorToInt((Mid.Y-Wide)/16.);Y<=FMath::FloorToInt((Mid.Y+Wide)/16.);Y++)
                 if(const TArray<int32>* Square=V.Cells.Find((uint32(X+32768)<<16)|uint32(Y+32768))) for(int32 Id:*Square) {
                     const auto& T=V.Things[Id]; const double Slim=FMath::Min(T.Half.X,T.Half.Y),Head1=T.Middle.Z+T.Half.Z,Foot1=T.Middle.Z-T.Half.Z;
                     if(Head1<Low || (!T.bRound && (Slim>.8 || T.Half.Z<.4))) continue;
-                    const double D=FVector2D::Distance(FVector2D(T.Middle.X,T.Middle.Y),FVector2D(Q.x,Q.y));
+                    const double D=FVector2D::Distance(FVector2D(T.Middle.X,T.Middle.Y),FVector2D(Mid.X,Mid.Y));
                     // The trunk goes from the ground to the crown; of the crown a few leaves may hang over the rails.
-                    if(D<S.half+.7 || (D<S.half+T.Half.X*.62 && Foot1<Top)) if(!Each.Aside.Contains(Id)) { Each.Aside.Add(Id); Ducks.FindOrAdd(Id).Holds++; }
+                    if(D<Half1+.7 || (D<Half1+T.Half.X*.62 && Foot1<Top)) if(!Each.Aside.Contains(Id)) { Each.Aside.Add(Id); Ducks.FindOrAdd(Id).Holds++; }
                 }
         }
         if(Each.AsideNext<n) return;
@@ -490,25 +506,42 @@ void UIslandPenShow::Quay(FStrand& Strand,const Line& L)
 // ---------------------------------------------------------------- the trains
 void UIslandPenShow::Trains(double Dt)
 {
-    int Used=0; Heads.Reset();
-    const auto Next=[&](int Shape,const FTransform& T) {
-        if(Used>=70) return;
-        if(!Cars.IsValidIndex(Used)) {
-            auto* New=NewObject<UStaticMeshComponent>(Pawn); New->SetupAttachment(Pawn->GetRootComponent()); New->SetMobility(EComponentMobility::Movable);
-            New->SetCollisionEnabled(ECollisionEnabled::NoCollision); New->SetAffectDynamicIndirectLighting(false); New->bAffectDistanceFieldLighting=false; New->RegisterComponent(); Cars.Add(New);
+    // Every line that is near enough has its whole train, the nearest first: whoever draws as many as there may be still sees them all. A carriage
+    // keeps its own component for as long as it is seen (or the picture smears), and riders only sit where a train is drawn (Ridden, Guests).
+    constexpr int Room=pen::Most*16;
+    Heads.Reset(); Ridden.Reset(); ++CarTurn; int32 Hung=0;
+    const auto Next=[&](int Id,int Part,int Shape,const FTransform& T) {
+        const uint32 Key=uint32(Id)*1024u+uint32(Part)+1u;
+        if(Most>0 && ++Hung>Most) return;
+        int32* Has=CarOf.Find(Key); int32 At1=Has?*Has:INDEX_NONE;
+        if(At1==INDEX_NONE) {
+            At1=CarKeys.IndexOfByPredicate([&](const FCarKey& C) { return !C.Key; });
+            if(At1==INDEX_NONE) {
+                if(Cars.Num()>=Room) return;
+                auto* New=NewObject<UStaticMeshComponent>(Pawn); New->SetupAttachment(Pawn->GetRootComponent()); New->SetMobility(EComponentMobility::Movable);
+                New->SetCollisionEnabled(ECollisionEnabled::NoCollision); New->SetAffectDynamicIndirectLighting(false); New->bAffectDistanceFieldLighting=false; New->RegisterComponent(); At1=Cars.Add(New); CarKeys.AddDefaulted();
+            }
+            CarKeys[At1].Key=Key; CarOf.Add(Key,At1);
         }
-        auto* One=Cars[Used].Get();
-        if(One->GetStaticMesh()!=Shapes[Shape]) One->SetStaticMesh(Shapes[Shape]);
+        CarKeys[At1].Turn=CarTurn;
+        auto* One=Cars[At1].Get();
+        UStaticMesh* Mesh1=Shapes[Shape]?Shapes[Shape].Get():Shapes[Bee].Get();
+        if(One->GetStaticMesh()!=Mesh1) One->SetStaticMesh(Mesh1);
         One->SetWorldTransform(T); if(!One->IsVisible()) One->SetVisibility(true);
-        Used++;
     };
     const FVector Eye=Pawn->Camera->GetComponentLocation()*.01;
+    struct FNear { double Far; const Line* L; }; TArray<FNear,TInlineAllocator<pen::Most>> Order;
     for(const Line& L:Pawn->Game.pencil.lines) {
         const pen::Spec& S=pen::Of(L.sort);
-        if(!S.cars || L.open || L.nodes.size()<9 || L.train.phase==pen::Train::Gone || (L.wave && L.born<1.2)) continue;
+        if(!S.cars || L.open || L.nodes.size()<9 || (L.train.phase==pen::Train::Gone && L.sort!=pen::Sort::Zip) || (L.wave && L.born<1.2)) continue;
         const double Far=FMath::Max(FMath::Max(L.x0-Eye.X,Eye.X-L.x1),FMath::Max(L.y0-Eye.Y,Eye.Y-L.y1));
-        if(Far>900.) continue;
+        if(Far<=900. || Pawn->Game.pencil.on==L.id) Order.Add({Pawn->Game.pencil.on==L.id?-1.e6:Far,&L});
+    }
+    Order.Sort([](const FNear& A,const FNear& B) { return A.Far!=B.Far?A.Far<B.Far:A.L->id<B.L->id; });
+    for(const FNear& Each:Order) {
+        const Line& L=*Each.L; const pen::Spec& S=pen::Of(L.sort); const double Far=Each.Far;
         const int Count=L.Cars();
+        Ridden.Add(L.id);
         if(L.train.phase==pen::Train::Goes && L.train.v>3.) { const Node Q=Pawn->Game.pencil.Car(L,0); Heads.Add(FVector2D(Q.x,Q.y)); }
         for(int k=0;k<Count;k++) {
             const Node Q=Pawn->Game.pencil.Car(L,k); int Shape=Gum; double Down=0.;
@@ -517,11 +550,25 @@ void UIslandPenShow::Trains(double Dt)
             case pen::Sort::Mine: Shape=k==0?MineHead:k==Count-1?MineTail:MineCar; Down=S.heart; break;
             case pen::Sort::Slide: case pen::Sort::River: Shape=(k+L.look)%2?Flamingo:Duck; Down=S.heart-.05+.03*FMath::Sin(Pawn->Game.time*3.+k); break;
             case pen::Sort::Rainbow: Shape=Cloud; Down=-.35-.05*FMath::Sin(Pawn->Game.time*1.7); break;
-            case pen::Sort::Zip: Shape=Bee; Down=.75; break;
+            case pen::Sort::Zip: Shape=L.look%2?ChairB:Chair; Down=.75; break;
             default: break;
             }
-            const FTransform Place1=Set(Q,Down); Next(Shape,Place1);
-            if((L.sort==pen::Sort::Coaster || L.sort==pen::Sort::Mine) && Far<150.) Next(Lapbar,FTransform(FRotator(-78.*(1.-FMath::SmoothStep(0.,1.,L.train.bars)),0.,0.),FVector(52.,0.,L.sort==pen::Sort::Mine?79.:74.))*Place1);
+            const FTransform Place1=Set(Q,Down); Next(L.id,k,Shape,Place1);
+            if((L.sort==pen::Sort::Coaster || L.sort==pen::Sort::Mine) && Far<150.) Next(L.id,16+k,Lapbar,FTransform(FRotator(-78.*(1.-FMath::SmoothStep(0.,1.,L.train.bars)),0.,0.),FVector(52.,0.,L.sort==pen::Sort::Mine?79.:74.))*Place1);
+        }
+        // A lift has chairs from one end to the other, up on this side and back on that. They hang on one cable: all of them go as fast as his. When the
+        // front one begins again at the bottom there is a chair wherever there was one (Up1 and Back1 are measured for that).
+        if(L.sort==pen::Sort::Zip) {
+            const double Last=double(L.nodes.size())-1.,Way1=Last-L.Station(),Own=(Count-1)*S.gap,Up1=FMath::Max(4.,(Way1-Own)/FMath::Max(1.,FMath::RoundToDouble((Way1-Own)/S.gap))),Back1=FMath::Max(4.,Way1/FMath::Max(1.,FMath::RoundToDouble(Way1/S.gap)));
+            const int Coat1=L.look%2?ChairB:Chair;
+            const auto Hang=[&](double Where,int Part,bool bBack) {
+                Node Q=pen::At(L,Where); FVector O=At(Q); if(bBack) { O+=Level(Q)*BackAside; Q.fx=-Q.fx; Q.fy=-Q.fy; Q.fz=-Q.fz; }
+                if(FVector::DistSquared(O,Eye)>240.*240.) return;
+                Q.x=O.X; Q.y=O.Y; Q.z=O.Z; Next(L.id,Part,Coat1,Set(Q,.75));
+            };
+            for(int k=1;k<200;k++) { const double Where=L.train.s+k*Up1; if(Where>Last-1.) break; Hang(Where,300+k,false); }
+            for(int k=1;k<200;k++) { const double Where=L.train.s-Own-k*Up1; if(Where<1.) break; Hang(Where,300-k,false); }
+            if(Twin(L)) for(int k=FMath::CeilToInt((1.-L.train.s)/Back1);k<200 && k>-200;k++) { const double Where=Last-(L.train.s+k*Back1); if(Where<1.) break; if(Where<Last-1.) Hang(Where,700+k,true); }
         }
         // Through the water: two white wings beside the train.
         if(Dt>0. && L.train.phase==pen::Train::Goes && Far<260. && L.train.v>5.) {
@@ -535,8 +582,27 @@ void UIslandPenShow::Trains(double Dt)
             }
         }
     }
-    for(int k=Used;k<CarsUsed;k++) Cars[k]->SetVisibility(false);
-    CarsUsed=Used;
+    for(int k=0;k<Cars.Num();k++) if(FCarKey& C=CarKeys[k]; C.Key && C.Turn!=CarTurn) { CarOf.Remove(C.Key); C.Key=0; Cars[k]->SetVisibility(false); }
+}
+
+UIslandPenShow::FTally UIslandPenShow::Tally() const
+{
+    FTally T; for(const Line& L:Pawn->Game.pencil.lines) if(pen::Of(L.sort).cars && !L.open && L.nodes.size()>=9 && L.train.phase!=pen::Train::Gone && !(L.wave && L.born<1.2)) { const FVector Eye=Pawn->Camera->GetComponentLocation()*.01; if(FMath::Max(FMath::Max(L.x0-Eye.X,Eye.X-L.x1),FMath::Max(L.y0-Eye.Y,Eye.Y-L.y1))>900.) { T.Distant++; continue; } T.Lines++; T.Shown+=Ridden.Contains(L.id)?1:0; }
+    for(const FCarKey& C:CarKeys) T.Carriages+=C.Key!=0; T.Rooms=CarKeys.Num(); T.Cost=Spent/FMath::Max(1,Spends); return T;
+}
+
+// Is there room beside this lift for the cable that comes back? Asked once for every line that changed.
+bool UIslandPenShow::Twin(const Line& L)
+{
+    if(L.open) return true;
+    if(const auto* Has=Twins.Find(L.id);Has && Has->Key==L.stamp) return Has->Value;
+    bool bRoom=true; const auto& G=Pawn->Game;
+    for(size_t i=0;i<L.nodes.size() && bRoom;i+=2) {
+        const Node& Q=L.nodes[i]; const FVector O=At(Q)+Level(Q)*BackAside;
+        G.crash.Walls(G.walls).Near(O.X,O.Y,1.,[&](int K) { const Block& B=G.walls[size_t(K)]; if(B.halfX<.8 && B.halfY<.8) return; bRoom=bRoom && !(O.Z-1.<B.top && O.Z+CableUp>B.low && B.Touches(O.X,O.Y,.8)); });
+        bRoom=bRoom && O.Z-.8>Surface(O.X,O.Y);
+    }
+    Twins.Add(L.id,{L.stamp,bRoom}); return bRoom;
 }
 
 // ---------------------------------------------------------------- the point of the pencil
@@ -556,6 +622,13 @@ void UIslandPenShow::Point(double Dt)
     // It leans back towards him, and wriggles while it writes.
     const FVector Right=Pawn->Camera->GetRightVector();
     const FVector Lean=(V(0.,0.,1.)+Right*(.42+(P.draws?.10*FMath::Sin(T*23.):.03*FMath::Sin(T*2.)))-(Tip-Eye).GetSafeNormal()*.25).GetSafeNormal();
+    if((bGum || bRubs) && !bAhead) {
+        // The rubber is in his hand: the pencil stands on its head and rubs to and fro.
+        const FVector Sway=Right*(bRubs?.10*FMath::Sin(T*26.):.02*FMath::Sin(T*2.))*Size;
+        Stick->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(-Lean,Right).ToQuat(),(Tip+Sway+Lean*1.71*Size)*100.,FVector(Size)));
+        if(bRubs && Dt>0.) for(int i=0;i<2;i++) Pawn->Effects.Emit(Tip+Sway,V(Pawn->Effects.Random.FRandRange(-1.f,1.f),Pawn->Effects.Random.FRandRange(-1.f,1.f),Pawn->Effects.Random.FRandRange(0.f,1.6f))*FMath::Sqrt(Size),FLinearColor(1.f,.62f,.76f,1.f),EIslandMask::Core,.5,.05*Size,0.,4.);
+        return;
+    }
     Stick->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Lean,Right).ToQuat(),(Tip+V(0.,0.,P.draws?0.:.08+.05*FMath::Sin(T*3.)))*100.,FVector(Size)));
     if(Dt<=0.) return;
     auto& R=Pawn->Effects.Random; const auto Any=[&](double A,double B) { return double(R.FRandRange(float(A),float(B))); };
@@ -591,7 +664,7 @@ void UIslandPenShow::Guests(TFunctionRef<void(const FTransform&,double,int,bool)
     if(!Pawn) return;
     const auto& P=Pawn->Game.pencil; const FVector Eye=Pawn->Camera->GetComponentLocation()*.01;
     for(const Line& L:P.lines) {
-        const pen::Spec& S=pen::Of(L.sort); if(L.open || !S.cars || L.nodes.size()<30 || L.born<1.5) continue;
+        const pen::Spec& S=pen::Of(L.sort); if(L.open || !S.cars || L.nodes.size()<30 || L.born<1.5 || !Ridden.Contains(L.id)) continue;
         const int Seats=FMath::Min(8,FMath::Max(1,S.seats)*L.Cars()),Dog=P.on==L.id && Pawn->Game.pet.met?pen::Beside(L,P.seat):-1;
         const Node Front=P.Car(L,0); const uint32 Who=L.key*31u;
         if(FVector::DistSquared(At(Front),Eye)<200.*200.) for(int i=0;i<Seats;i++) {
@@ -647,7 +720,7 @@ void UIslandPenShow::Update(double Dt)
         const FVector Eye=Pawn->Camera->GetComponentLocation(); int Left=24;
         for(int i=0;i<Cloths.Num() && Left>0;i++) if(FVector::DistSquared(Cloths[i].GetLocation(),Eye)<FMath::Square(7000.)) { Left--; const double T=Clock+i*1.7; FTransform Now=Cloths[i]; Now.SetRotation(FQuat(FVector::UpVector,.22*FMath::Sin(T*1.9)+.09*FMath::Sin(T*5.3))*Now.GetRotation()); Stands[Flag]->UpdateInstanceTransform(i,Now,false,false,true); }
     }
-    Trains(Dt);
+    { const double Began=FPlatformTime::Seconds(); Trains(Dt); Spent+=FPlatformTime::Seconds()-Began; Spends++; }
     Point(Dt);
     Trail(Dt);
     const Line* L=P.Riding();
@@ -704,31 +777,35 @@ void UIslandPenShow::Read(Control& C,APlayerController* PC,double Rx,double Dt)
     const auto Key=[&](FKey K) { return PC->IsInputKeyDown(K); };
     const auto Press=[&](FKey K) { return PC->WasInputKeyJustPressed(K); };
     auto& H=C.pen; const auto& P=Pawn->Game.pencil;
-    H.take=Press(EKeys::P) && !Pawn->Contest.Active();
+    H.take=(Press(EKeys::P) || (!P.open && Press(EKeys::Gamepad_DPad_Up))) && !Pawn->Contest.Active();
     if(Pawn->Game.toybox.open && ((Press(EKeys::LeftMouseButton) && Pawn->Target.Act==AIslandPilot::EAct::Pencil && Pawn->Target.Value==HitTake) || Press(EKeys::Gamepad_DPad_Up))) H.take=true;
     if(P.open && Pawn->Contest.Active()) H.take=true;                // nobody draws in a race
     if(!P.open) return;
-    static const FKey Digits[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine}; static_assert(UE_ARRAY_COUNT(Digits)==pen::Sorts);
-    for(int i=0;i<pen::Sorts;i++) if(Press(Digits[i])) H.pick=i;
+    // One button does it all: it writes, or rubs when the rubber is in his hand. Letting go is done. Picking a picture says what the next line will be.
+    H.easy=true; bRubs=false;
+    static const FKey Digits[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven}; static_assert(UE_ARRAY_COUNT(Digits)==RowAll);
+    int Want=-1; for(int i=0;i<RowAll;i++) if(Press(Digits[i])) Want=i;
     H.undo=Press(EKeys::Z); H.wild=Press(EKeys::Y);
-    Clear=Key(EKeys::Delete)?Clear+Dt:0.;
-    if(!Points()) { H.take|=Press(EKeys::Gamepad_DPad_Up); return; }            // in a ride the B is for going down
-    const FVector2D Desk=Pawn->Desk,At1=Pawn->Pointer; const bool OnRow=Pawn->Target.Act==AIslandPilot::EAct::Pencil,Click=Press(EKeys::LeftMouseButton),Low=At1.Y>Desk.Y-112.; const int Value=Pawn->Target.Value;
+    Clear=Key(EKeys::Delete)?Clear+Dt:0.; H.clear=FMath::Max(0.,Clear-.35);
+    const auto Take=[&]() { if(Want<0 || P.draws) return; if(Want==RowGum?!bGum:(bGum || P.sort!=pen::Row[Want])) { Pawn->Sounds.Play(ESound::lijn_wissel,.35); Jolt=0.; } bGum=Want==RowGum; if(!bGum) H.pick=int(pen::Row[Want]); };
+    if(!Points()) { bGum=false; if(Want<RowGum) Take(); H.take|=Press(EKeys::Gamepad_DPad_Up); return; }            // in a ride the B is for going down
+    const FVector2D Desk=Pawn->Desk,At1=Pawn->Pointer; const bool OnRow=Pawn->Target.Act==AIslandPilot::EAct::Pencil,Click=Press(EKeys::LeftMouseButton),Low=At1.Y>Desk.Y-RowTall; const int Value=Pawn->Target.Value;
     if(Click) bOnRow=OnRow||Low;
-    if(Click && OnRow) { if(Value<pen::Sorts) H.pick=Value; else if(Value==HitRub) H.undo=true; else if(Value==HitWild) H.wild=true; else if(Value==HitRide) C.use=true; else if(Value==HitShut) H.take=true; }
+    if(Click && OnRow) { if(Value<RowAll) Want=Value; else if(Value==HitUndo) H.undo=true; else if(Value==HitWild) H.wild=true; else if(Value==HitRide) C.use=true; else if(Value==HitShut) H.take=true; }
     H.take|=Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right);
-    H.next=int(Press(EKeys::MouseScrollDown)||Press(EKeys::Gamepad_RightShoulder))-int(Press(EKeys::MouseScrollUp)||Press(EKeys::Gamepad_LeftShoulder));
+    if(const int By=int(Press(EKeys::MouseScrollDown)||Press(EKeys::Gamepad_RightShoulder))-int(Press(EKeys::MouseScrollUp)||Press(EKeys::Gamepad_LeftShoulder))) Want=((bGum?RowGum:RowOf(P.sort))+By+RowAll)%RowAll;
+    Take();
     H.undo|=Press(EKeys::Gamepad_FaceButton_Left); H.wild|=Press(EKeys::Gamepad_DPad_Up);
-    Clear=Key(EKeys::Delete)||(Key(EKeys::LeftMouseButton) && OnRow && Value==HitRub)?Clear+Dt:0.;
-    H.clear=FMath::Max(0.,Clear-.35);
-    H.draw=(Key(EKeys::LeftMouseButton) && !bOnRow)||PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis)>.3;
-    H.trail=Key(EKeys::RightMouseButton)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.3;
+    const bool bDoes=(Key(EKeys::LeftMouseButton) && !bOnRow)||PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis)>.3;
+    // The other button always rubs, whatever is in his hand.
+    bRubs=(bGum && bDoes)||Key(EKeys::RightMouseButton)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.3;
+    H.rub=bRubs; H.draw=bDoes && !bRubs;
     C.jump=Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom);
     // The mouse points into the picture; near its sides the view comes along.
     H.aimed=true;
     int32 Wide=0,Tall=0; PC->GetViewportSize(Wide,Tall);
     const double S=FMath::Min(Wide/1280.,Tall/720.);
-    const FVector2D Where=Pawn->bPad?Desk*.5:FVector2D(At1.X,FMath::Min(At1.Y,Desk.Y-112.));
+    const FVector2D Where=Pawn->bPad?Desk*.5:FVector2D(At1.X,FMath::Min(At1.Y,Desk.Y-RowTall));
     FVector Eye,Line1;
     if(S>0. && PC->DeprojectScreenPositionToWorld(float(Where.X*S),float(Where.Y*S),Eye,Line1)) {
         Eye=Pawn->Camera->GetComponentLocation()*.01;
@@ -741,7 +818,29 @@ void UIslandPenShow::Read(Control& C,APlayerController* PC,double Rx,double Dt)
     Pawn->ViewYaw=Wrap(Pawn->ViewYaw+(HandX+Rx*2.4)*Dt);
     if(Rise>.001 || FMath::Abs(Ry)>.2) Pawn->ViewPitch=FMath::Clamp(Pawn->ViewPitch+(Rise+(FMath::Abs(Ry)>.2?Ry*1.4:0.))*Dt,-1.05,.55);
     // While he draws standing still the picture stands still as well: he has it in his hand.
-    if(H.draw || Rise>.001 || FMath::Abs(HandX)>.01 || FMath::Abs(Ry)>.2) Pawn->CameraWait=FMath::Max(Pawn->CameraWait,1.2);
+    if(H.draw || H.rub || Rise>.001 || FMath::Abs(HandX)>.01 || FMath::Abs(Ry)>.2) Pawn->CameraWait=FMath::Max(Pawn->CameraWait,1.2);
+}
+
+// From behind his back half of the picture is the grass at his feet: a stroke right across the screen was a line of ten metres. With the pencil in his
+// hand the picture comes up, gently, and back down when he puts it away. Under a roof or against a wall it stays as low as it has to.
+void UIslandPenShow::Above(double Dt,bool bMay)
+{
+    const auto& G=Pawn->Game; const Pose& Me=G.Player();
+    if(!bMay) { Over.Set(0.); return; }
+    if(Dt<=0.) return;
+    Over.Step(Points() && G.pencil.Table().easy?1.:0.,3.2,Dt);
+    if(Over.at<.002) { Over.at=FMath::Max(0.,Over.at); Free1.Set(-1.); return; }
+    const FVector Low=Pawn->Camera->GetComponentLocation()*.01; FRotator Turn1=Pawn->Camera->GetComponentRotation();
+    const double Yaw=FMath::DegreesToRadians(Turn1.Yaw),Big=FMath::Clamp(double(Pawn->HeroTall),.6,3.);
+    FVector High(Me.x-13.*Big*FMath::Cos(Yaw),Me.y-13.*Big*FMath::Sin(Yaw),Me.z+8.2*Big);
+    High.Z=FMath::Max(High.Z,Surface(High.X,High.Y)+G.pencil.Raise(High.X,High.Y)+3.);
+    const sight::Point A{Low.X,Low.Y,Low.Z},D{High.X-Low.X,High.Y-Low.Y,High.Z-Low.Z}; double Part=1.;
+    G.crash.Walls(G.walls).Near((Low.X+High.X)*.5,(Low.Y+High.Y)*.5,FMath::Max(FMath::Abs(D.x),FMath::Abs(D.y))*.5+1.,[&](int I) { const Block& B=G.walls[size_t(I)]; if(B.halfX<.8 && B.halfY<.8) return; Part=FMath::Min(Part,sight::Touch(B,A,D,.6)); });
+    if(Part<1.) Part=FMath::Max(0.,Part-.06);
+    if(Free1.at<0.) Free1.Set(Part); else Free1.Step(Part,Part<Free1.at?9.:2.2,Dt);
+    const double On=FMath::Clamp(Over.at,0.,1.)*FMath::Clamp(Free1.at,0.,1.);
+    Turn1.Pitch-=7.5*On;
+    Pawn->Camera->SetWorldLocationAndRotation(FMath::Lerp(Low,High,On)*100.,Turn1);
 }
 
 // ---------------------------------------------------------------- what he hears, and what sprays
@@ -756,7 +855,7 @@ void UIslandPenShow::Hear()
     for(const pen::Event& E:P.events) {
         const FVector At1=V(E.x,E.y,E.z); const double K=FMath::Square(FMath::Clamp(1.15-FVector::Dist(At1,Eye)/320.,0.,1.)); const bool His=E.line==P.on && P.on>=0;
         switch(E.what) {
-        case Did::Out: Sounds.Play(S::lijn_pak,.6); Pawn->Pointer=FVector2D(Pawn->Desk.X*.5,Pawn->Desk.Y*.45); Pawn->PointerAge=0.; Up=0.; bOnRow=true; Glitter(At1,26,2.6); break;
+        case Did::Out: Sounds.Play(S::lijn_pak,.6); Pawn->Pointer=FVector2D(Pawn->Desk.X*.5,Pawn->Desk.Y*.45); Pawn->PointerAge=0.; Up=0.; bOnRow=true; bGum=false; Glitter(At1,26,2.6); break;
         case Did::Away: Sounds.Play(S::lijn_weg,.5); break;
         case Did::Begin: Tune=0.; Sounds.Play(S::ding,.22,0.,1.5); break;
         case Did::Loop: Sounds.Play(S::lijn_looping,.6); Glitter(At1,60,6.); break;
@@ -775,7 +874,9 @@ void UIslandPenShow::Hear()
         case Did::Splash: Sounds.Play(S::splash_big,.8*K); for(int i=0;i<60*K;i++) Fx.Emit(At1+V(Any(-1.6,1.6),Any(-1.6,1.6),.2),V(Any(-6.,6.),Any(-6.,6.),Any(3.,10.)),FLinearColor(.93f,.98f,1.f,.62f),i%3?EIslandMask::Spray:EIslandMask::Foam,Any(.8,1.5),Any(.3,.6),Any(1.,2.),9.5); break;
         case Did::Fly: Sounds.Play(S::boost_whoosh,.5*K); Sounds.Play(S::kids_yay,.4*K); break;
         case Did::Cheer: Sounds.Play(S::kids_yay,.4,0.,Any(.95,1.1)); break;
-        case Did::Full: Sounds.Play(S::pop,.3,0.,.5); break;
+        case Did::Full: Sounds.Play(S::pop,.3,0.,.5); Fulls=0.; break;
+        case Did::Ring: Sounds.Play(S::lijn_klik,.65*K); Glitter(At1,60,5.); break;
+        case Did::Same: Sounds.Play(S::magic_sparkle,.4*K); Glitter(At1,40,4.); break;
         }
     }
     // He draws music: a note for every few metres, higher where the line is higher and further on.
@@ -812,6 +913,7 @@ static void Crayon(const FSketch& K,double X,double Y,double D,double Spin)
     Piece(.38,.47,.22,Ink(0xff7fa8)); Piece(.29,.38,.22,Ink(0xd5dade)); Piece(-.22,.29,.22,Ink(0xffc21a)); Piece(-.22,.29,.08,Ink(0xffde6a));
     Piece(-.33,-.22,.17,Ink(0xf0c88a)); Piece(-.41,-.33,.10,Ink(0xf0c88a)); Piece(-.49,-.40,.055,Ink(0x40f3e5));
 }
+void UIslandPenShow::Sign(const FSketch& K,double X,double Y,double D,double Spin) { Crayon(K,X,Y,D,Spin); }
 void UIslandPenShow::Offer(FSketch& K,double X,double Y)
 {
     const bool Over=K.Spot(AIslandPilot::EAct::Pencil,HitTake,X,Y,132.,136.); const bool Never=Pawn->Game.pencil.lines.empty();
@@ -826,7 +928,7 @@ void UIslandPenShow::Coin(FSketch& K,double X,double Y,double Angle,double Out) 
 {
     if(Out<.04) return;
     const double T=FMath::DegreesToRadians(Angle),R=60.+100.*Out,Px=X+FMath::Cos(T)*R,Py=Y+FMath::Sin(T)*R,D=64.*FMath::Min(1.15,Out),Alpha=FMath::Min(1.,Out*1.4);
-    K.Coin(Px,Py,D,Ink(0x7b4be0),Alpha); if(Out>.6) Crayon(K,Px,Py,D*.82,5.*FMath::Sin(K.Now*1.9)); K.Key(K.Pad?TEXT("LS"):TEXT("P"),Px-D*.36,Py+D*.38,D*.40,Alpha);
+    K.Coin(Px,Py,D,Ink(0x7b4be0),Alpha); if(Out>.6) Crayon(K,Px,Py,D*.82,5.*FMath::Sin(K.Now*1.9)); K.Key(K.Pad?TEXT("+"):TEXT("P"),Px-D*.36,Py+D*.38,D*.40,Alpha);
 }
 
 // On the maps: hills as round green heaps, everything else as a line in its own colour, and the trains that run on it.
@@ -871,8 +973,8 @@ void UIslandPenShow::Draw(FSketch& K)
     using EAct=AIslandPilot::EAct;
     Up=FMath::Min(1.,Up+K.Dt*4.5); Jolt+=K.Dt;
     const bool Small=!Points();                               // in a ride the line comes out by itself: only what it is becoming, and how to stop
-    const double Sink=FMath::Square(1.-Up)*150.,Y=K.H-58.+Sink;
-    const Line* Aim=P.aimed>=0?P.Find(P.aimed):nullptr; const int Now=int(Aim?Aim->sort:P.sort);
+    const double Sink=FMath::Square(1.-Up)*(RowTall+30.),Y=K.H-RowTall*.5+Sink;
+    const Line* Aim=P.aimed>=0?P.Find(P.aimed):nullptr; const int Now=int(P.sort);
     const auto Over=[&](int32 Value) { return K.Pointing && Pawn->Target.Act==EAct::Pencil && Pawn->Target.Value==Value; };
     // A little drawing of what it becomes, in thick strokes.
     const auto Stroke=[&](double X,double Yy,double Size,TConstArrayView<FVector2D> Pts,FLinearColor Color,double Thick) { for(int i=0;i+1<Pts.Num();i++) { FCanvasLineItem L1(FVector2D(X+Pts[i].X*Size,Yy+Pts[i].Y*Size)*K.S,FVector2D(X+Pts[i+1].X*Size,Yy+Pts[i+1].Y*Size)*K.S); L1.SetColor(Color); L1.LineThickness=float(Thick*K.S); K.Canvas->DrawItem(L1); } };
@@ -884,7 +986,7 @@ void UIslandPenShow::Draw(FSketch& K)
         case pen::Sort::Slide: for(int i=0;i<=16;i++) { const double T=i/16.; A.Add({-.7+1.4*T,-.55+1.05*T+.18*FMath::Sin(T*9.)}); } Stroke(X,Yy,Z,A,Ink(0xff5a36),W1*2.); Stroke(X,Yy,Z,A,Ink(0x7fe0ff),W1); break;
         case pen::Sort::Mine: for(double E:{-.18,.18}) Stroke(X,Yy,Z,TArray<FVector2D>{{-.8,.25+E},{.8,-.05+E}},Ink(0xc9cfd4),W1*.6); for(int i=0;i<5;i++) Stroke(X,Yy,Z,TArray<FVector2D>{{-.62+i*.31,.57-i*.058},{-.62+i*.31,-.14-i*.058}},Ink(0xb98a58),W1); break;
         case pen::Sort::Rainbow: { static const uint32 Bow[5]={0xff3b3b,0xff9a1c,0xffe22e,0x3fd45a,0x2fa8ff}; for(int k=0;k<5;k++) { A.Reset(); for(int i=0;i<=16;i++) { const double T=PI*i/16.,R1=.82-.13*k; A.Add({-R1*FMath::Cos(T),.4-R1*FMath::Sin(T)}); } Stroke(X,Yy,Z,A,Ink(Bow[k]),W1*.8); } break; }
-        case pen::Sort::Zip: Stroke(X,Yy,Z,TArray<FVector2D>{{-.8,-.5},{.8,.0}},Ink(0xffffff),W1*.6); Stroke(X,Yy,Z,TArray<FVector2D>{{.05,-.24},{.05,.25}},Ink(0xffc21a),W1); K.Disc(X+.05*Z,Yy+.38*Z,D*.17,Ink(0xff5a36)); break;
+        case pen::Sort::Zip: Stroke(X,Yy,Z,TArray<FVector2D>{{-.9,-.52},{.9,-.70}},K.White,W1*.6); Stroke(X,Yy,Z,TArray<FVector2D>{{.06,-.60},{-.14,-.30},{-.14,.0}},K.White,W1*.7); Stroke(X,Yy,Z,TArray<FVector2D>{{-.40,-.12},{-.34,.36},{.30,.36}},Ink(0xff4a3a),W1*1.7); Stroke(X,Yy,Z,TArray<FVector2D>{{.30,.36},{.44,.72}},Ink(0xffc21a),W1*.9); break;
         case pen::Sort::River: for(int k=0;k<3;k++) { A.Reset(); for(int i=0;i<=16;i++) { const double T=i/16.; A.Add({-.78+1.56*T,-.38+.38*k+.13*FMath::Sin(T*2.*PI*1.5+K.Now*2.2+k*.7)}); } Stroke(X,Yy,Z,A,k==1?Ink(0xffffff):Ink(0x5fd4ff),W1*1.3); } break;
         case pen::Sort::Hill: { for(int i=0;i<=20;i++) { const double T=i/20.; A.Add({-.82+1.64*T,.42-.86*FMath::Pow(FMath::Sin(PI*T),1.6)}); } Stroke(X,Yy,Z,A,Ink(0x49c24e),W1*2.6); for(int k=1;k<4;k++) { TArray<FVector2D> In1; for(int i=0;i<=16;i++) { const double T=i/16.; In1.Add({(-.82+1.64*T)*(1.-.2*k),.42-.86*(1.-.24*k)*FMath::Pow(FMath::Sin(PI*T),1.6)}); } Stroke(X,Yy,Z,In1,Ink(k%2?0x7be06a:0x49c24e),W1*2.4); } Stroke(X,Yy,Z,TArray<FVector2D>{{0.,-.44},{0.,-.82}},K.White,W1*.6); Stroke(X,Yy,Z,TArray<FVector2D>{{.06,-.76},{.36,-.66},{.06,-.56}},Ink(0xff5a36),W1*1.1); break; }
         default: for(int i=0;i<=12;i++) { const double T=i/12.; A.Add({-.8+1.6*T,-.3+.5*FMath::Sin(PI*T)}); } Stroke(X,Yy,Z,A,Ink(0xffffff),W1*.5); for(int i=0;i<4;i++) { const double T=.12+i*.25; static const uint32 Lit[4]={0xffe28a,0xff6f6f,0x7fe9ff,0x9dff8a}; K.Disc(X+(-.8+1.6*T)*Z,Yy+(-.18+.5*FMath::Sin(PI*T))*Z,D*.14,Ink(Lit[i])); } break;
@@ -901,25 +1003,42 @@ void UIslandPenShow::Draw(FSketch& K)
         }
         return;
     }
-    const double Wide=90.; double X=K.X0-Wide*(pen::Sorts-1)*.5;
-    K.Card(K.X0,Y+2.,Wide*(pen::Sorts+.55),104.,K.Glass,40.);
-    for(int i=0;i<pen::Sorts;i++) {
-        const bool Mine=i==Now; const double Want=Mine?1.24:Over(i)?1.12:1.;
+    // Six large pictures and the rubber, each with its word.
+    static const TCHAR* Names[RowAll]={TEXT("Achtbaan"),TEXT("Glijbaan"),TEXT("Weg"),TEXT("Skilift"),TEXT("Rivier"),TEXT("Regenboog"),TEXT("Gum")};
+    const double Wide=FMath::Min(116.,(K.W-36.)/(RowAll+.35)),Big=Wide*.76,Top=Y-26.; double X=K.X0-Wide*(RowAll-1)*.5; const int Mine1=bGum || bRubs?RowGum:RowOf(P.sort); Fulls+=K.Dt; const bool bFull=Fulls<3.5;
+    const auto Rubber=[&](double A,double B,double D) { Stroke(A,B,D*.5,TArray<FVector2D>{{-.35,.35},{.35,-.35}},K.White,D*.34); Stroke(A,B,D*.5,TArray<FVector2D>{{-.32,.32},{.32,-.32}},Ink(0xff7fa8),D*.28); Stroke(A,B,D*.5,TArray<FVector2D>{{-.32,.32},{-.08,.08}},Ink(0x2f8dff),D*.28); };
+    K.Card(K.X0,Y-8.,Wide*(RowAll+.2),RowTall-22.,K.Glass,40.);
+    for(int i=0;i<RowAll;i++) {
+        const bool Mine=i==Mine1; const double Want=Mine?1.16:Over(i)?1.08:1.;
         Swell[i]+=float((Want-Swell[i])*(1.-FMath::Exp(-K.Dt*16.)));
-        const double D=78.*Swell[i];
-        K.Spot(EAct::Pencil,i,X,Y,Wide,100.);
-        K.Coin(X,Y-(Mine?8.:0.),D+7.,K.White); K.Coin(X,Y-(Mine?8.:0.),D,Mine?Ink(0x1f74f5):Over(i)?Ink(0x3d8bff):Ink(0x173780));
-        Glyph(i,X,Y-(Mine?8.+2.*K.Beat:0.),D);
-        if(!K.Pad) K.Key(FString::FromInt(i+1),X-28.,Y+30.,24.);
+        const double D=Big*Swell[i],Yy=Top-(Mine?5.:0.)-(bFull && i==RowGum?14.*FMath::Abs(FMath::Sin(K.Now*7.)):0.);
+        K.Spot(EAct::Pencil,i,X,Y-8.,Wide,RowTall-22.);
+        K.Coin(X,Yy,D+7.,Mine?K.Lemon:K.White); K.Coin(X,Yy,D,Mine?Ink(0x1f74f5):Over(i)?Ink(0x3d8bff):Ink(0x173780));
+        if(i==RowGum) Rubber(X,Yy,D); else Glyph(int(pen::Row[i]),X,Yy-(Mine?2.*K.Beat:0.),D);
+        K.Label(Names[i],X,Y+34.,17.,Mine?K.Lemon:K.White,true,Wide-10.);
+        if(!K.Pad) K.Key(FString::FromInt(i+1),X-Big*.40,Yy+Big*.40,23.); else if(i==RowGum) K.Key(TEXT("LT"),X+Big*.42,Yy-Big*.36,26.);
         X+=Wide;
     }
+    if(K.Pad) for(double E:{-1.,1.}) K.Key(E<0.?TEXT("LB"):TEXT("RB"),K.X0+E*(Wide*(RowAll+.2)*.5-2.),Y-8.,30.);
+    if(bFull) K.Shout(TEXT("Vol! Gum eerst iets uit"),K.X0,Y-RowTall*.5-46.,26.,K.Lemon,K.W-60.);
     const auto Button=[&](int32 Value,const TCHAR* Name,double Bx,double By,double D,FLinearColor Color,TFunctionRef<void(double,double,double)> What) {
         K.Spot(EAct::Pencil,Value,Bx,By,D+16.,D+20.); const double E=D*(Over(Value)?1.12:1.);
         K.Coin(Bx,By,E+8.,K.White); K.Coin(Bx,By,E,Over(Value)?K.Lemon:Color); What(Bx,By,E); K.Key(Name,Bx-E*.38,By+E*.42,28.);
     };
-    Button(HitRub,K.Pad?TEXT("X"):TEXT("Z"),K.W-62.,K.H-210.+Sink,74.,Ink(0xff7fa8),[&](double A,double B,double D) { Stroke(A,B,D*.5,TArray<FVector2D>{{-.35,.35},{.35,-.35}},K.White,D*.34); Stroke(A,B,D*.5,TArray<FVector2D>{{-.35,.35},{-.12,.12}},Ink(0x2f8dff),D*.34); });
-    Button(HitWild,K.Pad?TEXT("+"):TEXT("Y"),62.,K.H-250.+Sink,82.,Ink(0x7b4be0),[&](double A,double B,double D) { K.Label(TEXT("?"),A,B,D*.62+3.*K.Beat,K.Lemon,true); });
+    // An arrow that turns back: the last thing undone. Only there when there is something to undo.
+    const auto& Table=P.Table(); const bool bUndo=(Table.fresh && P.Index(Table.last)>=0) || (!Table.rubbed.empty() && Table.rubbed.back().when>Pawn->Game.time-120.);
+    if(bUndo) Button(HitUndo,K.Pad?TEXT("X"):TEXT("Z"),K.W-62.,K.H-RowTall-74.+Sink,78.,Ink(0xff8a1c),[&](double A,double B,double D) {
+        TArray<FVector2D> Bend; for(int i=0;i<=14;i++) { const double T=FMath::DegreesToRadians(-168.+i*17.); Bend.Add({.46*FMath::Cos(T)+.04,.46*FMath::Sin(T)+.08}); }
+        Stroke(A,B,D*.5,Bend,K.White,D*.12); Stroke(A,B,D*.5,TArray<FVector2D>{{-.72,-.30},{-.42,.06},{-.08,-.26}},K.White,D*.12); });
+    Button(HitWild,K.Pad?TEXT("+"):TEXT("Y"),62.,K.H-RowTall-74.+Sink,82.,Ink(0x7b4be0),[&](double A,double B,double D) { K.Label(TEXT("?"),A,B,D*.62+3.*K.Beat,K.Lemon,true); });
     Button(HitShut,K.Pad?TEXT("B"):TEXT("P"),K.W-62.,62.,78.,Ink(0x2f6fe0),[&](double A,double B,double D) { Stroke(A,B,D*.5,TArray<FVector2D>{{-.4,.45},{.35,-.4}},K.Lemon,D*.16); Stroke(A,B,D*.5,TArray<FVector2D>{{-.5,.56},{-.4,.45}},K.White,D*.12); });
-    if(P.Near(Pawn->Game)>=0) Button(HitRide,K.Pad?TEXT("Y"):TEXT("E"),K.X0,K.H-190.+Sink-6.*FMath::Abs(K.Beat),104.,K.Coral,[&](double A,double B,double D) { Stroke(A+D*.03,B,D*.5,TArray<FVector2D>{{-.25,-.42},{.42,0.},{-.25,.42},{-.25,-.42}},K.White,D*.13); });
-    if(K.Pointing) { if(Pawn->Target.Act==EAct::Pencil) K.Finger(); else { const double D=9.+1.5*K.Beat; K.Disc(Pawn->Pointer.X,Pawn->Pointer.Y,D+5.,K.Navy); K.Disc(Pawn->Pointer.X,Pawn->Pointer.Y,D,Aim?K.Mint:K.White); } }
+    // As long as he has not drawn anything: what to do, beside the point.
+    if(!P.draws && !bGum && !bRubs && P.lines.empty() && Up>=1.) {
+        const FVector2D C=K.Pad?FVector2D(K.X0,K.H*.5):FVector2D(Pawn->Pointer.X,FMath::Min(Pawn->Pointer.Y,K.H-RowTall-70.)); const double Hx=FMath::Clamp(C.X+64.,40.,K.W-240.),Hy=C.Y+34.+3.*K.Beat;
+        if(K.Pad) K.Key(TEXT("RT"),Hx,Hy,40.);
+        else { K.Plate(Hx,Hy,36.,50.,K.Navy,17.); K.Plate(Hx,Hy,30.,44.,K.White,14.); K.Plate(Hx-7.5,Hy-11.,13.,20.,K.Coral,6.); K.Plate(Hx,Hy-9.,3.,24.,K.Navy,1.5); }
+        K.Shout(TEXT("Houd vast en teken"),Hx+32.,Hy,22.,K.White,210.,-1);
+    }
+    if(P.Near(Pawn->Game)>=0) Button(HitRide,K.Pad?TEXT("Y"):TEXT("E"),K.X0+FMath::Min(190.,K.W*.17),K.H-RowTall-76.+Sink-6.*FMath::Abs(K.Beat),104.,K.Coral,[&](double A,double B,double D) { Stroke(A+D*.03,B,D*.5,TArray<FVector2D>{{-.25,-.42},{.42,0.},{-.25,.42},{-.25,-.42}},K.White,D*.13); Stroke(A+D*.03,B,D*.5,TArray<FVector2D>{{-.2,0.},{.25,0.}},K.White,D*.16); });
+    if(K.Pointing) { if(Pawn->Target.Act==EAct::Pencil) K.Finger(); else { const double D=9.+1.5*K.Beat; K.Disc(Pawn->Pointer.X,Pawn->Pointer.Y,D+5.,K.Navy); K.Disc(Pawn->Pointer.X,Pawn->Pointer.Y,D,bGum || bRubs?Ink(0xff7fa8):Aim?K.Mint:K.White); } }
 }

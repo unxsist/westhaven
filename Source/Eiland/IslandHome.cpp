@@ -1,5 +1,6 @@
 // Life in his own house and on the cruise ship: doors that open for him, lamps that only burn
 // where he is, lifts, the big wheel, and everything he can do there with one button.
+#include "IslandTaal.h"
 #include "IslandGame.h"
 #include "IslandInside.h"
 #include "IslandThuis.h"
@@ -389,7 +390,7 @@ void AIslandPilot::AnimateHomes(double Dt)
         for(int i=0;i<Life.Names.Num();i++) {
             const FString Words=i==0 && !Name.IsEmpty()?TEXT("VILLA ")+Short:Short;
             const double Wide=i==0?2.15:i==1?2.6:1.9;
-            Life.Names[i]->SetText(FText::FromString(Words));
+            Life.Names[i]->SetText(FText::FromString(taal::Zeg(Words)));
             Life.Names[i]->SetWorldSize(float(100.*FMath::Min(i==1?.62:.46,Wide/(.6*FMath::Max(3,Words.Len())))));
         }
     }

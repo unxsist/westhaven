@@ -317,7 +317,7 @@ void FSketch::Grid()
         if(R.since>2.) Action(Pad?TEXT("A"):TEXT("Enter"),TEXT("Verder"),X0,Y+232.,230.,Lemon,EAct::Leave);
         Finger();
     } else if(R.stage==Contest::Running && R.clock>8. && R.off>2.) {
-        Card(X0,H-60.,300.,62.,White,31.); Key(Pad?TEXT("X"):TEXT("R"),X0-118.,H-61.,38.); Mark(Dash::Play::Again,X0-58.,H-66.,72.,72.,-Now*120.); Label(TEXT("Terug!"),X0+56.,H-60.,22.,Navy,false,150.);
+        Card(X0,H-60.,300.,62.,White,31.); Key(Pad?TEXT("v"):TEXT("R"),X0-118.,H-61.,38.); if(Pad && Pawn->Fingers.Back.part>0.) Arc(Dash::Ring,X0-118.,H-61.,60.,-90.,-90.+360.*FMath::Min(1.,Pawn->Fingers.Back.part),Coral,Coral); Mark(Dash::Play::Again,X0-58.,H-66.,72.,72.,-Now*120.); Label(TEXT("Terug!"),X0+56.,H-60.,22.,Navy,false,150.);
     }
 }
 

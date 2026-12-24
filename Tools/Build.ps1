@@ -25,10 +25,10 @@ function Copy-Template([string]$Source, [string]$Destination) {
     if ($LASTEXITCODE -ge 8) { throw "Copy failed for $Source" }
 }
 function Prepare-Content {
-    # The houses, trees, boats and trains of our other project come ready made with the art. They go where the game looks for them; whoever has no such folder keeps what stands there.
+    # The houses, trees, boats and trains of our other project come ready made with the art. They go where the game looks for them, but never over something newer; whoever has no such folder keeps what stands there.
     $Library = Join-Path $Root 'Art\Library\Content'
     if (Test-Path $Library) {
-        & robocopy $Library "$Root\Content" '*.uasset' /S /NFL /NDL /NJH /NJS /NP
+        & robocopy $Library "$Root\Content" '*.uasset' /S /XO /NFL /NDL /NJH /NJS /NP
         if ($LASTEXITCODE -ge 8) { throw 'Copying the library failed' }
         $global:LASTEXITCODE = 0
     }
@@ -52,6 +52,9 @@ function Prepare-Content {
     }
     & $Editor $Project -run=pythonscript "-script=$PSScriptRoot\GenerateAssets.py" -nullrhi -unattended -nop4 -nosplash -stdout -FullStdOutLogOutput
     if ($LASTEXITCODE -or !(Test-Path "$Root\Content\Island\M_Land.uasset")) { throw "Asset generation failed" }
+    # Surfaces of one model in exactly the same plane fight in the picture: the smaller one goes up a few millimetres. What was looked at before is left alone.
+    & $Editor $Project -run=IslandVlak -Do -nullrhi -unattended -nop4 -nosplash -stdout -FullStdOutLogOutput | Select-String 'VLAK_' | ForEach-Object { $_.Line }
+    if ($LASTEXITCODE) { throw 'Looking for surfaces in one plane failed' }
 }
 # The icon of the program and the picture that stands there while Windows starts it (made by Tools/BuildTitle.py).
 $Logo = Join-Path $Root 'Art\Interface\logo'
@@ -81,5 +84,7 @@ if ($Step -eq 'Package') {
     New-Item -ItemType Directory -Force $Sounds | Out-Null
     & robocopy (Join-Path $Root 'Art\Sounds') $Sounds '*.wav' /NFL /NDL /NJH /NJS /NP
     if ($LASTEXITCODE -ge 8) { throw 'Copying the sounds failed' }
+    & robocopy (Join-Path $Root 'Art\Sounds\en') (Join-Path $Sounds 'en') '*.wav' /NFL /NDL /NJH /NJS /NP      # the spoken lines in English
+    if ($LASTEXITCODE -ge 8) { throw 'Copying the English lines failed' }
     $global:LASTEXITCODE = 0
 }

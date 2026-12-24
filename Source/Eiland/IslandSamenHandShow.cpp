@@ -200,7 +200,7 @@ void FSketch::SamenHand()
         if(FVector::DotProduct(At-Pawn->Camera->GetComponentLocation(),Pawn->Camera->GetForwardVector())>30.) {
             const FVector Flat=Canvas->Project(At); const double X=Flat.X/S, Y=FMath::Clamp(Flat.Y/S-26.+2.*Beat,60.,H-190.);
             // Only over a friend he sees, and not in the corner where the map and the buttons are.
-            if(X>70. && X<W-70. && !(X<330. && Flat.Y/S>H-430.)) { Card(X,Y,116.,52.,Glass,25.); Mark(Dash::Play::Smile,X-28.,Y-1.,40.,40.); Key(Pad?TEXT("View"):TEXT("U"),X+26.,Y,Pad?30.:36.); }
+            if(X>70. && X<W-70. && !(X<330. && Flat.Y/S>H-430.)) { Card(X,Y,116.,52.,Glass,25.); Mark(Dash::Play::Smile,X-28.,Y-1.,40.,40.); Key(Pad?TEXT("Samen"):TEXT("U"),X+26.,Y,Pad?30.:36.); }
         }
     }
     // The flash, and the picture that comes out of it.

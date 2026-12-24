@@ -1,5 +1,6 @@
 // What keeps going by itself in the new places: the rocket with its fire, smoke and
 // countdown, and the cranes that never stop working.
+#include "IslandTaal.h"
 #include "IslandGame.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -27,7 +28,7 @@ void AIslandPilot::AnimatePlaces(double Dt)
         const FString Line=S.stage==Spaceport::Waiting?FString::Printf(TEXT("%d:%02d"),(Left+20)/60,(Left+20)%60):
             S.stage==Spaceport::Counting?FString::FromInt(Left):S.stage==Spaceport::Rising?FString(TEXT("START!")):
             S.stage==Spaceport::Away?FString(TEXT("HOERA!")):FString(TEXT("LANDING"));
-        if(Line!=BoardLine) { BoardLine=Line; Countdown->SetText(FText::FromString(Line)); }
+        if(Line!=BoardLine) { BoardLine=Line; Countdown->SetText(FText::FromString(taal::Zeg(Line))); }
     }
 }
 
@@ -80,7 +81,7 @@ void AIslandPilot::AnimateSpace(double Dt)
                               FString::Printf(TEXT("%d m"),FMath::RoundToInt(FMath::Max(0.,S.height)))};
         for(int k=0;k<2;k++) if(Say[k]!=SpaceBoardSays[k]) {
             SpaceBoardSays[k]=Say[k];
-            SpaceBoard[k]->SetText(FText::FromString(Say[k]));
+            SpaceBoard[k]->SetText(FText::FromString(taal::Zeg(Say[k])));
             if(k==0) {
                 SpaceBoard[0]->SetWorldSize(Say[0].Len()>3?110.f:190.f);
                 SpaceBoard[0]->SetTextRenderColor(Counting && S.clock<3.5?FColor(255,70,40):FColor(255,210,58));
@@ -92,7 +93,7 @@ void AIslandPilot::AnimateSpace(double Dt)
         HomeBoardSays=Saga.look.name;
         const FString Name=FString(UTF8_TO_TCHAR(HomeBoardSays.c_str())).ToUpper();
         const FString Say=Name.IsEmpty()?FString(TEXT("MIJN HUIS")):Name;
-        HomeBoard->SetText(FText::FromString(Say));
+        HomeBoard->SetText(FText::FromString(taal::Zeg(Say)));
         HomeBoard->SetWorldSize(float(FMath::Min(80.,1000./FMath::Max(1,Say.Len()))));
     }
     if(SpaceSuit) {

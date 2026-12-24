@@ -110,10 +110,12 @@ struct Desk {
     int last=-1; double since=1.e9;                          // the line he finished last, and how long ago
     double depth=0.,drawn=0.,pausing=0.;
     bool cleared=false,hop=false,trailing=false,held=false;
+    bool easy=false,ring=false;                              // one button (Hand::easy); and this stroke closes into a round
+    int cut=0,sweep=0; double rubbing=0.;                    // so many points of his hand belong to it; and the number of this sweep of the gum
     bool caught=false;                                       // the point hangs on a loose end: let go here and they are one
     double lastX=0.,lastY=0.,lastZ=0.;
     int ids=0,looks=0;
-    struct Rubbed { std::vector<Raw> hand; Sort sort=Sort::Coaster; uint8_t look=0; bool closed=false; int turn=0; bool both=false; int id=-1; };
+    struct Rubbed { std::vector<Raw> hand; Sort sort=Sort::Coaster; uint8_t look=0; bool closed=false; int turn=0; bool both=false; int id=-1; double when=0.; };
     // One stroke of his hand that went on with something: what was there before it. The rubber takes back stroke by stroke.
     struct Stroke { int id; std::vector<Rubbed> were; }; std::vector<Stroke> strokes; std::vector<Rubbed> were;
     std::vector<Rubbed> rubbed; int rubs=0;                  // what was rubbed out, the last one behind; what went in one sweep has the same number and comes back together
