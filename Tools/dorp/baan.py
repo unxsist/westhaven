@@ -410,7 +410,7 @@ def helmkiosk():
     for k in range(5):
         t = PI / 2 + (-.7, -.35, 0, .35, .7)[k]
         x, y = c[0] + R * .93 * math.cos(t) * .94, c[1] + R * .93 * math.sin(t) * 1.06
-        glas_(p, x, y, 1.06, rng, True) if k % 2 else p.lathe([(.10, 0), (.12, .16), (.125, .16), (.105, .0)], "gloss", ROOD, 14, (x, y, 1.06))
+        glas_(p, x, y, 1.06, rng, True) if k % 2 else p.lathe([(.10, 0), (.12, .16), (.125, .16), (.105, .0)][::-1], "gloss", ROOD, 14, (x, y, 1.06))
     for s in (-1, 1):                                       # chequered flags at both sides
         x = s * 3.4
         p.cyl((x, -.6, 0), (x, -.6, 3.9), .035, "paint", WIT, 8), p.ball((x, -.6, 3.95), .07, "gloss", GOLD, 9, 7), g.doos(x - .06, x + .06, -.66, -.54, 3.)

@@ -344,7 +344,7 @@ def emmer():
     p.put(q, [(0, R * .93, -.20)], 0)
     for s in (-1, 1):
         p.cyl((s * R * .8, 0, 0), (s * 2.05, 0, 0), .10, "steel", GRIJS, 14), p.lathe([(0, 0), (.24, 0), (.24, .08), (0, .08)], "steel", GRIJS, 18, (0, 0, 0)) if False else None
-    p.lathe([(0, .72), (R * .92, .72)], "ijs", "#5ac4ea", 36)       # the water in it
+    p.lathe([(R * .92, .72), (0, .72)], "ijs", "#5ac4ea", 36)       # the water in it
     return {"Emmer": p}
 
 
@@ -413,7 +413,7 @@ def strandbar():
     # the steel drums on their stands
     for s in (-1, 1):
         x, y = s * .95, -.55
-        p.lathe([(.46, .62), (.46, .98), (.48, 1.0), (.46, 1.0)], "steel", (KORAAL, TURK)[s > 0], 28, (x, y, 0)), p.lathe([(.0, .84), (.2, .86), (.38, .93), (.455, .995)], "steel", "#d2dade", 28, (x, y, 0))
+        p.lathe([(.46, .62), (.46, .98), (.48, 1.0), (.46, 1.0)], "steel", (KORAAL, TURK)[s > 0], 28, (x, y, 0)), p.lathe([(.0, .84), (.2, .86), (.38, .93), (.455, .995)][::-1], "steel", "#d2dade", 28, (x, y, 0))
         for i in range(7):
             t = 2 * PI * i / 7
             p.lathe([(.0, .012), (.07, .008), (.075, 0)][::-1], "steel", "#eef4f6", 12, (x + .30 * math.cos(t), y + .30 * math.sin(t), .892))

@@ -25,15 +25,15 @@ def rietdak(p, x0, x1, y0, y1, z, h, rng, uit=.55, kop=.35, dik=.30, langs_="y",
             C[i, j] = rgb(hexa(col, k))
             U[i, j] = (x, y * math.hypot(1, s))
     q = Part()
-    vel(q, "riet", P, C, U, om=False)
+    vel(q, "riet", P, C, U, om=True)
     O = P.copy()
     O[:, :, 2] = h - s * np.abs(P[:, :, 1]) - .02
-    vel(q, "riet", O[:, [0, ny // 2, -1]], rgb(hexa(col, .55)), None, om=True)
+    vel(q, "riet", O[:, [0, ny // 2, -1]], rgb(hexa(col, .55)), None, om=False)
     for e in (-1, 1):                                       # the cut edges: eaves and gable ends
         a, b = (P[:, -1], O[:, -1]) if e > 0 else (P[:, 0], O[:, 0])
-        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .62)), None, om=e < 0)
+        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .62)), None, om=e > 0)
         a, b = (P[-1], O[-1]) if e > 0 else (P[0], O[0])
-        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .68)), None, om=e > 0)
+        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .68)), None, om=e < 0)
     n = int(2 * X / .42)
     for k in range(n):
         x = -X + 2 * X * (k + .5) / n
@@ -358,7 +358,7 @@ def koestal():
             for j, t in enumerate(np.linspace(0, PI, 6)):
                 r = (.42 + .06 * math.sin(i * 1.7) + .04 * math.sin(i * 3.3 + j)) * min(1., min(i, 39 - i) / 2 + .1)
                 K[i, j] = (s * 1.75 + r * math.cos(t), y, .02 + .8 * r * math.sin(t))
-        vel(p, "riet", K, rgb(HOOI), None, om=False)
+        vel(p, "riet", K, rgb(HOOI), None, om=True)
         for zz in (.55, 1.05, 1.35):
             p.pipe([(s * 2.3, -d + .3, zz), (s * 2.3, -.3, zz)], .035, "steel", "#8a9aa0", 8)
         for k in range(12):                                 # bars, each with room for a neck
