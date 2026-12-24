@@ -112,6 +112,9 @@ void Warm()
     // Lava throws him up, again and again, and he always gets out.
     int stuck=0; double worst=0.; for(int k=0;k<24;k++) { auto g=World(); const Plat q=Bij(k*15.,18.+(k%5)*6.); Put(*g,q.x,q.y,hol::Lava0+3.); g->airborne=true; double t=0.,high=0.; const Plat uit=Bij(k*15.,hol::Oever(k*15.*hol::Rad)+4.); while(t<60.) { const Pose& p=g->Player(); Control c; c.go=1.; c.viewYaw=std::atan2(uit.y-p.y,uit.x-p.x); g->Step(c,Dt); t+=Dt; high=std::max(high,p.z); if(!hol::InLava(p.x,p.y) && !g->airborne) break; } worst=std::max(worst,t); if(t>=59.) { ++stuck; const Pose& p=g->Player(); std::printf("  not out of the lava at %d degrees: (%.1f,%.1f,%.2f)\n",k*15,p.x-hol::Cx,p.y-hol::Cy,p.z); } }
     std::printf("lava: out within %.0f s from 24 places\n",worst); Must(!stuck,"he always gets out of the lava");
+    // And without touching a key.
+    worst=0.; for(int k=0;k<24;k++) { auto g=World(); const Plat q=Bij(k*15.,18.+(k%5)*6.); Put(*g,q.x,q.y,hol::Lava0+3.); g->airborne=true; double t=0.; while(t<60.) { g->Step({},Dt); t+=Dt; const Pose& p=g->Player(); if(!hol::InLava(p.x,p.y) && !g->airborne) break; } worst=std::max(worst,t); if(t>25.) { const Pose& p=g->Player(); std::printf("  hands off, still in the lava at (%.1f,%.1f,%.1f) from place %d\n",p.x,p.y,p.z,k); } }
+    std::printf("lava, hands off: ashore within %.0f s from 24 places\n",worst); Must(worst<25.,"the lava brings him ashore by itself");
 }
 
 void Granny()
