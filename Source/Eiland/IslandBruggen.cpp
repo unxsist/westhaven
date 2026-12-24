@@ -53,7 +53,6 @@ struct Bouw {
             Block q{(A.x+B.x)*.5,(A.y+B.y)*.5,std::hypot(B.x-A.x,B.y-A.y)*.5+.03,dik,(A.z+B.z)*.5+hoog,(A.z+B.z)*.5+laag}; q.turn=std::atan2(B.y-A.y,B.x-A.x); p.muur.push_back(q); }
     }
     void Lamp(double s,double zij,double op,float sterk,float straal,float r=1.f,float g=.74f,float b=.42f) { const Waypoint w=l.Op(s,zij,op); p.licht.push_back({w.x,w.y,w.z,r,g,b,sterk,straal}); }
-    void Schijn(double s,double zij,double op,float sterk,float straal,float r,float g,float b) { Lamp(s,zij,op,sterk,straal,r,g,b); p.licht.back().kaal=true; }
     void Doe(const char* id,double s,double zij,double op,double draai,double bereik) { const Waypoint w=l.Op(s,zij,op); p.doe.push_back({id,w.x,w.y,w.z,(l.Koers(s)+draai)/Graad,bereik}); }
     // Nothing of the railway within r metres, and no asphalt of another road under it as far as r-2 to both sides: trains and cars go under some of the bridges.
     bool Spoorvrij(double s,double zij,double r) const {
@@ -213,12 +212,12 @@ void Zet(Game& game)
 }
 
 // What he walks into, climbs or floats through has every wall and stair in the plan above, and Tests/Bruggen goes all of those ways. The measured walls (IslandCuts.inl) fill the opening
-// under the crane where he steps into the basket, the stairs of the huts and of the great arch, the sand castle, and the river under the animals.
+// in the railing and under the crane where he steps into the basket, the opening in the kerb and the stairs of the huts and of the great arch, the sand castle, and the river under the animals.
 namespace island
 {
 void OwnBridge(const std::string& mesh,std::vector<Cut>& cuts)
 {
-    for(const char* own:{"SM_BruggenKraan","SM_BruggenSteiger","SM_BruggenVlot","SM_BruggenWadHut","SM_BruggenBoogRib","SM_BruggenBoogTrap","SM_BruggenBoogBordes","SM_BruggenBoogKroon","SM_BruggenZandkasteel","SM_BruggenRiv"})
+    for(const char* own:{"SM_BruggenKraan","SM_BruggenSteiger","SM_BruggenVlot","SM_BruggenFjordDek","SM_BruggenWadDek","SM_BruggenWadHut","SM_BruggenBoogRib","SM_BruggenBoogTrap","SM_BruggenBoogBordes","SM_BruggenBoogKroon","SM_BruggenZandkasteel","SM_BruggenRiv"})
         if(mesh.rfind(own,0)==0) cuts.clear();
 }
 }

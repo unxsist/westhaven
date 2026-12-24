@@ -30,8 +30,10 @@ static int Gemeten(Game& g,const Plan& p,const char* e)
 {
     if(e && !std::strcmp(e,"kaal")) return 0;
     if(e && !std::strcmp(e,"eigen")) {
-        Firm firm(g); for(const Stuk& s:p.stuk) if(const auto* cuts=CutsOf(std::string("SM_Bruggen")+s.mesh)) { Firm::Drawn d; d.cuts=cuts; d.x=s.x; d.y=s.y; d.z=s.z; const double c=std::cos(s.yaw/57.29578),t=std::sin(s.yaw/57.29578); d.ax[0][0]=c; d.ax[0][1]=t; d.ax[1][0]=-t; d.ax[1][1]=c; d.size[0]=s.sx; d.size[1]=s.sy; d.size[2]=s.sz; firm.Add(d); }
-        return firm.Settle(); }
+        Firm firm(g); for(const Stuk& s:p.stuk) if(const auto* cuts=CutsOf(std::string("SM_Bruggen")+s.mesh)) { Firm::Drawn d; d.cuts=cuts; d.x=s.x; d.y=s.y; d.z=s.z; const double c=std::cos(s.yaw/57.29578),t=std::sin(s.yaw/57.29578); d.ax[0][0]=c; d.ax[0][1]=t; d.ax[1][0]=-t; d.ax[1][1]=c; d.size[0]=s.sx; d.size[1]=s.sy; d.size[2]=s.sz; firm.Add(d,int(&s-p.stuk.data())); }
+        const int n=firm.Settle(); std::vector<Waypoint> deur; for(int i=0;i<2;i++) deur.push_back({p.manden.x[i],p.manden.y[i],p.manden.boven[i]}); for(const Stair& t:p.trap) if(t.half<3.) { deur.push_back({t.x0,t.y0,t.z0}); const double L=std::hypot(t.x1-t.x0,t.y1-t.y0); deur.push_back({t.x0-(t.x1-t.x0)/L,t.y0-(t.y1-t.y0)/L,t.z0}); }
+        for(const Firm::Piece& q:firm.pieces) if(q.why==Firm::Added) for(const Waypoint& w:deur) if(q.b.Away(w.x,w.y)<.3 && q.b.top>w.z+.35 && q.b.low<w.z+1.5) std::printf("in the way at (%.1f,%.1f,%.1f): %s, %.2f to %.2f\n",w.x,w.y,w.z,p.stuk[size_t(q.tag)].mesh,q.b.low,q.b.top);
+        return n; }
     std::ifstream in(e?e:"Tests/World.txt"); std::vector<Waypoint> bij; std::string line; int n=0;
     for(const Lijn& l:p.lijn) for(double s=-20.;s<=l.L+20.;s+=20.) bij.push_back(l.Op(s)); for(const auto& v:p.rivier) for(size_t i=0;i<v.pad.size();i+=20) bij.push_back({v.pad[i].x,v.pad[i].y,0.}); for(const Stair& t:p.trap) bij.push_back({t.x0,t.y0,0.});
     double x0=1.e9,x1=-1.e9,y0=1.e9,y1=-1.e9; for(const Waypoint& w:bij) { x0=std::min(x0,w.x-60.); x1=std::max(x1,w.x+60.); y0=std::min(y0,w.y-60.); y1=std::max(y1,w.y+60.); }

@@ -61,7 +61,7 @@ void Sneeuwviaduct(Bouw& b)
     p.loer.push_back({g.kop,22.,false,false});
     Kijk k; k.ouder=g.kop; k.bereik=300.; for(int i=0;i<2;i++) { k.oog[i]=Aan("Oog",0.,0.,0.,1.75); k.lid[i]=Aan("OoglidWit",0.,0.,0.,1.75); k.plek[i]={8.1,i?3.5:-3.5,11.3}; } p.kijk.push_back(k);
     const auto Bol=[&](double h,double r,double laag2,double hoog) { for(double d:{0.,45.}) { Block q{w.x,w.y,r*.8,r*.8,w.z+Nek+h+hoog,w.z+Nek+h+laag2}; q.turn=(yaw+d)/Graad; p.muur.push_back(q); } }; Bol(8.6,10.,-9.,14.); Bol(-15.5,17.,-15.,14.); Bol(-56.,29.,-50.,27.);
-    const Waypoint f=l.Op(s,kant*(l.rand+3.)); p.licht.push_back({f.x,f.y,f.z-2.,1.f,.84f,.66f,9000.f,60.f,false,true});
+    const Waypoint f=l.Op(s,kant*(l.rand+3.)); p.licht.push_back({f.x,f.y,f.z-2.,1.f,.84f,.66f,9000.f,60.f});
 }
 // Over the glacier: a road of ice that sings under his wheels, and a mammoth asleep in its block.
 void Gletsjerviaduct(Bouw& b)

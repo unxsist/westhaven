@@ -288,7 +288,7 @@ void AIslandPilot::UpdateWeather(double Dt)
             if(Far>1500.) continue;
             FLinearColor Tint=Post.Tint;
             Tint.A=float(Lit*.62*Ease(1500.,900.,Far));
-            if(Post.Size>=0.f) Spark(Post.At,Post.Size+Far*.0042,Tint);      // below zero: only its light, nothing to see where it hangs (IslandBruggen.inl)
+            Spark(Post.At,Post.Size+Far*.0042,Tint);
         }
         VerteLichten(EyeM,Lit);      // and the lights of the towns on the other shore (IslandVerte.cpp)
         if(BigWheel && FVector::Dist(BigWheel->GetComponentLocation()*.01,EyeM)<1600.) {

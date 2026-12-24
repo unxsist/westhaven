@@ -246,7 +246,7 @@ void Schildpadbrug(Bouw& b)
         const double f=std::hypot(u/21.5,v/17.5); if(f>.985) continue; const double hoog=std::min(-.9+7.3*std::pow(std::max(0.,1.-std::pow(f,2.5)),.62)+.45,m.z-.72); if(hoog<-.6) continue;
         Block q{m.x+c*u-t*v,m.y+t*u+c*v,Vak*.5+.01,Vak*.5+.01,hoog,-5.,true}; q.turn=kijkt/Graad; b.p.muur.push_back(q); }
     for(double z:{-1.,1.}) for(int i=0;i<6;i++) { const double s=M-4.+i*1.6; b.Zet("Paaltje",s,z*(l.rand-.45),.12); b.Muur(s,z*(l.rand-.45),.16,.16,-.2,1.05); }
-    { const double u=25.,x=m.x+c*u,y=m.y+t*u; b.p.licht.push_back({x+c*9.,y+t*9.,7.,.9f,.95f,.6f,2200.f,26.f,false,true}); }
+    { const double u=25.,x=m.x+c*u,y=m.y+t*u; b.p.licht.push_back({x+c*9.,y+t*9.,7.,.9f,.95f,.6f,2200.f,26.f}); }
     Schildpadjes(b);
 }
 void Dolfijnenbrug(Bouw& b)
@@ -325,7 +325,7 @@ void Tunnel(Bouw& b,const char* begin,const char* eind,double top=12.4)
         if(smal) { b.Muur(13.4,11.2,2.8,2.0,-7.,8.6); b.Muur(18.2,11.4,2.2,2.2,-5.,8.6); b.Muur(22.8,11.0,2.6,1.8,-3.,8.); }
         b.Muur(s+in*8.1,0.,2.6,H+.3,7.3,top); b.Vrij(s+in*8.,0.,14.,H+9.);
         if(!std::strcmp(e?eind:begin,"DasPoort")) for(double z:{-1.,1.}) { b.Muur(s+in*3.,z*12.1,2.8,1.7,-3.,6.); b.Muur(s-in*1.6,z*11.2,2.3,2.2,-3.,1.9); }      // the arms and the paws of the badger
-        for(double z:{-1.,1.}) b.Schijn(s-in*1.5,z*(H+1.6),4.6,1500.f,20.f,1.f,.80f,.55f);
+        for(double z:{-1.,1.}) b.Lamp(s-in*1.5,z*(H+1.6),4.6,1500.f,20.f,1.f,.80f,.55f);
     }
 }
 void Bergtunnel(Bouw& b)
@@ -361,7 +361,7 @@ void Trollentunnel(Bouw& b)
     // The hall with the troll. He sits beyond the fence, asleep, until somebody sounds a horn.
     Tunnels& t=p.tunnels; t.hal=M; { Stuk& q=b.Zet("TrolHal",M,0.,0.); q.pitch=l.Helling(M); }
     b.Zet("Trol",M+3.,14.6,-.2,-90.); t.trolkop=b.Los_("TrolKop",M+3.,14.6+1.0,7.9,-90.); { Kijk k; k.ouder=t.trolkop; k.bereik=90.; for(int i=0;i<2;i++) { k.oog[i]=b.Los_("Oog",M,14.,8.); k.lid[i]=b.Los_("OoglidGroen",M,14.,8.); for(int j:{k.oog[i],k.lid[i]}) { p.los[size_t(j)].maat=.62; p.los[size_t(j)].Rust(); } k.plek[i]={2.72,i?1.15:-1.15,2.95}; } t.trolkijk=int(p.kijk.size()); p.kijk.push_back(k); }
-    t.vuur=l.Op(M-9.,12.2,.5); b.Lamp(M-9.,11.4,2.2,9000.f,34.f,1.f,.55f,.22f); b.Schijn(M+1.,4.5,10.5,8000.f,32.f,1.f,.80f,.54f); b.Schijn(M+14.,-13.,3.,5200.f,30.f,.45f,.85f,1.f); b.Schijn(M-13.,-11.,4.,4200.f,30.f,.62f,1.f,.55f);
+    t.vuur=l.Op(M-9.,12.2,.5); b.Lamp(M-9.,11.4,2.2,9000.f,34.f,1.f,.55f,.22f); b.Lamp(M+1.,4.5,10.5,8000.f,32.f,1.f,.80f,.54f); b.Lamp(M+14.,-13.,3.,5200.f,30.f,.45f,.85f,1.f); b.Lamp(M-13.,-11.,4.,4200.f,30.f,.62f,1.f,.55f);
     for(int i=0;i<9;i++) { const double z=i%3?-1.:1.,s=M-24.+i*6.1; if(z>0. && std::abs(s-M)<13.) continue; Stuk& q=b.Zet(i%2?"PadBlauw":"PadGroen",s,z*(11.+2.*(i%3)),-.25,i*50.); q.sx=q.sy=q.sz=1.6+.35*(i%3); }
 }
 void Walvistunnel(Bouw& b)
@@ -372,7 +372,7 @@ void Walvistunnel(Bouw& b)
     for(int k=0;k<2;k++) { const double van=k?M+Z:5.6,tot=k?L-5.6:M-Z; const int n=int((tot-van)/15.); for(int i=0;i<n;i++) { const double s=van+(i+.5)*(tot-van)/n; b.Lamp(s,i%2?2.4:-2.4,5.6,950.f,17.f,.62f,.86f,1.f); } }
     // The sea behind the glass, lit from above; what swims there moves in the step.
     Tunnels& t=p.tunnels; t.zee=M; { Stuk& q=b.Zet("ZeeHal",M,0.,0.); q.pitch=l.Helling(M); }
-    for(double s:{-48.,-16.,16.,48.}) b.Schijn(M+s,s>0.?-16.:16.,19.,5200.f,46.f,.45f,.82f,1.f);
+    for(double s:{-48.,-16.,16.,48.}) b.Lamp(M+s,s>0.?-16.:16.,19.,5200.f,46.f,.45f,.82f,1.f);
     for(double s:{-60.,-30.,0.,30.,60.}) b.Lamp(M+s,0.,6.4,500.f,13.f,.60f,.90f,1.f);
     const auto Zwem=[&](const char* m,double maat) { const int q=b.Los_(m,M,20.,12.); p.los.back().maat=maat; p.los.back().Rust(); return q; };
     t.walvis[0]=Zwem("WalvisBlauw",1.); t.walvis[1]=Zwem("WalvisBlauw",.42); t.walvis[2]=Zwem("WalvisGrijs",.86); t.school[0]=Zwem("SchoolGeel",1.); t.school[1]=Zwem("SchoolZilver",1.1); t.school[2]=Zwem("SchoolZilver",.9); t.school[3]=Zwem("SchoolGeel",.8); t.rog=Zwem("Rog",1.);
@@ -385,7 +385,7 @@ void Dassentunnel(Bouw& b)
     for(int e=0;e<2;e++) {
         const double s=e?L+2.6:-2.6,uit=e?1.:-1.; const int kop=b.Los_("DasKop",s+uit*-3.8,0.,11.6,e?0.:180.); p.loer.push_back({kop,38.,false,false});
         Kijk k; k.ouder=kop; k.bereik=150.; for(int i=0;i<2;i++) { k.oog[i]=b.Los_("Oog",s,0.,12.); k.lid[i]=b.Los_("OoglidZwart",s,0.,12.); for(int j:{k.oog[i],k.lid[i]}) { p.los[size_t(j)].maat=.58; p.los[size_t(j)].Rust(); } k.plek[i]={3.02,i?1.32:-1.32,2.26}; } p.kijk.push_back(k);
-        b.Schijn(s+uit*4.5,0.,14.6,3200.f,44.f,1.f,.90f,.66f); for(double z:{-1.,1.}) b.Muur(s+uit*3.4,z*11.2,3.4,2.3,-3.,4.6);
+        b.Lamp(s+uit*4.5,0.,14.6,3200.f,44.f,1.f,.90f,.66f); for(double z:{-1.,1.}) b.Muur(s+uit*3.4,z*11.2,3.4,2.3,-3.,4.6);
     }
     constexpr const char* Kamer[6]={"DasRaam0","DasRaam1","DasRaam2","DasRaam3","DasRaam4","DasRaam5"}; constexpr double Plek[6][3]={{0.,0.,0.},{.42,.0,.98},{-.10,.0,1.12},{-.22,.0,.90},{.46,.0,.90},{-.72,.06,.76}};      // where the head sits in its room; 0: asleep
     const int n=std::max(1,int((L-30.)/16.)); for(int i=0;i<=n;i++) {
@@ -414,7 +414,7 @@ void Deltaboog(Bouw& b)
         Hier("BoogBordes",e,BoogHalf,0.,0.);
         for(double y:{-1.,1.}) {
             Hier("BoogVoet",e,xv,y*yv,water); for(double q:{0.,.7854}) Dicht(e,xv,y*yv,4.7,4.7,water-14.,water+1.,q); Dicht(e,xv,y*yv,2.,2.,water,water+4.);
-            const Waypoint v=W(e,xv,y*yv,water); b.p.licht.push_back({v.x-c*e*4.,v.y-t*e*4.,3.2,1.f,.90f,.74f,5200.f,46.f,false,true});
+            const Waypoint v=W(e,xv,y*yv,water); b.p.licht.push_back({v.x-c*e*4.,v.y-t*e*4.,3.2,1.f,.90f,.74f,5200.f,46.f});
             // The rib in short pieces: its body, and an edge on both sides of the gutter. Where it is steep they are shorter.
             const bool lift=y<0.; double x=9.9; while(x<150.) {
                 const double hel=2.*BoogHoog*x/BoogHalf/BoogHalf,x1=std::min(150.,x+std::min(6.,.8/hel)); const Waypoint A=Rib(x),B=Rib(x1); const double mx=(x+x1)*.5,my=(A.y+B.y)*.5,hx=(x1-x)*.5+.04,draai=std::atan2((B.y-A.y)*y,x1-x),dik=x>BoogHalf?2.2:1.8;
