@@ -143,12 +143,15 @@ void FIslandBuilder::Duinzand()
 void FIslandBuilder::Spring(const island::zuid::Wonder& W)
 {
     auto* Skin=MaterialAt(*FString::Printf(TEXT("Skins/MI_Z_spring_%s"),ANSI_TO_TCHAR(W.name))); if(!Skin) { UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MODEL_MISSING zuid MI_Z_spring_%s"),ANSI_TO_TCHAR(W.name)); return; }
-    const double Level=W.z-W.b,R=W.size*1.12; const int Rings=W.size>60.?40:16,Row=(W.size>60.?160:56)+1;
+    const bool bMud=!FCStringAnsi::Strcmp(W.name,"drink");      // where everybody drinks the ground is trodden to mud, far beyond the water
+    const double Level=W.z-W.b,R=W.size*(bMud?1.5:1.12); const int Rings=W.size>60.?40:bMud?22:16,Row=(W.size>60.?160:56)+1;
     TArray<FVector> P,N; TArray<FVector2D> UV; TArray<int32> I; TArray<FLinearColor> C;
     for(int J=0;J<=Rings;J++) for(int K=0;K<Row;K++) {
         const double A=K*2.*PI/(Row-1),D=R*FMath::Pow(double(J)/Rings,.8),X=W.x+FMath::Cos(A)*D,Y=W.y+FMath::Sin(A)*D,Ground=Drawn(X,Y),Deep=Level-Ground;
         // Under water by its depth, on the bank by how far it is from it.
-        const double Q=Deep>0.?1.-FMath::Clamp(Deep/FMath::Max(.05,W.a-W.b),0.,1.):1.+FMath::Min(.4,-Deep*(W.size>60.?3.:.7));
+        double Q=Deep>0.?1.-FMath::Clamp(Deep/FMath::Max(.05,W.a-W.b),0.,1.):1.+FMath::Min(.4,-Deep*(W.size>60.?3.:.7));
+        // On level ground the bank is as low as at the water, and the sheet would end in the circle it was cut in: it runs out by itself before that, in tongues.
+        if(Deep<=0.) Q=bMud?FMath::Max(1.+FMath::Min(.02,-Deep*.7),1.+.17*(D/W.size-1.02)/.40):FMath::Max(Q,1.+.22*(D/R-.88)/.12);
         P.Add(Point(X,Y,Deep>0.?Level:Ground+.025)); N.Add(FVector::UpVector); UV.Add(FVector2D(FMath::Cos(A),FMath::Sin(A))*FMath::Max(.001,Q)); C.Add(FLinearColor::White);
         if(K && J) { const int T=J*Row+K; for(const int E:{T-Row-1,T-1,T,T-Row-1,T,T-Row}) I.Add(E); }
     }

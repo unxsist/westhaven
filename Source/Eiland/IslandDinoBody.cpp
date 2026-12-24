@@ -575,8 +575,9 @@ void Body::Wings(const Place& at,double dt)
     const int joints=int(neck.size())+1;
     double wantYaw=std::clamp(turn*.5,-.5,.5),wantPitch=at.pitch*.7;
     if(at.watching) { const V3 d=In(at.look)-h0; wantYaw=std::clamp(std::atan2(d.x,-d.y),-1.2,1.2); wantPitch=std::clamp(at.pitch-std::atan2(d.z,std::hypot(d.x,d.y)),-.7,.7); if(std::abs(std::atan2(d.x,-d.y))>2.5) wantYaw=0.; }
+    const double komt=std::clamp(at.reach,0.,1.); reached=Go(reached,komt,komt>reached?11.:4.,dt);       // down to his hand, and with the apple slowly up again: never in one picture
     lookYaw=Go(lookYaw,wantYaw,3.,dt); lookPitch=Go(lookPitch,wantPitch,3.,dt);
-    for(int i=0;i<joints;i++) Child(i<joints-1?neck[size_t(i)]:head,Yaw(lookYaw/joints)*Nod(lookPitch/joints-bob*.25+.9*Fo*(1.-std::clamp(at.reach,0.,1.))/joints)*Roll(i==joints-1?at.bank*.6:0.));
+    for(int i=0;i<joints;i++) Child(i<joints-1?neck[size_t(i)]:head,Yaw(lookYaw/joints)*Nod(lookPitch/joints-bob*.25+.9*Fo*(1.-reached)/joints)*Roll(i==joints-1?at.bank*.6:0.));
     mouth=Go(mouth,std::max(now.open,.1*now.happy),16.,dt);
     Child(jaw,Nod(rig->gape*(Pi/180.)*(mouth*1.5-1.)));
     blink-=dt; if(blink<0.) blink=2.4+4.2*Rand();

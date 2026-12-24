@@ -190,8 +190,14 @@ void FIslandBuilder::RockFaces()
                 const double Up=F.High*K*.5*FMath::Cos(FMath::DegreesToRadians(Lean)),Back=F.High*K*.5*FMath::Sin(FMath::DegreesToRadians(Lean));
                 for(double S:{-.42,0.,.42}) { double Best=-99.; for(double B:{0.,3.,7.}) Best=FMath::Max(Best,Drawn(X-Out.X*(Back+B)+Across.X*F.Wide*K*S,Y-Out.Y*(Back+B)+Across.Y*F.Wide*K*S)); if(Z+Up>Best+.35+.12*K) return false; }
                 return true; };
-            for(int Try=0;Try<4 && !Buried(Size);Try++) Size*=.72;
-            if(Size<.55 || !Buried(Size)) continue;
+            // Nor does its back come out on the other side of a thin ridge: there it stood as a smooth tooth against the sky.
+            const auto Inside=[&](double K) {
+                const double Ca=FMath::Cos(FMath::DegreesToRadians(Lean)),Sa=FMath::Sin(FMath::DegreesToRadians(Lean)),In=F.Deep*K*.9-(1.1+.25*K); int Bare=0;
+                for(double S:{-.42,0.,.42}) for(double T:{-.3,.05,.42}) { const double Up=F.High*K*T,Off=-Up*Sa-In*Ca; Bare+=Z+Up*Ca-In*Sa>Drawn(X+Out.X*Off+Across.X*F.Wide*K*S,Y+Out.Y*Off+Across.Y*F.Wide*K*S)+1.; }
+                return Bare<2; };
+            const auto Fits=[&](double K) { return Buried(K) && Inside(K); };
+            for(int Try=0;Try<5 && !Fits(Size);Try++) Size*=.72;
+            if(Size<.55 || !Fits(Size)) continue;
             const double Round=F.Wide*Size*.5;
             bool Clear=true;
             for(double A=0.;A<6.2 && Clear;A+=.785) for(double R:{Round*.55,Round*1.05}) if(Pawn->GroundAt(X+FMath::Cos(A)*R,Y+FMath::Sin(A)*R)&3) { Clear=false; break; }
