@@ -144,7 +144,11 @@ void Street(const Game& world)
     for(int k=0;k<24;k++) {
         Game g=world; g.crash.roads=&roads;
         const auto& cars=roads.Cars(); const Driver& d=cars[size_t(k*37)%cars.size()];
-        With(g,d.p.x+26.*std::cos(d.p.yaw),d.p.y+26.*std::sin(d.p.yaw),d.p.yaw+(k%3)*1.1);
+        // In front of this car, but not in the middle of another one that stands there.
+        double ahead=26.;
+        const auto taken=[&] { return std::any_of(cars.begin(),cars.end(),[&](const Driver& o) { return std::hypot(o.p.x-d.p.x-ahead*std::cos(d.p.yaw),o.p.y-d.p.y-ahead*std::sin(d.p.yaw))<8.; }); };
+        while(ahead<60. && taken()) ahead+=2.;
+        With(g,d.p.x+ahead*std::cos(d.p.yaw),d.p.y+ahead*std::sin(d.p.yaw),d.p.yaw+(k%3)*1.1);
         Control c; c.viewYaw=g.Player().yaw; c.go=k%4==3?.6:0.;
         bool was=false; ++minutes;
         for(double t=0.;t<60.;t+=1./60.) {

@@ -282,6 +282,32 @@ return c*(1.+.30*rim*rim);""",{"D":(d,"RGB"),"E":(e,"RGB"),"C":(vc,""),"UV":uv,"
     prop(code("return normalize(float3(A.xy*1.3+B.xy*1.6,A.z*B.z));",{"A":(n,"RGB"),"B":(f,"RGB")}),MP.MP_NORMAL)
 
 
+@material("M_WerfLava")
+def _():
+    """The fire on the way through the earth: pieces of dark crust that drift, light only in the seams between them, and an open bright heart where it is hottest. Of the model: red how
+    hot (0 crust with a glimmer in its seams, 1 the heart), green how it runs down, blue how great the pieces are. It knows no night: down there it is always as dark."""
+    vc=node("VertexColor"); loc=node("LocalPosition")
+    s=code("""
+struct L_ {
+  float3 h(float3 p) { p=frac(p*float3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return frac((p.xxy+p.yxx)*p.zyx); }
+  float seam(float3 p,float t) {
+    float3 i=floor(p), f=p-i; float a=9., b=9.;
+    [loop] for(int z=-1;z<=1;z++) for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) { float3 o=float3(x,y,z), d=o+.5+.36*sin(t+6.2832*h(i+o))-f; float n=dot(d,d); if(n<a) { b=a; a=n; } else b=min(b,n); }
+    return sqrt(b)-sqrt(a);
+  }
+} S_;
+float heat=saturate(C.r), run=saturate(C.g); float3 q=P*.01; q.z=q.z*lerp(1.,.38,run)+T*.6*run;
+float3 w=q*lerp(2.6,.36,saturate(C.b)); float far_=saturate(max(max(fwidth(w.x),fwidth(w.y)),fwidth(w.z))*5.-.5);
+w+=.22*sin(w.yzx*1.9+T*.21)+.09*sin(w.zxy*4.7-T*.17);
+float fine=.35; [branch] if(far_<1.) fine=lerp(S_.seam(w*3.1+7.,T*.2),.35,far_);
+float big=S_.seam(w,T*.25)+(fine-.35)*.22;
+float open_=.045+.50*pow(heat,1.4), fire=smoothstep(open_,open_*.2,big)*lerp(.42,1.,heat), hair=.45*smoothstep(.20,.03,fine)*lerp(.15,1.,heat);
+float c=saturate(max(fire,hair)), hot=smoothstep(open_*.42,0.,big+.10*(1.-fine))*pow(heat,1.3);
+Glow=(float3(c*(1.+2.2*hot),.045*c+.34*c*c+.85*hot*hot,.004*c+.03*c*c+.13*hot*hot)+float3(.012,0.,0.)*(.3+heat))*Power;
+return float3(.045,.030,.027)*(.5+1.1*saturate(fine))*(1.-saturate(c*1.6));""",{"C":(vc,""),"P":loc,"T":node("Time"),"Power":number("Power",1.15)},3,{"Glow":3})
+    prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Glow"),MP.MP_EMISSIVE_COLOR); prop(node("Constant",r=.72),MP.MP_ROUGHNESS)
+
+
 @material("M_WerfHemel")
 def _():
     """For what hangs above the clouds (the space station, the moon, the rooms on the way through the earth): the colour of the model and nothing of the weather. The
@@ -390,8 +416,8 @@ for name,(sheet,numbers,size,tone,strip) in FLOORS.items():
 WEAR["lak"]=instance("MI_Werf_lak","M_WerfLak",{"Rust":.10,"Grime":.5}); WEAR["laknieuw"]=instance("MI_Werf_laknieuw","M_WerfLak",{"Rust":0.,"Grime":.25,"Fade":.1,"Base":.30})
 WEAR["lakroest"]=instance("MI_Werf_lakroest","M_WerfLak",{"Rust":.42,"Grime":1.}); WEAR["pierhout"]=lib.load_asset(DEST+"/M_WerfHout")
 WEAR["bordlicht"]=lib.load_asset(DEST+"/M_WerfBord"); WEAR["knipper"]=instance("MI_Werf_knipper","M_WerfBord",{"Blink":.9,"Day":4.,"Dark":12.}); WEAR["band"]=lib.load_asset(DEST+"/M_WerfBand"); WEAR["gaas"]=lib.load_asset(DEST+"/M_WerfGaas")
-stone=lambda slot,sheet,mean,span: WEAR.__setitem__(slot,instance("MI_Werf_"+slot,PLEK+"/M_PlekMuur",dict(SpanX=span,SpanY=span,Moss=.1,Grey=.4),{"Map":"T_Werf%s_D"%sheet,"Bump":"T_Werf%s_N"%sheet,"Packed":"T_Werf%s_M"%sheet},{"Tint":mean}))
-stone("beton","Wand",(1.35,1.38,1.45),420.); stone("kadewand","Wand",(.95,.95,.95),620.)
+stone=lambda slot,sheet,mean,span,**more: WEAR.__setitem__(slot,instance("MI_Werf_"+slot,PLEK+"/M_PlekMuur",dict(SpanX=span,SpanY=span,Moss=.1,Grey=.4,**more),{"Map":"T_Werf%s_D"%sheet,"Bump":"T_Werf%s_N"%sheet,"Packed":"T_Werf%s_M"%sheet},{"Tint":mean}))
+stone("beton","Wand",(1.35,1.38,1.45),420.,Deep=.5); stone("kadewand","Wand",(.95,.95,.95),620.)
 WEAR["traanplaat"]=instance("MI_Werf_traanplaat",STAD+"/M_StadVast",{"Metal":.6,"Rough":.5},{"Map":"T_WerfPlaat_D","Bump":"T_WerfPlaat_N","Packed":"T_WerfPlaat_M"})
 for slot in ("paint","glowpaint","gloss","rubber","stone","fabric","wood","steel","turf","bark","mosaic","concrete","teak","darkglass","rock","glow","lamp","bord"): WEAR[slot]=lib.load_asset(STAD+"/MI_Stad_"+slot)
 WEAR["goud"]=lib.load_asset(PLEK+"/M_PlekGoud"); WEAR["leaf"]=lib.load_asset(SHIP+"/MI_Ship_leaf"); WEAR["raam"]=lib.load_asset(STAD+"/M_StadRaam"); WEAR["scherm"]=lib.load_asset(STAD+"/M_StadScherm"); WEAR["glass"]=lib.load_asset(SHIP+"/MI_Ship_glass")
@@ -402,8 +428,11 @@ WEAR["maan"]=lib.load_asset(DEST+"/M_WerfMaan"); WEAR["druppel"]=lib.load_asset(
 HEMEL={slot:instance("MI_Werf_hemel_"+slot,"M_WerfHemel",{"Rough":rough,"Metal":metal,"Grain":grain},{},{"Tint":tint}) for slot,tint,rough,metal,grain in (
     ("gloss",(1.,1.,1.),.16,0.,0.),("fabric",(1.,1.,1.),.92,0.,0.),("paint",(1.,1.,1.),.55,0.,0.),("rubber",(1.,1.,1.),.82,0.,0.),("stone",(.9,.9,.88),.88,0.,0.),
     ("teak",(.75,.55,.40),.62,0.,1.),("wood",(.75,.55,.40),.66,0.,1.),("bark",(.55,.45,.38),.9,0.,1.),("touw",(.85,.70,.50),.9,0.,.5),("beton",(.35,.34,.31),.85,0.,0.),("goud",(1.,.62,.16),.24,1.,0.),("staal",(.62,.63,.65),.34,1.,0.),("steel",(.62,.63,.65),.34,1.,0.))}
+# Under the ground there is no night: what shines there is as bright at ten in the evening as at noon.
+WEAR["lava"]=lib.load_asset(DEST+"/M_WerfLava"); DIEP={"bordlicht":instance("MI_Werf_diep_bordlicht","M_WerfBord",{"Day":1.6,"Dark":1.6})}
 AARDS=("AardePijp","AardeDeksel","AardeHoop","AardeHendel","AardeArm","AardeBord","AardeBoor","AardeKind")       # these stand on the ground
 def zweeft(name): return name.startswith(("Ster","Maan","Aarde")) and name not in AARDS
+def diep(name): return name.startswith("Aarde") and name not in AARDS
 SHEETS=("gaas","glass","helder","vlam","druppel","vlies","wolkstraal","wolkbeeld")      # masked or see-through: not for Nanite
 for slot,item in WEAR.items():
     if not item: problems.append("nothing to wear for "+slot)
@@ -417,7 +446,7 @@ for plan_file in sorted((ART/"stats").glob("*.json")):
     file=ART/(mesh+".fbx")
     if not file.exists():
         problems.append("%s is missing"%file); continue
-    mark=digest(plan["digest"],sorted(plan["slots"]),"3" if {"plankdonker","steen","steenrond","leien"}&set(plan["slots"]) else "2",*(["in the sky"] if zweeft(name) else []))
+    mark=digest(plan["digest"],sorted(plan["slots"]),"3" if {"plankdonker","steen","steenrond","leien"}&set(plan["slots"]) else "2",*(["in the sky"] if zweeft(name) else []),*(["no night"] if diep(name) and "bordlicht" in plan["slots"] else []))
     if fresh(mesh,mark):
         count+=1; continue
     if lib.does_asset_exist(path) and not lib.delete_asset(path):
@@ -438,7 +467,7 @@ for plan_file in sorted((ART/"stats").glob("*.json")):
     for e in entries:
         slot=str(e.material_slot_name)
         if not WEAR.get(slot): bare=True; problems.append("%s has an unknown slot %s"%(mesh,slot))
-        else: e.set_editor_property("material_interface",HEMEL.get(slot,WEAR[slot]) if zweeft(name) else WEAR[slot])
+        else: e.set_editor_property("material_interface",(DIEP.get(slot) if diep(name) else None) or (HEMEL.get(slot,WEAR[slot]) if zweeft(name) else WEAR[slot]))
         worn.append(e)
     model.set_editor_property("static_materials",worn,u.PropertyAccessChangeNotifyMode.ALWAYS)
     lib.save_loaded_asset(model,False)
