@@ -22,6 +22,7 @@ void OwnPlan(const std::string& mesh,std::vector<Cut>& cuts);         // of a bu
 void OwnTown(const std::string& mesh,std::vector<Cut>& cuts);         // the same for what I built in the towns and by the water (IslandKoepel.cpp): terraces, stairs, slides, dens
 void OwnRails(const std::string& mesh,std::vector<Cut>& cuts);        // the rope along the landing stage of a station (IslandRailLucht.cpp)
 void OwnBridge(const std::string& mesh,std::vector<Cut>& cuts);       // the same for the crossings (IslandBruggen.cpp): baskets, huts, stairs in the great arch, animals he floats through
+void OwnHome(const std::string& mesh,std::vector<Cut>& cuts);         // the same for the rooms of his house (IslandThuisRules.cpp): the aisles of his cinema
 double TrunkOf(const std::string& mesh,double& x,double& y);          // how thick the trunk of a tree is, and where it stands; 0 when it is not known
 bool GiantTree(const std::string& mesh);                                  // a tree nothing brings down: a wall as it is drawn
 // Is it so large that it is always drawn, also between him and the lens? Half sizes in metres. Whatever is smaller goes out of the picture as a
