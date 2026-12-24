@@ -3,9 +3,44 @@
 // feet, the library with a book to jump on, the toy shop with a train and a bear. Sliding doors are ordinary leaves (IslandGevel.cpp).
 #include "IslandGame.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PointLightComponent.h"
 #include "IslandStir.h"
 
+double IslandTune(const TCHAR* Key,double Value);                  // the numbers behind a line of the photo list (IslandTale.cpp)
+
 using namespace island;
+
+// By day a hall lives on what falls in through its door, and that is little: whoever stands on the steps looks into a dark hole. Two
+// lamps go along to the hall he is nearest to. After dark they are out: then the lanterns of the house itself burn (IslandWeather.cpp).
+template<class TGevel> static void HallLamps(TGevel& G,AActor* Pilot,const FVector& Eye,double Day)
+{
+    int Best=-1; double Least=18.;
+    if(Day>.02) for(int h=0;h<G.Halls.Num();h++) {
+        const auto& H=G.Halls[h];
+        if(FMath::Abs(Eye.Z-H.At.Z)>H.High+3.) continue;
+        const FVector Mid=H.At-FVector(FMath::Cos(H.Yaw),FMath::Sin(H.Yaw),0.)*H.Deep*.5;
+        const double Far=FMath::Max(0.,FVector::Dist2D(Eye,Mid)-.5*FMath::Max(H.Wide,H.Deep));
+        if(Far<Least) { Least=Far; Best=h; }
+    }
+    for(int k=0;k<2;k++) {
+        auto*& Lamp=G.Room[k];
+        const auto* H=Best<0?nullptr:&G.Halls[Best];
+        const bool bOn=H && (!k || FMath::Max(H->Wide,H->Deep)>8.);
+        if(!bOn) { if(Lamp && Lamp->IsVisible()) Lamp->SetVisibility(false); continue; }
+        if(!Lamp) {
+            Lamp=NewObject<UPointLightComponent>(Pilot); Lamp->SetupAttachment(Pilot->GetRootComponent()); Lamp->SetMobility(EComponentMobility::Movable);
+            Lamp->IntensityUnits=ELightUnits::Candelas; Lamp->Intensity=0.f; Lamp->SourceRadius=30.f; Lamp->SpecularScale=.25f; Lamp->CastShadows=false; Lamp->SetUsingAbsoluteLocation(true); Lamp->RegisterComponent();
+            Lamp->SetLightColor(FLinearColor(1.f,.90f,.74f));
+        }
+        const FVector2D Out(FMath::Cos(H->Yaw),FMath::Sin(H->Yaw)),Side(Out.Y,-Out.X);
+        const bool bWide=H->Wide>H->Deep,bPair=FMath::Max(H->Wide,H->Deep)>8.;
+        const double Off=bPair?(k?.25:-.25)*FMath::Max(H->Wide,H->Deep):0.,X=bWide?Off:0.,Y=-H->Deep*.5+(bWide?0.:Off),Up=FMath::Min(H->High*.6,4.2);      // well below the ceiling, or a white spot burns above it
+        Lamp->SetWorldLocation(FVector(H->At.X+Side.X*X+Out.X*Y,H->At.Y+Side.Y*X+Out.Y*Y,H->At.Z+Up)*100.);
+        Lamp->SetAttenuationRadius(float(100.*FMath::Clamp(.62*FMath::Max(H->Wide,H->Deep)+Up*.5,4.5,14.)));
+        Lamp->SetIntensity(float(IslandTune(TEXT("hallamp"),2.4)*Up*Up*Day*(1.-FMath::SmoothStep(12.,18.,Least))));
+        if(!Lamp->IsVisible()) Lamp->SetVisibility(true);
+    }
+}
 
 void AIslandPilot::AnimateHalls(double Dt)
 {
@@ -17,6 +52,7 @@ void AIslandPilot::AnimateHalls(double Dt)
     const Pose& P=Game.Player();
     const bool bFoot=Game.active==Foot && !Game.space.aboard && !Game.Swimming();
     const FVector Me(P.x,P.y,P.z),Eye=Camera->GetComponentLocation()*.01;
+    HallLamps(G,this,Eye,1.-Game.weather.Night());
     auto& Dice=Effects.Random;
     static const int Scale[8]={0,2,4,5,7,9,11,12};
     for(int h=0;h<G.Halls.Num();h++) {

@@ -12,7 +12,7 @@ namespace island { struct Waypoint; struct Block; }
 // What others must leave free for the long adventure (IslandTochtBal.cpp).
 namespace island::tocht
 {
-bool NaarBal(double x,double y);                                               // on the way he walks on the summit to the snowball: no guard rail stands there
+bool NaarBal(double x,double y);                                               // on the way he walks on the summit to the snowball: the fence of poles and ropes (IslandDorpPlek.inl) is open there
 struct Vrijbaan { double x,y,z,koers,half,laag,hoog; };                        // the room that the snowball and the raft need, with the lens behind them: `half` to both sides, from laag to hoog above z
 const std::vector<Vrijbaan>& Vrij();
 void Boven(std::vector<Block>& walls);                                         // walls on the mountain end above the hall and the tunnels (IslandTochtBerg.cpp); how many it was: Tests/Reis.cpp counts
@@ -66,8 +66,10 @@ inline double Vloer(double x,double y)
 }
 inline bool InLava(double x,double y) { return Vloer(x,y)<Lava0+.02; }
 // High in the crater: the lava lake there (it carries, and springs like the one below) and the cone in the middle, that one can walk up. In the mouth itself there is no floor.
-inline bool InKrater(double x,double y) { const double r=std::hypot(x-Cx,y-Cy); return r>KegelR-1.6 && r<62.; }
-inline double KraterVloer(double r) { return r<6.9?-1.e9:r<8.2?KegelTop-.25*(8.2-r):r<KegelR?KraterZ+.35+(KegelTop-KraterZ-.35)*(.72*(KegelR-r)/(KegelR-8.2)+.28*Zacht((KegelR-r)/(KegelR-8.2))):r<62.?KraterZ+.35:-1.e9; }
+// In the north a pass leads through the rim, with ground six metres below the lake: there the lava runs out in a tongue, and whoever comes walking in hops up along it. (Everywhere else the rock is higher.)
+constexpr double MeerR=62.,TongR=84.;
+inline bool InKrater(double x,double y) { const double r=std::hypot(x-Cx,y-Cy); return r>KegelR-1.6 && r<TongR; }
+inline double KraterVloer(double r) { return r<6.9?-1.e9:r<8.2?KegelTop-.25*(8.2-r):r<KegelR?KraterZ+.35+(KegelTop-KraterZ-.35)*(.72*(KegelR-r)/(KegelR-8.2)+.28*Zacht((KegelR-r)/(KegelR-8.2))):r<MeerR?KraterZ+.35:r<TongR?KraterZ+.35-.42*(r-MeerR):-1.e9; }
 inline double Gewelf(double part) { const double p=part<0.?0.:part>1.?1.:part; return Vloer0+Hoog0*(.36+.64*std::sqrt(1.-p*p)); }       // how high the vault is, as a part of the way to the wall
 struct Gat { double room,floor,top,side; };                                    // as in IslandShape.cpp: room is how far the wall still is, above zero inside
 inline bool Hal(double x,double y,Gat& g)

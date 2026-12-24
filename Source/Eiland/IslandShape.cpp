@@ -1046,7 +1046,7 @@ const std::vector<Guard>& Guards()
                 for(int i=2;i+2<n;i++) {
                     const Waypoint &p=w.line[size_t(i)],&q=w.line[size_t(i+1)],&o=w.line[size_t(i-1)]; const double l=std::max(.1,std::hypot(q.x-o.x,q.y-o.y)),nx=-(q.y-o.y)/l*side,ny=(q.x-o.x)/l*side;
                     const double x=p.x+nx*(w.half+1.),y=p.y+ny*(w.half+1.),z=Terrain(x,y); edge[size_t(i)]={x,y,z};
-                    bool free=!RoadSpanAt(int(nth),w.run[size_t(i)]) && !RoadSpanAt(int(nth),w.run[size_t(i+1)]) && !RailKeep(x,y) && !Launching(x,y) && !tocht::NaarBal(x,y);
+                    bool free=!RoadSpanAt(int(nth),w.run[size_t(i)]) && !RoadSpanAt(int(nth),w.run[size_t(i+1)]) && !RailKeep(x,y) && !Launching(x,y);
                     for(const CountryRoad& r:ways) if(free && &r!=&w) for(const Waypoint& end:{r.line.front(),r.line.back()}) free=free && std::hypot(end.x-p.x,end.y-p.y)>=26.;
                     for(const CountryRoad& r:ways) if(free && &r!=&w) for(size_t k=0;k<r.line.size();k+=2) if(std::hypot(r.line[k].x-x,r.line[k].y-y)<r.half+4.) { free=false; break; }
                     if(!free) continue;

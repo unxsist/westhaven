@@ -13,7 +13,7 @@ const Baan& Bal::Pad()
 }
 bool NaarBal(double x,double y)
 {
-    // From where the cannon and the great bird set him down, straight to the ball. The guard rail of the summit road ran right across it.
+    // From where the cannon and the great bird set him down, straight to the ball. The fence of poles and ropes along the edge ran right across it.
     if(std::abs(x-SummitX)>60. || std::abs(y-SummitY)>80.) return false;
     const V b=Bal::Start(); const double ax=SummitX-18.,ay=SummitY-22.,dx=b.x-ax,dy=b.y-ay,t=std::clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy),0.,1.); return std::hypot(x-ax-dx*t,y-ay-dy*t)<4.;
 }

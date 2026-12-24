@@ -30,6 +30,20 @@ void Tell(USceneComponent* Root,const float (&Values)[Count],float (&Said)[Count
         for(int k=0;k<Count;k++) if(bAll || Values[k]!=Said[k]) Shape->SetCustomPrimitiveDataFloat(k,Values[k]);
     for(int k=0;k<Count;k++) Said[k]=Values[k];
 }
+
+double Blown(double Was,double Speed,bool bDrives,double White,double Falls,double Dt)
+{
+    if(White<.02) return 1.;
+    return bDrives && FMath::Abs(Speed)>4.?FMath::Min(1.,Was+Dt*FMath::Abs(Speed)*.0045):FMath::Max(Falls>.05?0.:Was,Was-Dt*.02*Falls);
+}
+
+void Snow(USceneComponent* Root,double Is,float& Said,bool bAll)
+{
+    if(!Root || (!bAll && FMath::Abs(float(Is)-Said)<=.012f && !(Is>=1. && Said<1.f))) return;
+    TArray<USceneComponent*> Parts; Root->GetChildrenComponents(true,Parts);
+    for(auto* Each:Parts) if(auto* Shape=Cast<UPrimitiveComponent>(Each)) Shape->SetCustomPrimitiveDataFloat(int(Free),float(Is));
+    Said=float(Is);
+}
 }
 
 void AIslandPilot::UpdateShine(double Dt)
@@ -38,14 +52,21 @@ void AIslandPilot::UpdateShine(double Dt)
     const double Dark=FMath::Clamp(1.25-1.6*Game.weather.Daylight(),0.,1.);
     for(int Slot=1;Slot<VehicleCount;Slot++) {
         auto& S=Shine[Slot];
-        if(!Rides[Slot] || Game.Ride(Vehicle(Slot)).kind!=Kind::Car) continue;
+        if(!Rides[Slot]) continue;
         const bool Active=Game.active==Slot;
         const Pose& V=Game.fleet[Slot];
         // Another model on the same place has other parts: tell those everything.
         const bool Other=S.Model!=Game.model[Slot];
         // Snow lies down on it where it stands, and blows off as he drives. Under the roof of his own garage it stays as it was.
         const bool bRoof=FMath::Abs(V.x-HomeX-1.)<18.5 && FMath::Abs(V.y-HomeY)<24.8 && V.z<HomeZ+4.5;
-        const double Falls=Game.weather.snow, Free=Game.weather.white<.02 || bRoof?1.:Active && FMath::Abs(V.speed)>4.?FMath::Min(1.,S.Free+Dt*FMath::Abs(V.speed)*.0045):FMath::Max(Falls>.05?0.:S.Free,S.Free-Dt*.02*Falls);
+        // A boat or an aeroplane has no lamps that listen, but the snow blows off it all the same: his red boat stayed white, and was another colour on the
+        // screen of his friend. Out of the garage it comes clean; what stands somewhere keeps its snow until he takes it.
+        if(Game.Ride(Vehicle(Slot)).kind!=Kind::Car) {
+            if(Other) S.Free=Slot==Garage?1.:0.;
+            if(Active || S.Free>0.) S.Free=shine::Blown(S.Free,V.speed,Active,Game.weather.white,Game.weather.snow,Dt);
+            shine::Snow(Rides[Slot],S.Free,S.Said[shine::Free],Other); S.Model=Game.model[Slot]; continue;
+        }
+        const double Free=bRoof?1.:shine::Blown(S.Free,V.speed,Active,Game.weather.white,Game.weather.snow,Dt);
         const bool bSnow=Free!=S.Free; S.Free=Free;
         if(!Active && !Other && !bSnow && S.Lit<=0. && S.Mud<=0.) continue;
         S.Model=Game.model[Slot];

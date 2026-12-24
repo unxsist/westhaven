@@ -76,7 +76,7 @@ def vat(rng):
         # stave by stave
         a0, a1 = 2 * PI * k / n + .008, 2 * PI * (k + 1) / n - .008
         col = tone("#a86f3a", rng.uniform(.82, 1.12))
-        for r, flip in ((R, False), (R - .075, True)):
+        for r, flip in ((R, True), (R - .075, False)):
             P = np.stack([np.column_stack([r * math.cos(a), r * math.sin(a), z]) for a in (a0, (a0 + a1) / 2, a1)])
             grid(q, P, "wood", col, flip)
         for e in (0, -1):
