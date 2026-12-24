@@ -6,6 +6,7 @@
 #include "IslandCityPlaces.h"
 #include "IslandAtlas.h"
 #include "IslandPotloodLijn.h"
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -66,6 +67,7 @@ struct Dice { uint32_t s=77; double operator()(double a,double b) { s=s*1664525u
 
 // What a finished line has to be. The worst numbers of everything go into `worst`.
 struct Worst { double turn=0.,twist=0.,up=0.,down=0.,gap=0.,ground=0.,side=0.,heavy=0.,light=0.,slow=1.e9,fast=0.,jerk=0.,road=0.,self=0.; } all;
+std::vector<std::pair<double,std::string>> knots;   // which lines run through themselves, and how much
 void Judge(const Game& g,const Line& l,const std::string& name)
 {
     const pen::Spec& s=pen::Of(l.sort); const int n=int(l.nodes.size());
@@ -107,9 +109,10 @@ void Judge(const Game& g,const Line& l,const std::string& name)
     Say(w.up<s.up*1.12+.05 && w.down<s.down*1.12+.05,"never too steep",name+F(" %.2f %.2f",w.up,w.down));
     Say(w.ground<(l.sort==pen::Sort::Slide || l.sort==pen::Sort::River?.9:l.sort==pen::Sort::Mine?1.15:.5),"not in the ground",name+F(" %.2f ",w.ground)+where);
     Say(w.road<(l.sort==pen::Sort::Zip?2.6:1.),"the cars fit under it",name+F(" %.2f",w.road)+cross);
+    Say(s.cars<1 || w.self<9.,"it does not run through itself",name+F(" %.0f times",w.self));
     Say(w.slow>3.,"it never stops half way",name+F(" %.1f",w.slow));
     Say(w.heavy<5.6 && w.light>-1.6,"not too heavy, not too light",name+F(" %.1f %.1f",w.heavy,w.light));
-    all.turn=std::max(all.turn,w.turn); all.twist=std::max(all.twist,w.twist); all.ground=std::max(all.ground,w.ground); all.road=std::max(all.road,w.road); all.heavy=std::max(all.heavy,w.heavy); all.light=std::min(all.light,w.light); all.side=std::max(all.side,w.side); all.slow=std::min(all.slow,w.slow); all.fast=std::max(all.fast,w.fast); all.self+=w.self;
+    all.turn=std::max(all.turn,w.turn); all.twist=std::max(all.twist,w.twist); all.ground=std::max(all.ground,w.ground); all.road=std::max(all.road,w.road); all.heavy=std::max(all.heavy,w.heavy); all.light=std::min(all.light,w.light); all.side=std::max(all.side,w.side); all.slow=std::min(all.slow,w.slow); all.fast=std::max(all.fast,w.fast); all.self+=w.self; if(w.self>0.) knots.push_back({w.self,name+F(" of %.0f m",n)});
 }
 
 // ---- Things he might draw. Points round a place, as his hand would give them.
@@ -350,7 +353,9 @@ void Land1()
     using pen::Sort; using pen::Did;
     { Play p("a hill"); p.Take(); Control k; k.pen.pick=int(Sort::Hill); p.Step(k); Say(p.g->pencil.sort==Sort::Hill,"it is a hill now",p.name);
       const double x0=-985.,y0=62.; const auto at=[=](double t) { return Raw{x0+30.+60.*t,y0+12.*std::sin(t*3.),0.}; };
+      p.Wait(2.);      // what every game does once, a second after its start
       p.worst=p.sum=0.; p.pictures=0; const double b=Clock(); p.Draw(at,3.); const double cost=(Clock()-b)/180.,worst1=p.worst;
+      Say(worst1<12.,"a hill grows without a hiccup",p.name+F(" %.1f ms at %.2f s",worst1,p.when));
       p.Wait(3.); const auto& pen1=p.g->pencil;
       double top=0.,steep=0.,sides=0.; for(double x=x0-40.;x<x0+160.;x+=1.) for(double y=y0-70.;y<y0+70.;y+=1.) {
           const double up=pen1.Raise(x,y); top=std::max(top,up); sides=std::max(sides,std::abs(up-pen1.Raise(x+1.,y))); steep=std::max(steep,std::hypot(up-pen1.Raise(x+1.,y),up-pen1.Raise(x,y+1.)));
@@ -553,6 +558,7 @@ int main(int argc,char** argv)
     if(!dir && all_("wild2")) Wilds(1);
     if(!dir && all_("wild3")) Wilds(2);
     if(!dir && all_("kosten")) Cost();
+    std::sort(knots.begin(),knots.end(),[](const auto& a,const auto& b) { return a.first>b.first; }); for(size_t i=0;i<knots.size() && i<14;i++) std::printf("  through itself %5.0f times: %s\n",knots[i].first,knots[i].second.c_str());
     std::printf("worst: turn %.3f twist %.3f  under the ground %.2f  over the road %.2f short  %.1f..%.1f g, sideways %.1f  %.1f..%.1f m/s  through itself %.0f\n",all.turn,all.twist,all.ground,all.road,all.heavy,all.light,all.side,all.slow,all.fast,all.self);
     if(bad) { std::printf("%d wrong\n",bad); return 1; }
     std::printf("the pencil is fine\n");
