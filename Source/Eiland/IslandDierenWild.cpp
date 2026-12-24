@@ -122,6 +122,11 @@ void Dieren::Wild::Denk(Game& g,Dieren& d,Wezen& w,double dt)
     if(w.stroke>0.) { w.feel.stroke=1.; w.feel.happy=1.; w.feel.lie=.25; w.at.watching=true; w.at.look={h.x,h.y,h.z+1.2}; w.feel.ears=.5; if(w.volk==int(Volk::Leeuw) || w.volk==int(Volk::Bruin)) { w.feel.lie=1.; w.roll=Glad(w.roll,2.3,3.,dt); } return; }      // a big cat rolls over
     if(w.volk==int(Volk::Leeuw) || w.volk==int(Volk::Bruin)) w.roll=w.roll<.02?0.:Glad(w.roll,0.,3.,dt);
     if(Mee(g,w,dt)) return;
+    // In a stream: out of it first, to the nearest dry place, straight on when that is as near as back. A herd that runs along with him splashes right through.
+    if(w.inBeek && !Kaarten[w.volk].nat && t.ren<=0.) for(double r:{1.5,3.,5.,8.,12.,17.}) {
+        double best=-2.,gx=0.,gy=0.; for(int k=0;k<12;k++) { const double q=w.yaw+k*.5236,x=w.x+r*std::cos(q),y=w.y+r*std::sin(q); if(std::cos(k*.5236)>best && Droog(g,x,y,.3)) { best=std::cos(k*.5236); gx=x; gy=y; } }
+        if(best>-1.5) { Naar(w,gx,gy,a.speelt,.2); w.feel.ears=.4; w.duik=0.; return; }
+    }
     if(Ruikt(g,d,w,t,dt)) return;
     if(w.jong && !w.swims && !w.air && Hond(g,d,w,t)) return;
     if(w.val>0.) { w.feel.lie=1.; w.feel.happy=1.; return; }                                             // it rolled over
@@ -261,7 +266,7 @@ void Dieren::Wild::Ga(Game& g,Wezen& w,double dt)
     } else w.speed=Toe(w.speed,want,(want>w.speed?a.trekt:a.trekt*1.4)*dt);
     const double most=a.draait/(1.+w.speed*.12); w.spin=Glad(w.spin,want>0. || w.buik?std::clamp(e*3.2,-most,most):0.,9.,dt); w.yaw=Rond(w.yaw+w.spin*dt);
     w.x+=std::cos(w.yaw)*w.speed*dt; w.y+=std::sin(w.yaw)*w.speed*dt;
-    const double hole=w.volk==int(Volk::Stokstaart)?w.deep:0.,f=g.Floor(w.x,w.y,w.z+(w.volk==int(Volk::Eend)?w.swims?.28:.48:.7)+hole)-hole,level=f<8. || Kaarten[w.volk].nat?g.Water(w.x,w.y,f+.05):-99.; const bool deep=level-f>(otter?.28:.5)*w.scale*w.body.high+.1;
+    const double hole=w.volk==int(Volk::Stokstaart)?w.deep:0.,f=g.Floor(w.x,w.y,w.z+(w.volk==int(Volk::Eend)?w.swims?.28:.48:.7)+hole)-hole,level=f<8. || Kaarten[w.volk].nat || w.inBeek?g.Water(w.x,w.y,f+.05):-99.; const bool deep=level-f>(otter?.28:.5)*w.scale*w.body.high+.1;
     if(w.air) { w.vz=std::max(w.vz-10.5*dt,-11.); w.z+=w.vz*dt; const double base=deep?level-.1:f; if(w.z<=base) { w.z=std::min(base,w.z+(2.5+.5*w.speed)*dt); if(w.vz<=0. || base-w.z>.25) { w.air=false; w.vz=0.; w.swims=deep; } } return; }      // the ground comes up to meet it: no jerk
     w.swims=deep;
     if(deep) w.z=Toe(w.z,Glad(w.z,level-(otter?.10:w.volk==int(Volk::Krokodil)?.33*w.scale:.32*w.body.high*w.scale)-w.deep,8.,dt),(otter?6.:2.8)*dt); else w.z=Toe(w.z,Glad(w.z,f,f>w.z?16.:20.,dt),std::min(9.,std::max(2.4,1.3*w.speed+6.*w.body.high*w.scale))*dt);      // a duck climbs over the edge of the pond, a lion does it in one step
@@ -505,7 +510,7 @@ void Dieren::Wild::Step(Game& g,Dieren& d,double dt)
             if(sprongNu && (v==int(Volk::Pinguin) || v==int(Volk::Aap) || v==int(Volk::Stokstaart)) && w.duik<=0. && !w.mee && w.hop<0. && !w.air && !w.swims && std::hypot(w.x-h.x,w.y-h.y)<24.) w.hop=-1.-(.10+.07*w.rol);      // he jumps, they jump, one after the other; under -1: it waits for its turn
             // It thinks fifteen times a second, each at its own moment; moving goes on all the time.
             w.lag+=dt; if(w.lag>=.066) {
-                Denk(g,d,w,w.lag); w.lag=0.;
+                w.inBeek=w.z>.35 && (g.Pool(w.x,w.y,Terrain(w.x,w.y)+.12) || (w.inBeek && !Droog(g,w.x,w.y,.3))); Denk(g,d,w,w.lag); w.lag=0.;
                 if(w.gaat && w.speed>.05 && !w.swims && !w.vliegt && !w.mee) {
                     const double reach=.5+.5*w.speed; const auto open=[&](double off) { const double q=w.yaw+off; return Kan(g,w,w.x+reach*std::cos(q),w.y+reach*std::sin(q)); };
                     if(open(0.)) w.wijk=Glad(w.wijk,0.,2.,.066); else { const double q=w.luck>.5?1.:-1.; double best=q*2.2; for(double off:{.5,1.,1.6}) { if(open(q*off)) { best=q*off; break; } if(open(-q*off)) { best=-q*off; break; } } w.wijk=std::clamp(w.wijk+best*.6,-2.4,2.4); w.speed*=.86; }

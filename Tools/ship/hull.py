@@ -429,7 +429,7 @@ def foredeck(p):
         p.plate(q if area(q) > 0 else q[::-1], (), z, 0, "rubber", "#2f5f58")
     # inside of the bulwark with its stiffeners and the cap
     y0 = L.stem(22.1) + .05 + .0016 * (ye - L.stem(22.1))          # and across the blunt stem, between the two sides
-    p.sheet([[(-L.half(y0, h) + e, y0, h), (L.half(y0, h) - e, y0, h)] for h, e in ((21.0, .10), (22.15, .08))], "paint", "#e8edef", flip=True)
+    p.sheet([[(-L.half(y0, h) + e, y0, h), (L.half(y0, h) - e, y0, h)] for h, e in ((21.0, .10), (22.15, .08))], "paint", "#e8edef")
     p.sweep([(-L.half(y0, 22.15) + .05, y0, 22.17), (L.half(y0, 22.15) - .05, y0, 22.17)], rrect(-.13, .13, -.04, .05, .03, 2), "wood", "#f3cf9b")
     for side in (-1, 1):
         y_ = [L.stem(22.1) + .05 + (u ** 2) * (ye - L.stem(22.1)) for u in np.linspace(.04, 1, 40)]

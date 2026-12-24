@@ -310,7 +310,7 @@ def front(parts):
             for a, b in ((-24.1, -door), (door, 24.1)):
                 q = np.linspace(a, b, 22)
                 t.sheet(np.stack([np.array([(x, front_y(x, h), h) for x in q]) for h in (z, z1)]), "plate", W2, flip=True)
-            t.box(-door, door, -138.9, -138.5, 24.2, 25.6, "plate", W2, .02)      # also the inside above the door
+            t.box(-door, door, -138.9, -138.5, L.Z_PARK + L.DH, 25.6, "plate", W2, .02)      # also the inside above the door
             t.box(-door - .18, -door, -139.25, -138.5, z, 24.75, "paint", "#2f87c4", .03)
             t.box(door, door + .18, -139.25, -138.5, z, 24.75, "paint", "#2f87c4", .03)
             t.box(-door - .18, door + .18, -139.25, -138.5, 24.75, 24.95, "paint", "#2f87c4", .03)
