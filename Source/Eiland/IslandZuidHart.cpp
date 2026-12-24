@@ -16,6 +16,7 @@
 namespace island
 {
 #include "IslandZuidRots.inl"
+#include "IslandZuidRichel.inl"
 }
 namespace island::zuid
 {
@@ -411,24 +412,15 @@ void Garden(int cx,int cy,std::vector<Sprout>& out)
 // ---- Green on the limestone. Which spots of a rock lie open is asked once for every sort of rock; which of them grow something, for every rock by itself
 const std::vector<Sprout>& Ledges()
 {
-    struct Spot { float x,y,z,room; bool crown; };      // room: how wide it is there
-    static const std::vector<std::vector<Spot>> open=[] {
-        std::vector<std::vector<Spot>> all(std::size(RockKinds));
-        for(size_t k=0;k<all.size();k++) {
-            const char* n=RockName(int(k)); if(std::strncmp(n,"karst",5) && std::strcmp(n,"zaal") && std::strncmp(n,"wand",4)) continue; const auto& K=RockKinds[k]; float high=0.f; for(int i=0;i<K.n;i++) high=std::max(high,K.box[i].top);
-            const auto covered=[&](float x,float y,float z) { for(int i=0;i<K.n;i++) { const RockBox& q=K.box[i]; if(q.top>z+.5f && q.low<z+3.2f && std::abs(x-q.x)<q.hx+.25f && std::abs(y-q.y)<q.hy+.25f) return true; } return false; };
-            for(int i=0;i<K.n;i++) { const RockBox& b=K.box[i]; const int nx=std::max(1,int(b.hx/1.0f)),ny=std::max(1,int(b.hy/1.0f)); for(int u=0;u<nx;u++) for(int v=0;v<ny;v++) {
-                const float x=b.x-b.hx+b.hx*(2.f*float(u)+1.f)/float(nx),y=b.y-b.hy+b.hy*(2.f*float(v)+1.f)/float(ny); if(covered(x,y,b.top)) continue;
-                float room=0.f; for(float r=1.f;r<5.f;r+=1.f) { bool free=true; for(int q=0;q<8 && free;q++) free=!covered(x+r*std::cos(float(q)*.7854f),y+r*std::sin(float(q)*.7854f),b.top); if(!free) break; room=r; }
-                all[k].push_back({x,y,b.top,room,b.top>high*.72f}); } }
-        }
-        return all; }();
+    // Which spots, and how high the real rock is there: IslandZuidRichel.inl. (The tops of the boxes lay up to six metres above it, and small trees hung in the sky.)
+    static const std::vector<const RockSpots*> open=[] { std::vector<const RockSpots*> all(std::size(RockKinds),nullptr); for(const auto& r: Spots) if(const int k=RockKind(r.name);k>=0) all[size_t(k)]=&r; return all; }();
     static const std::vector<Sprout> out=[] {
         std::vector<Sprout> v; const auto dress=[&v](int kind,double X,double Y,double Z,double yaw,double size,double deep,double much,bool cold,uint32_t dice) {
             const double c=std::cos(yaw),s=std::sin(yaw); const size_t first=v.size(); uint32_t n=0;
-            for(const Spot& p:open[size_t(kind)]) {
+            if(!open[size_t(kind)]) return;
+            for(const RockSpot& p:std::span<const RockSpot>(open[size_t(kind)]->at,size_t(open[size_t(kind)]->n))) {
                 const uint32_t h=dice+(++n)*7919u; const double luck=Chance(h+1); if(luck>much) continue;      // the cheap question first: there are half a million spots
-                const double px=p.x*size*deep+(Chance(h+2)-.5)*.9,py=p.y*size+(Chance(h+3)-.5)*.9,x=X+px*c-py*s,y=Y+px*s+py*c,z=Z+p.z*size;
+                const short* at=p.at[std::min(2,int(Chance(h+2)*3.))]; const double px=.01*at[0]*size*deep,py=.01*at[1]*size,x=X+px*c-py*s,y=Y+px*s+py*c,z=Z+.01*at[2]*size;
                 // It hangs in mats with bare stone between them; a crown is covered all over.
                 const double mat=p.crown?1.:Soft((Cloudy((x+.6*y)/8.5,(z+.5*(y-x))/6.5,401)-.50)/.12); if(luck>much*mat) continue;
                 if(z<2.6) continue;
@@ -436,10 +428,10 @@ const std::vector<Sprout>& Ledges()
                 const bool tree=row==3 || row==6 || row==9; const double apart=tree?3.1:row==4?1.9:1.15; bool free=true;
                 for(size_t i=first;i<v.size() && free;i++) free=std::abs(v[i].z-z)>3. || std::hypot(v[i].x-x,v[i].y-y)>apart;
                 if(!free || z<Terrain(x,y)+.8) continue;       // asking for the land is the dear part: last
-                const double big=row==3?.30+.32*Chance(h+5):row==4?.5+.5*Chance(h+5):row==6?.5+.7*Chance(h+5):row==9?.22+.3*Chance(h+5):.75+1.25*Chance(h+5)*Chance(h+6)*(.4+.6*mat); v.push_back({uint8_t(row),float(x),float(y),float(z-(tree?.7:.42)*std::min(1.,big)),float(6.2832*Chance(h+7)),float(big),float((Chance(h+8)-.5)*.4),float((Chance(h+9)-.5)*.4)});
+                const double big=row==3?.30+.32*Chance(h+5):row==4?.5+.5*Chance(h+5):row==6?.5+.7*Chance(h+5):row==9?.22+.3*Chance(h+5):.75+1.25*Chance(h+5)*Chance(h+6)*(.4+.6*mat); v.push_back({uint8_t(row),float(x),float(y),float(z-(tree?.45:.40)*std::min(1.,big)),float(6.2832*Chance(h+7)),float(big),float((Chance(h+8)-.5)*.4),float((Chance(h+9)-.5)*.4)});
             } };
         const auto seed=[](double x,double y) { return uint32_t(int(x*3.))*73856093u^uint32_t(int(y*3.))*19349663u; };
-        for(const Wonder& w:Wonders()) if(w.what==Find::Model && !std::strncmp(w.name,"stone_rots_",11)) if(const int k=RockKind(w.name+11); k>=0 && !open[size_t(k)].empty()) dress(k,w.x,w.y,w.z,w.yaw,w.size,1.,.85,false,seed(w.x,w.y));
+        for(const Wonder& w:Wonders()) if(w.what==Find::Model && !std::strncmp(w.name,"stone_rots_",11)) if(const int k=RockKind(w.name+11); k>=0 && open[size_t(k)]) dress(k,w.x,w.y,w.z,w.yaw,w.size,1.,.85,false,seed(w.x,w.y));
         for(const Cliff& r:Cliffs()) {
             using B=shape::Biome; if(r.skin==0 || r.skin==2 || r.skin==5) continue; const auto part=[&](B b) { return shape::Part(b,r.x,r.y); };
             const double warm=part(B::Jungle)+.85*part(B::Palms),cool=part(B::Pine)+part(B::Wood)+part(B::Giants)+.7*(part(B::Meadow)+part(B::Heath)+part(B::Flowers))+.35*part(B::Tundra); if(std::max(warm,cool)<.3) continue;
