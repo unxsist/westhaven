@@ -363,11 +363,15 @@ void AIslandPilot::SeatDress(double Dt)
     FVector Rise(0.,0.,Now.Lifted*.01);
     // Where he already sat in the open, his eyes are where his own eyes are.
     if(!OwnSeat.cabin.own) {
-        FTransform Where=Cast2.Hero.Was; bool bHolds=false,bUp=false;
-        if(OwnSeat.rides?Cast2.Hero.bSeen:SeatOf(Where,bHolds,bUp) && !bUp) {
+        FTransform Where=Cast2.Hero.Was; bool bHolds=false,bUp=false; double Saddle[4]={0.,0.,0.,0.};
+        if(OwnSeat.rides?Cast2.Hero.bSeen:SeatOf(Where,bHolds,bUp,Saddle) && !bUp) {
             FVector Eyes,Shoulder; double Reach=0.;
             DriverSize(Eyes,Shoulder,Reach);
-            const FVector Rise1=Now.Root->GetComponentTransform().InverseTransformPosition(Where.TransformPosition(Eyes))*.01-FVector(OwnSeat.eyes.x,OwnSeat.eyes.y,OwnSeat.eyes.z);
+            // From a seat that lies as far back as in the land yacht he bends forward to his wheel: with the eyes of somebody who stays lying he looked at his own back.
+            // There his eyes are where the table has them (measured on his drawn head), and they go along with the body as well.
+            const bool bBends=!OwnSeat.rides && Saddle[3]>=28.; const auto& Own=OwnSeat.cabin.eye;
+            const FVector Seen=bBends?RideBody().TransformPosition(FVector(Own.x,Own.y,Own.z)*100.):Where.TransformPosition(Eyes);
+            const FVector Rise1=Now.Root->GetComponentTransform().InverseTransformPosition(Seen)*.01-FVector(OwnSeat.eyes.x,OwnSeat.eyes.y,OwnSeat.eyes.z);
             if(Rise1.Size()<4.) Rise=Rise1;
         }
     }

@@ -61,6 +61,9 @@ public:
         const int x0=Index(x-reach),x1=Index(x+reach),y0=Index(y-reach),y1=Index(y+reach);
         for(int j=y0;j<=y1;j++) for(int i=x0;i<=x1;i++) for(int id:cells[j*Side+i]) see(id);
     }
+    // Every square that has something in it, with its number; and one of them put back (IslandSolidKeep.cpp).
+    template<class See> void Each(See&& see) const { for(size_t i=0;i<cells.size();i++) if(!cells[i].empty()) see(i,cells[i]); }
+    bool Put(int square,const std::vector<int>& ids) { if(cells.empty()) cells.resize(size_t(Side)*Side); if(square<0 || square>=Side*Side) return false; cells[size_t(square)]=ids; return true; }
 private:
     static constexpr double Cell=20., Edge=7200.;
     static constexpr int Side=720;
@@ -193,6 +196,7 @@ public:
     template<class See> void Posts(double x,double y,double reach,See&& see) const { spots.Near(x,y,reach,[&](int id) { see(id,frails[size_t(id)]); }); }
     // Wall look-ups by square. They follow Game::walls as it grows.
     const Squares& Walls(const std::vector<Block>& walls) const;
+    void Lie(Squares&& known,size_t walls) { blocks=std::move(known); counted=walls; }                  // all walls at once, as they lay before
     void Rebuilt(int id,const Block& b) { if(size_t(id)<counted) blocks.Add(id,b); }     // that wall is larger than it was
 
     void Begin(Game& g,double seconds);          // once per frame, before the player moves
