@@ -105,7 +105,7 @@ def typ(a,out,deep=0):
     if k not in WIDE: unknown.add(k)
     return WIDE.get(k,3)
 unknown=set()
-HEAD="""struct FView { float GameTime,RealTime,RealTimeReflectionCapture,PreExposure,OneOverPreExposure,StateFrameIndexMod8; uint StateFrameIndex; float4 ViewSizeAndInvSize; float3 ViewForward; float4 AtmosphereLightDirection[2],AtmosphereLightIlluminanceOnGroundPostTransmittance[2],AtmosphereLightDiscLuminance[2]; float4 SkyLightColor; float4x4 TranslatedWorldToClip; };
+HEAD="""struct FView { float GameTime,RealTime,RealTimeReflectionCapture,PreExposure,OneOverPreExposure,StateFrameIndexMod8; uint StateFrameIndex; float4 ViewSizeAndInvSize; float4x4 ClipToView; float3 ViewForward; float4 AtmosphereLightDirection[2],AtmosphereLightIlluminanceOnGroundPostTransmittance[2],AtmosphereLightDiscLuminance[2]; float4 SkyLightColor; float4x4 TranslatedWorldToClip; };
 cbuffer Globals { FView View; FView ResolvedView; };
 struct FPar { float3 WorldNormal; float4 SvPosition; float3 CameraVector; float2 TexCoords[4]; float TwoSidedSign; }; static FPar Parameters;
 #define MaterialFloat float

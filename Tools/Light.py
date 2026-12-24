@@ -253,10 +253,19 @@ Cut=0.; float3 o=0;
     float t=9./(D.z+.05);
     float2 p=Cam.xy*1e-5+D.xy*t+Ice.zw;
     float far_=smoothstep(.012,.13,D.z);
-    float lod=clamp(log2(max(length(fwidth(p)),1e-5)*1024./60.)-.3,0.,8.);
+    // How fine to read the map follows from the size of a pixel and how slanting he looks, and not from the pixel beside it: inside a branch
+    // that one cannot be trusted, and a level too far makes an even haze of the whole layer.
+    float lod=clamp(log2(max(10.8/((D.z+.05)*(D.z+.05))*View.ClipToView[1][1]*2.*View.ViewSizeAndInvSize.w,1e-5)*1024./60.)-.3,0.,8.);
     float4 a=Texture2DSampleLevel(Plan,PlanSampler,p/60.,lod),b=Texture2DSampleLevel(Plan,PlanSampler,p/23.+.37,min(lod+1.4,8.));
     float feather=a.b*Ice.x*(.6+.55*b.b);
-    float sheep=smoothstep(.2,.95,a.a*(.65+.6*b.r))*Ice.y;
+    float wool=a.a*(.65+.6*b.r),near_=smoothstep(.2,.6,D.z),body=1.;
+    // Overhead the little sheep are so large that the map alone makes soft round balls of them: there they get curls.
+    [branch] if(near_>.004) {
+        float4 c=Texture2DSampleLevel(Plan,PlanSampler,p/7.3+float2(.11,.53),min(lod+2.3,8.)),e=Texture2DSampleLevel(Plan,PlanSampler,float2(p.x*.8+p.y*.6,p.y*.8-p.x*.6)/2.9+float2(.7,.2),min(lod+3.7,8.));
+        float rip=c.a*.6+c.r*.4,fine=e.r*.6+e.a*.4,curl=rip*.62+fine*.38-.5;
+        wool+=near_*(curl*.62-.05); body=1.+near_*(.55*(rip-.5)+.35*(fine-.5)+.12); feather*=1.+near_*.5*curl;
+    }
+    float sheep=smoothstep(.2-.06*near_,.95-.12*near_,wool)*Ice.y*body;
     float d=saturate(feather*.8+sheep*.62);
     // The trail of an airliner: thin and sharp behind it, wide and torn further back.
     for(int k=0;k<2;k++) {
