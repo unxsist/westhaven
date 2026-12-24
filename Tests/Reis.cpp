@@ -3,6 +3,9 @@
 #include "IslandSim.h"
 #include "IslandTochtKern.h"
 #include "IslandTochtSpeler.h"
+#include "IslandView.h"
+#include "IslandZuidHart.h"
+#include "IslandShape.h"
 #include "WijkMuren.h"
 #include <chrono>
 #include <cstdio>
@@ -16,7 +19,9 @@ namespace
 {
 int poor=0; void Must(bool good,const std::string& what) { if(!good) { ++poor; std::printf("FAIL %s\n",what.c_str()); } }
 constexpr double Dt=1./60.;
-std::unique_ptr<Game> World() { return std::make_unique<Game>(); }
+bool Gemeten=false;      // with the walls the game measures at the end
+void Muren(Game& g);
+std::unique_ptr<Game> World() { auto g=std::make_unique<Game>(); if(Gemeten) Muren(*g); return g; }
 void Put(Game& g,double x,double y,double z,double yaw=0.) { g.SetActiveForTest(Foot); Pose& p=g.fleet[size_t(Foot)]; p={}; p.x=x; p.y=y; p.z=z; p.yaw=yaw; g.airborne=g.chute=g.skydive=g.swim=false; }
 void Run(Game& g,double seconds,Control c={}) { for(double t=0.;t<seconds;t+=Dt) g.Step(c,Dt); }
 void Press(Game& g) { Control c; c.use=true; g.Step(c,Dt); c.use=false; g.Step(c,Dt); }
@@ -26,12 +31,34 @@ void Free(const Game& from,const std::string& what,double wacht=4.)
     auto g=std::make_unique<Game>(from); Run(*g,wacht); const Pose p=g->Player(); Must(!g->tocht.Busy(),what+": on his own feet"); Must(!g->airborne || g->chute || g->skydive,what+": stands or floats");
     double best=0.; for(int k=0;k<8;k++) { auto q=std::make_unique<Game>(*g); Control c; c.go=1.; c.viewYaw=k*Pi_/4.; Run(*q,1.6,c); best=std::max(best,Off(*q,p.x,p.y)); } Must(best>2.,what+": can go on ("+std::to_string(best)+" m)");
 }
+// The walls the game itself measures round what is drawn, everywhere he walks on the ring (Tests/World.txt, the last dump).
+struct Rij { char kind; float x,y,z,yaw,size,deep; int skin; };
+const Rij Rijen[]={
+#include "IslandZuidWanden.inl"
+};
+void Muren(Game& g)
+{
+    static const std::vector<Block> all=[] {
+        std::vector<Block> v; for(const auto& q:{std::array<double,4>{-2250.,-4300.,-1050.,-2650.},{330.,1800.,1080.,2540.},{2560.,2690.,2690.,2880.},{1770.,2160.,1890.,2490.}}) { auto w=wijkmuren::Read(q[0],q[1],q[2],q[3],true); v.insert(v.end(),w.begin(),w.end()); }      // also the walls the builders of the land make themselves: this game does not have them
+        // The dump is older than the code: the walls of a cliff that does not stand there any more (it was in the way of the ball or the raft) go out with it.
+        const size_t eerst=v.size(); int weg=0; for(const Rij& r:Rijen) { if(r.x<-2250.f || r.x>-1050.f || r.y<-4300.f || r.y>-2650.f) continue; bool staat=false; for(const auto& c:zuid::Cliffs()) staat|=std::abs(c.x-r.x)<.1 && std::abs(c.y-r.y)<.1 && std::abs(c.z-r.z)<.1; if(staat) continue; ++weg;
+            std::printf("  the cliff at (%.1f,%.1f,%.1f) stands there no more\n",r.x,r.y,r.z); std::erase_if(v,[&](const Block& w) { return w.stays && std::abs(std::remainder(w.turn.angle-r.yaw,Pi_*.5))<.004 && std::hypot(w.x-r.x,w.y-r.y)<60. && w.top>r.z-8. && w.low<r.z+80.; }); }
+        // The same for the fence of poles and ropes on the summit: the builder (IslandDorpPlek.inl) leaves out the pole on his way, and the ropes that hang on it. All the rest stays.
+        { int hek=0; std::erase_if(v,[&](const Block& w) { if(std::hypot(w.x-SummitX,w.y-SummitY)>90.) return false; const bool paal=std::abs(w.halfX-.15)<.003 && std::abs(w.halfY-.15)<.003,touw=w.firm && w.halfY<.06 && std::abs(w.halfX-3.2)<.1; if(!paal && !touw) return false;
+            const double ux=w.turn.c*w.halfX,uy=w.turn.s*w.halfX; if(paal?!NaarBal(w.x,w.y):!NaarBal(w.x-ux,w.y-uy) && !NaarBal(w.x+ux,w.y+uy)) return false;
+            ++hek; std::printf("  fence open at (%.1f,%.1f) half %.2f\n",w.x,w.y,w.halfX); return true; }); std::printf("%d pieces of fence on the summit gone\n",hek); Must(hek>=2 && hek<=5,"only the pole on his way, and its ropes"); }
+        std::printf("%zu measured walls along the ring, %zu of %d cliffs gone\n",v.size(),eerst-v.size(),weg);
+        { const auto oud=v; island::tocht::Boven(v); int n=0; for(size_t i=0;i<v.size();i++) n+=v[i].low!=oud[i].low; std::printf("%d walls of the mountain ran down through the hall or the tunnels\n",n); } return v; }();
+    g.walls.insert(g.walls.end(),all.begin(),all.end());
+}
 // The picture of a ride: how fast it turns, how it jerks, and whether the lens gets into the ground.
+// Is the lens inside something that is drawn and does not go out of the picture by itself?
+bool InRots(const Game& g,const TochtBeeld& b) { bool in=false; g.crash.Walls(g.walls).Near(b.x,b.y,.1,[&](int i) { const Block& w=g.walls[size_t(i)]; in|=!sight::Small(w) && !sight::Post(w) && sight::Within(w,{b.x,b.y,b.z},0.); }); return in; }
 struct Lens
 {
-    TochtBeeld b; bool eerst=true; double draai=0.,ruk=0.,vol=0.,sprong=0.,ly=0.,lp=0.,ld=0.,t=0.; V was;
-    void Kijk(const Game& g) { b.Step(g,*g.tocht,0.,0.,Dt,eerst); const double d=std::hypot(Rond(b.yaw-ly),b.pitch-lp)/Dt; if(!eerst) { draai=std::max(draai,d); if(t>.4) ruk=std::max(ruk,std::abs(d-ld)/Dt); } ld=d; ly=b.yaw; lp=b.pitch; const V nu{b.x,b.y,b.z}; if(!eerst) sprong=std::max(sprong,Weg(nu,was)/Dt); was=nu; eerst=false; t+=Dt; const double f=InTunnel(b.x,b.y,b.z)?shape::Below(b.x,b.y,b.z,Terrain(b.x,b.y)):Terrain(b.x,b.y); if(b.z<f+.05) vol+=Dt; }
-    void Zeg(const char* wat) const { std::printf("  picture %s: %.0f degrees a second at most, jerk %.0f, moves %.0f m/s, %.2f s in the ground\n",wat,draai/hol::Rad,ruk/hol::Rad,sprong,vol); }
+    TochtBeeld b; bool eerst=true; double draai=0.,ruk=0.,vol=0.,rots=0.,sprong=0.,ly=0.,lp=0.,ld=0.,t=0.; V was;
+    void Kijk(const Game& g) { b.Step(g,*g.tocht,0.,0.,Dt,eerst); const double d=std::hypot(Rond(b.yaw-ly),b.pitch-lp)/Dt; if(!eerst) { draai=std::max(draai,d); if(t>.4) ruk=std::max(ruk,std::abs(d-ld)/Dt); } ld=d; ly=b.yaw; lp=b.pitch; const V nu{b.x,b.y,b.z}; if(!eerst) sprong=std::max(sprong,Weg(nu,was)/Dt); was=nu; eerst=false; t+=Dt; const double f=InTunnel(b.x,b.y,b.z)?shape::Below(b.x,b.y,b.z,Terrain(b.x,b.y)):Terrain(b.x,b.y); if(b.z<f+.05) vol+=Dt; if(InRots(g,b)) { rots+=Dt; if(rots<.3) std::printf("  lens in a wall at (%.0f,%.0f,%.0f), ride %d\n",b.x,b.y,b.z,int(g.tocht->on)); } }
+    void Zeg(const char* wat) const { std::printf("  picture %s: %.0f degrees a second at most, jerk %.0f, moves %.0f m/s, %.2f s in the ground, %.2f s in a wall\n",wat,draai/hol::Rad,ruk/hol::Rad,sprong,vol,rots); Must(rots<.7,std::string(wat)+": the lens stays out of the rock"); }
 };
 void Raft()
 {
@@ -236,12 +263,20 @@ void Lijst(bool film)
         Film("f16-vis",12.,{1829.,2446.,-14.},-Pi_*.5,".2 go 1","swim=13,from=.5,n=24,every=30"); Film("f17-bel",12.,poort,-Pi_*.5,".1 steer 0","tocht=9,ts=1,from=.3,n=16,every=30"); Film("f18-kwal",12.,Diep::Kwal(),0.,".1 steer 0","tocht=10,ts=2,from=.3,n=24,every=40"); Film("f19-vogel",16.,Diep::Kwal(),0.,"1 steer 1;4 steer -1;7 steer 0","tocht=8,ts=300,from=.3,n=20,every=30"); Film("f20-bots",12.,{hol::Cx+58.,hol::Cy,hol::KraterZ+2.},Pi_,".2 go 1;1.2 jump 1;1.4 jump 0;3 jump 1;3.2 jump 0","from=.3,n=20,every=24");
     }
 }
-// The child of IslandTochtSpeler.h does it all by himself, in steps of the film (30 a second) and of the game: the same one that walks through the film.
-void Gang()
+// As IslandFilmTest.cpp and as he does it: the key that points there on the screen, and another one when that goes wrong. The picture follows behind him.
+struct Toetsen
 {
-    for(int hoe=0;hoe<2;hoe++) {
-        auto g=World(); const V a=Bal::Start(); Put(*g,a.x,a.y,a.z+.1); Run(*g,.5); Ganger kind; const double stap=hoe?1./30.:Dt; double t=0.,begin=0.; int was=-1; std::printf("he goes round by himself, %.0f steps a second\n",1./stap);
-        while(t<1800. && kind.deel<Ganger::DKlaar && kind.t<420.) { Control c; kind.Play(*g,c,stap); g->Step(c,stap); t+=stap; if(kind.deel!=was) { const Pose& p=g->Player(); if(was>=0) std::printf("  %-22s %4.0f s, now at (%.0f,%.0f,%.0f), %.0f s in all\n",Ganger::Naam(was),t-begin,p.x,p.y,p.z,t); was=kind.deel; begin=t; } }
+    double view=0.,way=0.,ged=-1.,t=0.; bool eerst=true;
+    void Druk(const Game& g,Control& c,double dt) { const Pose& q=g.Player(); if(eerst) { view=q.yaw; eerst=false; } t+=dt; if(c.go>0. && !g.tocht.Busy()) { const double aim=c.viewYaw; if(ged<0. || (std::abs(Rond(aim-q.yaw))>.3 && t-ged>.35)) { ged=t; way=std::round(Rond(aim-view)/(Pi_*.25))*Pi_*.25; } const double pace=c.go; c.go=pace*std::max(0.,std::cos(way)); c.brake=pace*std::max(0.,-std::cos(way)); c.steer=pace*std::sin(way); c.viewYaw=view; } view+=Rond(q.yaw-view)*(1.-std::exp(-1.6*dt)); }
+};
+// The child of IslandTochtSpeler.h does it all by himself, in steps of the film (30 a second) and of the game: the same one that walks through the film.
+void Gang(int van,int tot)
+{
+    for(int hoe=van;hoe<tot;hoe++) {      // 0 and 1: straight; 2 and 3: with the walls the game measures; 3: with keys as well
+        Toetsen vingers; std::deque<std::string> spoor;      // where he was, twice a second, for when he gives up
+        auto g=World(); const V a=Bal::Start(); Put(*g,a.x,a.y,a.z+.1); Run(*g,.5); if(hoe>1) Muren(*g); Ganger kind; const double stap=hoe%2?1./30.:Dt; double t=0.,begin=0.; int was=-1; std::printf("he goes round by himself, %.0f steps a second%s%s\n",1./stap,hoe>1?", with the measured walls":"",hoe==3?", with keys":"");
+        while(t<1800. && kind.deel<Ganger::DKlaar && kind.t<(hoe==3?900.:420.)) { Control c; kind.Play(*g,c,stap); if(hoe==3) vingers.Druk(*g,c,stap); g->Step(c,stap); t+=stap; if(int(t*2.)!=int((t-stap)*2.)) { const Pose& p=g->Player(); char r[160]; std::snprintf(r,sizeof r,"(%.1f,%.1f,%.1f) heading %.2f view %.2f go %.1f back %.1f side %.1f",p.x,p.y,p.z,p.yaw,vingers.view,c.go,c.brake,c.steer); spoor.push_back(r); if(spoor.size()>40u) spoor.pop_front(); } if(kind.deel!=was) { const Pose& p=g->Player(); if(was>=0) std::printf("  %-22s %4.0f s, now at (%.0f,%.0f,%.0f), %.0f s in all\n",Ganger::Naam(was),t-begin,p.x,p.y,p.z,t); was=kind.deel; begin=t; } }
+        if(kind.deel<Ganger::DKlaar) for(const std::string& r:spoor) std::printf("    %s\n",r.c_str());
         const Pose& p=g->Player(); if(kind.deel<Ganger::DKlaar) std::printf("  gives up at: %s, at (%.1f,%.1f,%.1f), rides %d, offered %d\n",Ganger::Naam(kind.deel),p.x,p.y,p.z,int(g->tocht->on),int(g->tocht->Wat(*g)));
         std::printf("  the whole ring: %.1f minutes, fell out of a tree %d times, done: %x\n",t/60.,kind.gevallen,g->tocht->gedaan); Must(kind.deel==Ganger::DKlaar,"the child goes all the way round by himself"); Must(kind.gevallen==0,"and does not fall out of the trees"); Must((g->tocht->gedaan&32768u)!=0u,"and gets his feast");
     }
@@ -257,13 +292,17 @@ int main(int n,char** a)
     if(on("splash") || on("raft")) Splash();
     if(on("ball")) Ball();
     if(on("wings")) Wings();
+    // The same rides with the walls the game measures at the end: no rock in the way, and no lens in the rock. (24 Dec 2026: a lens that stops before those walls was tried two ways and thrown out; it jumped on the raft. The cliffs in the way had to go.)
+    if(on("lens")) { Gemeten=true; Ball(); Raft(); Wings(); Shot(); Gemeten=false; }
     if(on("shot")) Shot();
     if(on("trees")) Trees();
     if(on("ledge") || on("trees")) Ledge();
     if(on("rock")) Rock();
     if(on("deep") && !dicht(Deur::Schat,"the gate of pearl, the treasure hall, the jellyfish and the great bird")) Deep();
     if(on("ring") && !dicht(Deur::Trein && Deur::Zeekanon && Deur::Schat && Deur::Rotstouw,"the whole ring")) Ring();
-    if(on("gang") && !dicht(Deur::Trein && Deur::Zeekanon && Deur::Schat && Deur::Rotstouw,"the child who goes round by himself")) Gang();
+    if(on("gang") && !dicht(Deur::Trein && Deur::Zeekanon && Deur::Schat && Deur::Rotstouw,"the child who goes round by himself")) Gang(0,2);
+    if(on("muren") || n<2) Gang(2,3);
+    if(on("toetsen") || n<2) Gang(3,4);
     if(on("two")) Two();
     if(on("wild")) Wild();
     if(on("cost")) Cost();
