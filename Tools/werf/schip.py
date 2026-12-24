@@ -300,6 +300,21 @@ def huis():
             p.box(w - .02, S.SOUT, c + .1, c + .2, UPZ[k + 1] - .24, UPZ[k + 1] - .1, "lak", WIT, .01)
             p.cyl((S.SOUT - .1, (c + d) / 2, UPZ[k + 1] - .1), (w, (c + d) / 2, UPZ[k + 1] - 1.2), .05, "lak", WIT, 8)
     reling(p, [(sum(S.LANES) / 2, 78.0, z4), (11.4, 78.0, z4)], 1.05, 1.2, "lak", SUN)
+    # the locker under the first flight and its landing: doors to the quay and to the stern, a lifebuoy on it
+    mid, r, t = sum(S.LANES) / 2, S.SOUT - .04, UPZ[1] - .26
+    p.box(mid + .02, r, 81.90, 83.05, DECK, DECK + 1.75, "lak", RUG, .04)
+    p.box(w, r, 83.05, 84.65, DECK, t, "lak", RUG, .04)
+    p.box(mid - .02, r + .04, 81.86, 83.05, DECK + 1.75, DECK + 1.81, "lak", WIT, .02)
+    p.box(w, r + .03, 83.02, 84.68, t, t + .05, "lak", WIT, .02)
+    for c, d, h in ((81.98, 82.98, 1.62), (83.12, 83.83, 1.95), (83.87, 84.58, 1.95)):       # doors to the quay
+        p.box(r, r + .035, c, d, DECK + .12, DECK + h, "lak", WIT, .02)
+        p.box(r + .035, r + .07, d - .16, d - .11, DECK + .85, DECK + 1.10, "goud", "#ffffff", .015)
+    for c, d in ((w + .10, (w + r) / 2 - .02), ((w + r) / 2 + .02, r - .10)):               # and to the stern
+        p.box(c, d, 84.65, 84.685, DECK + .12, DECK + 1.95, "lak", WIT, .02)
+    a = np.linspace(0, 2 * PI, 25)[:-1]
+    for i in range(8):                                                                     # red and white by turns
+        q = a[i * 3:i * 3 + 4] if i < 7 else np.append(a[21:], 2 * PI)
+        p.pipe(np.column_stack([q * 0 + r + .10, 83.85 + .30 * np.cos(q), DECK + 1.42 + .30 * np.sin(q)]), .065, "lak", "#e23b2e" if i % 2 else WIT, 8, False)
     # the bridge itself: frame, roof
     a, b, r = S.ROOM
     sill, lint = z4 + .95, z4 + 2.15
@@ -512,6 +527,8 @@ def foto(obs, out, put):
     beeld(out / "s3.png", (22, 58, 4.6), (4, 82, 12), 20)
     beeld(out / "s4.png", (.6, 80.6, 16.1), (0, 70, 15.0), 16)
     beeld(out / "s5.png", (9.7, 0, 5.2), (0, -30, 6), 18)
+    beeld(out / "s7.png", (11.35, 88.2, 5.35), (9.9, 82.0, 4.6), 18)
+    beeld(out / "s8.png", (11.5, 72.5, 5.7), (10.0, 82.0, 5.2), 18)
     beeld(out / "s6.png", (8.9, -48.6, 6.0), (-4, -60, 1.0), 18)
 
 

@@ -98,6 +98,7 @@ void AIslandPilot::AnimateRedding(double Dt)
         case W::Dock: Play(E::landing_thud,.7,.8); Play(E::metal_clank,.7,.7); Play(E::chime_win,.4,1.,.3); Toon(EToon::Confetti,P+FVector(0.,0.,1.6),1.4); break;
         case W::Flame: Play(E::gate_creak,.5,1.2); Play(E::vuur_woesj,.7,.9+.05*N.which); Toon(EToon::Vonken,P+FVector(0.,0.,.4),.7); break;
         case W::Both: Play(E::gate_creak,.5,1.); Play(E::vuur_woesj,1.,.6); Play(E::rocket_roar,.5,1.4); Play(E::crowd_cheer,.5,1.,.7); Toon(EToon::Hartjes,P+FVector(0.,0.,.8),1.); Wreck.Jolt=FMath::Max(Wreck.Jolt,.12*L); break;
+        case W::Toot: Play(E::horn_boat,.75,1.35); Play(E::horn_boat,.75,1.6,.32); Flare(P+FVector(0.,0.,2.2),FLinearColor(1.f,.55f,.12f),9000.f,26.f,.5); break;
         default: break;
         }
     }

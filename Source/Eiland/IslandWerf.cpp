@@ -660,6 +660,37 @@ double Werf::Floor(double x,double y,double z,double f) const
 }
 
 // Whoever stands on something that moves goes along with it.
+void Werf::Treads(Game& g,double dt)
+{
+    if(steps!=g.stairs.size()) {
+        steps=g.stairs.size(); narrow.clear();
+        for(const Stair& s:g.stairs) if((s.half<.61?std::abs(s.z1-s.z0)>1.2:s.half<.9 && std::abs(s.x0-PortEdge)<2. && std::abs(s.z1-s.z0)>.4) && s.x0>PortEdge-26. && s.x0<PortEdge+92. && std::abs(s.y0-PortY)<170.) narrow.push_back({s.x0,s.y0,s.z0,s.x1,s.y1,s.z1,s.half});
+    }
+    if((risen-=dt)<0.) rising=0;
+    if(g.active!=Foot || g.airborne || g.Swimming()) return;
+    Pose& p=g.fleet[size_t(Foot)]; if(p.speed<.6) return;
+    // Of two flights side by side the nearest one counts; but whoever comes up is not taken down again by the flight he came from.
+    const Tread* best=nullptr; double at=0.,off=0.,least=1e9; int way=0;
+    for(const Tread& s:narrow) {
+        const double lx=s.x1-s.x0,ly=s.y1-s.y0,l=std::hypot(lx,ly),ux=lx/l,uy=ly/l,rx=p.x-s.x0,ry=p.y-s.y0,along=rx*ux+ry*uy,across=ry*ux-rx*uy;
+        const double reach=s.half<.61?2.2:3.4;                 // the gangway already from the middle of the quay road
+        if(along<-reach || along>l+reach || std::abs(p.z-s.z0-(s.z1-s.z0)*std::clamp(along/l,0.,1.))>.7) continue;
+        const double ahead=std::cos(p.yaw)*ux+std::sin(p.yaw)*uy,before=ahead>0.?-along:along-l; const int goes=ahead*(s.z1-s.z0)>0.?1:-1; const bool same=rising==goes;
+        if(std::abs(ahead)<(same?.45:s.half<.61?.8:.6) || before<-l+.3) continue;       // past it, or he only crosses it; on his way up from landing to landing he turns in a small circle, then half is enough
+        const bool on_=std::abs(across)<s.half && before<(rising && !same?-.7:-.2);
+        if(std::abs(across)>s.half+(same?1.1:.75)) continue;
+        const double cost=on_?0.:std::abs(across)+(rising && !same?1.6:0.); if(cost<least) { least=cost; best=&s; at=before; off=across; way=goes; }
+    }
+    if(!best) return;
+    if(at<-.4) { rising=way; risen=2.; }
+    const double lx=best->x1-best->x0,ly=best->y1-best->y0,l=std::hypot(lx,ly),ux=lx/l,uy=ly/l,room=std::max(0.,best->half-.40),want=off-std::clamp(off,-room,room);      // on a wider one only away from its edge
+    if(want==0. && std::abs(off)<room*.8) return;
+    const double drift=p.speed*(std::sin(p.yaw)*ux-std::cos(p.yaw)*uy),weight=std::clamp(((best->half<.61?2.2:3.4)-at)/.7,0.,1.),shift=(std::clamp(-want*6.,-3.,3.)-(drift*off>0.?drift:0.))*weight*dt;
+    // On a landing he slides along the post between the two flights to the one he is going to: he is held back a little until he stands before it.
+    const double hold=rising==way && at>-.1 && at<1.1?std::clamp((std::abs(off)-.30)/.25,0.,1.)*p.speed*dt:0.,back=(std::cos(p.yaw)*ux+std::sin(p.yaw)*uy>0.?-1.:1.)*hold;
+    const double nx=p.x-uy*shift*(hold>0.?1.5:1.)+ux*back,ny=p.y+ux*shift*(hold>0.?1.5:1.)+uy*back; if(!g.Obstructed(nx,ny,p.z+.05,.3)) { p.x=nx; p.y=ny; } else if(hold>0. && !g.Obstructed(p.x+ux*back,p.y+uy*back,p.z+.05,.3)) { p.x+=ux*back; p.y+=uy*back; }
+}
+
 void Werf::Carry(Game& g)
 {
     const At before=was; const int what=cut,wagon=cutWagon; cut=-1;
@@ -714,6 +745,7 @@ Werf::Offer Werf::Near(const Game& g) const
     if(on==Eend) return jachten.t>Jachten::Lowers-.8 && jachten.t<Jachten::Lowers+.5?Offer::Nothing:Offer::Off;            // not while it splashes down
     if(on!=None) return jet.leg==Jet::Stand && jet.door>.9?Offer::Off:jet.at.z>60.?Offer::Jump:Offer::Nothing;
     if(roei.Near(g)) return Offer::Row;                                      // also out of the water
+    if(g.Swimming() && redding.Near(g)==Redding::Offer::In) return Offer::Boat;
     if(g.active!=Foot || g.airborne || g.Swimming()) return Offer::Nothing;
     const Pose& p=g.fleet[size_t(Foot)];
     switch(sloop.Near(g)) { case Sloop::Offer::Lever: return Offer::Lever; case Sloop::Offer::Flat: return Offer::Flat; case Sloop::Offer::Pipe: return Offer::Pipe; case Sloop::Offer::Gun: return Offer::Cannon; default: break; }
@@ -752,7 +784,7 @@ bool Werf::Use(Game& g)
     case Offer::Shine: if(schijn.Use(g,*this)) { on=Beam; since=0.; p.speed=0.; g.airborne=false; g.sound=Cue::Switch; } return true;
     case Offer::Winch: g.sound=Cue::Switch; return vangst.Use(g,*this);
     case Offer::Valve: g.sound=Cue::Switch; return redding.Use(g,*this);
-    case Offer::Boat: if(redding.Use(g,*this)) { on=Plons; since=0.; p.speed=0.; g.airborne=false; g.sound=Cue::Switch; } return true;
+    case Offer::Boat: if(redding.Use(g,*this)) { on=Plons; since=0.; p.speed=p.vz=0.; g.airborne=g.swim=false; g.sound=Cue::Switch; } return true;
     case Offer::Sail: case Offer::Strike: case Offer::Foam: g.sound=Cue::Switch; return jachten.Use(g,*this);
     case Offer::Duck: if(jachten.Use(g,*this)) { on=Eend; since=0.; p.speed=0.; g.airborne=false; g.sound=Cue::Switch; } return true;
     case Offer::Wand: case Offer::Swap: g.sound=Cue::Switch; return zwaai.Use(g,*this);
@@ -814,12 +846,13 @@ void Werf::Step(Game& g,const Control& c,double dt)
         if(r.s>whole*.75 && due<whole*.35) --lap; else if(r.s<whole*.25 && due>whole*.75) ++lap;
         r.lap=lap;
     }
-    for(size_t i=0;i<riders.size();i++) if(riders[i].what==What::Train || riders[i].what==What::Tank?awakeField:awakePort) Run(g,riders[i],int(i),dt); else { Rider& r=riders[i]; r.s=r.when.S(clock+r.phase); r.v=r.when.Pace(std::fmod(clock+r.phase,r.when.round)); r.blocked=0.; }
+    for(size_t i=0;i<riders.size();i++) if(riders[i].what==What::Train || riders[i].what==What::Tank?awakeField:awakePort) Run(g,riders[i],int(i),dt); else { Rider& r=riders[i]; r.s=r.when.S(clock+r.phase); const double t=clock+r.phase; r.v=r.when.Pace(t-r.when.round*std::floor(t/r.when.round)); r.blocked=0.; }
     if(awakePort || on==Crane) Port(g,c,dt);
     if(on!=Cannon) sloop.gun=-1;
     sloop.Step(g,*this,c,dt); vangst.Step(g,*this,c,dt); redding.Step(g,*this,c,dt); if(on==Plons && !redding.Away()) Drop(g);
     zwaai.Step(g,*this,c,dt); toren.Step(g,dt); roei.Step(g,*this,c,dt); schijn.Step(g,*this,c,dt); if(on==Beam && schijn.mine<0) on=None; aarde.Step(g,*this,c,dt); wind.Step(g,*this,c,dt);
     jachten.Step(g,*this,c,dt); if(on==Eend && !jachten.Away()) Drop(g);
+    if(on==None) Treads(g,dt);
     if(on==None) { if(awakeField || awakePort) Carry(g); else cut=-1; }
     else {
         const Seat q=Sits(); Pose& p=g.fleet[size_t(Foot)]; p.x=q.x; p.y=q.y; p.z=q.z-.46; p.yaw=std::atan2(q.fy,q.fx); p.speed=p.vz=0.; p.pitch=p.bank=0.; g.airborne=false;

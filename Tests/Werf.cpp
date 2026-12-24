@@ -2,6 +2,7 @@
 #include "IslandSim.h"
 #include "IslandKade.inl"
 #include "IslandSchip.inl"
+#include "Vingers.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
@@ -41,6 +42,29 @@ int main(int count,char** word)
         Walk("the ship, hatch and hold",SchipInside,{{15.,9.,3.09},{13.4,9.,3.09},{10.4,9.,3.6},{10.4,13.6,3.6},{7.6,13.6,4.5},{0.,13.6,4.5},{-7.65,3.,4.5},{-7.65,-.9,4.5},{-7.65,-12.3,.2},{0.,-6.,.2}});
         Walk("the stack of containers",KadeInside,{{76.14,126.,0.},{76.14,123.6,0.},{76.14,119.1,2.59},{77.5,118.9,2.59},{77.5,116.6,2.59},{77.5,111.8,5.18},{77.5,104.4,5.18},{77.5,99.6,7.77},{78.2,93.1,7.77},{77.5,99.6,7.77},{77.5,104.4,5.18},{77.5,111.8,5.18},{77.5,116.6,2.59}});
     }
+    // ---- The same ways for children who steer with the keys. On 24 December two of six came up to the bridge, and two of six up the stack: past the foot of the steps, in under them, off the side.
+    if(Want("vingers")) {
+        struct Goal { double x,y,z,close; };
+        const auto Kids=[&](const char* what,const Inside& place,const std::vector<Goal>& way,double most) {
+            int there=0,falls=0,wet=0; double long_=0.;
+            for(int k=0;k<12;k++) {
+                Game g; g.Furnish(place); Block quay{PortEdge+100.,PortY,100.,190.,3.09,1.}; quay.deck=true; g.walls.push_back(quay); g.Settle(); Put(g,place.x+way[0].x+.3*std::cos(k*.7),place.y+way[0].y+.3*std::sin(k*.7),g.Floor(place.x+way[0].x,place.y+way[0].y,place.z+way[0].z+.5),k*.52); const Pose& me=g.fleet[Foot];
+                Vingers keys; const double dt=k%3?Frame:1./30.; size_t goal=1; double t=0.,since=0.,best=1e9,high=me.z,leg=0.;
+                for(;t<most*2.5 && goal<way.size();t+=dt) {
+                    const Goal& a=way[goal]; const double x=place.x+a.x,y=place.y+a.y,far=std::hypot(x-me.x,y-me.y); if(far<a.close && std::abs(me.z-place.z-a.z)<.5) { if(t-leg>9.) std::printf("    child %d takes %.0f s to corner %zu\n",k,t-leg,goal); leg=t; ++goal; since=t; best=1e9; continue; }
+                    if(far<best-.2) { best=far; since=t; } else if(t-since>3.) { if(goal>1) --goal; since=t; best=1e9; }           // it does not go that way: back to the last corner
+                    Control c; c.go=1.; c.viewYaw=std::atan2(y-me.y,x-me.x); keys.Press(g,c,dt); g.Step(c,dt); if(!g.airborne) { if(high-me.z>1.4 && me.z<place.z+way[goal].z-1.4) { ++(high<place.z+3.3 && me.z<0. && way[1].z>3.?wet:falls); std::printf("    child %d falls from %.1f to %.1f %.1f %.1f\n",k,high-place.z,me.x-place.x,me.y-place.y,me.z-place.z); } high=me.z; }
+                }
+                if(goal==way.size()) ++there; else std::printf("  child %d stops at %.1f %.1f %.1f, on his way to corner %zu\n",k,me.x-place.x,me.y-place.y,me.z-place.z,goal);
+                long_=std::max(long_,t);
+            }
+            std::printf("%s with keys: %d of 12 there, %d falls, %d times off the open quay into the water, %.0f s at most\n",what,there,falls,wet,long_); Must(there==12 && falls<1 && wet<3 && long_<most,std::string(what)+": too hard with keys");
+        };
+        // From landing to landing, over the way he sees before him: the steps lie side by side.
+        Kids("up to the bridge of the ship",SchipInside,{{15.,9.,3.09,1.},{10.,9.,3.6,1.},{10.,68.,3.6,1.5},{10.2,77.2,3.6,.9},{10.2,83.7,6.3,.7},{9.2,83.7,6.3,.6},{9.2,77.5,9.,.7},{10.1,77.5,9.,.6},{10.2,83.7,11.7,.7},{9.2,83.7,11.7,.6},{9.,76.8,14.4,.9},{0.,77.3,14.4,1.}},45.);
+        Kids("up the stack of containers",KadeInside,{{76.14,128.,0.,1.},{76.14,124.4,0.,.9},{77.2,119.1,2.59,.8},{77.5,117.,2.59,.8},{77.5,111.4,5.18,.9},{77.5,104.7,5.18,.8},{77.5,99.4,7.77,.9},{78.2,93.1,7.77,1.2}},30.);
+        Kids("down from the bridge again",SchipInside,{{9.,76.8,14.4,1.},{9.16,77.6,14.4,.7},{9.2,83.7,11.7,.7},{10.1,83.7,11.7,.6},{10.2,77.5,9.,.7},{9.2,77.5,9.,.6},{9.2,83.7,6.3,.7},{10.1,83.7,6.3,.6},{10.2,77.,3.6,1.},{10.,60.,3.6,2.}},25.);
+    }
     // ---- The plane, twice round, with nobody near.
     if(Want("vlucht")) {
         Game g; g.Settle(); Put(g,440.,-45.,3.); g.werf.jet.shift=60.;
@@ -63,6 +87,10 @@ int main(int count,char** word)
         Must(jump<1.7,"the plane leaps"); Must(top>120.,"the plane stays low"); Must(low>45.,"the plane comes too near the hills"); Must(turnMost<1.6,"the plane turns on the spot");
     }
     // ---- What drives: no two in the same place, on time, and nobody touched who stands in the way.
+    if(Want("wakker")) {            // the harbour wakes up in the first half minute of a game: nobody races along, and it takes no long moment
+        Game g; g.Settle(); double fast=0.; for(int k=0;k<70;k++) { for(int i=0;i<30;i++) g.Step({},Frame); for(const werf::Rider& r:g.werf.riders) fast=std::max(fast,std::abs(r.v)); }
+        std::printf("the fastest of %zu riders far away: %.1f m/s\n",g.werf.riders.size(),fast); Must(!g.werf.riders.empty() && fast<45.,"a sleeping rider has a speed that no rider has");
+    }
     if(Want("rijden")) {
         Game g; g.Settle(); Put(g,440.,-45.,3.);
         double near=99.,late=0.; int a_=-1,b_=-1;

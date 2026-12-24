@@ -27,6 +27,7 @@ FVector PenFigure(int Which,double T)
     case 6: { const double A=T*Tau2*3.; return FVector(40.+20.*FMath::Cos(A),20.*FMath::Sin(A),2.+30.*T); }                                                      // a curl upwards
     case 7: return FVector(26.+86.*T,-30.+52.*T+7.*FMath::Sin(T*7.),2.+FMath::Sin(T*PI)*(9.+9.*FMath::Square(FMath::Sin(T*2.*PI))));                                // a ridge with two tops, across the picture
     case 10: return FVector(60.+34.*FMath::Sin(T*PI),92.-64.*T,2.+10.*FMath::Square(FMath::Sin(T*PI*2.)));                                                          // from far on the right to where figure 9 ends
+    case 11: { const double A=T*Tau2*3.,R=24.+3.*FMath::Sin(A*1.31)+2.*FMath::Sin(A*.37+1.); return FVector(46.+R*FMath::Sin(A),24.-R*FMath::Cos(A)-24.,2.); }    // round and round on one spot, as a child scribbles
     case 8: return FVector(70.-40.*T,-34.+68.*T+9.*FMath::Sin(T*8.),1.2+15.*FMath::Square(1.-T));                                                                 // from high to low, winding
     default: return FVector(12.+46.*T,-26.+52.*T,2.+11.*FMath::Sin(T*PI)*(1.+.5*FMath::Sin(T*9.)));                                                               // a wave across the picture
     }

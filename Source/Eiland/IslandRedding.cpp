@@ -61,7 +61,7 @@ Redding::Body Redding::Where(double at) const
         else { const double k=std::min(1.,(at-Sails)/Hook); x=Reach-.7*Hook*.5*(1.-(1.-k)*(1.-k))*(1.-Soft((at-Hangs)/2.)); b.yaw=PI_; }
         z=Zee; b.pitch=0.;
         if(at<Rocks+1.5) { const double fade=1.-Soft((at-Rocks)/1.5); z-=OutW/5.*std::exp(-1.5*r)*std::sin(5.*r)*fade; b.pitch=-std::atan2(OutW,OutU)*std::exp(-2.2*r)*std::cos(5.*r)*fade; }
-        z+=swell*.13*std::sin(at*1.7); b.pitch+=swell*.035*std::sin(at*1.7+1.); b.roll+=swell*.05*std::sin(at*1.2);
+        const double sea=at+held; z+=swell*.13*std::sin(sea*1.7); b.pitch+=swell*.035*std::sin(sea*1.7+1.); b.roll+=swell*.05*std::sin(sea*1.2);      // it bobs on while it waits
         if(at>=Hangs) {
             const double k=std::min(1.,(at-Hangs)/Hoist),h=k*k*k*(k*(k*6.-15.)+10.); z=Zee+(High-Zee)*h; b.yaw=PI_+PI_*Soft((k-.35)/.65); b.roll=.05*std::sin(at*1.9)*std::sin(k*PI_); b.pitch=.04*std::sin(at*1.4)*std::sin(k*PI_);
             if(at>=Up) { const double q=(at-Up)/Back; b.yaw=0.; x=Reach*(1.-Soft(q/.92)); const double d=Soft((q-.55)/.45); z=High+(LieZ-High)*d; b.pitch=-Slope*Soft((q-.45)/.5); b.roll=0.; }
@@ -94,7 +94,8 @@ double Redding::Flame() const { const double one=burst<4.?std::sin(PI_*std::pow(
 // ------------------------------------------------------------------ what it means to him
 Redding::Offer Redding::Near(const Game& g,int* which) const
 {
-    if(g.active!=Foot || g.airborne || g.Swimming()) return Offer::Nothing;
+    if(g.active!=Foot || g.airborne) return Offer::Nothing;
+    if(g.Swimming()) { const Pose& p=g.fleet[size_t(Foot)]; const Body b=Now(); return Floats() && !(Other(0) && Other(1)) && p.z>b.at.z-3. && std::hypot(p.x-b.at.x,p.y-b.at.y)<Climbs?Offer::In:Offer::Nothing; }
     const Pose& p=g.fleet[size_t(Foot)]; const double x=p.x-deck.x,y=p.y-deck.y,z=p.z-deck.z;
     if(std::abs(x)>36. || std::abs(y)>26. || z<-2. || z>9.) return Offer::Nothing;
     if(z>Platform-.6 && std::hypot(x-HatchX,y-LieY)<2.3) return !Away() || t<Waits-.35?Offer::In:Offer::Nothing;
@@ -108,7 +109,7 @@ bool Redding::Use(Game& g,Werf& w)
     switch(Near(g,&k)) {
     case Offer::In:
         place=Away() && Other(0)?1:0;                                                                                       // somebody sits in it already: beside him
-        if(!Away()) { t=0.; ++count; mates.fill(-1); w.told.push_back({Goes,0,0.,double(count),0.,0.}); }
+        missed=0; if(!Away()) { t=held=0.; ++count; mates.fill(-1); w.told.push_back({Goes,0,0.,double(count),0.,0.}); }
         w.told.push_back({Sitting,(g.words.me&7)|place<<3|1<<4,0.,0.,0.,0.});
         Tell(Say::Aboard,Point(Now(),-4.2,0.,0.)); return true;
     case Offer::Valve: Turn(k); w.told.push_back({Burns,k,double(colour),0.,0.,0.}); return true;
@@ -127,7 +128,8 @@ void Redding::Hear(int kind,int which,double a)
 {
     if(!std::isfinite(a)) return;
     if(kind==Sitting) { mates[size_t(which&7)]=which>>4&1?int8_t(which>>3&1):int8_t(-1); return; }
-    if(kind==Goes) { if(!Away()) { t=0.; ++count; mates.fill(-1); Tell(Say::Aboard,Point(Now(),-4.2,0.,0.)); } }
+    if(kind==Holds) { if(Away() && t<Hangs) { waits=1.3; if(std::abs(a-t)<4.) t+=std::clamp(a-t,-.04,.04); } return; }
+    if(kind==Goes) { if(!Away()) { t=held=0.; ++count; mates.fill(-1); Tell(Say::Aboard,Point(Now(),-4.2,0.,0.)); } }
     if(kind==Burns && which>=0 && which<2) { Turn(which); if(both>.01) colour=std::clamp(int(a+.5),0,5); }
 }
 
@@ -139,19 +141,44 @@ void Redding::Leave(Pose& p) const
     const V o=Point(b,-.6,(place?1.:-1.)*2.3,.6); p.x=o.x; p.y=o.y; p.z=std::max(o.z,deck.z+Deep+.4); p.yaw=b.yaw+(place?1.:-1.)*PI_*.5; p.vz=4.5;
 }
 
+// The yellow rail round the deck, as Tools/plek/rig.py draws it, with its gate for the slide. It holds whoever walks; over it he can jump, into the sea.
+// What flies or drives here goes over the edge as it always did.
+bool Redding::Rim(double x,double y,double z,double radius) const
+{
+    constexpr double X=32.85,Y=23.85,Thick=.06; const double dx=x-deck.x,dy=y-deck.y;
+    if(radius>.5 || z>deck.z+1.08 || z<deck.z-1.5 || std::abs(dx)>X+1. || std::abs(dy)>Y+1.) return false;
+    if(std::abs(std::abs(dy)-Y)<radius+Thick && std::abs(dx)<X+Thick+radius) return true;
+    return std::abs(std::abs(dx)-X)<radius+Thick && std::abs(dy)<Y+Thick+radius && !(dx>0. && dy>-7.7 && dy<-3.5);
+}
+
 bool Redding::Solid(double x,double y,double z,double radius,double tall) const
 {
+    if(Rim(x,y,z,radius)) return true;
     // Where it lies on its slide. On its way it is nobody's wall: it goes too fast to get out of its way, and a swimmer it only rocks.
     if(Away() && t>Waits) return false;
     const double dx=x-deck.x-LieX,dy=std::abs(y-deck.y-LieY); if(dy>1.5+radius || dx<-4.3*std::cos(Slope)-radius || dx>4.4*std::cos(Slope)+radius) return false;
     const double mid=deck.z+LieZ-dx*std::tan(Slope); return z<mid+1.5 && z+tall>mid-1.4;
 }
 
-void Redding::Step(Game& g,Werf&,const Control&,double dt)
+// Somebody swims by the rig: there is no other way up. It comes down for him, and at its rope it waits until he sits in it.
+void Redding::Fetch(const Game& g,Werf& w,double dt)
 {
+    rest=Away()?0.:rest+dt; waits=std::max(0.,waits-dt);
+    const Pose& p=g.fleet[size_t(Foot)]; const bool swims=g.Swimming() && g.tide==0. && std::abs(p.x-deck.x)<33.+Round_ && std::abs(p.y-deck.y)<24.+Round_;
+    wet=swims?wet+dt:std::max(0.,std::min(wet,6.)-dt); if(wet<=0.) missed=0;
+    if(!swims) return;
+    if(!Away() && t>=Home+2. && wet>1.6 && rest>4.+30.*missed) { t=held=0.; ++count; ++missed; mates.fill(-1); w.told.push_back({Goes,0,0.,double(count),0.,0.}); Tell(Say::Aboard,Point(Now(),-4.2,0.,0.)); }
+    if(Away() && t>Rocks && t<Hangs && held<(Other(0) || Other(1)?35.:80.) && !(Other(0) && Other(1))) { waits=1.3; if((says-=dt)<=0.) { says=.5; w.told.push_back({Holds,0,t,0.,0.,0.}); } }
+}
+
+void Redding::Step(Game& g,Werf& w,const Control&,double dt)
+{
+    Fetch(g,w,dt);
     burst+=dt; both+=dt; for(int k=0;k<2;k++) { turned[k]+=dt; if(turned[k]<1.6) wheel[k]+=dt*9.*(1.-turned[k]/1.6); }
     if(t>=Home+2.) { mates.fill(-1); return; }
-    const double was=t; t+=dt; (void)g;
+    // It comes to rest at its rope as long as somebody still has to climb in.
+    const double want=waits>0. && t<=Sails?std::clamp((Sails-t)/1.5,0.,1.):1.; pace=std::min(want,pace+dt*.9); held+=dt*(1.-pace);
+    const double was=t; t+=dt*pace; if(pace<.35 && (toots-=dt)<=0.) { toots=5.; Tell(Say::Toot,Now().at); }
     const auto Over_=[&](double at) { return was<at && t>=at; }; const Body b=Now(); const V sea{b.at.x,b.at.y,deck.z+Deep};
     for(int k=0;k<3;k++) if(Over_(.02+Lamp*(k+1)*.98)) Tell(Say::Lamp,b.at,1.,k);
     if(Over_(Waits)) Tell(Say::Go,b.at);

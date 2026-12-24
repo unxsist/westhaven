@@ -78,6 +78,7 @@ inline bool Droog(const Game& g,double x,double y,double wide=.45)
     if(double ijs=0.;Ijs(g,x,y,&ijs)) return !g.Obstructed(x,y,ijs+.1,wide,1.);
     const double z=Terrain(x,y); if(z<.35 || Reserved(x,y) || (g.herds.used && g.herds.used(x,y)) || std::abs(Surface(x,y)-z)>.35) return false;
     if(std::abs(Terrain(x+1.2,y)-z)>.95 || std::abs(Terrain(x,y+1.2)-z)>.95) return false;
+    if(g.Pool(x,y,z+.12)) return false;                          // a stream or a tarn in the hills: that is on the land, not under it
     return !g.Obstructed(x,y,z+.1,wide,1.);
 }
 inline double Diep(const Game& g,double x,double y) { if(Ijs(g,x,y)) return 0.; const double z=Terrain(x,y); return g.Water(x,y,z+.12)-z; }
@@ -85,6 +86,7 @@ inline double Diep(const Game& g,double x,double y) { if(Ijs(g,x,y)) return 0.; 
 inline bool Kan(const Game& g,const Dieren::Wild::Wezen& w,double x,double y)
 {
     if(w.waadt && Terrain(x,y)<=.35 && !Ijs(g,x,y)) return !g.Obstructed(x,y,std::max(Terrain(x,y),-.6)+.1,.3,1.);     // along the beach and through the water, behind the one he rides: they swim too
+    if(w.inBeek && Terrain(x,y)>.35) return !g.Obstructed(x,y,Terrain(x,y)+.1,.3,1.);        // it fell into a stream: every way out is good
     if(!Kaarten[w.volk].nat || Ijs(g,x,y)) return Droog(g,x,y,.3);
     const double z=Terrain(x,y); if(z>.35 && Diep(g,x,y)<.05) return Droog(g,x,y,.3);
     return (w.volk!=int(Volk::Flamingo) || Diep(g,x,y)<.75) && !g.Obstructed(x,y,std::max(z,-.6)+.1,.3,1.);

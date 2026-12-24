@@ -143,6 +143,24 @@ void FIslandBuilder::People()
         One.ZEnd=Lies || i%3==0?H:Terrain(Ex,Ey);
         i++; Beasts++;
     }
+    // The shopping streets of the village: north of the square nobody walked at all. Some go up and down there, others stand before the windows.
+    for(int i=0;i<4;i++) {
+        const double X=TownX-3.9+i*2.6,North=TownY-(i%2?95.:88.),South=TownY-(i%2?44.:52.); bool Open=true;
+        for(double Y=North;Y<=South && Open;Y+=2.) Open=Roomy(X,Y,.6);
+        if(Open) Stroll({X,North},{X,South},Z+.1,i==2?EFigure::Kids:EFigure::Town,i*11+3);
+    }
+    struct FShopper { double X,Y,Heading; bool bTwo; };
+    static const FShopper Shoppers[]={{-5.8,-89.4,180.,true},{-5.8,-75.,180.,false},{-5.8,-67.8,180.,true},{5.8,-82.2,0.,false},{5.8,-75.,0.,true},{5.8,-60.6,0.,true},
+        {-73.5,-5.8,-90.,true},{-96.5,-5.8,-90.,false},{-81.2,5.8,90.,true},{-104.2,5.8,90.,false},{73.5,-5.8,-90.,false},{88.8,-5.8,-90.,true},{66.,5.8,90.,true},{96.5,5.8,90.,false}};
+    for(int i=0;i<int(UE_ARRAY_COUNT(Shoppers));i++) {
+        const FShopper& S=Shoppers[i]; const bool bNorth=FMath::Abs(S.X)<10.;                // along the front: north and south in the one street, east and west in the other
+        for(double Aside:{0.,1.1,-1.1}) {
+            const double X=TownX+S.X+(bNorth?0.:Aside),Y=TownY+S.Y+(bNorth?Aside:0.),Dx=bNorth?0.:.42,Dy=bNorth?.42:0.;
+            if(!Roomy(X-Dx,Y-Dy,.5) || !Roomy(X+Dx,Y+Dy,.5)) continue;
+            Pawn->AddFolk(i%3==1?EFigure::Kids:EFigure::Town,i*13+5,X-Dx,Y-Dy,Z+.1,S.Heading); if(S.bTwo) Pawn->AddFolk(EFigure::Town,i*13+9,X+Dx,Y+Dy,Z+.1,S.Heading);
+            break;
+        }
+    }
     Company(); Artists(); Outdoors();
     BurgerLeaves(); Pawn->HouseBurgers(); Pawn->HouseHall();
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_PEOPLE %d, %d of them in the meadows"),Pawn->Folk.Num(),Beasts);

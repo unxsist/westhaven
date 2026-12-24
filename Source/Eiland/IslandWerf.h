@@ -114,6 +114,9 @@ struct Werf
     bool Use(Game& g);
     void Drop(Game& g);
     void Off() { on=None; }
+    // The steps on the great ship and up the stack of containers are narrow. Whoever walks at them is led to their middle, so that the keys are enough.
+    struct Tread { double x0,y0,z0,x1,y1,z1,half; }; std::vector<Tread> narrow; size_t steps=0; int rising=0; double risen=0.;      // rising: he is on his way up (1) or down (-1)
+    void Treads(Game& g,double dt);
 
     // ---- The scales beside the hall, and the scanner.
     double weight=0.,pointer=0.,swing=0.; double scan=0.; bool scanning=false;

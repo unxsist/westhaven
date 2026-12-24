@@ -89,6 +89,8 @@ def plan():
     stairs.append((-10.1, 13.6, DECK, -8.2, 13.6, HATCH, .8))
     stairs.append((10.1, 72.0, DECK, 8.2, 72.0, HATCH, .8))
     stairs.append((13.55, 9.0, 3.09, 10.75, 9.0, DECK, .85))                                # the gangway
+    for q in (-1, 1):                                                                      # its rails, as they are drawn
+        s(10.75, 13.55, 9 + q * .80 - .04, 9 + q * .80 + .04, 3.0, DECK + .95)
     s(-HOUSE[2], HOUSE[2], HOUSE[0], HOUSE[1], DECK - .1, UP[4])
     s(-11.4, 11.4, 74.4, 78.25, UP[4] - .25, UP[4])                                        # up to the last step, without a gap
     s(-11.4, -HOUSE[2], 78.0, 84.0, UP[4] - .25, UP[4])
@@ -108,6 +110,8 @@ def plan():
             low, high = (UP[k] + (UP[k + 1] - UP[k]) * (i + q) / n for q in (0, 1))
             for c in ((mid, SOUT + .03) if k % 2 == 0 else (mid,)):
                 s(c - .03, c + .03, y0, y1, low - .1, high + .95)
+    s(mid, SOUT - .04, 81.90, 83.05, DECK, DECK + 1.75)                                    # a locker fills the low corner under the first flight and its landing: nobody gets caught there
+    s(HOUSE[2], SOUT - .04, 83.05, 84.65, DECK, UP[1] - .26)
     # rails round the bridge deck
     s(-11.4, 11.4, 74.36, 74.44, UP[4], UP[4] + 1.05)
     s(11.36, 11.44, 74.4, 78.0, UP[4], UP[4] + 1.05)

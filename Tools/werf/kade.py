@@ -287,6 +287,8 @@ def koker():
     z = n * BH
     reling(p, [(cx - 1.18, cy - 4.5, z), (cx - 1.18, cy - 6.06, z), (cx + 1.18, cy - 6.06, z), (cx + 1.18, cy + 6.06, z)], 1.05, 1.5, "lak", SUN)
     reling(p, [(cx - 1.18, cy + 6.06, z), (cx - 1.18, cy - 2.6, z)], 1.05, 1.5, "lak", SUN)
+    for path in K.RAILS:                                                                   # and of the two lower ones
+        reling(p, list(path), 1.05, 1.5, "lak", SUN)
     for s in (-4.5, -2.6):
         p.pipe([(cx - 1.18, cy + s, z), (cx - 1.18, cy + s, z + 1.9)], .05, "gloss", RED2, 10)
     p.pipe([(cx - 1.18, cy - 4.5, z + 1.9), (cx - 1.18, cy - 4.2, z + 2.2), (cx - 1.18, cy - 2.9, z + 2.2), (cx - 1.18, cy - 2.6, z + 1.9)], .05, "gloss", RED2, 10)

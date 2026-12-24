@@ -9,6 +9,11 @@ TOY = (73.4, 150.0)                            # the hollow box: its middle; the
 CLIMB = ((78.0, 118.8, 1), (78.0, 106.45, 2), (78.0, 94.1, 3))      # stacks to climb: x, y, how high
 RUN, WIDE = 3.78, .60                          # a flight that climbs one box: its length, half its width
 CHUTE = [(77.3, 90.6, 3 * BH + .30), (76.0, 90.3, 3 * BH + .12), (74.4, 90.4, 7.15), (72.9, 91.4, 6.35), (72.0, 93.3, 5.45), (71.9, 95.8, 4.55), (72.7, 98.4, 3.70), (73.6, 101.0, 2.85), (73.7, 103.9, 2.0), (72.8, 106.6, 1.25), (71.7, 109.2, .72), (71.2, 112.0, .45), (71.2, 114.4, .36)]
+# The rails of the two lower stacks: open where the steps arrive and where the next flight ends on them. kade.py (koker) draws them.
+RAILS = (((76.82, 118.42, BH), (76.82, 112.72, BH)), ((76.82, 119.72, BH), (76.82, 124.96, BH), (79.18, 124.96, BH), (79.18, 112.72, BH)),
+         ((76.82, 112.6, 2 * BH), (76.82, 100.42, 2 * BH)), ((78.16, 112.6, 2 * BH), (79.18, 112.6, 2 * BH), (79.18, 100.42, 2 * BH)),
+         ((78.16, 100.24, 3 * BH), (79.18, 100.24, 3 * BH)),
+         ((78.16, 116.4, BH), (79.18, 116.4, BH)), ((78.16, 104.05, 2 * BH), (79.18, 104.05, 2 * BH)))        # and across the blind way beside a flight
 slabs, stairs, pieces, doors, lamps, nooks = [], [], [], [], [], []
 
 
@@ -34,12 +39,23 @@ def plan():
     x0, y0 = CLIMB[0][0] - 1.22 - .64, CLIMB[0][1] + 4.6
     stairs.append((x0, y0, 0, x0, y0 - RUN, BH, WIDE))
     s(x0 - WIDE, x0 + WIDE + .10, y0 - RUN - 1.1, y0 - RUN, BH - .12, BH)                     # against the box, without a gap
+    s(x0 - WIDE - .06, x0 - WIDE, y0 - RUN - 1.1, y0 - RUN, BH - .05, BH + 1.0)                 # the rails of its landing, as they are drawn
+    s(x0 - WIDE, x0 + WIDE - .02, y0 - RUN - 1.13, y0 - RUN - 1.07, BH - .05, BH + 1.0)
     pieces.append(("SM_WerfKadeTrap", False, x0, y0, 0, -PI / 2))
     for k in (0, 1):
         cx, cy, n = CLIMB[k]
         top = cy - 6.18
         stairs.append((cx - .5, top + RUN, n * BH, cx - .5, top, (n + 1) * BH, WIDE))
         pieces.append(("SM_WerfKadeTrapKort", False, cx - .5, top + RUN, n * BH, -PI / 2))
+    # The handrails of the flights hold him, and nobody walks in under the steps: beside them it is closed to the floor below.
+    for fx, fy, fz, wall in ((x0, y0, 0, (-1,)), *((CLIMB[k][0] - .5, CLIMB[k][1] - 6.18 + RUN, CLIMB[k][2] * BH, (-1, 1)) for k in (0, 1))):
+        for k in range(5):
+            for q in wall:
+                s(fx + q * (WIDE + .03) - .03, fx + q * (WIDE + .03) + .03, fy - RUN * (k + 1) / 5, fy - RUN * k / 5, fz - .05, fz + BH * (k + 1) / 5 + .95)
+    s(x0 - WIDE, x0 + WIDE, y0 - 2.80, y0 - 2.74, 0, 1.70)
+    for path in RAILS:
+        for p, q in zip(path, path[1:]):
+            s(min(p[0], q[0]) - .04, max(p[0], q[0]) + .04, min(p[1], q[1]) - .04, max(p[1], q[1]) + .04, p[2] - .05, p[2] + 1.05)
     for p, q in list(zip(CHUTE, CHUTE[1:]))[2:]:                                              # the chute itself, closed to the ground where he would walk through it; its end stays free
         if math.dist(q, CHUTE[-1]) < 1.0:
             continue

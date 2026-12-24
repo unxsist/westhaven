@@ -87,6 +87,37 @@ int main(int argc,char** argv)
         Stand(0); g->Step(e,Dt); Loop(*g,.5); g->werf.Hear({R::Burns,1,2.,0.,0.,0.}); top=0.; for(int i=0;i<500;i++) { g->Step({},Dt); top=std::max(top,r.Flame()); } std::printf("two valves: %.1f times as high\n",top); Must(top>4.5,"two"); Must(std::abs(r.Flame()-1.)<.05,"it stays high");
     }
     // Twelve children on keys from all over the deck, up the steps to the hatch. On 24 December two of six came there: a rail stood across the middle of the steps and nothing held them at the sides.
+    if(Want("hek")) {
+        // The rail round the deck holds whoever runs against it, on every side and in the corners; and over it he can jump.
+        int held=0,over=0; constexpr int Ways=24;
+        for(int k=0;k<Ways;k++) for(int jumps=0;jumps<2;jumps++) {
+            auto g=Yard(); g->SetActiveForTest(Foot); Pose& p=g->fleet[size_t(Foot)]; p={}; p.x=RigX-4.; p.y=RigY+4.; p.z=RigDeck; g->airborne=false; const double a=2.*3.14159265*(k+.3)/Ways,step=k%2?Dt:1./30.; Control c; c.go=1.; c.viewYaw=a; bool sea=false;
+            for(double t=0.;t<14.;t+=step) { c.jump=jumps && !g->airborne && !g->Swimming() && std::fmod(t,.7)<step; c.boost=k%3==0; g->Step(c,step); sea|=g->Player().z<RigDeck-3.; }
+            if(!jumps) held+=!sea; else over+=sea; if(!jumps && sea) std::printf("  through the rail towards %.0f degrees: %.1f %.1f\n",a*57.3,g->Player().x-RigX,g->Player().y-RigY);
+        }
+        std::printf("the rail round the deck: holds %d of %d, jumped over %d of %d\n",held,Ways,over,Ways); Must(held>=Ways-1,"the rail lets him through"); Must(over>Ways/2,"he cannot jump over it");      // one of them runs through the gate and down the slide
+    }
+    if(Want("zwemmer")) {
+        // Whoever jumps off the rig gets back up: it comes down for him, waits at its rope, and takes him along. Children on keys, from all round it, two by two as well.
+        const auto Sea=[&](double a,double far) { auto g=Yard(); for(double sx:{-1.,1.}) for(double sy:{-1.,1.}) g->walls.push_back({RigX+sx*26.,RigY+sy*18.,4.6,4.6,RigDeck-2.}); g->Settle(); g->SetActiveForTest(Foot); Pose& p=g->fleet[size_t(Foot)]; p={}; p.x=RigX+far*std::cos(a); p.y=RigY+far*.8*std::sin(a); p.z=-.9; p.yaw=a*2.; g->swim=true; g->airborne=false; return g; };
+        int up=0,kids=0; double most=0.;
+        for(int k=0;k<24;k++) {
+            auto g=Sea(k*.7,k%3==0?12.:k%3==1?46.:72.); Vingers keys; double t=0.; const double step=k%2?Dt:1./30.; bool ok=false; const auto& r=g->werf.redding;
+            for(;t<150. && !ok;t+=step) { const auto b=r.Now(); const bool sails=r.Away() && r.t>r.Leaps && r.t<r.Hangs; const double x=sails?b.at.x:RigX+R::LieX+13.6,y=sails?b.at.y:RigY+R::LieY; const Pose& me=g->Player(); Control c; const bool sits=g->werf.on==Werf::Plons;
+                c.go=sits || std::hypot(x-me.x,y-me.y)<1.5?0.:1.; c.viewYaw=std::atan2(y-me.y,x-me.x); keys.Press(*g,c,step); c.use=!sits && g->werf.Near(*g)==Werf::Offer::Boat; g->Step(c,step); ok=!sits && !g->Swimming() && !g->airborne && me.z>RigDeck-.1; }
+            ++kids; up+=ok; most=std::max(most,t); if(!ok) std::printf("  child %d is still at %.1f %.1f %.1f, the boat at %.1f s\n",k,g->Player().x-RigX,g->Player().y-RigY,g->Player().z,r.t);
+        }
+        std::printf("out of the sea onto the rig: %d of %d, %.0f s at most\n",up,kids,most); Must(up==kids,"a swimmer does not get back onto the rig"); Must(most<120.,"it takes too long");
+        // Whoever only wants to swim: it goes up again without him, and does not come every minute.
+        { auto g=Sea(1.,30.); const auto& r=g->werf.redding; int trips=0,was=0; double gone=0.; for(int i=0;i<int(420./Dt);i++) { g->Step({},Dt); trips+=r.count!=was; was=r.count; gone+=r.Away(); } std::printf("one who stays in the water for seven minutes: it came %d times, away %.0f s\n",trips,gone*Dt); Must(trips>=2 && trips<=4,"it comes too often, or only once"); }
+        // Two of them in the water: the first who sits waits for the second, and both lie at the same time.
+        { auto a=Sea(.3,40.),b=Sea(2.8,40.); double late=0.,off=0.; int both=0; a->words.me=0; b->words.me=1; Vingers ka,kb; bool sat=false;
+          for(double t=0.;t<150.;t+=Dt) { int n=0; for(Game* g:{a.get(),b.get()}) { const auto& r=g->werf.redding; const auto q=r.Now(); const Pose& me=g->Player(); Control c; const bool sits=g->werf.on==Werf::Plons,sails=r.Away() && r.t>r.Leaps; const double x=sails?q.at.x:RigX+R::LieX+13.6,y=sails?q.at.y:RigY+R::LieY; c.go=sits || g->Swimming()==false || std::hypot(x-me.x,y-me.y)<1.5?0.:1.; c.viewYaw=std::atan2(y-me.y,x-me.x); (n?kb:ka).Press(*g,c,Dt); c.use=!sits && g->werf.Near(*g)==Werf::Offer::Boat && g->Swimming(); g->Step(c,Dt); ++n; }
+              for(auto& m:a->werf.told) b->werf.Hear(m);
+              for(auto& m:b->werf.told) a->werf.Hear(m);
+              a->werf.told.clear(); b->werf.told.clear(); const auto &ra=a->werf.redding,&rb=b->werf.redding; if(ra.Away() && rb.Away()) off=std::max(off,std::hypot(ra.Now().at.x-rb.Now().at.x,ra.Now().at.y-rb.Now().at.y,ra.Now().at.z-rb.Now().at.z)); if(a->werf.on==Werf::Plons && b->werf.on==Werf::Plons) { if(!sat) late=t; sat=true; Must(ra.place!=rb.place,"two on one chair"); } both=a->Player().z>RigDeck-.1 && b->Player().z>RigDeck-.1 && a->werf.on==Werf::None && b->werf.on==Werf::None; if(both) break; }
+          std::printf("two in the water: together in it after %.0f s, both up: %d, the two boats at most %.2f m apart\n",late,both,off); Must(both && sat,"the two do not come up together"); Must(off<2.5,"two boats"); }
+    }
     if(Want("trap")) {
         const double x=RigX+R::HatchX-.03,top=RigY+R::LieY+1.75,foot=top+33.*.262; int there=0,falls=0; double most=0.;
         for(int k=0;k<12;k++) {
