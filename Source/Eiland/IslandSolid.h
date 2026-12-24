@@ -20,6 +20,8 @@ const std::vector<Cut>& CutsOf(Round shape);                          // a cube,
 const std::vector<Cut>* CutsOf(const std::string& mesh);              // by the last part of its name; null: nothing to bump into, or not known
 void OwnPlan(const std::string& mesh,std::vector<Cut>& cuts);         // of a building with a plan of its own (IslandGevelVrij.cpp): takes out what would close its doors, halls, stairs, lifts
 void OwnTown(const std::string& mesh,std::vector<Cut>& cuts);         // the same for what I built in the towns and by the water (IslandKoepel.cpp): terraces, stairs, slides, dens
+void OwnRails(const std::string& mesh,std::vector<Cut>& cuts);        // the rope along the landing stage of a station (IslandRailLucht.cpp)
+void OwnBridge(const std::string& mesh,std::vector<Cut>& cuts);       // the same for the crossings (IslandBruggen.cpp): baskets, huts, stairs in the great arch, animals he floats through
 double TrunkOf(const std::string& mesh,double& x,double& y);          // how thick the trunk of a tree is, and where it stands; 0 when it is not known
 bool GiantTree(const std::string& mesh);                                  // a tree nothing brings down: a wall as it is drawn
 // Is it so large that it is always drawn, also between him and the lens? Half sizes in metres. Whatever is smaller goes out of the picture as a
