@@ -271,9 +271,9 @@ void AIslandPilot::JumpTo(const FPlace& To)
             const Friend& F=FriendOf(To.Who);
             X+=FMath::Cos(F.yaw)*(Game.Driving()?11.:5.5); Y+=FMath::Sin(F.yaw)*(Game.Driving()?11.:5.5); Yaw=F.yaw+PI;
         } else if(To.Job>=0 && !Game.Driving()) X-=7.;
+        if(To.Seen>=0) for(const Spot& S:island::Atlas::Spots()) if(S.mark==To.Seen) Below=S.floor;      // a cave has its floor under the mountain; there he stands on his own feet
         if(To.Name==TEXT("Dino-eiland")) Yaw=PI*.5;                 // he looks at the gate
-        else if(To.Yaw<8. && Game.active==Foot) Yaw=To.Yaw;       // and here at what there is to see
-        if(To.Seen>=0) for(const Spot& S:island::Atlas::Spots()) if(S.mark==To.Seen) Below=S.floor;      // a cave has its floor under the mountain
+        else if(To.Yaw<8. && (Game.active==Foot || Below>-90.)) Yaw=To.Yaw;       // and here at what there is to see
         if(To.Who!=Who::None) Game.Teleport(X,Y,Yaw); else Atlas->Bring(Game,X,Y,Yaw,Below);
     }
     Arrive();

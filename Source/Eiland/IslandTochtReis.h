@@ -18,6 +18,7 @@ struct Vlot
     struct Water { Baan loop; std::vector<float> half,vaart; double zee=0.; };              // zee: where the river ends; from there it drifts to the beach
     static const Water& Rivier();
     struct Steen { double s,w,r; }; static const std::vector<Steen>& Stenen(); static const std::vector<double>& Kolken();      // rocks to bump off softly, and where the water goes round
+    static double Drijft(const V& me);                          // who swims in the first part of the river: how far along it he is (else -1); the raft comes to him there
     static V Steiger();                                         // where he gets on
     double s=Begin,w=0.,v=0.,vw=0.,z=0.,vz=0.,draai=0.,vd=0.,rol=0.,neus=0.; bool lucht=false; double inLucht=0.,kolk=0.,bots=0.,nat=0.;
     int plaats=0,baas=-1,kolkNr=-1; double vertrek=0.; double slag=0.,rust=0.,samen=0.,hop=0.; int kant=1; double anderSlag=-9.;

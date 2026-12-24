@@ -103,7 +103,7 @@ struct FSeated
     {
         const float Sg=e?-1.f:1.f; FVector3f T=On.Thumb,N=On.Him,Arm=From-On.At; T.Normalize(); N=N-T*(N|T); N.Normalize(); Arm.Normalize();
         const double Along=FMath::Clamp(double(-(Arm|T)),-1.,1.), Level=FMath::RadiansToDegrees(FMath::Atan2(Along,FMath::Sqrt(FMath::Max(0.,1.-Along*Along))));      // as aslant as that his wrist would be straight
-        const double Tilts=Fixed?*Fixed:Slant+32.*(1.-2./(1.+FMath::Exp((Level-Slant)/17.3)));
+        const double Tilts=Fixed?*Fixed:Slant+27.*(1.-2./(1.+FMath::Exp((Level-Slant)/14.6)));
         if(bRim) { const double A=FMath::DegreesToRadians(12.+15.*double(N.Z)); N=N*float(FMath::Cos(A))-(T^N)*(Sg*float(FMath::Sin(A))); }
         N=N*(bRim?1.f:.45f)+(Arm-T*(Arm|T))*.8f; if(!N.Normalize()) N=On.Him;
         const FQuat4f Hand=Aim(Through(e,Tilts),Through(e,Tilts-90.),T,N);
