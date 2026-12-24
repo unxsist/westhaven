@@ -120,7 +120,7 @@ def kliko():
         o = rrect(w, -w, d0, d1, .06, 4)
         return np.column_stack([o, np.full(len(o), z)])
     rows = [ring(k) for k in (0, .5, 1.0)]
-    p.sheet(rows, "gloss", GREEN, closed_v=True)
+    p.sheet(rows, "gloss", GREEN, closed_v=True, flip=True)
     p.plate(rows[0][:, :2], (), .08, 0, "gloss", GREEN)
     for z in (.90, .97):
         k = (z - .08) / .92

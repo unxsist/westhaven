@@ -249,7 +249,8 @@ void Berg::Step(Kern& k,Game& g,const Control& c,double dt)
     if(k.Vliegt) { k.Vliegt=false; const double w=liftKoers; k.lucht.Op(k,g,Doek::Pak,1,{liftX,liftY,liftZ},w,16.,-1.); g.sound=Cue::Lift; }      // the wings unfold by themselves, and the geese show him the way to the trees
     Pose& p=g.fleet[size_t(Foot)];
     if(k.blaasHem) { k.blaasHem=false; if(k.on==Rit::Geen && g.active==Foot) { const double w=DraakH0-Pi_*.5-.16; p.yaw=Rond(w); p.speed=13.; p.vz=10.5; g.airborne=true; g.airTime=0.; k.Tell(Zeg::Blaas,Snuit()); k.juich=2.; } }
+    const auto OpKrater=[&](const Pose& q) { if(!InKrater(q.x,q.y)) return false; const double top=KraterVloer(std::hypot(q.x-Cx,q.y-Cy)); return top<KraterZ+.4 && q.z>top-3. && q.z<top+.25 && Terrain(q.x,q.y)<top-.25; };
     // The lava is warm and as springy as a pudding: up he goes again, higher when he wants to.
-    if(k.on==Rit::Geen && g.active==Foot && !g.Hauled() && !g.airborne && ((inZaal && p.z<Lava0+.3 && InLava(p.x,p.y)) || (InKrater(p.x,p.y) && p.z>KraterZ-3. && p.z<KraterZ+.6 && Terrain(p.x,p.y)<KraterZ+.1))) { const bool hoger=c.up>.5 || c.jump; p.vz=hoger?12.5:8.6; g.airborne=true; g.airTime=0.; g.chute=g.skydive=false; if(p.speed<4.) p.speed=4.; k.Tell(Zeg::Boing,{p.x,p.y,p.z},hoger?1.4:1.); k.juich=std::max(k.juich,.8); }
+    if(k.on==Rit::Geen && g.active==Foot && !g.Hauled() && !g.airborne && ((inZaal && p.z<Lava0+.3 && InLava(p.x,p.y)) || OpKrater(p))) { const bool hoger=c.up>.5 || c.jump; p.vz=hoger?12.5:8.6; g.airborne=true; g.airTime=0.; g.chute=g.skydive=false; if(p.speed<4.) p.speed=4.; k.Tell(Zeg::Boing,{p.x,p.y,p.z},hoger?1.4:1.); k.juich=std::max(k.juich,.8); }
 }
 }
