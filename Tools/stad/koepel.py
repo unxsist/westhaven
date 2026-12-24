@@ -447,6 +447,11 @@ def put_(rng):
     return p
 
 
+def onder(p, m, h, n, rng):
+    """Leaves on the underside as well: a child stands below it and must not see the heart. (gereed.groen turns its lower leaves up.)"""
+    q = Part(); h = np.array(h); groen(q, -h, h, n, rng, .17, ("#7f9468", "#6a8054", "#8a9f74")); p.put(q, [tuple(m)], R=np.diag([1., -1., -1.]))
+
+
 def olijf(rng):
     """An old olive tree: a thick twisted stem, silver leaves."""
     p = Part(); stam = curve([(0, 0, 0), (.12, .05, .6), (-.08, .10, 1.2), (.05, 0, 1.75)], 12)
@@ -454,8 +459,8 @@ def olijf(rng):
     for k in range(6):
         a, u = k * PI / 3 + .3, rng.uniform(1.0, 1.5); e = np.array([math.cos(a) * u, math.sin(a) * u, 2.5 + rng.uniform(-.2, .5)]); p.pipe(curve([(0, 0, 1.65), tuple(e * [.5, .5, 1] - [0, 0, .5]), tuple(e)], 7), .055, "bark", "#8a7a64", 6)
         groen(p, e - [.85, .85, .45], e + [.85, .85, .75], 420, rng, .17, ("#7f9468", "#98ab84", "#b3c2a2", "#6a8054"))
-        hart(p, e - [.85, .85, .45], e + [.85, .85, .75], "#74895e")
-    hart(p, (-1.0, -1.0, 2.6), (1.0, 1.0, 3.7), "#74895e"); groen(p, (-1.0, -1.0, 2.6), (1.0, 1.0, 3.7), 520, rng, .17, ("#7f9468", "#98ab84", "#b3c2a2", "#6a8054")); return p
+        hart(p, e - [.85, .85, .45], e + [.85, .85, .75], "#647850", .56); onder(p, e + [0, 0, .28], (.62, .62, .34), 150, rng)
+    hart(p, (-1.0, -1.0, 2.6), (1.0, 1.0, 3.7), "#647850", .56); onder(p, (0, 0, 3.24), (.72, .72, .36), 200, rng); groen(p, (-1.0, -1.0, 2.6), (1.0, 1.0, 3.7), 520, rng, .17, ("#7f9468", "#98ab84", "#b3c2a2", "#6a8054")); return p
 
 
 def poort(rng):
