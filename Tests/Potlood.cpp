@@ -109,6 +109,7 @@ void Judge(const Game& g,const Line& l,const std::string& name)
     Say(w.up<s.up*1.12+.05 && w.down<s.down*1.12+.05,"never too steep",name+F(" %.2f %.2f",w.up,w.down));
     Say(w.ground<(l.sort==pen::Sort::Slide || l.sort==pen::Sort::River?.9:l.sort==pen::Sort::Mine?1.15:.5),"not in the ground",name+F(" %.2f ",w.ground)+where);
     Say(w.road<(l.sort==pen::Sort::Zip?2.6:1.),"the cars fit under it",name+F(" %.2f",w.road)+cross);
+    Say(s.cars<1 || w.self<9.,"it does not run through itself",name+F(" %.0f times",w.self));
     Say(w.slow>3.,"it never stops half way",name+F(" %.1f",w.slow));
     Say(w.heavy<5.6 && w.light>-1.6,"not too heavy, not too light",name+F(" %.1f %.1f",w.heavy,w.light));
     all.turn=std::max(all.turn,w.turn); all.twist=std::max(all.twist,w.twist); all.ground=std::max(all.ground,w.ground); all.road=std::max(all.road,w.road); all.heavy=std::max(all.heavy,w.heavy); all.light=std::min(all.light,w.light); all.side=std::max(all.side,w.side); all.slow=std::min(all.slow,w.slow); all.fast=std::max(all.fast,w.fast); all.self+=w.self; if(w.self>0.) knots.push_back({w.self,name+F(" of %.0f m",n)});
