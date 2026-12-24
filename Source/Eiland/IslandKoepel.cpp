@@ -183,6 +183,8 @@ void Build(Game& g)
         const double base=Edge(f.row)+(f.row?0.:2.),r=base+(FlightIn+FlightOut)*.5,z0=Level(f.row),half=(FlightOut-FlightIn)*.5; constexpr int N=5;
         for(int k=0;k<N;k++) { const double a0=f.foot+(f.top-f.foot)*k/N,a1=f.foot+(f.top-f.foot)*(k+1)/N; const Waypoint p=At(r,a0,z0+Rise*k/N),q=At(r,a1,z0+Rise*(k+1)/N); g.stairs.push_back({p.x,p.y,p.z,q.x,q.y,q.z,half,.12});
             if(k) put(base+FlightIn,base+FlightOut,(a0+a1)*.5,std::abs(a1-a0)*.5*(base+FlightOut),z0-.1,z0+Rise*k/N-.08,false); }
+        // Its first metres in low steps: he walked into them from the side, up to his chest.
+        for(int k=1;k<4;k++) { const double a0=f.foot+(f.top-f.foot)*k*.05,a1=f.foot+(f.top-f.foot)*(k+1)*.05; put(base+FlightIn,base+FlightOut,(a0+a1)*.5,std::abs(a1-a0)*.5*(base+FlightOut),z0-.1,z0+Rise*k*.05-.08,false); }
         put(base+FlightIn,base+FlightOut+.4,(f.top+f.rest)*.5,std::abs(f.rest-f.top)*.5*(base+FlightOut),z0-.1,z0+Rise,true);
     }
     // The houses. On a flat roof he can stand; a dome throws him up wherever he comes down on it.
@@ -197,6 +199,8 @@ void Build(Game& g)
     put(PoortR-.45,PoortR+.45,0.,2.7,Level(Rows-1)+3.6,Level(Rows-1)+7.4,false);
     // The well on the little square.
     { const Waypoint p=At(Edge(4)+5.4,0.); Block b{p.x,p.y,1.05,1.05,Level(4)+.85}; b.low=Level(4)-.1; b.turn=Askew(Pi*.25); g.walls.push_back(b); }
+    // The trunk of the olive tree beside it.
+    { const Waypoint p=At(Edge(4)+5.6,.062); Block b{p.x,p.y,.27,.27,Level(4)+1.9}; b.low=Level(4)-.1; b.turn=Askew(Pi*.25); g.walls.push_back(b); }
     for(const Boat& b:m.boats) { Block w{b.x,b.y,b.half,b.wide,.42}; w.low=-.4; w.turn=Askew(b.yaw); g.walls.push_back(w); }
     { Chute c; c.id="koepelcabine"; const Waypoint p=At(RopeLowR,RopeA,Quay+.06),q=At(RopeHighR,RopeA,Level(Rows-1)+.06); c.line={p,q}; c.far={0.,std::hypot(q.x-p.x,q.y-p.y,q.z-p.z)}; c.speed=5.2; c.lift=true; g.chutes.push_back(std::move(c)); }
     { Chute c; c.id="koepelglijbaan"; c.line=m.slide; double far=0.; for(size_t i=0;i<c.line.size();i++) { if(i) far+=std::hypot(c.line[i].x-c.line[i-1].x,c.line[i].y-c.line[i-1].y,c.line[i].z-c.line[i-1].z); c.far.push_back(far); } c.speed=8.; c.lift=false; g.chutes.push_back(std::move(c)); }

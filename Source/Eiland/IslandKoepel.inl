@@ -40,8 +40,13 @@ void FIslandBuilder::Koepel()
         static const struct { const TCHAR* Id; const TCHAR* Parts[2]; } Kinds[kd::Kinds]={
             {TEXT("bush_hibis"),{TEXT("_wood"),TEXT("_foliage")}},{TEXT("bush_azalea_a"),{TEXT("_wood"),TEXT("_foliage")}},{TEXT("bush_azalea_b"),{TEXT("_wood"),TEXT("_foliage")}},{TEXT("bush_roos_a"),{TEXT("_wood"),TEXT("_foliage")}},
             {TEXT("bush_heliconia_a"),{TEXT("_foliage"),nullptr}},{TEXT("agave_zilver_a"),{TEXT(""),nullptr}},{TEXT("bush_naupaka_a"),{TEXT("_foliage"),nullptr}},{TEXT("flowers_patch_a"),{TEXT(""),nullptr}}};
-        for(const auto& P:kd::Garden()) for(const TCHAR* Part_:Kinds[P.kind].Parts) if(Part_) if(auto* Bed=Stock(FString(TEXT("nature/"))+Kinds[P.kind].Id+Part_).Group)
-            Bed->AddInstance(FTransform(FRotator(0.,Deg(P.yaw),0.),FVector(P.x,P.y,P.z)*100.,FVector(P.size)));
+        for(const auto& P:kd::Garden()) {
+            // On the land as it is drawn: out here in squares of three metres at best, and beside the steep wall those lie up to a metre above the real slope.
+            double Z=1.e9;
+            for(int k=0;k<4;k++) Z=FMath::Min(Z,Drawn(P.x+FMath::Cos(k*HALF_PI)*.4*P.size,P.y+FMath::Sin(k*HALF_PI)*.4*P.size));
+            for(const TCHAR* Part_:Kinds[P.kind].Parts) if(Part_) if(auto* Bed=Stock(FString(TEXT("nature/"))+Kinds[P.kind].Id+Part_).Group)
+                Bed->AddInstance(FTransform(FRotator(0.,Deg(P.yaw),0.),FVector(P.x,P.y,Z-.05)*100.,FVector(P.size)));
+        }
     }
     // ---- The little square half way, with its well and its olive tree; the gate and the mills on the rim.
     { const Waypoint Well=kd::At(kd::Edge(4)+5.4,0.,kd::Level(4)),Tree=kd::At(kd::Edge(4)+5.6,.062,kd::Level(4)); Stad(TEXT("Put"),Well.x,Well.y,Well.z,0.); Stad(TEXT("Olijf"),Tree.x,Tree.y,Tree.z,30.); }
