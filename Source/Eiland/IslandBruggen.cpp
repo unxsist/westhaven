@@ -53,6 +53,7 @@ struct Bouw {
             Block q{(A.x+B.x)*.5,(A.y+B.y)*.5,std::hypot(B.x-A.x,B.y-A.y)*.5+.03,dik,(A.z+B.z)*.5+hoog,(A.z+B.z)*.5+laag}; q.turn=std::atan2(B.y-A.y,B.x-A.x); p.muur.push_back(q); }
     }
     void Lamp(double s,double zij,double op,float sterk,float straal,float r=1.f,float g=.74f,float b=.42f) { const Waypoint w=l.Op(s,zij,op); p.licht.push_back({w.x,w.y,w.z,r,g,b,sterk,straal}); }
+    void Schijn(double s,double zij,double op,float sterk,float straal,float r,float g,float b) { Lamp(s,zij,op,sterk,straal,r,g,b); p.licht.back().kaal=true; }      // only its light, no ball to be seen
     void Doe(const char* id,double s,double zij,double op,double draai,double bereik) { const Waypoint w=l.Op(s,zij,op); p.doe.push_back({id,w.x,w.y,w.z,(l.Koers(s)+draai)/Graad,bereik}); }
     // Nothing of the railway within r metres, and no asphalt of another road under it as far as r-2 to both sides: trains and cars go under some of the bridges.
     bool Spoorvrij(double s,double zij,double r) const {

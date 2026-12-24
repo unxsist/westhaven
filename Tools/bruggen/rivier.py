@@ -148,7 +148,7 @@ def beverkop():
         q.pipe([(0, -2.6, .9), (0, -1.9, 2.05), (0, 0, 2.62), (0, 1.9, 2.05), (0, 2.6, .9)], .24, "gloss", "#ffd75a", 10)
         q.box(-1.5, 1.5, 2.4, 4.0, .02, .2, "gloss", "#ffc21a", .08)
         p.put(q, [(.5, -2.6, 12.0)], R=rotx(-.12) @ roty(.12))
-    return klaar(k, ruw=.012, grof=.6, shine=.1, extra=rest)
+    return klaar(k, mat="vacht", ruw=.012, grof=.6, shine=.1, extra=rest)
 
 
 def beverstaart():
@@ -175,7 +175,7 @@ def beverstaart():
         w = Part()
         q.af(w, .11, ruw=.03, grof=.6, kleur=.06, shine=.4)
         p.put(w, [(0, -4.6, 10.2)], R=rotx(.30))
-    return klaar(k, ruw=.012, grof=.6, shine=.1, extra=staart)
+    return klaar(k, mat="vacht", ruw=.012, grof=.6, shine=.1, extra=staart)
 
 
 # ------------------------------------------------------------------ the otter: a round face with whiskers, a snorkel mask on its forehead
@@ -207,7 +207,7 @@ def otterkop():
         p.pipe(np.column_stack([np.cos(a) * 6.0, .75 - 3.4 * np.sin(a) * 0 - 2.6 * np.abs(np.cos(a)) ** 2, 8.8 + 2.35 * np.sin(a)]), .20, "gloss", "#ff5a36", 8)
         p.pipe([(6.7, -1.0, 7.6), (7.2, -.8, 10.4), (7.1, -.9, 13.6)], .28, "gloss", "#ffd21f", 12)       # and the snorkel
         p.pipe([(7.1, -.9, 13.2), (7.1, -.9, 13.9)], .34, "gloss", "#ff5a36", 12)
-    return klaar(k, ruw=.012, grof=.6, shine=.35, extra=rest)
+    return klaar(k, mat="vacht", ruw=.012, grof=.6, shine=.35, extra=rest)
 
 
 def otterstaart():
@@ -217,7 +217,7 @@ def otterstaart():
     voet(k, W, OTTER, 2.5, 4.6, 0, 4.6)
     k.buis([(0, -1.0, 7.0), (0, -4.6, 9.0), (1.0, -7.4, 11.8), (3.4, -8.0, 14.2), (6.2, -7.4, 14.0), (7.0, -7.0, 12.2)], [3.2, 2.3, 1.75, 1.3, .9, .3], OTTER2, .9)
     gang(k, W, H, rond=.6)
-    return klaar(k, ruw=.012, grof=.6, shine=.35)
+    return klaar(k, mat="vacht", ruw=.012, grof=.6, shine=.35)
 
 
 # ------------------------------------------------------------------ the crocodile of the red hills: a cowboy hat, and teeth that are quite blunt
@@ -270,7 +270,7 @@ def krokkop():
         q.lathe([(3.34, .15), (3.42, .2), (3.36, .95), (3.28, 1.0)], "lint", "#d8322b", 44)
         q.ball((0, 3.45, .6), (.55, .14, .55), "goud", "#ffcf4a", 5 * 4, 10)
         p.put(q, [(.4, -5.2, 11.55)], R=rotx(-.05) @ roty(.10))
-    return klaar(k, cel=.17, ruw=.012, grof=.8, shine=.35, extra=rest)
+    return klaar(k, mat="schub", cel=.17, ruw=.012, grof=.8, shine=.35, extra=rest)
 
 
 def krokstaart():
@@ -292,7 +292,7 @@ def krokstaart():
         for y in (-2.4, 0, 2.4):
             k.bol((x, y, 4.8 + 4.8 * math.sqrt(max(0, 1 - (x / 10.6) ** 2 - (y / 5.6) ** 2))), (.8, .75, .4), KROK2, .25)
     gang(k, W, H, rond=.6)
-    return klaar(k, cel=.17, ruw=.012, grof=.8, shine=.35)
+    return klaar(k, mat="schub", cel=.17, ruw=.012, grof=.8, shine=.35)
 
 
 # ------------------------------------------------------------------ the frog of the racers: a mouth from ear to ear, a helmet with goggles
