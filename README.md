@@ -34,8 +34,8 @@ This repository is new (December 2026) and is filled step by step. Please read t
 |---|---|
 | Source code, tools and tests | Here. Updated regularly from the working copy. |
 | Our own art (models, textures, sounds) | **Not here yet.** It will come as downloads under [Releases](https://github.com/unxsist/westhaven/releases). Without it you can read the code and run part of the tests, but you cannot build a playable game. |
-| The importer for your own cars | Here, on the branch `wip/game-without-imported-cars` until it is joined. The last step waits for the art. See [Bring your own cars](#bring-your-own-cars). |
-| The game without any imported cars | Not proven yet. Many rides in the game wear a body from a vehicle mod. Those are not in this repository, so their tables here are emptied or hold plain guesses. We still have to make sure a missing ride leaves no hole. |
+| The importer for your own cars | Here. The last step, into the game, waits for the art. See [Bring your own cars](#bring-your-own-cars). |
+| The game without any imported cars | Written, not seen yet. Many rides in our own game wear a body from a vehicle mod. Those are not in this repository, so their tables here are emptied or hold plain guesses. Where a body is missing, one of our own rides takes its place, or the ride stays out of the garage. Checked by test programs, not yet in a real build. |
 | A ready-to-play download | There is none, and none is promised. |
 | Building from a fresh clone on another PC | Not tried yet. The steps below are the ones used on the PC the game is made on. |
 
@@ -147,7 +147,7 @@ Many names in the code are Dutch, because the first player is.
 
 ## What is unfinished
 
-- Everything in the table above: art, importer, the game without imported cars.
+- Everything in the table above: the art, the last step of the importer, a look at the game without imported cars.
 - The game is only in Dutch, and its voices as well.
 - It was tested by scripts, by robots that play like a child, and by one family. Not by others, and not on other PCs. In the newest test a robot travelled the whole archipelago from beginning to end: 84 of 84 stops, without a crash. The game is still in the making.
 - Physics are kind, not correct. No car tips over and no plane stalls.
