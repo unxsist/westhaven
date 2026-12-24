@@ -28,7 +28,7 @@ void AIslandPilot::VerteKnoppen(const TMap<FString,double>& Keys)
     Turned.Reset();
     for(const auto& Key:Keys) {
         FString Who,Dial; if(!Key.Key.Split(TEXT(":"),&Who,&Dial)) continue;
-        if(Who==TEXT("engine")) { if(auto* Var=IConsoleManager::Get().FindConsoleVariable(*Dial)) Var->Set(float(Key.Value),ECVF_SetByCode); else UE_LOG(LogTemp,Warning,TEXT("WESTHAVEN_DIAL_UNKNOWN %s"),*Dial); continue; }      // "engine:r.Something=0": holds until the next picture that says otherwise
+        if(Who==TEXT("engine")) { if(auto* Var=IConsoleManager::Get().FindConsoleVariable(*Dial)) { const double Full=Key.Value; if(Full==FMath::FloorToDouble(Full)&&FMath::Abs(Full)<2.e9) Var->Set(int32(Full),ECVF_SetByCode); else Var->Set(float(Full),ECVF_SetByCode); } else UE_LOG(LogTemp,Warning,TEXT("WESTHAVEN_DIAL_UNKNOWN %s"),*Dial); continue; }      // "engine:r.Something=0": holds until the next picture that says otherwise
         FString Part; const bool bColour=Dial.Split(TEXT("."),&Dial,&Part);
         int Found=0;
         for(auto& Each:GrowthSkins) {
