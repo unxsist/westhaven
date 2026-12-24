@@ -118,33 +118,38 @@ void Layout()
 // came down walks out of it.
 void Boosters()
 {
+    int wrong=0;          // says everything that is wrong, not only the first
+#define HOLDS(...) do { if(!(__VA_ARGS__)) { ++wrong; const Pose& him=g.Player(); std::printf("  NOT (line %d, he at %.2f %.2f %.2f): %s\n",__LINE__,him.x-RocketX,him.y-RocketY,him.z-Ground,#__VA_ARGS__); } } while(false)
     Game g=Fresh(); auto& s=g.space;
     const auto Put=[&](double x,double y) { Pose p; p.x=x; p.y=y; p.z=g.Floor(x,y,Ground+.5); g.fleet[Foot]=p; g.SetActiveForTest(Foot); g.airborne=false; };
     const auto Go=[&](double x,double y,double most) { bool there=false; for(double t=0.;t<most && !there;t+=Dt) { const Pose& me=g.Player(); Control c; c.go=1.; c.viewYaw=std::atan2(y-me.y,x-me.x); g.Step(c,Dt); there=std::hypot(x-me.x,y-me.y)<.4; } return there; };
     const auto Rest=[&](double most) { for(double t=0.;t<most;t+=Dt) { Control c; g.Step(c,Dt); } };
     for(int i=0;i<2;i++) {
         const double X=Spaceport::PadX[i],Y=Spaceport::PadY[i],D=std::sqrt(.5);
-        Put(X+.6,Y); s.stage=Spaceport::Away; s.clock=1e6; s.apart=Spaceport::SideDown-.2; Rest(1.);
-        assert(!s.stands[size_t(i)] && s.stands[size_t(1-i)]);
-        assert(Go(X,Y-13.,9.)); assert(s.stands[size_t(i)]);
-        assert(g.Obstructed(X,Y,Ground+.03,.3) && g.Obstructed(X,Y,Ground+30.,.3) && g.Obstructed(X+4.*D,Y+4.*D,Ground+.03,2.) && !g.Obstructed(X,Y-8.,Ground+.03,.3));
-        assert(!Go(X,Y,6.)); { const Pose& me=g.Player(); assert(std::hypot(me.x-X,me.y-Y)>Spaceport::Hull); }
-        Put(X+13.*D,Y+13.*D); assert(Go(X+3.4*D,Y+3.4*D,12.));
-        { const Pose& me=g.Player(); std::printf("  booster %d: at the top of a leg he stands at %.2f\n",i,me.z-Ground); assert(std::abs(me.z-Spaceport::LegHigh(std::hypot(me.x-X,me.y-Y)))<.12); }
-        assert(Go(X,Y+13.,12.)); Rest(1.); assert(std::abs(g.Player().z-Ground)<.1);
-        Put(X,Y+6.); Go(X+6.,Y,3.); { const Pose& me=g.Player(); assert(me.y-Y>me.x-X); }                 // not straight through a leg
-        s.stage=Spaceport::Waiting; s.made=2.9; s.apart=-1.; Rest(.2); assert(!s.stands[size_t(i)] && !g.Obstructed(X,Y,Ground+.03,.3));
+        Put(X+.6,Y); s.stage=Spaceport::Away; s.clock=1e6; s.apart=Spaceport::SideDown-.2; Rest(4.);           // the wind of the flame carries him out from under it
+        { const Pose& me=g.Player(); HOLDS(std::hypot(me.x-X,me.y-Y)>Spaceport::Hull+1. && !g.airborne && s.stands[0] && s.stands[1]); }
+        Put(X+.6,Y); s.stands={}; Rest(.3); HOLDS(!s.stands[size_t(i)] && s.stands[size_t(1-i)]);                // and who joins a friend whose booster stands there already
+        HOLDS(Go(X,Y-13.,9.)); HOLDS(s.stands[size_t(i)]);
+        HOLDS(g.Obstructed(X,Y,Ground+.03,.3) && g.Obstructed(X,Y,Ground+30.,.3) && g.Obstructed(X+4.*D,Y+4.*D,Ground+.03,2.) && !g.Obstructed(X,Y-8.,Ground+.03,.3));
+        HOLDS(!Go(X,Y,6.)); { const Pose& me=g.Player(); HOLDS(std::hypot(me.x-X,me.y-Y)>Spaceport::Hull); }
+        Put(X+13.*D,Y+13.*D); HOLDS(Go(X+3.4*D,Y+3.4*D,12.)); Rest(.4);
+        { const Pose& me=g.Player(); std::printf("  booster %d: at the top of a leg he stands at %.2f\n",i,me.z-Ground); HOLDS(std::abs(me.z-Spaceport::LegHigh(std::hypot(me.x-X,me.y-Y)))<.12); }
+        HOLDS(Go(X,Y+13.,12.)); Rest(1.); HOLDS(std::abs(g.Player().z-Ground)<.1);
+        Put(X,Y+6.); Go(X+6.,Y,3.); { const Pose& me=g.Player(); HOLDS(me.y-Y>me.x-X); }                 // not straight through a leg
+        s.stage=Spaceport::Waiting; s.made=2.9; s.apart=-1.; Rest(.2); HOLDS(!s.stands[size_t(i)] && !g.Obstructed(X,Y,Ground+.03,.3));
     }
     // The rocket itself, for whoever comes flying: not through it, past it on both sides, and the hatch stays open.
-    Ready(g); Put(RocketX,RocketY-60.); Rest(.2); assert(s.stands[2]);
-    using P=Spaceport; for(double up:{1.,20.,50.,66.}) assert(g.Obstructed(RocketX,RocketY,P::Table+up,2.) && !g.Obstructed(RocketX,RocketY+9.,P::Table+up,2.));
-    assert(g.Obstructed(RocketX+P::SideX,RocketY,P::Table+20.,2.) && !g.Obstructed(RocketX+P::SideX,RocketY,P::Table+50.,1.));
+    Ready(g); Put(RocketX,RocketY-60.); Rest(.2); HOLDS(s.stands[2]);
+    using P=Spaceport; for(double up:{1.,20.,50.,66.}) HOLDS(g.Obstructed(RocketX,RocketY,P::Table+up,2.) && !g.Obstructed(RocketX,RocketY+9.,P::Table+up,2.));
+    HOLDS(g.Obstructed(RocketX+P::SideX,RocketY,P::Table+20.,2.) && !g.Obstructed(RocketX+P::SideX,RocketY,P::Table+50.,1.));
     // Out of the capsule while it still hangs under its parachutes: it comes down after him, stays, and is no air either. Far away it is gone.
-    s.trip=P::Returning; s.tripClock=P::Glow+1.; s.driftX=3.; s.driftY=-2.; s.Land(g); assert(s.trip==P::Grounded && s.rest>=P::Glow && !s.stands[3]);
-    const double cx=P::LandX+3.,cy=P::LandY-2.; assert(P::CapsuleAt(s.rest,3.,-2.).z>Ground+P::CushionHigh+20. && !g.Obstructed(cx,cy,Ground+P::CushionHigh+.05,.3));
-    Put(cx-9.,cy); Rest(P::Bounce+5.-s.rest); assert(s.stands[3] && std::abs(P::CapsuleAt(s.rest,3.,-2.).z-Ground-P::CushionHigh)<.01 && g.Obstructed(cx,cy,Ground+P::CushionHigh+.05,.3));
-    assert(!Go(cx,cy,6.)); { const Pose& me=g.Player(); assert(std::hypot(me.x-cx,me.y-cy)>2.4); }
-    Put(P::LandX-200.,P::LandY); Rest(.2); assert(s.rest<0. && !s.stands[3]);
+    s.clock=1e6; s.trip=P::Returning; s.tripClock=P::Glow+1.; s.driftX=3.; s.driftY=-2.; s.Land(g); HOLDS(s.trip==P::Grounded && s.rest>=P::Glow && !s.stands[3]);
+    const double cx=P::LandX+3.,cy=P::LandY-2.; HOLDS(P::CapsuleAt(s.rest,3.,-2.).z>Ground+P::CushionHigh+20. && !g.Obstructed(cx,cy,Ground+P::CushionHigh+.05,.3));
+    Put(cx-9.,cy); Rest(P::Bounce+5.-s.rest); HOLDS(s.stands[3] && std::abs(P::CapsuleAt(s.rest,3.,-2.).z-Ground-P::CushionHigh)<.01 && g.Obstructed(cx,cy,Ground+P::CushionHigh+.05,.3));
+    HOLDS(!Go(cx,cy,6.)); { const Pose& me=g.Player(); HOLDS(std::hypot(me.x-cx,me.y-cy)>2.4); }
+    Put(P::LandX-200.,P::LandY); Rest(.2); HOLDS(s.rest<0. && !s.stands[3]);
+    assert(wrong==0);
+#undef HOLDS
     std::puts("PASS  boosters: solid as they stand, up a leg he walks, and nobody is caught in one");
 }
 
@@ -470,8 +475,7 @@ void Friends()
 int main(int n,char** a)
 {
     std::setvbuf(stdout,nullptr,_IONBF,0);
-    const std::string one=n>1?a[1]:"";
     const std::pair<const char*,void(*)()> all[]={{"plan",Layout},{"eilanden",Islands},{"zijden",Boosters},{"knop",Button},{"luik",Hatch},{"weg",Leave},{"reis",Trip},{"delen",Parts},{"stoom",Steam},{"parachute",Chutes},{"samen",Friends}};
-    for(const auto& [name,run]:all) if(one.empty() || one==name) run();
+    for(const auto& [name,run]:all) { bool mine=n<2; for(int i=1;i<n;i++) mine|=!std::strcmp(a[i],name); if(mine) run(); }          // Space weg reis: only those
     std::puts("SPACE PASS");
 }
