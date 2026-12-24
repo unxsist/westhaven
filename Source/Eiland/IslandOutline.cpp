@@ -16,7 +16,11 @@ struct Raw { const char* id; std::vector<RawRim> rims; };
 const std::vector<Raw>& Drawn()
 {
     static const std::vector<Raw> all={
+#if __has_include("Mine/IslandOutline.inl")
+#include "Mine/IslandOutline.inl"
+#else
 #include "IslandOutline.inl"
+#endif
 #include "IslandWagensOutline.inl"
     };
     return all;

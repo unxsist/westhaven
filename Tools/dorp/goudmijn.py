@@ -314,7 +314,7 @@ def school():
     for k in range(4):
         a, b = [(-.95, -2.1), (.95, -2.1), (.95, -.2), (-.95, -.2)][k], [(.95, -2.1), (.95, -.2), (-.95, -.2), (-.95, -2.1)][k]
         p.add("wood", np.array([(*a, t0 + 2.4), (*b, t0 + 2.4), (0, -1.15, t0 + 3.6)]), np.array([(0, 1, 2)]), None, None, rgb("#8a4a3a")), p.add("wood", np.array([(*a, t0 + 2.4), (*b, t0 + 2.4), (0, -1.15, t0 + 2.4)]), np.array([(0, 2, 1)]), None, None, rgb("#8a4a3a"))
-    p.lathe([(.05, .75), (.16, .70), (.22, .35), (.34, .05), (.36, 0), (.30, 0), (0, .5)], "gloss", GOLD, 20, (0, -1.15, t0 + 1.45))
+    p.lathe([(.05, .75), (.16, .70), (.22, .35), (.34, .05), (.36, 0), (.30, 0), (0, .5)][::-1], "gloss", GOLD, 20, (0, -1.15, t0 + 1.45))
     g.stoep = None
     p.box(-1.7, 1.7, 0, 1.4, 0, .16, "wood", GRIJSHOUT, .03), g.doos(-1.7, 1.7, 0, 1.4, .16, 0, True)
     letters(p, -1.6, 1.6, 2.95, 3.55, .06, "SCHOOL", "#c8302f", "#ffffff", CREME)
@@ -579,7 +579,7 @@ def wasgoot():
         p.box(-.5, .5, y - .05, y + .05, z(y) - .20, z(y) - .08, "wood", "#6a4f36", .01)
     W = np.linspace(-L, 0, 30)
     K = np.stack([np.column_stack([np.full(30, x), W, z(W) + .10 + .01 * np.sin(W * 7 + x * 9)]) for x in (-.39, 0, .39)], 1)
-    vel(p, "ijs", K, rgb("#4fa8c0"), om=False if False else True)
+    vel(p, "ijs", K, rgb("#4fa8c0"), om=False)
     p.box(-2.6, 2.6, .2, 1.7, .0, .62, "wood", "#7a5a3c", .03), p.box(-2.45, 2.45, .35, 1.55, .50, .54, "ijs", "#4fa8c0", 0)
     for x, y0, y1 in ((-2.5, .2, 1.7), (2.5, .2, 1.7)):
         p.box(x - .1, x + .1, y0, y1, .5, .74, "wood", "#8a6a48", .02)

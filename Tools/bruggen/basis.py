@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent          # the star brought that of the g
 ROOT = HERE.parents[1]
 ART = ROOT / "Art" / "Bruggen"
 # The slots that Tools/BruggenArt.py makes itself, with the colour they have in the renders. None: the colour of the model.
-plek.OWN.update(vleugel=None, zee="#3f8fa8", kwal=None, gloei="#ffffff", verf=None, klei=None, rots="#8b8a84", bol=None, ijs="#cfeaf6", glasvloer="#a9dcea", muurbeeld=None, diepte="#1b6f9a", lint=None, straal=None, neon=None, sneeuw=None, zeezand=None, zeedier=None, zeewezen=None, wier=None, mos="#6f8a3a", nacht=None)
+plek.OWN.update(vleugel=None, zee="#3f8fa8", kwal=None, gloei="#ffffff", verf=None, klei=None, schub=None, vacht=None, rots="#8b8a84", bol=None, ijs="#cfeaf6", glasvloer="#a9dcea", muurbeeld=None, diepte="#1b6f9a", lint=None, straal=None, neon=None, sneeuw=None, zeezand=None, zeedier=None, zeewezen=None, wier=None, mos="#6f8a3a", nacht=None)
 
 
 def export(parts, fbx=True, loose=(), only=None):

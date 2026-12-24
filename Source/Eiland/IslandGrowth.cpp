@@ -43,8 +43,10 @@ TArray<FColor> Climate(int W,int H)
 {
     TArray<FColor> Out; Out.SetNumUninitialized(W*H);
     ParallelFor(H,[&](int32 J) { for(int I=0;I<W;I++) {
-        const double X=-6400.+I*10.,Y=-4900.+J*10.; const shape::Country C=shape::CountryAt(X,Y);
-        Out[J*W+I]=FColor(uint8(int(C.first)|int(shape::SeabedAt(X,Y))<<5),uint8(C.second),uint8(FMath::Clamp(C.share*2.,0.,1.)*255.+.5),uint8(FMath::Clamp((Snowline(X,Y)+100.)/900.,0.,1.)*255.+.5));
+        const double X=-6400.+I*10.,Y=-4900.+J*10.; shape::Country C=shape::CountryAt(X,Y); const shape::Seabed Bed=shape::SeabedAt(X,Y);
+        // Mud flats that stand a hand above the sea count as land in the map of the biomes and wore the pale sand of a beach. Up to where the salt plants end they are mud (natuur-noord).
+        if(Bed==shape::Seabed::Mud && C.first!=shape::Biome::Sea) if(const double Mud=FMath::Clamp((1.2-Terrain(X,Y))/.5,0.,1.); Mud>0.) C=Mud>=.5?shape::Country{shape::Biome::Sea,C.first,1.-Mud}:shape::Country{C.first,shape::Biome::Sea,Mud};
+        Out[J*W+I]=FColor(uint8(int(C.first)|int(Bed)<<5),uint8(C.second),uint8(FMath::Clamp(C.share*2.,0.,1.)*255.+.5),uint8(FMath::Clamp((Snowline(X,Y)+100.)/900.,0.,1.)*255.+.5));
     } });
     return Out;
 }

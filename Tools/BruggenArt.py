@@ -192,6 +192,26 @@ return lerp(k,float3(.86,.90,.95),saturate(Snow*smoothstep(.35,.8,N.z)*(.7+.6*a)
     prop(code("return C*(.035+.05*Night+1.6*G);",{"C":kleur,"Night":dial("Night"),"G":gloed()}),MP.MP_EMISSIVE_COLOR)
 
 
+@material("M_BrugHuid",tangent_space_normal=False)
+def _():
+    """The skin of the big river animals: painted plaster with scales or fur pressed into it (Relief, one picture every Maat cm), laid on from three sides in the
+    model's own axes, so that it stays put on a head that moves. The mouth stays smooth: what is painted red gets none."""
+    c=painted(); lp=node("LocalPosition"); n=node("VertexNormalWS"); maat=number("Maat",380.); relief=DEST+"/T_BrugSchub_N"
+    naar=node("Transform",transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,transform_type=u.MaterialVectorCoordTransform.TRANSFORM_LOCAL); link(n,naar,"")
+    kant=[texture(relief,code("return %s/Maat;"%s,{"L":lp,"Maat":maat},2),"Relief") for s in ("float2(L.y,-L.z)","float2(L.x,-L.z)","L.xy")]
+    huid=code("""float3 n=normalize(N), w=pow(abs(n),5.); w/=dot(w,1.);
+float3 r=w.x*float3(0.,X.x,-X.y)+w.y*float3(Y.x,0.,-Y.y)+w.z*float3(Z.x,Z.y,0.);
+r*=1.-smoothstep(.12,.32,C.r-3.*C.g); Diep=smoothstep(.22,.80,length(r)); return normalize(n+r*Kracht);""",{"N":naar,"X":(kant[0],"RGB"),"Y":(kant[1],"RGB"),"Z":(kant[2],"RGB"),"C":(c,"return"),"Kracht":number("Kracht",1.)},3,{"Diep":1})
+    terug=node("Transform",transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD); link((huid,"return"),terug,"")
+    prop(terug,MP.MP_NORMAL)
+    grof=texture(NOISE,code("return (L.xy+L.zz*.6)/900.;",{"L":lp},2))
+    kleur=code("""float b=dot(G,float3(.33,.34,.33)); float3 k=C*(.86+.28*b)*lerp(1.,Groef,Diep)*(1.-.18*Wet);
+return lerp(k,float3(.86,.90,.95),saturate(Snow*smoothstep(.35,.8,N.z)));""",{"C":(c,"return"),"G":(grof,"RGB"),"Diep":(huid,"Diep"),"Groef":number("Groef",.62),"Wet":dial("Wet"),"Snow":dial("Snow"),"N":n})
+    prop(kleur,MP.MP_BASE_COLOR)
+    prop(code("return saturate(lerp(.72,.24,Shine)+.22*Diep-.30*Wet*(1.-Shine));",{"Shine":(c,"Shine"),"Diep":(huid,"Diep"),"Wet":dial("Wet")},1),MP.MP_ROUGHNESS)
+    prop(code("return C*(.035+.05*Night);",{"C":kleur,"Night":dial("Night")}),MP.MP_EMISSIVE_COLOR)
+
+
 @material("M_BrugBol")
 def _():
     """A round lamp: burns after dark, lights up round him (At.xy, in metres) and in the wave that runs away over the bridge when he sounds his horn (At.z)."""
@@ -340,6 +360,8 @@ WEAR["roest"]=lib.load_asset(PLEK+"/M_PlekStaal"); WEAR["goud"]=lib.load_asset(P
 WEAR["fan"]=lib.load_asset(PLEK+"/M_PlekFan"); WEAR["water"]=lib.load_asset(POOL)
 WEAR["stam"]=WEAR["bark"]; WEAR["lint"]=WEAR["fabric"]; WEAR["verf"]=WEAR["paint"]; WEAR["mos"]=WEAR["turf"]; WEAR["rots"]=WEAR["rock"]
 for slot,name in (("klei","Klei"),("bol","Bol"),("kwal","Kwal"),("glas","Glas"),("glasvloer","Glas"),("gloei","Gloei"),("neon","Neon"),("sneeuw","Sneeuw"),("ijs","Ijs"),("vleugel","Vleugel"),("straal","Straal"),("diepte","Diep"),("zeezand","Zee"),("zeedier","Zee"),("zeewezen","Zeewezen"),("wier","Wier")): WEAR[slot]=lib.load_asset(DEST+"/M_Brug"+name)
+WEAR["schub"]=instance("MI_BrugSchub","M_BrugHuid",{"Maat":380.,"Kracht":1.,"Groef":.62},{"Relief":DEST+"/T_BrugSchub_N"})
+WEAR["vacht"]=instance("MI_BrugVacht","M_BrugHuid",{"Maat":300.,"Kracht":.85,"Groef":.80},{"Relief":DEST+"/T_BrugVacht_N"})
 SHEETS=("glas","glasvloer","water")      # see-through: not for Nanite
 
 

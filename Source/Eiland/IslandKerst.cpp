@@ -338,7 +338,8 @@ void AIslandPilot::KerstRide(double Dt)
     // Bells: a loop of their own when there is one, and else a little bell on every step.
     const double Pace=Game.airborne?FMath::Max(.55,FMath::Min(1.,Speed/40.)):FMath::Min(1.,Speed/14.);
     if(Pace>.03) {
-        if(Sounds.Has(S::sleigh_bells)) Sounds.Hold(S::sleigh_bells,.16+.24*Pace,.9+.16*Pace);
+        if(Sounds.Ears.Has(gehoor::bellen)) {}                 // his ears ring them (IslandGehoor.cpp)
+        else if(Sounds.Has(S::sleigh_bells)) Sounds.Hold(S::sleigh_bells,.16+.24*Pace,.9+.16*Pace);
         else if(T>=K.NextJingle || T<K.NextJingle-2.) {
             K.NextJingle=T+.30-.11*Pace;
             Sounds.Play(S::ding,.05+.06*Pace,Any(-.4,.4),2.5+.5*FMath::Fmod(K.Trot,2.)+Any(-.06,.06)); K.Trot+=1.;
