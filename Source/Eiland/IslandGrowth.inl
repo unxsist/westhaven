@@ -202,8 +202,8 @@ void FIslandBuilder::RockFaces()
             bool Clear=true;
             for(double A=0.;A<6.2 && Clear;A+=.785) for(double R:{Round*.55,Round*1.05}) if(Pawn->GroundAt(X+FMath::Cos(A)*R,Y+FMath::Sin(A)*R)&3) { Clear=false; break; }
             if(!Clear || (Pawn->GroundAt(X,Y)&3)) continue;
-            // The scans look along their own +Y.
-            const FQuat Turn=FQuat(FRotator(0.,FMath::RadiansToDegrees(FMath::Atan2(Out.Y,Out.X))-90.+(Dice(6)-.5)*22.,0.))*FQuat(FVector(1.,0.,0.),FMath::DegreesToRadians(-Lean));
+            // The scans look along their own +Y, and lie back against the slope as Buried and Inside reckon. Until 24 December they leaned out of it, their smooth backs to the sky.
+            const FQuat Turn=FQuat(FRotator(0.,FMath::RadiansToDegrees(FMath::Atan2(Out.Y,Out.X))-90.+(Dice(6)-.5)*22.,0.))*FQuat(FVector(1.,0.,0.),FMath::DegreesToRadians(Lean));
             const FVector Front=Turn.RotateVector(FVector(0.,1.,0.)),Tall=Turn.RotateVector(FVector(0.,0.,1.));
             const FVector Foot=FVector(X,Y,Z)-Tall*(F.High*Size*.5)-Front*(F.Deep*Size*.5-(1.1+.25*Size)*FMath::Lerp(1.,.35+.75*Dice(8),FMath::Min(1.,Cold)));
             // Where he can walk up to it from below, on a beach or along a road, the rock stops him where he sees it.
