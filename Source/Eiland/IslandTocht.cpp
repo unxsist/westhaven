@@ -1,6 +1,5 @@
 // The long adventure: what all its parts share. The parts themselves: IslandTochtBerg.cpp (the volcano).
 #include "IslandTochtKern.h"
-#include "IslandView.h"
 
 namespace island
 {
@@ -278,7 +277,6 @@ void TochtBeeld::Step(const Game& g,const Kern& k,double dx,double dy,double dt,
     kijkX=std::clamp(kijkX+dx,-3.1,3.1); kijkY=std::clamp(kijkY+dy,-1.1,.9);
     if(stil>b.rust) { const double e=Traag(dt,1.8*Zacht((stil-b.rust)/1.2)); kijkX-=kijkX*e; kijkY-=kijkY*e; }
     koers=Rond(koers+Rond(b.koers-koers)*Traag(dt,b.volgt)); helling+=(b.helling-helling)*Traag(dt,b.volgt*.7); ver+=(b.ver-ver)*Traag(dt,1.7); hoog+=(b.hoog-hoog)*Traag(dt,1.7); fov+=(b.fov-fov)*Traag(dt,1.6);
-    if(fresh || dt<=0. || Weg(b.punt,punt)>80.*dt+.5) vaart={}; else { const double e=Traag(dt,5.); vaart.x+=((b.punt.x-punt.x)/dt-vaart.x)*e; vaart.y+=((b.punt.y-punt.y)/dt-vaart.y)*e; vaart.z+=((b.punt.z-punt.z)/dt-vaart.z)*e; }
     punt=b.punt; const double a=koers+kijkX,t=std::clamp(helling+kijkY,-1.3,1.2),c=std::cos(t),s=std::sin(t);
     const auto Plek=[&](double e) { return V{punt.x-std::cos(a)*c*e,punt.y-std::sin(a)*c*e,punt.z-s*e+hoog*std::min(1.,e/4.)}; };
     // Never into the ground, a wall or the vault: the lens comes nearer at once and goes back slowly.
@@ -287,13 +285,6 @@ void TochtBeeld::Step(const Game& g,const Kern& k,double dx,double dy,double dt,
         const double r=std::hypot(q.x-hol::Cx,q.y-hol::Cy); if(b.binnen && r<hol::PijpR && q.z>hol::Vloer0 && q.z<hol::KraterZ+12.) return true;
         return q.z>std::max(Terrain(q.x,q.y),-1.)+.6; };
     double kan=1.; const int stuks=8; for(int i=2;i<=stuks;i++) if(const double e=ver*i/stuks;!Vrij(Plek(e))) { kan=std::max(.16,(e-ver/stuks)/ver); break; }
-    // Out of doors the rock that is drawn has walls of its own, measured at the very end: the lens stops before those too, along the way it goes (up, then back).
-    if(rots && !b.binnen) {
-        const double knik=std::min(4.,ver); const auto Ruim=[&](double straks) {      // how far the lens can go, where he is now or so many seconds further
-            const auto Punt=[&](V q) { return sight::Point{q.x+vaart.x*straks,q.y+vaart.y*straks,q.z+vaart.z*straks}; }; double e=knik*sight::Walls(g,Punt(Plek(0.)),Punt(Plek(knik)),.35);
-            if(e>=knik && ver>knik) e+=(ver-knik)*sight::Walls(g,Punt(Plek(knik)),Punt(Plek(ver)),.35);
-            return e/ver; };
-        double vrij=Ruim(0.); if(rots>1) for(double straks:{.18,.36}) vrij=std::min(vrij,Ruim(straks)); kan=std::min(kan,std::max(rots>1?.3:.16,vrij)); }
     if(k.on==Rit::Lift && b.binnen && b.punt.z>hol::Vloer0+hol::Hoog0*.8) kan=1.;      // in the chimney there is room for it
     korter=kan<korter?korter+(kan-korter)*(fresh?1.:Traag(dt,14.)):korter+(kan-korter)*Traag(dt,1.4);
     const V q=Plek(ver*korter); x=q.x; y=q.y; z=q.z; yaw=a; pitch=t;

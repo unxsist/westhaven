@@ -18,7 +18,7 @@ namespace
 {
 int poor=0; void Must(bool good,const std::string& what) { if(!good) { ++poor; std::printf("FAIL %s\n",what.c_str()); } }
 constexpr double Dt=1./60.;
-bool Gemeten=false; int Rots=2;      // the measured walls laid; the lens stops before them
+bool Gemeten=false;      // with the walls the game measures at the end
 void Muren(Game& g);
 std::unique_ptr<Game> World() { auto g=std::make_unique<Game>(); if(Gemeten) Muren(*g); return g; }
 void Put(Game& g,double x,double y,double z,double yaw=0.) { g.SetActiveForTest(Foot); Pose& p=g.fleet[size_t(Foot)]; p={}; p.x=x; p.y=y; p.z=z; p.yaw=yaw; g.airborne=g.chute=g.skydive=g.swim=false; }
@@ -51,9 +51,9 @@ void Muren(Game& g)
 bool InRots(const Game& g,const TochtBeeld& b) { bool in=false; g.crash.Walls(g.walls).Near(b.x,b.y,.1,[&](int i) { const Block& w=g.walls[size_t(i)]; in|=!sight::Small(w) && !sight::Post(w) && sight::Within(w,{b.x,b.y,b.z},0.); }); return in; }
 struct Lens
 {
-    TochtBeeld b; Lens() { b.rots=Rots; } bool eerst=true; double draai=0.,ruk=0.,vol=0.,rots=0.,sprong=0.,ly=0.,lp=0.,ld=0.,t=0.; V was;
+    TochtBeeld b; bool eerst=true; double draai=0.,ruk=0.,vol=0.,rots=0.,sprong=0.,ly=0.,lp=0.,ld=0.,t=0.; V was;
     void Kijk(const Game& g) { b.Step(g,*g.tocht,0.,0.,Dt,eerst); const double d=std::hypot(Rond(b.yaw-ly),b.pitch-lp)/Dt; if(!eerst) { draai=std::max(draai,d); if(t>.4) ruk=std::max(ruk,std::abs(d-ld)/Dt); } ld=d; ly=b.yaw; lp=b.pitch; const V nu{b.x,b.y,b.z}; if(!eerst) sprong=std::max(sprong,Weg(nu,was)/Dt); was=nu; eerst=false; t+=Dt; const double f=InTunnel(b.x,b.y,b.z)?shape::Below(b.x,b.y,b.z,Terrain(b.x,b.y)):Terrain(b.x,b.y); if(b.z<f+.05) vol+=Dt; if(InRots(g,b)) { rots+=Dt; if(rots<.3) std::printf("  lens in a wall at (%.0f,%.0f,%.0f), ride %d\n",b.x,b.y,b.z,int(g.tocht->on)); } }
-    void Zeg(const char* wat) const { std::printf("  picture %s: %.0f degrees a second at most, jerk %.0f, moves %.0f m/s, %.2f s in the ground, %.2f s in a wall\n",wat,draai/hol::Rad,ruk/hol::Rad,sprong,vol,rots); }
+    void Zeg(const char* wat) const { std::printf("  picture %s: %.0f degrees a second at most, jerk %.0f, moves %.0f m/s, %.2f s in the ground, %.2f s in a wall\n",wat,draai/hol::Rad,ruk/hol::Rad,sprong,vol,rots); Must(rots<.7,std::string(wat)+": the lens stays out of the rock"); }
 };
 void Raft()
 {
@@ -287,8 +287,8 @@ int main(int n,char** a)
     if(on("splash") || on("raft")) Splash();
     if(on("ball")) Ball();
     if(on("wings")) Wings();
-    // The picture of every ride out of doors with the walls the game measures at the end: as it was, and as it is.
-    if(on("lens")) for(int i=0;i<3;i++) { Gemeten=true; Rots=i; std::printf("==== lens %s\n",i>1?"sees drawn rock coming":i?"stops before drawn rock":"as it was"); Ball(); Raft(); if(i>1) { Wings(); Shot(); } Gemeten=false; Rots=2; }
+    // The same rides with the walls the game measures at the end: no rock in the way, and no lens in the rock. (24 Dec 2026: a lens that stops before those walls was tried two ways and thrown out; it jumped on the raft. The cliffs in the way had to go.)
+    if(on("lens")) { Gemeten=true; Ball(); Raft(); Wings(); Shot(); Gemeten=false; }
     if(on("shot")) Shot();
     if(on("trees")) Trees();
     if(on("ledge") || on("trees")) Ledge();
