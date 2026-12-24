@@ -190,7 +190,7 @@ struct Dieren
     double Tijd() const { return clock; }
 
     // It knows the way (IslandDierenPad.cpp): he does nothing for a while, and it walks on by itself to something worth seeing. A key, and he rides again.
-    struct Pad { bool gaat=false,mag=true,kiest=false,er=false,echt=false; double stil=0.,lang=0.,rust=0.,x=0.,y=0.,r=3.; int nr=0,getoond=0,bij=-1; double verst=0.,vast=0.; std::array<dino::V3,10> was{}; std::vector<dino::V3> keus; } pad;
+    struct Pad { bool gaat=false,mag=true,kiest=false,er=false,echt=false; double stil=0.,lang=0.,rust=0.,x=0.,y=0.,r=3.; int nr=0,getoond=0,bij=-1; double verst=0.,vast=0.; std::array<dino::V3,10> was{}; std::vector<dino::V3> keus; bool klem=false; } pad;      // klem: something held it, so now the open side first
     double Vrij(const Game& g,const Dier& b,double way,double most) const;
 
     // ---- For the tests.

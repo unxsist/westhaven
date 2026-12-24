@@ -123,6 +123,19 @@ void Company::Out(Game& g)
     me.z=std::max(me.z,floor);
 }
 
+// The ride of his friend went off. Both of them go up, side by side, and nothing happens to either.
+void Company::Flung(Game& g)
+{
+    const Friend f=all[size_t(host)];
+    again=host; since=0.; thrown=true; host=-1; seat=0; aboard=parted=0.; leaves=true;
+    const double c=std::cos(f.yaw),s=std::sin(f.yaw),z=std::max(f.z,0.)+1.;
+    Pose& me=g.fleet[Foot]; me.x=f.x; me.y=f.y;
+    for(double side:{2.4,-2.4}) if(!g.Obstructed(f.x-s*side,f.y+c*side,z,.6,40.)) { me.x=f.x-s*side; me.y=f.y+c*side; break; }
+    me.z=z; me.yaw=f.yaw; me.pitch=me.bank=0.; me.vz=std::max(20.,f.vz); me.speed=Hold(std::hypot(f.vx,f.vy),4.,12.);
+    g.airborne=true; g.skydive=g.chute=g.swim=false; g.airTime=0.; g.hold=me.z;
+    g.toast=Toast::Boom; g.toastValue=0; g.toastTime=3.4;
+}
+
 void Company::Give(Game& g,int who,int place)
 {
     if(g.active==Foot || Busy() || who<0 || who>=Most || place<1) return;
@@ -297,12 +310,26 @@ int Company::Struck(double x,double y,double z,int from) const
 
 void Company::Step(Game& g,const Control&,double dt)
 {
+    if(thrown) {
+        Pose& me=g.fleet[Foot];
+        if(!g.airborne || g.active!=Foot || g.chute || g.skydive) thrown=false;
+        else if(me.vz<0.) { thrown=false; if(me.z-std::max(0.,g.Floor(me.x,me.y,me.z))>110.) g.skydive=true; else { g.chute=true; g.sound=Cue::Chute; } }
+    }
+    if(again>=0) {
+        since+=dt; const Friend& f=all[size_t(again)]; const Pose& me=g.fleet[Foot];
+        if(!f.here || since>40. || g.active!=Foot || Busy()) again=-1;
+        else if(f.rides && f.model>0 && ModelAt(f.model).kind==Kind::Boat && g.Swimming() && std::hypot(f.x-me.x,f.y-me.y)<45.) { asks=again; again=-1; }
+    }
     if(Alone()) { if(Busy()) Out(g); lift=hand=-1; return; }
     if(Busy()) {
         const Friend& f=all[size_t(host)];
         // The friend got out himself, or went away: then he stands there too.
         // Just after they changed places his friend is still on foot in what is told of him.
-        if(!f.here || (!f.rides && aboard>2.) || g.active!=Foot) { Out(g); return; }
+        // Did it go off under them, then that friend flies straight up; the first word of it does not say so yet, and is waited for.
+        if(f.here && !f.rides && aboard>2. && g.active==Foot && f.aloft && parted<.35) {
+            parted+=dt; if(f.vz>8.) { Flung(g); return; }
+        } else if(!f.here || (!f.rides && aboard>2.) || g.active!=Foot) { parted=0.; Out(g); return; }
+        else parted=0.;
         aboard+=dt;
         Pose& me=g.fleet[Foot];
         me.x=f.x; me.y=f.y; me.z=f.z+.5; me.yaw=f.yaw; me.pitch=me.bank=0.; me.vz=0.;

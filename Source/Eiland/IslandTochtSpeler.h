@@ -54,6 +54,7 @@ struct Ganger
             if(k.on==Rit::Trein && k.berg.trein.halte==1 && !k.berg.trein.rijdt && k.since>2.5 && rust<=0.) { c.use=true; rust=1.5; }      // before her nose he gets off
             return; }
         if(g.airborne) return;      // under his parachute, or in a hop
+        if(deel==DVlot && g.Swimming() && rust<=0. && k.Wat(g)==Aanbod::Vlot) { c.use=true; rust=1.5; return; }      // slipped into the river: the button is on the screen, he presses it
         const auto Verder=[&] { ++deel; t=0.; rust=1.2; punt=0; zat=false; vast=om=0.; };
         if(zat || (deel==DGoud && k.diep.kist>0.)) { Verder(); return; }
         V q; double dicht=2.; const bool eind=Heen(k,p,q,dicht); const double dx=q.x-p.x,dy=q.y-p.y,ver=std::hypot(dx,dy); const int nr=Huis(deel); const bool onder=nr>=0 && p.z<Boom::Van(nr).at.z-3.;
