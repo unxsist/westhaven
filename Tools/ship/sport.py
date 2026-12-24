@@ -154,7 +154,7 @@ def climbing(t):
     band_ = lambda x, z: int((z - Z) / 9 * 3.2 + math.sin(x * .7) * .55 + .6) % 4
     pal = ["#1f9dc2", "#35b6d4", "#f6c431", "#f27a35"]
     cols = np.array([[tone(pal[band_(X[j] + .3, H[i] + .3)], rng.uniform(.88, 1.1), .25) for j in range(nx - 1)] for i in range(nz - 1)])
-    t.sheet(P, "glowpaint", cols, smooth=False)
+    t.sheet(P, "glowpaint", cols, smooth=False, flip=True)
     # holds: four routes, each with its own colour
     h = Part()
     h.lathe([(0, .13), (.07, .12), (.13, .06), (.15, 0)][::-1], "gloss", WHITE, 9)
@@ -275,8 +275,10 @@ def wheel(parts, origins):
     b.cyl((x - 1.9, y, z), (x + 1.9, y, z), .16, "steel", WHITE, 14)
     # floor with the colours of the rainbow and a stop line, gate with the sign
     d = parts["DeckM"]
+    q = Part()
     for k, c in enumerate(RAIN):
-        ring(d, x + 4.4, y, 2.6 - k * .34, .34, Z + .010 + k * .0004, c, 30, -PI / 2, PI / 2)
+        ring(q, 0, 0, 2.6 - k * .34, .34, Z + .010 + k * .0004, c, 30, -PI / 2, PI / 2)
+    d.put(q, [(x + 4.4, y, 0)], R=np.diag([(-L.OPEN - .3 - x - 4.4) / 2.77, 1., 1.]))      # flattened: round it hung over the opening in the deck
     b.plate(rrect(x - 2.2, x + 2.2, y - 5.0, y + 5.0, .4, 4), (), Z + .06, .06, "rubber", "#7a3fb4", "steel", WHITE)
     for e in (-1.55, 1.55):
         b.box(x + 3.0, x + 3.3, y + e - .12, y + e + .12, Z, Z + 3.1, "gloss", "#7a3fb4", .05)

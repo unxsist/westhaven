@@ -92,7 +92,8 @@ void AIslandPilot::RailTest()
         ViewYaw=Where.yaw;
         UpdateWorld(0.);
     };
-    // Three stations in a row, not far from each other: the village, the rocket base and the southern lake as long as they lie like that, else the three that lie nearest.
+    // Three stations in a row, not far from each other: the village and the two after it as long as they lie like that, else the three that lie nearest
+    // (on the line round the archipelago: Cruiseschip, Mijn huis, Oude stad). Called Dorp, Base and Mere here, whatever they are.
     static const int Dorp=[] {
         const auto Far=[](int k) { const int Two=StationNext(StationNext(k)); return RailAhead(Stations()[size_t(k)].at,Stations()[size_t(Two)].at); };
         int Best=StationCalled("dorp"); if(Best>=0 && Far(Best)<3000.) return Best;
@@ -100,6 +101,14 @@ void AIslandPilot::RailTest()
         return Best;
     }();
     const int Base=StationNext(Dorp), Mere=StationNext(Base);
+    const auto Named=[](int k) { return FString(UTF8_TO_TCHAR(Stations()[size_t(k)].name)); };
+    // Train 0 there, at that speed, and the seven others spread over the far side of the line.
+    const auto Trains=[&](double At,double Speed) {
+        const double L=RailLength();
+        for(Train& Each:Line.trains) { Each.stop=-1; Each.dwell=Each.rest=0.; Each.off=Each.down=-1.; Each.speed=0.; Each.driven=false; }
+        RailTrain=0; Line.trains[0].s=FMath::Fmod(At+L,L); Line.trains[0].speed=Speed;
+        for(int t=1;t<TrainCount;t++) Line.trains[size_t(t)].s=FMath::Fmod(Line.trains[0].s+L*(.35+.5*t/TrainCount),L);
+    };
     if(RailStep>=1000 && RailStep<2000) {
         Release();
         if(RailTimer>1.) FPlatformMisc::RequestExitWithStatus(false,3);
@@ -112,10 +121,8 @@ void AIslandPilot::RailTest()
         if(First) {
             Game.Restart(); Game.Recover();
             // The express a little before Dorp, the others well out of its way.
-            RailTrain=0;
-            for(int t=0;t<TrainCount;t++) { Train& Each=Line.trains[t]; Each.speed=0.; Each.stop=-1; Each.dwell=0.; Each.driven=false; }
-            Line.trains[0].s=Stations()[Dorp].at-420.; Line.trains[0].speed=16.;
-            for(int t=1;t<TrainCount;t++) Line.trains[size_t(t)].s=FMath::Fmod(Line.trains[0].s+RailLength()*(.35+.5*t/TrainCount),RailLength());
+            Trains(Stations()[Dorp].at-420.,16.);
+            UE_LOG(LogTemp,Display,TEXT("ISLAND_RAIL_LINE %s, %s, %s"),*Named(Dorp),*Named(Base),*Named(Mere));
             // On the square side of the platform at Dorp, facing the rails.
             const Station& St=Stations()[Dorp];
             Pose Start=Aside(St.at-26.,St.side*(Rail::Edge+Rail::Width-.8));
@@ -160,9 +167,17 @@ void AIslandPilot::RailTest()
         }
         if(RailTimer>=7.5 && RailTimer-Frame<7.5 && RailInside()>.01) { Fail(TEXT("the lens stayed inside")); break; }
         // Riding along: the guide speaks over the wheels.
-        if(RailTimer>8. && !RailShot) { TapeMark(TEXT("rijden")); Voice.Say(TEXT("rail_st_raketbasis"),0.,10.); RailShot=true; }
-        if(Line.trains[RailTrain].speed>10. && RailTimer>12.) { RailShot=false; Next(TEXT("rijden")); }
-        else Late(60.,TEXT("the train did not leave"));
+        if(RailTimer>8. && !RailShot) { TapeMark(TEXT("rijden")); Voice.Say(FName(*(FString(TEXT("rail_st_"))+UTF8_TO_TCHAR(Stations()[size_t(Base)].id))),0.,10.); RailShot=true; }
+        {
+            // He stays seated until the next station is so near that the train lets him out there and not beside the line (Railway::Halt): asked
+            // sooner, it halts at the first place where he can stand. That is step 30.
+            const Train& T=Line.trains[RailTrain];
+            const double Ahead=RailAhead(T.s,StopMark(Base));
+            if(T.speed>5. && RailTimer>12. && Ahead<T.speed*T.speed/3.6+4.+FMath::Max(120.,T.speed*12.)-8.) {
+                UE_LOG(LogTemp,Display,TEXT("ISLAND_RAIL_ASKS %.0f m before %s at %.1f m/s"),Ahead,*Named(Base),T.speed);
+                RailShot=false; Next(TEXT("rijden"));
+            } else Late(120.,T.speed>5.?TEXT("the next station never came near"):TEXT("the train did not leave"));
+        }
         break;
     case 4:
         if(First) Tap(EKeys::E);
@@ -173,7 +188,7 @@ void AIslandPilot::RailTest()
         break;
     case 5:
         if(Line.aboard<0) {
-            if(StationNear(P.x,P.y,P.z,1.5)!=Base) { Fail(TEXT("let out away from Raketbasis")); break; }
+            if(StationNear(P.x,P.y,P.z,1.5)!=Base) { Fail(*FString::Printf(TEXT("let out away from %s"),*Named(Base))); break; }
             if(RailShow) UE_LOG(LogTemp,Display,TEXT("ISLAND_RAIL_FOLK %d got in, %d got out, %d riders seated"),RailShow->GotIn,RailShow->GotOut,RailShow->Riders.FilterByPredicate([](const FRailShow::FRider& R) { return R.Seat>=0; }).Num());
             Next(TEXT("uitgestapt"));
             // At once to the front of the engine, before it leaves again.
@@ -208,7 +223,7 @@ void AIslandPilot::RailTest()
         }
         break;
     case 9: {
-        // Drive on and brake for Zuidmeer: the front of the engine a little before the end of the platform.
+        // Drive on and brake for the next station: the front of the engine a little before the end of the platform.
         const Train& T=Line.trains[RailTrain];
         if(First) RailCount=Line.good;
         const double Want=RailAhead(T.s,Stations()[Mere].at+44.);
@@ -218,8 +233,8 @@ void AIslandPilot::RailTest()
         Hold(EKeys::S,Brake && T.speed>.05);
         if(T.stop==Mere && T.speed<=.05) {
             if(Line.good>RailCount) Next(TEXT("netjes-gestopt"));
-            else { UE_LOG(LogTemp,Display,TEXT("ISLAND_RAIL_NOTE stopped at Zuidmeer, not nicely (%.1f m)"),Want); Next(TEXT("gestopt")); }
-        } else Late(150.,TEXT("did not stop at Zuidmeer"));
+            else { UE_LOG(LogTemp,Display,TEXT("ISLAND_RAIL_NOTE stopped at %s, not nicely (%.1f m)"),*Named(Mere),Want); Next(TEXT("gestopt")); }
+        } else Late(150.,*FString::Printf(TEXT("did not stop at %s"),*Named(Mere)));
         break;
     }
     case 10:
@@ -236,8 +251,11 @@ void AIslandPilot::RailTest()
             Capture(TEXT("rail-11a-vluchtleiding-binnen"));
         }
         if(RailTimer<1.) break;
-        if(Port.stage!=Spaceport::Waiting) { if(Late(140.,TEXT("the rocket never waited"))) break; break; }
+        // It stands on its pad, whole, and does not go by itself while he walks to the button.
+        if(Port.stage!=Spaceport::Waiting || Port.made<Spaceport::Building) { Late(170.,TEXT("the rocket never waited")); break; }
+        Port.clock=FMath::Max(Port.clock,9.);
         if(WalkTo(RocketX+9.,RocketY+137.1,.9)) { Hold(EKeys::W,false); Next(TEXT("bij-de-knop")); }
+        else Late(170.,TEXT("could not walk to the red button"));
         break;
     case 12:
         if(First) { RailCount=Port.presses; LookTo(-PI*.5); Tap(EKeys::E); }
@@ -285,8 +303,10 @@ void AIslandPilot::RailTest()
         else Late(60.,TEXT("the lift did not take him up"));
         break;
     case 16:
+        // The arm is drawn back until the rocket of his own launch is home and whole again: over a minute.
+        if(Port.bridge<.98) { Hold(EKeys::W,false); LookTo(PI*.5); Late(150.,TEXT("the arm never came back")); break; }
         if(WalkTo(Spaceport::HatchX,Spaceport::HatchY-1.2,.8)) Next(TEXT("over-de-arm"));
-        else Late(30.,TEXT("could not walk the arm"));
+        else Late(160.,TEXT("could not walk the arm"));
         break;
     case 17:
         LookTo(PI*.5);
@@ -354,8 +374,12 @@ void AIslandPilot::RailTest()
         break;
     }
     case 22:
-        if(First) Tap(EKeys::E);
-        if(RailTimer>.4) {
+        // The way home is the door above the capsule, where he came in; anywhere else up there the same key is a puff of his jet pack.
+        if(First) { RailCount=0; Port.vx=Port.vy=Port.vz=0.; Put(Pose{Spaceport::StationX,Spaceport::StationY,Spaceport::StationZ-6.4,PI}); }
+        if(RailCount==0) {
+            if(RailTimer>.5 && Game.ruimte.Near(Game)==Ruimte::Offer::Home) { Capture(TEXT("rail-22a-deur-naar-huis")); Tap(EKeys::E); RailCount=1; RailTimer=.1; }
+            else Late(15.,TEXT("no way home at the door of the station"));
+        } else if(RailTimer>.5) {
             if(Port.trip==Spaceport::Returning) Next(TEXT("naar-huis"));
             else Fail(TEXT("going home did nothing"));
         }
@@ -371,7 +395,8 @@ void AIslandPilot::RailTest()
         break;
     // ---------------------------------------------------------------- once more, and out on the way up
     case 24:
-        if(First) Put(Pose{Spaceport::LiftX+2.5,Spaceport::LiftY,Game.Floor(Spaceport::LiftX+2.5,Spaceport::LiftY,Ground+2.),PI});
+        // On the far side of the gate: nearer the rocket the steam of a launch lifts him up and puts him down further away.
+        if(First) Put(Pose{Spaceport::LiftX-2.5,Spaceport::LiftY,Game.Floor(Spaceport::LiftX-2.5,Spaceport::LiftY,Ground+2.),0.});
         if(Port.AtLift(Game) && RailTimer>.5) { Tap(EKeys::E); RailStep=25; RailTimer=0.; }
         else Late(150.,TEXT("the rocket never came back for him"));
         break;
@@ -416,10 +441,7 @@ void AIslandPilot::RailTest()
             Pose Stand; Stand.x=Mid.x+Road.X*14.+Along.X*10.; Stand.y=Mid.y+Road.Y*14.+Along.Y*10.;
             Stand.z=Game.Floor(Stand.x,Stand.y,Mid.z+3.); Stand.yaw=FMath::Atan2(Mid.y-Stand.y,Mid.x-Stand.x);
             Put(Stand);
-            RailTrain=0;
-            for(int t=0;t<TrainCount;t++) { Train& Each=Line.trains[t]; Each.stop=-1; Each.dwell=0.; Each.driven=false; }
-            Line.trains[0].s=Cross.at-520.; Line.trains[0].speed=22.;
-            for(int t=1;t<TrainCount;t++) Line.trains[size_t(t)].s=FMath::Fmod(Line.trains[0].s+RailLength()*(.35+.5*t/TrainCount),RailLength());
+            Trains(Cross.at-520.,22.);
             TapeMark(TEXT("overweg"));
         }
         if(Line.shut[Gate] && RailAhead(T.s,Cross.at)<160. && !RailShot) { Voice.Say(TEXT("rail_wait"),0.,8.); Capture(TEXT("rail-29a-overweg-bel")); RailShot=true; }
@@ -428,7 +450,27 @@ void AIslandPilot::RailTest()
         else Late(90.,TEXT("no train over the crossing"));
         break;
     }
-    case 30:
+    // ---------------------------------------------------------------- off the train on the way
+    case 30: {
+        // Between two stations, a quarter of a kilometre after the first: he asks, and the train halts at the first place where he can stand, on the
+        // land beside the rails.
+        if(First) {
+            Trains(Stations()[size_t(Dorp)].at+250.,12.);
+            Line.cab=Line.mate=Line.leaving=false; Line.seat=30.; Line.aboard=RailTrain;
+        }
+        if(RailTimer>=1. && RailTimer-Frame<1.) Tap(EKeys::E);
+        if(RailTimer>1.5 && Line.aboard>=0 && !Line.leaving) { Fail(TEXT("asking to get off on the way did nothing")); break; }
+        if(Line.aboard>=0) { Late(90.,TEXT("never let out on the way")); break; }
+        double Along=0.,Out=0.,Rails=0.;
+        const bool bNear=RailNear(P.x,P.y,8.,Along,Out,Rails);
+        UE_LOG(LogTemp,Display,TEXT("ISLAND_RAIL_WAY out %.1f m beside the rails, %.2f above them, floor %.2f, swims %d, after %.0f s"),Out,P.z-Rails,Game.Floor(P.x,P.y,P.z+.3),int(Game.Swimming()),RailTimer);
+        if(!bNear || StationNear(P.x,P.y,P.z,1.5)>=0) Fail(TEXT("not beside the rails"));
+        else if(FMath::Abs(Out)<Rail::Body+.5) Fail(TEXT("let out on the track"));
+        else if(Game.Swimming() || P.z<.3 || FMath::Abs(P.z-Game.Floor(P.x,P.y,P.z+.3))>.4) Fail(TEXT("let out where he cannot stand"));
+        else Next(TEXT("onderweg-uitgestapt"));
+        break;
+    }
+    case 31:
         Release();
         UE_LOG(LogTemp,Display,TEXT("ISLAND_RAIL_PASS %d after %.0f s"),RailStep,RailClock);
         RailStep=2000;

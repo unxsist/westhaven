@@ -138,6 +138,8 @@ def back(t, g, P):
             T = T[:, ::-1] if s > 0 else T
             f = np.cross(p[T[0, 1]] - p[0], p[T[0, 2]] - p[0])
             t.add("glowpaint", p, T if f[1] * s > 0 else T[:, ::-1], None, None, rgb(cl, .4))
+            if k == 0:                                      # and its back: from below one looks through the glass behind it
+                t.add("paint", p - [0, s * .02, 0], T[:, ::-1] if f[1] * s > 0 else T, None, None, rgb(cl))
     atlas.sign(t, "p_welp", (0, L.DOME_BACK + .26, H + 1.35), (1, 0, 0), h=1.5)
     atlas.panel(t, "s_koepel", (0, y1 + .42, 47.0), (1, 0, 0), w=6.4)
     atlas.panel(t, "p_zwemmen", (0, y0 - .25, 47.0), (-1, 0, 0), h=.8)
@@ -200,7 +202,9 @@ def inside(parts):
             steps(f, st)
             steprail(f, st)
     for w in well:
-        f.wall(w, L.Z_BRIDGE, Z, "paint", W)
+        a, b = w[:, 0].min(), w[:, 0].max()                     # open at the foot, where he walks onto the bridge: there it only closes the edge of the floor
+        f.wall(np.array([(a, y0), (a, y1), (b, y1), (b, y0)]), L.Z_BRIDGE, Z, "paint", W, closed=False)
+        f.wall(np.array([(b, y0), (a, y0)]), 42.22, Z, "paint", W, closed=False)
     for x0, ya, x1, yb, z, style, h in L.RAILS:
         if Z - .1 < z < Z + .1 and max(ya, yb) < -100:
             rail(f, parts["DomeGlass"], x0, ya, x1, yb, z, style, h)

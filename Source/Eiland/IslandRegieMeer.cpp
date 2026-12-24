@@ -15,7 +15,7 @@ using Gift=Regie::Gift;
 namespace gnome
 {
 enum : int { Sneaks, Caught, Dances, Goes }; constexpr double Leap=.42;
-bool Fits(const Game& g,Regie& r,Act& a) { return Fair(g) && g.active==Foot && Spot(g,r,a,1.1,.5,.72); }
+bool Fits(const Game& g,Regie& r,Act& a) { return Fair(g) && g.active==Foot && Spot(g,r,a,1.1,.5,.72) && Straight(g,a.x,a.y,1.1); }      // he has to come all the way to him
 bool Watched(const Game& g,const Regie& r,double x,double y)
 {
     for(int k=0;k<Most;k++) if(const Body b=Who(g,k);b.here && std::hypot(b.x-x,b.y-y)<70.) { const double eye=k==r.self && r.look<1.e8?r.look:k!=r.self && r.parts[size_t(k)].gaze<1.e8?r.parts[size_t(k)].gaze:b.yaw; if(std::abs(Angle(std::atan2(y-b.y,x-b.x)-eye))<.80) return true; }
@@ -29,8 +29,8 @@ void Run(Game& g,Regie& r,Act& a,double)
         if(a.lonely>40. || Idle(r,a)>170.) { r.Goes(a,Goes); break; }
         const bool seen=Watched(g,r,x,y); if(seen) a.v[6]=now; if(seen && c.d<3.4 && a.v[5]>1.5) { r.Goes(a,Caught); break; }
         if(seen || now-a.v[2]<Leap+.95 || now-a.v[6]<.35 || c.d<2. || c.d>55. || now<3.) break;
-        // One leap nearer: straight on, or a little aside when something is in the way.
-        const double way=std::atan2(c.b.y-y,c.b.x-x),far=std::min(3.4,std::max(.6,c.d-1.7)); for(int n=0;n<7;n++) { const V p=Off(x,y,way+(n%2?-1.:1.)*.38*((n+1)/2),far); if(!Free(g,p.x,p.y) || OnWay(g,p.x,p.y,.5) || !Walks(g,x,y,p.x,p.y)) continue; a.v[3]=a.v[0]; a.v[4]=a.v[1]; a.v[0]=p.x-a.x; a.v[1]=p.y-a.y; a.v[2]=now; a.v[5]+=1.; break; }
+        // One leap nearer: straight on, or a little aside when something is in the way. Over the stones of a street only to whoever stands on them.
+        const double way=std::atan2(c.b.y-y,c.b.x-x),far=std::min(3.4,std::max(.6,c.d-1.7)); const bool street=OnWay(g,c.b.x,c.b.y,3.); for(int n=0;n<7;n++) { const V p=Off(x,y,way+(n%2?-1.:1.)*.38*((n+1)/2),far); if(!Free(g,p.x,p.y) || (!street && OnWay(g,p.x,p.y,.5)) || !Walks(g,x,y,p.x,p.y)) continue; a.v[3]=a.v[0]; a.v[4]=a.v[1]; a.v[0]=p.x-a.x; a.v[1]=p.y-a.y; a.v[2]=now; a.v[5]+=1.; break; }
         break; }
     case Caught: if(t>2.2) r.Goes(a,Dances); break;
     case Dances: if(t>11.) r.Goes(a,Goes); break;
@@ -58,7 +58,8 @@ void Draw(const Game& g,Regie& r,Act& a,Scene& s)
 namespace bunch
 {
 enum : int { Waits, Rides, Goes }; constexpr double Long=54.,High=34.,Wide=30.; constexpr int Many=22;
-bool Fits(const Game& g,Regie& r,Act& a) { if(!Fair(g) || g.weather.wind>.8 || !Spot(g,r,a,3.2,.6,.9)) return false; return Terrain(a.x,a.y)<70.; }
+V Hangs(const Act& a,double t);
+bool Fits(const Game& g,Regie& r,Act& a) { if(!Fair(g) || g.weather.wind>.8 || !Spot(g,r,a,3.2,.6,.9)) return false; return Terrain(a.x,a.y)<70. && Clear(g,a,Long,Hangs); }
 void Run(Game& g,Regie& r,Act& a,double)
 {
     const double t=r.T(a); bool left=false; a.v[0]+=Taps(a);
@@ -70,7 +71,7 @@ V Hangs(const Act& a,double t) { const double e=Soft(t/12.)*Soft((Long-t)/12.),b
 bool Sits(const Game& g,const Act& a,int k,double clock,Seat& q)
 {
     if(a.phase>Rides || k>1) return false;
-    const double t=a.phase==Rides?clock-a.since:0.; const V p=Hangs(a,t),n=Hangs(a,t+.1); const double yaw=t>5. && t<Long-5.?std::atan2(n.y-p.y,n.x-p.x):a.yaw,floor=std::max({Terrain(p.x,p.y),0.,g.Floor(p.x,p.y,p.z+6.)}),sway=.10*std::sin(clock*1.3);
+    const double t=a.phase==Rides?clock-a.since:0.; const V p=Hangs(a,t),n=Hangs(a,t+.1); const double yaw=t>5. && t<Long-5.?std::atan2(n.y-p.y,n.x-p.x):a.yaw,floor=std::max({Terrain(p.x,p.y),0.,g.Floor(p.x,p.y,p.z+.6)}),sway=.10*std::sin(clock*1.3);
     const double hit=clock-a.beaten,drop=hit<1.2?-1.1*std::exp(-3.*hit)*std::abs(std::sin(hit*8.)):0.; const V o=Off(p.x,p.y,yaw,0.,k?.55:-.55); q.at={o.x,o.y,std::max(p.z+.55+(t>1.?drop:0.),floor+.55)}; q.ahead={std::cos(yaw),std::sin(yaw),0.}; q.up={sway,0.,1.}; q.back=9.; q.rise=2.6; q.share=0.; return true;
 }
 Can Offer(const Game& g,const Regie& r,const Act& a)
@@ -226,7 +227,7 @@ void Draw(const Game& g,Regie& r,Act& a,Scene& s)
     if(a.phase==Baby) {
         const double go=a.v[6],f=r.clock-a.began-a.v[5]; z+=.10*Hop(now,.24)*Clamp01(go); if(r.Beaten(a)) r.Say(Hear::Peep,x,y,z+.8,1.2,int(a.v[4])*2); if(a.v[4]>.5 && f<2.) { const double h=(.7+.8*a.v[4])*Bump(std::min(1.,f/1.5)); z+=h; wing=now*34.; pitch=f>1.5?.8*Bump((f-1.5)/.5):.25*Bump(f/1.5); if(f>1.45 && f<1.5) r.Say(Hear::Thud,x,y,z,.5); if(f>1.6 && f<1.65) r.Say(Hear::Giggle,x,y,z+.6,.8,1); }
         // Now and then a sneeze, with a little fire; out of it comes popcorn.
-        const double q=std::fmod(t+.01,9.); if(q>5. && q<6.2 && (a.v[4]<.5 || f>2.)) { const double u=(q-5.)/1.2; pitch=u<.4?-.3*u/.4:.25*(1.-u); if(q<5.02+.02) a.heard=a.beats; const V m=Off(x,y,yaw,.55); if(u>.4) for(int k=0;k<8;k++) { const double e=(u-.4)/.6; Prop& w=s.Put(k%2?Model::Popcorn:Model::Spark,m.x+(1.6*e+.2)*std::cos(yaw+(k-3.5)*.12),m.y+(1.6*e+.2)*std::sin(yaw+(k-3.5)*.12),z+.6+.9*Bump(e)*Dice(k,3),k,k%2?1.:.6*(1.-e)); w.tint=k%2?0xffffffu:0xff8a2au; w.glow=k%2?0.:1.; } if(r.Cue(a,8+int(t/9.)%8,5.48+9.*int(t/9.))) r.Say(Hear::Popcorn,m.x,m.y,z+.6,.8); }
+        const double q=std::fmod(t+.01,9.); if(q>5. && q<6.2 && (a.v[4]<.5 || f>2.)) { const double u=(q-5.)/1.2; pitch=u<.4?-.3*u/.4:.25*(1.-u); const V m=Off(x,y,yaw,.55); if(u>.4) for(int k=0;k<8;k++) { const double e=(u-.4)/.6; Prop& w=s.Put(k%2?Model::Popcorn:Model::Spark,m.x+(1.6*e+.2)*std::cos(yaw+(k-3.5)*.12),m.y+(1.6*e+.2)*std::sin(yaw+(k-3.5)*.12),z+.6+.9*Bump(e)*Dice(k,3),k,k%2?1.:.6*(1.-e)); w.tint=k%2?0xffffffu:0xff8a2au; w.glow=k%2?0.:1.; } if(r.Cue(a,8+int(t/9.)%8,5.48+9.*int(t/9.))) r.Say(Hear::Popcorn,m.x,m.y,z+.6,.8); }
     } else {
         // She can: once round over his head, and away; in the sky she leaves a heart.
         const double u=Clamp01(t/9.),e=a.yaw+t*1.25,w=2.+12.*Soft(u); const double nx=x+w*(std::cos(e)-std::cos(a.yaw)),ny=y+w*(std::sin(e)-std::sin(a.yaw)); x=nx+60.*Soft((t-9.)/6.)*std::cos(a.yaw); y=ny+60.*Soft((t-9.)/6.)*std::sin(a.yaw); z=std::max(z,a.z)+2.+13.*Soft(u)+30.*Soft((t-9.)/6.); yaw=e+Pi*.5; wing=now*16.; pitch=.2; if(r.Cue(a,0,.1)) r.Say(Hear::Whoosh,x,y,z,1.2); if(r.Cue(a,1,2.)) r.Say(Hear::Cheer,x,y,z); if(r.Cue(a,2,9.)) r.Say(Hear::Goodbye,x,y,z,1.); if(a.v[3]>2.5) Brings(g,r,a,3,Gift::Dragon,1.);
@@ -439,7 +440,8 @@ void Draw(const Game& g,Regie& r,Act& a,Scene& s)
 namespace cloud
 {
 enum : int { Cries, Laughs, Rides, Goes }; constexpr double Long=46.,Low=2.35;
-bool Fits(const Game& g,Regie& r,Act& a) { return g.weather.rain<.4 && !Evening(g) && g.Player().z<80. && Spot(g,r,a,3.2,.7,.75) && Open(g,a.x,a.y,8.); }
+V Floats(const Act& a,double t);
+bool Fits(const Game& g,Regie& r,Act& a) { return g.weather.rain<.4 && !Evening(g) && g.Player().z<80. && Spot(g,r,a,3.2,.7,.75) && Open(g,a.x,a.y,8.) && Clear(g,a,Long,Floats); }
 void Run(Game& g,Regie& r,Act& a,double)
 {
     const double t=r.T(a); bool left=false;
@@ -454,7 +456,7 @@ V Floats(const Act& a,double t) { const double e=Soft((t-1.)/9.)*Soft((Long-1.-t
 bool Sits(const Game& g,const Act& a,int k,double clock,Seat& q)
 {
     if((a.phase!=Laughs && a.phase!=Rides) || k>1) return false;
-    const double t=a.phase==Rides?clock-a.since:0.; const V p=Floats(a,t),n=Floats(a,t+.1); const double yaw=t>4. && t<Long-4.?std::atan2(n.y-p.y,n.x-p.x):a.yaw,floor=std::max({Terrain(p.x,p.y),0.,g.Floor(p.x,p.y,p.z+6.)}); const V o=Off(p.x,p.y,yaw,-.1,k?.62:-.62); q.at={o.x,o.y,std::max(p.z,floor+.6)+1.3}; q.ahead={std::cos(yaw),std::sin(yaw),0.}; q.up={0.,0.,1.}; q.back=9.; q.rise=2.6; return true;
+    const double t=a.phase==Rides?clock-a.since:0.; const V p=Floats(a,t),n=Floats(a,t+.1); const double yaw=t>4. && t<Long-4.?std::atan2(n.y-p.y,n.x-p.x):a.yaw,floor=std::max({Terrain(p.x,p.y),0.,g.Floor(p.x,p.y,p.z+.6)}); const V o=Off(p.x,p.y,yaw,-.1,k?.62:-.62); q.at={o.x,o.y,std::max(p.z,floor+.6)+1.3}; q.ahead={std::cos(yaw),std::sin(yaw),0.}; q.up={0.,0.,1.}; q.back=9.; q.rise=2.6; return true;
 }
 Can Offer(const Game& g,const Regie& r,const Act& a) { if(!Stands(g,r) || Away(g.Player(),a.x,a.y)>3.2) return {}; return a.phase==Cries?Can{Word::Tickle,0}:a.phase==Laughs && r.T(a)>2.6?Can{Word::Climb,1}:Can{}; }
 void Does(Game& g,Regie& r,Act& a,Can c) { if(c.n==1) r.Board(g,a); else r.Tap(g,a); }

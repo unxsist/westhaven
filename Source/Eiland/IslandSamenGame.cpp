@@ -182,7 +182,7 @@ void AIslandPilot::SamenHear(double Dt)
         if(!FParse::Value(FCommandLine::Get(),TEXT("Samen="),Where)) FFileHelper::LoadFileToString(Where,*(FPaths::ProjectSavedDir()/TEXT("Samen.txt")));
         if(const uint32 Ip=AddressOf(Where)) S.Link.fixed={Ip,samen::Port};
         S.Open();
-        UE_LOG(LogTemp,Display,TEXT("SAMEN_ISLAND %u, version %d"),S.Link.stamp,int(samen::Version));
+        UE_LOG(LogTemp,Display,TEXT("SAMEN_ISLAND %u, %s"),S.Link.stamp,ANSI_TO_TCHAR(samen::Mark()));
         if(FParse::Param(FCommandLine::Get(),TEXT("SamenIn"))) S.Link.Join({Game.weather.hour,uint8(Game.weather.now),Game.weather.winter,0});
     }
     FSamen& S=*Samen;
@@ -195,6 +195,10 @@ void AIslandPilot::SamenHear(double Dt)
         else if(S.Clock>S.NextNets && !S.Link.In()) { S.NextNets=S.Clock+60.; S.Looking=Async(EAsyncExecution::ThreadPool,[] { return Networks(); }); }
     }
     S.Fetch();
+    // A server that was built from older or newer sources: they would play each on his own island and nobody would know why.
+    if(static bool bSaid=false; !bSaid && !S.bFilm && (S.Link.found.trouble==samen::Link::Trouble::OldServer || S.Link.found.trouble==samen::Link::Trouble::OldGame)) {
+        bSaid=true; UE_LOG(LogTemp,Error,TEXT("SAMEN_VERSION NOT GOOD: the server is %s than this game, which speaks packets %d: build Tools/samen from the same sources"),S.Link.found.trouble==samen::Link::Trouble::OldServer?TEXT("older"):TEXT("newer"),int(samen::Version));
+    }
     // Once, after ten seconds in which nobody answered: what the line did. No addresses, no names.
     if(!S.bFilm && !S.bToldNet && S.Clock>11. && !S.Link.In()) { S.bToldNet=true; UE_LOG(LogTemp,Display,TEXT("SAMEN_NET sent %d, not sent %d (%d), heard %d, thrown away %d, a server %s"),S.Went[0],S.Went[1],S.NetError,S.Went[2],int(S.Link.dropped),S.Link.found.here?TEXT("is there"):TEXT("is not there")); }
     if(S.Hub) S.Hub->Tick(S.Clock);
@@ -282,7 +286,7 @@ void AIslandPilot::SamenSend(double Dt)
         if(One.Clip) {
             const int Which=HeroClip();
             const auto& K=IslandHero::Clips[Which];
-            M.clip=uint8(Which); M.frame=K.Loop?FMath::Fmod(FMath::Max(0.,One.At),double(K.Frames)):FMath::Clamp(One.At,0.,double(K.Frames));
+            M.clip=uint8(Which); M.frame=K.Loop && K.Frames>0?FMath::Fmod(FMath::Max(0.,One.At),double(K.Frames)):FMath::Clamp(One.At,0.,double(K.Frames));
         }
         const bool Air=Game.airborne || Game.Aloft() || Game.skydive || Game.chute;
         if(Game.siren) M.flags|=Flag::Siren;

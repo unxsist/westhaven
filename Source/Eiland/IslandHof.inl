@@ -22,7 +22,7 @@ void FIslandBuilder::Gardens()
         for(const auto& Each:W.lamps) {
             Pawn->Game.walls.push_back({Each.x,Each.y,.12,.12,Each.z+1.}); if(bDry) continue;
             const double Z=Drawn(Each.x,Each.y); Lay(TEXT("gevel/Licht4"),FTransform(FRotator(0.,FMath::RadiansToDegrees(Each.yaw)-90.,0.),FVector(Each.x,Each.y,Z)*100.),220.f,true);
-            Lantern({Each.x,Each.y,Z+2.15},{1.f,.84f,.44f},260.,.4);
+            Lantern({Each.x,Each.y,Z+2.15},{1.f,.84f,.44f},260.,-1.); Lantern({Each.x,Each.y,Z+.78},{1.f,.84f,.44f},0.,.4);      // the light above, the glow on the toadstool
         }
     }
 }

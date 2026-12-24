@@ -527,9 +527,9 @@ def theatre(parts):
     for (z0, z1, yy, amp, fr) in ((Z + 4.5, Z + 5.75, -35.30, .07, 3.1),):
         wav = yy + amp * np.sin(xs * fr * 2) + amp * .4 * np.sin(xs * fr * 3.7)
         hem = z0 + (0 if z0 < Z + 2 else .35 * np.abs(np.sin(xs * .87)))
-        t.sheet([np.column_stack([xs, wav, hem * np.ones(220)]), np.column_stack([xs, wav * .98 + yy * .02, np.full(220, z1)])], "fabric", "#c21f2e", flip=True)
+        t.sheet([np.column_stack([xs, wav, hem * np.ones(220)]), np.column_stack([xs, wav * .98 + yy * .02, np.full(220, z1)])], "fabric", "#c21f2e", two=True)
         if z0 > Z + 2:
-            t.sheet([np.column_stack([xs, wav + .02, hem - .12]), np.column_stack([xs, wav + .02, hem + .02])], "steel", GOLD, flip=True)
+            t.sheet([np.column_stack([xs, wav + .02, hem - .12]), np.column_stack([xs, wav + .02, hem + .02])], "steel", GOLD, two=True)
     # gilded frame
     for s in (-1, 1):
         t.box(s * 5.4, s * 6.3, -35.9, -34.9, Z, Z + 6.0, "paint", "#8a1a28", .06)

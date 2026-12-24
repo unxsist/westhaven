@@ -305,12 +305,12 @@ def front(parts):
     for k, z in enumerate(zs[:6]):
         z1 = z + L.DH if k < 5 else 36.9
         pts = lambda h: np.array([(x, front_y(x, h), h) for x in xs])
-        t.sheet(np.stack([pts(z), pts(z1)]), "plate", W2, flip=False) if k else None
+        t.sheet(np.stack([pts(z), pts(z1)]), "plate", W2, flip=True) if k else None      # to the bow
         if k == 0:
             for a, b in ((-24.1, -door), (door, 24.1)):
                 q = np.linspace(a, b, 22)
-                t.sheet(np.stack([np.array([(x, front_y(x, h), h) for x in q]) for h in (z, z1)]), "plate", W2)
-            t.box(-door, door, -138.9, -138.5, 24.7, 25.6, "plate", W2, .02)
+                t.sheet(np.stack([np.array([(x, front_y(x, h), h) for x in q]) for h in (z, z1)]), "plate", W2, flip=True)
+            t.box(-door, door, -138.9, -138.5, 24.2, 25.6, "plate", W2, .02)      # also the inside above the door
             t.box(-door - .18, -door, -139.25, -138.5, z, 24.75, "paint", "#2f87c4", .03)
             t.box(door, door + .18, -139.25, -138.5, z, 24.75, "paint", "#2f87c4", .03)
             t.box(-door - .18, door + .18, -139.25, -138.5, 24.75, 24.95, "paint", "#2f87c4", .03)

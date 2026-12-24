@@ -153,6 +153,6 @@ void AIslandPilot::AnimatePan(double Dt)
         if(K.heads!=T.Heads) Tell(4u,Me); if(K.thanks!=T.Thanks) Tell(5u,Me);
     }
     T.bKnown=true; T.bHeld=K.holds; T.Load=K.load; T.Tosses=K.tosses; T.Catches=K.catches; T.Stuck=K.stuck; T.Peels=K.peels; T.Splats=K.splats; T.Heads=K.heads; T.Plates=K.plates; T.Feasts=K.feasts; T.Gifts=K.gifts; T.Eaten=K.eaten; T.Pours=K.pours; T.Served=K.served; T.Thanks=K.thanks;
-    const auto Lay=[](UInstancedStaticMeshComponent* Row,TArray<FTransform>& All,int Room,const FVector& Rest) { if(All.Num()>Room) All.SetNum(Room); while(All.Num()<Room) All.Add(FTransform(FQuat::Identity,Rest*100.,FVector(.0005))); Row->BatchUpdateInstancesTransforms(0,All,true,true,false); };
+    const auto Lay=[](UInstancedStaticMeshComponent* Row,TArray<FTransform>& All,int Room,const FVector& Rest) { if(All.Num()>Room) All.SetNum(Room); while(All.Num()<Room) All.Add(FTransform(FQuat::Identity,Rest*100.,FVector(.0005))); RollRow(Row,All,true); };
     Lay(T.Cakes,Cakes,FThuis::FCook::CakeRoom,Plate); Lay(T.Pans,Pans,FThuis::FCook::PanRoom,Hob);
 }

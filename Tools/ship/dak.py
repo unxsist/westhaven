@@ -401,6 +401,7 @@ def bell(t, r, h, col, light, deep, eyes, look=PI, n=48, spots=True):
         rows.append(np.stack([r * rr * hem * np.cos(a), r * rr * hem * np.sin(a), np.full(n + 1, zz * h) + dz], 1))
         cols.append([rgb(deep if u == 0 else (light if u == 1 else col), .55 if u < 2 else .25)] * n)
     t.sheet(rows, "gloss", np.array(cols[:-1]), flip=True)
+    t.sheet([q * [.985, .985, 1] for q in rows[:4]], "gloss", np.array(cols[:3]))          # the inside of the hem
     if spots:                                               # the clover in its crown
         z = h * 1.0
         for k in range(4):
@@ -471,7 +472,7 @@ def lantern(parts):
     b = Part()
     bell(b, 2.55, 2.05, "#a86cf0", "#ffc4ec", "#ff6fae", .46)
     b.lathe([(2.70, .10), (2.70, .24)], "glow", rgb("#ffd0f4"), 48, hard=80)
-    b.plate(circle(0, 0, 2.3, 40)[::-1], (), -.10, 0, "glow", rgb("#ffb8ea"), under=False)
+    b.plate(circle(0, 0, 2.60, 40), (), -.10, 0, "glow", rgb("#ffb8ea"), down=True)
     t.put(b, [(x, y, h + .55)])
     for k in range(11):                                     # its arms, round the shaft on the side of the ship
         a = PI * .36 + k * (PI * 1.28) / 10
@@ -493,8 +494,8 @@ def car(parts):
         t.plate(circle(.48 * math.cos(b), .48 * math.sin(b), .19, 18), (), .010, 0, "paint", BELLS[k][0])
     t.lathe([(r + .01, -.12), (r + .01, -.05)], "lamp", rgb("#ffc4ec"), 40, hard=80)
     t.lathe([(r, h), (r + .05, h + .10), (r * .7, h + .24), (1e-3, h + .30)], "gloss", "#ff8ac8", 40, hard=50)
-    t.plate(circle(0, 0, r, 40)[::-1], (), h, 0, "gloss", "#fff3fb", under=False)
-    t.plate(circle(0, 0, .5, 28)[::-1], (), h - .012, 0, "lamp", rgb("#ffe6c8"), under=False)
+    t.plate(circle(0, 0, r, 40), (), h, 0, "gloss", "#fff3fb", down=True)
+    t.plate(circle(0, 0, .5, 28), (), h - .012, 0, "lamp", rgb("#ffe6c8"), down=True)
     for s in (-1, 1):
         a = np.linspace(-PI * .30, PI * .30, 13) + s * PI / 2
         t.sheet([[(r * .97 * math.cos(v), r * .97 * math.sin(v), zz) for v in a] for zz in (.04, h)], "glass", "#f3d6ff", two=True)

@@ -274,7 +274,7 @@ def bovenplein(rng):
         e, t = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]); w = .30 if k % 4 == 0 else .22
         P = [(0, 0, 0), (*(e * L * .32 + t * w), 0), (*(e * L), 0), (*(e * L * .32 - t * w), 0)]; q.add("gloss", np.array(P), [(0, 2, 1), (0, 3, 2)], None, None, rgb(c)); t2 = q.mats["gloss"][-1]
         if np.cross(np.subtract(P[2], P[0]), np.subtract(P[1], P[0]))[2] < 0: t2[1] = t2[1][:, ::-1]; t2[2] = -t2[2]
-    p.put(q, [tuple(pol(99., 0, z + .02))]); p.lathe([(2.75, 0), (3.0, 0)], "gloss", BLAUW, 48, tuple(pol(99., 0, z + .02)))
+    p.put(q, [tuple(pol(99., 0, z + .02))]); p.lathe([(3.0, 0), (2.75, 0)], "gloss", BLAUW, 48, tuple(pol(99., 0, z + .02)))
     # both ends of the top terrace
     for a0, a1 in ((WIDE, WIDE + 6.8 / 88), (-WIDE - 12.4 / 88, -WIDE)):
         r0 = ROWS[-1]["r"]; A = np.linspace(a0, a1, 9); vel(p, pol(np.linspace(r0, r0 + 5.2, 4)[None], A[:, None], z), "paint", KALK2, (0, 0, 1)); flagstones(p, r0 + .1, r0 + 5.1, a0, a1, z, rng)
@@ -334,6 +334,7 @@ def wit1(rng):
     half = np.array([(1.05 * math.cos(u), 3.05 + .85 * math.sin(u)) for u in np.linspace(0, PI, 11)])
     upright(p, om, [rect(-.55, .55, .02, 2.3), rect(-2.3, -1.2, .95, 2.15), rect(1.2, 2.3, .95, 2.15), half], 0., .30, "paint", KALK)
     p.box(-e, e, -D, -.29, 0, h, "paint", KALK, 0); w = np.array([[(R * math.cos(u), y, h + .05 + 1.55 * math.sin(u)) for u in t] for y in (-.28, -1.4, -2.6, -D)]); vel(p, w, "paint", KALK, np.stack([np.cos(t), 0 * t, np.sin(t)], 1)[None].repeat(4, 0))
+    upright(p, np.array([(R * math.cos(u), h - .02 + (.07 + 1.55 * math.sin(u) if 0 < u < PI else 0)) for u in t]), (), -D + .10, .10, "paint", KALK)      # the vault is shut at the back too: he comes over the roofs
     p.pipe(np.array([(R * math.cos(u), -.13, h + .05 + 1.55 * math.sin(u)) for u in t]), .17, "paint", KALK, 10); huizen.kamer(p, -1.05, 1.05, 3.05, 3.9, -.14); p.box(-1.05, 1.05, -.12, -.05, 3.02, 3.10, "paint", BLAUW, .01); p.box(-.03, .03, -.12, -.06, 3.05, 3.9, "paint", BLAUW, 0)
     for s in (-1, 1): p.box(s * 2.62 - (.38 if s < 0 else 0), s * 2.62 + (.38 if s > 0 else 0), -D + .02, .03, h, h + .12, "paint", KALK, .03)
     deur(p, 0, 1.1, .02, 2.3, BLAUW, True, -.14); blauw_raam(p, -1.75, 1.1, .95, 2.15, BLAUW, True, True, rng); blauw_raam(p, 1.75, 1.1, .95, 2.15, BLAUW); lampje(p, .85, 2.0); potten(p, ((.95, .42, 1.15), (2.6, .36, .9)), rng)
@@ -437,7 +438,7 @@ def tafel(rng):
 
 def put_(rng):
     """The well on the little square, with an old olive tree beside it."""
-    p = Part(); p.lathe([(1.0, 0), (1.02, .70), (1.08, .78), (1.08, .86), (.80, .86), (.78, .3)], "paint", KALK, 28); p.lathe([(0, .45), (.80, .45)], "gloss", "#3a8fc0", 28)
+    p = Part(); p.lathe([(1.0, 0), (1.02, .70), (1.08, .78), (1.08, .86), (.80, .86), (.78, .3)], "paint", KALK, 28); p.lathe([(.80, .45), (0, .45)], "gloss", "#3a8fc0", 28)
     for s in (-1, 1): p.box(s * .92 - .08, s * .92 + .08, -.08, .08, .8, 2.35, "wood", "#a87a4a", .01)
     p.cyl((-1.05, 0, 2.2), (1.05, 0, 2.2), .07, "wood", "#c79a66", 10); p.pipe(np.array([(0, 0, 2.2), (0, 0, 1.35)]), .02, "fabric", "#e8dcc0", 6); p.lathe([(0, 1.0), (.14, 1.0), (.19, 1.33), (.17, 1.33), (0, 1.05)], "paint", BLAUW, 14)
     return p
@@ -535,7 +536,7 @@ def boot(wit, rand):
     return lambda rng: bootromp(Part(), wit, rand, rng)
 
 
-NAMEN = {"Wit1": wit1, "Wit2": wit2, "Wit3": wit3, "Wit4": wit4, "Wit5": wit5, "Wit6": wit6, "Wit7": wit7, "Koepelkap": kap, "Kruik1": kruik(0), "Kruik2": kruik(1), "Witbank": witbank, "Tafel": tafel, "Put": put_, "Olijf": olijf, "Klokpoort": poort, "Klok": klok, "Molen": molen, "Molenwiek": wieken,
+NAMEN = {"Wit1": wit1, "Wit2": wit2, "Wit3": wit3, "Wit4": wit4, "Wit5": wit5, "Wit6": wit6, "Wit7": wit7, "Koepelkap": kap, "Kruik1": kruik(0), "Kruik2": kruik(1), "Witbank": witbank, "Tafel": tafel, "Put": put_, "Olijf": olijf, "Klokpoort": poort, "Dorpsbel": klok, "Molen": molen, "Molenwiek": wieken,
          "Cabine": cabine, "Cabinespoor": spoor, "Glijgoot": glijbaan, "Bovenplein": bovenplein, "Witboot1": boot("#ffffff", "#1f5fb8"), "Witboot2": boot("#6fb0e0", "#ffffff"), "Witboot3": boot("#ffffff", "#e8503a"), "Witkotter": lambda r: kotter(r, "#1f5fb8", "#ffffff")}
 
 
@@ -564,7 +565,7 @@ def dorp(ps, grond):
     for b in G["boats"]: zet_(b["m"], b["x"] - mx, b["y"] - my, 0, b["yaw"])
     for a in G["mills"]: zet_("Molen", a[0] - mx, a[1] - my, a[2], a[3] + q90); f = (math.cos(a[3]), math.sin(a[3])); zet_("Molenwiek", a[0] - mx + f[0] * 3.05, a[1] - my + f[1] * 3.05, a[2] + 7.15, a[3] + q90)
     o = pol(G["poort"], 0, ROWS[-1]["z"]); zet_("Klokpoort", *o, q90)
-    for x, h in ((-3.3, -.15), (-1.55, .35), (0, 1.0), (1.55, .35), (3.3, -.15)): zet_("Klok", o[0], o[1] - x, o[2] + 5.0 + h, q90)
+    for x, h in ((-3.3, -.15), (-1.55, .35), (0, 1.0), (1.55, .35), (3.3, -.15)): zet_("Dorpsbel", o[0], o[1] - x, o[2] + 5.0 + h, q90)
     c = np.array(G["rope"]); m = c[0] + (c[1] - c[0]) * .45; zet_("Cabine", m[0] - mx, m[1] - my, m[2], -(-1.16) + q90); zet_("Put", *pol(ROWS[4]["r"] + 5.4, 0, ROWS[4]["z"]), q90); zet_("Olijf", *pol(ROWS[4]["r"] + 5.6, .062, ROWS[4]["z"]), 0)
 
 

@@ -32,6 +32,19 @@ int main() {
     for(int k=0;k<=20;k++) { const double r=kd::RopeLowR+(kd::RopeHighR-kd::RopeLowR)*k/20.,z=kd::Level(0)+(kd::Level(kd::Rows-1)-kd::Level(0))*k/20.; const Waypoint q=kd::At(r,kd::RopeA); if(Terrain(q.x,q.y)>z-.15) { Check(false,"the rails lie above the ground",z,Terrain(q.x,q.y)); break; } }
     // ---- Every house: a floor before its door and nothing in the way.
     { int shut=0; for(const auto& h:kd::Houses()) { const double x=h.x+std::cos(h.yaw)*.75,y=h.y+std::sin(h.yaw)*.75; if(std::abs(g.Floor(x,y,h.z+.4)-h.z)>.1 || g.Obstructed(x,y,h.z+.05,.3)) { shut++; std::printf("  %s on terrace %d at %.2f\n",h.model,h.row,h.a); } } Check(!shut,"room before every door",shut); }
+    // ---- The garden on the slopes: on the ground, beside the village, clear of the slide and the cabin; both sides have theirs.
+    { int south=0,north=0,wrong=0; std::vector<int> kinds(size_t(kd::Kinds),0);
+      for(const auto& p:kd::Garden()) {
+          (p.y>kd::Y?south:north)++; kinds[size_t(p.kind)]++; const double land=Terrain(p.x,p.y); bool ok=p.z<=land && p.z>land-1.4 && land>2.;
+          for(const Waypoint& q:kd::Slide()) if(std::hypot(q.x-p.x,q.y-p.y)<1.6 && q.z<p.z+1.6*p.size) ok=false;
+          for(int k=0;k<=40;k++) { const Waypoint q=kd::At(kd::RopeLowR+(kd::RopeHighR-kd::RopeLowR)*k/40.,kd::RopeA); if(std::hypot(q.x-p.x,q.y-p.y)<2.4) ok=false; }
+          for(const Block& b:g.walls) if(std::abs(b.x-p.x)<12. && std::abs(b.y-p.y)<12. && b.top>p.z+.3 && b.low<p.z+1.) {
+              const double dx=p.x-b.x,dy=p.y-b.y; if(std::abs(dx*b.turn.c+dy*b.turn.s)<b.halfX && std::abs(dy*b.turn.c-dx*b.turn.s)<b.halfY) { ok=false; break; }
+          }
+          if(!ok && wrong++<60) std::printf("  plant %d at %.1f %.1f %.1f, land %.1f\n",p.kind,p.x,p.y,p.z,land);
+      }
+      int least=9999; for(int n:kinds) least=std::min(least,n); std::printf("  %d plants in the south, %d in the north, the rarest kind %d times\n",south,north,least);
+      Check(!wrong && south>90 && north>70 && south+north<450 && least>5,"the garden on both slopes",wrong,south+north); }
     // ---- From the harbour to the rim over the stairs, in the south and in the north, and down again.
     for(int s:{1,-1}) { Waypoint p=kd::At(kd::Edge(0)+2.,0.); Put(g,p.x,p.y,kd::Level(0)); bool ok=true; double at=0.,took=0.; int row=0; std::vector<kd::Flight> mine; for(const auto& f:kd::Flights()) if(f.foot*s>0.) mine.push_back(f);
         for(const auto& f:mine) { if(!ok) break; const double base=kd::Edge(f.row)+(f.row?0.:2.),r=base+(kd::FlightIn+kd::FlightOut)*.5,away=(f.foot>f.top?1.:-1.)*1.1/r; row=f.row;

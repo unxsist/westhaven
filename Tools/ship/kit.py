@@ -307,8 +307,8 @@ class Part:
         t = np.linspace(-PI / 2, PI / 2, rows + 1)
         return self.lathe(np.stack([np.maximum(1e-4, np.cos(t)) * r, np.sin(t) * r], 1), mat, col, seg, at, hard=80)
 
-    def plate(self, outer, holes=(), z=0.0, thick=0.0, mat="paint", col=WHITE, side=None, sidecol=None, under=True):
-        """A flat floor with holes. outer/holes: (n,2) outlines. Sides and underside when `thick`."""
+    def plate(self, outer, holes=(), z=0.0, thick=0.0, mat="paint", col=WHITE, side=None, sidecol=None, under=True, down=False):
+        """A flat floor with holes. outer/holes: (n,2) outlines, either way round. Sides and underside when `thick`. down: a ceiling or a lamp, seen from below only."""
         from mathutils.geometry import tessellate_polygon
         from mathutils import Vector
         outer = np.asarray(outer, float)
@@ -325,6 +325,9 @@ class Part:
         t = t[np.abs(s) > 1e-9]
         n = len(V)
         P = np.column_stack([V, np.full(n, z)])
+        if down:
+            self.add(mat, P, t[:, ::-1], np.broadcast_to(np.array([0, 0, -1.0]), (len(t), 3, 3)), None, col)
+            return self
         self.add(mat, P, t, np.broadcast_to(np.array([0, 0, 1.0]), (len(t), 3, 3)), None, col)
         if thick:
             side = side or mat

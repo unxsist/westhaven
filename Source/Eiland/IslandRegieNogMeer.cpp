@@ -47,8 +47,8 @@ void Draw(const Game& g,Regie& r,Act& a,Scene& s)
         if(!up1) { sq=.72+.05*std::sin(now*1.6+k); if(int(now/3.1)%4==k && std::fmod(now,3.1)<.03 && c.d<40.) r.Say(Hear::Snore,p.x,p.y,p.z+.5,.5,k==3?2:0); Zees(s,p.x,p.y,p.z+(k==3?1.4:1.),now,k,.24); if(a.phase==Goes) sq=.7; }
         else if(woke<.9) { up=.8*Bump(woke/.6); sq=1.+.25*Bump(woke/.35); if(r.Fresh(a,k)) { r.Say(Voice[k],p.x,p.y,p.z+.7,1.,k); r.Say(Hear::Pop,p.x,p.y,p.z+1.,.7); } }
         else if(a.phase==Sleeps) up=.10*Hop(now+k*.2,.5);
-        // Four voices, each two bars behind the other: a real canon.
-        if(a.phase==Sings) for(int n=0;n<Notes;n++) { const double at=(Song[n].at+8.*k)*Beat1+.3,u=(t-at)/.34; if(u>=0. && u<1.) { up=.26*Bump(u); sq=1.+.16*Bump(u); nod=-.18*Bump(u); if(u<.12 && !(a.heard>>(8+k*4)&15) ) { a.heard|=(n%15+1)<<(8+k*4); r.Say(Voice[k],p.x,p.y,p.z+.7,.8,Song[n].step+4); r.Say(Hear::Note,p.x,p.y,p.z+1.,k==3?.7:1.,(Song[n].step<0?-5:Tune[Song[n].step])+(k==0?-12:k==3?-12:k==1?12:0)); } else if(u>=.5) a.heard&=~(15<<(8+k*4)); } }
+        // Four voices, each two bars behind the other: a real canon. Every voice remembers its last note, so none is sung twice, however fast the pictures come.
+        if(a.phase==Sings) for(int n=0;n<Notes;n++) { const double at=(Song[n].at+8.*k)*Beat1+.3,u=(t-at)/.34; if(u>=0. && u<1.) { up=.26*Bump(u); sq=1.+.16*Bump(u); nod=-.18*Bump(u); if(u<.5 && (a.heard>>(8+k*4)&15)!=n%15+1) { a.heard=(a.heard&~(15<<(8+k*4)))|(n%15+1)<<(8+k*4); r.Say(Voice[k],p.x,p.y,p.z+.7,.8,Song[n].step+4); r.Say(Hear::Note,p.x,p.y,p.z+1.,k==3?.7:1.,(Song[n].step<0?-5:Tune[Song[n].step])+(k==0?-12:k==3?-12:k==1?12:0)); } } }
         if(a.phase==Bows) { nod=.6*Bump((t-.5)/1.4); up=t>2.?.35*Hop(t+k*.15,.4):0.; }
         const double z=p.z+up*in,w=in; if(k==0) { Prop& q=Down1(s,Model::Frog,p.x,p.y,z,yaw,2.4*w,sq); q.pitch=nod; } else if(k==1) { Prop& q=Down1(s,Model::Mouse,p.x,p.y,z,yaw,1.5*w,sq); q.pitch=nod; } else if(k==2) { Prop& q=Down1(s,Model::Duckling,p.x,p.y,z,yaw,1.5*w,sq); q.pitch=nod; }
         else { Prop& q=Down1(s,Model::Owl,p.x,p.y,z,yaw,1.55*w,sq); q.pitch=nod; const V h=Off(p.x,p.y,yaw,std::sin(nod)*.8*w); Prop& e=s.Put(Model::OwlHead,h.x,h.y,z+.52*1.55*w*sq,up1?yaw+.3*std::sin(now*1.3):yaw,1.55*w); e.pitch=nod+(up1?0.:.45); }
@@ -146,7 +146,7 @@ void Run(Game& g,Regie& r,Act& a,double dt)
     case Race: {
         if(Taps(a)) a.v[3+std::clamp(a.struck,0,2)]=r.clock-a.began+.95;
         if(t<2.2) break;
-        for(int k=0;k<3;k++) { const bool cheered=a.v[size_t(3+k)]>r.clock-a.began; a.v[size_t(k)]+=dt*(cheered?1.15:.24+.10*std::sin(r.clock*.7+k*2.1+a.Luck(k)*6.)); }
+        for(int k=0;k<3;k++) { const bool cheered=a.v[size_t(3+k)]>r.clock-a.began; a.v[size_t(k)]+=dt*(cheered?.95:.24+.10*std::sin(r.clock*.7+k*2.1+a.Luck(k)*6.)); }
         for(int k=0;k<3;k++) if(a.v[size_t(k)]>=Long) { a.v[6]=k; r.Goes(a,Wins); break; }
         break; }
     case Wins: if(t>10.) { a.v[7]=1.; r.Goes(a,Goes); } break;
@@ -219,7 +219,8 @@ namespace soap
 {
 enum : int { Waits, Floats, Rides, Goes }; constexpr double Long=42.; constexpr int Pumps=4;
 double Full(const Act& a) { return a.v[1]<.5?.62:a.v[1]<1.5?.80:1.45; }
-bool Fits(const Game& g,Regie& r,Act& a) { return Fair(g) && g.weather.wind<.8 && g.Player().z<80. && Spot(g,r,a,3.4,.6,.85) && Open(g,a.x,a.y,8.); }
+V Drift(const Act& a,double t);
+bool Fits(const Game& g,Regie& r,Act& a) { return Fair(g) && g.weather.wind<.8 && g.Player().z<80. && Spot(g,r,a,3.4,.6,.85) && Open(g,a.x,a.y,8.) && Clear(g,a,Long,Drift); }
 V Mouth(const Act& a) { V p=From(a,1.55); p.z=a.z+1.25; return p; }
 void Run(Game& g,Regie& r,Act& a,double)
 {
@@ -237,7 +238,7 @@ V Drift(const Act& a,double t) { const V m=Mouth(a); const double e=Soft((t-.5)/
 bool Sits(const Game& g,const Act& a,int k,double clock,Seat& q)
 {
     if(k>1 || !(a.phase==Rides || (a.phase==Waits && a.v[1]>1.5 && a.v[0]>=Pumps))) return false;
-    const double t=a.phase==Rides?clock-a.since:0.; const V p=Drift(a,t); const double yaw=a.yaw+.5*t*.35,floor=std::max({Terrain(p.x,p.y),0.,g.Floor(p.x,p.y,p.z+4.)}); const V o=Off(p.x,p.y,yaw,0.,k?.42:-.42); q.at={o.x,o.y,std::max(p.z,floor+1.4)-.35}; q.ahead={std::cos(yaw),std::sin(yaw),0.}; q.up={.12*std::sin(clock*1.1),.12*std::cos(clock*.9),1.}; q.back=8.; q.rise=2.; return true;
+    const double t=a.phase==Rides?clock-a.since:0.; const V p=Drift(a,t); const double yaw=a.yaw+.5*t*.35,floor=std::max({Terrain(p.x,p.y),0.,g.Floor(p.x,p.y,p.z+.6)}); const V o=Off(p.x,p.y,yaw,0.,k?.42:-.42); q.at={o.x,o.y,std::max(p.z,floor+1.4)-.35}; q.ahead={std::cos(yaw),std::sin(yaw),0.}; q.up={.12*std::sin(clock*1.1),.12*std::cos(clock*.9),1.}; q.back=8.; q.rise=2.; return true;
 }
 Can Offer(const Game& g,const Regie& r,const Act& a)
 {

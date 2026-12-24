@@ -6,6 +6,7 @@
 #include "IslandCityPlaces.h"
 #include "IslandAtlas.h"
 #include "IslandPotloodLijn.h"
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -27,8 +28,13 @@ namespace
 constexpr double Tau=6.283185307179586;
 int bad=0;
 void Say(bool yes,const char* what,const std::string& more="") { if(!yes) { ++bad; std::printf("FAIL  %s  %s\n",what,more.c_str()); } }
-#ifdef _WIN32      // there is no such clock there: the time since the program began (std::clock counts wall time on Windows) is what comes closest
-double Clock() { return double(std::clock())*1.e3/CLOCKS_PER_SEC; }
+#ifdef _WIN32      // the cycles this thread has had; how long one of them lasts is measured once, against the times Windows keeps (in steps of 16 ms)
+extern "C" __declspec(dllimport) void* __stdcall GetCurrentThread(); extern "C" __declspec(dllimport) int __stdcall QueryThreadCycleTime(void*,unsigned long long*); extern "C" __declspec(dllimport) int __stdcall GetThreadTimes(void*,unsigned long long*,unsigned long long*,unsigned long long*,unsigned long long*);
+double Clock()
+{
+    static const double rate=[] { unsigned long long c=0,made=0,left=0,kernel=0,user=0; do { QueryThreadCycleTime(GetCurrentThread(),&c); GetThreadTimes(GetCurrentThread(),&made,&left,&kernel,&user); } while(kernel+user<3000000ull); return double(kernel+user)*1.e-4/double(c); }();
+    unsigned long long c=0; QueryThreadCycleTime(GetCurrentThread(),&c); return double(c)*rate;
+}
 #else
 double Clock() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t); return t.tv_sec*1.e3+t.tv_nsec*1.e-6; }     // of this test alone: the machine is shared
 #endif
@@ -61,6 +67,7 @@ struct Dice { uint32_t s=77; double operator()(double a,double b) { s=s*1664525u
 
 // What a finished line has to be. The worst numbers of everything go into `worst`.
 struct Worst { double turn=0.,twist=0.,up=0.,down=0.,gap=0.,ground=0.,side=0.,heavy=0.,light=0.,slow=1.e9,fast=0.,jerk=0.,road=0.,self=0.; } all;
+std::vector<std::pair<double,std::string>> knots;   // which lines run through themselves, and how much
 void Judge(const Game& g,const Line& l,const std::string& name)
 {
     const pen::Spec& s=pen::Of(l.sort); const int n=int(l.nodes.size());
@@ -102,9 +109,10 @@ void Judge(const Game& g,const Line& l,const std::string& name)
     Say(w.up<s.up*1.12+.05 && w.down<s.down*1.12+.05,"never too steep",name+F(" %.2f %.2f",w.up,w.down));
     Say(w.ground<(l.sort==pen::Sort::Slide || l.sort==pen::Sort::River?.9:l.sort==pen::Sort::Mine?1.15:.5),"not in the ground",name+F(" %.2f ",w.ground)+where);
     Say(w.road<(l.sort==pen::Sort::Zip?2.6:1.),"the cars fit under it",name+F(" %.2f",w.road)+cross);
+    Say(s.cars<1 || w.self<9.,"it does not run through itself",name+F(" %.0f times",w.self));
     Say(w.slow>3.,"it never stops half way",name+F(" %.1f",w.slow));
     Say(w.heavy<5.6 && w.light>-1.6,"not too heavy, not too light",name+F(" %.1f %.1f",w.heavy,w.light));
-    all.turn=std::max(all.turn,w.turn); all.twist=std::max(all.twist,w.twist); all.ground=std::max(all.ground,w.ground); all.road=std::max(all.road,w.road); all.heavy=std::max(all.heavy,w.heavy); all.light=std::min(all.light,w.light); all.side=std::max(all.side,w.side); all.slow=std::min(all.slow,w.slow); all.fast=std::max(all.fast,w.fast); all.self+=w.self;
+    all.turn=std::max(all.turn,w.turn); all.twist=std::max(all.twist,w.twist); all.ground=std::max(all.ground,w.ground); all.road=std::max(all.road,w.road); all.heavy=std::max(all.heavy,w.heavy); all.light=std::min(all.light,w.light); all.side=std::max(all.side,w.side); all.slow=std::min(all.slow,w.slow); all.fast=std::max(all.fast,w.fast); all.self+=w.self; if(w.self>0.) knots.push_back({w.self,name+F(" of %.0f m",n)});
 }
 
 // ---- Things he might draw. Points round a place, as his hand would give them.
@@ -176,10 +184,10 @@ void Shapes(const char* dir)
 namespace
 {
 struct Play {
-    std::unique_ptr<Game> g; std::string name; double t=0.,worst=0.,sum=0.; int pictures=0; std::vector<pen::Event> seen;
+    std::unique_ptr<Game> g; std::string name; double t=0.,worst=0.,when=0.,sum=0.; int pictures=0; std::vector<pen::Event> seen;
     explicit Play(const std::string& n,double x=-1000.,double y=62.,double yaw=0.):g(World(x,y,yaw)),name(n) {}
     void Step(Control c={},double dt=1./60.) {
-        const double from=Clock(); g->Step(c,dt); const double cost=Clock()-from; worst=std::max(worst,cost); if(cost>4. && std::getenv("PRAAT")) { std::printf("  %.1f ms at %.2f s:",cost,t); for(const auto& e:g->pencil.events) std::printf(" event %d",int(e.what)); std::printf(" draws %d lines %zu\n",int(g->pencil.draws),g->pencil.lines.size()); } sum+=cost; ++pictures; t+=dt;
+        const double from=Clock(); g->Step(c,dt); const double cost=Clock()-from; if(cost>worst) { worst=cost; when=t; } if(cost>4. && std::getenv("PRAAT")) { std::printf("  %.1f ms at %.2f s:",cost,t); for(const auto& e:g->pencil.events) std::printf(" event %d",int(e.what)); std::printf(" draws %d lines %zu\n",int(g->pencil.draws),g->pencil.lines.size()); } sum+=cost; ++pictures; t+=dt;
         for(const pen::Event& e:g->pencil.events) seen.push_back(e);
     }
     int Count(pen::Did d) const { int n=0; for(const auto& e:seen) n+=e.what==d; return n; }
@@ -345,7 +353,9 @@ void Land1()
     using pen::Sort; using pen::Did;
     { Play p("a hill"); p.Take(); Control k; k.pen.pick=int(Sort::Hill); p.Step(k); Say(p.g->pencil.sort==Sort::Hill,"it is a hill now",p.name);
       const double x0=-985.,y0=62.; const auto at=[=](double t) { return Raw{x0+30.+60.*t,y0+12.*std::sin(t*3.),0.}; };
+      p.Wait(2.);      // what every game does once, a second after its start
       p.worst=p.sum=0.; p.pictures=0; const double b=Clock(); p.Draw(at,3.); const double cost=(Clock()-b)/180.,worst1=p.worst;
+      Say(worst1<12.,"a hill grows without a hiccup",p.name+F(" %.1f ms at %.2f s",worst1,p.when));
       p.Wait(3.); const auto& pen1=p.g->pencil;
       double top=0.,steep=0.,sides=0.; for(double x=x0-40.;x<x0+160.;x+=1.) for(double y=y0-70.;y<y0+70.;y+=1.) {
           const double up=pen1.Raise(x,y); top=std::max(top,up); sides=std::max(sides,std::abs(up-pen1.Raise(x+1.,y))); steep=std::max(steep,std::hypot(up-pen1.Raise(x+1.,y),up-pen1.Raise(x,y+1.)));
@@ -519,13 +529,15 @@ void Wilds(int third)
 // What it costs, with everything full.
 void Cost()
 {
+    // What a program does once, whoever asks for it first (the map of the coast): not the pencil's, and in the game long done before he draws.
+    { Play first("before anything is drawn"); first.Wait(5.); std::printf("the first five seconds: worst picture %.1f ms, at %.2f s\n",first.worst,first.when); }
     Play p("twenty of them and a long one"); p.g->pencil.open=true; Dice d;
     std::vector<Raw> h; for(int i=0;i<500;i++) { const double a=i*.012; h.push_back({-600.+380.*std::cos(a)+i*.4,-200.+300.*std::sin(a),12.+10.*std::sin(i*.07)}); } p.g->pencil.Add(*p.g,pen::Sort::Coaster,0,h,false,true);
     for(int k=0;k<20;k++) { h.clear(); double x=-1050.+30.*(k%7),y=20.+40.*(k/7),a=k; for(int i=0;i<30;i++) { h.push_back({x,y,3.+d(0.,12.)}); a+=d(-.4,.4); x+=3.*std::cos(a); y+=3.*std::sin(a); } p.g->pencil.Add(*p.g,pen::Sort(k%pen::Sorts),k%6,h,false,true); }
-    p.worst=p.sum=0.; p.pictures=0; p.Wait(5.); const double full=p.sum/p.pictures;
+    const double from=p.t; p.worst=p.sum=0.; p.pictures=0; p.Wait(5.); const double full=p.sum/p.pictures;
     Play q("nothing drawn"); q.Wait(5.); const double none=q.sum/q.pictures;
-    std::printf("cost: %d lines, %d m: %.3f ms a picture with, %.3f without, worst %.2f\n",int(p.g->pencil.lines.size()),p.g->pencil.Metres(),full,none,p.worst);
-    Say(full-none<.15,"it costs next to nothing",p.name+F(" %.3f",full-none));
+    std::printf("cost: %d lines, %d m: %.3f ms a picture with, %.3f without, worst %.2f at %.2f s\n",int(p.g->pencil.lines.size()),p.g->pencil.Metres(),full,none,p.worst,p.when-from);
+    Say(full-none<.15,"it costs next to nothing",p.name+F(" %.3f",full-none)); Say(p.worst<9.,"no hiccup with them lying there",p.name+F(" %.1f",p.worst));
     // And while he draws two kilometres.
     p.worst=p.sum=0.; p.pictures=0; const auto at=[](double t) { return Raw{-985.+55.*std::cos(t*70.),62.+50.*std::sin(t*61.),12.+9.*std::sin(t*47.)}; }; p.Draw(at,20.);
     std::printf("drawing over all that: %.2f ms a picture, worst %.2f\n",p.sum/p.pictures,p.worst); Say(p.sum/p.pictures<1.2,"drawing keeps the picture smooth",p.name+F(" %.2f",p.sum/p.pictures)); Say(p.worst<9.,"no hiccup",p.name+F(" %.1f",p.worst));
@@ -546,6 +558,7 @@ int main(int argc,char** argv)
     if(!dir && all_("wild2")) Wilds(1);
     if(!dir && all_("wild3")) Wilds(2);
     if(!dir && all_("kosten")) Cost();
+    std::sort(knots.begin(),knots.end(),[](const auto& a,const auto& b) { return a.first>b.first; }); for(size_t i=0;i<knots.size() && i<14;i++) std::printf("  through itself %5.0f times: %s\n",knots[i].first,knots[i].second.c_str());
     std::printf("worst: turn %.3f twist %.3f  under the ground %.2f  over the road %.2f short  %.1f..%.1f g, sideways %.1f  %.1f..%.1f m/s  through itself %.0f\n",all.turn,all.twist,all.ground,all.road,all.heavy,all.light,all.side,all.slow,all.fast,all.self);
     if(bad) { std::printf("%d wrong\n",bad); return 1; }
     std::printf("the pencil is fine\n");

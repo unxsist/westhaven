@@ -325,8 +325,11 @@ void Weaver::Begin(Sort sort,int self) { hand.clear(); rest.clear(); knots.clear
 namespace
 {
 // What lies in the way: the lowest and the highest the line may be, a metre at a time.
-struct Bounds { std::vector<double> low,high; std::vector<uint8_t> through; };
-void Look(const Game& g,const Pencil& all,const Spec& s,int own,int firm,const std::vector<Step>& plan,const std::vector<double>& aim,int skipFirst,int skipLast,bool startGrade,bool endGrade,double start,Bounds& o)
+// Where this piece comes over or under something of his that lies there already, itself included. One lane is one stretch of that: it goes over the whole of it or under the whole of it, never up through the middle.
+struct Lane { int line=-1,at=0,seen=0,first=0; double over=0.,under=0.; bool below=false; };      // line: -1 is this piece itself. over, under: the room it needs from heart to heart
+struct Meet { int k,lane,a,b; double z0,z1; };                                                    // at place k of the plan. a, b: which places of the plan itself lie there; otherwise the lowest and highest heart of that line
+struct Bounds { std::vector<double> low,high,bareLow,bareHigh,ground; std::vector<uint8_t> through; std::vector<Lane> lanes; std::vector<Meet> meets; };        // bare: without the lanes
+void Look(const Game& g,const Pencil& all,const Spec& s,const std::vector<Step>& plan,const std::vector<double>& aim,bool startGrade,bool endGrade,double start,Bounds& o)
 {
     const int n=int(plan.size());
     o.low.assign(size_t(n),-Never); o.high.assign(size_t(n),Never); o.through.assign(size_t(n),0);
@@ -384,55 +387,98 @@ void Look(const Game& g,const Pencil& all,const Spec& s,int own,int firm,const s
         const size_t k=size_t(turn?n-1-i:i),j=turn?k+1:k-1;
         if(under[j] && !under[k] && aim[k]<ground[k]+.4) { under[k]=1; o.low[k]=built[k]; }
     }
-    for(int k=0;k<n && s.clear<5.;k++) {
-        const Step& p=plan[size_t(k)];
-        const double z=aim[size_t(k)];
+    o.ground=std::move(ground);
+}
+// All of his that lies on the way of this piece, stretch by stretch.
+void Gather(const Pencil& all,const Spec& s,int own,int firm,const std::vector<Step>& plan,int skipFirst,int skipLast,Bounds& o)
+{
+    o.lanes.clear(); o.meets.clear();
+    if(s.clear>5.) return;                               // a hill has no layers: what he scribbles on it is one hill
+    struct Hit { int line,i; double z; const Spec* spec; };
+    std::vector<Hit> hits; const int n=int(plan.size()); const double near=s.half*2.+.6;
+    for(int k=0;k<n;k++) {
+        const Step& p=plan[size_t(k)]; hits.clear();
         all.Around(p.x,p.y,s.half+4.4,[&](const Line& l,size_t i) {
-            const bool self=l.id==own;
-            if(self && (std::abs(double(firm-1-int(i))+k)<30. || (skipFirst>=0 && int(i)<skipFirst+30 && k>n-1-skipLast-30))) return;
+            if(l.id==own && (std::abs(double(firm-1-int(i))+k)<30. || (skipFirst>=0 && int(i)<skipFirst+30 && k>n-1-skipLast-30))) return;
             if(l.sort==Sort::Hill) return;
             const Spec& t=Of(l.sort); const Node& q=l.nodes[i];
-            if((q.x-p.x)*(q.x-p.x)+(q.y-p.y)*(q.y-p.y)>(s.half+t.half+.5)*(s.half+t.half+.5)) return;
-            const double over=q.z+t.above+.4+s.heart+s.below,below=q.z-t.heart-t.below-.4-s.above;
-            if(z>=over || z<=below) return;
-            if(z<q.z-.8 && below>ground[size_t(k)]+s.clear+s.heart) o.high[size_t(k)]=std::min(o.high[size_t(k)],below);
-            else o.low[size_t(k)]=std::max(o.low[size_t(k)],over);
+            if((q.x-p.x)*(q.x-p.x)+(q.y-p.y)*(q.y-p.y)<=(s.half+t.half+.5)*(s.half+t.half+.5)) hits.push_back({l.id,int(i),q.z,&t});
         });
+        std::sort(hits.begin(),hits.end(),[](const Hit& a,const Hit& b) { return a.line!=b.line?a.line<b.line:a.i<b.i; });
+        for(int j=0;j<k-24;j++) {
+            const double dx=p.x-plan[size_t(j)].x,dy=p.y-plan[size_t(j)].y,d=dx*dx+dy*dy;
+            if(d>near*near) { j+=std::max(0,int((std::sqrt(d)-near)*.98)-1); continue; }
+            hits.push_back({-1,j,0.,&s});
+        }
+        for(size_t h=0;h<hits.size();) {
+            size_t e=h+1; double z0=hits[h].z,z1=z0;
+            while(e<hits.size() && hits[e].line==hits[h].line && hits[e].i-hits[e-1].i<=4) { z0=std::min(z0,hits[e].z); z1=std::max(z1,hits[e].z); e++; }
+            const int line=hits[h].line,a=hits[h].i,b=hits[e-1].i,mid=(a+b)/2; int lane=-1,best=9;
+            for(size_t q=0;q<o.lanes.size();q++) if(const Lane& w=o.lanes[q];w.line==line && w.seen>=k-3 && w.seen<k && std::abs(w.at-mid)<best) { best=std::abs(w.at-mid); lane=int(q); }
+            if(lane<0) { Lane w; const Spec& t=*hits[h].spec; w.line=line; w.first=k; w.over=t.above+.4+s.heart+s.below; w.under=t.heart+t.below+.4+s.above; lane=int(o.lanes.size()); o.lanes.push_back(w); }
+            o.lanes[size_t(lane)].at=mid; o.lanes[size_t(lane)].seen=k;
+            o.meets.push_back({k,lane,line<0?a:-1,b,z0,z1});
+            h=e;
+        }
     }
+}
+// Over it or under it: by where the line comes when nothing of his lay there.
+void Choose(const std::vector<double>& z,double start,Bounds& o)
+{
+    std::vector<double> sum(o.lanes.size(),0.); std::vector<int> many(o.lanes.size(),0);
+    for(const Meet& m:o.meets) {
+        const Lane& w=o.lanes[size_t(m.lane)]; const double there=m.a>=0?z[size_t((m.a+m.b)/2)]:(m.z0+m.z1)*.5;
+        if(w.first<6) { if(!many[size_t(m.lane)]) { sum[size_t(m.lane)]=start-there; many[size_t(m.lane)]=1; } continue; }       // it is on its way there already
+        sum[size_t(m.lane)]+=z[size_t(m.k)]-there; many[size_t(m.lane)]++;
+    }
+    for(size_t q=0;q<o.lanes.size();q++) o.lanes[q].below=many[q]>0 && sum[q]/many[q]<(o.lanes[q].line<0?-1.5:-.8);
+}
+// What that asks of every metre, with the line at the heights z. What does not fit under goes over after all.
+void Apply(const Spec& s,const std::vector<double>& z,Bounds& o)
+{
+    std::vector<double> est;
+    for(int guard=0;guard<9;guard++) {
+        o.low=o.bareLow; o.high=o.bareHigh; est=z; bool again=false;
+        for(const Meet& m:o.meets) {
+            Lane& w=o.lanes[size_t(m.lane)]; const size_t k=size_t(m.k); double z0=m.z0,z1=m.z1;
+            if(m.a>=0) { z0=Never; z1=-Never; for(int j=m.a;j<=m.b;j++) { z0=std::min(z0,est[size_t(j)]); z1=std::max(z1,est[size_t(j)]); } }
+            if(w.below && z0-w.under<o.ground[k]+s.clear+s.heart) { w.below=false; again=true; }
+            if(w.below) o.high[k]=std::min(o.high[k],z0-w.under);
+            else { o.low[k]=std::max(o.low[k],z1+w.over); est[k]=std::max(est[k],o.low[k]); }
+        }
+        for(const Meet& m:o.meets) if(Lane& w=o.lanes[size_t(m.lane)];w.below && o.high[size_t(m.k)]<o.low[size_t(m.k)]) { w.below=false; again=true; }
+        if(!again) break;
+    }
+}
+// Where it can really be: as high as asked, and no steeper than it may.
+std::vector<double> Real(const Spec& s,const std::vector<double>& wish,const std::vector<double>& low,double start)
+{
+    const size_t n=wish.size(); std::vector<double> real(n);
+    for(size_t k=0;k<n;k++) real[k]=std::max(wish[k],std::min(low[k],Never));
+    for(size_t k=n-1;k-->0;) real[k]=std::max(real[k],real[k+1]-s.up*.88);
+    real[0]=start; for(size_t k=1;k<n;k++) real[k]=std::min(real[k],real[k-1]+s.up*.88);
+    return real;
 }
 // What he drew low may have to come in high, because further on it goes over something: then it is judged once more, by where it will really be. Otherwise it would
 // have to dive under the one and could not get over the other any more.
 void Look2(const Game& g,const Pencil& all,const Spec& s,int own,int firm,const std::vector<Step>& plan,const std::vector<double>& wish,int skipFirst,int skipLast,bool startGrade,bool endGrade,double start,Bounds& o)
 {
-    Look(g,all,s,own,firm,plan,wish,skipFirst,skipLast,startGrade,endGrade,start,o);
-    const size_t n=plan.size(); if(n<2) return;
-    std::vector<double> real(n); bool torn=false;
-    for(size_t k=0;k<n;k++) real[k]=std::max(wish[k],std::min(o.low[k],Never));
-    for(size_t k=n-1;k-->0;) real[k]=std::max(real[k],real[k+1]-s.up*.88);
-    real[0]=start; for(size_t k=1;k<n;k++) real[k]=std::min(real[k],real[k-1]+s.up*.88);
-    for(size_t k=0;k<n;k++) torn=torn || (real[k]>o.high[k]+.4 && real[k]>wish[k]+.4);
-    if(torn) Look(g,all,s,own,firm,plan,real,skipFirst,skipLast,startGrade,endGrade,start,o);
-}
-// Where this new piece crosses itself, the later part goes over the earlier (or under, if he drew it so).
-void Cross(const Spec& s,const std::vector<Step>& plan,const std::vector<double>& z,Bounds& o)
-{
-    const int n=int(plan.size()); const double near=s.half*2.+.6,over=s.above+.4+s.heart+s.below;
-    for(int k=24;k<n;k++) for(int j=0;j<k-24;j++) {
-        const double dx=plan[size_t(k)].x-plan[size_t(j)].x,dy=plan[size_t(k)].y-plan[size_t(j)].y,d=dx*dx+dy*dy;
-        if(d>near*near) { j+=std::max(0,int((std::sqrt(d)-near)*.98)-1); continue; }
-        const double a=z[size_t(k)],b=z[size_t(j)];
-        if(std::abs(a-b)>=over) continue;
-        if(a<b-1.5 && b-over>o.low[size_t(k)]) o.high[size_t(k)]=std::min(o.high[size_t(k)],b-over);
-        else o.low[size_t(k)]=std::max(o.low[size_t(k)],b+over);
-    }
+    Look(g,all,s,plan,wish,startGrade,endGrade,start,o);
+    Gather(all,s,own,firm,plan,skipFirst,skipLast,o);
+    const auto bare=[&] { o.bareLow=o.low; o.bareHigh=o.high; };
+    bare(); const size_t n=plan.size(); if(n<2) return;
+    std::vector<double> real=Real(s,wish,o.low,start); Choose(real,start,o); Apply(s,real,o); real=Real(s,wish,o.low,start);
+    bool torn=false; for(size_t k=0;k<n;k++) torn=torn || (real[k]>o.bareHigh[k]+.4 && real[k]>wish[k]+.4);
+    if(torn) { Look(g,all,s,plan,real,startGrade,endGrade,start,o); bare(); Apply(s,real,o); }
 }
 // The height that satisfies all of it.
 void Settle(const Spec& s,const Weaver::State& from,const std::vector<Step>& plan,const std::vector<Ring>& rings,const std::vector<double>& wish,Bounds& bounds,bool first,Climb& out)
 {
     const int n=int(plan.size());
     std::vector<double> aim,push(size_t(n),0.),real(size_t(n),0.);
-    const Bounds plain=bounds;
-    for(int turn=0;turn<7;turn++) {
+    { const std::vector<double> easy=Real(s,wish,bounds.bareLow,from.z); Choose(easy,from.z,bounds); Apply(s,easy,bounds); }
+    constexpr int Turns=9;
+    for(int turn=0;turn<Turns;turn++) {
         aim=wish;
         for(int k=0;k<n;k++) { double& a=aim[size_t(k)]; if(a>bounds.high[size_t(k)]) a=bounds.high[size_t(k)]; if(a<bounds.low[size_t(k)]) a=bounds.low[size_t(k)]; }
         aim[0]=from.z;
@@ -443,7 +489,7 @@ void Settle(const Spec& s,const Weaver::State& from,const std::vector<Step>& pla
         for(int k=0;k<n;k++) aim[size_t(k)]+=push[size_t(k)];
         Blur(aim,2,1);
         Rise(s,from,plan,rings,aim,first,out);
-        if(turn==6) break;
+        if(turn==Turns-1) break;
         // How high it really came, and where that is too low or too high.
         size_t j=0; double worst=0.; std::vector<double> miss(size_t(n),0.);
         if(out.nodes.empty()) break;
@@ -452,7 +498,8 @@ void Settle(const Spec& s,const Weaver::State& from,const std::vector<Step>& pla
             const double b=out.at[j],a=j?out.at[j-1]:0.,za=j?out.nodes[j-1].z:from.z;
             real[size_t(k)]=b>a+1e-9?za+(out.nodes[j].z-za)*Held((k-a)/(b-a),0.,1.):out.nodes[j].z;
         }
-        if(turn<4) { bounds.low=plain.low; bounds.high=plain.high; Cross(s,plan,real,bounds); }
+        if(turn>1) for(const Meet& q:bounds.meets) if(Lane& w=bounds.lanes[size_t(q.lane)];w.below && real[size_t(q.k)]-bounds.high[size_t(q.k)]>.8) w.below=false;       // it cannot get down there in time
+        if(!bounds.meets.empty()) Apply(s,real,bounds);
         for(int k=0;k<n;k++) {
             const double less=bounds.low[size_t(k)]-real[size_t(k)],more=bounds.high[size_t(k)]>bounds.low[size_t(k)]?real[size_t(k)]-bounds.high[size_t(k)]:0.;
             if(less>.03) { miss[size_t(k)]=less+.04; worst=std::max(worst,less); }
@@ -546,7 +593,11 @@ void Weaver::Weave(const Game& g,const Pencil& all,Line& l,bool tip)
     for(int k=0;k<m;k++) if(plan[size_t(k)].loop>=0) level(k,9,5);
     if(!tip && s.cars>1 && m>40) level(m-1,8,0);
     if(first && s.cars>1 && m>30) level(0,0,12);
-    if(first) { from.z=std::max(wish[0],bounds.low[0]); from.pitch=from.arch=0.; }
+    if(first) {
+        from.z=std::max(wish[0],bounds.low[0]); from.pitch=from.arch=0.;
+        // Another line of his close ahead: the station stands a little higher, or it could not get over that in time. A road begins on the ground.
+        if(!deck) { double lift=0.; for(int k=1;k<std::min(m,30);k++) if(bounds.low[size_t(k)]>bounds.bareLow[size_t(k)]+.05) lift=std::max(lift,bounds.low[size_t(k)]-s.up*.6*std::max(0,k-7)-from.z); from.z+=std::min({lift,6.,std::max(0.,Surface(plan[0].x,plan[0].y)+9.-from.z)}); }        // never so high that he cannot step in from below
+    }
     if(kind==Sort::Rainbow && first && !tip) {               // a bow, from the one end to the other
         const double a=from.z,b=std::max(wish[size_t(m-1)],bounds.low[size_t(m-1)]),high=Held(m*.17,2.,46.);
         for(int k=0;k<m;k++) { const double t=double(k)/(m-1); wish[size_t(k)]=std::max(wish[size_t(k)],a+(b-a)*t+high*4.*t*(1.-t)); }
@@ -601,7 +652,11 @@ bool Weaver::Work(const Game& g,const Pencil& all,Line& l,bool closed)
         while(!rest.empty() && far<want) { if(!hand.empty()) far+=std::hypot(rest.back().x-hand.back().x,rest.back().y-hand.back().y); hand.push_back(rest.back()); rest.pop_back(); }
         const bool last=rest.empty();
         Weave(g,all,l,!last);
-        if(last) { l.firm=l.nodes.size(); if(closed) l.closed=Close(g,all,l,own); return true; }
+        if(last) {
+            l.firm=l.nodes.size(); if(!closed) return true;
+            const std::vector<Node> was=l.nodes; l.closed=Close(g,all,l,own); if(!l.closed) { l.nodes=was; l.firm=was.size(); }
+            return true;
+        }
         const size_t was=l.firm;
         Harden(l,90.);
         if(l.firm>was) return false;
@@ -752,6 +807,14 @@ bool Close(const Game& g,const Pencil& all,Line& l,int self)
         const double ground=Surface(o.x,o.y);
         o.tag=0; if(o.z<ground-.2) o.tag|=Tunnel; else if(ground<-1.) { if(o.z-s.heart<-.4) o.tag|=Wet; else if(o.z-s.heart<2.) o.tag|=Skim; }
     }
+    // Round and round, he ends high above his beginning: if it can only come down through itself, it stays open and leaps off the end.
+    int through=0;
+    for(size_t i=join;i<total;i++) for(size_t k=0;k<join;k++) {
+        if(i-k<30 || total-i+k<30) continue;
+        const double d=std::hypot(whole[i].x-whole[k].x,whole[i].y-whole[k].y); if(d>2.*s.half) { k+=size_t(std::max(0.,(d-2.*s.half)*.98)); continue; }
+        if(std::abs(whole[i].z-whole[k].z)<s.above+s.heart*.5+s.below) { through++; break; }
+    }
+    if(through>2 && s.clear<5.) return false;
     l.nodes=std::move(whole); l.firm=l.nodes.size(); l.closed=true;
     return true;
 }

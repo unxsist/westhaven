@@ -78,7 +78,7 @@ void AIslandPilot::AnimateBallen(double Dt)
         for(int c=0;c<Colours;c++) if(auto* Row=Pit.Balls[c]) {
             Pit.Draw.Reset();
             for(int i=c;i<Many;i+=Colours) Pit.Draw.Add(FTransform((Pit.At+Pit.Pos[i])*100.));
-            Row->BatchUpdateInstancesTransforms(0,Pit.Draw,false,true,false);
+            RollRow(Row,Pit.Draw,false);
         }
         // ---- It rattles, and from high up everybody cheers.
         if(Stir>0. && Dt>0. && (Game.time>Pit.NextRattle || Pit.NextRattle>Game.time+1.)) {

@@ -173,12 +173,13 @@ def shell(t):
         t.box(-14.6, 23.3, y - .09, y + .09, Z, Z + .02, "paint", "#fdc51c", 0)
     for x in (18.5, 8.5, -1.5, -10.5):
         floor_arrow(t, x, MID, Z + .016, PI, 1.7)
-    for (a, b), flip in ((((X0, Y0), (X1, Y0)), False), (((X0, Y1), (X1, Y1)), True), (((X0, Y0), (X0, Y1)), True)):
+    # (They look inwards: until 24 December they looked out, and from inside one saw the sea through the side of the ship.)
+    for (a, b), flip in ((((X0, Y0), (X1, Y0)), True), (((X0, Y1), (X1, Y1)), False), (((X0, Y0), (X0, Y1)), False)):
         t.wall(np.array([a, b]), Z, Z + 1.5, "paint", TEAL2, closed=False, flip=flip)
         t.wall(np.array([a, b]), Z + 1.5, C, "plate", "#e9eef0", closed=False, flip=flip)
     for y0, y1, z0 in ((Y0, D0, Z), (D1, Y1, Z), (D0, D1, L.Z_SHELL)):
-        t.wall(np.array([(X1, y0), (X1, y1)]), z0, max(z0, Z + 1.5), "paint", TEAL2, closed=False) if z0 < Z + 1.5 else None
-        t.wall(np.array([(X1, y0), (X1, y1)]), max(z0, Z + 1.5), C, "plate", "#e9eef0", closed=False)
+        t.wall(np.array([(X1, y0), (X1, y1)]), z0, max(z0, Z + 1.5), "paint", TEAL2, closed=False, flip=True) if z0 < Z + 1.5 else None
+        t.wall(np.array([(X1, y0), (X1, y1)]), max(z0, Z + 1.5), C, "plate", "#e9eef0", closed=False, flip=True)
     # a white line where the colours meet, and the ribs of the ship
     for y, s in ((Y0, 1), (Y1, -1)):
         t.box(X0, X1, *sorted((y, y + s * .05)), Z + 1.46, Z + 1.56, "gloss", W, 0)
@@ -235,7 +236,7 @@ def things(t):
             t.cyls(q, q + np.stack([.05 * np.cos(a), .05 * np.sin(a), 0 * a], 1), .035, "steel", "#ffe2b4", 6)
         fire = Part()
         fire.lathe([(.80, -.1), (.80, .10), (.70, .16), (.58, .16), (.54, .05)], "steel", "#e8edf0", 28)
-        fire.lathe([(.001, .04), (.55, .04)], "glow", rgb("#ff8a24"), 28)
+        fire.lathe([(.55, .04), (.001, .04)], "glow", rgb("#ff8a24"), 28)
         fire.plate(np.array([(-.36, -.38), (.36, -.38), (.30, .0), (.16, -.12), (.03, .42), (-.12, .02), (-.27, .16)]), (), .05, 0, "lamp", "#ffd25a")
         t.put(fire, [(o[0] + 1.86, y, Z + 1.35)], R=np.stack([[0, 1.0, 0], [0, 0, 1.0], [1.0, 0, 0]], 1))
     # barrels in three colours
@@ -262,7 +263,7 @@ def things(t):
     for k in range(5):
         y, r = MID + (k - 2) * 2.05, .80 if k != 2 else .98
         o = Part()
-        o.lathe([(0, .02), (r, .02)], "gloss", W, 40)
+        o.lathe([(r, .02), (0, .02)], "gloss", W, 40)
         o.lathe([(r, 0), (r * 1.10, 0), (r * 1.10, .10), (r * 1.02, .13), (r, .04)], "steel", "#f2cf7a", 40)
         for a, b, c in ((-.75, -.1, "#35a84a"), (-.1, .42, "#fdc51c"), (.42, .75, "#e2262c")):
             u = np.linspace(PI * (.5 - a), PI * (.5 - b), 12)

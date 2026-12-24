@@ -564,7 +564,11 @@ def prop(name):
         z = np.load(art / "Props" / (name + ".npz")); m = Mesh(name)
         for i, slot in enumerate(_table[name]["slots"]):
             P = z["P%d" % i]; C = z["C%d" % i] if "C%d" % i in z.files else WHITE
-            m._push(slot, P, z["N%d" % i], z["U%d" % i], C, None, np.arange(len(P)).reshape(-1, 3))
+            # The corners of a glTF run so that its outside is the front; the kit's frame is a mirror, so there the two must point apart. Where they do not, the light
+            # directions were read inside out (45 of the models: cabinet, arm chairs, bowls, ducks, apples, trunks), and the export, which goes by them, turned those faces inwards too.
+            N = z["N%d" % i].astype(np.float32); K = P.reshape(-1, 3, 3); g = np.cross(K[:, 1] - K[:, 0], K[:, 2] - K[:, 0])
+            N[np.repeat((g * N.reshape(-1, 3, 3).sum(1)).sum(1) > 0, 3)] *= -1
+            m._push(slot, P, N, z["U%d" % i], C, None, np.arange(len(P)).reshape(-1, 3))
         m.size = _table[name]["size"]; _props[name] = m
     return _props[name]
 

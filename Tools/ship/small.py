@@ -34,7 +34,7 @@ def make(parts, origins):
         for y in (-1, 1):
             t.box(x * (r - .06) - .05, x * (r - .06) + .05, y * (r - .06) - .05, y * (r - .06) + .05, 0, h, "gloss", "#f4f6f7", .02)
     t.plate(rrect(-r, r, -r, r, .12, 4), (), h + .16, .16, "gloss", "#f4f6f7")
-    t.plate(circle(0, 0, .55, 28)[::-1], (), h - .012, 0, "lamp", rgb("#fff2d8"), under=False)
+    t.plate(circle(0, 0, .55, 28), (), h - .012, 0, "lamp", rgb("#fff2d8"), down=True)
     n = len(circle(0, 0, .55, 28))
     for s in (-1, 1):
         y = s * (r - .05)

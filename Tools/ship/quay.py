@@ -31,8 +31,8 @@ def ground(parts):
     for y in np.arange(-190, 190.1, 10):                     # joints
         t.box(q - .02, q + .02, y - .03, y + .03, -2, 2.62, "concrete", "#4a4f4a", 0)
     for s in (-1, 1):
-        t.wall(np.array([(q, 190 * s), (85, 190 * s)])[::s], -12, Z, "concrete", "#b9b5a8", closed=False)
-    t.wall(np.array([(85, 190), (85, -190)]), -1, Z, "concrete", "#b9b5a8", closed=False)
+        t.wall(np.array([(q, 190 * s), (85, 190 * s)])[::s], -12, Z, "concrete", "#b9b5a8", closed=False, flip=True)
+    t.wall(np.array([(85, 190), (85, -190)]), -1, Z, "concrete", "#b9b5a8", closed=False, flip=True)
     # paving in large fields, the road a little lower in colour
     ax0, ax1, ay0, ay1 = 45.0, 84.2, -176.0, -88.0
     for r in ((q + .9, ax0 - .3, -190, 190), (ax0 - .3, 85, ay1 + .3, 190), (ax0 - .3, 85, -190, ay0 - .3), (ax1 + .3, 85, ay0 - .3, ay1 + .3)):
@@ -268,7 +268,7 @@ def board(t, x, y):
         t.box(x - .1, x + .1, y + s * 2.0 - .08, y + s * 2.0 + .08, Z, Z + 3.4, "gloss", NAVYC, .02)
     t.box(x - .07, x + .07, y - 2.1, y + 2.1, Z + .8, Z + 3.3, "gloss", W, .03)
     atlas.sign(t, "v_schip", (x - .08, y, Z + 2.05), (0, 1, 0), w=3.9)
-    atlas.sign(t, "v_dek", (x + .08, y, Z + 2.05), (0, -1, 0), h=2.2)
+    atlas.sign(t, "v_dek", (x + .08, y, Z + 2.05), (0, -1, 0), w=3.9)
 
 
 def icecart(t, x, y, rng):
@@ -407,7 +407,7 @@ def terminal(parts):
     p = Part()                                               # the front of it, with the hole of the tube of the suitcases
     p.plate(rect(-Y1 - .12, -Y0 + .12, cz - .25, band), [circle(-L.BUIS_Y, L.BUIS_Z, 1.62, 36)], 0, 0, "gloss", b, under=False)
     t.put(p, [(X0 - .12, 0, 0)], R=np.array([[0, 0, -1.], [-1., 0, 0], [0, 1., 0]]))
-    t.plate(rect(X0 - .12, X0 + .2, Y0 - .12, Y1 + .12)[::-1], (), cz - .25, 0, "gloss", b, under=False)
+    t.plate(rect(X0 - .12, X0 + .2, Y0 - .12, Y1 + .12), (), cz - .25, 0, "gloss", b, down=True)
     t.wall(np.array([(X0 - .15, Y1), (X0 - .15, Y0 - .15), (X1 + .15, Y0 - .15)]), cz - .18, cz - .06, "glow", rgb("#7fdcff"), closed=False)
     F_ = font()
     for p, r in (((X0 - .14, 14.0, 9.75), (0, 1, 0)), (((X0 + X1) / 2, Y0 - .14, 9.75), (-1, 0, 0))):

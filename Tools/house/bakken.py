@@ -51,7 +51,7 @@ def tools(P):
         a = PI * i / 5; k.tube([(.045 * math.sin(t) * math.cos(a), .045 * math.sin(t) * math.sin(a), .10 - .10 * math.cos(t)) for t in np.linspace(.0, PI, 13)], .0026, "Chrome", STEEL, 6)
     k.rod((0, 0, .19), (0, 0, .26), .008, "Chrome", STEEL, 10); k.rod((0, 0, .25), (0, 0, .42), .016, "Gloss", RED, 14)
     k = P.part("BakVorm")                                                   # the tin with batter that rises
-    k.lathe([(0, 0), (.15, 0), (.165, .07), (.172, .072), (.17, .064), (.156, .0), (0, .004)], "Chrome", "#c9ced2", 36, 40)
+    k.lathe([(0, 0), (.15, 0), (.165, .07), (.172, .072), (.158, .064), (.145, .004), (0, .004)], "Chrome", "#c9ced2", 36, 40)
     k = P.part("BakDeeg"); k.lathe([(.160, .0), (.158, .04), (.13, .075), (.07, .092), (0, .096)], "Satin", "#e9b765", 32, 60)
     k = P.part("Taartstandaard"); k.lathe([(.11, 0), (.035, .02), (.028, .10), (.20, .112), (.205, .128), (0, .128)], "Gloss", "#ffffff", 40, 50)
     k.lathe([(.206, .114), (.212, .121), (.206, .128)], "Gloss", "#ff9cc6", 40)

@@ -80,7 +80,7 @@ void AIslandPilot::AnimateDek(double Dt)
             if(M.up>0.) At=Foot+FVector(0.,0.,Half)-Tip.RotateVector(FVector(0.,0.,Half));
             Rows[M.kind+(M.black?6:0)].Add(FTransform(Tip*Stance,(Ship+At)*100.));
         }
-        for(int k=0;k<12;k++) if(k<T.Men.Num() && T.Men[k]) T.Men[k]->BatchUpdateInstancesTransforms(0,Rows[k],false,true,false);
+        for(int k=0;k<12;k++) if(k<T.Men.Num()) RollRow(T.Men[k],Rows[k],false);
     }
     const FVector Board(DekGame::ChessX,DekGame::ChessY,DekGame::Deck);
     if(Heard(0,D.clacks) && Now>T.NextClack) { T.NextClack=Now+.045; Sounds.Play(ESound::bumper_bonk,Loud(Board,26.)*FMath::Clamp(.10+D.clacked*.05,.08,.32),0.,Luck.FRandRange(1.7f,2.4f)); }
@@ -97,7 +97,7 @@ void AIslandPilot::AnimateDek(double Dt)
             const double Fades=S.t<0.?0.:FMath::Clamp((S.time+6.-S.t)*2.,0.,1.);
             Fly.Add(FTransform(FQuat(FVector(0.,1.,0.),S.t*5.),(Ship+FVector(S.bx,S.by,S.t<0.?DekGame::Deck-3.:S.bz))*100.,FVector(FMath::Max(.001,Fades))));
         }
-        T.Hoops->BatchUpdateInstancesTransforms(0,Fly,false,true,false);
+        RollRow(T.Hoops,Fly,false);
     }
     const FVector Court(0.,114.,DekGame::Deck+2.);
     if(Heard(3,D.rims)) Sounds.Play(ESound::metal_clank,.3*Loud(Court,45.),0.,1.7);

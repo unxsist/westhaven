@@ -29,7 +29,7 @@ def cake(k):
     P = np.array([[(r * R * w * math.cos(a), r * R * w * math.sin(a), z) for a, w in zip(th, wob)] for r, z in prof]); g = np.random.default_rng(3)
     N = np.zeros_like(P); dr = np.gradient(np.array(prof), axis=0)
     for i in range(len(prof)):
-        nr, nz = -dr[i, 1], dr[i, 0] * R; s = -1 if True else 1; v = np.stack([s * nr * np.cos(th), s * nr * np.sin(th), np.full(n + 1, s * nz)], -1); N[i] = v / np.maximum(1e-9, np.linalg.norm(v, axis=1))[:, None]
+        nr, nz = -dr[i, 1], dr[i, 0] * R; s = 1; v = np.stack([s * nr * np.cos(th), s * nr * np.sin(th), np.full(n + 1, s * nz)], -1); N[i] = v / np.maximum(1e-9, np.linalg.norm(v, axis=1))[:, None]
     X, Y, rr = P[..., 0], P[..., 1], np.array([p[0] for p in prof])[:, None]
     ring = smooth(.60, .86, rr) * (1 - smooth(.90, .99, rr)); spots = sum(np.exp(-((X - g.uniform(-.08, .08)) ** 2 + (Y - g.uniform(-.08, .08)) ** 2) / g.uniform(.0002, .0007)) for _ in range(14))
     C = np.asarray(lin(GOLD), float)[None, None] * np.ones(X.shape + (1,)); C = C + (np.asarray(lin("#b9702a"), float) - C) * np.clip(.75 * ring + .35 * spots, 0, .9)[..., None]

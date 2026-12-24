@@ -25,11 +25,12 @@ def outside(parts):
     P = lambda z, e=0.: np.array([(x * (1 + e / X), front(x, z) - e, z) for x in xs])
     rows = [(36.75, "#14457f", .16), (36.95, W, .16), (38.30, W, .14)]
     # parapet below the glass and the visor above it
-    t.sheet([P(36.75, .16), P(36.95, .16)], "glowpaint", rgb("#2f87c4", .5), flip=False)
-    t.sheet([P(36.95, .16), P(38.33, .14)], "plate", W, flip=False)
-    t.sheet([P(38.33, .14), P(38.33, -.12)], "paint", W, flip=False)
-    t.sheet([P(38.33, -.12), P(37.5, -.12)], "paint", "#3a4854", flip=False)
-    t.sheet([P(41.55, -.10), P(41.55, .20), P(41.75, .55), P(42.55, .62), P(42.94, .35)], "plate", W, flip=False)
+    t.sheet([P(36.75, .16), P(36.95, .16)], "glowpaint", rgb("#2f87c4", .5), flip=True)
+    t.sheet([P(36.95, .16), P(38.33, .14)], "plate", W, flip=True)
+    t.sheet([P(38.33, .14), P(38.33, -.12)], "paint", W, flip=True)
+    t.sheet([P(38.33, -.12), P(37.5, -.12)], "paint", "#3a4854", flip=True)
+    t.sheet([P(C, -.10), P(41.55, -.10)], "paint", "#dfe6ea", flip=True)          # from the glass to the ceiling, inside
+    t.sheet([P(41.55, -.10), P(41.55, .20), P(41.75, .55), P(42.55, .62), P(42.94, .35)], "plate", W, flip=True)
     q = P(42.2, .62)
     t.pipe(q, .045, "glow", rgb("#7fdcff"), 5)
     for s in (-1, 1):
@@ -69,7 +70,9 @@ def outside(parts):
     t.plate(np.array(o), (), Z, 0, "fabric", "#6fa3c4")
     oc = [(x, front(x, 41.6) + .05) for x in xs] + [(X + .2, back), (-X - .2, back)]
     t.plate(np.array(oc), (), C, .01, "paint", "#eef2f4")
-    # ceiling above the passages to the stairs: the floor of the dome hangs at 42.3, the stairs go up through it
+    # ceiling above the passages to the stairs: the floor of the dome hangs at 42.3, the stairs go up through it (that floor is only there from above)
+    t.plate(rect(-16.6, 16.6, back, back + 2.4), (), C, .01, "paint", "#eef2f4")
+    t.plate(rect(-2.6, 2.6, back + 2.4, -119.5), (), C, .01, "paint", "#eef2f4")
     for s in (-1, 1):
         a, b = sorted((s * 16.6, s * L.HB))
         t.wall(np.array([(s * 16.6, back), (s * (X), back)])[::s], Z, C, "paint", "#dfe6ea", closed=False)
@@ -79,7 +82,7 @@ def outside(parts):
         t.wall(np.array([(s * 13.4, -114.3), (s * 16.6, -114.3)])[::s], Z, C + .8, "paint", "#dfe6ea", closed=False)
         t.wall(np.array([(s * 2.6, -119.5), (s * 2.6, -126)])[::s], Z, C, "paint", "#dfe6ea", closed=False)
         t.plate(rect(*sorted((s * 13.4, s * 16.6)), -126.1, -124.2), (), C + .02, .01, "paint", "#eef2f4")
-    t.wall(np.array([(-2.6, -119.5), (2.6, -119.5)]), Z, C, "paint", "#dfe6ea", closed=False, flip=True)
+    t.wall(np.array([(-2.6, -119.5), (2.6, -119.5)]), Z, C, "paint", "#dfe6ea", closed=False)
 
 
 def console(w, d=1.0, h=1.08, screens=()):
@@ -88,7 +91,7 @@ def console(w, d=1.0, h=1.08, screens=()):
     side = np.array([(d / 2, 0), (d / 2 - .12, .62), (d / 2, .74), (d / 2 - .06, .80), (-d / 2 + .30, h - .06), (-d / 2 + .22, h + .34), (-d / 2, h + .30), (-d / 2, 0)])
     P = np.array([(x, y) for y, x in side])
     body = [[(-w / 2, y, z) for y, z in side], [(w / 2, y, z) for y, z in side]]
-    p.sheet(np.array(body), "paint", "#e6ebee", smooth=False, closed_v=True)
+    p.sheet(np.array(body), "paint", "#e6ebee", smooth=False, closed_v=True, flip=True)
     for s in (-1, 1):
         n = len(side)
         V = np.array([(s * w / 2, y, z) for y, z in side])
@@ -285,10 +288,9 @@ def helihall(parts):
         for x in (1.6, 4.0):
             t.box(*sorted((s * x, s * (x + 2.2))), y1 - .05, y1, z, c, "paint", "#eef2f4", 0)
     t.plate(rect(x0, x1, y0, y1), (), c, .01, "paint", W)
-    t.wall(np.array([(x1, y1), (x0, y1)]), z, c, "paint", "#eef2f4", closed=False)
+    t.wall(np.array([(x1, y1), (x0, y1)]), z, c, "paint", "#eef2f4", closed=False, flip=True)
     for s in (-1, 1):
         t.wall(np.array([(s * 2.5, y0), (s * 6.0, y0)])[::-s], z, c, "paint", "#eef2f4", closed=False)
-    t.wall(np.array([(-2.5, y0), (2.5, y0)]), 24.7, c, "paint", "#eef2f4", closed=False, flip=False)
     for y in np.arange(y0 + 1.5, -124, 2.6):
         t.box(-2.2, 2.2, y - .08, y + .08, c - .06, c, "lamp", rgb("#f4fbff"), .01)
     # lift front

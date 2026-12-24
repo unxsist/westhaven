@@ -107,8 +107,10 @@ def lift(P, k, g, at, z0, z1, open0, open1):
             k.tube([(x + r * math.cos(a), y + r * math.sin(a), z), (x + r * math.cos(a), y + r * math.sin(a), zt)], .022, "Chrome", STEEL, 12)
         for q in (z + .03, zt - .02):
             k.tube([(x + r * math.cos(a), y + r * math.sin(a), q) for a in np.linspace(a0, a1, n)], .03, "Metal", "#8f9498", 10); k.tube([(x + (r - .045) * math.cos(a), y + (r - .045) * math.sin(a), q + .03) for a in np.linspace(a0, a1, n)], .009, "Neon", "#4fd8ff", 6)
-        k.lathe([(1.0, z + .012), (r + .07, z + .012), (r + .08, z + .004), (r + .08, z)], "Metal", "#a9aeb2", 56, x=x, y=y)
+        k.lathe([(1.0, z + .012), (r + .07, z + .012), (r + .08, z + .004), (r + .08, z)][::-1], "Metal", "#a9aeb2", 56, x=x, y=y)
         k.lathe([(.0, z + .006), (.97, z + .006)][::-1], "Neon", "#1d6f9c", 48, x=x, y=y); k.lathe([(.99, z - .004), (.99, z + .016), (.9, z + .018), (.9, z + .006)], "Neon", "#4fd8ff", 48, x=x, y=y)
+        if z == z1:                                                                # the same disc from below, for who stands in the tube and looks up
+            k.lathe([(0, z - .006), (.97, z - .006)], "Neon", "#1d6f9c", 48, x=x, y=y); k.lathe([(.97, z - .006), (r + .08, z - .006)], "Metal", "#a9aeb2", 56, x=x, y=y)
         for i in range(3):                                                         # arrow up or down in the disc
             s = 1 if z == z0 else -1
             for q in (-1, 1):

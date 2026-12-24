@@ -18,9 +18,9 @@
     {{"Dragster","Sport"},{at::racebaan.X(-3200.0),at::racebaan.Y(20.0),Ground,1.57}},      // the paddock of the racetrack
     {{"Zilverpijl","Sport"},{at::racebaan.X(-3175.0),at::racebaan.Y(80.0),Ground,1.57}},      // the paddock of the racetrack
     {{"Tuktuk","Sport"},{at::dorp.X(3038.0),at::dorp.Y(-420.0),Ground,3.08}},      // the lagoon village
-    {{"Kampeerbus","Sport"},{at::strand.X(-3748.6),at::strand.Y(-60.2),Ground,0.21}},      // the beach
+    {{"Kampeerbus","Sport"},{at::strand.X(-3754.6),at::strand.Y(-60.2),Ground,0.21}},      // the beach
     {{"Treintje","Sport"},{-575.0,53.0,Ground,0.00}},      // the gate of the fair
-    {{"Roadtrain","Sport"},{at::goudstad.X(1714.1),at::goudstad.Y(-1629.7),Ground,-1.23}},      // the red road by the gold town
+    {{"Roadtrain","Sport"},{at::goudstad.X(1712.6),at::goudstad.Y(-1627.1),Ground,-1.15}},      // the red road by the gold town
     {{"Mijntruck","Sport"},{at::goudstad.X(1550.0),at::goudstad.Y(-1730.0),Ground,0.01}},      // the gold town
     {{"Maaidorser","Sport"},{at::boerderij.X(-1240.0),at::boerderij.Y(-490.0),Ground,0.00}},      // the fields of the farm
     {{"Popcornwagen","Sport"},{660.2,-59.6,Ground,3.14}},      // the stadium: beside the chip stall, its nose in an opening of the scarf fence
@@ -48,7 +48,7 @@
     {{"Deltavlieger","Sport"},{-4707.6,830.1,Ground,2.40}},      // the flower island
     {{"Gyrocopter","Sport"},{5188.4,-42.3,Ground,1.74}},      // the Stone Forest
     {{"Stuntjet","Sport"},{236.5,-49.4,Ground,0.26}},      // the airfield
-    {{"Luchtschip","Sport"},{-2509.0,534.3,Ground,1.57}},      // the heath on the west coast
+    {{"Luchtschip","Sport"},{-2511.3,516.4,Ground,1.57}},      // the heath on the west coast
     {{"Jetpack","Sport"},{at::raketbasis.X(3440.0),at::raketbasis.Y(-90.0),Ground,0.00}},      // the rocket base
     {{"Drone","Sport"},Stand("nieuw/Zonnepark",-3.2,17.2,0.00)},      // the sun park of the new city
     {{"Schotel","Sport"},{1427.9,-2958.8,Ground,0.79}},      // the red desert, where nobody comes: it crashed there

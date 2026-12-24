@@ -89,7 +89,7 @@ void AIslandPilot::AnimateBak(double Dt)
     }
     // ---- Strings of bubbles from between the stones.
     if((T.NextBubble-=Dt)<=0.) { T.NextBubble=.13; const int K=int(Now/2.7)%7; static constexpr double Vents[7]={3.1,11.6,17.1,20.6,26.0,29.9,7.0}; if(FMath::Fmod(Now,2.7)<1.7) Bubble(Where(Vents[K]+.05*FMath::Sin(Now*9.),1.9,.5),Luck.FRandRange(.02f,.045f)); }
-    if(!B.watchers.empty() && B.watchers[0].who==0) Sounds.Hold(Klank(TEXT("aquarium"),ESound::bubbles),.10,.8);
+    if(!Sounds.Ears.Has(gehoor::aquarium) && !B.watchers.empty() && B.watchers[0].who==0) Sounds.Hold(Klank(TEXT("aquarium"),ESound::bubbles),.10,.8);
     // ---- Every fish: it swims with its tail and turns about a spot behind its head.
     for(int K=0;K<Bak::Sorts;K++) if(auto* Row=T.Fish[K]) {
         const FVector Ahead(5.,0.,0.); const double Big=T.Size[K];
@@ -99,7 +99,7 @@ void AIslandPilot::AnimateBak(double Dt)
             T.Now[K][I-Bak::First[K]]=FTransform(Whole,(Ship+FVector(S.x,S.y,S.z))*100.+(Lie.RotateVector(Ahead)-Whole.RotateVector(Ahead))*Own,FVector(Own));
         }
         if(!T.bMoved) T.Was[K]=T.Now[K];
-        Row->BatchUpdateInstancesTransforms(0,T.Now[K],T.Was[K],true,true,true); T.Was[K]=T.Now[K];
+        Row->BatchUpdateInstancesTransforms(0,T.Now[K],T.Was[K],true,false,true); KeepRolled(Row); T.Was[K]=T.Now[K];
     }
     // ---- The turtle with its two paddles, and the crab.
     FTransform Beasts[4];
@@ -110,6 +110,6 @@ void AIslandPilot::AnimateBak(double Dt)
         const auto& C=B.crab; const auto G=Bak::At(C.u,Bak::Deep-.62,.21+C.up-.16*C.in); const double Waves=C.wave>=0. && FMath::Fmod(C.wave,3.)<1.1?FMath::Sin(C.wave*13.)*11.:0.,Walks=FMath::Min(1.,FMath::Abs(C.v));
         Beasts[3]=FTransform(FQuat(FRotator(0.,FMath::RadiansToDegrees(G.yaw)-90.+6.*Walks*FMath::Sin(Now*17.),Waves+5.*Walks*FMath::Sin(Now*21.))),(Ship+FVector(G.x,G.y,G.z+.015*Walks*FMath::Abs(FMath::Sin(Now*21.))))*100.,FVector(1.35));
     }
-    for(int K=0;K<4;K++) if(auto* Row=T.Beast[K]) { if(!T.bMoved) T.Last[K]=Beasts[K]; const TArray<FTransform> One={Beasts[K]},Old={T.Last[K]}; Row->BatchUpdateInstancesTransforms(0,One,Old,true,true,true); T.Last[K]=Beasts[K]; }
+    for(int K=0;K<4;K++) if(auto* Row=T.Beast[K]) { if(!T.bMoved) T.Last[K]=Beasts[K]; const TArray<FTransform> One={Beasts[K]},Old={T.Last[K]}; Row->BatchUpdateInstancesTransforms(0,One,Old,true,false,true); KeepRolled(Row); T.Last[K]=Beasts[K]; }
     T.bMoved=true;
 }

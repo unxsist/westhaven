@@ -257,7 +257,7 @@ void AIslandPilot::AnimateToneel(double Dt)
             }
             if(S.Doves>6.4) S.Doves=-1.;
             S.Birds->SetVisibility(S.Doves>=0.); S.Wings->SetVisibility(S.Doves>=0.);
-            S.Birds->BatchUpdateInstancesTransforms(0,Doves_,false,true,false); S.Wings->BatchUpdateInstancesTransforms(0,Flaps,false,true,false);
+            RollRow(S.Birds,Doves_,false); RollRow(S.Wings,Flaps,false);
         }
     }
     // ---- Two at once: a bow of stars from one to the other.

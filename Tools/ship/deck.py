@@ -111,7 +111,7 @@ def floors(parts):
     teakfloor(s, o, [hole(B(k)) for k in ("plons3", "plons1", "plons4")])
     # thickness where one looks at the edge: openings and landings
     W = "#f3f5f6"
-    for t, r, z0 in ((m, rect(-L.OPEN, L.OPEN, 4, 27.4)[::-1], 41.9), (m, rect(-L.OPEN, -2.4, -32, -4)[::-1], 41.9), (m, rect(2.4, L.OPEN, -32, -4)[::-1], 41.9), (m, rect(-2.4, 2.4, -27.4, -4)[::-1], 42.5)):
+    for t, r, z0 in ((m, rect(-L.OPEN, L.OPEN, 4, 27.4)[::-1], 41.9), (m, np.array([(-L.OPEN, -32), (-2.4, -32), (-2.4, -27.4), (2.4, -27.4), (2.4, -32), (L.OPEN, -32), (L.OPEN, -4), (-L.OPEN, -4)], float)[::-1], 41.9)):      # one opening round the landing of the lift; three boxes left two boards hanging in it
         t.wall(r, z0, Z, "paint", W)
         t.wall(np.array(r), Z - .42, Z - .30, "glowpaint", rgb("#35b6d4", .4))
     for t, r in ((m, rect(-8.6, 8.6, 27.4, 34)), (m, rect(-2.4, 2.4, -34, -27.4)), (m, rect(-8.6, 8.6, -4, 4)), (s, rect(L.CAN_S - 4.8, L.CAN_S + .1, L.EDGE_S - 2, L.EDGE_S + 4.7))):
@@ -121,8 +121,11 @@ def floors(parts):
     s.box(-L.CAN_S, L.CAN_S, L.EDGE_S - .3, L.EDGE_S, 40.6, Z, "paint", W, .03)
     s.box(-L.CAN_S, L.CAN_S, L.EDGE_S - .02, L.EDGE_S + .03, 42.4, 42.65, "glowpaint", rgb("#2f87c4", .5), .01)
     for sd in (-1, 1):
-        s.wall(np.array([(sd * L.CAN_S, L.EDGE_S), (sd * L.CAN_S, y7)])[::sd], 42.4, Z, "paint", W, closed=False)
+        s.wall(np.array([(sd * L.CAN_S, L.EDGE_S), (sd * L.CAN_S, y7)])[::sd], 42.4, Z, "paint", W, closed=False, flip=True)
         s.box(sd * L.CAN_S, sd * E, y7 - .15, y7, 42.2, Z + .02, "paint", W, .02)
+    # the underside of the deck next to the openings, for who looks up from the park and the boulevard
+        m.plate(rect(*sorted((sd * L.OPEN, sd * (L.OPEN + 3))), -32, 27.4), (), 42.40, 0, "paint", W, down=True)
+        s.plate(rect(*sorted((sd * L.CAN_S, sd * (L.CAN_S + 3))), L.EDGE_S, y7 - .15), (), 42.42, 0, "paint", W, down=True)
     # running track along both sides: red with white lines and numbers
     for sd in (-1, 1):
         x0, x1 = sorted((sd * L.TRACK[0], sd * L.TRACK[1]))
@@ -172,7 +175,7 @@ def sundecks(parts):
         t = parts["DeckN"]
         x0, x1 = sorted((s * 15.2, s * (L.HB - .02)))
         t.plate(rrect(x0, x1, -82, -38, .12, 2), (), L.Z_SUN, 0, "teak", WHITE)
-        t.plate(rect(x0, x1, -82, -38), (), 46.64, .01, "paint", "#eef2f4")
+        t.plate(rect(x0 - .02, x1 + .02, -82.02, -37.98), (), 46.61, .01, "paint", "#eef2f4")
         t.wall(rect(x0 - .02, x1 + .02, -82.02, -37.98), 46.6, L.Z_SUN, "paint", "#f4f7f8")
         t.wall(rect(x0 - .05, x1 + .05, -82.05, -37.95), 46.74, 46.86, "glowpaint", rgb("#35b6d4", .7))
         # wooden ceiling with round lamps
@@ -358,7 +361,7 @@ def fish(t, at, yaw):
     a = np.arange(20) / 20 * 2 * PI
     P = np.stack([np.broadcast_to(x[:, None], (15, 20)), r[:, None] * np.cos(a)[None] * .95, z[:, None] + r[:, None] * np.sin(a)[None] * .85], 2)
     col = np.array([[rgb("#2f7fc4" if math.sin(a[(j) % 20] + .15) > -.35 else "#eaf4f8") for j in range(20)] for _ in range(14)])
-    p.sheet(P, "gloss", col, closed_v=True, flip=True)
+    p.sheet(P, "gloss", col, closed_v=True)
     for s in (-1, 1):
         p.ball((.72, s * .52, .42), .075, "gloss", "#10151a", 10, 6)
         p.ball((.77, s * .55, .45), .025, "gloss", WHITE, 6, 4)

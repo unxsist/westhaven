@@ -518,7 +518,7 @@ def kerstboompje(p, x, y, z, h, rng, lampjes=True, pot=True):
     """A small fir in a tub, with lights and a cap of snow."""
     if pot:
         p.lathe([(.17, 0), (.23, .30), (.25, .30), (.25, .34), (.20, .34), (.20, .28)], "wood", "#8a4a2a", 12, (x, y, z))
-        p.lathe([(0, .29), (.20, .29)], "sneeuw", SNEEUW, 10, (x, y, z))
+        p.lathe([(0, .29), (.20, .29)][::-1], "sneeuw", SNEEUW, 10, (x, y, z))
     z0 = z + (.28 if pot else 0)
     p.cyl((x, y, z0), (x, y, z0 + h * .9), .03, "bark", "#6f5138", 7)
     for k in range(5):

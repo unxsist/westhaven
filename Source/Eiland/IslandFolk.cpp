@@ -95,7 +95,7 @@ void AIslandPilot::AnimateHero(double Dt,bool Seen)
     float* C=HeroRows;
     const auto Before=[&](float Now,float Old) { return FMath::Abs(Now-Old)<4.f?Old:Now; };
     C[3]=Before(A,C[2]); C[5]=Before(B,C[4]); C[2]=A; C[4]=B; C[6]=Mix;
-    for(int i=0;i<Floats;i++) Hero->SetCustomDataValue(0,i,C[i],i==Floats-1);
+    for(int i=0;i<Floats;i++) Hero->SetCustomDataValue(0,i,C[i],false);
 }
 
 // A bang, or something else to run from.
@@ -306,7 +306,7 @@ void AIslandPilot::AnimateFolk(double Dt)
             const bool Rolls=F.Rolls!=255;
             FVector2D Path(FMath::Cos(FMath::DegreesToRadians(F.Heading)),FMath::Sin(FMath::DegreesToRadians(F.Heading)));
             // Is he coming this way?
-            if(Level && !Fixed && FMath::Abs(P.z-F.Height)<4.) {
+            if(Level && !Fixed && !F.bStays && FMath::Abs(P.z-F.Height)<4.) {
                 const FVector2D Off=F.Spot-Him;
                 const double Ahead=Off|Way, Side=Way^Off, Clear=Broad+(Animal?1.9:1.5);
                 // On foot he is somebody like them: they let him come close, and only step out of the way when he would walk into them.
@@ -580,7 +580,7 @@ void AIslandPilot::AnimateFolk(double Dt)
             const int Long2=Part.Y-Part.X+1;
             const TArray<FTransform> To(Each.Now.GetData()+Part.X,Long2), From(Each.Before.GetData()+Part.X,Long2);
             Each.Body->BatchUpdateInstancesTransforms(Part.X,To,From,true,false,false);
-            Each.Body->SetCustomData(Part.X,Part.Y,TConstArrayView<float>(Each.Rows.GetData()+Part.X*Floats,Long2*Floats),&Part==&Stretch.Last());
+            Each.Body->SetCustomData(Part.X,Part.Y,TConstArrayView<float>(Each.Rows.GetData()+Part.X*Floats,Long2*Floats),false);       // "dirty" would build the whole row anew every picture
             FMemory::Memcpy(Each.Before.GetData()+Part.X,To.GetData(),Long2*sizeof(FTransform));
         }
         Each.bFresh=false;

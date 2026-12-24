@@ -32,7 +32,7 @@ void AIslandPilot::AnimateGolf(double Dt)
             const double S=Ball.sunk, Up=S<0.?Golf::Radius:S<.25?Golf::Radius-.5*S:FMath::Max(-.07,-.07+4.4*(S-.45)-4.9*FMath::Square(FMath::Max(0.,S-.45)));
             Balls.Add(Aan(FTransform(FQuat(FVector(-Ball.vy,Ball.vx,0.).GetSafeNormal(1.e-6,FVector(0.,1.,0.)),Ball.t*FMath::Min(26.,FMath::Sqrt(Ball.vx*Ball.vx+Ball.vy*Ball.vy)/Golf::Radius)),Place(Ball,FMath::Max(-.07,Up))*100.),Ball.course==1));
         }
-        T.Golfballs->BatchUpdateInstancesTransforms(0,Balls,true,true,false);
+        RollRow(T.Golfballs,Balls,true);
     }
     const bool bAims=G.state==Golf::Aim || G.state==Golf::Hit, bClub=G.state!=Golf::Off && G.there;
     if(T.Club) {
@@ -64,7 +64,7 @@ void AIslandPilot::AnimateGolf(double Dt)
                 if(!Moves || Try.sunk>=0.) break;
             }
         }
-        T.Dots->BatchUpdateInstancesTransforms(0,Dots,true,true,false);
+        RollRow(T.Dots,Dots,true,0.);
     }
     // ---- What he hears.
     const auto New=[&](int Which,int Count) { const bool b=T.GolfHeard[Which]!=Count; T.GolfHeard[Which]=Count; return b && Dt>0.; };

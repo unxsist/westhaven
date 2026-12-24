@@ -138,7 +138,7 @@ void AIslandPilot::AnimateSpeel(double Dt)
     HapShow(Dt,Others); AnimateKast(Dt);
     // ---- The tiles, and the animals that swim over them.
     const FTransform Away(FQuat::Identity,(Ship+FVector(-14.6,-17.8,8.))*100.,FVector(.0005));
-    const auto Fill=[&](UInstancedStaticMeshComponent* Row,TArray<FTransform>& What) { if(!Row) return; const int Room=Row->GetInstanceCount(); What.SetNum(FMath::Min(What.Num(),Room)); while(What.Num()<Room) What.Add(Away); Row->BatchUpdateInstancesTransforms(0,What,false,true,false); };
+    const auto Fill=[&](UInstancedStaticMeshComponent* Row,TArray<FTransform>& What,double Jump=250.) { if(!Row) return; const int Room=Row->GetInstanceCount(); What.SetNum(FMath::Min(What.Num(),Room)); while(What.Num()<Room) What.Add(Away); RollRow(Row,What,false,Jump); };
     // With nobody on it the floor calls: a wave of colours, a face that winks, a heart that beats.
     const double Calls=S.party>0.?0.:FMath::Clamp((S.quiet-1.2)*.6,0.,1.); const int Show=int(Now/7.)%4; const double In=FMath::Min(1.,FMath::Min(FMath::Fmod(Now,7.),7.-FMath::Fmod(Now,7.))*1.6);
     {
@@ -164,7 +164,7 @@ void AIslandPilot::AnimateSpeel(double Dt)
         }
         // While it dances they all swim round him.
         if(S.party>0.) for(int i=0;i<10;i++) { const double A=i*.6283+Now*1.5, R=1.2+1.1*(i%2)+.3*FMath::Sin(Now*3.+i); Beasts[i%5].Add(FTransform(FRotator(0.,FMath::RadiansToDegrees(A)+90.,0.),(Ship+FVector(Speel::FloorX+R*FMath::Cos(A),Speel::FloorY+R*FMath::Sin(A),Speel::Ground+.026+.001*i))*100.,FVector(1.05*FMath::Min(1.,S.party)))); }
-        for(int k=0;k<7;k++) Fill(T.Tiles[k],Tiles[k]);
+        for(int k=0;k<7;k++) Fill(T.Tiles[k],Tiles[k],0.);
         for(int k=0;k<5;k++) Fill(T.Beasts[k],Beasts[k]);
     }
     const int Lit=S.party>0.?(int(Now*9.)%2?8:int(Now*13.)%9):S.caught;
@@ -201,7 +201,6 @@ void AIslandPilot::AnimateSpeel(double Dt)
     }
     Fill(T.Car,ClawCarts); Fill(T.Cable,Cables); Fill(T.Head,Heads); Fill(T.Finger,Fingers);
     for(int k=0;k<8;k++) Fill(T.Pals[k],Pals[k]);
-    for(auto* Row:T.All) if(Row) Row->MarkRenderStateDirty();
 }
 
 // The hungry penguins. Whoever comes close is looked at, and a step nearer the head flies open: something goes in, it chews, and after a while it burps.

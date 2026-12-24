@@ -185,7 +185,7 @@ def treehouse(P):
     # the slide of the tree house
     s0 = (sl[0] + sl[1]) / 2; q = np.array([(x0 + .25, s0, H + .16), (x0 - .5, s0, H + .12), (x0 - 1.6, s0 + .05, 2.75), (x0 - 2.9, s0 + .2, 1.98), (x0 - 4.1, s0 + .5, 1.62), (x0 - 5.3, s0 + .95, .98), (x0 - 6.5, s0 + 1.4, .42), (x0 - 7.6, s0 + 1.8, .3)]); p = np.array(spline(q, 8)); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
     an = np.linspace(-PI * .5, PI * .5, 13); R = .52; prof = [(R * math.sin(a), -R * .62 * math.cos(a) + .16) for a in an]; out = [(R * 1.09 * math.sin(a), -R * .62 * math.cos(a) * 1.1 + .16 - .02) for a in an]
-    k.sweep(prof, p, "Gloss", ORANGE, flip=True) ; k.sweep(out, p, "Gloss", shade(ORANGE, .8))
+    k.sweep(prof, p, "Gloss", ORANGE) ; k.sweep(out, p, "Gloss", shade(ORANGE, .8), flip=True)
     t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; sd = np.cross(t, (0, 0, 1.)); sd /= np.linalg.norm(sd, axis=1)[:, None]; up = np.cross(sd, t)
     for e in (-1, 1):
         k.tube(p + sd * e * R * 1.04 + up * .16, .035, "Gloss", SUN, 10)

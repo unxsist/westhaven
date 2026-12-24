@@ -5,6 +5,7 @@
 #include "IslandGeheim.h"
 #include "IslandWeet.h"
 #include "IslandRegieSpul.h"
+#include "WonderWereld.h"
 #include "../Source/Eiland/IslandInside.h"
 #include "../Source/Eiland/IslandHouse.inl"
 #include <cmath>
@@ -15,7 +16,7 @@ using namespace island;
 static int Bad=0; static void Check(bool good,const std::string& what) { if(!good) { std::printf("FAILED: %s\n",what.c_str()); std::fflush(stdout); Bad++; } }
 static void Stops(const std::string& who,Vehicle ride,double x,double y,int side,bool dog,int warm=90,double go=0.)
 {
-    auto g=std::make_unique<Game>(); g->Furnish(HouseInside); g->pet.on=dog; g->pet.met=dog; g->SetActiveForTest(ride); if(x<1.e8) g->Teleport(x,y,.4); g->regie.leads=true; Control c; c.go=go; for(int n=0;n<warm;n++) g->Step(c,1./60.);
+    auto g=std::make_unique<Game>(); g->Furnish(HouseInside); wonderwereld::Lay(*g,HomeX,HomeY,150.); if(x<1.e8) wonderwereld::Lay(*g,x,y,150.); g->pet.on=dog; g->pet.met=dog; g->SetActiveForTest(ride); if(x<1.e8) g->Teleport(x,y,.4); g->regie.leads=true; Control c; c.go=go; for(int n=0;n<warm;n++) g->Step(c,1./60.);
     if(g->regie.geheim) g->regie.geheim->found[0]=0x35u; g->regie.gifts=0x1fu; const std::string kept=g->regie.Save(); const int stars=g->stars; const Pose was=g->fleet[ride]; const bool air=ride!=Foot && was.z-Surface(was.x,was.y)>3.;
     auto e=std::make_shared<Morgen>(); g->regie.morgen=e; e->Begin(*g,side); Check(e->found,who+": a place for the lamps"); size_t most=0; int stars1=0,near=0,steps=0; bool lay=false,slept=false,sane=true; double turned=0.,last=1.e9,dark=0.;
     for(int n=0;n<60*20 && !e->Done();n++) {
