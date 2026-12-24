@@ -6,10 +6,10 @@ $Root=(Resolve-Path "$PSScriptRoot\..\..").Path
 if(!$Game){ $Game=Join-Path $Root 'Builds\Windows' }
 if(!(Test-Path -LiteralPath "$Game\Eiland.exe")){ throw "Missing $Game\Eiland.exe" }
 $Made="$PSScriptRoot\starter\build\Samen spelen.exe"
-$Newest=(Get-ChildItem "$PSScriptRoot\starter\*","$PSScriptRoot\server\dienst.h","$Root\Source\Eiland\IslandSamen.h","$Root\Source\Eiland\IslandSamen.cpp","$Root\Source\Eiland\IslandSamenHelft.h" -File | Sort-Object LastWriteTime | Select-Object -Last 1).LastWriteTime
-if(!(Test-Path -LiteralPath $Made) -or (Get-Item -LiteralPath $Made).LastWriteTime -lt $Newest){
-  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\starter\bouw.ps1"; if($LASTEXITCODE){ throw 'the starter does not build' }
-}
+# Always built anew, ten seconds: its server must speak the same packets as the game (Version in IslandSamen.h). An older one lets nobody in, and then
+# father and child each stand alone on their island. The dates of the files say nothing: a copied or fetched tree has dates of its own.
+Remove-Item -LiteralPath $Made -Force -ErrorAction SilentlyContinue
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\starter\bouw.ps1"; if($LASTEXITCODE -or !(Test-Path -LiteralPath $Made)){ throw 'the starter does not build' }
 $There=Join-Path $Game 'Samen spelen.exe'
 Copy-Item -LiteralPath $Made -Destination $There -Force
 if((Get-FileHash -LiteralPath $Made).Hash -ne (Get-FileHash -LiteralPath $There).Hash){ throw 'the starter was not copied whole' }
