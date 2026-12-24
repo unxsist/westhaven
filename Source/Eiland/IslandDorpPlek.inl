@@ -242,8 +242,8 @@ void FIslandBuilder::DorpTop()
     // The edge on the north side, where one sees the sea: a fence of poles with ropes, and wood round a fire in front of the chalet.
     for(int i=0;i<10;i++) {
         const double Px=X-26.+i*6.4,Py=Y-43.5-1.2*FMath::Sin(i*.7),H=Terrain(Px,Py);
-        Put(Cylinder,0x6b4a2c,{Px,Py,H+.6},{.16,.16,1.5}); Wall(Px,Py,.3,.3,H+1.2);
-        if(i) { const double Qx=X-26.+(i-1)*6.4,Qy=Y-43.5-1.2*FMath::Sin((i-1)*.7),K=Terrain(Qx,Qy); for(double U:{.55,1.12}) DorpTouw({Px,Py,H+U},{Qx,Qy,K+U},.09,0x8a6a44); }
+        const bool bOpen=island::tocht::NaarBal(Px,Py); if(!bOpen) { Put(Cylinder,0x6b4a2c,{Px,Py,H+.6},{.16,.16,1.5}); Wall(Px,Py,.3,.3,H+1.2); }      // open where he walks to the snowball (tocht)
+        if(i) { const double Qx=X-26.+(i-1)*6.4,Qy=Y-43.5-1.2*FMath::Sin((i-1)*.7),K=Terrain(Qx,Qy); if(!bOpen && !island::tocht::NaarBal(Qx,Qy)) for(double U:{.55,1.12}) DorpTouw({Px,Py,H+U},{Qx,Qy,K+U},.09,0x8a6a44); }
     }
     for(int k=0;k<4;k++) { const double A=k*PI*.5+.5; Put(Cylinder,0x6b4a2c,{X-19.+FMath::Cos(A)*2.7,Y+28.+FMath::Sin(A)*2.7,Z+.27},{.46,.46,2.0},FRotator(90.,FMath::RadiansToDegrees(A)+90.,0.)); Pawn->AddFolk(EFigure::Seated,k+3,X-19.+FMath::Cos(A)*2.7,Y+28.+FMath::Sin(A)*2.7,Z+.05,FMath::RadiansToDegrees(A)+180.,0.,true); }
     Pawn->Galas.Add({FVector(X-19.,Y+28.,Z+1.4),FLinearColor(1.f,.5f,.2f),800.f,14.f,0}); Mark(X-19.,Y+28.,3.4,3.4,0.,3);
