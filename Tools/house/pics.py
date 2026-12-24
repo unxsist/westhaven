@@ -470,8 +470,13 @@ def rug():
 
 
 def screen():
-    trip = ART / "Interface/Trip16.png"; im = (Image.open(trip) if trip.exists() else ITEMS["trip16"]).convert("RGB").resize((1024, 520), Image.LANCZOS).crop((0, 0, 1024, 520)); im = ImageOps.autocontrast(im, cutoff=.3); f = Image.new("RGB", (1024, 576), "#0a1626"); f.paste(im, (0, 0)); d = ImageDraw.Draw(f, "RGBA")
-    d.rectangle((0, 500, 1024, 576), fill="#c8342b"); text(d, 30, 538, "HET PIRATENSCHIP", 52, "#fff", True, "lm"); text(d, 994, 538, "WESTHAVEN TV", 34, "#ffe27a", False, "rm")
+    trip, title = ART / "Interface/Trip16.png", "HET PIRATENSCHIP"
+    if trip.exists():
+        im = Image.open(trip).convert("RGB").resize((1024, 520), Image.LANCZOS)
+    else:                                                                                    # no photographs: the rocket of the billboards, with its own title
+        im = Image.open(ART / "Stad/Tex/T_StadBord_D.jpg").convert("RGB"); w, h = im.width // 2, im.height // 5; im = ImageOps.fit(im.crop((w, h, w * 2, h * 2)), (1024, 520), Image.LANCZOS); title = "NAAR DE RUIMTE"
+    im = ImageOps.autocontrast(im, cutoff=.3); f = Image.new("RGB", (1024, 576), "#0a1626"); f.paste(im, (0, 0)); d = ImageDraw.Draw(f, "RGBA")
+    d.rectangle((0, 500, 1024, 576), fill="#c8342b"); text(d, 30, 538, title, 52, "#fff", True, "lm"); text(d, 994, 538, "WESTHAVEN TV", 34, "#ffe27a", False, "rm")
     d.ellipse((452, 190, 572, 310), fill=(255, 255, 255, 215)); d.polygon([(492, 218), (492, 282), (546, 250)], fill="#c8342b"); f.save(OUT / "T_Screen.jpg", quality=92)
 
 
