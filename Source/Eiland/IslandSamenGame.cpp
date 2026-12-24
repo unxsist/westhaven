@@ -182,7 +182,7 @@ void AIslandPilot::SamenHear(double Dt)
         if(!FParse::Value(FCommandLine::Get(),TEXT("Samen="),Where)) FFileHelper::LoadFileToString(Where,*(FPaths::ProjectSavedDir()/TEXT("Samen.txt")));
         if(const uint32 Ip=AddressOf(Where)) S.Link.fixed={Ip,samen::Port};
         S.Open();
-        UE_LOG(LogTemp,Display,TEXT("SAMEN_ISLAND %u, packets %d"),S.Link.stamp,int(samen::Version));
+        UE_LOG(LogTemp,Display,TEXT("SAMEN_ISLAND %u, %s"),S.Link.stamp,ANSI_TO_TCHAR(samen::Mark()));
         if(FParse::Param(FCommandLine::Get(),TEXT("SamenIn"))) S.Link.Join({Game.weather.hour,uint8(Game.weather.now),Game.weather.winter,0});
     }
     FSamen& S=*Samen;

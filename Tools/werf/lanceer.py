@@ -650,7 +650,7 @@ def tanks():
             lands = [(PI, 1.0, 3.6, 1), (PI + .72, -1.4, 1.5, 2), (PI - .66, 2.6, 1.2, 3), (PI + .35, 4.0, .8, 4), (PI - .5, -2.6, 1.0, 5), (.2, .6, 4.4, 6), (1.35, 1.6, 3.0, 7), (-1.3, -1.0, 3.4, 8)]
             for a, h, s, seed in lands:
                 g = np.random.default_rng(seed)
-                t = np.linspace(0, 2 * PI, 112)[:-1]
+                t = np.linspace(0, 2 * PI, 56)[:-1]          # 40, 56 pass shell_check; much finer gives slivers
                 rr = s * (1 + .22 * np.sin(2 * t + seed) + .16 * np.sin(3 * t + 2 * seed) + .09 * np.sin(5 * t + seed * 3))
                 plaatje(q, np.column_stack([rr * np.cos(t), rr * np.sin(t) * .8]), rad, a, h, "laknieuw", rgb("#e9d9a2"), .6, .03)
                 plaatje(q, np.column_stack([rr * .88 * np.cos(t), rr * .88 * np.sin(t) * .8]), rad, a, h, "laknieuw", rgb("#5aa84a"), .6, .05)

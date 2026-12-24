@@ -53,6 +53,16 @@ void AIslandPilot::UpdateAir(double Dt)
             A.Homes.SetNumZeroed(Many);
             for(FVector& Each:A.Homes) Each=FVector(1.e6,0.,0.);
         }
+        // Brimstone, peacock, blue and white, with a body, instead of plates of one colour: he gets them right before his nose (natuur-noord). Without the models the old ones fly.
+        static const FTransform Nowhere(FQuat::Identity,FVector(0.,0.,-90000.),FVector(.001));
+        if(!A.bFlyers) {
+            A.bFlyers=true; static const TCHAR* const Kinds[]={TEXT("citroen"),TEXT("pauw"),TEXT("blauw"),TEXT("wit")}; bool All=LandModel(TEXT("vlinder_lijf"))!=nullptr;
+            for(int k=0;k<8;k++) All=All && LandModel(FString::Printf(TEXT("vlinder_%s_%s"),Kinds[k/2],k%2?TEXT("rechts"):TEXT("links")));
+            for(int k=0;All && k<9;k++) if(auto* Part=LandRow(k==8?FString(TEXT("vlinder_lijf")):FString::Printf(TEXT("vlinder_%s_%s"),Kinds[k/2],k%2?TEXT("rechts"):TEXT("links")),false,60.f)) {
+                auto& F=A.Flyers[k]; F.Part=Part; F.Now.Init(Nowhere,Many); F.Was=F.Now; Part->SetHasPerInstancePrevTransforms(true); Part->SetCastShadow(false); Part->AddInstances(F.Now,false,false); Part->SetVisibility(false);
+            }
+        }
+        const bool Real=A.Flyers[8].Part!=nullptr; if(Real) for(auto& F:A.Flyers) for(FTransform& Each:F.Now) Each=Nowhere;
         TArray<FVector> V,N; TArray<int32> I; TArray<FLinearColor> C;
         static const FLinearColor Coats[]={{1.f,.42f,.04f},{1.f,.85f,.12f},{.12f,.42f,1.f},{.95f,.95f,.9f},{.9f,.2f,.5f},{.35f,.9f,.75f}};
         int Tries=3; bool Any=false;
@@ -71,6 +81,11 @@ void AIslandPilot::UpdateAir(double Dt)
                 return Home+FVector(FMath::Sin(Time*.8+S)*1.9+FMath::Sin(Time*2.1+S*2.)*.45,FMath::Cos(Time*.63+S*1.3)*1.9+FMath::Cos(Time*1.9+S)*.4,.75+.4*FMath::Sin(Time*1.3+S)+.22*FMath::Sin(Time*3.7+S*3.));
             };
             FVector At=Spot(T), Ahead=(Spot(T+.06)-At).GetSafeNormal2D(); double Flap=.2+1.15*FMath::Abs(FMath::Sin(T*(9.+i%4)+S)); DierVlinder(i,T,At,Ahead,Flap); const FVector Side(-Ahead.Y,Ahead.X,0.);
+            if(Real) {
+                const FQuat Lie(FRotator(Flap<.3?0.:12.,FMath::RadiansToDegrees(FMath::Atan2(Ahead.Y,Ahead.X)),0.)); const FVector There=At*100.,Size(1.05+.55*FMath::Frac(i*.377)); const int Sort=(i*5+i/4)%4; const double Beat=FMath::RadiansToDegrees(Flap)-8.;
+                A.Flyers[8].Now[i]=FTransform(Lie,There,Size); A.Flyers[Sort*2].Now[i]=FTransform(Lie*FQuat(FRotator(0.,0.,Beat)),There,Size); A.Flyers[Sort*2+1].Now[i]=FTransform(Lie*FQuat(FRotator(0.,0.,-Beat)),There,Size);
+                continue;
+            }
             const double Big=.75+.5*FMath::Frac(i*.377);
             const FLinearColor Coat=Coats[i%6], Rim=Coat*.12f;
             for(double D:{-1.,1.}) {
@@ -84,8 +99,12 @@ void AIslandPilot::UpdateAir(double Dt)
             }
         }
         A.bWings=Any && Sunny;
-        A.Wings->SetVisibility(A.bWings);
-        if(A.bWings) {
+        A.Wings->SetVisibility(A.bWings && !Real);
+        if(Real) for(auto& F:A.Flyers) if(F.Part) {
+            for(int k=0;k<Many;k++) if(F.Was[k].GetLocation().Z<-80000. || F.Now[k].GetLocation().Z<-80000. || FVector::DistSquared(F.Was[k].GetLocation(),F.Now[k].GetLocation())>90000.) F.Was[k]=F.Now[k];      // where it comes from nowhere it leaves no streak
+            F.Part->SetVisibility(A.bWings); if(A.bWings) F.Part->BatchUpdateInstancesTransforms(0,F.Now,F.Was,true,true,true); F.Was=F.Now;
+        }
+        if(A.bWings && !Real) {
             A.Wings->CreateMeshSection_LinearColor(0,V,I,N,TArray<FVector2D>(),C,TArray<FProcMeshTangent>(),false,false);
             A.Wings->SetMaterial(0,WingSkin);
         }
