@@ -274,7 +274,7 @@ def bovenplein(rng):
         e, t = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]); w = .30 if k % 4 == 0 else .22
         P = [(0, 0, 0), (*(e * L * .32 + t * w), 0), (*(e * L), 0), (*(e * L * .32 - t * w), 0)]; q.add("gloss", np.array(P), [(0, 2, 1), (0, 3, 2)], None, None, rgb(c)); t2 = q.mats["gloss"][-1]
         if np.cross(np.subtract(P[2], P[0]), np.subtract(P[1], P[0]))[2] < 0: t2[1] = t2[1][:, ::-1]; t2[2] = -t2[2]
-    p.put(q, [tuple(pol(99., 0, z + .02))]); p.lathe([(2.75, 0), (3.0, 0)], "gloss", BLAUW, 48, tuple(pol(99., 0, z + .02)))
+    p.put(q, [tuple(pol(99., 0, z + .02))]); p.lathe([(3.0, 0), (2.75, 0)], "gloss", BLAUW, 48, tuple(pol(99., 0, z + .02)))
     # both ends of the top terrace
     for a0, a1 in ((WIDE, WIDE + 6.8 / 88), (-WIDE - 12.4 / 88, -WIDE)):
         r0 = ROWS[-1]["r"]; A = np.linspace(a0, a1, 9); vel(p, pol(np.linspace(r0, r0 + 5.2, 4)[None], A[:, None], z), "paint", KALK2, (0, 0, 1)); flagstones(p, r0 + .1, r0 + 5.1, a0, a1, z, rng)
@@ -437,7 +437,7 @@ def tafel(rng):
 
 def put_(rng):
     """The well on the little square, with an old olive tree beside it."""
-    p = Part(); p.lathe([(1.0, 0), (1.02, .70), (1.08, .78), (1.08, .86), (.80, .86), (.78, .3)], "paint", KALK, 28); p.lathe([(0, .45), (.80, .45)], "gloss", "#3a8fc0", 28)
+    p = Part(); p.lathe([(1.0, 0), (1.02, .70), (1.08, .78), (1.08, .86), (.80, .86), (.78, .3)], "paint", KALK, 28); p.lathe([(.80, .45), (0, .45)], "gloss", "#3a8fc0", 28)
     for s in (-1, 1): p.box(s * .92 - .08, s * .92 + .08, -.08, .08, .8, 2.35, "wood", "#a87a4a", .01)
     p.cyl((-1.05, 0, 2.2), (1.05, 0, 2.2), .07, "wood", "#c79a66", 10); p.pipe(np.array([(0, 0, 2.2), (0, 0, 1.35)]), .02, "fabric", "#e8dcc0", 6); p.lathe([(0, 1.0), (.14, 1.0), (.19, 1.33), (.17, 1.33), (0, 1.05)], "paint", BLAUW, 14)
     return p

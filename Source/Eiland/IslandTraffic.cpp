@@ -1503,6 +1503,8 @@ void RoadNetwork::Think(int car,double dt)
                         else if(s.still>20. && clock>node.until+8.) { node.claim=car; node.until=clock+12.; }
                     }
                     if(node.claim==car && (free || s.wide)) node.until=std::min(node.until,clock+1.);
+                    // No way past him after all this time: then he turns round and drives back.
+                    if(!free && std::max(s.still,s.stand)>45.+s.patience && Distance(c.p,scene.last)>6.) s.about=true;
                 }
                 if(free && May(car)) Grant(car);
                 else s.wide=false;
