@@ -1,10 +1,13 @@
 #include "IslandSolid.h"
+#include "IslandKoepel.h"
 #include "IslandDinoLand.h"
 #include "IslandRail.h"
 #include "IslandTraffic.h"
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
+#include <map>
 #include <cstring>
 #include <unordered_map>
 
@@ -40,7 +43,7 @@ template<size_t N> Shapes Sorted(const Cut* row,const Owned (&names)[N])
     for(const Owned& o:names) { auto& its=all[o.mesh]; its.insert(its.end(),row,row+o.count); row+=o.count; }
     return all;
 }
-const Shapes& Table() { static const Shapes all=Sorted(CutRows,CutNames); return all; }
+const Shapes& Table() { static const Shapes all=[] { Shapes made=Sorted(CutRows,CutNames); for(auto& [mesh,cuts]:made) { OwnPlan(mesh,cuts); OwnTown(mesh,cuts); OwnRails(mesh,cuts); OwnBridge(mesh,cuts); } return made; }(); return all; }
 double Brink(double half) { return half-std::min(.1,half*.3); }
 struct Trunk { const char* mesh; float radius,x,y; };
 const Trunk Trunks[]={
@@ -80,7 +83,7 @@ static const std::vector<Cut>& Finer(bool ball,double rx,double ry)
 const std::vector<Cut>* CutsOf(const std::string& mesh)
 {
     const auto at=Table().find(mesh);
-    return at==Table().end()?nullptr:&at->second;
+    return at==Table().end() || at->second.empty()?nullptr:&at->second;
 }
 const std::vector<Cut>* PlugsOf(const std::string& mesh,Firm::Drawn& drawn)
 {
@@ -125,15 +128,22 @@ bool Yields(const std::string& path,const std::string& skin)
     for(const char* s:{"SM_Pad","SM_Hoop","SM_Football","SM_BeachBall","SM_Duck","SM_Pin","SM_Tyre"}) if(name==s) return true;      // he goes over them, through them or kicks them
     if(has(name,"SM_StadToy")) return true;                 // crates, bales and barrels: those are the toy box's, he runs them over
     if(name=="SM_StadTrampoline") return true;              // has a deck of its own at the height he bounces from
+    if(name=="SM_WerfAardePijp") return true;               // he jumps into it: measured, its hole has a lid
     for(const char* s:{"Zacht","Lava","Water","M_Pool","water","Foam","Glow","Light","Beam","Leaf","Cloth","Flag","Banner","Rope","Smoke","Halo","Shadow","Shade"}) if(has(skin,s)) return true;
     return false;
 }
 
+constexpr double Plot=16.;
+int PlotOf(double x,double y) { return int(std::floor(x/Plot))*65536+int(std::floor(y/Plot)); }
 Firm::Firm(Game& game):g(game)
 {
-    for(const Spot3& s:g.spots) free.push_back({s.x,s.y,s.z});
-    for(const Pickup& p:g.pickups) free.push_back({p.x,p.y,p.z});
-    for(const Chute& c:g.chutes) if(!c.line.empty()) { free.push_back({c.line.front().x,c.line.front().y,c.line.front().z}); free.push_back({c.line.back().x,c.line.back().y,c.line.back().z}); }
+    g.crash.Walls(g.walls);
+    for(open::Place& p:open::Places(g)) {
+        // Where it is by now: a plan says the height of the paving, or of his middle. Up on a chimney or inside a thing nobody has to stand.
+        const double f=std::max(-.1,g.Floor(p.x,p.y,p.z+.6));
+        if((std::abs(f-p.z)>1.4 && p.z>.2) || g.Obstructed(p.x,p.y,f+.08,p.r)) continue;
+        p.z=f; plots[PlotOf(p.x,p.y)].push_back(int(free.size())); free.push_back(std::move(p));
+    }
 }
 
 // Does one wall cover the whole of it already, or several together? The cheap question, for nearly everything the builder put down with a wall.
@@ -256,7 +266,9 @@ void Firm::Weak(int wall,const Drawn& t)
 // the ones that need a wall one after the other, because the first of two that lie in the same place is enough.
 int Firm::Settle(const Many& many)
 {
-    const size_t first=g.walls.size();
+    const size_t first=before=g.walls.size();
+    auto mark=std::chrono::steady_clock::now(); int part=0;
+    const auto clock=[&] { const auto now=std::chrono::steady_clock::now(); took[part++]=std::chrono::duration<double>(now-mark).count(); mark=now; };
     for(const Large& l:larges) {
         Block& w=g.walls[size_t(l.wall)]; Block b=l.b;
         if(b.halfX<0. || b.halfX>6. || b.halfY>6.) continue;
@@ -286,20 +298,21 @@ int Firm::Settle(const Many& many)
         if(std::abs(b.turn.angle-quarter*Right)*std::max(b.halfX,b.halfY)<.012) { if(int(quarter)&1) std::swap(b.halfX,b.halfY); b.turn=0.; }
         // `low` of a wall that stands on the ground is nowhere: what has to stay free is asked at the height where it stands.
         Block at=b; const double floor=std::max(Terrain(b.x,b.y),b.low); at.low=floor; at.top=std::min(b.top,floor+2.);
-        if((keep && keep(at)) || Stands(at)) continue;
+        if(Kept(at)) continue;
         w=b; g.crash.Rebuilt(l.wall,b); ++grown;
     }
-    g.crash.Walls(g.walls);
+    g.crash.Walls(g.walls); clock();
     constexpr int Hand=64;
     const int hands=int((wholes.size()+Hand-1)/Hand);
     const std::function<void(int)> one=[&](int k) {
         for(size_t i=size_t(k)*Hand;i<std::min(wholes.size(),size_t(k+1)*Hand);i++) {
             const Whole& w=wholes[i];
             const double land=w.small?Terrain(w.x,w.y):-99.;          // of a small thing: asked once for all its parts
-            for(int p=w.first;p<w.first+w.count;p++) { Piece& q=pieces[size_t(p)]; q.why=q.wild?Wild(q.b):Judge(q.b,land,double(q.rise)); }
+            for(int p=w.first;p<w.first+w.count;p++) { Piece& q=pieces[size_t(p)]; q.why=q.wild?Wild(q.b):Judge(q.b,land,double(q.rise)); if(q.why==Hall || q.why==Rails || q.why==Taken) Rest(q.b,q.wild,q.rest); }
         }
     };
     if(many) many(hands,one); else for(int k=0;k<hands;k++) one(k);
+    clock();
     const auto place=[&](Piece& p) {
         const int before=int(g.walls.size());
         if(p.why==Added) {
@@ -320,12 +333,13 @@ int Firm::Settle(const Many& many)
                 if(!clear && from>=0) { g.walls.push_back(part(from,k)); from=-1; ++halves; }
             }
         }
+        for(const Block& b:p.rest) if(!Already(b,p.wild?.45:Ribs)) { g.walls.push_back(b); ++halves; }
         if((p.walls=int(g.walls.size())-before)>0) p.wall=before;
     };
     for(Piece& p:pieces) place(p);
     // What stands on something that only became solid just now had nothing below it a moment ago: the end of a landing strip on its
     // sill, a crate on a slab. Those are asked once more.
-    g.crash.Walls(g.walls);
+    g.crash.Walls(g.walls); clock();
     constexpr size_t Lot=8192;
     const std::function<void(int)> again=[&](int k) {
         for(size_t i=size_t(k)*Lot;i<std::min(pieces.size(),size_t(k+1)*Lot);i++) {
@@ -338,13 +352,84 @@ int Firm::Settle(const Many& many)
     };
     const int lots=int((pieces.size()+Lot-1)/Lot);
     if(many) many(lots,again); else for(int k=0;k<lots;k++) again(k);
+    clock();
     for(Piece& p:pieces) {
         if(p.why==Second) { p.why=Added; place(p); second+=p.why==Added; }
         ++count[p.why];
     }
-    g.crash.Walls(g.walls);
+    g.crash.Walls(g.walls); clock();
+    Unfill(first);
+    Unbar(first);
+    clock();
     Flush(first);
+    clock();
     return count[Added]+halves;
+}
+
+// What is left of a wall that has to give way after all: the parts beside the places that stay free, and all of it below `floor`.
+void Firm::Carve(int wall,double floor)
+{
+    const Block b=g.walls[size_t(wall)]; std::vector<Block> rest; Rest(b,false,rest);
+    if(floor<b.top && floor-.12>b.low+.4) { rest.push_back(b); rest.back().top=floor-.12; }
+    Block& w=g.walls[size_t(wall)];
+    if(rest.empty()) { w.halfX=w.halfY=.01; w.top=-90.; w.low=-91.; return; }
+    w=rest.front(); g.crash.Rebuilt(wall,w); g.walls.insert(g.walls.end(),rest.begin()+1,rest.end());
+}
+
+// Many small ones can fill a floor together: the coils of a pudding, the scales of a turtle. Something may stand on a floor, but not all over it.
+void Firm::Unfill(size_t first)
+{
+    std::map<int,double> cut; const auto& map=g.crash.Walls(g.walls);
+    for(size_t n=0;n<first;n++) {
+        const Block& d=g.walls[n]; const double area=4.*d.halfX*d.halfY; if(!d.deck || d.firm || d.top<-.5 || std::min(d.halfX,d.halfY)<.3 || area>600.) continue;
+        const double far=std::hypot(d.halfX,d.halfY); std::vector<int> on,his; double all=0.;
+        map.Near(d.x,d.y,far,[&](int i) {
+            const Block& w=g.walls[size_t(i)]; if(size_t(i)==n || w.low>=d.top+1.6 || w.top<=d.top+.02 || !w.Touches(d.x,d.y,far)) return;
+            if(w.firm && size_t(i)>=first) { if(w.top>d.top+Knee-.02) { on.push_back(i); all+=4.*(w.halfX+.28)*(w.halfY+.28); } } else if(!w.deck || w.top>d.top+.55) his.push_back(i);
+        });
+        if(on.empty() || all<(area>150.?area*.4:std::min(area*.4,1.5))) continue;
+        const int nx=std::clamp(int(std::ceil(d.halfX/.18)),1,60),ny=std::clamp(int(std::ceil(d.halfY/.18)),1,60); int was=0,left=0; std::vector<open::Place> shut; std::vector<int> by;
+        for(int i=0;i<nx;i++) for(int j=0;j<ny;j++) {
+            double x,y; d.Out(d.halfX*((2.*i+1.)/nx-1.),d.halfY*((2.*j+1.)/ny-1.),x,y);
+            if(std::any_of(his.begin(),his.end(),[&](int k) { return g.walls[size_t(k)].Touches(x,y,.28); })) continue;
+            ++was; bool hit=false; for(const int k:on) if(g.walls[size_t(k)].Touches(x,y,.28)) { hit=true; by.push_back(k); }
+            if(!hit) { ++left; continue; }
+            open::Place at{}; at.x=x; at.y=y; at.z=d.top; shut.push_back(at);
+        }
+        if(was-left<4 || left*5>=was*3) continue;
+        for(const open::Place& at:shut) { plots[PlotOf(at.x,at.y)].push_back(int(free.size())); free.push_back(at); }
+        for(const int k:by) { const auto known=cut.emplace(k,d.top); if(!known.second) known.first->second=std::min(known.first->second,d.top); }
+    }
+    for(const auto& [wall,floor]:cut) Carve(wall,floor);
+    unbarred+=int(cut.size()); g.crash.Walls(g.walls);
+}
+
+// Two that each leave room can shut a stair together. Where that happens the lane with the fewest of them in it is made free.
+void Firm::Unbar(size_t first)
+{
+    std::vector<int> cut;
+    for(const Stair& e:g.stairs) {
+        const double l=std::hypot(e.x1-e.x0,e.y1-e.y0); if(l<.3) continue; const double dx=(e.x1-e.x0)/l,dy=(e.y1-e.y0)/l;
+        for(double t=.2;t<l;t+=.35) {
+            const double z=e.z0+(e.z1-e.z0)*t/l; std::vector<int> least; open::Place at{}; bool was=false,left=false;
+            for(double v=-e.half+.3;v<=e.half-.29 && !left;v+=.2) {
+                const double x=e.x0+dx*t-dy*v,y=e.y0+dy*t+dx*v,f=g.Floor(x,y,z+.4); if(std::abs(f-z)>.5) continue;
+                std::vector<int> mine; bool his=false;
+                g.crash.Walls(g.walls).Near(x,y,.28,[&](int i) {
+                    const Block& w=g.walls[size_t(i)]; if(w.low>=f+1.6 || !w.Touches(x,y,.28)) return;
+                    if(!w.firm) his|=w.top>(w.deck?f+.57:f+.02); else if(w.top>f+Knee-.02 && size_t(i)>=first) mine.push_back(i);
+                });
+                if(his) continue;
+                left=mine.empty(); if(!was || mine.size()<least.size()) { least=mine; at.x=x; at.y=y; at.z=f; }
+                was=true;
+            }
+            if(!was || left) continue;
+            plots[PlotOf(at.x,at.y)].push_back(int(free.size())); free.push_back(at); cut.insert(cut.end(),least.begin(),least.end());
+        }
+    }
+    std::sort(cut.begin(),cut.end()); cut.erase(std::unique(cut.begin(),cut.end()),cut.end());
+    for(const int i:cut) Carve(i,1.e9);
+    unbarred+=int(cut.size()); g.crash.Walls(g.walls);
 }
 
 // A railing and its posts are one smooth wall. Whoever walks or drives along the rail would catch on every post that sticks out a
@@ -378,7 +463,7 @@ void Firm::Flush(size_t first)
         if(hi-lo<2.*thin+.02) continue;
         Block b=w; (wide?b.halfY:b.halfX)=(hi-lo)*.5;
         const double mid=(hi+lo)*.5; w.Out(wide?0.:mid,wide?mid:0.,b.x,b.y);
-        if((keep && keep(b)) || Stands(b)) continue;
+        if(Kept(b)) continue;
         thick.push_back({int(i),b});
     }
     const auto cell=[](double v) { return std::floor(v/20.); };
@@ -392,8 +477,16 @@ void Firm::Flush(size_t first)
 
 bool Firm::Stands(const Block& b) const
 {
-    // In it, not on it.
-    for(const body::Vec& p:free) if(p.z<b.top-.12 && p.z+1.6>b.low && b.Touches(p.x,p.y,.34)) return true;
+    // In it, not on it. A lamp along a path he walks round.
+    const double sx=b.SpanX()+.9,sy=b.SpanY()+.9; const bool small=std::max(b.halfX,b.halfY)<open::Small;
+    for(double x=std::floor((b.x-sx)/Plot)*Plot;x<=b.x+sx;x+=Plot) for(double y=std::floor((b.y-sy)/Plot)*Plot;y<=b.y+sy;y+=Plot) {
+        const auto plot=plots.find(PlotOf(x+.5,y+.5)); if(plot==plots.end()) continue;
+        for(const int i:plot->second) { const open::Place& p=free[size_t(i)]; if(!(p.way && small) && p.z+.08<b.top && p.z+1.68>b.low && b.Touches(p.x,p.y,p.r+.06)) return true; }
+    }
+    return false;
+}
+bool Firm::Parked(const Block& b) const
+{
     for(int v=0;v<VehicleCount;v++) if(const Pose& p=v==Foot?g.Player():g.base[size_t(v)]; p.z<b.top-.12 && p.z+1.6>b.low && b.Touches(p.x,p.y,v==Foot?.4:1.3)) return true;
     // Small things right in front of a car that is parked: it has to get away.
     if(b.halfX<.8 && b.halfY<.8 && b.top<b.low+1.) for(int v=1;v<VehicleCount;v++) {
@@ -407,7 +500,7 @@ bool Firm::Stands(const Block& b) const
 
 // A rock in the land. It lies in the side of a mountain up to its middle, and all that matters is where it comes out of the grass, and
 // whether he can stand there: ten thousand of them hang in cliffs.
-Firm::Why Firm::Wild(const Block& b) const
+Firm::Why Firm::Wild(Block& b) const
 {
     if(b.top<-.5 || (b.halfX<.05 && b.halfY<.05)) return Flat;
     double lie[3][3],least=1e9,most=-1e9;
@@ -422,9 +515,7 @@ Firm::Why Firm::Wild(const Block& b) const
     }
     if(!meets) return Reachless;
     if(Already(b,.45)) return Known;
-    double s=0.,side=0.,z=0.;
-    if(RailNear(b.x,b.y,12.,s,side,z) && std::abs(side)<2.4+std::min(b.halfX,b.halfY) && b.low<z+4.4 && b.top>z-.5) return Rails;
-    return Stands(b)?Taken:keep && keep(b)?Road:Added;
+    return End(b,true);
 }
 
 Firm::Why Firm::Judge(Block& b,double land,double rise) const
@@ -474,7 +565,7 @@ Firm::Why Firm::Judge(Block& b,double land,double rise) const
             const double f=g.Floor(x,y,b.top-.6);
             if(f<b.low-.75 || f>b.top-.2 || f<Terrain(x,y)+2. || g.Obstructed(x,y,b.top+.02,.05)) return Reachless;
         }
-        return Stands(b)?Taken:keep && keep(b)?Road:Added;
+        return End(b,false);
     }
     // A floor, a step or the filling below one: his feet go over it. (Something tall that only touches a roof is no floor.)
     // And a ramp with whatever fills it up from below: the nose of a car is there before its wheels are, and would drive against it.
@@ -501,17 +592,118 @@ Firm::Why Firm::Judge(Block& b,double land,double rise) const
         if(!meets) return Tread;
     }
     if(!Open(b)) return Known;                                          // solid already, by whatever else there is: all of it
-    double s=0.,side=0.,z=0.;
-    if(RailNear(b.x,b.y,12.,s,side,z) && std::abs(side)<2.4+std::min(b.halfX,b.halfY) && b.low<z+4.4 && b.top>z-.5) return Rails;
-    if(Stands(b)) return Taken;
-    return keep && keep(b) && !Backed(b)?Road:Added;
+    return End(b,false);
+}
+
+// It is solid to the eye and to nothing else. But what its owner laid out to walk on stays open: rather a hole than a shut door, he has to be able to go in.
+Firm::Why Firm::End(Block& b,bool wild) const
+{
+    Block q=b; const Fill room=Room(q,wild);
+    if(room==Under && std::max(b.halfX,b.halfY)<=1.3) b=q; else if(room!=None) return Hall;
+    if(OnRails(b)) return Rails;
+    if(Bars(b) || Stands(b) || Parked(b)) return Taken;
+    return keep && keep(b) && (wild || !Backed(b))?Road:Added;
+}
+
+// The table knows a house as he meets it from the street: whatever is shut in at the height of his knees is solid, from there up to the roof, also when there is a
+// hall behind the door or a terrace on top of it. The owner's own floors and walls know better. So a block as large as a room that would swallow a floor of his,
+// with room above it, goes no higher than that floor, and where he has put his own walls round a place and left it open none of mine fills it.
+Firm::Fill Firm::Room(Block& b,bool wild,bool part,double* share) const
+{
+    const double thin=std::min(b.halfX,b.halfY);
+    if(thin<(part?.2:wild?.3:.5) || b.top-b.low<1.) return None;
+    const double sx=b.SpanX(),sy=b.SpanY();
+    // Laid by somebody: a deck, a stair, a floor of one of his own rules. Not the land, a road, or the top of something solid.
+    const auto laid=[&](double x,double y,double f) {
+        bool deck=false,roof=false;
+        g.crash.Walls(g.walls).Near(x,y,0.,[&](int i) { const Block& w=g.walls[size_t(i)]; if(w.firm || std::abs(w.top-f)>.03 || !w.Touches(x,y,1.e-4)) return; (w.deck?deck:roof)=true; });
+        return deck || !roof;
+    };
+    const int nx=std::clamp(int(std::ceil(b.halfX/.45)),1,14),ny=std::clamp(int(std::ceil(b.halfY/.45)),1,14); const double cell=4.*b.halfX*b.halfY/(nx*ny);
+    std::vector<double> floors; int empty=0; double lowest=0.;
+    for(int i=0;i<nx;i++) for(int j=0;j<ny;j++) {
+        double x,y; b.Out(b.halfX*((2.*i+1.)/nx-1.),b.halfY*((2.*j+1.)/ny-1.),x,y); const double land=std::max(-.6,Surface(x,y)); double from=b.top-.45;
+        for(int k=0;k<9;k++) {
+            const double f=g.Floor(x,y,from-.6); if(f<-.6 || f<b.low-1.4) break;
+            const bool clear=f<b.top-.45 && !g.Obstructed(x,y,f+.02,.28);
+            if(clear && f>land+.04 && laid(x,y,f)) floors.push_back(f);
+            if(f<=land+.04 || f<b.low+.5) { if(clear) { ++empty; lowest+=f; } break; }
+            from=f-.9;
+        }
+    }
+    const double enough=std::min(.8,.4*4.*b.halfX*b.halfY);
+    if(!floors.empty()) {
+        // The lowest one that is more than a ledge.
+        std::sort(floors.begin(),floors.end()); size_t last=0;
+        for(size_t i=0;i<floors.size();i++) {
+            while(floors[i]-floors[last]>1.2) ++last;
+            if(double(i-last+1)*cell<enough) continue;
+            if(share) *share=double(floors.size()-last)/(nx*ny);
+            const double at=floors[last]; if(at<b.low+1.1) { if(at>b.low+.25 || wild) return Over; break; }          // one that stands on that floor, and not round it: a stall, a kiosk
+            b.top=at-.12; return Under;
+        }
+    }
+    if(part || wild || !empty || thin<.9 || b.top-b.low<2.2 || double(empty)<.3*nx*ny) return None;
+    // A room at the foot of it: how much of its edge has a wall of the owner?
+    const double f=lowest/empty; const int ex=std::max(3,nx),ey=std::max(3,ny); int all=0,closed=0;
+    const auto edge=[&](double u,double v) { double x,y; b.Out(u,v,x,y); ++all; closed+=g.Obstructed(x,y,f+.02,.5); };
+    for(double side:{-1.,1.}) { for(int i=0;i<ex;i++) edge(b.halfX*((2.*i+1.)/ex-1.),side*b.halfY); for(int j=0;j<ey;j++) edge(side*b.halfX,b.halfY*((2.*j+1.)/ey-1.)); }
+    return closed*5>=all*2?Hollow:None;
+}
+
+// The parts of it that shut nothing: a wall with a doorway in it stays a wall on both sides of the door. Halved until what is left is as wide as the door.
+void Firm::Rest(const Block& b,bool wild,std::vector<Block>& out) const
+{
+    if(Parked(b) && std::max(b.halfX,b.halfY)<=3.) return;
+    { Block q=b; if(Room(q,wild)==Hollow) return; }
+    std::vector<Block> todo{b};
+    while(!todo.empty()) {
+        const Block p=todo.back(); todo.pop_back(); Block q=p; double share=0.; const Fill room=Room(q,wild,true,&share);
+        if(room==None && !Kept(p)) { out.push_back(p); continue; }
+        const bool wide=p.halfX>=p.halfY; const double half=wide?p.halfX:p.halfY;
+        if(room==Under && (share>.6 || half<=.7) && q.top>q.low+.4 && !Kept(q)) { out.push_back(q); continue; }
+        if(half<=.7 || (room==Over && share>.8)) continue;
+        for(double side:{-.5,.5}) { Block e=p; (wide?e.halfX:e.halfY)=half*.5; p.Out(wide?side*half:0.,wide?0.:side*half,e.x,e.y); todo.push_back(e); }
+    }
+    if(out.size()>48) out.clear();                                  // riddled: then it is no wall
+}
+
+bool Firm::Kept(const Block& b) const { return Stands(b) || Parked(b) || OnRails(b) || Bars(b) || (keep && keep(b)); }
+
+// As far out as a carriage and a hand, from above the sleepers to its roof. What stands beside the track stays further away.
+bool Firm::OnRails(const Block& b) const
+{
+    double s=0.,side=0.,z=0.; const double far=std::hypot(b.halfX,b.halfY);
+    if(!RailNear(b.x,b.y,std::max(12.,far+Rail::Body+1.),s,side,z)) return false;
+    if(std::abs(side)<2.4+std::min(b.halfX,b.halfY) && b.low<z+4.4 && b.top>z-.5) return true;
+    if(std::abs(side)>far+Rail::Body+.2 || b.low>z+30. || b.top<z-30.) return false;
+    for(double d=-far-2.;d<=far+2.;d+=.5) { const RailPoint p=RailAt(s+d); if(b.top>p.z+.5 && b.low<p.z+3.9 && b.Touches(p.x,p.y,Rail::Body+.12)) return true; }
+    return false;
+}
+
+// At every step of a stair there is a place to go by, if there was one.
+bool Firm::Bars(const Block& b) const
+{
+    const double sx=b.SpanX()+.35,sy=b.SpanY()+.35;
+    for(const Stair& e:g.stairs) {
+        if(std::min(e.x0,e.x1)-e.half>b.x+sx || std::max(e.x0,e.x1)+e.half<b.x-sx || std::min(e.y0,e.y1)-e.half>b.y+sy || std::max(e.y0,e.y1)+e.half<b.y-sy || std::max(e.z0,e.z1)+1.7<b.low || std::min(e.z0,e.z1)+Knee>b.top) continue;
+        const double l=std::hypot(e.x1-e.x0,e.y1-e.y0); if(l<.3) continue; const double dx=(e.x1-e.x0)/l,dy=(e.y1-e.y0)/l;
+        for(double t=.2;t<l;t+=.35) {
+            const double z=e.z0+(e.z1-e.z0)*t/l; if(z+Knee>=b.top || z+1.6<=b.low) continue;
+            const auto lanes=[&](const auto& each) { for(double v=-e.half+.3;v<=e.half-.29;v+=.2) each(e.x0+dx*t-dy*v,e.y0+dy*t+dx*v); };
+            bool meets=false; lanes([&](double x,double y) { meets=meets || b.Touches(x,y,.28); }); if(!meets) continue;
+            bool was=false,left=false; lanes([&](double x,double y) { if(left) return; const double f=g.Floor(x,y,z+.4); if(std::abs(f-z)>.5 || g.Obstructed(x,y,f+.02,.28)) return; was=true; left=!b.Touches(x,y,.28); });
+            if(was && !left) return true;
+        }
+    }
+    return false;
 }
 
 // A panel on the front of a building that stands along the strip already: whoever is there has met the building itself by then.
 bool Firm::Backed(const Block& b) const
 {
     const bool wide=b.halfX>=b.halfY; const double half=wide?b.halfX:b.halfY,thin=wide?b.halfY:b.halfX;
-    if(thin>.25) return false;
+    if(thin>.25 || half<.5) return false;                           // a post is no panel
     for(double side:{-1.,1.}) {
         bool all=true;
         for(double at:{-.8,0.,.8}) {
@@ -529,7 +721,7 @@ Lanes::Lanes(const Atlas& atlas,const RoadNetwork& network):traffic(network),cel
     // What stands along the kerb may stand half a metre into the road.
     for(const Street& r:atlas.Roads()) for(size_t i=1;i<r.line.size()+size_t(r.closed);i++) {
         const Waypoint &a=r.line[i-1],&b=r.line[i%r.line.size()];
-        Add({a.x,a.y,a.z,b.x,b.y,b.z,r.width*.5-.5});
+        Add({a.x,a.y,a.z,b.x,b.y,b.z,std::max(r.width*.5-.5,std::min(r.width*.5,1.25))});      // a path in the mountains is no wider than a ride: that stays free from edge to edge
     }
     for(int k=0;k<int(Arena::Sky);k++) {
         const Loop& loop=ArenaLoop(Arena(k)); const size_t n=loop.points.size();
@@ -562,9 +754,12 @@ bool Lanes::Touches(const Block& b) const
         const double dx=l.x1-l.x0,dy=l.y1-l.y0,sq=std::max(1e-9,dx*dx+dy*dy);
         // The place on the road nearest to it, looked for from both sides in turn.
         double px=b.x,py=b.y,s=0.;
-        for(int n=0;n<4;n++) { s=std::clamp(((px-l.x0)*dx+(py-l.y0)*dy)/sq,0.,1.); b.Nearest(l.x0+dx*s,l.y0+dy*s,px,py); }
+        for(int n=0;n<16;n++) { const double was=s; s=std::clamp(((px-l.x0)*dx+(py-l.y0)*dy)/sq,0.,1.); b.Nearest(l.x0+dx*s,l.y0+dy*s,px,py); if(n>2 && std::abs(s-was)*sq<1.e-4) break; }
         const double z=l.z0+(l.z1-l.z0)*s;
-        if(b.low<z+3.4 && b.top>z-.6 && std::hypot(px-l.x0-dx*s,py-l.y0-dy*s)<l.half) return true;
+        if(b.low>z+5. || b.top<z-2.2 || std::hypot(px-l.x0-dx*s,py-l.y0-dy*s)>=l.half) continue;
+        // The line of a road runs straight from point to point, up to a metre above or below the road itself, and on a slope one side of it lies lower.
+        double least=z,most=z; for(const double road:{Surface(l.x0+dx*s,l.y0+dy*s),Surface(px,py),Terrain(px,py)}) if(std::abs(road-z)<1.6) { least=std::min(least,road); most=std::max(most,road); }
+        if(b.low<most+3.4 && b.top>least-.6) return true;
     }
     Pose p; p.x=b.x; p.y=b.y; p.z=b.low; p.yaw=b.turn.angle;
     return traffic.Touches(p,b.halfX,b.halfY);

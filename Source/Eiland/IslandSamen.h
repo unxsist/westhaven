@@ -23,7 +23,7 @@ namespace island
 {
 namespace samen
 {
-constexpr uint16_t Version=5;                      // of the packets: a server and a game with another number do not mix
+constexpr uint16_t Version=6;                      // of the packets: a server and a game with another number do not mix
 constexpr uint16_t Port=47716;                     // UDP
 constexpr int Most=8;                              // children at the same time
 constexpr int Room=1200;                           // the largest packet: fits everywhere without being cut up
@@ -105,6 +105,7 @@ struct State
     uint8_t model=0; uint32_t paint=0;             // of his ride
     double steer=0.,gas=0.,revs=0.;                // -1 to 1, 0 to 1, 0 to 1
     uint8_t sits=0;                                // can he be seen in it: 1, with 2 at the wheel, with 4 standing up; and where, in metres from the middle of his ride
+    uint8_t wear=0;                                // of his ride: 0 whole, up to 31 when it is about to go off
     double sx=0.,sy=0.,sz=0.,back=0.;              // ahead, to the right, up, and how far he leans back, in radians
     uint8_t clip=0; double frame=0.;               // the movement of his figure
     uint8_t guise=0;                               // hide and seek: he looks like a box, a bush, a barrel ... (IslandSamenPret.h)

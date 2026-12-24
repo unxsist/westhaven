@@ -67,6 +67,9 @@ struct Dieren
         dino::V3 top{0.,-7.9,11.6},topV;                             // the long-neck: where she holds her head
         double swim=0.;                                  // the phase of its tail: the picture of a sea animal
         double kauwt=0.,zat=0.; int hapjes=0;            // seconds left of chewing, and of having had enough; how often he gave it something
+        double opzij=0.;                                 // the long-neck: so long she is busy with, or has had enough of, looking for a place without a car under her
+        double achter=0.; int benen=0,poging=0;          // metres it still steps back before it walks round; how many pieces round him are left; how often it looked for a way
+        double omweg=0.;                                 // it walks round something that lies between him and it: seconds left; below nought: seconds until it looks again
         dino::Body body; dino::Feel feel; dino::Place at;
     };
     std::array<Dier,Count> all;
@@ -205,6 +208,8 @@ private:
     std::vector<Blob> blobs;
     struct Kar { double x,y,z,cs,sn,halfL,halfW,high; };
     std::vector<Kar> karren; double karClock=0.;
+    bool OpKar(const Dier& b,double x,double y,double yaw) const;
+    bool Omweg(Game& g,Dier& b,double d,double dt);
     std::vector<dino::V3> trail; int trailAt=0;
     double clock=0.,nightly=0.,fromX=0.,fromY=0.,fromZ=0.,toX=0.,toY=0.,toZ=0.,fromYaw=0.,took=1.; int beatAt=0;
     mutable int zelf=-1;                                 // who asks: it does not stand in its own way

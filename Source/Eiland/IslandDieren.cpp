@@ -172,8 +172,8 @@ bool Dieren::Vol(const Game& g,const Dier& b,double x,double y,double yaw,double
         full=g.Hits(from,px,py,at,std::max(.55,r));
         // A roof over it, or the road of a bridge: she can stoop, but only so far.
         if(!full && !sea) { const double low=g.Roof(px,py,z+.3); if(low<z+a.tall*k && low<g.Roof(from.x,from.y,b.z+.3)+1.e-6 && low>z+.9) full=true; }
-        // Cars, parked or not. The long-neck steps over those.
-        if(!full && who!=Lang) for(const Kar& w:karren) {
+        // Cars, parked or not. The long-neck steps over those: with him on her back over all of them, by herself not over a bus.
+        if(!full && (who!=Lang || mount!=Lang)) for(const Kar& w:karren) {
             if(z+a.tall*k<w.z || z+a.step*k>w.z+w.high) continue;
             const auto deep=[&](double qx,double qy) { const double dx=qx-w.x,dy=qy-w.y; return std::min(w.halfL+r-std::abs(dx*w.cs+dy*w.sn),w.halfW+r-std::abs(dy*w.cs-dx*w.sn)); };
             const double in=deep(px,py); if(in>0. && in>std::max(0.,deep(from.x,from.y))+1.e-9) { full=true; break; }
@@ -181,6 +181,16 @@ bool Dieren::Vol(const Game& g,const Dier& b,double x,double y,double yaw,double
     }
     zelf=-1;
     return full;
+}
+
+// Would it stand over a car there? The long-neck steps over them, but that is no place to rest.
+bool Dieren::OpKar(const Dier& b,double x,double y,double yaw) const
+{
+    const Aard& a=Van(int(b.soort)); const double k=b.scale,c=std::cos(yaw),s=std::sin(yaw),r=a.half*k;
+    for(const Kar& w:karren) for(double u=a.rear*k*.8;u<=a.front*k;u+=r) {
+        const double dx=x+c*u-w.x,dy=y+s*u-w.y; if(std::abs(dx*w.cs+dy*w.sn)<w.halfL+r && std::abs(dy*w.cs-dx*w.sn)<w.halfW+r) return true;
+    }
+    return false;
 }
 
 // One step on. When something is in the way it goes along it: the smallest turn that is free, and it turns that way itself.
@@ -214,6 +224,53 @@ bool Dieren::Schuif(Game& g,Dier& b,double yaw,double dt,double* lost)
     if(lost) *lost=1.;
     b.stuck+=dt;
     return std::abs(go)<1.e-7;
+}
+
+// Cars or a wall between him and whoever comes to him: a few steps back, and then it walks round him in short pieces, on the side that is shortest, until the way to him
+// lies open. True while it does.
+bool Dieren::Omweg(Game& g,Dier& b,double d,double dt)
+{
+    const Aard& a=Van(int(b.soort)); if(a.waar!=Waar::Land || !him.foot || d>45.) { b.omweg=b.achter=0.; b.benen=0; return false; }
+    const auto stukje=[](double r) { return std::clamp(6./r,.25,.75); };
+    if(b.omweg>0.) {
+        b.omweg=std::max(0.,b.omweg-dt);
+        if(b.achter>0.) {
+            // With its nose against it there is no room to turn.
+            b.speed=Naar(b.speed,-1.4*a.walk,a.push*dt); b.spin=Naar(b.spin,0.,a.turn*4.*dt); b.achter-=std::abs(b.speed)*dt; if(!Schuif(g,b,Rond(b.yaw+b.spin*dt),dt,nullptr)) b.achter=0.;
+            b.stuck=0.; Zak(g,b,dt); if(b.achter>0.) return true;
+            b.gx=b.x; b.gy=b.y;
+        }
+        const bool er=std::hypot(b.gx-b.x,b.gy-b.y)<1.;
+        if(b.stuck>1.2 || (er && b.benen<=0)) { if(!er) ++b.poging; b.omweg=0.; b.benen=0; b.stuck=0.; return true; }
+        if(er) { const double r=std::max(d,a.front*b.scale+2.5),way=std::atan2(b.y-him.y,b.x-him.x)+b.wijk*stukje(r); b.gx=him.x+r*std::cos(way); b.gy=him.y+r*std::sin(way); --b.benen; b.omweg=8.; }
+        Loop(g,b,b.gx,b.gy,std::clamp(.5*d,a.walk,.6*a.run),.6,dt); return true;
+    }
+    if(b.omweg<0.) { b.omweg=std::min(0.,b.omweg+dt); return false; }
+    if(b.stuck<.6) return false;
+    // In thought, with its whole body, the turning too. One look at a time: next time it steps back further.
+    static constexpr double Terug[3]={1.2,2.6,4.2};
+    Dier t=b; t.x+=300.; const double kant=b.wijk<0.?-1.:b.wijk>0.?1.:b.luck>.5?1.:-1.,l=Terug[b.poging%3],c0=std::cos(b.yaw),s0=std::sin(b.yaw),bx=b.x-l*c0,by=b.y-l*s0;
+    const auto open=[&](double x0,double y0,double x1,double y1,double yaw) {
+        const int n=std::clamp(int(std::ceil(std::hypot(x1-x0,y1-y0)/1.4)),1,14); double z=b.z;
+        for(int k=1;k<=n;k++) { const double x=x0+(x1-x0)*k/n,y=y0+(y1-y0)*k/n,f=Hoog(g,b,x,y,z+.4); if(f<.4 || std::abs(f-z)>1.6 || Vol(g,t,x,y,yaw,f)) return false; z=f; }
+        return true; };
+    const auto draait=[&](double x,double y,double van,double naar) {
+        const double e=Rond(naar-van),z=Hoog(g,b,x,y,b.z+.4); const int n=int(std::abs(e)/.45); for(int k=1;k<=n;k++) if(Vol(g,t,x,y,van+e*k/(n+1),z)) return false;
+        return true; };
+    bool er=false; const auto neem=[&](double q,int m) { b.wijk=q; b.benen=m; b.achter=l+.3; er=true; };
+    if(open(b.x-.6*l*c0,b.y-.6*l*s0,bx,by,b.yaw)) {
+        struct Rondje { double q,x,y,yaw; int m; bool mee; } zij[2]={{kant,bx,by,b.yaw,0,true},{-kant,bx,by,b.yaw,0,true}};
+        const double hier=std::atan2(by-him.y,bx-him.x),ver=std::hypot(bx-him.x,by-him.y),bij=std::min(ver-1.,a.front*b.scale+1.8);
+        for(int m=1;m<=6 && !er;m++) for(Rondje& q:zij) {
+            if(er || !q.mee) continue;
+            const double way=hier+q.q*stukje(ver)*m,c=std::cos(way),s=std::sin(way),x=him.x+ver*c,y=him.y+ver*s,yaw=std::atan2(y-q.y,x-q.x);
+            if(!draait(q.x,q.y,q.yaw,yaw) || !open(q.x,q.y,x,y,yaw)) { q.mee=false; continue; }
+            q.x=x; q.y=y; q.yaw=yaw; q.m=m; if(draait(x,y,yaw,way+Pi) && open(x,y,him.x+bij*c,him.y+bij*s,way+Pi)) neem(q.q,m);
+        }
+        if(!er) { const Rondje& q=zij[0].m>=zij[1].m?zij[0]:zij[1]; if(q.m>=2) neem(q.q,q.m); }
+    }
+    if(er) { b.omweg=10.; b.stuck=0.; } else b.omweg=++b.poging%3?-.3:-2.5;
+    return er;
 }
 
 // It looks where it goes: before a wall it bends off by itself, to the side that is open. Nought when the way is free.
@@ -672,7 +729,7 @@ void Dieren::Haal(Game& g,int who)
         if(!found) return;
         b.yaw=std::atan2(him.y-b.y,him.x-b.x); b.speed=.5*a.run; b.gz=b.z; b.gv=b.vz=0.; b.body.Forget(); b.swims=a.waar==Waar::Zee;
     }
-    b.what=Doet::Komt; b.clock=0.; b.stuck=0.; b.call=-.25;
+    b.what=Doet::Komt; b.clock=0.; b.stuck=b.omweg=b.achter=0.; b.benen=b.poging=0; b.call=-.25;
 }
 
 // ---- What they do by themselves.
@@ -727,14 +784,28 @@ void Dieren::Leeft(Game& g,Dier& b,int i,double dt)
     if(b.what==Doet::Komt) {
         const double pace=std::clamp(d*.55,a.walk,a.fast*.9); b.feel.happy=d<14.?1.:0.; look();
         // Somebody who knows him goes round a corner by himself when nobody sees it.
-        if(b.stuck>1.6 && d>9.) { b.x+=(him.x-b.x)*.06; b.y+=(him.y-b.y)*.06; b.z=Hoog(g,b,b.x,b.y,std::min(him.z,b.z+4.)+1.); b.gz=b.z; b.stuck=.8; }
-        if(Loop(g,b,him.x,him.y,pace,a.front*b.scale+1.5,dt) || b.clock>25.) { b.what=Doet::Volgt; b.clock=0.; b.wait=30.; b.joy=3.; }
+        if(Omweg(g,b,d,dt)) return;
+        if(b.stuck>1.6 && d>9. && !OpKar(b,b.x+(him.x-b.x)*.06,b.y+(him.y-b.y)*.06,b.yaw)) { b.x+=(him.x-b.x)*.06; b.y+=(him.y-b.y)*.06; b.z=Hoog(g,b,b.x,b.y,std::min(him.z,b.z+4.)+1.); b.gz=b.z; b.stuck=.8; }
+        if(Loop(g,b,him.x,him.y,pace,a.front*b.scale+1.5,dt) || b.clock>25.) { b.what=Doet::Volgt; b.going=false; b.opzij=b.omweg=b.achter=0.; b.benen=b.poging=0; b.clock=0.; b.wait=30.; b.joy=3.; }
         return;
     }
     if(b.what==Doet::Volgt) {
         // It walks along with him for a while, and stays with him when he stands still.
         look(); b.feel.happy=b.joy>0. || d<8.?1.:0.; const double keep=a.front*b.scale+(i==Lang?6.:2.6);
-        if(d>keep+2.5 && him.foot) Loop(g,b,him.x,him.y,std::clamp((d-keep)*.8,.8*a.walk,a.run*.8),keep,dt); else { Halt(g,b,dt); if(d<14. && b.straal==0.) turned(him.x,him.y,.5); }
+        if(i==Lang) {
+            // Over a car she does not come to rest: a place round him where she can stand with her whole body, looking at him.
+            b.opzij=std::max(0.,b.opzij-dt); if(b.going && (b.opzij<=0. || b.stuck>2.5 || !him.foot || him.speed>1.5)) b.going=false;
+            if(!b.going && b.opzij<=0. && him.foot && him.speed<.6 && d<keep+2.5 && OpKar(b,b.x,b.y,b.yaw)) {
+                b.opzij=14.; b.stuck=b.omweg=b.achter=0.; Dier t=b; t.x+=300.; const double hier=std::atan2(b.y-him.y,b.x-him.x);
+                for(int n=0;n<32 && !b.going;n++) {
+                    const double way=hier+(n%16+1)/2*.3927*(n&1?1.:-1.),r=keep+(n<16?.6:2.2),x=him.x+r*std::cos(way),y=him.y+r*std::sin(way),z=Hoog(g,b,x,y,b.z+.5);
+                    if(z<.4 || std::abs(z-b.z)>2. || OpKar(b,x,y,way+Pi) || Vol(g,t,x,y,way+Pi,z)) continue;
+                    b.gx=x; b.gy=y; b.going=true;
+                }
+            }
+            if(b.going) { if(Loop(g,b,b.gx,b.gy,1.6*a.walk,1.,dt)) b.going=false; return; }
+        }
+        if(d>keep+2.5 && him.foot) { if(!Omweg(g,b,d,dt)) Loop(g,b,him.x,him.y,std::clamp((d-keep)*.8,.8*a.walk,a.run*.8),keep,dt); } else { Halt(g,b,dt); if(d<14. && b.straal==0.) turned(him.x,him.y,.5); }
         if(b.wait<0. || d>65. || b.stuck>3. || (!him.foot && !him.swims)) { b.what=Doet::Staat; b.wait=2.+4.*b.luck; b.stuck=0.; }
         return;
     }
@@ -856,12 +927,14 @@ bool Dieren::Meerijden(Game& g,Dier& b,double dt)
         if(v>4.) { b.met+=dt; if(b.met>22.) { b.met=0.; Groeit(.02); } }
         return true;
     }
-    // Down again, to a free place beside him.
+    // Down again, to a free place beside him. When he was put on his feet somewhere else: beside the car, and then it comes running.
     if(b.nr>=0) {
-        b.nr=-1; b.clock=0.; b.van={b.x,b.y,b.z}; b.gx=p.x; b.gy=p.y; b.leapX=p.z; for(double r:{1.4,2.,2.8,3.8}) { bool free=false; for(int n=0;n<10 && !free;n++) { const double w=p.yaw+Pi+(n&1?-1.:1.)*.63*((n+1)/2),x=p.x+r*std::cos(w),y=p.y+r*std::sin(w),f=g.Floor(x,y,p.z+.8); if(std::abs(f-p.z)<1.2 && !g.Obstructed(x,y,f+.1,.4,.8)) { b.gx=x; b.gy=y; free=true; } } if(free) break; }
+        const bool ver=std::hypot(b.x-p.x,b.y-p.y)>13.;             // a yacht is long: from the back of it to him is still one leap
+        const double px=ver?b.x:p.x,py=ver?b.y:p.y,pz=ver?g.Floor(b.x,b.y,b.z+.3):p.z;
+        b.nr=-1; b.clock=0.; b.van={b.x,b.y,b.z}; b.gx=px; b.gy=py; b.leapX=pz; for(double r:{1.4,2.,2.8,3.8}) { bool free=false; for(int n=0;n<10 && !free;n++) { const double w=p.yaw+Pi+(n&1?-1.:1.)*.63*((n+1)/2),x=px+r*std::cos(w),y=py+r*std::sin(w),f=g.Floor(x,y,pz+.8); if(std::abs(f-pz)<(ver?2.4:1.2) && !g.Obstructed(x,y,f+.1,.4,.8)) { b.gx=x; b.gy=y; free=true; } } if(free) break; }
         Tell(Zeg::Sprong,b.x,b.y,b.z,.4,Klein); b.air=true;
     }
-    const double u=std::min(1.,b.clock/.7),f=std::max(g.Floor(b.gx,b.gy,b.leapX+.8),g.Water(b.gx,b.gy,0.)-.3*b.scale); b.x=b.van.x+(b.gx-b.van.x)*u; b.y=b.van.y+(b.gy-b.van.y)*u; b.z=b.van.z+(f-b.van.z)*u*u+.9*std::sin(Pi*u)*(1.-.4*u); b.gz=b.z; b.bank=Ga(b.bank,0.,6.,dt); b.pitch=Ga(b.pitch,0.,6.,dt);
+    const double weg=std::hypot(b.gx-b.van.x,b.gy-b.van.y),u=std::min(1.,b.clock/std::clamp(weg/8.,.7,1.7)),f=std::max(g.Floor(b.gx,b.gy,b.leapX+.8),g.Water(b.gx,b.gy,0.)-.3*b.scale); b.x=b.van.x+(b.gx-b.van.x)*u; b.y=b.van.y+(b.gy-b.van.y)*u; b.z=b.van.z+(f-b.van.z)*u*u+(.9+.12*std::max(0.,weg-5.))*std::sin(Pi*u)*(1.-.4*u); b.gz=b.z; b.bank=Ga(b.bank,0.,6.,dt); b.pitch=Ga(b.pitch,0.,6.,dt);
     if(const double e=Rond(std::atan2(b.gy-b.van.y,b.gx-b.van.x)-b.yaw); std::hypot(b.gx-b.van.x,b.gy-b.van.y)>.3) b.yaw=Rond(b.yaw+std::clamp(e*6.,-7.,7.)*dt);
     b.at.look={p.x,p.y,p.z+1.2}; b.feel.happy=1.; b.feel.open=.4;
     if(u>=1.) { b.air=false; b.vz=b.gv=0.; b.gz=b.z=f; b.what=Doet::Volgt; b.clock=0.; b.joy=2.; b.pitch=b.bank=0.; Tell(Zeg::Land,b.x,b.y,b.z,.3,Klein); if(groei<.3 && !g.Swimming() && (++b.jumps%3)!=0) { b.trip=1.3; Tell(Zeg::Bonk,b.x,b.y,b.z+.2,.25,Klein); } }
@@ -1008,7 +1081,8 @@ void Dieren::Step(Game& g,const Control& c,double dt)
     him.x=me.x; him.y=me.y; him.z=me.z; him.yaw=me.yaw; him.foot=g.active==Foot && !g.Hauled() && !g.Swimming(); him.swims=g.active==Foot && g.Swimming() && !Busy(); him.speed=Busy()?Pace():std::abs(me.speed);
     him.flies=(g.active!=Foot && g.airborne && g.Aloft()) || (g.active==Foot && !Busy() && g.airborne && (g.chute || g.skydive)); him.quiet=him.speed<.8?him.quiet+dt:std::min(0.,him.quiet);
     petting=him.speed>.6?0.:std::max(0.,petting-dt);
-    if((karClock-=dt)<=0.) { karClock=.05; karren.clear(); if(Busy() || std::hypot(all[size_t(Klein)].x-him.x,all[size_t(Klein)].y-him.y)<60.) sight::Crates(g,him.x,him.y,24.,[&](const sight::Crate& k) { karren.push_back({k.x,k.y,k.z,k.cs,k.sn,k.halfL,k.halfW,k.high}); }); }
+    if((karClock-=dt)<=0.) { karClock=.05; karren.clear(); bool telt=Busy() || std::hypot(all[size_t(Klein)].x-him.x,all[size_t(Klein)].y-him.y)<60.; for(int i=0;i<Vast && !telt;i++) { const Dier& q=all[size_t(i)]; telt=Er(i) && Van(i).waar==Waar::Land && (q.what==Doet::Komt || q.what==Doet::Volgt) && std::hypot(q.x-him.x,q.y-him.y)<45.; }          // whoever comes to him goes round them too
+        if(telt) sight::Crates(g,him.x,him.y,24.,[&](const sight::Crate& k) { karren.push_back({k.x,k.y,k.z,k.cs,k.sn,k.halfL,k.halfW,k.high}); }); }
     if(stap==Stap::Mee) Achterop(g,c,dt);
     else if(Busy()) {
         Dier& b=Me(); const Aard& a=Van(mount); b.joy=std::max(0.,b.joy-dt); b.shake=std::max(0.,b.shake-dt); b.call=std::max(0.,b.call-dt); b.clock+=dt;

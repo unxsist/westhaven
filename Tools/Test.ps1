@@ -62,8 +62,8 @@ if ($Run.ExitCode -ne 0 -or ($Results -match 'missing usage flag|Failed to load 
     $Results | Select-Object -Last 25
     throw "Playtest failed, exit code $($Run.ExitCode)"
 }
-# The railway and the launch centre must be complete: 18 carriages, two barriers at each of the 8 crossings.
-if (!($Results -match 'ISLAND_RAIL cars 18 booms 16') -or !($Results -match 'ISLAND_SPACE ready')) {
+# The railway and the launch centre must be complete: 42 carriages, two barriers at each of the 3 crossings (round six: the other roads go over or under it).
+if (!($Results -match 'ISLAND_RAIL cars 42 booms 6 ') -or !($Results -match 'ISLAND_SPACE ready')) {
     $Results | Select-String 'ISLAND_RAIL|ISLAND_SPACE|MISSING_MESH' | ForEach-Object {$_.Line}
     throw 'Railway or launch centre incomplete'
 }

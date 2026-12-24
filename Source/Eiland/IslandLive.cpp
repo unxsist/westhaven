@@ -129,7 +129,8 @@ void AIslandPilot::LaunchCamera(double Dt)
         bLaunchArmed=false;
         if(InMissionControl() && !S.Busy()) { LaunchCam=0.; Cut(); }
     }
-    if(S.stage!=Spaceport::Counting) bLaunchArmed=false;
+    // Pressed while it was still being put together: it counts as soon as it is whole, and that launch is his too.
+    if(S.stage!=Spaceport::Counting && !(S.stage==Spaceport::Waiting && S.pressed)) bLaunchArmed=false;
     if(LaunchCam>=0. && (S.Busy() || Game.active!=Foot || LaunchCam>LaunchLength || S.stage==Spaceport::Waiting || S.stage==Spaceport::Away)) { LaunchCam=-1.; bLaunchBack=true; }
     if(bLaunchBack) { bLaunchBack=false; Cut(); }
     if(LaunchCam<0.) return;

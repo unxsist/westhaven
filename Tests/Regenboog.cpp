@@ -2,6 +2,7 @@
 // drives there and back, climbs out of the water by himself, and the whale waves when he rings. Exit code 1 when anything does not work.
 #include "IslandSim.h"
 #include "IslandRegenboog.h"
+#include "WijkMuren.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -16,7 +17,7 @@ static double Walk(Game& g,double x,double y,double near=.8,double most=90.) {
     return -1.;
 }
 int main() {
-    Game g; regenboog::Build(g); const auto& W=regenboog::Works();
+    Game g; regenboog::Build(g); wijkmuren::Lay(g,-2260.,-1690.,-1920.,-1300.); const auto& W=regenboog::Works();
     std::printf("%zu jetties, %zu boards, %zu posts, %zu lanterns, %zu houses\n",W.jetties.size(),W.boards.size(),W.posts.size(),W.lamps.size(),W.houses.size());
     // ---- The place: no ground through the boards, no house in the water or in the rock higher than its sill.
     for(size_t j=0;j<W.jetties.size();j++) { double most=-99.; Waypoint at{}; const auto& l=W.jetties[j].line;
@@ -57,7 +58,7 @@ int main() {
       run(4.,true); run(.5,false); run(.5,true); run(14.,false); Check(seen[int(regenboog::Does::Slap)]==1 && seen[int(regenboog::Does::Spout)]==1 && w.up==0. && w.back==0.,"rung twice: a slap and a fountain",seen[int(regenboog::Does::Slap)],seen[int(regenboog::Does::Spout)]); }
     { Put(g,regenboog::LichtX,regenboog::LichtY-3.,regenboog::Deck); const bool ok=Walk(g,regenboog::BelX-.35,regenboog::BelY,.6,10.)>=0.; Check(ok,"he can stand at the rope",g.Player().x-regenboog::BelX,g.Player().y-regenboog::BelY); }
     // ---- By car: over the boards to the light and back up to the road.
-    for(int kind:{int(Garage)+0,int(Trail)}) { Game d; regenboog::Build(d); Pose& p=d.fleet[size_t(kind)]; p={}; p.x=road.x+7.; p.y=road.y+.5; p.z=Terrain(p.x,p.y)+.4; p.yaw=Pi_; d.SetActiveForTest(Vehicle(kind)); bool ok=true; double worst=0.;
+    for(int kind:{int(Garage)+0,int(Trail)}) { Game d; regenboog::Build(d); wijkmuren::Lay(d,-2260.,-1690.,-1920.,-1300.); Pose& p=d.fleet[size_t(kind)]; p={}; p.x=road.x+7.; p.y=road.y+.5; p.z=Terrain(p.x,p.y)+.4; p.yaw=Pi_; d.SetActiveForTest(Vehicle(kind)); bool ok=true; double worst=0.;
         const auto& a=W.jetties[0].line; const auto& b=W.jetties[1].line; std::vector<Waypoint> way(a.begin(),a.end()); way.insert(way.end(),b.begin(),b.end()); size_t k=4; double t=0.;
         for(;t<150. && k<way.size();t+=1./60.) { const Pose& q=d.Player(); while(k<way.size() && std::hypot(way[k].x-q.x,way[k].y-q.y)<5.) k++; if(k>=way.size()) break; const double want=std::atan2(way[k].y-q.y,way[k].x-q.x),off=Wrap(want-q.yaw); Control c; c.go=std::abs(q.speed)>8.?0.:.6; c.steer=std::clamp(off*2.2,-1.,1.); c.viewYaw=q.yaw; d.Step(c,1./60.); if(q.z<.6) { ok=false; break; } worst=std::max(worst,std::abs(off)); }
         Check(ok && k>=way.size(),"driving over the boards to the end of the quay",double(kind),t); if(k<way.size()) std::printf("  it stands at %.1f %.1f %.1f, place %zu of %zu\n",d.Player().x,d.Player().y,d.Player().z,k,way.size()); }
