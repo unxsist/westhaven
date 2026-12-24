@@ -2,6 +2,7 @@
 // Dragon who breathes, opens an eye and sneezes, the round stone in the chimney, the little sparks, and the light down there. Then his own picture while something of
 // it carries him. Game.tocht moves it all (IslandTochtKern.h); what stands still is put down in IslandTochtPlek.inl.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandTochtShow.h"
 #include "IslandNaamklank.h"
 #include "Camera/CameraComponent.h"
@@ -162,7 +163,7 @@ void AIslandPilot::AnimateTocht(double Dt)
             const bool Up=Shown && (k==K::Boven || k==K::Onder?Ver<1500.:k==K::Schijf?(Zaal || B.steenZ>1.):k<=K::Kop1 || k==K::Klein?Binnen || Ver<640.:Zaal); if(R.Body->IsVisible()!=Up) { R.Body->SetVisibility(Up); if(Up) for(int i=0;i<R.Now.Num();i++) R.Was[i]=R.Now[i]; R.bNew=true; }
             if(!Up || ((k==K::Klein || k==K::Groot) && !R.bNew)) continue;
             for(int i=0;i<R.Now.Num();i++) if(New || R.bNew || FVector::DistSquared(R.Now[i].GetLocation(),R.Was[i].GetLocation())>160000.) R.Was[i]=R.Now[i];
-            R.bNew=false; R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true); R.Was=R.Now;
+            R.bNew=false; stir::Rows(R.Body,0,R.Now,R.Was); R.Was=R.Now;
         }
         for(auto* One:{S.Kop,S.Lijf,S.Kam,S.Muts}) if(One && One->IsVisible()!=Zaal) One->SetVisibility(Zaal);
         TochtLicht(Binnen,Zaal,Dt);

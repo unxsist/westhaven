@@ -1,4 +1,5 @@
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandNaamklank.h"
 #include "IslandCityPlan.h"
 #include "IslandFittings.h"
@@ -34,6 +35,7 @@
 
 using namespace island;
 FString SolidPlan(const island::Game& G);     // IslandWorld.cpp
+double IslandTune(const TCHAR* Key,double Value);                  // the numbers behind a line of the photo list (IslandTale.cpp)
 
 AIslandGameMode::AIslandGameMode()
 {
@@ -549,6 +551,7 @@ void AIslandPilot::Tick(float DeltaSeconds)
         Game.spel.Pause(Game); SamenShow(Dt);                   // his friends go on meanwhile
     }
     { PACE(Samen); SamenSend(Dt); }
+    stir::Settle(bTest && IslandTune(TEXT("vegen"),0.)>0.);          // whatever moved and is left alone now stands still, also in the pause
     if(bTest) FilmFrame();
     { PACE(Narrate); Narrate(Dt); }
     { PACE(Sound); FZeeView Zee(*this); UpdateSound(); }

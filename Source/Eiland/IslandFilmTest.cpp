@@ -190,6 +190,7 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
         }
         else if(C==TEXT("summon")) { Game.Summon(int(S.Value)); GarageShown=-1; ViewYaw=Game.Player().yaw; ViewPitch=-.15; UpdateWorld(0.); }
         else if(C==TEXT("shop")) { if(On && !bGarage) OpenGarage(); else if(!On && bGarage) BrowseGarage(0.,0,0,false,false,true); }
+        else if(C==TEXT("pauze")) bHelp=On;                               // the menu over a world that stands still
         // The map: open or shut, how close, and where the hand of the mouse is (in steps of the desk).
         else if(C==TEXT("map")) { if(On && !bMap) OpenMap(); else if(!On) bMap=false; }
         else if(C==TEXT("mapzoom")) Globe.ZoomAim=S.Value; else if(C==TEXT("mapto")) Globe.Aim=FVector2D(S.Value,S.Second);

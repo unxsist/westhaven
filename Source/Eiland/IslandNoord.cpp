@@ -1,6 +1,7 @@
 // How the open country answers him: what hangs and falls in the air (IslandDrift.h), branches that spring back when he pushes through them, a load of snow or of petals out of
 // a tree he bumps into, leaves that whirl up behind his car. The wave of wind in all of it is the one of ROLL in Tools/Land.py.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandDrift.h"
 #include "IslandBiomes.h"
 #include "IslandNoordSpel.h"
@@ -124,7 +125,7 @@ void AIslandPilot::UpdateNoord(double Dt)
         const FTransform Nowhere(FQuat::Identity,FVector(0.,0.,-90000.),FVector(.001));
         while(Row.Body->GetInstanceCount()<Many) Row.Body->AddInstance(Nowhere,true);
         for(int k=Many;k<Row.Had;k++) { Row.Now.Add(Nowhere); Row.Was.Add(Nowhere); }
-        Row.Body->BatchUpdateInstancesTransforms(0,Row.Now,Row.Was,true,true,false); Row.Had=Many;
+        stir::Rows(Row.Body,0,Row.Now,Row.Was,false); Row.Had=Many;
     }
     PlayNoord(Dt);
 }
@@ -200,7 +201,7 @@ void AIslandPilot::PlayNoord(double Dt)
     }
 
     // ---- What moves
-    const auto Show=[](FNoordAir::FMoving& R) { if(!R.Body) return; bool bNew=false; for(int K=0;K<R.Now.Num() && !bNew;K++) bNew=!R.Now[K].Equals(R.Was[K],1.e-4); if(!bNew && !R.bShown) return; R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,false); R.Was=R.Now; R.bShown=bNew; };      // once more after it stands still, so that nothing smears
+    const auto Show=[](FNoordAir::FMoving& R) { if(!R.Body) return; bool bNew=false; for(int K=0;K<R.Now.Num() && !bNew;K++) bNew=!R.Now[K].Equals(R.Was[K],1.e-4); if(!bNew && !R.bShown) return; stir::Rows(R.Body,0,R.Now,R.Was,false); R.Was=R.Now; R.bShown=bNew; };      // once more after it stands still, so that nothing smears
     const auto Turn=[](double Yaw) { return FQuat(FVector::UpVector,Yaw); };
     if(N.Heads.Body) { for(int K=0;K<int(Play.rockers.size());K++) { const auto& R=Play.rockers[size_t(K)]; const auto& W=All[size_t(R.id)]; const double Lean=FMath::Sqrt(R.tx*R.tx+R.ty*R.ty); const FQuat Tilt=Lean>1.e-5?FQuat(FVector(-R.ty/Lean,R.tx/Lean,0.),Lean):FQuat::Identity; N.Heads.Now[K]=FTransform(Tilt*Turn(W.yaw),FVector(W.x,W.y,W.z+noord::RockOn*W.size)*100.,FVector(W.size)); } Show(N.Heads); }
     if(N.Moles.Body) { for(int K=0;K<int(Play.moles.size());K++) { const auto& M=Play.moles[size_t(K)]; if(M.at<0 || M.up<=0.) { N.Moles.Now[K]=Gone; continue; } const auto& W=All[size_t(M.at)]; const double Up=M.up*M.up*(3.-2.*M.up); if(N.Moles.Was[K].GetLocation().Z<-80000.) N.Moles.Was[K]=FTransform(Turn(M.look),FVector(W.x,W.y,W.z-.4)*100.,FVector(1.55*W.size)); N.Moles.Now[K]=FTransform(Turn(M.look+.10*FMath::Sin(Game.time*7.))*FQuat(FVector::RightVector,.10*FMath::Sin(Game.time*3.1)),FVector(W.x,W.y,W.z+(.20-.52*(1.-Up))*W.size)*100.,FVector(1.55*W.size)); } Show(N.Moles); }

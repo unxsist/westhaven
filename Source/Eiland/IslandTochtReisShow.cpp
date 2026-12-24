@@ -2,6 +2,7 @@
 // and swings between the trees, the lantern fish, the bubble, the great jellyfish and the great bird; and over every beginning a big arrow that nods. Game.tocht moves it
 // all (IslandTochtReis.h); what stands still is put down in IslandTochtPlek.inl; the volcano itself is in IslandTochtShow.cpp.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandTochtReisShow.h"
 #include "IslandHero.inl"
 #include "IslandNaamklank.h"
@@ -155,7 +156,7 @@ void AIslandPilot::AnimateReis(double Dt)
         auto& R=S.Rows[k]; if(!R.Body) continue; bool Any=false; if(Shown) for(int i=0;i<FMath::Min(R.Vol,R.Now.Num());i++) Any=Any || R.Now[i].GetLocation().Z>-80000.;
         if(R.Body->IsVisible()!=Any) { R.Body->SetVisibility(Any); R.bNew=true; } if(!Any) continue;
         for(int i=0;i<R.Now.Num();i++) if(New || R.bNew || FVector::DistSquared(R.Now[i].GetLocation(),R.Was[i].GetLocation())>160000.) R.Was[i]=R.Now[i];
-        R.bNew=false; R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true); R.Was=R.Now;
+        R.bNew=false; stir::Rows(R.Body,0,R.Now,R.Was); R.Was=R.Now;
     }
     const auto Licht=[&](UPointLightComponent* L,bool On,const FVector& At,double Kracht) { if(!L) return; if(L->IsVisible()!=On) L->SetVisibility(On); if(On) { L->SetWorldLocation(At*100.); L->SetIntensity(float(Kracht)); } }; const auto& D=T.diep;
     Licht(S.Vislamp,Shown && D.hier && !D.binnen && FVector::Dist(Eye,Mtr(D.vis))<160.,Mtr(D.vis)+FVector(FMath::Cos(D.vk),FMath::Sin(D.vk),.55)*.9,IslandTune(TEXT("tochtvis"),900.)*(1.+.15*FMath::Sin(Klok*7.)+.8*FMath::Min(1.,D.blij)));

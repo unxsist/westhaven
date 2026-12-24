@@ -2,6 +2,7 @@
 // Game.ruimte (IslandRuimte.cpp, without the engine). Here are the light in the rooms, the skins of light in the doors that ripple when he goes through, the
 // pearls of a ball of water, the dust that falls as on the moon, the prints of his boots that stay, and the picture: always inside the walls he sees.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandNaamklank.h"
 #include "IslandView.h"
 #include "Camera/CameraComponent.h"
@@ -168,7 +169,7 @@ void AIslandPilot::AnimateRuimte(double Dt)
         if(S.Jets) {
             Show(S.Jets,Gas>0.); S.JetsWas=S.JetsNow; const bool bLong=Gas>.6;
             for(int k=0;k<4;k++) { const double L=(.35+1.5*Gas)*(1.+.12*FMath::Sin(T*61.+k*2.)); S.JetsNow[k]=FTransform(FQuat(FVector::RightVector,PI*.5),FVector(-1.76,k&1?-.22:.22,k&2?.12:.40)*100.,FVector(.055,.055,.055*L))*Now; }
-            if(Gas>0.) S.Jets->BatchUpdateInstancesTransforms(0,S.JetsNow,S.JetsWas,true,true,false);
+            if(Gas>0.) stir::Rows(S.Jets,0,S.JetsNow,S.JetsWas,false);
             if(Gas>0. && Dt>0. && T>=S.NextTrail) {
                 S.NextTrail=T+(bLong?.02:.05); const FVector Back=Now.TransformPosition(FVector(-190.,0.,25.))*.01;
                 Effects.Emit(Back+Dice.GetUnitVector()*.2,Now.GetUnitAxis(EAxis::X)*-Dice.FRandRange(1.f,4.f)+Dice.GetUnitVector()*.4,Shade(Colours[1+int(T*8.)%4],.95f),Mask::Core,Dice.FRandRange(1.4f,3.2f),.06,.05,0.);
@@ -201,7 +202,7 @@ void AIslandPilot::AnimateRuimte(double Dt)
                 const FQuat Turn=FQuat(FVector::UpVector,M.yaw+(bDances?FMath::DegreesToRadians(24.)*FMath::Sin(T*3.5+i):0.))*FQuat(FVector::ForwardVector,FMath::DegreesToRadians(Nod));
                 S.MiceNow[i]=M.out<=.01 && !bRuns?FTransform(FQuat::Identity,FVector(0.,0.,-90000.),FVector(.001)):FTransform(Turn,FVector(M.x,M.y,Ground_+Peep+Hop)*100.,FVector(1.35));
             }
-            S.Mice->BatchUpdateInstancesTransforms(0,S.MiceNow,S.MiceWas,true,true,false);
+            stir::Rows(S.Mice,0,S.MiceNow,S.MiceWas,false);
         }
     }
     if(bFloats && R.walks) {

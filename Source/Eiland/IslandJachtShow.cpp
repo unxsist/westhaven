@@ -2,6 +2,7 @@
 // with a duckling at the helm behind whoever leads them, and the duck between the brushes, under foam, paint and wind. Where all of it is comes from
 // Game.werf.jachten (IslandJachten.cpp), so two who play together see the same.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandNaamklank.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -44,7 +45,7 @@ void AIslandPilot::AnimateJacht(double Dt)
     const auto Send=[&](FJachtShow::FRow& Q,bool bOn,bool bMoves) {
         if(!Q.Body) return; const bool bFresh=Q.bUp!=bOn; if(bFresh) { Q.bUp=bOn; Q.Body->SetVisibility(bOn); Q.Was=Q.Now; } if(!bOn || (!bMoves && !bFresh)) return;
         for(int i=0;i<Q.Now.Num();i++) if(FVector::DistSquared(Q.Now[i].GetLocation(),Q.Was[i].GetLocation())>90000.) Q.Was[i]=Q.Now[i];
-        Q.Body->BatchUpdateInstancesTransforms(0,Q.Now,Q.Was,true,true,true); Q.Was=Q.Now;
+        stir::Rows(Q.Body,0,Q.Now,Q.Was); Q.Was=Q.Now;
     };
     // On the water everything rides up and down, each in its own time; from far away nobody sees that.
     const double Sea=.55+.45*FMath::Sin(T*.11); const auto Ride=[&](double X,double Y,double Yaw,double Lean,double Size,int Nth) {

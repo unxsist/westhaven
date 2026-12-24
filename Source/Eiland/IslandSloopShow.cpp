@@ -2,6 +2,7 @@
 // and hops back together, the chimney, what flies out of them, the plungers and the board that counts, the paint cannons and the paint on the walls.
 // Game.werf.sloop (IslandSloop.cpp) moves it all; what stands still is put down by IslandSloop.inl.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandNaamklank.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -72,7 +73,7 @@ void AIslandPilot::AnimateSloop(double Dt)
     const FVector Him(P.x,P.y,P.z+(Game.active==Foot?1.1:1.4)); const double Far=FVector::Dist2D(Eye,FVector(BoomX,BoomY,0.));
     const bool bUp=!bGarage && !bDress && Far<2600.,bNew=S.bNew || bUp!=S.bUp; S.bNew=false; S.bUp=bUp;
     const auto Show=[&](int Kind,bool bOn) { auto& R=S.Rows[Kind]; if(R.Body && R.bUp!=bOn) { R.Body->SetVisibility(bOn); R.bUp=bOn; if(bOn) R.Was=R.Now; } };
-    const auto Send=[&](int Kind) { auto& R=S.Rows[Kind]; if(!R.Body) return; for(int i=0;i<R.Now.Num();i++) if(bNew || FVector::DistSquared(R.Now[i].GetLocation(),R.Was[i].GetLocation())>90000.) R.Was[i]=R.Now[i]; R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true); R.Was=R.Now; };
+    const auto Send=[&](int Kind) { auto& R=S.Rows[Kind]; if(!R.Body) return; for(int i=0;i<R.Now.Num();i++) if(bNew || FVector::DistSquared(R.Now[i].GetLocation(),R.Was[i].GetLocation())>90000.) R.Was[i]=R.Now[i]; stir::Rows(R.Body,0,R.Now,R.Was); R.Was=R.Now; };
 
     // ---- His ride, flat as a pancake, wherever he drives with it.
     const int Flat=B.flatRide; const double Q=B.Squash();

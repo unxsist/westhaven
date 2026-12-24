@@ -2,6 +2,7 @@
 // hands of whoever sits there, and the ring of bells on the water that plays Vader Jacob. Where it is comes from Game.werf.roei (IslandRoei.cpp), so friends see
 // the same.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandNaamklank.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -79,7 +80,7 @@ void AIslandPilot::AnimateRoei(double Dt)
     }
     for(auto* One:{&S.Floats,&S.Bells}) if(One->Body) {
         if(One->bUp!=bRing) { One->bUp=bRing; One->Body->SetVisibility(bRing); One->Was=One->Now; }
-        if(bRing && (Dt>0. || One->Was[0].GetLocation().Z<-1000.)) { for(int i=0;i<One->Now.Num();i++) if(FVector::DistSquared(One->Now[i].GetLocation(),One->Was[i].GetLocation())>90000.) One->Was[i]=One->Now[i]; One->Body->BatchUpdateInstancesTransforms(0,One->Now,One->Was,true,true,true); One->Was=One->Now; }
+        if(bRing && (Dt>0. || One->Was[0].GetLocation().Z<-1000.)) { for(int i=0;i<One->Now.Num();i++) if(FVector::DistSquared(One->Now[i].GetLocation(),One->Was[i].GetLocation())>90000.) One->Was[i]=One->Now[i]; stir::Rows(One->Body,0,One->Now,One->Was); One->Was=One->Now; }
     }
 
     // ---- The boat and who sits in it.

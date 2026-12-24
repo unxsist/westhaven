@@ -2,6 +2,7 @@
 // and the two matches that are played by others than children: the dinosaurs with scarves, and the skaters of the Christmas weeks. Where everything is and
 // what happens is decided in IslandAvond.cpp and IslandVoetbal.cpp. The models: Tools/stadion/avond.py; there every number has the same name.
 #include "IslandStadionShow.h"
+#include "IslandStir.h"
 #include "IslandDinoBody.h"
 #include "IslandGame.h"
 #include "Camera/CameraComponent.h"
@@ -73,7 +74,7 @@ struct FAvondShow
                 bSame&=R.Now[i].Equals(R.Was[i],1.e-3f);
             }
             if(bSame && R.Now.Num()==1 && bLast) continue;                      // the floor, the hills, the stage: they stand still
-            R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true); R.Was=R.Now;
+            stir::Rows(R.Body,0,R.Now,R.Was); R.Was=R.Now;
         }
         bLast=true;
     }

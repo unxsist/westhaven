@@ -1,6 +1,7 @@
 // The villages, drawn and heard: the cabins on their rope, sledges in the gutter, bells that jump up when he hits them, the carts of the mine, swing doors, the
 // church bell, smoke and sparks; and his own picture while something carries him. Game.dorp (IslandDorp.cpp) moves it all.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandNaamklank.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -347,7 +348,7 @@ void AIslandPilot::AnimateDorp(double Dt)
                 const double Shake=Giant?.30*FMath::Sin(Game.time*17.)*FMath::Max(0.,1.-D.golf.t/1.6)*(D.golf.hoog>.9?1.:0.):0.;
                 const FTransform T(FQuat(FVector::UpVector,Now-PI*.5+Shake)*FQuat(FVector::ForwardVector,-(Down-.75*Lift))*FQuat(FVector::RightVector,.35*Lift*(i%2?1.:-1.)),At*100.,FVector(S.HeadSize[i]*(1.+.16*Lift)));
                 if(!New && T.Equals(S.HeadWas[i],.0015)) continue;
-                const FTransform Was=New?T:S.HeadWas[i]; S.Heads->BatchUpdateInstancesTransforms(i,TArray<FTransform>{T},TArray<FTransform>{Was},true,true,false); S.HeadWas[i]=T;
+                const FTransform Was=New?T:S.HeadWas[i]; stir::Rows(S.Heads,i,TArray<FTransform>{T},TArray<FTransform>{Was},false); S.HeadWas[i]=T;
             }
         }
         for(int k=0;k<K::KindCount;k++) {
@@ -359,7 +360,7 @@ void AIslandPilot::AnimateDorp(double Dt)
             if(Still && R.bStill) continue;
             R.bStill=Still;
             for(int i=0;i<R.Now.Num();i++) if(New || FVector::DistSquared(R.Now[i].GetLocation(),R.Was[i].GetLocation())>160000.) R.Was[i]=R.Now[i];
-            R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true);
+            stir::Rows(R.Body,0,R.Now,R.Was);
             R.Was=R.Now;
         }
     }

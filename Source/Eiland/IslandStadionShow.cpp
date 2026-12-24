@@ -1,5 +1,6 @@
 // The teams of the stadium as they are drawn, and what is heard and thrown about when something happens.
 #include "IslandStadionShow.h"
+#include "IslandStir.h"
 #include "IslandGame.h"
 #include "Camera/CameraComponent.h"
 #include "CanvasItem.h"
@@ -614,18 +615,18 @@ void FStadionShow::Animate(double Dt)
     Replay(Dt);
     if(Ball) {
         // It rolls over the grass, and turns in the air as it was kicked.
-        const FVector At(PitchX+M.bx,M.by,Ground+.16+M.bz); const bool bFar=!bBall || FVector::Dist(At,BallWas)>3.5;
+        const FVector At(PitchX+M.bx,M.by,Ground+.16+M.bz); const bool bFar=!bBall || FVector::Dist(At,BallWas)>3.5; const FQuat Rolled=BallTurn;
         if(!bFar && Dt>0.) {
             const FVector Went=At-BallWas; const FVector Axis=FVector::CrossProduct(FVector::UpVector,Went); const double Long=Axis.Size();
             if(Long>1.e-5) BallTurn=(FQuat(Axis/Long,FMath::Min(2.6,Long/voetbal::BallR*(M.bz>.5?.6:1.)))*BallTurn).GetNormalized();
         }
         // The dinosaurs have a larger one; on the ice lies an orange one (IslandStadionAvondShow.cpp).
         const double Big=bDinos?1.8:1.; const FVector Lift(0.,0.,(Big-1.)*voetbal::BallR);
-        const FTransform Now(BallTurn,(At+Lift)*100.,FVector(voetbal::BallR*Big)), Was(BallTurn,((bFar?At:BallWas)+Lift)*100.,FVector(voetbal::BallR*Big));
+        const FTransform Now(BallTurn,(At+Lift)*100.,FVector(voetbal::BallR*Big)), Was(bFar?BallTurn:Rolled,((bFar?At:BallWas)+Lift)*100.,FVector(voetbal::BallR*Big));
         if(Ball->IsVisible()!=!bIceNow) Ball->SetVisibility(!bIceNow);
         const bool bOrange=Game.weather.white>(bSnowBall?.22:.38);
         if(bOrange!=bSnowBall && Balls[0] && Balls[1]) { bSnowBall=bOrange; Ball->SetStaticMesh(Balls[bOrange]); if(FilmBall) FilmBall->SetStaticMesh(Balls[bOrange]); }
-        Ball->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{Was},true,true,false);
+        stir::Rows(Ball,0,TArray<FTransform>{Now},TArray<FTransform>{Was},false);
         BallWas=At; bBall=true;
     }
     if(Cup) {

@@ -281,7 +281,7 @@ void AIslandPilot::AnimateBells(double Dt)
                     auto& K=G.Ball[n]; K.At=On(Dice.FRandRange(-.5f,.5f)*(B.Wide-.45),-.35-1.0*Dice.FRand(),.2+1.7*n/Many); K.Go=FVector(Out,0.)*Dice.FRandRange(.8f,3.6f)*(1.-.4*n/Many)+FVector(Side,0.)*Dice.FRandRange(-.9f,.9f)+FVector(0.,0.,Dice.FRandRange(-.2f,1.2f));
                     K.Turn=FQuat(FRotator(Dice.FRandRange(-180.f,180.f),Dice.FRandRange(-180.f,180.f),0.)); K.R=Dice.FRandRange(.15f,.21f); K.Left=20.+6.*Dice.FRand(); K.Door=V.Bell;
                     const FLinearColor C=FLinearColor::MakeFromHSV8(uint8((n*37)%256),205,255); const float D[4]={C.R,C.G,C.B,0.f}; for(int c=0;c<4;c++) G.Balls->SetCustomDataValue(n,c,D[c],false);
-                    stir::Put(G.Balls,n,FTransform(K.Turn,K.At*100.,FVector(K.R/.2)),true,false);
+                    stir::Put(G.Balls,n,FTransform(K.Turn,K.At*100.,FVector(K.R/.2)),true);
                 }
                 G.BallsLive=true; G.Balls->SetVisibility(true); G.Balls->MarkRenderStateDirty();
                 Sounds.Play(ESound::pins_strike,.35*Near,0.,1.35); Sounds.Play(ESound::kids_yay,.25*Near,0.,1.2);
@@ -444,7 +444,7 @@ void AIslandPilot::AnimateBells(double Dt)
             if(K.Left<=0.) { const FLinearColor C=FLinearColor::MakeFromHSV8(uint8((n*37)%256),205,255); if(FVector::DistSquared(Eye,K.At)<900.) { Sounds.Play(ESound::pop,.12,0.,1.4+.5*Dice.FRand()); for(int q=0;q<6;q++) Effects.Emit(K.At,{Dice.FRandRange(-1.5f,1.5f),Dice.FRandRange(-1.5f,1.5f),Dice.FRandRange(.4f,2.2f)},C,EIslandMask::Paper,.9,.045,0.,3.,Dice.FRandRange(-8.f,8.f)); } }
             BallAt[n]=K.Left>0.?FTransform(K.Turn,K.At*100.,FVector(Big)):Gone; if(K.Left<=0.) BallWas[n]=Gone;
         }
-        G.Balls->BatchUpdateInstancesTransforms(0,BallAt,BallWas,true,true,false);
+        stir::Rows(G.Balls,0,BallAt,BallWas,false);
         if(!bAny) { G.BallsLive=false; G.Balls->SetVisibility(false); }
     }
 }

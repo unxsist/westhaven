@@ -185,6 +185,23 @@ int main(int argc,char** argv)
         need(cost/frames<.35,"too slow",cost/frames);
         need(close/frames>w.least,"an empty street",close/frames);
     }
+    // One plan can be lucky. A few walls less, and all the days come out differently: nobody walks in somebody else then either.
+    for(unsigned turn=1;turn<=3;turn++) {
+        B::World less=world; less.draw=false; unsigned dice=turn*7919u+3u; less.walls.erase(std::remove_if(less.walls.begin(),less.walls.end(),[&](const Block&) { dice=dice*1664525u+1013904223u; return (dice>>8)%2000u==0u; }),less.walls.end());
+        B others; others.Take(B::Make(less)); B::Plan& q=*others.plan;
+        for(const Where& w:places) if(w.walks) {
+            B::See see; see.hour=w.hour; see.him.x=w.x; see.him.y=w.y; see.him.z=w.z; see.now=100.+turn*217.; others.Step(0.,see); for(int k=0;k<30;k++) { see.now+=1./30.; others.Step(1./30.,see); }
+            long frames=0,touch=0,longest=0; double px=0.,py=0.; int pa=0,pb=0; std::map<std::pair<int,int>,long> pairs;
+            for(double t=0.;t<seconds;t+=1./30.,frames++) {
+                see.now+=1./30.; see.him.x=w.x+18.*std::cos(t*.07); see.him.y=w.y+18.*std::sin(t*.07); others.Step(1./30.,see);
+                std::vector<const B::One*> here; for(const B::One& o:q.all) if(o.seen && std::hypot(o.x-see.him.x,o.y-see.him.y)<60.) here.push_back(&o);
+                for(size_t a=0;a<here.size();a++) for(size_t b=a+1;b<here.size();b++) if(here[a]->group!=here[b]->group && std::hypot(here[a]->x-here[b]->x,here[a]->y-here[b]->y)<.38 && std::abs(here[a]->z-here[b]->z)<1.) { touch++; const long n=++pairs[{here[a]->group,here[b]->group}]; if(n>longest) { longest=n; px=here[a]->x; py=here[a]->y; pa=int(here[a]->does); pb=int(here[b]->does); } }
+            }
+            std::printf("  other days %u, %s: in each other %.2f people, longest %.1f s at %.1f %.1f, does %d and %d\n",turn,w.name,2.*double(touch)/frames,double(longest)/30.,px,py,pa,pb);
+            need(2.*double(touch)/frames<.6,"walk through each other on other days",2.*double(touch)/frames,w.x,w.y); need(longest<120,"two in each other for seconds",double(longest)/30.,w.x,w.y);
+        }
+        for(auto& one:q.groups) one.near=false;
+    }
     // ---- A friend comes in and the clock is put right: nobody close by jumps, and after four minutes both games have the same people round them.
     {
         B other; other.Take(B::Make(world)); B::See one,two; one.hour=two.hour=11.; one.him.x=two.him.x=m1.x; one.him.y=two.him.y=m1.y; one.him.z=two.him.z=m1.z; one.now=100.; two.now=437.;
