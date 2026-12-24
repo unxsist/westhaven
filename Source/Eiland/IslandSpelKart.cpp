@@ -47,6 +47,13 @@ double Karts::Hangs(int who) const
     return High*Smooth(s/.7)*(1.-Smooth((s-Lift+.8)/.8))+.16*std::sin(s*5.)*Smooth(s/.7)*(1.-Smooth((s-Lift+.8)/.8));
 }
 
+// A weight on a spring that never swings through: it never jumps, whatever becomes of him in the meantime.
+void Karts::Follows(double goal,double dt)
+{
+    constexpr double Rate=6.5; const double e=std::exp(-Rate*dt),off=rise-goal,n=(rose+Rate*off)*dt; rise=goal+(off+n)*e; rose=(rose-Rate*n)*e; if(goal==0. && std::abs(rise)+std::abs(rose)<1e-4) rise=rose=0.;
+}
+void Karts::Lens(double seat,double& up,double& back) const { const double own=Smooth(seat); up=rise*High*1.3*(1.-own)+(on?Hangs(Self)*own:0.); back=2.6*rise*(1.-own); }
+
 void Karts::Shift(double by)
 {
     for(Rider& r:riders) for(double* t:{&r.got,&r.spun,&r.rushed,&r.lifted,&r.wet,&r.quacked,&r.uses}) *t+=by;
@@ -81,9 +88,9 @@ void Karts::Uses(int who,const Contest& race,double x,double y,double yaw,double
 void Karts::Step(Game& g,Contest& race,Control& c,double dt)
 {
     const bool goes=race.Active() && race.arena==Arena::Oval && g.active==Garage;
-    if(!goes) { if(on) { Clear(); if(!race.Active()) g.kindness=0.; } return; }
+    if(!goes) { if(on) { const double was=rise,fast=rose; Clear(); rise=was; rose=fast; if(!race.Active()) g.kindness=0.; } if(rise!=0. || rose!=0.) Follows(0.,dt); return; }
     const double clock=g.words.on?g.words.clock:g.time;
-    if(!on) { Clear(); on=true; clockWas=-1.; for(auto& row:popped) row.fill(-99.); }
+    if(!on) { const double was=rise,fast=rose; Clear(); rise=was; rose=fast; on=true; clockWas=-1.; for(auto& row:popped) row.fill(-99.); }
     if(clockWas>=0. && std::abs(clock-clockWas-dt)>.5) Shift(clock-clockWas-dt);
     clockWas=now=clock; if(!race.shared) g.kindness=0.;
     Pose& p=g.fleet[g.active]; const double ox=p.x-p.speed*dt*std::cos(p.yaw),oy=p.y-p.speed*dt*std::sin(p.yaw); const bool runs=race.stage==Contest::Running;
@@ -101,6 +108,7 @@ void Karts::Step(Game& g,Contest& race,Control& c,double dt)
     // ---- Water that comes down.
     for(Bom& b:boms) if(!b.burst && now>=b.t0+b.flies) { b.burst=true; if(b.target==Self && Hangs(Self)<1.) { me.wet=now; me.hits++; urgent=true; b.x1=p.x; b.y1=p.y; } else if(b.target>=Friends && b.target<Self) riders[size_t(b.target)].wet=now; }
     std::erase_if(boms,[&](const Bom& b) { return now>b.t0+b.flies+1.5; }); std::erase_if(skins,[&](const Skin& s) { return now-s.at>70.; });
+    { const double s=now-me.lifted; Follows(s<0. || s>Lift?0.:Smooth(s/.6)*(1.-Smooth((s-Lift+.95)/.8)),dt); }        // down again a moment before he is
     // ---- What it does to him. Never for long, and he never stands still.
     if(Whirls(Self)) { c.go=p.speed<8.?.6:0.; c.steer=0.; c.boost=c.jump=false; c.brake=now-me.spun<.45 && p.speed>9.?.55:0.; c.up=0.; }
     if(Rushes(Self)>0.) { g.kindness+=.42; c.go=1.; c.brake=0.; }

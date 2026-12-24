@@ -43,10 +43,10 @@ def paddo(kleur, licht=False, naam="Paddo"):
     """One toadstool of height 1 and radius 1 of the cap (the game sets both): the cap from z .70 to 1."""
     def maak():
         k = Mesh("Klein" + naam); c, d, e = kleur
-        k.lathe([(0, 1.), (.30, .985), (.60, .93), (.84, .84), (.97, .75), (1., .705), (.96, .690)], "Gloss", c, 40, crease=60)
-        k.lathe([(.96, .690), (.60, .735), (.20, .755)], "Satin", e, 40, crease=60)
+        k.lathe([(.96, .690), (1., .705), (.97, .75), (.84, .84), (.60, .93), (.30, .985), (0, 1.)], "Gloss", c, 40, crease=60)      # from below to above: the other way round it stands inside out (the caps were brown and olive in the game until 24 December)
+        k.lathe([(.20, .755), (.60, .735), (.96, .690)], "Satin", e, 40, crease=60)
         for i in range(28): a = i * TAU / 28; k.tube([(.22 * math.cos(a), .22 * math.sin(a), .748), (.60 * math.cos(a), .60 * math.sin(a), .728), (.93 * math.cos(a), .93 * math.sin(a), .690)], .016, "Satin", shade(e, .86), 4, caps=False)
-        k.lathe([(.36, 0.), (.30, .06), (.21, .30), (.19, .55), (.22, .76)][::-1], "Satin", d, 24); k.lathe([(.21, .56), (.34, .50), (.36, .47), (.20, .53)], "Satin", shade(d, 1.03), 24)
+        k.lathe([(.36, 0.), (.30, .06), (.21, .30), (.19, .55), (.22, .76)], "Satin", d, 24); k.lathe([(.20, .53), (.36, .47), (.34, .50), (.21, .56)], "Satin", shade(d, 1.03), 24)
         g = np.random.default_rng(3)
         for i in range(15):
             a = i * 2.4; t = .22 + .95 * (i + .5) / 15; q = math.sin(min(1.45, t)); z = np.interp(q, [0, .30, .60, .84, .97, 1.], [1., .985, .93, .84, .75, .705]); s = g.uniform(.07, .125); k.ball(q * math.cos(a), q * math.sin(a), z, s, s, .030, "Satin", "#fff6e6", 12, 6)
@@ -57,10 +57,10 @@ def paddo(kleur, licht=False, naam="Paddo"):
 def paddohuis():
     """The house: a fat toadstool with a round door, two windows with light behind them, a chimney, steps, a lamp, a bench made of a match box, washing on a line. Origin on the ground, front along +x."""
     k = Mesh("KleinPaddohuis"); H, R = HUIS[2], HUIS[3]
-    k.lathe([(0, H), (.10, H - .006), (.19, H - .045), (.26, H - .105), (R - .005, H - .175), (R, H - .205), (R - .012, H - .214)], "Gloss", "#d8281e", 64, crease=60)
-    k.lathe([(R - .012, H - .214), (.20, H - .190), (.10, H - .180)], "Satin", "#fbe9cf", 64, crease=60)
+    k.lathe([(R - .012, H - .214), (R, H - .205), (R - .005, H - .175), (.26, H - .105), (.19, H - .045), (.10, H - .006), (0, H)], "Gloss", "#d8281e", 64, crease=60)
+    k.lathe([(.10, H - .180), (.20, H - .190), (R - .012, H - .214)], "Satin", "#fbe9cf", 64, crease=60)
     for i in range(44): a = i * TAU / 44; k.tube([(.13 * math.cos(a), .13 * math.sin(a), H - .186), (.21 * math.cos(a), .21 * math.sin(a), H - .194), ((R - .018) * math.cos(a), (R - .018) * math.sin(a), H - .214)], .0032, "Satin", "#ecd3b0", 5, caps=False)
-    prof = [(.185, 0.), (.180, .03), (.158, .12), (.140, .24), (.132, .36), (.136, H - .184)]; k.lathe(prof[::-1], "Satin", "#fff3dd", 56)
+    prof = [(.185, 0.), (.180, .03), (.158, .12), (.140, .24), (.132, .36), (.136, H - .184)]; k.lathe(prof, "Satin", "#fff3dd", 56)
     g = np.random.default_rng(4)
     for i in range(24): a = i * 2.4; t = .2 + 1.05 * (i + .5) / 24; q = R * math.sin(min(1.5, t)) * .985; z = np.interp(q, [0, .10, .19, .26, R - .005, R], [H, H - .006, H - .045, H - .105, H - .175, H - .205]); s = g.uniform(.014, .030); k.ball(q * math.cos(a), q * math.sin(a), z, s, s, .008, "Satin", "#fff6e6", 14, 7)
     muur = lambda z: float(np.interp(z, [p[1] for p in prof], [p[0] for p in prof]))

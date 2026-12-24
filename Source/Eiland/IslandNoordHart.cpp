@@ -70,7 +70,13 @@ const std::vector<Floe>& Floes()
         std::vector<Floe> out; struct Sheet { double x,y,r; }; std::vector<Sheet> sheets; std::vector<std::vector<int>> at; constexpr double Big=38.,Small=9.;
         const int W=int(2*world::HalfX/Big)+1,H=int(2*world::HalfY/Big)+1; at.resize(size_t(W)*size_t(H)); const Where frozen(shape::Seabed::Ice,Small);
         // How closed the ice is: 1 packed, 0 open water. A lane follows the line where a slow wave passes its middle.
-        const auto closed=[](double x,double y) { const double lane=std::abs(Wave(x/210.+3.,y/150.,11)-.5)+.35*std::abs(Wave(x/74.,y/74.+9.,12)-.5); const double c=Wave(x/520.+7.,y/520.,13)*1.25-.18; return std::clamp((lane-.045)*14.,0.,1.)*std::clamp(c*1.6,0.,1.); };
+        // The waves lie askew and bend, and towards the edge of a field the ice thins out until nothing is left before the border of the map is reached: from the summit the fields used to be squares with corners,
+        // and in the north they all ended on one straight line, the end of the world. Land counts as ice: against a shore it stays packed.
+        const auto edge=[](double x,double y) { int in=0; for(int r=0;r<3;r++) { const double far=r==0?60.:r==1?120.:185.; for(int k=0;k<8;k++) { const double turn=k*.7854+far,X=x+std::cos(turn)*far,Y=y+std::sin(turn)*far; in+=Y>-world::HalfY+60. && std::abs(X)<world::HalfX-66. && (shape::SeabedAt(X,Y)==shape::Seabed::Ice || Terrain(X,Y)>0.); } } return in/24.; };
+        const auto closed=[&](double x,double y) {
+            const double u=x*.83+y*.56,v=y*.83-x*.56,p=u+130.*(Wave(u/190.,v/190.,14)-.5)+44.*(Wave(u/61.,v/61.,15)-.5),q=v+130.*(Wave(u/190.+7.,v/190.,14)-.5)+44.*(Wave(u/61.+7.,v/61.,15)-.5);
+            const double lane=std::abs(Wave(p/230.+3.,q/160.,11)-.5)+.35*std::abs(Wave(p/74.,q/74.+9.,12)-.5),field=Wave(p/520.+7.,q/520.,13)*.75+Wave(p/210.,q/210.+4.,16)*.5-.02,much=std::clamp((lane-.045)*14.,0.,1.)*std::clamp(field*1.6,0.,1.); if(much<=0.) return 0.;
+            const double t=std::clamp((edge(x,y)+.55*(Wave(p/120.,q/120.+2.,17)-.5)+.25*(Wave(p/43.,q/43.,18)-.5)-.42)/.38,0.,1.); return much*t*t*(3.-2.*t); };
         const auto free=[](double x,double y,double r) {
             if(shape::SeabedAt(x,y)!=shape::Seabed::Ice) return false;
             for(int k=0;k<8;k++) { const double a=k*.7854,X=x+std::cos(a)*r,Y=y+std::sin(a)*r; if(Terrain(X,Y)>-.35) return false; if(k%2==0 && shape::SeabedAt(X,Y)!=shape::Seabed::Ice) return false; }
@@ -152,8 +158,8 @@ double Relief(double x,double y,double h)
     h=h-std::max({creek(230.,11.,50)*1.35*plain,creek(120.,3.+4.5*std::max(sea,.35*plain),51)*(.35+.55*std::max(sea,.4*plain)),creek(47.,1.6+1.2*sea,52)*(.20+.22*sea),creek(19.,.75,53)*.12})+.05*(Wave(x/5.,y/5.,54)-.5);
     const double way=smooth((34.-Fairway(x,y))/19.); return h-(h+2.2>0.?(h+2.2)*way:0.);
 }
-const char* const ShellName[ShellKinds]={"mossel_a","wad_hoop_a","wad_prik_a","wad_prik_b","flowers_zeekraal_a","flowers_zeekraal_b","grass_slijk_a","grass_slijk_b","flowers_lamsoor_a","flowers_lamsoor_b"};
-const float ShellFar[ShellKinds]={85.f,34.f,600.f,600.f,70.f,70.f,150.f,150.f,75.f,75.f};
+const char* const ShellName[ShellKinds]={"mossel_a","wad_hoop_a","wad_prik_a","wad_prik_b","flowers_zeekraal_a","flowers_zeekraal_b","grass_slijk_a","grass_slijk_b","flowers_lamsoor_a","flowers_lamsoor_b","wad_schelp_a","wad_schelp_b","wad_vloed_a","wad_vloed_b"};
+const float ShellFar[ShellKinds]={85.f,34.f,600.f,600.f,70.f,70.f,150.f,150.f,75.f,75.f,32.f,32.f,90.f,90.f};
 const std::vector<Shell>& Shells()
 {
     static const std::vector<Shell> all=[] {
@@ -166,16 +172,20 @@ const std::vector<Shell>& Shells()
             const double z=Terrain(x,y); if(z<-.75 || z>.30) return;
             out.push_back({float(x),float(y),float(z-.02),float(Dice(i,j,65)*6.2832),float(.8+.7*Dice(i,j,66)),0}); });
         each(2.6,71,[&](std::vector<Shell>& out,int i,int j,double x,double y) {
-            if(Dice(i,j,73)>std::clamp((Wave(x/21.,y/21.,74)-.50)*3.,0.,.8)) return;
-            const double z=Terrain(x,y); if(z<-.35 || z>.55) return;
+            const bool worm=Dice(i,j,73)<=std::clamp((Wave(x/21.,y/21.,74)-.46)*3.,0.,.85),shell=!worm && Dice(i,j,77)<std::clamp((Wave(x/15.,y/15.,78)-.42)*1.6,.03,.42); if(!worm && !shell) return;      // worms where they like it, and between them what the water left lying
+            const double z=Terrain(x,y); if(z<-.35 || z>(worm?.55:.95)) return;
+            if(shell) { out.push_back({float(x),float(y),float(z-.002),float(Dice(i,j,75)*6.2832),float(.85+.5*Dice(i,j,76)),int8_t(10+(Dice(i,j,79)<.4))}); return; }
             out.push_back({float(x),float(y),float(z-.004),float(Dice(i,j,75)*6.2832),float(.8+.9*Dice(i,j,76)),1}); });
         // The branches: every 46 metres along the way, by turns on this side and that, where the mud beside the deep water begins.
         constexpr int N=int(sizeof(Way)/sizeof(Way[0])); double left=20.; int n=0; for(int k=0;k+1<N;k++) { const double bx=Way[k+1][0]-Way[k][0],by=Way[k+1][1]-Way[k][1],l=std::hypot(bx,by); for(;left<l;left+=46.) { const double side=n++%2?1.:-1.,mx=Way[k][0]+bx*left/l,my=Way[k][1]+by*left/l;
             for(double d=0.;d<60.;d+=1.) { const double x=mx-by/l*d*side,y=my+bx/l*d*side; if(Fairway(x,y)<24.) continue; const double z=Terrain(x,y); if(z>-2.6 && z<.5 && Fairway(x,y)<40.) all_.push_back({float(x),float(y),float(z),float(Dice(n,k,81)*.7-.35),float(.9+.35*Dice(n,k,82)-std::min(0.,z)*.12),int8_t(Dice(n,k,83)<.35?3:2)}); break; } } left-=l; }
         // What grows: each sort at its own height above the sea, in fields with crooked edges, thinning out where the next begins.
         each(1.7,91,[&](std::vector<Shell>& out,int i,int j,double x,double y) {
-            const double z=Terrain(x,y); if(z<.22 || z>1.15 || Fairway(x,y)<30.) return; const double f=Wave(x/38.,y/38.,92)*.7+Wave(x/9.,y/9.,93)*.3,d=Dice(i,j,94); const auto put=[&](int kind) { out.push_back({float(x),float(y),float(z-.01),float(Dice(i,j,95)*6.2832),float(.75+.55*Dice(i,j,96)),int8_t(kind+(Dice(i,j,97)<.4))}); };
-            if(z>.50+.1*(d-.5)) { if(f>.44 && d<.62) put(8); else if(f<.40 && d<.30) put(6); } else if(z>.30+.08*(d-.5)) { if(f>.50 && d<.60) put(4); else if(f<.41 && d<.34) put(6); } });
+            const double z=Terrain(x,y); if(z<.22 || z>1.15) return;
+            // The line where the last tide turned: weed, straw and shells in long bent strings just above the highest water, with holes in them. Every piece lies along the line.
+            if(std::abs(z-.38)<.12) { const double gx=(Terrain(x+1.5,y)-Terrain(x-1.5,y))/3.,gy=(Terrain(x,y+1.5)-Terrain(x,y-1.5))/3.,s=std::hypot(gx,gy),off=std::abs(z-.375-.03*(Wave(x/33.,y/33.,98)-.5))/std::max(s,.006); if(off<.75 && Wave(x/12.,y/12.,99)>.40) { out.push_back({float(x),float(y),float(z-.006),float(std::atan2(gx,-gy)),float(.85+.4*Dice(i,j,96)),int8_t(12+(Dice(i,j,97)<.45))}); return; } }
+            if(Fairway(x,y)<30.) return; const double f=Wave(x/38.,y/38.,92)*.7+Wave(x/9.,y/9.,93)*.3,d=Dice(i,j,94); const auto put=[&](int kind) { out.push_back({float(x),float(y),float(z-.01),float(Dice(i,j,95)*6.2832),float(.75+.55*Dice(i,j,96)),int8_t(kind+(Dice(i,j,97)<.4))}); };
+            if(z>.50+.1*(d-.5)) { if(f>.44 && d<.66) put(8); else if(f<.42 && d<.38) put(6); } else if(z>.28+.08*(d-.5)) { if(f>.46 && d<.72) put(4); else if(f<.42 && d<.42) put(6); } });
         return all_; }();
     return all;
 }

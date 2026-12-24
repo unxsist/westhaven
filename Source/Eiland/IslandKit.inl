@@ -97,15 +97,65 @@ UStaticMesh* FIslandBuilder::Library(const FString& Id)
     return Mesh;
 }
 
+// Whoever builds the game from the public code hasn't got the library of models. Where one of our own can do its work, it stands there: turned and sized
+// so that it takes the place of the other, a Step to the front or up. Null: nothing of ours looks like it, and the spot stays empty.
+static UStaticMesh* StandIn(const FString& Id,FTransform& Own)
+{
+    struct FCover { const TCHAR* Id; const TCHAR* Path; double Turn,Size,Ahead,Up; };
+    static const FCover Covers[]={
+        {TEXT("prop/prop_road_lamp_led"),TEXT("Island/Stad/SM_StadLantaarn"),90.,1.35,0.,0.},{TEXT("prop/prop_road_lamp_1960"),TEXT("Island/Stad/SM_StadLantaarn"),90.,1.35,0.,0.},
+        {TEXT("prop/prop_road_lamp_1930"),TEXT("Rail/SM_RailLamp"),0.,1.1,0.,0.},{TEXT("prop/prop_road_lamp_gas"),TEXT("Rail/SM_RailLamp"),0.,.8,0.,0.},
+        {TEXT("building/prop_light_mast_1975_a"),TEXT("Werf/SM_WerfMast"),0.,1.45,0.,0.},{TEXT("prop/prop_air_floodlight_a"),TEXT("Werf/SM_WerfMast"),0.,1.,0.,0.},
+        {TEXT("prop/prop_life_bench_a"),TEXT("Island/Stad/SM_StadBank"),0.,.9,0.,0.},{TEXT("prop/prop_life_well"),TEXT("Island/Stad/SM_StadPut"),0.,1.,0.,0.},
+        {TEXT("prop/prop_life_crates"),TEXT("Island/Stad/SM_StadToyKrat"),0.,.9,0.,0.},{TEXT("prop/prop_life_trunks"),TEXT("Island/Stad/SM_StadToyKrat"),0.,.8,0.,0.},
+        {TEXT("prop/prop_quay_crates_a"),TEXT("Island/Stad/SM_StadToyKrat"),0.,1.2,0.,0.},{TEXT("prop/prop_air_uld_a"),TEXT("Island/Stad/SM_StadToyKrat"),0.,1.9,0.,0.},
+        {TEXT("prop/prop_life_sacks"),TEXT("Island/Stad/SM_StadToyBaal"),0.,.9,0.,.03},{TEXT("prop/prop_life_milk_churns"),TEXT("Island/Stad/SM_StadToyTon"),0.,.8,0.,0.},
+        {TEXT("prop/load_drums_a"),TEXT("Island/Stad/SM_StadToyVat"),0.,1.2,0.,0.},{TEXT("prop/prop_life_cart_hay"),TEXT("Island/Dorp/SM_DorpKar"),0.,1.6,0.,0.},
+        {TEXT("prop/prop_life_wagon_delivery"),TEXT("Island/Dorp/SM_DorpKar"),0.,1.6,0.,0.},{TEXT("prop/prop_town_playground_1965_a"),TEXT("Island/Stad/SM_StadSpeeltoren"),0.,1.,0.,0.},
+        {TEXT("prop/prop_life_rowboat"),TEXT("Island/Stad/SM_StadVissloep2"),90.,.85,0.,0.},{TEXT("prop/prop_life_punt"),TEXT("Island/Stad/SM_StadVissloep3"),90.,1.,0.,0.},
+        {TEXT("ship/ship_launch_1880_a"),TEXT("Island/Stad/SM_StadViskotter"),90.,1.7,0.,0.},{TEXT("ship/ship_narrowboat_1850_a"),TEXT("Island/Stad/SM_StadVissloep1"),90.,1.5,0.,0.},
+        {TEXT("building/windmill_tower_a"),TEXT("Island/Dorp/SM_DorpMolen"),0.,1.373,3.25,0.},{TEXT("building/windmill_tower_a_sails"),TEXT("Island/Dorp/SM_DorpWieken"),0.,1.04,0.,0.},
+        {TEXT("building/wind_turbine_1995_a"),TEXT("Island/Dorp/SM_DorpWindmolen"),0.,5.27,0.,0.},{TEXT("building/wind_turbine_1995_a_rotor"),TEXT("Island/Dorp/SM_DorpWindrad"),0.,12.,0.,0.},
+        {TEXT("building/container_stack_1975_a"),TEXT("Werf/SM_WerfBak0"),0.,.66,0.,0.},{TEXT("building/container_stack_1975_b"),TEXT("Werf/SM_WerfBak1"),0.,.66,0.,0.},
+        {TEXT("prop/prop_site_machine_1960_a"),TEXT("Werf/SM_WerfHeftruck"),90.,1.6,0.,0.},
+        // The airfield: his toy planes at the size of real ones.
+        {TEXT("airport/terminal_2000_a"),TEXT("Werf/SM_WerfHal"),0.,.65,0.,0.},{TEXT("airport/hangar_1960_a"),TEXT("Werf/SM_WerfBotenloods"),90.,.95,0.,0.},
+        {TEXT("airport/hangar_1930_a"),TEXT("Werf/SM_WerfBotenloods"),90.,.72,0.,0.},{TEXT("airport/airport_windsock_a"),TEXT("Werf/SM_WerfWindzakMast"),0.,1.,0.,0.},
+        {TEXT("aircraft/aircraft_1922_biplane_a"),TEXT("Werf/SM_WerfZoef"),90.,1.9,0.,0.},{TEXT("aircraft/aircraft_1928_trimotor_a"),TEXT("Werf/SM_WerfZoef"),90.,2.8,0.,0.},
+        {TEXT("aircraft/aircraft_1933_feeder_a"),TEXT("Werf/SM_WerfZoef"),90.,2.,0.,0.},{TEXT("aircraft/aircraft_1962_commuter_a"),TEXT("Werf/SM_WerfZoef"),90.,3.6,0.,0.},
+        {TEXT("prop/prop_air_fuel_a"),TEXT("Werf/SM_WerfTankwagen"),90.,1.,0.,0.},{TEXT("prop/prop_air_tug_a"),TEXT("Werf/SM_WerfTrekker"),90.,.8,0.,0.},
+        {TEXT("prop/prop_air_stairs_a"),TEXT("Werf/SM_WerfTrapwagen"),90.,1.,0.,0.},
+        // The little train of the sunny village: the steam engine of the great railway and a coach of it, sized to its bends.
+        {TEXT("rolling/loco_mixed_1906_a"),TEXT("Rail/SM_RailStoom"),90.,.7,0.,0.},{TEXT("rolling/loco_mixed_1906_a_driver"),TEXT("Rail/SM_RailStoomWiel"),90.,.98,0.,0.},
+        {TEXT("rolling/loco_mixed_1906_a_lead_wheelset"),TEXT("Rail/SM_RailLoopWiel"),90.,1.,0.,0.},{TEXT("rolling/coach_saloon_1905_a"),TEXT("Rail/SM_RailRijtuig"),90.,.8,0.,0.},
+        {TEXT("rolling/coach_a_wheelset"),TEXT("Rail/SM_RailWiel"),90.,1.,0.,0.}};
+    for(const FCover& Each:Covers) if(Id==Each.Id) {
+        const FString Path(Each.Path); FString Dir,Name; Path.Split(TEXT("/"),&Dir,&Name,ESearchCase::CaseSensitive,ESearchDir::FromEnd);
+        Own=FTransform(FRotator(0.,Each.Turn,0.),FVector(0.,Each.Ahead,Each.Up)*100.,FVector(Each.Size));
+        return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/%s.%s"),Each.Path,*Name),nullptr,LOAD_NoWarn|LOAD_Quiet);
+    }
+    return nullptr;
+}
+
 // One instanced component per model, however often it is used.
 const FIslandBuilder::FStock& FIslandBuilder::Stock(const FString& Id)
 {
     if(const auto* Known=Depot.Find(Id)) return **Known;
     auto& Item=*Depot.Add(Id,MakeShared<FStock>());
     auto* Mesh=Library(Id);
-    if(!Mesh) return Item;
-    const FBox Box=Mesh->GetBoundingBox();
-    Item.Lo=Box.Min*.01; Item.Hi=Box.Max*.01;
+    if(!Mesh) {
+        Mesh=StandIn(Id,Item.Own);
+        // How big the buildings of the library are is known all the same, so the plots stay what they are and one of our own comes to stand there (Centre, GevelFor).
+        for(const FRoof& Roof:Roofs) if(Id==Roof.Id) for(int k=0;k<Roof.Count;k++) {
+            const auto& B=Roof.Blocks[k];
+            Item.Lo=k?Item.Lo.ComponentMin(FVector(B[0],B[1],0.)):FVector(B[0],B[1],0.); Item.Hi=k?Item.Hi.ComponentMax(FVector(B[2],B[3],B[4])):FVector(B[2],B[3],B[4]);
+        }
+        if(!Mesh) return Item;
+    }
+    if(Item.Hi.X<=Item.Lo.X) {
+        const FBox Box=Mesh->GetBoundingBox().TransformBy(Item.Own);
+        Item.Lo=Box.Min*.01; Item.Hi=Box.Max*.01;
+    }
     for(const FRoof& Roof:Roofs) if(Id==Roof.Id) Item.Shape=&Roof;
     Item.Group=NewObject<UInstancedStaticMeshComponent>(Pawn);
     Item.Group->SetupAttachment(Pawn->GetRootComponent());
@@ -200,7 +250,7 @@ bool FIslandBuilder::Place(const FString& Id,const FVector& At,double Heading,do
     if(!Item.Group) return false;
     if(bDry) return true;
     const FRotator Turn(0.,Heading-90.,0.);
-    const int32 Index=Item.Group->AddInstance(FTransform(Turn,At*100.,FVector(Scale)));
+    const int32 Index=Item.Group->AddInstance(Item.Own*FTransform(Turn,At*100.,FVector(Scale)));
     if(Item.Group->NumCustomDataFloats==1) Item.Group->SetCustomDataValue(Index,0,float(FMath::Abs(FMath::RoundToInt(At.X*.13)*7+FMath::RoundToInt(At.Y*.11)*5)%12));
     if(bTaking) Taken.Add({Item.Group,Index});
     const FVector Mid=Turn.RotateVector((Item.Lo+Item.Hi)*.5*Scale), Half=(Item.Hi-Item.Lo)*.5*Scale;
@@ -244,13 +294,15 @@ bool FIslandBuilder::Place(const FString& Id,const FVector& At,double Heading,do
 // The same model as a part of its own, for things that turn, roll or fly.
 UStaticMeshComponent* FIslandBuilder::Solo(USceneComponent* Parent,const FString& Id,const FVector& At,double Heading,double Scale)
 {
+    FTransform Own;
     auto* Mesh=Library(Id);
+    if(!Mesh) Mesh=StandIn(Id,Own);
     if(!Mesh) return nullptr;
     auto* Body=Part<UStaticMeshComponent>(Parent);
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetStaticMesh(Mesh);
     for(int i=0;i<Body->GetNumMaterials();i++) Body->SetMaterial(i,Dressed(Mesh,i));
-    Body->SetRelativeTransform(FTransform(FRotator(0.,Heading-90.,0.),At*100.,FVector(Scale)));
+    Body->SetRelativeTransform(Own*FTransform(FRotator(0.,Heading-90.,0.),At*100.,FVector(Scale)));
     return Body;
 }
 FVector2D FIslandBuilder::Footprint(const FString& Id)

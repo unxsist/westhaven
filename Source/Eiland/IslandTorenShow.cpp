@@ -38,13 +38,18 @@ void AIslandPilot::AnimateToren(double Dt)
             const auto At=[&](double Late) { return From+Goes*Late-FVector(0.,0.,.5*Falls*Late*Late); };
             const auto Tone=[&](double U) { if(Kind!=1) return Water; const double H=Now*3.5+k*3.+20.-U*8.; const int c=int(H)%7; return FMath::Lerp(FMath::Lerp(Pigment(Bow[c]),Pigment(Bow[(c+1)%7]),float(FMath::SmoothStep(.55,1.,FMath::Frac(H)))),Water,.12f); };
             // A rope of water, thin and hard at the mouth, that swells and tears on its way over the top; at night the lamps of the engines shine through it from below.
-            constexpr int Steps=24; const double Whole=Time*1.42; const double Gloss=.13+.31*Night; FVector L=From,R=From,GlowL=From,GlowR=From,VeilL=From,VeilR=From; FLinearColor Was=Tone(0.),Lit=Was,Thin=Was; Was.A=1.f; Lit.A=float(Gloss); Thin.A=.1f;
+            constexpr int Steps=24; const double Whole=Time*1.42; const double Gloss=.13+.31*Night; FVector GlowL=From,GlowR=From,VeilL=From,VeilR=From,Strand[3][2]; FLinearColor Lit=Tone(0.),Thin=Lit,Old[3]; Lit.A=float(Gloss); Thin.A=.1f;
             for(int i=1;i<=Steps;i++) {
                 const double U=double(i)/Steps,Late=U*Whole; FVector Mid=At(Late); const FVector Way=Goes-FVector(0.,0.,Falls*Late),Out=FVector::CrossProduct(Way,Mid-Eye).GetSafeNormal();
                 Mid+=Out*(.34*U*U*FMath::Sin(Now*17.-i*1.35+k)); const double Wide=(.13+.98*FMath::Pow(U,1.5)+.09*U*FMath::Sin(Now*39.-i*2.3))*Thick;
                 // By day it has to be seen against a blue sky and white clouds: under the rope hangs a veil of what falls out of it, and sun in all of it.
                 FLinearColor C=Tone(U); C.A=float(.40*FMath::Sin(PI*FMath::Pow(U,.8))); { const FVector Low=Mid-FVector(0.,0.,1.25*U*U*Thick); const double Loose=Wide*2.5; Effects.Cloud.Quad(VeilL,VeilR,Low+Out*Loose,Low-Out*Loose,Thin,C,Mask::Trail); VeilL=Low-Out*Loose; VeilR=Low+Out*Loose; Thin=C; }
-                C.A=float(FMath::Pow(1.-U,.45)); Effects.Cloud.Quad(L,R,Mid+Out*Wide,Mid-Out*Wide,Was,C,Mask::Trail); L=Mid-Out*Wide; R=Mid+Out*Wide; Was=C;
+                // Not one white band but three strands that turn round each other, with air between them and bluer at the back; at night no brighter than the lamps make them.
+                for(int q=0;q<3;q++) {
+                    const double Turn=Now*2.6-U*7.5+q*2.094,Apart=Wide*.62*FMath::Sin(Turn)*FMath::SmoothStep(.02,.35,U),Slim=Wide*(.62-.20*U),Front=.5+.5*FMath::Cos(Turn); const FVector Here=Mid+Out*Apart;
+                    FLinearColor D=C*float(FMath::Lerp(.80,1.,Front)*(1.-.34*Night)); D.B=float(FMath::Min(1.,D.B*1.07)); D.A=float((.40+.34*Front)*FMath::Pow(1.-U,.55)); if(i==1) { Strand[q][0]=Strand[q][1]=From; Old[q]=D; }
+                    Effects.Cloud.Quad(Strand[q][0],Strand[q][1],Here+Out*Slim,Here-Out*Slim,Old[q],D,Mask::Trail); Strand[q][0]=Here-Out*Slim; Strand[q][1]=Here+Out*Slim; Old[q]=D;
+                }
                 { C.A=float(Gloss*FMath::Pow(1.-U,.8)); const double Broad=Wide*1.7; Effects.Light.Quad(GlowL,GlowR,Mid+Out*Broad,Mid-Out*Broad,Lit,C,Mask::Trail); GlowL=Mid-Out*Broad; GlowR=Mid+Out*Broad; Lit=C; }
             }
             // What tears loose from it: drops all the way, and thin veils from the top down.

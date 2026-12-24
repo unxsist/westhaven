@@ -24,6 +24,7 @@ namespace island
 namespace samen
 {
 constexpr uint16_t Version=6;                      // of the packets: a server and a game with another number do not mix
+const char* Mark();                                // the same number in words that lie in the game, the server and the starter alike: Tools/samen/Klaarzetten.ps1 looks whether they belong together
 constexpr uint16_t Port=47716;                     // UDP
 constexpr int Most=8;                              // children at the same time
 constexpr int Room=1200;                           // the largest packet: fits everywhere without being cut up

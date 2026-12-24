@@ -442,7 +442,7 @@ def tankplek():
     for x in (-6.5, 0., 6.5):
         for y in (2.0, 7.0):
             p.box(x - .9, x + .9, y - .12, y + .12, hoogte(x) - .09, hoogte(x) - .02, "glowpaint", rgb("#fff3d0", 1.), .02)
-        g.lamp(x, 4.5, 4.1, 420, "#ffe2b0")
+        g.lamp(x, 4.5, 4.1, 420, "#ffe2b0"), hanglamp(p, x, 4.5, 4.1, hoogte(x) - .01, GEEL_, .22)
     g.doos(-10.5, 10.5, -.7, 9.7, 5.2, 4.7, True)
     # ---- the shop: round corners, one large window that shines, a striped awning
     p.box(-9., 3., -12., -5.6, 0., 3.5, "gloss", WIT_, .35), p.box(-9.1, 3.1, -12.1, -5.5, 3.3, 3.75, "gloss", LAVA, .16), p.box(-9.06, 3.06, -12.06, -5.54, .03, .50, "gloss", LAVA, .10)

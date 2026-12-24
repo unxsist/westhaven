@@ -74,7 +74,8 @@ void FSketch::Tale()
     const bool Alarm=G.call.stage>0 && G.call.stage<4 && G.call.story>=0;
     FVector At; double Reach=0.;
     const bool Led=Pawn->LedTo(At,Reach);
-    if(!Racing && !Alarm && !G.space.Busy() && !OnDuty() && !G.romp.In() && (Task || L.bPin || Led)) {
+    // Not while he is in a ride of the fair or on a toy of the meadow: those have their own ribbon, clock or splashes in that place, and lay behind the card.
+    if(!Racing && !Alarm && !G.space.Busy() && !OnDuty() && !G.romp.In() && !G.fair.Busy() && !G.spel.busy && (Task || L.bPin || Led)) {
         const bool Own=L.bPin;
         const double Pop=Bump(L.CardAge,.4), Y=56.-110.*FMath::Square(FMath::Max(0.,1.-L.CardAge*4.));
         const int Offer=Q.Next();

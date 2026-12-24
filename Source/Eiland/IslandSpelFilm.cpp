@@ -2,7 +2,7 @@
 // film shows what happens in the game of a real child, not a copy of him.
 //   samen=1,speel=2      that friend goes to the board (1..5 the meadow, 11 De Draak ... 18 the logs), speelkant= his side, speelna= after so many seconds
 //   ballen=1             the friend already has every ball for the gate but the one of this toy; speelgroot=1: the friend is a father
-//   act=0 robot 2        and he himself plays along as well as he can (robotkant=); robot 21: he drives in the race that is on (race=1,laps=2, or samenrace=2)
+//   act=0 robot 2        and he himself plays along as well as he can (robotkant=); robot 21: he drives in the race that is on (race=1,laps=2, or samenrace=2); robot 22 the same, with three balloons in his hands again and again
 #include "IslandGame.h"
 #include "IslandSamenGame.h"
 #include "IslandSpelRobot.h"
@@ -50,6 +50,6 @@ void AIslandPilot::SpelRobotPlays(Control& C,int What,int Side,double Dt)
 {
     if(What!=Asked || Dt<=0.) { Asked=What; Plays=0.; Himself=SpelRobot(); Himself.wants=What; Himself.side=Side; Himself.luck=77u; }
     Plays+=Dt;
-    if(What>=20) { if(Contest.stage==Contest::Running) Himself.Drives(Game,Contest,C,Plays); else if(!Contest.Active() && Samen && Samen->Invite.Who>=0 && Plays>1.2) { SamenYes(); Plays=0.; } return; }      // robot 21: he drives in the race that is on
+    if(What>=20) { if(Contest.stage==Contest::Running) { Himself.Drives(Game,Contest,C,Plays); if(Karts& K=Game.spel.Play().kart; What==22 && K.on && K.me.holds==Karts::None && K.now-K.me.lifted>5.5) { K.me.holds=Karts::Zweef; K.me.got=K.now; } } else if(!Contest.Active() && Samen && Samen->Invite.Who>=0 && Plays>1.2) { SamenYes(); Plays=0.; } return; }      // robot 21: he drives in the race that is on
     Himself.Step(Game,C,Plays,Dt);
 }

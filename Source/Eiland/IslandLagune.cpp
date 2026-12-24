@@ -77,6 +77,11 @@ struct Made
                 if((k+(side>0))%3==0) lamps.push_back({x,y,q.z,a});
             }
         }
+        // Four round the deck, on piles of its own rim, reaching in over the boards: between the ways in, the stalls and the flowers.
+        for(int k=0;k<4;k++) {
+            const double a=.15*Pi+k*Pi*.5;
+            lamps.push_back({PlazaX+std::cos(a)*(Round-.10),PlazaY+std::sin(a)*(Round-.10),Deck,a+Pi});
+        }
         for(int k=0;k<32;k++) { const double a=(k+.5)*Pi/16.; rims.push_back({PlazaX+std::cos(a)*(Round-.06),PlazaY+std::sin(a)*(Round-.06),Deck,a-Pi*.5,2.*Round*std::tan(Pi/32.)}); }
         // Round the floor of the tower; not where the pier arrives.
         for(double e:{-2.55,-.85,.85,2.55}) { if(std::abs(e)>1.6) rims.push_back({TowerX+e,TowerY-4.55,Deck,0.,1.7}); rims.push_back({TowerX+e,TowerY+3.55,Deck,0.,1.7}); }

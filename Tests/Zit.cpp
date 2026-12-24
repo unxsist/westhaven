@@ -44,7 +44,21 @@ static void Seated(const FGuestPlace& g,double at,FStance& st)
 // GROOT=1.28: how big whoever sits beside him is; HELD=1.28: he himself (for the drawings).
 static double Env(const char* name) { const char* e=std::getenv(name); return e?std::atof(e):1.; }
 // Ten seconds in a ride: how far his hands are off at most, and the greatest leap of a bone.
-struct Told { double Far=0.,Leap=0.,When=0.,Off=0.,Bend=0.,Slide=0.,Hinge=0.,Step=0.; int Limb=0; };
+struct Told { double Far=0.,Leap=0.,When=0.,Off=0.,Bend=0.,Slide=0.,Hinge=0.,Step=0.,Beside=0.,Across=0.; int Limb=0; };
+// What he holds has to run through his closed fist, and not under his wrist: in the bones of his fingers. How far it is from the middle
+// of his fist (centimetres), and how much aslant it lies across the row of his knuckles (degrees).
+static void Clasps(const FGrasp& h,const FSaddle& s,const FBody& b,int e,double turned,double& beside,double& across)
+{
+    const int In1=e?B::In1R:B::In1L,In2=e?B::In2R:B::In2L,Pi1=e?B::Pi1R:B::Pi1L,Pi2=e?B::Pi2R:B::Pi2L,H=e?B::HandR:B::HandL;
+    // Between the knuckles and the second row, and from there back to the palm as far as a fist is deep.
+    FVector3f row=b.P[In1]-b.P[Pi1]; row.Normalize(); const FVector3f knuckles=(b.P[In1]+b.P[Pi1])*.5f,second=(b.P[In2]+b.P[Pi2])*.5f; FVector3f back=b.P[H]-knuckles; back=back-row*(back|row); back.Normalize();
+    const FVector3f mid=(knuckles+second)*.5f+back*1.8f; FVector3f at,along;
+    if(h.Kind==EGrasp::Wheel) {
+        const double t=FMath::DegreesToRadians(double(h.Tilt)); FVector3f axis=FSeated::Along(s,-std::cos(t),0.,std::sin(t)); axis.Normalize();
+        const FVector3f hub=FSeated::Into(s,h.X,h.Y,h.Z); FVector3f out=mid-hub; out=out-axis*(out|axis); out.Normalize(); at=hub+out*float(h.R*100./s.Big); along=axis^out;
+    } else { const auto g=FSeated::Real(h,s,e,turned); at=g.At; along=g.Thumb; }
+    along.Normalize(); FVector3f off=mid-at; beside=double((h.Kind==EGrasp::Wheel?off:off-along*(off|along)).Size()); across=std::acos(std::min(1.,std::fabs(double(along|row))))*57.3;
+}
 static Told Ride(const FGrasp& h,const FSaddle& s,bool up)
 {
     FSeated sits; Told r; FBody was,older; int have=0;
@@ -55,6 +69,9 @@ static Told Ride(const FGrasp& h,const FSaddle& s,bool up)
         if(t<6.) sits.Feel(t>4.&&t<4.05?-60.:3.*std::sin(t),steer*7.,t>5.&&t<5.04?40.:0.,1./60.);
         else sits.Feel(t<8.?20.:-14.*std::sin(t*3.),steer*13.,30.*std::sin(t*17.)*(std::sin(t*5.)>0.),1./60.);
         sits.Rolled=t*4.; sits.Sit(&h,s,steer,t>1.,1./60.,st,b); r.Step=std::max(r.Step,sits.Loses); if(t>.5 && sits.Far>r.Far) { r.Far=sits.Far; r.Off=t; }
+        if(t>.5 && sits.Far<.5) for(int e=0;e<2;e++) if(const int one=FSeated::One(h,s); one<0 || e==one) {
+            double beside,across; Clasps(h,s,b,e,sits.Went,beside,across); r.Beside=std::max(r.Beside,beside); r.Across=std::max(r.Across,across);
+        }
         if(const char* at=std::getenv("AT"); at && std::fabs(t-std::atof(at))<.07) for(int e=0;e<2;e++) { const int A=e?B::UarmR:B::UarmL,M=e?B::FarmR:B::FarmL,E=e?B::HandR:B::HandL; const FVector3f x=b.G[E].RotateVector(FVector3f(1.f,0.f,0.f)),y=b.G[E].RotateVector(FVector3f(0.f,0.f,1.f)); std::printf("%.3f %d given %.3f steer %.2f far %.2f shoulder %.1f %.1f %.1f elbow %.1f %.1f %.1f hand %.1f %.1f %.1f x %.2f %.2f %.2f z %.2f %.2f %.2f\n",t,e,sits.Given,steer,sits.Far,double(b.P[A].X),double(b.P[A].Y),double(b.P[A].Z),double(b.P[M].X),double(b.P[M].Y),double(b.P[M].Z),double(b.P[E].X),double(b.P[E].Y),double(b.P[E].Z),double(x.X),double(x.Y),double(x.Z),double(y.X),double(y.Y),double(y.Z)); }
         if(have>1) for(int k:{int(B::Chest),int(B::Head),int(B::UarmL),int(B::FarmL),int(B::HandL),int(B::UarmR),int(B::FarmR),int(B::HandR),int(B::ShinL)}) {
             const auto spun=[](const FQuat4f& now,const FQuat4f& old) { FQuat4f q=now*old.Inverse(); if(q.W<0.f) q=FQuat4f(-q.X,-q.Y,-q.Z,-q.W); return FVector3f(q.X,q.Y,q.Z)*2.f; };
@@ -126,8 +143,8 @@ int main(int n,char** v)
     for(const double size:{1.,1.28}) for(const FGrasp& h:Grasps) {
         FSaddle s; bool wheel=false,up=false; if(!SaddleOf(h.Id,s,wheel,up)) { std::printf("%-15s no seat\n",h.Id); ++bad; continue; } s.Big=size;
         const Told r=Ride(h,s,up); ++rides;
-        const bool wrong=r.Far>3.2 || r.Leap>(r.When<6.?900.:1000.); bad+=wrong;
-        std::printf("%-15s %.2f bends over %4.1f, up %4.1f cm; hands at most %4.1f cm off (%.2f), greatest leap %4.0f of bone %d (%.2f)%s\n",h.Id,size,r.Bend,r.Slide,r.Far,r.Off,r.Leap,r.Limb,r.When,wrong?"  <<":"");
+        const bool wrong=r.Far>3.2 || r.Leap>(r.When<6.?900.:1000.) || r.Beside>1.8 || r.Across>50.; bad+=wrong;
+        std::printf("%-15s %.2f bends over %4.1f, up %4.1f cm; hands at most %4.1f cm off (%.2f), what he holds %.1f cm beside the middle of his fist, %2.0f aslant, greatest leap %4.0f of bone %d (%.2f)%s\n",h.Id,size,r.Bend,r.Slide,r.Far,r.Off,r.Beside,r.Across,r.Leap,r.Limb,r.When,wrong?"  <<":"");
         if(PedalsOf(h.Id,0)) std::printf("%-15s %.2f his feet at most %.1f cm off the pedals\n",h.Id,size,r.Step);
     }
     // Whoever sits beside or behind him: where he holds on he keeps hold, and never a jump.

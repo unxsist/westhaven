@@ -245,8 +245,38 @@ def kraanwiel():
     return p
 
 
+def heli():
+    """The landing place on the deck, 7.2 m round: asphalt a finger thick, a yellow ring and a white H of worn paint, green lamps round it. Origin on the deck, the bars of the H along x."""
+    p, n = Part(), 128
+    t = np.linspace(0, 2 * PI, n + 1)
+    op = lambda r, z: np.column_stack([r * np.cos(t), r * np.sin(t), np.full(n + 1, z)])
+    ring = lambda r0, r1, z, mat, col, z1=None: p.sheet(np.stack([op(r0, z), op(r1, z if z1 is None else z1)], 1), mat, col, None, True, flip=True)
+    p.sheet(np.stack([op(r, .015) for r in (0., 2.4, 4.8, 7.12)], 1), "grondtaxi", "#ffffff", None, True, flip=True)
+    ring(7.12, 7.24, .015, "laknieuw", "#3a4046", -.01)
+    ring(6.72, 6.86, .022, "lijntaxi", "#f5f3ea")
+    ring(5.52, 6.28, .022, "lijntaxi", "#f3b61f")
+    a, b, c = 2.3, 1.25, 1.95                                       # the H as one outline
+    flatten(p, [(-a, -c), (a, -c), (a, -b), (.36, -b), (.36, b), (a, b), (a, c), (-a, c), (-a, b), (-.36, b), (-.36, -b), (-a, -b)], .022, "lijntaxi", "#f5f3ea")
+    for k in range(4):                                              # four short marks outside the ring, on the axes
+        q = [(6.95 * math.cos(k * PI / 2) + x * math.cos(k * PI / 2) - y * math.sin(k * PI / 2), 6.95 * math.sin(k * PI / 2) + x * math.sin(k * PI / 2) + y * math.cos(k * PI / 2)) for x, y in ((-.62, -.09), (.12, -.09), (.12, .09), (-.62, .09))]
+        flatten(p, q, .029, "lijntaxi", "#e4572e")
+    for k in range(16):
+        x, y = 6.99 * math.cos((k + .5) * PI / 8), 6.99 * math.sin((k + .5) * PI / 8)
+        p.lathe([(.15, .0), (.13, .035), (.085, .045)], "laknieuw", "#24282c", 14, (x, y, 0), hard=25)
+        p.lathe([(.085, .040), (.06, .065), (.001, .075)], "bordlicht", "#58ff9a", 12, (x, y, 0), hard=60)
+    for k in range(6):                                              # where the helicopter is tied down when it blows
+        x, y = 4.35 * math.cos((k + .5) * PI / 3), 4.35 * math.sin((k + .5) * PI / 3)
+        p.lathe([(.16, .013), (.15, .024), (.001, .024)], "laknieuw", "#24282c", 16, (x, y, 0), hard=25)
+        b_ = np.arange(14) * 2 * PI / 14
+        p.pipe(np.column_stack([x + .075 * np.cos(b_), y + .075 * np.sin(b_), b_ * 0 + .032]), .011, "staal", "#c9ced2", 6, loop=True)
+    return p
+
+
 def bouw():
-    return dict(BoorBoot=boot, BoorHelling=helling, BoorLamp=lampje_, BoorGloei0=lambda: gloei("#ffb020"), BoorGloei1=lambda: gloei("#4be05a"), BoorKat=loopkat, BoorHaak=haak, BoorKraan=kraan, BoorWiel=kraanwiel)
+    return dict(BoorBoot=boot, BoorHelling=helling, BoorLamp=lampje_, BoorGloei0=lambda: gloei("#ffb020"), BoorGloei1=lambda: gloei("#4be05a"), BoorKat=loopkat, BoorHaak=haak, BoorKraan=kraan, BoorWiel=kraanwiel, BoorHeli=heli)
+
+
+loose("BoorHeli")
 
 
 def foto(obs, out, put):
@@ -254,6 +284,8 @@ def foto(obs, out, put):
     if "BoorBoot" in obs:
         o = put("BoorBoot", 0, 0, LIG)
         o.matrix_world = Matrix.Translation((0, 0, LIG)) @ Matrix.Rotation(HELT, 4, "Y")
+    if "BoorHeli" in obs:
+        put("BoorHeli", 0, 30)
     if "BoorHelling" in obs:
         put("BoorHelling", 0, 0)
         for k in range(3):

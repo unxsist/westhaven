@@ -51,7 +51,10 @@ void FIslandBuilder::SunVillage()
         auto* Body=Part<USceneComponent>(Coach);
         Body->SetRelativeRotation(FRotator(0.,-90.,0.));
         Pawn->Wagons.Add(Coach);
-        const auto Axle=[&](const TCHAR* Name,double Ahead,double Radius) { if(auto* Wheel=Hang(Body,Name,Ahead,0.,Radius)) Pawn->Axles.Add({Wheel,Radius}); };
+        const auto Axle=[&](const TCHAR* Name,double Ahead,double Radius) {
+            auto* Pin=Part<USceneComponent>(Body); Pin->SetRelativeLocation(FVector(0.,Ahead,Radius)*100.);       // it turns round this, however the wheels hang in it
+            if(Hang(Pin,Name,0.,0.,0.)) Pawn->Axles.Add({Pin,Radius});
+        };
         if(i==0) {
             Hang(Body,TEXT("loco_mixed_1906_a"),0.,0.,0.); Hang(Body,TEXT("loco_mixed_1906_a_lead_truck"),3.9,0.,0.);
             for(double Ahead:{1.75,-.35,-2.45}) Axle(TEXT("loco_mixed_1906_a_driver"),Ahead,.915);
