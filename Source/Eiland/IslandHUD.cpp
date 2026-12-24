@@ -93,6 +93,18 @@ UTexture2D* AIslandHUD::Album(int Which)
     return Albums[Which];
 }
 
+UTexture2D* AIslandHUD::OwnRide(int Model)
+{
+    // The importer lays them beside the game, one small picture for each ride. Whoever imported nothing has no such folder.
+    static const FString Folder=FPaths::ProjectContentDir()/TEXT("Rides");
+    static const bool bAny=IFileManager::Get().DirectoryExists(*Folder);
+    if(!bAny || Model<0 || Model>=ModelCount()) return nullptr;
+    if(const auto* Known=OwnRides.Find(Model)) return *Known;
+    const FString File=Folder/ANSI_TO_TCHAR(ModelAt(Model).id)+TEXT(".png");
+    const int64 Size=IFileManager::Get().FileSize(*File);
+    return OwnRides.Add(Model,Size>0 && Size<(8<<20)?FImageUtils::ImportFileAsTexture2D(File):nullptr);
+}
+
 namespace
 {
 enum EKept : uint32 { KDial=1, KBoost, KHeight, KCalm, KPurse, KWho, KCorner=16, KToast=40, KPrompt, KEvent, KTag, KRescue, KCount, KRoll, KHands };
@@ -467,7 +479,7 @@ void FSketch::Playing()
     };
     // On foot in the snow: the first throws, and whenever a snowman stands close by.
     const auto OnSnow=[&] {
-        if(G.active!=Foot || G.toybox.open || !G.kerst.Snowy(G)) return false;
+        if(G.active!=Foot || G.toybox.open || G.fair.Busy() || G.spel.busy || !G.kerst.Snowy(G)) return false;      // on a toy his hands are full
         if(G.kerst.thrown<3) return true;
         for(const auto& M:G.kerst.men) if(G.kerst.Stands(M) && std::hypot(M.x-G.Player().x,M.y-G.Player().y)<16.) return true;
         return false;

@@ -109,13 +109,13 @@
     {What::Still,"bot_gewei",-2539.1,-2478.9,184.14,-1.942,1.08,86},      // an arch of antlers
     {What::Rocker,"stone_wiebel_kop",-195.7,-2567.7,243.17,0.725,1.40,87},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",875.9,-3395.0,201.37,1.767,1.31,88},      // a great stone that rocks when he pushes it
-    {What::Still,"stone_man_a",-130.6,-2443.6,159.42,1.131,1.17,90},      // a man of stone that shows the way
+    {What::Still,"stone_man_a",10.0,-2396.0,142.13,1.131,1.17,90},      // a man of stone that shows the way
     {What::Still,"stone_man_a",-164.5,-2513.7,199.49,1.131,1.02,90},      // a man of stone that shows the way
     {What::Still,"stone_man_b",784.0,-3480.1,165.71,2.747,1.09,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",823.8,-3492.6,172.23,2.747,1.21,91},      // a man of stone that shows the way
     {What::Still,"stone_man_b",854.2,-3508.4,182.20,2.747,1.03,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",891.2,-3521.7,189.62,2.747,1.09,91},      // a man of stone that shows the way
-    {What::Still,"stone_man_b",930.6,-3537.5,195.63,2.747,1.18,91},      // a man of stone that shows the way
+    {What::Still,"stone_man_b",865.0,-3386.0,201.76,2.747,1.18,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",965.8,-3553.8,199.48,2.747,1.24,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",-79.6,-2478.3,145.98,0.733,1.20,92},      // a man of stone that shows the way
     {What::Still,"stone_man_a",-119.8,-2541.8,200.28,0.919,1.03,92},      // a man of stone that shows the way

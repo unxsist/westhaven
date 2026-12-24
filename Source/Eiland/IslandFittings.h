@@ -23,7 +23,12 @@ struct Fitting {
 inline const Fitting* FittingOf(const char* id)
 {
     static const Fitting table[]={
+#if __has_include("Mine/IslandFittings.inl")
+#include "Mine/IslandFittings.inl"
+#else
 #include "IslandFittings.inl"
+#endif
+        {.id=""}        // so that the list is a list when nobody has imported anything
     };
     if(id) for(const Fitting& f:table) if(!std::strcmp(f.id,id)) return &f;
     return nullptr;

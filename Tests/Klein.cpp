@@ -19,7 +19,22 @@ namespace
 int poor=0; bool praat=false; void Must(bool good,const std::string& what) { if(!good) { ++poor; std::printf("FAIL %s\n",what.c_str()); } }
 constexpr double Dt=1./60.,Pi=3.14159265358979;
 std::string F(double v) { char b[32]; std::snprintf(b,sizeof b,"%.3f",v); return b; }
-std::unique_ptr<Game> Nieuw() { auto g=std::make_unique<Game>(); g->Furnish(HouseInside); return g; }        // with the floors, stairs and the pool of his house, as in the game
+// Every wall of the game near his house and near the bottles, as it stands in Tests/World.txt: houses, hedges, posts, and what the game measures at the very end (IslandSolid.cpp).
+// Without them a robot walks through what is shut in the game (24 December: halls and stairs of others were). The word `kaal` leaves them out, `overal` lays those of the whole island (slower: for the giant, who walks hundreds of metres).
+bool kaal=false,overal=false;
+const std::vector<Block>& Muren()
+{
+    static std::vector<Block> all; static bool did=false; if(did) return all; did=true; if(kaal) return all;
+    std::vector<klein::P3> om; for(const klein::Drank& d:klein::Dranken()) om.push_back(d.waar.Echt());
+    std::FILE* f=std::fopen("Tests/World.txt","rb"); if(!f) { Must(false,"Tests/World.txt is missing: nothing is known about the walls of the game"); return all; }
+    static char line[4096]; int gemeten=0;
+    while(std::fgets(line,sizeof line,f)) if(line[0]=='W') {
+        Block b{}; int deck=0,firm=0; double turn=0.; const int n=std::sscanf(line+1,"%lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm); if(n<7) continue;
+        const double r=std::hypot(b.halfX,b.halfY); bool bij=overal || std::hypot(b.x-HomeX,b.y-HomeY)<120.+r; for(const klein::P3& q:om) bij|=std::hypot(b.x-q.x,b.y-q.y)<45.+r; if(!bij) continue;
+        b.turn=turn; b.deck=deck!=0; b.firm=firm!=0; b.stays=firm==2; b.goes=firm==3; if(b.low<-98.) b.low=-1.e9; gemeten+=b.firm; all.push_back(b); }
+    std::fclose(f); std::printf("walls of the game near his house and the bottles: %d, measured ones among them: %d\n",int(all.size()),gemeten); Must(gemeten>100,"the measured walls are there"); return all;
+}
+std::unique_ptr<Game> Nieuw() { auto g=std::make_unique<Game>(); g->Furnish(HouseInside); const auto& m=Muren(); g->walls.insert(g->walls.end(),m.begin(),m.end()); return g; }        // with the floors, stairs and the pool of his house, as in the game
 void Put(Game& g,double x,double y,double z,double yaw=0.) { g.SetActiveForTest(Foot); Pose& p=g.fleet[size_t(Foot)]; p={}; p.x=x; p.y=y; p.z=z; p.yaw=yaw; g.airborne=false; }
 void Laat(Game& g,double seconds,Control c={}) { for(double t=0.;t<seconds;t+=Dt) g.Step(c,Dt); }
 void Thuis(Game& g,double x,double y,double z,double yaw=0.) { Put(g,HomeX+x,HomeY+y,HomeZ+z,yaw); }
@@ -362,6 +377,8 @@ void Flesjes()
 int main(int argc,char** argv)
 {
     praat=getenv("KLEIN_PRAAT") || (argc>2 && !std::strcmp(argv[2],"praat"));       // tells more, to look for a fault
+    const auto woord=[&](const char* w) { for(int i=1;i<argc;i++) if(!std::strcmp(argv[i],w)) { for(int k=i;k+1<argc;k++) argv[k]=argv[k+1]; --argc; return true; } return false; };
+    kaal=woord("kaal"); overal=woord("overal");
     if(argc>1 && !std::strcmp(argv[1],"spoor")) { for(unsigned s=1;s<=6;s++) std::printf("%u %016llx\n",s,(unsigned long long)Spoor(s,60.)); return 0; }
     if(argc>1 && !std::strcmp(argv[1],"rit")) { Rijden(); std::printf(poor?"KLEIN: %d FAULTS\n":"KLEIN PASS\n",poor); return poor?1:0; }
     if(argc>1 && !std::strcmp(argv[1],"muizen")) { Muizen(); std::printf(poor?"KLEIN: %d FAULTS\n":"KLEIN PASS\n",poor); return poor?1:0; }
