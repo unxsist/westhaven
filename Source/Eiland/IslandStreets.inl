@@ -133,6 +133,7 @@ double FIslandBuilder::House(double X,double Y,double Z,double Heading,double Wi
         Stad(*FString::Printf(TEXT("Boven%d"),n==0 && Storeys>1 && Dice.FRand()<.45?3:Kind),X,Y,Z+High,Heading,Hue,-1,Wide);
         High+=Storey;
     }
+    UnderRoof=High;
     if(!Storeys) {
         // What they sell stands large on the edge of the roof.
         if(!bHome && Dice.FRand()<.7) Stad(*FString::Printf(TEXT("Beeld%02d"),Shop_),X,Y,Z+High-.02,Heading,-1,-1,1.,1.25);
@@ -162,6 +163,12 @@ void FIslandBuilder::HouseRow(FVector2D From,FVector2D To,double Heading,double 
         LastShop=Shop_; LastHue=Hue;
         const double High=House(C.X,C.Y,Z,Heading,Each/Unit,Shop_,Dice.RandRange(Least,Most),Hue,bGables,Dice);
         Bulk(C.X-FMath::Cos(A)*Deep*.5,C.Y-FMath::Sin(A)*Deep*.5,Each*.5,Deep*.5,Heading-90.,Z+High);
+        // Its two sides, for Flanks(): what no neighbour covers (the ends of the row, and a tall house beside a low one) gets windows in line with the storeys
+        // above the shop, ivy or a painting.
+        for(double S:{-1.,1.}) {
+            const FVector2D Off=(To-From).GetSafeNormal()*S, Side=C+Off*Each*.5;
+            FlankWalls.push_back({Side.X-FMath::Cos(A)*Deep*.52,Side.Y-FMath::Sin(A)*Deep*.52,FMath::Atan2(Off.Y,Off.X),Deep*.47,Z+.25,Z+UnderRoof-.2,Z+Shop-Storey,true});
+        }
     }
 }
 

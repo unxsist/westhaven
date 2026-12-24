@@ -37,7 +37,8 @@ int main(int argc,char** argv)
         const auto bar=[&](double x0,double x1,double y0,double y1,double top,double low,bool deck,double more=0.) { double x,y; at(h,(x0+x1)*.5,(y0+y1)*.5,x,y); Block b{x,y,(y1-y0)*.5,(x1-x0)*.5,top,low}; b.turn=h.yaw+more; b.deck=deck; g.walls.push_back(b); };
         for(int k=0;k<s->NumBoxes;k++) { const auto& B=s->Boxes[k]; bar(B.X0,B.X1,B.Y0,B.Y1,h.z+B.Top,B.Low>0.f || (B.bDeck && B.Low<0.f)?h.z+B.Low:-1.e9,B.bDeck); }
         { double most=0.; int through=0; for(int k=0;k<s->NumBoxes;k++) { const auto& B=s->Boxes[k]; if(!B.bDeck || B.Top>.35f || B.Low>0.f) continue;
-            for(double u=B.X0+.1;u<B.X1;u+=.35) for(double v=B.Y0+.1;v<B.Y1;v+=.35) { double x,y; at(h,u,v,x,y); const double e=Terrain(x,y)-h.z-double(B.Top); if(e>.02) { through++; most=std::max(most,e); } } }
+            const double may=!std::strcmp(s->Id,"Heuvel1") && B.Low==0.f && B.Top>.15f && B.Top<.25f?.12:.02;     // the lowest grass rim of the hill house lies on the grass outside: there the land may come a little over it
+            for(double u=B.X0+.1;u<B.X1;u+=.35) for(double v=B.Y0+.1;v<B.Y1;v+=.35) { double x,y; at(h,u,v,x,y); const double e=Terrain(x,y)-h.z-double(B.Top); if(e>may) { through++; most=std::max(most,e); } } }
           if(through) { std::printf("  FAIL %s at (%.0f %.0f): ground through its floor at %d places, up to %.2f\n",h.model,h.x,h.y,through,most); bad++; } }
         for(int k=0;k<s->NumSpots;k++) if(!std::strcmp(s->Spots[k].Id,"LiftBoven")) {     // the landing of a lift, as in GevelMoves
             const double X=s->Spots[k].X,Y=s->Spots[k].Y,T=s->Spots[k].Z;
@@ -49,6 +50,17 @@ int main(int argc,char** argv)
             if(h.z-Terrain(fx+ox*.6,fy+oy*.6)<.10) continue;
             for(int n=0;n<11;n++) { const double top=h.z-.165*(n+1),far=.15+.30*n,low=Terrain(fx+ox*(far+.15),fy+oy*(far+.15)),in=n?0.:.15; if(top<low+.05) break; Block b{fx+ox*(far-in),fy+oy*(far-in),.155+in,half,top,top-std::max(.3,top-low+.35)}; b.turn=a; b.deck=true; g.walls.push_back(b); } }
     }
+    // Grass he walks on (the hill houses, the ridge roofs): what carries him is a stair under it, `Rug` lifts his shoes onto the grass itself. Nowhere may the stair stick out, nowhere lie so deep that the lift lets go.
+    { double deep=0.,out=0.; int spots=0,loose=0,proud=0;
+      for(const Set& e:sets) { const char* n=e.h->model+6; const bool hill=!std::strcmp(n,"Heuvel1"); if(!hill && std::strcmp(n,"Turf1")) continue;
+        for(double u=e.h->x0+.05;u<e.h->x1;u+=.15) for(double v=e.h->y0+.05;v<-1.;v+=.15) {
+            double x,y; at(*e.h,u,v,x,y); double grass=-9.; for(double z=e.h->z+4.8;z>e.h->z-1.;z-=.35) if(const double r=hamlet::Rug(x,y,z);r>0.) { grass=z+r; break; }
+            double under=Terrain(x,y); for(int k=0;k<e.s->NumBoxes;k++) { const auto& B=e.s->Boxes[k]; if(u>=B.X0 && u<=B.X1 && v>=B.Y0 && v<=B.Y1 && (B.bDeck || !hill)) under=std::max(under,e.h->z+double(B.Top)); }
+            if(grass<Terrain(x,y)+.05) continue;
+            spots++; const double gap=grass-under; deep=std::max(deep,gap); out=std::max(out,-gap); if(gap>1.5) loose++; if(gap<-.40) proud++;
+            if(gap>.02 && std::abs(under+hamlet::Rug(x,y,under)-grass)>.02) loose++;
+        } }
+      std::printf("grass he walks on: %d spots, the stair at most %.2f under it and %.2f above it (stones, chimneys)\n",spots,deep,out); if(spots<8000 || loose>spots/200 || proud>spots/25) { std::printf("  FAIL %d spots where he sinks into the grass, %d where he hangs above it\n",loose,proud); bad++; } }
     hamlet::Solid(g.walls);
     // The cities grow: nothing of a hamlet stands on a street, and no toy at all.
     const auto street=[&](const char* what,double x,double y,double r) { double c=1.e9; for(int t=0;t<2;t++) c=std::min(c,wijk::Clear(wijk::Of(t),x,y,r+30.)); if(c<r) { std::printf("  FAIL %s at (%.1f %.1f) stands on a street (%.1f)\n",what,x,y,c); bad++; } };

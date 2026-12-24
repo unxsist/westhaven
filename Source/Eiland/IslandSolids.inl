@@ -39,6 +39,7 @@ static void WriteWalls(const Firm& All,const Firm::Key& Key)
 void FIslandBuilder::Solids()
 {
     const double Began=FPlatformTime::Seconds();
+    island::tocht::Boven(Pawn->Game.walls);      // the cliffs of the volcano have no underside: they stood unseen in the hall below it (tocht)
     TSet<TPair<const UInstancedStaticMeshComponent*,int32>> Weak; Weak.Reserve(Pawn->Wreck.Pieces.Num());
     for(const auto& Part:Pawn->Wreck.Pieces) Weak.Add({Part.Mesh,Part.Instance});
     TSet<const UActorComponent*> Moves;
