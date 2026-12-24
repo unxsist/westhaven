@@ -598,9 +598,9 @@ void ParkView::Step(const Park& p,double dx,double dy,int wheel,double dt,bool f
         eye={s.x-s.fx*.1*zoom-rx*2.35*side*zoom,s.y-s.fy*.1*zoom-ry*2.35*side*zoom,s.z+1.6};        // over the bars of the empty seat
         way=unit({s.fx*.62+rx*side,s.fy*.62+ry*side,-.26-.2*Soft(4.,30.,p.high)});
         fov=80.;
-        // With a friend beside him: as soon as it goes up the picture comes round to the front, and there they are, with their feet over nothing; it slides past them a little, so the island goes by behind.
+        // With a friend beside him: as soon as it goes up the picture comes round to the front, and there they are, with their feet over nothing, and it stays there when they are down again and laugh; it slides past them a little, so the island goes by behind.
         if(both>0.) {
-            const bool soon=p.lift==Park::Top || p.lift==Park::Fall || p.lift==Park::Bob || (p.lift==Park::Up && p.high>1.2);
+            const bool soon=(front>.5 && !p.leaving) || p.lift==Park::Top || p.lift==Park::Fall || p.lift==Park::Bob || (p.lift==Park::Up && p.high>1.2);
             front+=((soon?1.:0.)-front)*std::min(1.,dt*(soon?1.9:1.1)); const double k=both*Soft(0.,1.,front);
             const V c{(s.x+mate.x)*.5,(s.y+mate.y)*.5,(s.z+mate.z)*.5+.45}; const double a0=std::atan2(eye.y-c.y,eye.x-c.x),a1=std::atan2(s.fy+mate.fy,s.fx+mate.fx)-(.42+.20*std::cos(p.clock*.45))*side,far1=3.1*zoom,far0=std::hypot(eye.x-c.x,eye.y-c.y);
             const double a=a0+Around(a1-a0)*k,d=far0+(far1-far0)*k; const V e{c.x+d*std::cos(a),c.y+d*std::sin(a),eye.z+(c.z+.75-eye.z)*k}, to=unit({c.x-e.x,c.y-e.y,c.z-e.z});

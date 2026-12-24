@@ -353,7 +353,9 @@ void Land1()
     using pen::Sort; using pen::Did;
     { Play p("a hill"); p.Take(); Control k; k.pen.pick=int(Sort::Hill); p.Step(k); Say(p.g->pencil.sort==Sort::Hill,"it is a hill now",p.name);
       const double x0=-985.,y0=62.; const auto at=[=](double t) { return Raw{x0+30.+60.*t,y0+12.*std::sin(t*3.),0.}; };
+      p.Wait(2.);      // what every game does once, a second after its start
       p.worst=p.sum=0.; p.pictures=0; const double b=Clock(); p.Draw(at,3.); const double cost=(Clock()-b)/180.,worst1=p.worst;
+      Say(worst1<12.,"a hill grows without a hiccup",p.name+F(" %.1f ms at %.2f s",worst1,p.when));
       p.Wait(3.); const auto& pen1=p.g->pencil;
       double top=0.,steep=0.,sides=0.; for(double x=x0-40.;x<x0+160.;x+=1.) for(double y=y0-70.;y<y0+70.;y+=1.) {
           const double up=pen1.Raise(x,y); top=std::max(top,up); sides=std::max(sides,std::abs(up-pen1.Raise(x+1.,y))); steep=std::max(steep,std::hypot(up-pen1.Raise(x+1.,y),up-pen1.Raise(x,y+1.)));
