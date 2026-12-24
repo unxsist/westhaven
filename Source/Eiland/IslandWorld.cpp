@@ -729,7 +729,7 @@ public:
     UStaticMeshComponent* DorpStuk(const TCHAR* Name,const FVector& At,double Heading,float Cull);
     UInstancedStaticMeshComponent* DorpRij(const TCHAR* Name,float Cull);
     void DorpTouw(const FVector& A,const FVector& B,double Thick,int Tint);
-    void DorpHuizen(int Gebied); void DorpLijnen(); void DorpWinter(); void DorpGoud(); void DorpVolk(); void DorpTop(); void DorpBoer(); void DorpRace(); void DorpStrand(); void DorpKart(); void DorpRaceVolk(int Gebied);
+    void DorpDeuren(const dorp::Huis& H); void DorpHuizen(int Gebied); void DorpLijnen(); void DorpWinter(); void DorpGoud(); void DorpVolk(); void DorpTop(); void DorpBoer(); void DorpRace(); void DorpStrand(); void DorpKart(); void DorpRaceVolk(int Gebied);
     UStaticMeshComponent* TochtStuk(const TCHAR* Name,const FVector& At,double Yaw,float Cull); void TochtBerg(); class UInstancedStaticMeshComponent* TochtRij(const TCHAR* Name,float Cull); void TochtReis(); void TochtSterren();      // the volcano from inside, and the ring after it (IslandTochtPlek.inl)
     // The work machines and the sand yards (IslandWorkshop.inl).
     void Machine(AIslandPilot::FRig& R,const Model& M);
@@ -2487,6 +2487,7 @@ void FIslandBuilder::Promenade(double X,double Y,double Direction,bool Canopy)
 #include "IslandTownsfolk.inl"
 #include "IslandStreets.inl"
 #include "IslandGevel.inl"
+#include "IslandDorpDeur.inl"
 #include "IslandHamlets.inl"
 #include "IslandLagune.inl"
 #include "IslandRegenboog.inl"

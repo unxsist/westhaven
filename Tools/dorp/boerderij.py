@@ -446,7 +446,7 @@ def molen():
         for k in (1, 3, 5, 7):
             t = 2 * PI * k / 8 + (PI / 4 if z > 5 else 0) * 0
             q = Part()
-            q.box(-.42, .42, -.35, .10, 0, .95, "paint", CREME, .02), q.box(-.34, .34, .09, .115, .07, .88, "kamer" if False else "glowpaint", rgb("#ffcf7a", .8), 0), q.box(-.02, .02, .11, .13, .05, .9, "paint", CREME, 0), q.box(-.36, .36, .11, .13, .45, .50, "paint", CREME, 0)
+            q.box(-.42, .42, -.35, .10, 0, .95, "paint", CREME, .02), q.box(-.34, .34, .09, .115, .07, .88, "kamer", "#ffffff", 0), q.box(-.02, .02, .11, .13, .05, .9, "paint", CREME, 0), q.box(-.36, .36, .11, .13, .45, .50, "paint", CREME, 0)
             p.put(q, [(c[0] + r * .945 * math.cos(t), c[1] + r * .945 * math.sin(t), z)], t - PI / 2)
     # the cap
     p.lathe([(2.9, 0), (3.02, .12), (2.9, .30)], "paint", CREME, 40, (*c, Zk - .1))

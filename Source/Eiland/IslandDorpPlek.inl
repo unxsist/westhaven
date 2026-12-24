@@ -50,6 +50,7 @@ void FIslandBuilder::DorpHuizen(int Gebied)
             const dorp::Licht& L=H.vorm->lampen[i]; const dorp::V At=dorp::Buiten(H,L.x,L.y,L.z);
             Lantern(FVector(At.x,At.y,At.z),FLinearColor(L.r,L.g,L.b),L.power,L.size);
         }
+        DorpDeuren(H);
         double X0=1e9,X1=-1e9,Y0=1e9,Y1=-1e9;
         for(int i=0;i<H.vorm->nDozen;i++) { const dorp::Doos& D=H.vorm->dozen[i]; X0=FMath::Min(X0,double(D.x0)); X1=FMath::Max(X1,double(D.x1)); Y0=FMath::Min(Y0,double(D.y0)); Y1=FMath::Max(Y1,double(D.y1)); }
         const dorp::V Mid=dorp::Buiten(H,(X0+X1)*.5,(Y0+Y1)*.5,0.);

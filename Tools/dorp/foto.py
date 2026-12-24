@@ -7,6 +7,7 @@ vl = {a for a in argv if a in ("nacht", "dicht", "cpu", "achter")}
 kv = dict(a.split("=") for a in argv if "=" in a)
 uit, wil = argv[0], [a for a in argv[1:] if a not in vl and "=" not in a]
 sys.argv = sys.argv[:sys.argv.index("--") + 1] + wil + ["nofbx"]
+os.environ["DORP_DEUR"] = "1"                                                     # the front doors hang in the model on the picture
 from build import *
 from maker import stage, shoot
 nacht = "nacht" in vl
