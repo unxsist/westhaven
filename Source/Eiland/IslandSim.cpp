@@ -1069,7 +1069,7 @@ double Game::Sunk(double x,double y,double z,double radius) const
 
 bool Game::Hits(const Pose& from,double x,double y,double z,double radius,bool built,bool rides) const
 {
-    bool found=(built && toybox.Solid(x,y,z,radius,1.6,&from)) || dinos.Solid(x,y,z,radius,1.6,&from) || dieren.Solid(x,y,z,radius,1.6,&from) || schat.Solid(*this,x,y,z,radius,1.6,&from) || stadion.Solid(x,y,z,radius,&from) || rail.hef.Solid(x,y,z,radius,&from) || werf.Solid(x,y,z,radius,1.6,&from) || dorp.Solid(x,y,z,radius,1.6) || tocht.Solid(x,y,z,radius,1.6) || space.Solid(x,y,z,radius,1.6,&from) || pencil.Solid(x,y,z,radius,1.6,&from) || regie.Solid(x,y,z,radius,1.6,&from);
+    bool found=(built && toybox.Solid(x,y,z,radius,1.6,&from)) || dinos.Solid(x,y,z,radius,1.6,&from) || dieren.Solid(x,y,z,radius,1.6,&from) || schat.Solid(*this,x,y,z,radius,1.6,&from) || stadion.Solid(x,y,z,radius,&from) || rail.hef.Solid(x,y,z,radius,&from) || werf.Solid(x,y,z,radius,1.6,&from) || dorp.Solid(x,y,z,radius,1.6) || tocht.Solid(x,y,z,radius,1.6,&from) || space.Solid(x,y,z,radius,1.6,&from) || pencil.Solid(x,y,z,radius,1.6,&from) || regie.Solid(x,y,z,radius,1.6,&from);
     const bool walker=radius<.5;     // every ride is wider
     double sunk=-1.;                 // how deep he is in what he touches already: looked up when it matters
     crash.Walls(walls).Near(x,y,radius,[&](int i) {

@@ -19,7 +19,7 @@ struct Tocht
     void Off();                                          // lets go of him without a word
     void Step(Game& g,const Control& c,double dt);
     double Floor(double x,double y,double z,double f) const;
-    bool Solid(double x,double y,double z,double radius,double tall) const;
+    bool Solid(double x,double y,double z,double radius,double tall,const Pose* from=nullptr) const;      // from: where he stands now. Already in something (he came down on a rope, a cart stopped against him): only further in is shut
     tocht::Kern* operator->() { return kern.get(); }
     const tocht::Kern* operator->() const { return kern.get(); }
     tocht::Kern& operator*() { return *kern; }
