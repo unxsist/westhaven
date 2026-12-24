@@ -6,6 +6,7 @@
 #include "IslandThuis.h"
 #include "IslandSamenGame.h"
 #include "IslandFittings.h"
+#include "IslandStandIn.h"
 #include "IslandStadionShow.h"
 #include "IslandWorkshop.h"
 #include "IslandSharks.h"
@@ -76,7 +77,12 @@ void AIslandPilot::Perform(FPuppet& One,const void* Which,double Frame,double Dt
 }
 
 // Which of the clips he is in now (every file has a table of its own, so the pointer means nothing elsewhere).
-int AIslandPilot::HeroClip() const { return Cast2.Hero.Clip?int(static_cast<const FClip*>(Cast2.Hero.Clip)-Clips):0; }
+// So by the row it begins at: counted from the start of this table, a clip of another file (tiny or gigantic, on a toy, in the train) was number minus three thousand, and his friend saw him in any odd pose.
+int AIslandPilot::HeroClip() const
+{
+    if(const auto* Clip=static_cast<const FClip*>(Cast2.Hero.Clip)) for(int i=0;i<int(UE_ARRAY_COUNT(Clips));i++) if(Clips[i].First==Clip->First) return i;
+    return 0;
+}
 
 void AIslandPilot::Stand(FPuppet& One,const FTransform& Place,bool bSeen)
 {
@@ -409,6 +415,7 @@ bool AIslandPilot::SeatIn(const Model& Type,double* Saddle,bool& bWheel,bool& bS
         Saddle[0]=Fits->seat[0]+.05; Saddle[1]=Fits->seat[1]; Saddle[2]=Fits->seat[2]-.10; Saddle[3]=8.; bWheel=true; bStands=false;
         return true;
     }
+    if(standin::Stands(Type,Saddle)) { bWheel=false; bStands=true; return true; }
     return false;
 }
 bool AIslandPilot::GuestOf(const Model& Type,int Place,FGuestSpot& Spot)
