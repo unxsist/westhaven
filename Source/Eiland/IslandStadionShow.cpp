@@ -241,7 +241,13 @@ void FStadionShow::FeastFire()
 }
 
 // What is painted once waits for the real letters: while an uncooked game still makes the picture, a grey one stands in for it (24 Dec: a grey patch on his back for a whole film).
-bool FStadionShow::Sharp(UTexture2D* Picture) { return Picture && Picture->GetResource() && !Picture->IsDefaultTexture() && Picture->IsFullyStreamedIn(); }
+bool FStadionShow::Sharp(UTexture2D* Picture)
+{
+#if WITH_EDITOR
+    if(Picture && Picture->IsDefaultTexture()) return false;   // only the editor makes pictures while the game runs; the packaged game does not know this question
+#endif
+    return Picture && Picture->GetResource() && Picture->IsFullyStreamedIn();
+}
 
 bool FStadionShow::Paint(UTextureRenderTarget2D*& Into,const FString& Name,int Number)
 {
