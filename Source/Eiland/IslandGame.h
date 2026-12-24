@@ -265,6 +265,7 @@ private:
         // Halls he can walk into (IslandGevelHal.cpp). Kind 0: a tower (a floor that plays, a machine with balls, a sofa that bounces), 2: the library, 3: the toy shop, 4: the church.
         struct FHall { FVector At=FVector::ZeroVector; double Yaw=0.,Wide=0.,Deep=3.5,High=4.,BoxX=0.,SofaX=0.,Next=0.,Sat=-99.,Boing=0.; int Kind=0,Key=0,Turns=0,Run=0; int Last[4]={-1,-1,-1,-1}; double Rang[8]={-99.,-99.,-99.,-99.,-99.,-99.,-99.,-99.}; double Look=0.,Hail=0.,Puff=0.; bool bIn=false; TArray<USceneComponent*> Parts; }; TArray<FHall> Halls;
         TArray<UStaticMeshComponent*> Tiles; TArray<double> TileTill;
+        UPointLightComponent* Room[2]{};                       // the lamps of the hall he is at: the street's burn only after dark (Lanterns), and by day a hall was a dark hole
         int Lifts=0;
         // The radio as big as a block of flats plays and its loudspeakers jump; the steamer that ran ashore blows its horn. Both answer his own horn.
         struct FRadio { USceneComponent* Cone[2]{}; FVector At=FVector::ZeroVector,Stand=FVector::ZeroVector,Rest[2]; double Yaw=0.,Next=0.,Quiet=0.,Punch=0.; int Song=0,Step=-1; }; TArray<FRadio> Radios;
@@ -916,7 +917,7 @@ private:
         int Launched=0, PopKind=0, Bursts=0;
     } Heavens;
     // Every lamp in the world: the nearest ones are lit for real, all of them glow.
-    struct FLantern { FVector At; FLinearColor Tint; float Power, Size; };
+    struct FLantern { FVector At; FLinearColor Tint; float Power, Size; bool bDay=false; FVector Way=FVector::ZeroVector; };        // bDay: burns by day too, in a road tunnel; Way: where it shines, zero: straight down (IslandBruggen.inl)
     TArray<FLantern> Lanterns;
     // What lies on the ground, per two metres: 1 keeps trees away, 2 keeps grass away.
     static constexpr int CoverW=6784, CoverH=5248;
@@ -1944,12 +1945,14 @@ public:
     // The sheets with pictures that are only fetched when a screen asks for them: the photographs of the places, the
     // rides, the logo and the picture behind it.
     UTexture2D* Album(int Which);
+    UTexture2D* OwnRide(int Model);                          // the picture of a ride that somebody imported (Tools/Importer), or none
     UPROPERTY() TObjectPtr<UTexture2D> Sheet;
     UPROPERTY() TObjectPtr<UTexture2D> PlaySheet;
     UPROPERTY() TObjectPtr<UTexture2D> WorkSheet;
     UPROPERTY() TObjectPtr<UTexture2D> HomeSheet;           // cake, pancakes, a suitcase ... (Dash::Hapje)
     bool bHomeAsked=false;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Albums;
+    UPROPERTY() TMap<int32,TObjectPtr<UTexture2D>> OwnRides;
     int LastCard=-1;
     double CardTime=0.;
 };

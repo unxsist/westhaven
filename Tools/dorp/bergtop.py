@@ -353,6 +353,7 @@ def sterrenwacht():
         staaf(p, (c[0] + 5.95 * math.cos(a), c[1] + 5.95 * math.sin(a), 5.2), (c[0] + 5.95 * math.cos(a), c[1] + 5.95 * math.sin(a), 6.1), .025, WIT, "gloss", 6)
     for zz in (5.65, 6.1):
         p.pipe([(c[0] + 5.95 * math.cos(a), c[1] + 5.95 * math.sin(a), zz) for a in np.linspace(0, 2 * PI, 41)], .03, "gloss", WIT, 7)
+    schijf(g, c, 7.05, .42)                                 # the stone ring he walks round the wall on
     for f in (1., .72, .38):
         g.doos(-R * f, R * f, c[1] - R * math.sqrt(1 - f * f) - .3, c[1] + R * math.sqrt(1 - f * f) + .3, 9.5)
     g.doos(-1.3, 1.3, y - .3, y + .75, 3.98)

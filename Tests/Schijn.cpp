@@ -73,7 +73,10 @@ int main(int n,char** a)
     }
     if(Want("plek")) {
         auto g=std::make_unique<Game>(); std::ifstream in("Tests/World.txt"); std::string line; int walls=0;
-        while(std::getline(in,line)) if(line.size()>2 && line[0]=='W') { std::istringstream s(line.substr(1)); Block b{}; int deck=0; s>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(double turn=0.;s>>turn) b.turn=turn; if(int firm=0;s>>firm) b.firm=firm!=0; if(b.low<-98.) b.low=-1e9; b.deck=deck!=0; g->walls.push_back(b); ++walls; }
+        while(std::getline(in,line)) if(line.size()>2 && line[0]=='W') { std::istringstream s(line.substr(1)); Block b{}; int deck=0; s>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(double turn=0.;s>>turn) b.turn=turn; if(int firm=0;s>>firm) b.firm=firm!=0; if(b.low<-98.) b.low=-1e9; b.deck=deck!=0;
+            // The world of the last dump has the lamps in it: its own foot and post (the two blocks right on its middle) are no stranger there.
+            bool own=false; for(int i=0;i<S::Lamps;i++) own|=std::hypot(b.x-S::Feet[i].x,b.y-S::Feet[i].y)<.05 && b.halfX<2.; if(own) continue;
+            g->walls.push_back(b); ++walls; }
         const Atlas map; std::printf("%d walls\n",walls);
         for(int i=0;i<S::Lamps;i++) {
             const auto& f=S::Feet[i]; double low=1e9,high=-1e9; int shut=0; const bool rig=f.z>20.;

@@ -22,12 +22,13 @@
             Then(Name,Life,[=,this](double T,bool F) {
                 static RegieKid Kid; static bool bHad=false, bEnded=false; static double Told=0.,Over=0.; static int Tries=0;
                 auto& G=Game.regie; if(F) { Kid=RegieKid(); Kid.dice=uint32_t(What*31+Part*7); bHad=bEnded=false; Told=Over=0.; Tries=0; } if(!Samen) return;
-                const bool bOn=int(G.mine.what)==What;
-                if(Part==1 && !bHad && !bOn && T>.5 && Tries<60) { Tries++; G.Begin(Game,regie::Story(What)); }
+                // The one who began it has it as `mine`, his friend as one of `theirs`: ask for both, or the second game says that nothing came while it stands before his nose.
+                const regie::Act* A=nullptr; for(int k=0;k<regie::Most && !A;k++) if(const auto* Q=G.ActOf(k); Q && Q->On() && int(Q->what)==What) A=Q; const bool bOn=A!=nullptr;
+                if(Part==1 && !bHad && !bOn && T>.5+Tries*.5 && Tries<60) { Tries++; G.Begin(Game,regie::Story(What)); }
                 bHad|=bOn; if(bHad && !bOn) { bEnded=true; Over+=T-FMath::Max(0.,T-Since1); }
                 if(bOn) { Control C; Kid.Play(Game,C,Dt,Part-1); if(C.go>0.) ViewYaw=C.viewYaw; Hold(EKeys::W,C.go>.3); if(C.use && Rust()) Tap(EKeys::E); } else Loose();
                 const double Clock=Samen->Link.Clock(Samen->Clock)*.001;
-                if(bOn && int(Clock/5.)!=int(Told/5.)) UE_LOG(LogTemp,Display,TEXT("WONDER_TWEE %s clock %.0f late %.2f phase %d at %.1f done %x stage %.1f %.1f seat %d things %d"),Name,FMath::FloorToDouble(Clock/5.)*5.,FMath::Fmod(Clock,5.),G.mine.phase,G.T(G.mine),G.mine.done,G.mine.x,G.mine.y,G.part.seat,int(G.scene.props.size()));
+                if(bOn && int(Clock/5.)!=int(Told/5.)) UE_LOG(LogTemp,Display,TEXT("WONDER_TWEE %s clock %.0f late %.2f phase %d at %.1f done %x stage %.1f %.1f seat %d things %d"),Name,FMath::FloorToDouble(Clock/5.)*5.,FMath::Fmod(Clock,5.),A->phase,G.T(*A),A->done,A->x,A->y,G.part.seat,int(G.scene.props.size()));
                 Told=Clock; const bool bLast=T+Dt>=Life;
                 if(bLast || Over>3.) { UE_LOG(LogTemp,Display,TEXT("WONDER_DID %s %s, %s after %.0f s"),Name,bHad?TEXT("good"):TEXT("NOT GOOD: never came here"),bEnded?TEXT("over"):TEXT("still going on"),T); Loose(); ActTime=1.e6; }
             });

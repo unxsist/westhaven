@@ -25,6 +25,13 @@ function Copy-Template([string]$Source, [string]$Destination) {
     if ($LASTEXITCODE -ge 8) { throw "Copy failed for $Source" }
 }
 function Prepare-Content {
+    # The houses, trees, boats and trains of our other project come ready made with the art. They go where the game looks for them; whoever has no such folder keeps what stands there.
+    $Library = Join-Path $Root 'Art\Library\Content'
+    if (Test-Path $Library) {
+        & robocopy $Library "$Root\Content" '*.uasset' /S /NFL /NDL /NJH /NJS /NP
+        if ($LASTEXITCODE -ge 8) { throw 'Copying the library failed' }
+        $global:LASTEXITCODE = 0
+    }
     # Only import the vehicle and locomotion resources we use.
     Copy-Template 'Standard\Vehicles\Content\SportsCar' 'Vehicles\SportsCar'
     Copy-Template 'Standard\Vehicles\Content\OffroadCar' 'Vehicles\OffroadCar'

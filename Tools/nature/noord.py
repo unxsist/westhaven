@@ -568,10 +568,20 @@ def veer(p,i):
     """Feather grass: silver plumes as long as his arm that the wind lays down in waves."""
     r=p.rng
     for x,y,s in (((-.5,-.45,1.),(.55,-.3,.85),(0,.55,1.1)) if i==0 else ((-.2,.1,1.15),(.75,-.6,.7))):
-        b=np.array([x,y,-.03]); n=100; o=way(r,n); p.blades(b+o*(np.sqrt(r.random(n))*.12*s)[:,None],o,.42*s*r.uniform(.6,1.15,n),r.uniform(.006,.010,n),["goudgras","dune","straw","thatch"],r.uniform(.3,.8,n),2,lo=.10,hi=.72); n=30; o=unit(way(r,n)*.7+[.55,.15,0]); H=r.uniform(.62,.90,n)*s
-        # stem, then the plume: a broad soft strip that bows over
-        for q,h in zip(o,H): p.tube(np.stack([b+q*.04,b+q*.10*h+UP*h*.62]),[.0026,.0018],3,"grow",paint="straw",sway=.7)
-        S=b+o*(.10*H)[:,None]+UP*(H*.62)[:,None]; p.blades(S-UP*.02,o,H*.72,.030,["veer","veer","wol"],r.uniform(.8,1.2,n),4,lo=.20,hi=.80,ao0=.8,flutter=1.4); p.blades(S+UP*(H*.12)[:,None]+o*(H*.03)[:,None],o,H*.60,.020,["veer","wol"],r.uniform(.8,1.3,n),3,lo=.45,hi=.92,ao0=.9,flutter=1.5)
+        b=np.array([x,y,-.03]); n=100; o=way(r,n); p.blades(b+o*(np.sqrt(r.random(n))*.12*s)[:,None],o,.42*s*r.uniform(.6,1.15,n),r.uniform(.0045,.008,n),["straw","thatch","straw","veer"],r.uniform(.3,.8,n),2,lo=.10,hi=.72,slot="steppe"); n=34; o=unit(way(r,n)*.7+[.55,.15,0]); H=r.uniform(.62,.90,n)*s
+        # stem, then the plume: three silver hairs that part a little and bow over together; one broad strip each looked like a garden lily
+        for q,h in zip(o,H): p.tube(np.stack([b+q*.04,b+q*.10*h+UP*h*.62]),[.0024,.0016],3,"steppe",paint="straw",sway=.7)
+        S=b+o*(.10*H)[:,None]+UP*(H*.62)[:,None]; e=r.uniform(.8,1.2,n)
+        for q,(l,w,up,lo) in enumerate(((.76,.0100,-.02,.25),(.66,.0085,.02,.45),(.58,.0085,.05,.55))): p.blades(S+UP*(H*up)[:,None],unit(o+way(r,n)*(.10,.34,.40)[q]),H*l*r.uniform(.88,1.1,n),w*r.uniform(.8,1.2,n),["veer","veer","wol"],e*r.uniform(.85,1.2,n),(4,3,3)[q],lo=lo,hi=.92,ao0=.85,flutter=1.4,slot="steppe")
+@model("grass_steppe_a","grass_steppe_b")
+def steppegras(p,i):
+    """Dry grass of the steppe, straw and not lawn: a tufts, thick at the foot; b thin and low between them, so that the ground shows through."""
+    r=p.rng
+    for x,y,s in (((-.55,-.4,1.),(.5,-.5,.8),(.1,.5,1.1),(.8,.45,.65)) if i==0 else ()):
+        n=84; o=way(r,n); p.blades(np.array([x,y,-.03])+o*(np.sqrt(r.random(n))*.10*s)[:,None],o,.46*s*r.uniform(.5,1.1,n),r.uniform(.006,.010,n),["straw","straw","thatch","veer"],r.uniform(.4,1.1,n),2,lo=.12,hi=.90,slot="steppe")
+        n=9; o=way(r,n); H=.62*s*r.uniform(.8,1.1,n)
+        for q,h in zip(o,H): b=np.array([x,y,-.02])+q*.04; e=b+q*.16*h+UP*h; p.tube(np.stack([b,(b+e)/2-q*.02,e]),[.0020,.0017,.0013],3,"steppe",paint="straw",sway=.8); m=7; w=way(r,m); p.leaves(e-(e-b)*np.linspace(0,.26,m)[:,None],unit(w*.45+UP),w,.036,.009,["veer","thatch"],1.,None,0,.1,.1,.4,.95,flutter=.9,slot="steppe")
+    if i==1: n=250; q=np.concatenate([r.uniform(-1.,1.,(n,2)),np.full((n,1),-.02)],1); near=np.clip(.5+.5*np.sin(q[:,0]*4.1+1.)*np.sin(q[:,1]*3.7),0,1); q=q[near>.22]; n=len(q); p.blades(q,way(r,n),r.uniform(.12,.34,n),r.uniform(.006,.010,n),["straw","thatch","veer","toendra"],r.uniform(.4,1.2,n),2,lo=.15,hi=.88,slot="steppe")
 
 # ------------------------------------------------------------------ the cold sea
 @model("kelp_a","kelp_b")
@@ -594,10 +604,12 @@ def mossel(p,i):
         h=.05*np.exp(-(np.hypot(*q[k,:2])/.55)**2)+.012; ax=unit(way(r,1)[0]*.8+UP*r.uniform(.4,1.)); s=r.uniform(.7,1.25); p.lathe([(.001,-.050*s,.0),(.020*s,-.020*s,.05),(.025*s,.012*s,.18),(.001,.050*s,.55)],"besjes" if k%9 else "korst",q[k]+UP*h,6,ax,slot="grow")
 @model("wad_hoop_a")
 def hoop(p,i):
-    """What the lugworm leaves: little coils of sand, each with its hole beside it."""
+    """What the lugworm leaves: a low heap of thin strings of mud, dropped over each other, each with its small pit beside it. The colour is the floor's own (suit wad)."""
     r=p.rng
-    for k in range(8):
-        x,y=r.uniform(-1.,1.,2); m=44; t=np.linspace(0,1,m); a=t*2*np.pi*4.2+k; R=.045*(1-t*.75)*r.uniform(.8,1.3); c=np.stack([x+np.cos(a)*R+.008*np.sin(a*2.3),y+np.sin(a)*R,.006+.036*t+.004*np.sin(a*1.7)],1); p.tube(c,.0062,4,"grow",paint="cattail",lo=.45,hi=.75); p.lathe([(.030,.002,.35),(.014,-.004,.15),(0,-.012,.0)],"cocoa",(x+.13,y+.05,.004),9)
+    for k in range(9):
+        x,y=r.uniform(-1.,1.,2); big=r.uniform(.75,1.2); f=r.uniform(0,6.28,4); m=86; t=np.linspace(0,1,m); a=t*2*np.pi*r.uniform(5.5,8.)+f[0]; R=(.034-.020*t+.011*np.sin(a*.37+f[1])+.007*np.sin(a*1.31+f[2]))*big
+        c=np.stack([x+np.cos(a)*R+.012*big*np.sin(t*7.+f[3]),y+np.sin(a)*R*.85+.010*big*np.cos(t*9.+f[1]),(.002+.019*np.sin(np.clip(t*1.25,0,1)*1.5708)*(1-(R/(.055*big))**2*.6)+.0022*np.sin(a*2.7+f[2]))*big],1); p.tube(c,np.where(np.arange(m)>m-4,.0015,.0034)*big,5,"wad",ao=.92)
+        n=12; g=np.linspace(0,2*np.pi,n+1)[:-1]; p.lathe([(.040*big,.000,.8),(.026*big,.0035,.8),(.015*big,.001,.55),(0,-.006,.35)],"cocoa",(x+.11*np.cos(f[0]),y+.11*np.sin(f[0]),.001),n,slot="wad")
 
 
 # ------------------------------------------------------------------ what floats in the air (IslandDriftNoord.inl): one piece each, round its own middle, a little bigger than life so that he sees it

@@ -25,6 +25,9 @@ void FIslandBuilder::Noord()
     using namespace island::noord; const double Began=FPlatformTime::Seconds(); FString Missing; Shells(); Slides(); Crags(); const double Listed=FPlatformTime::Seconds()-Began; double Tided=0.;
     const auto Turn=[](double Yaw) { return FRotator(0.,FMath::RadiansToDegrees(Yaw),0.); };
     const TCHAR* const Halves[]={TEXT(""),TEXT("_wood"),TEXT("_foliage"),TEXT("_blossom")};
+    // Which pieces a model comes in is asked once for each sort: LandModel remembers what it found and not what is not there, so every field of the mud flats looked on the disk again for three pieces that do not exist.
+    TMap<FString,TArray<FString>> Known; double Loaded=0.; int ShellFields=0;
+    const auto Pieces=[&](const FString& Sort)->const TArray<FString>& { if(const auto* Had=Known.Find(Sort)) return *Had; const double Asked=FPlatformTime::Seconds(); TArray<FString> Found; for(const TCHAR* Half:Halves) if(AIslandPilot::LandModel(Sort+Half)) Found.Add(Sort+Half); Loaded+=FPlatformTime::Seconds()-Asked; return Known.Add(Sort,MoveTemp(Found)); };
     TMap<FString,TArray<FTransform>> Rows;
     for(const Wonder& W:Wonders()) {
         const FString Name(ANSI_TO_TCHAR(W.name)); const FTransform At(Turn(W.yaw),Point(W.x,W.y,W.z),FVector(W.size));
@@ -45,13 +48,14 @@ void FIslandBuilder::Noord()
     }
     for(auto& Row:Rows) {
         bool bAny=false; const bool bOwn=Wide(TCHAR_TO_ANSI(*Row.Key))>0.;             // it brought its own walls
-        for(const TCHAR* Half:Halves) if(AIslandPilot::LandModel(Row.Key+Half)) if(auto* Group=Bed(Row.Key+Half,true,0.f)) { Group->AddInstances(Row.Value,false,false); if(bOwn) Group->ComponentTags.AddUnique(TEXT("Zacht")); bAny=true; }
+        for(const FString& Piece:Pieces(Row.Key)) if(auto* Group=Bed(Piece,true,0.f)) { Group->AddInstances(Row.Value,false,false); if(bOwn) Group->ComponentTags.AddUnique(TEXT("Zacht")); bAny=true; }
         if(!bAny) Missing+=TEXT(" ")+Row.Key;
     }
     // The mud flats: mussels, what the worms leave, branches along the fairway, plants that can stand salt. In fields of 128 metres, for they are small: further than a stone's throw nothing of them is drawn.
     { TMap<FIntVector,TArray<FTransform>> Fields; for(const Shell& S:Shells()) Fields.FindOrAdd(FIntVector(FMath::FloorToInt(S.x/128.f),FMath::FloorToInt(S.y/128.f),S.kind)).Add(FTransform(Turn(S.yaw),Point(S.x,S.y,S.z),FVector(S.size)));
+      ShellFields=Fields.Num();
       for(auto& Field:Fields) { const FString Name(ANSI_TO_TCHAR(ShellName[Field.Key.Z])); bool bAny=false;
-          for(const TCHAR* Half:Halves) if(AIslandPilot::LandModel(Name+Half)) if(auto* Group=Pawn->LandRow(Name+Half,Field.Key.Z==2 || Field.Key.Z==3,ShellFar[Field.Key.Z])) { Group->AddInstances(Field.Value,false,false); Group->ComponentTags.AddUnique(TEXT("Zacht")); bAny=true; }
+          for(const FString& Piece:Pieces(Name)) if(auto* Group=Pawn->LandRow(Piece,Field.Key.Z==2 || Field.Key.Z==3,ShellFar[Field.Key.Z])) { Group->AddInstances(Field.Value,false,false); Group->ComponentTags.AddUnique(TEXT("Zacht")); bAny=true; }
           if(!bAny && !Missing.Contains(Name)) Missing+=TEXT(" ")+Name; } }
     // Ridges and plates of ice on penguin island, banks of snow wherever it lies open. The ice is hard (what is drawn decides), snow gives way.
     { TMap<FIntVector,TArray<FTransform>> Fields; for(const Crag& C:Crags()) Fields.FindOrAdd(FIntVector(FMath::FloorToInt(C.x/256.f),FMath::FloorToInt(C.y/256.f),C.kind)).Add(FTransform(Turn(C.yaw),Point(C.x,C.y,C.z),FVector(C.size)));
@@ -89,6 +93,6 @@ void FIslandBuilder::Noord()
     for(int K=0;K<3;K++) if(AIslandPilot::LandModel(Shapes[K])) for(int B=0;B<2;B++) { Sheets[K][B]=Pawn->LandRow(Shapes[K],B==1,B?0.f:5200.f); if(Sheets[K][B]) Sheets[K][B]->ComponentTags.AddUnique(TEXT("Zacht")); } else Missing+=FString(TEXT(" "))+Shapes[K];
     for(const Floe& F:Floes()) { const int B=F.size>1.6f; auto& List=Ice[F.kind][B]; Pawn->NoordFloes.Add({Sheets[F.kind][B],List.Num()}); List.Add(FTransform(Turn(F.yaw),Point(F.x,F.y,0.),FVector(F.size,F.size,F.tall))); }
     for(int K=0;K<3;K++) for(int B=0;B<2;B++) if(Sheets[K][B]) Sheets[K][B]->AddInstances(Ice[K][B],false,false);
-    UE_LOG(LogTemp,Display,TEXT("NOORD built: %d sorts, %.2f s (lists %.2f, tide %.2f)"),Rows.Num(),FPlatformTime::Seconds()-Began,Listed,Tided);
+    UE_LOG(LogTemp,Display,TEXT("NOORD built: %d sorts, %.2f s (lists %.2f, tide %.2f, models %.2f, %d fields of shells)"),Rows.Num(),FPlatformTime::Seconds()-Began,Listed,Tided,Loaded,ShellFields);
     if(!Missing.IsEmpty()) UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MODEL_MISSING noord%s"),*Missing);
 }
