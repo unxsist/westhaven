@@ -1,0 +1,113 @@
+{
+ "from": "https://github.com/unxsist/westhaven/releases/download",
+ "parts": [
+  {
+   "name": "animals",
+   "release": "art-1",
+   "file": "westhaven-animals.zip",
+   "bytes": 535459405,
+   "sha256": "7b50843d4d07c761bed97025258b85e94aadc98da97f419566560bad5a08be35",
+   "unpacked": 824821685,
+   "files": 816
+  },
+  {
+   "name": "bricks",
+   "release": "art-1",
+   "file": "westhaven-bricks.zip",
+   "bytes": 893211638,
+   "sha256": "ee126946e6eef0a8f1de0853f6438af3e9c14bf6e49451a7a3386a68d8d490c4",
+   "unpacked": 914741670,
+   "files": 649
+  },
+  {
+   "name": "ground",
+   "release": "art-1",
+   "file": "westhaven-ground.zip",
+   "bytes": 697023303,
+   "sha256": "b9ab59cdb262e6d78b87eb2c3594991234c90bc60f8d814f14bf3768023e7b35",
+   "unpacked": 703614934,
+   "files": 204
+  },
+  {
+   "name": "house",
+   "release": "art-1",
+   "file": "westhaven-house.zip",
+   "bytes": 223637608,
+   "sha256": "5171ce67bd5c67b26f38552d4ba699c9d5db9db1b05aafb1383d1b5a0664ca22",
+   "unpacked": 244391815,
+   "files": 487
+  },
+  {
+   "name": "land",
+   "release": "art-1",
+   "file": "westhaven-land.zip",
+   "bytes": 1060809651,
+   "sha256": "bab04a726841ecddc71cc7fd04f73d08d82a57048d0bdc68e6e2d0e67442830f",
+   "unpacked": 1213916914,
+   "files": 737
+  },
+  {
+   "name": "library",
+   "release": "art-1",
+   "file": "westhaven-library.zip",
+   "bytes": 1166676262,
+   "sha256": "31582f51df70ffccec5c20d707ebaafc6be430a5605f12c2a15f7a38cbec5337",
+   "unpacked": 1296609222,
+   "files": 5643
+  },
+  {
+   "name": "people",
+   "release": "art-1",
+   "file": "westhaven-people.zip",
+   "bytes": 468212332,
+   "sha256": "c4658c038de03e3ef9c1d29b5d6097508562c18cbb827369677ff1916fa80f93",
+   "unpacked": 614924501,
+   "files": 956
+  },
+  {
+   "name": "places",
+   "release": "art-1",
+   "file": "westhaven-places.zip",
+   "bytes": 383579015,
+   "sha256": "c6831c23a0533889a7cb0859100e6af2fbbd901525d59d2fcfd9294416208120",
+   "unpacked": 448965504,
+   "files": 1010
+  },
+  {
+   "name": "sound",
+   "release": "art-1",
+   "file": "westhaven-sound.zip",
+   "bytes": 154264168,
+   "sha256": "59fac828514353a9b76e7ff0aae7353b11d83b6b2601cc842b931cf3b67333d1",
+   "unpacked": 195858812,
+   "files": 600
+  },
+  {
+   "name": "things",
+   "release": "art-1",
+   "file": "westhaven-things.zip",
+   "bytes": 356584894,
+   "sha256": "99514cc246b4d28278fb946c932482d8955656c42db91e77d015137b589389c9",
+   "unpacked": 469986475,
+   "files": 682
+  },
+  {
+   "name": "town",
+   "release": "art-1",
+   "file": "westhaven-town.zip",
+   "bytes": 714864077,
+   "sha256": "1472cbfa88285681b22260f13c8ccadce6a4e153d73746e594b1ef170bdddfd6",
+   "unpacked": 844229066,
+   "files": 1668
+  },
+  {
+   "name": "works",
+   "release": "art-1",
+   "file": "westhaven-works.zip",
+   "bytes": 718758766,
+   "sha256": "212146d17efe4dee20759c60cdef3d5238b996a76a669497266d4fc1dd274ea8",
+   "unpacked": 860398892,
+   "files": 2253
+  }
+ ]
+}
