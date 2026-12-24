@@ -2,9 +2,9 @@
 trunk, the hatch, the ropes with their seat, the bough with the swings. A floor lies with its planks at z 0, its axes are those of the world."""
 from basis import *
 from water import stam, wikkel, TOUW, HOUT
-PLEK = [(2660., 2740., 6.6), (2643., 2800., 5.2), (2612., 2848., 5.2), (2592., 2722., 6.4)]                       # as in Boom::Van
+PLEK = [(2641.5, 2731.9, 6.6), (2634.8, 2785.9, 5.2), (2621.8, 2837.9, 5.2), (2591.5, 2722.5, 6.4)]                 # as in Boom::Van; the places come from tmp/zoek2.py on the land of 23 Dec 16:45
 def naar(i, j): return math.atan2(PLEK[j][1] - PLEK[i][1], PLEK[j][0] - PLEK[i][0])
-KANON = math.atan2(2462. - 2722., 1836. - 2592.); ZWAAI = 3.05
+KANON = math.atan2(2462. - 2722.5, 1836. - 2591.5); ZWAAI = 3.05
 # Where the rail is open (angle, half as wide in metres): the ropes out and in, the swings, the cannon, where the geese set him down. The same list stands in Boom::Open.
 OPEN = [[(naar(0, 1), 1.1), (3.41, 1.6)], [(naar(1, 0), 1.4), (naar(1, 2), 1.1), (ZWAAI, 2.1)], [(naar(2, 1), 1.4), (naar(2, 3), 1.1)], [(naar(3, 2), 1.4), (KANON, 1.5)]]
 HUT = {0: (.10, 4.05, 1.50, 1.65), 2: (.55, 3.55, 1.20, 1.45)}                                                         # angle, how far, half deep, half wide: as in Boom::Hut
@@ -115,6 +115,15 @@ def touw():
     return p
 
 
+
+def slinger():
+    """Five little flags on a cord, along x from 0 to 5, beside the rope way: so that he sees from afar where a rope runs to. The game stretches it."""
+    p = Part(); t = np.linspace(0, 5, 31); hang = -.05 * np.sin((t % 1.) * PI); p.pipe(np.column_stack([t, 0 * t, hang]), .012, "stof", rgb("#fff4dc"), 5, caps=False)
+    for k, c in enumerate(("#e5352d", "#ffd21f", "#2aa4dc", "#ff7fb8", "#3fb54a")):
+        x = np.linspace(k + .34, k + .66, 7); z0 = -.05 * np.sin((x % 1.) * PI); q = np.linspace(0, 1, 6); m = k + .5; P = np.stack([m + (x - m)[None] * (1 - q)[:, None] ** .9, .05 * np.sin(q[:, None] * 4. + (x[None] - m) * 9. + k), z0[None] - .48 * q[:, None]], 2)
+        p.sheet(P, "stof", rgb(c), None, True, two=True)
+    return p
+
 def tak():
     """The bough that carries the swings, for house 1: from its trunk over the edge, in the axes of the world; a cross beam hangs under it."""
     p = Part(); g = np.random.default_rng(75); c, s = math.cos(ZWAAI), math.sin(ZWAAI); r = 5.2 + .55; pt = lambda u, v, z: np.array([c * u - s * v, s * u + c * v, z]); f = geo.Field(); f.tube([pt(.3, 0, 5.4), pt(1.6, .05, 6.7), pt(3.6, -.05, 7.55), pt(5.4, .05, 7.85), pt(6.9, .1, 7.8), pt(8.0, .3, 8.3)], [.50, .36, .28, .22, .15, .04], k=.2); f.tube([pt(3.8, 0, 7.6), pt(4.7, .9, 8.3), pt(5.5, 1.7, 9.1)], [.16, .10, .03], k=.1); f.tube([pt(2.4, 0, 7.1), pt(3.0, -1.0, 7.9), pt(3.9, -1.9, 8.8)], [.17, .10, .03], k=.1)
@@ -133,5 +142,23 @@ def schommel():
     return p
 
 
+def rotsvoet():
+    """The ledge a climbing tree stands on: a block of the cliff itself that sticks out, broken in layers, moss on its top. Middle of the trunk at the origin, the foot of the tree
+    at z 0; its top lies on 1.1 so that the walls of root go into the stone; x points out over the edge. What lies on the side of the hill is inside the hill."""
+    n = Ruis(83); G = np.linspace(0, 360, 361)[:-1]; A = np.radians(G)
+    pr = np.array([(r, 1.12 - .05 * (r / 4.6) ** 2) for r in np.linspace(1.25, 4.5, 14)] + [(4.8, 1.0), (5.02, .82), (5.16, .55), (5.22, .2)] + [(5.22 - .95 * ramp(z, 0, -13.) - .25 * math.sin(-z * .8) * ramp(z, 0, -2.), z) for z in np.linspace(-.15, -16., 58)])
+    R_ = pr[None, :, 0] * np.ones((len(G), 1)); V = np.stack([R_ * np.cos(A)[:, None], R_ * np.sin(A)[:, None], np.broadcast_to(pr[None, :, 1], R_.shape)], 2).reshape(-1, 3)
+    AA = np.repeat(A, len(pr)); D = np.stack([np.cos(AA), np.sin(AA), 0 * AA], 1); z = V[:, 2].copy(); r = np.hypot(V[:, 0], V[:, 1]); rand = .075 * np.sin(AA * 3 + .8) + .05 * np.sin(AA * 5 + 2.6) + .035 * np.sin(AA * 8 + 1.1); V[:, :2] *= (1 + rand * ramp(r, 1.6, 4.4))[:, None]; zij = ramp(r, 4.3, 5.1) * ramp(z, 1.1, .5); W = V + .30 * np.stack([n(V, 3.), n(V + 50., 3.), n(V + 90., 3.)], 1)
+    a, b, wie, scheef = cellen(W / (2.6, 2.6, 1.15), 7, True); a2, b2, _, s2 = cellen(W / (.95, .95, .5), 8, True); naad = 1 - ramp(b - a, 0, .10); naad2 = 1 - ramp(b2 - a2, 0, .12)
+    uit = .52 * scheef + .16 * s2 + .22 * n(V, 2.4, 2) + .05 * n(V, .4, 2) - .26 * naad - .07 * naad2
+    V = V + D * (np.clip(uit, -.75, .62) * zij)[:, None]; V[:, 2] += (1 - zij) * ramp(z, .3, .8) * (.09 * n(V, 1.7, 2) + .035 * n(V, .45, 2)) + zij * (.10 * n(V + 30., 1.2, 2) - .55 * ramp(z, .2, 1.) * ramp(n(V + 60., 1.8, 1), .05, .45))
+    n_, m_ = len(G), len(pr); i, j = np.meshgrid(np.arange(n_), np.arange(m_ - 1), indexing="ij"); i, j = i.ravel(), j.ravel(); i1 = (i + 1) % n_
+    q = np.stack([i * m_ + j, i * m_ + j + 1, i1 * m_ + j + 1, i1 * m_ + j], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); N = geo.vertex_normals(V, T)
+    if (N * D).sum() < 0: T, N = T[:, ::-1], -N
+    c = meng(kleur("#565f68"), kleur("#8d9290"), np.clip(.45 + .5 * n(V, 2.2, 3) + .25 * scheef, 0, 1)); c = meng(c, kleur("#7c6b58"), np.clip(n(V + 70., 4., 2) * 1.2 - .30, 0, .45)); c = c * (1 - .50 * naad * zij - .25 * naad2)[:, None]
+    mos = ramp(N[:, 2] + .55 * n(V, 1.3, 3), .55, .85); c = meng(c, meng(kleur("#3f5f22"), kleur("#6d8f35"), .5 + .5 * n(V, .7, 2)), .92 * mos)
+    p = Part(); huid(p, "rots", V, T, N, np.column_stack([np.clip(c, 0, 1), np.ones(len(V))])); return p
+
+
 def maak():
-    d = {"Vloer%d" % i: (lambda i=i: vloer(i)) for i in range(4)}; d.update(Grepen=grepen, Luik=luik, Zitje=zitje, Touw=touw, Tak=tak, Schommel=schommel); return d
+    d = {"Vloer%d" % i: (lambda i=i: vloer(i)) for i in range(4)}; d.update(Grepen=grepen, Luik=luik, Zitje=zitje, Slinger=slinger, Rotsvoet=rotsvoet, Touw=touw, Tak=tak, Schommel=schommel); return d

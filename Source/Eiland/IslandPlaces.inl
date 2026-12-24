@@ -10,7 +10,10 @@ bool FIslandBuilder::Centre(const FString& Id,double X,double Y,double Z,double 
     // An old box: a building with a face takes its place, its front on the same line (IslandGevel.inl).
     if(Stands && Item.Hi.X>Item.Lo.X) if(const char* New=GevelFor(Id,(Item.Hi.X-Item.Lo.X)*Scale,(Item.Hi.Y-Item.Lo.Y)*Scale,{X,Y})) {
         const double A=FMath::DegreesToRadians(Heading),Half=(Item.Hi.Y-Item.Lo.Y)*.5*Scale;
-        bSwapped=Gevel(New,{X+FMath::Cos(A)*Half,Y+FMath::Sin(A)*Half},A,Z,int(FMath::Abs(X*3.1+Y*1.7))%16);
+        const FVector2D Front(X+FMath::Cos(A)*Half,Y+FMath::Sin(A)*Half);
+        bSwapped=Gevel(New,Front,A,Z,int(FMath::Abs(X*3.1+Y*1.7))%16);
+        // In the two cities Gevel sees to its bare side walls itself; here, in the town at the end of his runway and in the villages, it is asked for.
+        if(bSwapped && !bDry && !InCityZone(Front.X,Front.Y)) FlankOf(UTF8_TO_TCHAR(New+6),Front,A,Z);
         if(bSwapped) return true;
     }
     if(!Item.Group) return false;
@@ -138,7 +141,7 @@ void FIslandBuilder::OldTown()
     HouseRow({X-58.,Y+32.},{X-17.,Y+32.},-90.,Z,1,2,true,Gables); HouseRow({X+17.,Y+32.},{X+58.,Y+32.},-90.,Z,1,2,true,Gables);
     Centre(TEXT("building/market_1880_hall_a"),X+26.,Y-44.,Z,90.);
     Centre(TEXT("building/bank_1890_a"),X-15.,Y-40.,Z,90.);
-    { const FVector2D Size=Footprint(TEXT("building/bank_1890_a")); Stad(TEXT("Schildering"),X-15.+Size.X*.5-.2,Y-41.5,Z+2.2,0.,-1,2,1.,.85); }     // a painting on its blind wall
+    if(!bSwapped) { const FVector2D Size=Footprint(TEXT("building/bank_1890_a")); Stad(TEXT("Schildering"),X-15.+Size.X*.5-.2,Y-41.5,Z+2.2,0.,-1,2,1.,.85); }     // a painting on its blind wall (a narrower house stands there now, with a wall that dresses itself: the painting hung two metres off it, in the air)
     HouseRow({X-58.,Y-32.},{X-24.,Y-32.},90.,Z,1,2,true,Gables);
     Centre(TEXT("building/shop_1890_corner_a"),X+51.,Y-40.,Z,90.);
     Centre(TEXT("building/inn_a"),X-47.,Y+16.,Z,0.); Centre(TEXT("building/shop_1890_c"),X-51.,Y-15.5,Z,0.);

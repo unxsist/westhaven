@@ -241,18 +241,26 @@ float wood=saturate(map.g*1.15+(near-.5)*.5*step(.02,map.g)), field=smoothstep(.
 
 // ---- in what kind of country this is: the two that count most here, and how much there is of the second. The border wanders and has tongues; nowhere is it a line.
 float2 cell=(M.xy+(float2(a2.r,a2.b)-.5)*46.+(float2(near,fine)-.5)*5.+float2(6400.,4900.))/10.; int2 c0=int2(floor(cell)); float2 cf=cell-c0;
-int first=0,second=0; bool mud=false; float much1=0.,much2=0.;
-{ float4 q=Climate.Load(int3(clamp(c0+int2(cf+.5),int2(0,0),int2(1280,980)),0)); int q0=int(q.r*255.+.5); first=q0&31; second=int(q.g*255.+.5)&31; mud=first==0 && (q0>>5)==5; }      // mud: a sea floor that falls dry (natuur-noord)
+// Of everything the four points round here hold together the largest two count, each less what the third one has. So nothing jumps: where second and third change places their part is
+// nothing, where first and second change places it is a half, and the noise turns its sign with them. (It was the one nearest point: straight strips and corners where three kinds meet. vorm)
+int first=0,second=0; bool mud=false; int id_[8]; float am_[8];
+{ float4 q=Climate.Load(int3(clamp(c0+int2(cf+.5),int2(0,0),int2(1280,980)),0)); int q0=int(q.r*255.+.5); mud=(q0&31)==0 && (q0>>5)==5; }      // mud: a sea floor that falls dry (natuur-noord)
 [unroll] for(int cy=0;cy<2;cy++) [unroll] for(int cx=0;cx<2;cx++) {
-    float4 q=Climate.Load(int3(clamp(c0+int2(cx,cy),int2(0,0),int2(1280,980)),0)); int qa=int(q.r*255.+.5)&31,qb=int(q.g*255.+.5)&31;
-    float at=(cx?cf.x:1.-cf.x)*(cy?cf.y:1.-cf.y), part=q.b*.5;
-    much1+=at*((qa==first?1.-part:0.)+(qb==first && qb!=qa?part:0.)); if(second!=first) much2+=at*((qa==second?1.-part:0.)+(qb==second && qb!=qa?part:0.));
+    float4 q=Climate.Load(int3(clamp(c0+int2(cx,cy),int2(0,0),int2(1280,980)),0)); float at=(cx?cf.x:1.-cf.x)*(cy?cf.y:1.-cf.y), part=q.b*.5; int k7=(cy*2+cx)*2;
+    id_[k7]=int(q.r*255.+.5)&31; am_[k7]=at*(1.-part); id_[k7+1]=int(q.g*255.+.5)&31; am_[k7+1]=at*part;
 }
-float other=second==first?0.:smoothstep(.28,.72,much2/max(.01,much1+much2)+(near-.5)*.40+(a2.g-.5)*.36+(fine-.5)*.24);
+float m1=-1.,m2=-1.,m3=0.; first=id_[0]; second=id_[0];
+[unroll] for(int k8=0;k8<8;k8++) {
+    float all_=0.; bool seen=false; [unroll] for(int k9=0;k9<8;k9++) if(id_[k9]==id_[k8]) { all_+=am_[k9]; if(k9<k8) seen=true; }
+    if(!seen) { if(all_>m1) { m3=max(m3,m2); m2=m1; second=m1<0.?id_[k8]:first; m1=all_; first=id_[k8]; } else if(all_>m2) { m3=max(m3,m2); m2=all_; second=id_[k8]; } else m3=max(m3,all_); }
+}
+m3=max(m3,0.); m2=max(m2,m3); float share_=(m2-m3)/max(.01,m1+m2-2.*m3);
+float other=second==first?0.:smoothstep(.28,.72,share_+((near-.5)*.40+(a2.g-.5)*.36+(fine-.5)*.24)*(first<second?1.:-1.)*saturate(share_*5.));
 // What lies there: a column of the little table for each of the two (flora::Soil).
 #define SOIL(b,r) Soils.Load(int3(b,r,0))
 float4 s0a=SOIL(first,0)*255.,s1a=SOIL(first,1)*255.,s2a=SOIL(first,2),s0b=SOIL(second,0)*255.,s1b=SOIL(second,1)*255.,s2b=SOIL(second,2);
-if(mud) { s0a=18.; s1a.x=18.; s1a.w=18.; s2a=float4(0.,0.,0.,0.); }
+if(mud && first==0) { s0a=18.; s1a.x=18.; s1a.w=18.; s2a=float4(0.,0.,0.,0.); }
+if(mud && second==0) { s0b=18.; s1b.x=18.; s1b.w=18.; s2b=float4(0.,0.,0.,0.); }
 float4 kind=lerp(s2a,s2b,other);                       // how much in patches, may there be a lawn, moss under the trees, does turf hold on flat rock
 float lush=kind.z;
 float cliff=smoothstep(.34,.50,steep+(near-.5)*.12);
@@ -268,7 +276,7 @@ w[0]=1.;
 LAY(1,smoothstep(1.02-kind.x,1.30-kind.x,a2.r*.62+near*.26+a3.b*.34)*.92*smoothstep(1.,5.,road))
 // Where the floor is that of a wood (leaves, needles, mud) but no tree stands, light comes in and grass grows: a glade. Without this every cleared piece lay there as a brown field (mooi).
 #define WOODS(q) (abs(q-4.)<.5||abs(q-5.)<.5||abs(q-6.)<.5||abs(q-25.)<.5?1.:0.)
-float glade=lerp(WOODS(s0a.x),WOODS(s0b.x),other)*smoothstep(.24,.05,map.g+(near-.5)*.22)*smoothstep(.22,.44,a2.r*.5+near*.3+a3.b*.2+.10);
+float glade=lerp(WOODS(s0a.x),WOODS(s0b.x),other)*smoothstep(.36,.03,map.g+(near-.5)*.36+(fine-.5)*.14)*smoothstep(.22,.44,a2.r*.5+near*.3+a3.b*.2+.10);
 LAY(9,glade*.92*(mud?0.:1.))
 float tidy=smoothstep(.56,.32,wild)*kind.y;
 // Narrow paths that sheep, deer and horses keep open in the open country of the north (natuur-noord; the same lines as noord::Track in IslandNoordHart.cpp: there nothing grows). Two families of long bent lines that meet and split.
@@ -318,7 +326,9 @@ LAY(4,scree*smoothstep(.58,.36,a2.b*.6+near*.4)*.7)
 LAY(11,scree*smoothstep(.44,.62,near*.5+a2.g*.5)*.8)
 float white=max(high*smoothstep(.42,.70,N0.z+(near-.5)*.22+(fine-.5)*.1),saturate(Snow*1.25-.12+(near-.5)*.5*step(.01,Snow))*flat_)*step(0.,M.z);
 // Where the wind sweeps the flat snow away old blue ice lies bare, in long tongues (natuur-noord; 4 = the white land). What falls now covers it again.
-if(first==4 && !mud) white*=1.-.94*smoothstep(.60,.68,a2.r*.5+mid*.36+near*.14)*smoothstep(.13,.06,steep)*smoothstep(1.2,2.4,M.z)*(1.-saturate(Snow*1.6));
+float swept=(mud?0.:1.)*smoothstep(.55,.95,(first==4?1.-other:0.)+(second==4 && second!=first?other:0.))*smoothstep(.60,.68,a2.r*.5+mid*.36+near*.14)*smoothstep(.13,.06,steep)*smoothstep(1.2,2.4,M.z)*(1.-saturate(Snow*1.6));
+LAY(6,swept*smoothstep(.24,.40,near*.55+a2.g*.45))      // the ice itself: the loose stones of just under the snow lay over it, and penguin land got brown patches (mooi)
+white*=1.-.94*swept;
 LAY(13,white)
 // Under water: ripples of sand, with stones between them.
 float below=saturate(-M.z/.7-.1);
@@ -333,7 +343,8 @@ int pic_[23]; float much_[23]; float3 dye[23];
     int pa[9]={int(s0a.x+.5),int(s0a.y+.5),int(s0a.z+.5),int(s0a.w+.5),int(s1a.x+.5),int(s1a.y+.5),int(s1a.z+.5),int(s1a.w+.5),int(s1a.w+.5)==8?9:int(s1a.w+.5)};
     int pb[9]={int(s0b.x+.5),int(s0b.y+.5),int(s0b.z+.5),int(s0b.w+.5),int(s1b.x+.5),int(s1b.y+.5),int(s1b.z+.5),int(s1b.w+.5),int(s1b.w+.5)==8?9:int(s1b.w+.5)};
     float3 ga=SOIL(first,3).rgb*2.,da=SOIL(first,4).rgb*2.,ra=SOIL(first,5).rgb*2.,ba=SOIL(first,6).rgb*2., gb=SOIL(second,3).rgb*2.,db=SOIL(second,4).rgb*2.,rb=SOIL(second,5).rgb*2.,bb=SOIL(second,6).rgb*2.;
-    if(mud) { ga=1.; da=1.; ba=1.; }
+    if(mud && first==0) { ga=1.; da=1.; ba=1.; }
+    if(mud && second==0) { gb=1.; db=1.; bb=1.; }
     [unroll] for(int k5=0;k5<9;k5++) {
         pic_[k5]=pa[k5]; much_[k5]=w[k5]*(1.-other); dye[k5]=k5<2?ga:k5<5?da:k5<7?ra:ba;
         pic_[k5+9]=pb[k5]; much_[k5+9]=w[k5]*other; dye[k5+9]=k5<2?gb:k5<5?db:k5<7?rb:bb;

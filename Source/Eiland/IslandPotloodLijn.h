@@ -126,6 +126,7 @@ struct Desk {
     struct Risen { int wall; double by,low; }; std::vector<Risen> risen;      // trunks and posts on a hill of his: their walls went up with the ground
     std::vector<Heaped> heaped; uint64_t laidOut=0;                // for which hills that was thought out, and beside which other lines
     std::vector<std::pair<int,int>> aside;                       // for which lines that was done (id and stamp)
+    std::vector<int> carried; double count=0.;                   // the rides that stand on a line or a hill of his, and how long ago that was looked up
 };
 void Yield(Game& g,const std::vector<Line>& lines,Desk& desk);
 

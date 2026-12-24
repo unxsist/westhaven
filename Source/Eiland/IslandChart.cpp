@@ -114,7 +114,7 @@ constexpr Skin Skins[]={
     {"M_StadStraat",0x7b8496},{"M_StadWeg",0x7b8496},{"M_StadStoep",0xe4dccb},{"M_StadGras",0x86cf55},{"M_StadPlein0",0xe9d9b8},{"M_StadPlein1",0xe2c9a4},{"M_StadPlein2",0xe7dcc6},{"M_StadPlein3",0xdcb793},
     {"M_StadPlein",0xe7dcc6},{"M_Paving",0xd9d5ca},{"M_Tarmac",0x99a0ab},{"M_Slab",0xcfcdc6},{"M_Cobble",0xc9b79c},{"M_Path",0xead9b0},{"M_Gravel",0xd6cbb2},{"M_Soil",0xa87646},{"M_Mud",0x9a6f45},{"M_Track",0x5f6675},
     {"M_Rubble",0xb3ab9c},{"M_TimberDark",0x8a6240},{"M_Timber",0xc08d58},{"M_RoofSlate",0x6f7f96},{"M_RoofClayDark",0xa94c35},{"M_RoofClay",0xd9694a},{"M_Block",0xe4d9c8},{"M_Plaster",0xf4ecdd},{"M_Pane",0x7fc4e8},
-    {"M_Ice",0xcdeffc},{"M_Pond",0x59c6e8},{"M_Brook",0x59c6e8},{"M_Pool",0x3fc0ee},{"M_Lava",0xff7a2a},{"M_Ashlar",0xcbbfa8},{"M_Hangar",0xc3ccd8},{"M_Cliff",0xa89c8a},{"M_Stripe",0xf26a4b},{"M_PlanksRed",0xd4553f},
+    {"M_Ice",0xcdeffc},{"M_Pond",0x59c6e8},{"M_Brook",0x59c6e8},{"M_Rivier",0x59c6e8},{"M_Pool",0x3fc0ee},{"M_Lava",0xff7a2a},{"M_Ashlar",0xcbbfa8},{"M_Hangar",0xc3ccd8},{"M_Cliff",0xa89c8a},{"M_Stripe",0xf26a4b},{"M_PlanksRed",0xd4553f},
     {"M_PlanksCream",0xf3e4c2},{"M_PlanksGreen",0x57a364},{"M_PlanksBlue",0x4f8fd0},{"M_BrickRed",0xc8654a},{"M_Wheat",0xf1cf62},{"M_Snow",0xf6fbff},{"M_Sand",0xf6dfa2},{"M_Hay",0xeac65a}};
 // 0 when it is nothing for the map.
 uint32_t Paint_(const std::string& skin)

@@ -26,10 +26,13 @@ FVector PenFigure(int Which,double T)
     case 5: return FVector(6.+120.*T,0.,1.+8.*FMath::Sin(T*PI));                                                                                                  // straight on, with a hump
     case 6: { const double A=T*Tau2*3.; return FVector(40.+20.*FMath::Cos(A),20.*FMath::Sin(A),2.+30.*T); }                                                      // a curl upwards
     case 7: return FVector(26.+86.*T,-30.+52.*T+7.*FMath::Sin(T*7.),2.+FMath::Sin(T*PI)*(9.+9.*FMath::Square(FMath::Sin(T*2.*PI))));                                // a ridge with two tops, across the picture
+    case 10: return FVector(60.+34.*FMath::Sin(T*PI),92.-64.*T,2.+10.*FMath::Square(FMath::Sin(T*PI*2.)));                                                          // from far on the right to where figure 9 ends
     case 8: return FVector(70.-40.*T,-34.+68.*T+9.*FMath::Sin(T*8.),1.2+15.*FMath::Square(1.-T));                                                                 // from high to low, winding
     default: return FVector(12.+46.*T,-26.+52.*T,2.+11.*FMath::Sin(T*PI)*(1.+.5*FMath::Sin(T*9.)));                                                               // a wave across the picture
     }
 }
+// Somebody who draws along, without a second computer: his hand comes in as the words the wire would bring (IslandPotloodSamen.cpp).
+struct FMate { int Figure=-1,Dots=0; uint32 Key=0x7000; double T=0.,Lasts=1.; std::vector<pen::Raw> Hand; } Mate1;
 }
 
 bool UIslandPenShow::FilmStep(const FString& Channel,double Value,double Second,Control& Input,const FVector& Here,double Heading)
@@ -44,6 +47,7 @@ bool UIslandPenShow::FilmStep(const FString& Channel,double Value,double Second,
     else if(Channel==TEXT("penwild")) P.Surprise(G,uint32(Value));
     else if(Channel==TEXT("penclear")) P.Read(G,"");
     else if(Channel==TEXT("pendraw")) { RobotFigure=int(Value); RobotLasts=FMath::Max(.5,Second); RobotTime=0.; }
+    else if(Channel==TEXT("penmate")) { Mate1.Figure=int(Value); Mate1.Lasts=FMath::Max(.5,Second); Mate1.T=0.; Mate1.Dots=0; Mate1.Key++; Mate1.Hand.clear(); }
     else if(Channel==TEXT("pentrail")) bRobotTrail=Value>0.;
     else if(Channel==TEXT("penlay")) {
         std::vector<pen::Raw> Hand; const pen::Sort Kind=pen::Sort(FMath::Clamp(int(Second),0,pen::Sorts-1));
@@ -56,7 +60,7 @@ bool UIslandPenShow::FilmStep(const FString& Channel,double Value,double Second,
         auto& L=P.lines.back(); double Lo=0.,Hi=L.lasts; for(int i=0;i<30;i++) { const double M=(Lo+Hi)*.5; if(pen::When(L,M)<Value) Lo=M; else Hi=M; }
         L.train.phase=pen::Train::Goes; L.train.clock=Lo;
     }
-    else if(Channel==TEXT("peneyes")) { View.own=Value>0.; View.zoom=Value>0.?.72:1.; }
+    else if(Channel==TEXT("peneyes")) Pawn->OwnPerch.wish[0]=Value>0.;            // the same as his own button (Q)
     else if(Channel==TEXT("penlook")) { RobotLookX=Value; RobotLookY=Second; }
     else UE_LOG(LogTemp,Warning,TEXT("ISLAND_FILM does not know %s"),*Channel);
     return true;
@@ -67,6 +71,21 @@ void UIslandPenShow::FilmDraw(Control& Input,const FVector& Here,double Heading,
     auto& H=Input.pen;
     H.trail=bRobotTrail;
     if(Pawn->Game.pencil.Busy() && (RobotLookX!=0. || RobotLookY!=0.)) { View.lookX=RobotLookX; View.lookY=RobotLookY; View.still=0.; }
+    if(Mate1.Figure>=0) {
+        auto& P=Pawn->Game.pencil; Mate1.T+=Dt; char Text[96];
+        const auto Hand=[&](double T1) { const FVector F=PenFigure(Mate1.Figure,T1); pen::Raw R; R.x=Here.X+F.X*FMath::Cos(Heading)-F.Y*FMath::Sin(Heading); R.y=Here.Y+F.X*FMath::Sin(Heading)+F.Y*FMath::Cos(Heading); R.z=FMath::Max(0.,Surface(R.x,R.y))+F.Z; return R; };
+        const auto Long1=[](double A) { return long(FMath::RoundToInt(A*10.)); };
+        for(;Mate1.Dots<=int(FMath::Min(1.,Mate1.T/Mate1.Lasts)*60.);Mate1.Dots++) {
+            const pen::Raw R=Hand(Mate1.Dots/60.); Mate1.Hand.push_back(R); pen::Rounds(Mate1.Hand,P.sort,0);
+            if(!Mate1.Dots) std::snprintf(Text,sizeof Text,"B %x %d 2 %ld %ld %ld",unsigned(Mate1.Key),int(P.sort),Long1(R.x),Long1(R.y),Long1(R.z));
+            else std::snprintf(Text,sizeof Text,"D %x %ld,%ld,%ld",unsigned(Mate1.Key),Long1(R.x),Long1(R.y),Long1(R.z));
+            P.Heard(Pawn->Game,1,Text);
+        }
+        if(Mate1.T>Mate1.Lasts) {
+            Mate1.Figure=-1; pen::Line L; L.sort=P.sort; L.look=2; L.hand=Mate1.Hand; pen::Thin(L.hand); const std::string All=pen::Written(L); const int Count=1+int((All.size()-1)/800);
+            for(int k=0;k<Count;k++) { std::snprintf(Text,sizeof Text,"L %x %d %d|",unsigned(Mate1.Key),k,Count); P.Heard(Pawn->Game,1,Text+All.substr(size_t(k)*800,800)); }
+        }
+    }
     if(RobotFigure<0) return;
     const double T=FMath::Clamp(RobotTime/RobotLasts,0.,1.); const FVector F=PenFigure(RobotFigure,T);
     const double X=Here.X+F.X*FMath::Cos(Heading)-F.Y*FMath::Sin(Heading),Y=Here.Y+F.X*FMath::Sin(Heading)+F.Y*FMath::Cos(Heading);
@@ -82,5 +101,5 @@ void UIslandPenShow::FilmStart()
 {
     auto& P=Pawn->Game.pencil;
     P.Read(Pawn->Game,""); P.open=false; P.sort=pen::Sort::Coaster;
-    RobotFigure=-1; bRobotTrail=false; RobotLookX=RobotLookY=0.; View.own=false; View.zoom=1.;
+    Mate1.Figure=-1; RobotFigure=-1; bRobotTrail=false; RobotLookX=RobotLookY=0.; View.own=false; View.zoom=1.; Pawn->OwnPerch.wish[0]=false;
 }

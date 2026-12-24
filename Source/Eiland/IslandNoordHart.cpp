@@ -1,6 +1,7 @@
 #include "IslandNoordHart.h"
 #include "IslandSim.h"
 #include "IslandShape.h"
+#include "IslandHavens.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -158,7 +159,8 @@ const char* const CragName[CragKinds]={"ijs_rug_a","ijs_rug_b","ijs_rug_c","ijs_
 const std::vector<Crag>& Crags()
 {
     static const std::vector<Crag> all=[] {
-        std::vector<Crag> out; struct Round { float x,y,r; }; std::vector<Round> hard; const auto free=[&](double x,double y,double r) { double away,z,along; int which; if(shape::Kept(x,y)>.05 || Near(x,y,r+3.) || RoadNear(x,y,r+12.,away,z,which,along)) return false; for(const Round& q:hard) if(std::hypot(q.x-x,q.y-y)<q.r+r) return false; for(const auto& line:Slides()) if(std::hypot(line[0].x-x,line[0].y-y)<90.) for(const Dot& p:line) if(std::hypot(p.x-x,p.y-y)<r+2.5) return false; return true; };
+        std::vector<Crag> out; struct Round { float x,y,r; }; std::vector<Round> hard; const auto free=[&](double x,double y,double r) { for(const Haven& h:Havens) { const double c=std::cos(h.dir*Haven::Circle/360.),t=std::sin(h.dir*Haven::Circle/360.),u=(x-h.x)*c+(y-h.y)*t,v=(y-h.y)*c-(x-h.x)*t; if(u>-24.-r && u<h.Long()+6.+r && std::abs(v)<10.+r) return false; }      // (bruggen: not on the jetty of a small harbour, nor on the way up from it)
+        double away,z,along; int which; if(shape::Kept(x,y)>.05 || Near(x,y,r+3.) || RoadNear(x,y,r+12.,away,z,which,along)) return false; for(const Round& q:hard) if(std::hypot(q.x-x,q.y-y)<q.r+r) return false; for(const auto& line:Slides()) if(std::hypot(line[0].x-x,line[0].y-y)<90.) for(const Dot& p:line) if(std::hypot(p.x-x,p.y-y)<r+2.5) return false; return true; };
         const auto each=[&](double step,uint32_t k,auto what) { const int W=int(2*world::HalfX/step),H=int((900.+world::HalfY)/step); for(int j=0;j<H;j++) for(int i=0;i<W;i++) { const double x=-world::HalfX+(i+Dice(i,j,k))*step,y=-world::HalfY+(j+Dice(i,j,k+1))*step; what(i,j,x,y); } };
         // The foot of the ice: along the water of the cold land the swell piles up broken ice, in banks with openings of ten metres and more between them, so that he gets ashore everywhere.
         each(5.5,131,[&](int i,int j,double x,double y) {

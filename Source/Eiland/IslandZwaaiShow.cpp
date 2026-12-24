@@ -147,7 +147,7 @@ void AIslandPilot::ZwaaiCamera(double Dt,bool bFresh,FVector& Eye,FQuat& Turn,do
         if(bFresh) { S.Side=S.Want; S.Up=High; S.SideV=S.UpV=0.; }
         Spring(S.Side,S.SideV,S.Want,bAir?2.1:1.7,Dt); Spring(S.Up,S.UpV,High,1.8,Dt);
         const double Yaw=.5*PI+S.Side+L.LookX,Pitch=FMath::Clamp(S.Up+L.LookY,-.7,.75),Down=FMath::SmoothStep(-.10,.34,Pitch); const FVector Way(FMath::Cos(Yaw),FMath::Sin(Yaw),0.),Right(-Way.Y,Way.X,0.);
-        Eye=(Him-Way*FMath::Lerp(5.0,3.9,Down)-Right*.85+FVector(0.,0.,FMath::Lerp(2.45,.75,Down)))*100.; Turn=FRotator(FMath::RadiansToDegrees(Pitch),FMath::RadiansToDegrees(Yaw),0.).Quaternion(); Fov=78.; return;
+        Eye=(Him-Way*FMath::Lerp(5.0,3.9,Down)-Right*1.45+FVector(0.,0.,FMath::Lerp(2.45,.75,Down)))*100.; Turn=FRotator(FMath::RadiansToDegrees(Pitch),FMath::RadiansToDegrees(Yaw),0.).Quaternion(); Fov=78.; return;
     }
     const bool bAir=R.Flies(); const FVector Mid=bAir?Of(R.Calm(R.t)):At,Nose(FMath::Cos(R.plane.yaw)*FMath::Cos(bAir?0.:R.plane.pitch),FMath::Sin(R.plane.yaw),0.);
     FVector Way=Nose.GetSafeNormal2D(); if(bAir) { const FVector D=Of(R.Calm(R.t+1.4))-Of(R.Calm(R.t-1.4)); const double Q=D.Size2D(); Way=FMath::Lerp(Way,D.GetSafeNormal2D(),FMath::Clamp((Q-2.)/7.,0.,1.)).GetSafeNormal2D(); if(Way.IsNearlyZero()) Way=D.GetSafeNormal2D(); }

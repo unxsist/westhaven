@@ -8,6 +8,7 @@
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 using namespace island;
@@ -27,6 +28,7 @@ void AIslandPilot::VerteKnoppen(const TMap<FString,double>& Keys)
     Turned.Reset();
     for(const auto& Key:Keys) {
         FString Who,Dial; if(!Key.Key.Split(TEXT(":"),&Who,&Dial)) continue;
+        if(Who==TEXT("engine")) { if(auto* Var=IConsoleManager::Get().FindConsoleVariable(*Dial)) Var->Set(float(Key.Value),ECVF_SetByCode); else UE_LOG(LogTemp,Warning,TEXT("WESTHAVEN_DIAL_UNKNOWN %s"),*Dial); continue; }      // "engine:r.Something=0": holds until the next picture that says otherwise
         FString Part; const bool bColour=Dial.Split(TEXT("."),&Dial,&Part);
         int Found=0;
         for(auto& Each:GrowthSkins) {
@@ -98,7 +100,7 @@ void AIslandPilot::VerteLucht(double Dt,double Day,double Dark,double Low)
             Fog->SetCollisionEnabled(ECollisionEnabled::NoCollision); Fog->SetCanEverAffectNavigation(false); Fog->SetCastShadow(false); Fog->bReceivesDecals=false; Fog->bVisibleInReflectionCaptures=false;
             Fog->bAffectDynamicIndirectLighting=false; Fog->bAffectDistanceFieldLighting=false; Fog->bVisibleInRayTracing=false; Fog->TranslucencySortPriority=-20; Fog->ComponentTags.Add(TEXT("Zacht"));
             Fog->SetUsingAbsoluteLocation(true); Fog->SetUsingAbsoluteRotation(true); Fog->SetUsingAbsoluteScale(true);
-            Fog->SetWorldScale3D(FVector(B.reach*2.,B.reach*2.,150.)); Fog->SetWorldLocation(FVector(B.x,B.y,B.z+40.)*100.);
+            Fog->SetWorldScale3D(FVector(B.reach*2.,B.reach*2.,210.)); Fog->SetWorldLocation(FVector(B.x,B.y,B.z+67.)*100.);
             Skein->SetVectorParameterValue(TEXT("Bank"),FLinearColor(float(B.x),float(B.y),float(B.z),float(B.reach)));
             Fog->SetVisibility(false); Fog->RegisterComponent(); V.Banks.Add(Fog); V.Skeins.Add(Skein);
         }
@@ -111,7 +113,7 @@ void AIslandPilot::VerteLucht(double Dt,double Day,double Dark,double Low)
         if(!On) continue;
         // After so many metres half of what is behind it is gone. It breathes: very slowly up and down, each valley in its own time.
         const double Lift=3.*FMath::Sin(Game.time*.05+i*1.9)+IslandTune(TEXT("nevelop"),4.);
-        Skein->SetVectorParameterValue(TEXT("Much"),FLinearColor(float(Thick*.69/IslandTune(TEXT("nevelver"),150.)),float(IslandTune(TEXT("nevelhoog"),24.)),float(Lift),float(IslandTune(TEXT("neveldik"),.78))));
+        Skein->SetVectorParameterValue(TEXT("Much"),FLinearColor(float(Thick*.69/IslandTune(TEXT("nevelver"),100.)),float(IslandTune(TEXT("nevelhoog"),32.)),float(Lift),float(IslandTune(TEXT("neveldik"),.85))));
     }
 }
 

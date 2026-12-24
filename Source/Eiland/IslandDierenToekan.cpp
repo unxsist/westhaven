@@ -1,6 +1,6 @@
 // The three toucans of the jungle (IslandDierenWild.h). They come and sit near him, look at him with one eye and then with the other, and clap with
 // their bills, all three, when he whistles or honks. Whoever holds something good in his hand gets one of them on it: it throws the bite up in the air
-// and catches it. Whoever stands still long enough now and then has one on his shoulder for a moment. And whoever drives or rides through their wood has
+// and catches it. (On his shoulder they hid him from himself: opSchouder.) And whoever drives or rides through their wood has
 // them flying beside him, for as long as they like. No engine types.
 #include "IslandDierenKudde.h"
 #include "IslandSites.h"
@@ -14,7 +14,7 @@ namespace
 {
 // The palms on the quay of the big ship are no jungle.
 bool Haven(double x,double y) { const Site* s=SiteAt(x,y,20.); return s && std::strcmp(s->name,"haven")==0; }
-constexpr double SchouderHoog=1.03,Blijft=24.,Slok=2.1,Klein=.54;  // how long they fly along at most; how long a bite takes; how big they are: a third of him
+constexpr double SchouderHoog=1.03,Blijft=24.,Slok=2.1,Klein=.74;  // how long they fly along at most; how long a bite takes; how big they are: .40 m tall, like a real one
 }
 
 void Wild::Toekans(Game& g,Dieren& d,Vogel& o,int nth,double dt)
@@ -43,14 +43,14 @@ void Wild::Toekans(Game& g,Dieren& d,Vogel& o,int nth,double dt)
     const auto schouder=[&](double& x,double& y) { const double q=nth%2?-.17:.17; x=h.x+q*std::sin(h.yaw); y=h.y-q*std::cos(h.yaw); };
     // Something good in his hand: one of them comes for it, off its lamp or off his shoulder. A friend of his own who stands beside him goes first.
     const auto wil=[&]() {
-        const Vogel& eerst=vogels[size_t(Toekan+toekWie)]; if(!d.Lekkers(g) || h.speed>=.8 || h.quiet<=.7 || hapje.maat>0. || (toekWie!=nth && eerst.is && !(eerst.doet==Vlucht::Vliegt && eerst.heen))) return false;
+        const Vogel& eerst=vogels[size_t(Toekan+toekWie)]; if(!d.Lekkers(g) || h.speed>=.8 || h.quiet<=.7 || hapje.maat>0. || (toekWie!=nth && eerst.is && std::hypot(eerst.x-h.x,eerst.y-h.y)<34. && !(eerst.doet==Vlucht::Vliegt && eerst.heen))) return false;
         for(int i=0;i<3;i++) { const Vogel& q=vogels[size_t(Toekan+i)]; if(i!=nth && q.is && (q.doet==Vlucht::Hand || (q.doet==Vlucht::Vliegt && q.straks==Vlucht::Hand))) return false; }
         for(const Dier& b:d.all) if(Dieren::Er(int(b.soort)) && b.zat<=0. && b.what!=Dieren::Doet::Slaapt && std::hypot(b.x-h.x,b.y-h.y)<17.) return false;
         for(const Wezen& w:alle) if(w.is && w.zat<=0. && !w.mee && w.deep<.1 && w.volk!=int(Volk::Zeehond) && w.volk!=int(Volk::Otter) && std::hypot(w.x-h.x,w.y-h.y)<24.) return false;       // and so does a family that is just making up its mind
         return true; };
     if(!dag || (!oerwoud && dh>70.)) { if(o.doet!=Vlucht::Vliegt || !o.heen) off(true,0.); }
     // They hear him: first the nearest one, then the others.
-    if(toeter>.25 && dh<60. && o.lag<=0. && o.beurt==0) { o.beurt=1; o.lag=.15+.02*dh+.16*nth; } if(o.beurt==1 && o.lag<=0.) { o.beurt=0; o.lag=2.4; klap(1.3); }
+    if(toeter>.25 && dh<60. && o.beurt==0) { o.beurt=1; o.lag=.6*std::max(0.,o.call)+.15+.02*dh+.16*nth; } if(o.beurt==1 && o.lag<=0.) { o.beurt=0; o.lag=2.4; klap(1.3); }
     o.feel.roar=o.call>0.?std::min(1.,o.call*3.):0.; if(o.call>0.) o.feel.happy=1.;
     // He goes fast through their wood: come on!
     const bool snel=h.speed>5.5 && h.z<Terrain(h.x,h.y)+22. && !h.flies && oerwoud && dag;
@@ -105,14 +105,16 @@ void Wild::Toekans(Game& g,Dieren& d,Vogel& o,int nth,double dt)
     }
     // On its lamp, its wall or its rock.
     if(dh>80.) { off(!oerwoud || Rand()<.4,18.); return; }
+    if(dh>34. && h.quiet>2. && o.clock>3.+nth && oerwoud) { off(false,11.+3.*nth); return; }                                 // he walked on and stands still again: they come after him
     if(dh<40.) oog(2.7+.5*o.luck); else o.at.watching=false;
     o.yaw=Rond(o.yaw+std::clamp(Rond(std::atan2(h.y-o.y,h.x-o.x)+(o.luck>.5?.9:-.9)-o.yaw),-.5,.5)*std::min(1.,dt*1.4));
+    if(d.Lijn(o.x,o.y,o.z+.2)<3.1) { off(false,9.+3.*nth); return; }                                                       // between the lens and him: somewhere else
     if(lawaai>14. && dh<8.) { o.wait=2.; off(false,9.+3.*nth); return; }                                                    // he runs at them: a little further on, and there they look round
     if(o.wait<0. && o.beurt==0) { o.wait=7.+8.*Rand(); if(nth==0 || Rand()<.4) { klap(.9); for(int i=0;i<3;i++) { Vogel& q=vogels[size_t(Toekan+i)]; if(i!=nth && q.is && q.doet==Vlucht::Zit && q.beurt==0) { q.beurt=1; q.lag=.45+.35*i; } } } }
     if(!h.foot || d.Busy() || g.airborne || o.clock<1.2 || dh>34.) return;
     if(wil()) { const dino::V3 q=d.Hand(); go(q.x,q.y,q.z+.05,Vlucht::Hand,false); return; }
     // On his shoulder: now and then, one of them, by turns on the left and on the right, and only out in the wood: not on a quay, a floor or a road.
     const auto erop=[&](const Vogel& q) { return q.is && (q.doet==Vlucht::Schouder || (q.doet==Vlucht::Vliegt && !q.heen && q.straks==Vlucht::Schouder)); };
-    if(nth==schouderWie && !erop(vogels[size_t(Toekan+1-nth)]) && schouderRust<=0. && h.quiet>10. && !d.Lekkers(g) && h.z<Terrain(h.x,h.y)+.4 && !(g.paved && g.paved(h.x,h.y,h.z)) && !Reserved(h.x,h.y)) { schouderRust=170.+120.*Rand(); schouderWie=1-schouderWie; double x=0.,y=0.; schouder(x,y); go(x,y,h.z+SchouderHoog,Vlucht::Schouder,false); }
+    if(opSchouder && nth==schouderWie && !erop(vogels[size_t(Toekan+1-nth)]) && schouderRust<=0. && h.quiet>10. && !d.Lekkers(g) && h.z<Terrain(h.x,h.y)+.4 && !(g.paved && g.paved(h.x,h.y,h.z)) && !Reserved(h.x,h.y)) { schouderRust=170.+120.*Rand(); schouderWie=1-schouderWie; double x=0.,y=0.; schouder(x,y); go(x,y,h.z+SchouderHoog,Vlucht::Schouder,false); }
 }
 }

@@ -5,7 +5,7 @@ void FIslandBuilder::ZoefField()
 {
     using Z=Zwaai; auto& G=Pawn->Game; auto& Show=Pawn->WerfShow.Zoef; const TCHAR* const Kit=TEXT("Werf");
     const FRandomStream Kept=Random;
-    Z::Stand(G); Mark(Z::X,Z::Y,27.,27.,0.,3); Mark(Z::SpotX,Z::SpotY-4.,9.,6.,0.,3); Mark(Z::ShedX+4.,Z::ShedY,6.5,6.,0.,3); Mark(Z::X,Z::Y+29.,7.,6.,0.,3);
+    Z::Stand(G); Mark(Z::X,Z::Y,Z::Round+2.6,Z::Round+1.4,0.,3); Mark(Z::SpotX,Z::SpotY-1.6,9.,3.4,0.,3); Mark(Z::ShedX+4.,Z::ShedY,6.5,6.,0.,3);
     KitPiece(nullptr,Kit,TEXT("ZoefVeld"),{Z::X,Z::Y,Ground},0.); KitPiece(nullptr,Kit,TEXT("ZoefLoods"),{Z::ShedX,Z::ShedY,Ground},0.); KitPiece(nullptr,Kit,TEXT("ZoefBank"),{Z::BenchX,Z::BenchY,Ground},90.);
     const auto Loose1=[&](USceneComponent* On,const TCHAR* Name,const FVector& At,bool bUp) { auto* One=KitPiece(On,Kit,Name,At,0.); if(One) { One->SetMobility(EComponentMobility::Movable); One->ComponentTags.Add(TEXT("Zacht")); One->SetCustomPrimitiveDataFloat(7,0.f); One->SetVisibility(bUp); } return One; };
     Show.Plane=Loose1(nullptr,TEXT("Zoef"),{0.,0.,0.},false); if(Show.Plane) Show.Prop=Loose1(Show.Plane,TEXT("ZoefProp"),{2.44,0.,1.25},false); for(auto*& One:Show.Wand) One=Loose1(nullptr,TEXT("Staf"),{0.,0.,0.},false);
@@ -18,7 +18,7 @@ void FIslandBuilder::ZoefField()
         Show.Name=Label(TEXT("ZOEF"),{Z::X,Z::HomeY-7.4,Ground+.10},1.35,0.,0xfff6dc); Show.Name->SetWorldRotation(FRotator(90.,-90.,0.)); Show.Name->SetCullDistance(14000.f); Show.Name->ComponentTags.Add(TEXT("Zacht"));
     }
     // Blue lamps round its edge as along the runway, one over the tins, one on each side of the dot.
-    if(auto* Row=KitRow(Kit,TEXT("Randlamp"),320.f)) { for(int k=0;k<20;k++) { const double A=PI*(k+.5)/10.,X=Z::X+24.1*FMath::Cos(A),Y=Z::Y+24.1*FMath::Sin(A); Row->AddInstance(FTransform(FVector(X,Y,Z::Floor)*100.)); Lantern({X,Y,Z::Floor+.4},FLinearColor(.2f,.45f,1.f),0.,.22); } Row->SetCastShadow(false); }
+    if(auto* Row=KitRow(Kit,TEXT("Randlamp"),320.f)) { for(int k=0;k<20;k++) { const double A=PI*(k+.5)/10.,X=Z::X+(Z::Round+.1)*FMath::Cos(A),Y=Z::Y+(Z::Round+.1)*FMath::Sin(A); Row->AddInstance(FTransform(FVector(X,Y,Z::Floor)*100.)); Lantern({X,Y,Z::Floor+.4},FLinearColor(.2f,.45f,1.f),0.,.22); } Row->SetCastShadow(false); }
     Lantern({Z::ShedX+4.,Z::ShedY,Ground+3.95},FLinearColor(1.f,.80f,.52f),1500.,.4);
     for(double S:{-1.,1.}) { const double X=Z::X+S*9.2,Y=Z::SpotY+.6; Stad(TEXT("Lantaarn"),X,Y,Ground,90.); Wall(X,Y,.3,.3,Ground+4.); Lantern({X,Y,Ground+4.2},FLinearColor(1.f,.84f,.58f),1300.,.42); }
     // The pins and the ball, as big as fits the plane.

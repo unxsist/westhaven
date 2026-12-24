@@ -15,7 +15,7 @@ const Baan& Lucht::Route(int nr)
     static const std::array<Baan,size_t(Routes)> all=[] {
         std::array<Baan,size_t(Routes)> v; const V boom=Boom::Van(0).at;
         const std::vector<V> k[Routes]={{{SummitX+30.,SummitY+34.,SummitTop+18.},{-1120.,-2560.,640.},{-1010.,-2050.,500.},{-930.,-1250.,380.},{-520.,-420.,300.},{-90.,420.,230.},{140.,1120.,170.},{270.,1560.,100.},{330.,1770.,34.},{344.,1838.,12.}},
-            {{hol::Cx,hol::Cy,440.},{hol::Cx+260.,hol::Cy+70.,400.},{1700.,2470.,330.},{2250.,2660.,262.},{2520.,2716.,214.},{boom.x-26.,boom.y-7.1,boom.z+12.},{boom.x-4.1,boom.y-1.1,boom.z+1.}},
+            {{hol::Cx,hol::Cy,440.},{hol::Cx+260.,hol::Cy+70.,400.},{1700.,2470.,330.},{2250.,2660.,262.},{2520.,2712.,boom.z+42.},{boom.x-26.,boom.y-7.1,boom.z+12.},{boom.x-4.1,boom.y-1.1,boom.z+1.}},
             {{Diep::Kwalbaan().p.back()},{1700.,1800.,190.},{1150.,1150.,250.},{420.,250.,330.},{-360.,-820.,400.},{-900.,-1850.,560.},{-1340.,-2440.,730.},{-1300.,-2700.,704.},{SummitX-14.,SummitY-24.,SummitTop+3.}}};
         for(int i=0;i<Routes;i++) { v[size_t(i)].Trek(k[i],90.); auto& p=v[size_t(i)].p; const int n=int(p.size()); std::vector<double> nodig(p.size(),-1.e9);
             // Well above whatever lies below it: hills are flown over in a wide bow.
@@ -63,29 +63,30 @@ void Lucht::Step(Kern& k,Game& g,const Control& c,double dt)
         return; }
     Vogels(k,dt); if(k.on!=Rit::Vlieg) return;
     in+=dt;
-    // Whoever is still in the air after seven minutes gets his own parachute and floats down: no flight lasts for ever.
-    if(in>420.) { vliegen=false; k.Los(g,{x,y,z},koers,3.,-3.); g.chute=true; k.Tell(Zeg::Scherm,{x,y,z}); return; }
+    // Whoever only circles gets tired wings after five and a half minutes; and who is still in the air two minutes later gets his own parachute and floats down: no flight lasts for ever.
+    const double oud=Zacht((in-330.)/40.); if(in>460.) { vliegen=false; k.Los(g,{x,y,z},koers,3.,-3.); g.chute=true; k.Tell(Zeg::Scherm,{x,y,z}); return; }
     const bool pak=doek==Doek::Pak; const double stuur=std::clamp(c.steer,-1.,1.),duik=std::clamp(c.go,0.,1.),rem=std::clamp(c.brake,0.,1.);
     rol+=(stuur*(pak?.72:.55)-rol)*Traag(dt,2.4); koers=Rond(koers+rol*(pak?.72:1.15)*dt);
-    double wensV=pak?41.+13.*duik-11.*rem:17.+7.*duik-6.5*rem,daalt=pak?6.6+7.*duik-2.6*rem:1.7+2.6*duik-.7*rem;
+    double wensV=pak?41.+13.*duik-11.*rem:23.+8.*duik-8.*rem,daalt=(pak?6.6+7.*duik-2.6*rem:1.7+2.6*duik-.7*rem)*(1.+1.6*oud);
     // Warm air: a column of leaves and little birds that turn round; inside it he goes up.
     double op=0.; for(const Bel& b:Warmte()) { const double d=std::hypot(x-b.x,y-b.y)/b.r; if(d<1. && z<b.top) op+=b.kracht*(pak?1.8:1.)*(1.-d*d)*(1.-d*d)*Zacht((b.top-z)/60.); } op*=1.-Zacht((in-190.)/80.);      // whoever only turns round in it comes down as well, in the end
     if(op>1. && warm<=.3) k.Tell(Zeg::Wind,{x,y,z});
     warm+=(std::min(1.,op/4.)-warm)*Traag(dt,2.);
     // In the wake of the geese he keeps their height.
-    const Baan& r=Route(route); const double hier=r.Dichtst(x,y,gs-120.,gs+60.); const Punt q=r.Op(hier); const double weg=std::hypot(q.at.x-x,q.at.y-y),zog=(1.-Zacht((weg-40.)/70.))*(hier<r.lang-60.?1.:.3); wind+=(zog-wind)*Traag(dt,2.);
+    const Baan& r=Route(route); const double hier=r.Dichtst(x,y,gs-120.,gs+60.); const Punt q=r.Op(hier); const double weg=std::hypot(q.at.x-x,q.at.y-y),zog=(1.-Zacht((weg-40.)/70.))*(hier<r.lang-60.?1.:.3)*(1.-oud); wind+=(zog-wind)*Traag(dt,2.);
     double wensZ=-daalt+op; if(const double laag=q.at.z-z;zog>0.) wensZ+=zog*(std::clamp(laag*.35+daalt*(laag>-14.?1.:0.),0.,pak?17.:8.)); if(rem<.3 && duik<.3 && std::abs(stuur)<.15 && zog>.3) koers=Rond(koers+std::clamp(Rond(std::atan2(r.Op(hier+40.).at.y-y,r.Op(hier+40.).at.x-x)-koers),-.5,.5)*zog*.45*dt);      // hands off: he drifts after them
-    // Nothing to fly into: over a ridge or a roof the wind lifts him.
-    const double cx=std::cos(koers),cy=std::sin(koers); double muur=-1.e9; for(double e:{12.,30.,60.}) if(pak || e<40.) muur=std::max(muur,std::max(Terrain(x+cx*e,y+cy*e),0.)+9.-e*(pak?.02:.05)); if(g.Obstructed(x+cx*7.,y+cy*7.,z-1.,1.4)) muur=std::max(muur,z+7.);
+    // Nothing to fly into: over a ridge or a roof the wind lifts him. Over level land and over the sea it does not: there he comes down when he has flown enough.
+    const double cx=std::cos(koers),cy=std::sin(koers); double muur=-1.e9; const double hierg=std::max(Terrain(x,y),0.); for(double e:{12.,30.,60.}) if(pak || e<40.) if(const double t=std::max(Terrain(x+cx*e,y+cy*e),0.);t>hierg+1.+e*.06) muur=std::max(muur,t+9.-e*(pak?.02:.05)); if(g.Obstructed(x+cx*7.,y+cy*7.,z-1.,1.4)) muur=std::max(muur,z+7.);
     const double einde=std::hypot(r.p.back().x-x,r.p.back().y-y); if(muur>z && !(einde<46. && !pak)) { wensZ=std::max(wensZ,std::min(26.,(muur-z)*1.7)); wensV*=.72; }
     v+=(wensV-v)*Traag(dt,.9); vz+=(wensZ-vz)*Traag(dt,vz<wensZ?2.2:1.3);
     if(std::abs(x)>6500. || std::abs(y)>4950.) koers=Rond(koers+std::clamp(Rond(std::atan2(-y,-x)-koers),-1.,1.)*1.6*dt);      // the end of the world turns him round
-    // To the trees and to the gate he is led in: slower, and exactly onto the place.
-    if(einde<90. && route<2 && zog>.2 && !pak) { const V e=r.p.back(); wensV=std::min(v,3.+einde*.22); v+=(wensV-v)*Traag(dt,2.4); koers=Rond(koers+std::clamp(Rond(std::atan2(e.y-y,e.x-x)-koers),-1.2,1.2)*2.6*dt); const double grond=std::max(0.,g.Floor(e.x,e.y,e.z+.5)); vz+=(std::clamp((Meng(grond-1.2,e.z,Zacht((einde-5.)/20.))+einde*.10-z)*.9,-5.,6.)-vz)*Traag(dt,3.); }
-    x+=std::cos(koers)*v*dt; y+=std::sin(koers)*v*dt; z+=vz*dt; neus+=(std::clamp(std::atan2(vz,v)*(pak?1.2:.5),-.8,.5)-neus)*Traag(dt,3.);
+    // To the trees and to the gate he is led in: slower, and exactly onto the place. The canopy slides there, so that he himself hardly has to turn.
+    double schuin=0.;
+    if(einde<90. && route<2 && zog>.2 && !pak) { const V e=r.p.back(); wensV=std::min({v,3.+einde*.22,.3+einde*1.1}); v+=(wensV-v)*Traag(dt,2.4); const double wil=Rond(std::atan2(e.y-y,e.x-x)-koers); koers=Rond(koers+std::clamp(wil*1.1,-.75,.75)*Zacht((einde-3.)/8.)*dt); schuin=wil*Zacht((75.-einde)/40.); const double grond=std::max(0.,g.Floor(e.x,e.y,e.z+.5)); vz+=(std::clamp((Meng(grond-1.2,e.z,Zacht((einde-5.)/20.))+einde*.10-z)*.9,-5.,6.)-vz)*Traag(dt,3.); }
+    x+=std::cos(koers+schuin)*v*dt; y+=std::sin(koers+schuin)*v*dt; z+=vz*dt; neus+=(std::clamp(std::atan2(vz,v)*(pak?1.2:.5),-.8,.5)-neus)*Traag(dt,3.);
     const double vloer=g.Floor(x,y,z+.4),over=z-std::max(vloer,0.);
     if((zucht-=dt)<=0. && over>20.) { zucht=6.+4.*std::sin(k.klok); k.Tell(Zeg::Gak,{gans[0].x,gans[0].y,gans[0].z}); }
-    if(pak && ((k.drukt && in>.8) || over<48. || (einde<150. && zog>.2))) { doek=Doek::Scherm; vz=std::max(vz,-2.)+3.; k.Tell(Zeg::Scherm,{x,y,z}); return; }      // the canopy opens
+    if(pak && ((k.drukt && in>.8) || (in>14. && over<26.) || (einde<150. && zog>.2))) { doek=Doek::Scherm; vz=std::max(vz,-2.)+3.; k.Tell(Zeg::Scherm,{x,y,z}); return; }      // the canopy opens
     if(!pak && over<2.4 && vz<0.) vz+=(-1.1-vz)*Traag(dt,6.);
     if(over<.25) {
         const bool water=vloer<.05 && Terrain(x,y)<-.6; k.gedaan|=route==0?128u:256u; k.Tell(water?Zeg::Plons:Zeg::Land,{x,y,z}); vliegen=false;

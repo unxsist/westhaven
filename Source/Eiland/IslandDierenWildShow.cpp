@@ -88,7 +88,7 @@ static void WildCoat(UInstancedStaticMeshComponent* Body,int Place,int Row,doubl
 
 void AIslandPilot::AnimateWild(double Dt)
 {
-    using namespace wildshow; VlinderTijd(Dt);
+    using namespace wildshow; VlinderTijd(Dt); { const FVector Lens=Camera->GetComponentLocation()*.01; Game.dieren.Kijkt(Lens.X,Lens.Y,Lens.Z); }      // whatever flies stays out of the line from the lens to him
     if(!WildShow) WildShow=MakeShared<FWildShow>();
     auto& S=*WildShow; const auto& D=Game.dieren;
     // What samen heard of the others goes to the animals (IslandDieren.h, Dieren::Vriend).
@@ -176,9 +176,9 @@ void AIslandPilot::AnimateWild(double Dt)
                 S.bWit=true;
             }
             if(!Z.wit && S.bWit) for(int i=0;i<Many*4;i++) { const float L=.012f+.010f*FMath::Frac(i/4*.377f); S.ZwermC[i]=FLinearColor(L,L*.92f,L*1.15f,1.f); }
-            S.bWit=Z.wit;
+            S.bWit=Z.wit; const bool Dichtbij=FVector::Dist(Mid,Eye)<90.;
             for(int i=0;i<Many;i++) {
-                dino::V3 At,Way; double Slag; Z.Vogel(i,At,Way,Slag); const FVector P0(At.x,At.y,At.z),Ahead=FVector(Way.x,Way.y,Way.z).GetSafeNormal(1.e-9,FVector::ForwardVector),Side=FVector(-Ahead.Y,Ahead.X,0.).GetSafeNormal(1.e-9,FVector::RightVector); const double Big=.92+.2*FMath::Frac(i*.617);
+                dino::V3 At,Way; double Slag; Z.Vogel(i,At,Way,Slag); if(Dichtbij) D.Ruimt(At.x,At.y,At.z); const FVector P0(At.x,At.y,At.z),Ahead=FVector(Way.x,Way.y,Way.z).GetSafeNormal(1.e-9,FVector::ForwardVector),Side=FVector(-Ahead.Y,Ahead.X,0.).GetSafeNormal(1.e-9,FVector::RightVector); const double Big=.92+.2*FMath::Frac(i*.617);
                 const FVector Up=FVector(0.,0.,Slag*.19*Big),Vlerk=Side*.27*Big*(1.-.25*FMath::Abs(Slag)); FVector* V=S.ZwermV.GetData()+i*4;
                 V[0]=(P0+Ahead*.17*Big)*100.; V[1]=(P0-Ahead*.15*Big)*100.; V[2]=(P0+Vlerk+Up-Ahead*.05)*100.; V[3]=(P0-Vlerk+Up-Ahead*.05)*100.;
                 // They all turn at once, and the whole cloud goes from white to dark and back: a wave that runs through it.
@@ -251,6 +251,7 @@ void AIslandPilot::VlinderTijd(double Dt)
 }
 void AIslandPilot::DierVlinder(int Nth,double Time,FVector& At,FVector& Ahead,double& Flap)
 {
+    Game.dieren.Ruimt(At.X,At.Y,At.Z);
     if(Nth>1) return;
     using namespace wildshow; auto& S=DierShow; const Pose& P=Game.Player(); const Pose Dog=Game.pet.World(Game); S.VlinderDaar[Nth]=0.;
     const double K=S.Vlinder[Nth]; if(K<=0.) return;

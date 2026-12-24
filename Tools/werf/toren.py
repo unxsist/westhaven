@@ -451,7 +451,7 @@ def glij():
     # the belly: seven fat tubes side by side
     for k, side in enumerate(np.linspace(-1.45, 1.45, 5)):
         c = baan(u, side)
-        c[:, 2] -= .30
+        c[:, 2] -= .44                                             # deep enough: at .30 the white tubes came up through the floor of the lanes
         a = np.arange(14) / 14 * 2 * PI
         p.sweep(c, np.stack([np.cos(a) * .42, np.sin(a) * .24], 1), "gloss", BLAUW if k % 2 == 0 else WIT, True, False, True, up=(0, 0, 1), hard=80, scale=.92 + .10 * seam**.45)
     # an arch over the beginning, with the word on it, and the mat at the end
@@ -567,11 +567,104 @@ def slang():
     return p
 
 
+def pui():
+    """The street side of the old terminal, 24 m wide: its model has one black slab there. Five deep windows with what goes along on a journey.
+    Origin: the middle of the terminal; the street is at +y; the slab ends at y 7.30, the posts of the canopy begin at y 8.90."""
+    from terminal import koffer, ell
+    p = Part()
+    Y0, Y1, TOP, HOUT = 7.31, 8.56, 3.10, "#c98f55"
+    p.box(-12.1, 12.1, Y0, Y1 + .06, -.05, .50, "mosaic", "#0f8f9c", .02).box(-12.1, 12.1, Y0, Y1 + .02, .50, .56, "wood", HOUT, .01)
+    p.box(-12.1, 12.1, Y0, Y0 + .04, .56, TOP, "laknieuw", LUCHT, 0).box(-12.1, 12.1, Y0, Y1 + .10, TOP, TOP + .26, "laknieuw", GEEL, .03)
+    p.box(-11.9, 11.9, Y1 - .34, Y1 - .22, TOP - .05, TOP - .01, "lamp", "#ffe3b8", 0)
+    xs = np.linspace(-12.0, 12.0, 6)
+    for x in xs:
+        p.box(x - .10, x + .10, Y1 - .10, Y1 + .08, .0, TOP, "laknieuw", WIT, .02)
+    for x in xs[1:-1]:
+        p.box(x - .04, x + .04, Y0, Y1 - .1, .56, TOP, "laknieuw", WIT, 0)
+    # hills, clouds and a sun along the whole back wall, as cut paper one before the other
+    for k, (col, z, h, w, f) in enumerate((("#7cc7a0", .95, .34, 1.1, .3), ("#3f9f6d", .76, .26, 1.7, 1.7))):
+        x = np.linspace(-11.98, 11.98, 180)
+        top = z + h * (.5 + .5 * np.sin(x * w + f)) * (.7 + .3 * np.sin(x * .43 + f))
+        P = np.array([[(a, Y0 + .07 + .05 * k, zz) for zz in (.56, t)] for a, t in zip(x, top)])
+        p.sheet(P, "laknieuw", col, None, False, flip=True)
+    def cloud(x, z, s):
+        for k, (dx, dz, r) in enumerate(((0, 0, .30), (.32, -.05, .22), (-.32, -.06, .23), (.12, .13, .22))):
+            p.cyl((x + dx * s, Y0 + .05, z + dz * s), (x + dx * s, Y0 + .10 + .012 * k, z + dz * s), r * s, "laknieuw", WIT, 28)
+    for x, z, s in ((-10.9, 2.55, 1.0), (-7.2, 2.35, 1.2), (-3.6, 2.7, .9), (1.1, 2.62, 1.1), (5.2, 2.40, 1.0), (8.4, 2.66, 1.2), (11.1, 2.25, .9)):
+        cloud(x, z, s)
+    M = (xs[1:] + xs[:-1]) / 2
+    Y = (Y0 + Y1) / 2 - .02
+    # 1: a mountain of suitcases with a bear on top
+    kleur = (ROOD, GEEL, BLAUW, GROEN, ORANJE, ROZE, "#8a4fbf", "#0f8f9c")
+    for k, (dx, z, kind, yaw) in enumerate(((-1.45, .56, 1, .1), (-.55, .56, 0, -.12), (.40, .56, 1, .08), (1.35, .56, 0, .15), (-1.0, 1.10, 2, .2), (-.10, 1.18, 1, -.1), (.85, 1.06, 1, .12), (-.02, 1.66, 2, .05))):
+        koffer(p, M[0] + dx, Y - .02 * (k % 3), z, yaw, kleur[k], kind, 1.12)
+    b = (M[0] - 1.02, Y, 1.62)
+    ell(p, (b[0], b[1], b[2] + .20), (.21, .18, .24), "#a86a35", "fabric", 16, 10), ell(p, (b[0], b[1], b[2] + .56), (.18, .17, .17), "#a86a35", "fabric", 16, 10), ell(p, (b[0], b[1] + .15, b[2] + .52), (.09, .08, .07), "#f0d2a0", "fabric", 12, 8)
+    for sx in (-1, 1):
+        p.ball((b[0] + sx * .14, b[1], b[2] + .71), .065, "fabric", "#a86a35", 12, 8).ball((b[0] + sx * .065, b[1] + .155, b[2] + .60), .022, "gloss", DONKER, 8, 6)
+        ell(p, (b[0] + sx * .22, b[1] + .06, b[2] + .26), (.07, .07, .16), "#a86a35", "fabric", 10, 8), ell(p, (b[0] + sx * .12, b[1] + .20, b[2] + .05), (.08, .15, .08), "#a86a35", "fabric", 10, 8)
+    # 2: the globe, with three little planes round it
+    c = np.array([M[1], Y, 1.86])
+    p.lathe([(.46, .56), (.42, .64), (.09, .74), (.06, 1.36)], "laknieuw", ROOD, 28, (c[0], c[1], 0)).ball(c, .56, "gloss", "#2f8fdc", 40, 24)
+    for k in range(16):
+        a, h, r = R0.uniform(0, 2 * PI), R0.uniform(-.75, .85), R0.uniform(.16, .30)
+        o = np.array([math.cos(a) * math.sqrt(1 - h * h), math.sin(a) * math.sqrt(1 - h * h), h])
+        ell(p, c + o * (.575 - r * .72), (r, r, r * .72) if abs(h) > .6 else (r, r, r), "#4fb35a" if k % 4 else "#f2e2b0", "gloss", 14, 8)
+    a = np.linspace(0, 2 * PI, 49)
+    p.pipe([c + np.array([math.cos(t) * .70, math.sin(t) * .22, math.sin(t) * .52]) for t in a[:-1]], .012, "laknieuw", WIT, 6, True)
+    def vliegtuigje(at, yaw, s, col, wing, roll=0.):
+        q = Part()
+        ell(q, (0, 0, 0), (.62, .11, .12), col, "gloss", 18, 10), ell(q, (.05, 0, .0), (.14, .72, .025), wing, "gloss", 14, 8), ell(q, (-.52, 0, .03), (.09, .26, .02), wing, "gloss", 12, 6), ell(q, (-.54, 0, .15), (.10, .02, .16), wing, "gloss", 10, 8)
+        ell(q, (.30, 0, .08), (.12, .075, .06), "#24384a", "gloss", 12, 8)
+        p.put(q, [at], R=rotz(yaw) @ rotx(roll), scale=s)
+    for t, col in ((.4, WIT), (2.4, GEEL), (4.5, ROZE)):
+        vliegtuigje(c + np.array([math.cos(t) * .70, math.sin(t) * .22, math.sin(t) * .52]), PI if t > 3 else 0., .30, col, ROOD if col != ROZE else BLAUW)
+    # 3: the middle window: a big plane of tin that comes out of a cloud, and the word
+    vliegtuigje((M[2] + .05, Y + .04, 1.84), 0., 1.62, WIT, ROOD, 1.12)
+    p.cyl((M[2] - .4, Y, 1.8), (M[2] - .4, Y, TOP), .008, "steel", "#cfd5d8", 5).cyl((M[2] + .5, Y, 1.75), (M[2] + .5, Y, TOP), .008, "steel", "#cfd5d8", 5)
+    for dx, r in ((-1.75, .30), (-1.45, .24), (-2.0, .22), (-1.6, .20)):
+        p.ball((M[2] + dx, Y, .80 + r * .4), r, "fabric", WIT, 18, 10)
+    # 4: penguins in a row with their cases, on their way to the snow
+    for k in range(4):
+        x, h = M[3] - 1.5 + .92 * k, (.52, .43, .43, .30)[k]
+        ell(p, (x, Y, .56 + h * .95), (h * .52, h * .48, h * .95), NACHT, "gloss", 20, 14), ell(p, (x, Y + h * .13, .56 + h * .86), (h * .40, h * .42, h * .76), WIT, "gloss", 18, 12)
+        ell(p, (x, Y, .56 + h * 2.05), (h * .38, h * .36, h * .36), NACHT, "gloss", 18, 12), p.cyl((x, Y + h * .30, .56 + h * 2.02), (x, Y + h * .64, .56 + h * 1.96), h * .10, "gloss", ORANJE, 10, h * .02)
+        for sx in (-1, 1):
+            ell(p, (x + sx * h * .22, Y + h * .22, .56 + .03), (h * .16, h * .26, .035), ORANJE, "gloss", 12, 6), p.ball((x + sx * h * .15, Y + h * .285, .56 + h * 2.17), h * .075, "gloss", WIT, 10, 7).ball((x + sx * h * .15, Y + h * .345, .56 + h * 2.17), h * .035, "gloss", DONKER, 8, 5)
+        p.lathe([(h * .30, .56 + h * 1.72), (h * .42, .56 + h * 1.78), (h * .30, .56 + h * 1.86)], "fabric", kleur[k], 20, (x, Y, 0))
+        koffer(p, x + .44, Y + .08, .56, .1, kleur[(k + 3) % 8], k % 2, .62 if k < 3 else .42)
+    # 5: a clock as big as a wheel, a parasol, a ball and a bucket: on their way to the sun
+    c = (M[4] - 1.15, Y - .15, 1.95)
+    p.cyl((c[0], c[1] - .06, c[2]), (c[0], c[1] + .06, c[2]), .62, "laknieuw", ROOD, 44).cyl((c[0], c[1] + .05, c[2]), (c[0], c[1] + .08, c[2]), .54, "laknieuw", WIT, 44)
+    for k in range(12):
+        t = k * PI / 6
+        p.ball((c[0] + .44 * math.sin(t), c[1] + .085, c[2] + .44 * math.cos(t)), .035 if k % 3 else .055, "laknieuw", NACHT, 8, 5)
+    p.cyl((c[0], c[1] + .095, c[2]), (c[0] - .20, c[1] + .095, c[2] + .20), .026, "laknieuw", NACHT, 6).cyl((c[0], c[1] + .095, c[2]), (c[0] + .02, c[1] + .095, c[2] + .40), .018, "laknieuw", NACHT, 6).cyl((c[0], Y - .1, .56), (c[0], Y - .1, 1.36), .05, "laknieuw", ROOD, 10)
+    x = M[4] + .75
+    p.cyl((x, Y, .56), (x + .16, Y, 2.55), .025, "wood", HOUT, 8)
+    for k in range(12):
+        p.lathe([(.56, 2.24), (.46, 2.38), (.26, 2.50), (.02, 2.56)], "fabric", GEEL if k % 2 else ORANJE, 4, (x + .15, Y, 0), 38., (k * PI / 6, (k + 1) * PI / 6), .56)
+    for k in range(6):
+        p.lathe([(max(.002, .30 * math.sin(t)), -.30 * math.cos(t)) for t in np.linspace(0, PI, 13)], "gloss", (ROOD, WIT, BLAUW, WIT, GEEL, WIT)[k], 5, (x + .75, Y + .12, .87), 80., (k * PI / 3, (k + 1) * PI / 3))
+    p.lathe([(.13, .56), (.19, .88), (.20, .88), (.20, .91), (.17, .91), (.12, .60)], "gloss", BLAUW, 24, (x - .45, Y + .20, 0)).pipe([(x - .45 + .19 * math.cos(t), Y + .20, .90 + .20 * math.sin(t)) for t in np.linspace(0, PI, 12)], .012, "laknieuw", WIT, 6)
+    # sand under the parasol
+    ell(p, (x + .2, Y - .02, .56), (1.25, .50, .09), "#f0d9a0", "stone", 28, 8)
+    return p
+
+
+def puiglas():
+    g = Part()
+    xs = np.linspace(-12.0, 12.0, 6)
+    for a, b in zip(xs, xs[1:]):
+        g.quad(((a + b) / 2, 8.54, 1.83), (1, 0, 0), (0, 0, 1), b - a - .22, 2.52, "glass", col="#d9ecee")
+    return g
+
+
 def bouw():
-    return dict(Toren=toren, TorenBinnen=binnen, TorenGlas=glas, TorenGlij=glij, TorenKnop=knop, TorenBlusser=blusser, TorenSlang=slang)
+    return dict(Toren=toren, TorenBinnen=binnen, TorenGlas=glas, TorenGlij=glij, TorenKnop=knop, TorenBlusser=blusser, TorenSlang=slang, Pui=pui, PuiGlas=puiglas)
 
 
-loose("Toren", "TorenBinnen", "TorenGlas", "TorenGlij", "TorenBlusser")
+loose("Toren", "TorenBinnen", "TorenGlas", "TorenGlij", "TorenBlusser", "PuiGlas")
 
 
 def foto(obs, out, put):
@@ -584,6 +677,7 @@ def foto(obs, out, put):
     al("TorenBlusser", 5, -57 + 25.9, 0, -PI / 2)
     al("TorenSlang", 5, -57 + 25.9, 0, -PI / 2)
     al("TorenBlusser", 5, -57 - 25.9, 0, PI / 2)
+    al("Pui", 60, 0, 0), al("PuiGlas", 60, 0, 0)
     z = Part()
     z.box(-200, 200, -200, 200, -.6, 0, "turf", "#8fa58a", 0).box(-200, 200, -76, -38, 0, .01, "steenrond", "#6a6d70", 0)
     to_blender(z.pack(), "gras", material)
@@ -595,6 +689,13 @@ def foto(obs, out, put):
     beeld(out / "t4.png", (-9.5, 11.5, D + 3.6), (-1.5, 3.5, D + .6), 26)
     beeld(out / "t5.png", (14, -36, 2.4), (4.8, -31, 2.0), 28)
     beeld(out / "t6.png", (-1.5, -1.0, D + 1.6), (.6, -4, D + .9), 24)
+    if "Pui" in obs:
+        setattr(bpy.context.scene.view_settings, "exposure", -2.2)
+        beeld(out / "p1.png", (60, 24, 1.7), (60, 8, 1.7), 26, (1600, 620))
+        beeld(out / "p2.png", (55, 13.5, 1.5), (52.5, 8, 1.6), 22)
+        beeld(out / "p3.png", (65, 13.5, 1.5), (67.5, 8, 1.6), 22)
+        if "Toren" not in obs:
+            return
     beeld(out / "t7.png", (-44, 15.5, 2.0), (-20, 13, 7), 26)
 
 

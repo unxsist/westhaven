@@ -20,14 +20,15 @@ const std::vector<Flow>& Flows();
 bool Near(double x,double y,double more=0.);
 // And is it still glowing there, so that whoever stands on it wants to be off again?
 bool Hot(double x,double y);
-// The lake in the crater: lava in the lowest hollows of its floor, with bays and islands, and dry ground round everything that stands there. A field of squares of `step` metres.
-constexpr double Shin=.45;                                    // nowhere higher above the ground than this: nobody ever sees it from below
+constexpr double Shin=.45;                                    // no stream fills a hollow higher than this
+// The lake in the crater. There is one, and it lies as high as it carries him (IslandTochtHol.h: he bounces on it): round the little cone with the chimney, from shore to shore, with every
+// rock that is higher as an island in it. A field of squares of `step` metres.
 struct Lake {
     double x0=0.,y0=0.,level=0.; int nx=0,ny=0; static constexpr double step=2.;
-    std::vector<unsigned char> in;                            // 1: the floor of the crater
-    std::vector<float> dry;                                   // how far it keeps away there from something that stands on the floor: 0 not at all, 1 altogether
-    double Top(int i,int j,double land) const;                // how high the lava lies at that corner, over ground that is drawn at `land`; under the ground where there is none
-    bool Wet(int i,int j,double land) const { return Top(i,j,land)>land+.02; }
+    std::vector<unsigned char> in;                            // 1: lava at that corner
+    double Top(int i,int j,double land) const;                // how high the sheet lies at that corner: level, also on under the shore; where it ends without a shore it goes into the ground
+    bool Wet(int i,int j,double land) const { return in[size_t(j)*size_t(nx)+size_t(i)] && level>land+.02; }
 };
 const Lake& Crater();
+bool InLake(double x,double y,double more=0.);                 // is there lava in the crater here, or within `more` metres
 }

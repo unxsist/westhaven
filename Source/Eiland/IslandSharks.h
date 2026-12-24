@@ -449,7 +449,7 @@ private:
         double vx=std::cos(f.yaw)*f.speed+f.slideX,vy=std::sin(f.yaw)*f.speed+f.slideY; const double v=std::hypot(vx,vy);
         if(v>cap) { vx*=cap/v; vy*=cap/v; }
         // Up and down.
-        const bool under=closest<Keep+.6 && him.speed>4.5 && !him.under;   // a boat right at it: down, below the keel
+        const bool under=!him.under && ((closest<Keep+.6 && him.speed>4.5) || (f.held>.2 && closest<Keep+1.6));   // a boat right at it, or a pier behind it and he before it: down, below the keel
         const bool past=!under && beside<Keep+.5 && std::abs(f.z-him.z)>Tall(i)+1.2;   // right under him or over him: it stays there
         const double goal=std::max(f.floor-(below || under || past?Belly(i)*.32:0.),below && !past?std::min(f.wantZ,Keel(i)-.3):under?std::min(f.wantZ,-4.6):past?std::min(Fin(i),him.z+(f.z<him.z?-1.:1.)*(Tall(i)+Keep+.6)):f.wantZ),lift=i==Giant?(below || under || (haste>.5 && goal>f.z)?1.5:.55):below || under || (goal>f.z && f.z<f.floor)?2.4:std::max(1.1,std::min(2.4,him.speed*.5));
         f.goZ+=(Held((goal-f.z)*(under || below?2.2:1.1),-lift,lift)-f.goZ)*Ease(h,under || below?.2:.45);

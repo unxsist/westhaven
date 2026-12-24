@@ -323,7 +323,8 @@ Control AIslandPilot::ReadInput(double Dt)
         if(Way.IsNearlyZero()) Way=StickStep();
         const int Drawer=int(Press(EKeys::Gamepad_RightShoulder)||(!Naming && Press(EKeys::E)))-int(Press(EKeys::Gamepad_LeftShoulder)||(!Naming && Press(EKeys::Q)));
         const bool Turning=Key(EKeys::LeftMouseButton) && Target.Act==EAct::None;
-        BrowseWardrobe(Dt,PC,Way,Yes,No||(!Naming && Press(EKeys::V))||Press(EKeys::Gamepad_Special_Right),Drawer,(Turning?-MX*.012:0.)-Rx*Dt*2.6,Click);
+        const bool Start=Press(EKeys::Gamepad_Special_Right), Goes=Start && (Naming || Wardrobe.bFirst); if(Goes && Naming) Wardrobe.Key=LetterCount-1;      // ready, whatever letter his hand is on
+        BrowseWardrobe(Dt,PC,Way,Yes||Goes,No||(!Naming && Press(EKeys::V))||(Start && !Goes),Drawer,(Turning?-MX*.012:0.)-Rx*Dt*2.6,Click);
         return C;
     }
     if(bSamen) { BrowseSamen(int(Steps(true).X)+int(StickStep().X),Yes||Press(EKeys::E),No||Press(EKeys::U)||Press(EKeys::M)||Hit(EAct::Back),Click); return C; }

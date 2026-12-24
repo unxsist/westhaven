@@ -4,15 +4,17 @@
 void FIslandBuilder::RiverWater()
 {
     auto* Brook=MaterialAt(TEXT("M_Brook")); auto* Veils=MaterialAt(TEXT("M_Fall")); auto* Froth=MaterialAt(TEXT("M_Foam")); auto* Mist=MaterialAt(TEXT("M_Spray")); if(!Brook) return;
+    // The water of the big rivers knows how deep it is: its edge fades over wet gravel into the bank (Tools/TochtArt.py). Is the file not there, then it is the water of the brooks.
+    UMaterialInterface* Own=FPackageName::DoesPackageExist(TEXT("/Game/Island/Tocht/M_Rivier"))?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Island/Tocht/M_Rivier.M_Rivier"),nullptr,LOAD_NoWarn|LOAD_Quiet):nullptr;
     FRandomStream Luck(4177); TMap<FString,TArray<FTransform>> Rows; int Falls2=0; double All=0.;
     // A cloth of rows of points: normals from its own triangles, turned towards Face.
-    const auto Cloth=[&](const TArray<FVector>& P,const TArray<FVector2D>& UV,int Row,UMaterialInterface* Skin,int Sort) {
+    const auto Cloth=[&](const TArray<FVector>& P,const TArray<FVector2D>& UV,int Row,UMaterialInterface* Skin,int Sort,const TArray<FVector2D>& Deep=TArray<FVector2D>()) {
         TArray<int32> I; TArray<FVector> N; N.Init(FVector::ZeroVector,P.Num());
         for(int j=1;j<P.Num()/Row;j++) for(int i=1;i<Row;i++) { const int A=j*Row+i; for(const int T:{A-Row-1,A-1,A,A-Row-1,A,A-Row}) I.Add(T); }
         for(int k=0;k<I.Num();k+=3) { FVector Nn=FVector::CrossProduct(P[I[k+2]]-P[I[k]],P[I[k+1]]-P[I[k]]); if(Nn.Z<0.) { Swap(I[k+1],I[k+2]); Nn=-Nn; } for(int m=0;m<3;m++) N[I[k+m]]+=Nn; }
         for(FVector& V:N) V=V.GetSafeNormal(UE_SMALL_NUMBER,FVector::UpVector);
         auto* Mesh=Part<UProceduralMeshComponent>(); Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); Mesh->SetCastShadow(false);
-        Mesh->CreateMeshSection_LinearColor(0,P,I,N,UV,TArray<FVector2D>(),TArray<FVector2D>(),TArray<FVector2D>(),TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false,false);
+        Mesh->CreateMeshSection_LinearColor(0,P,I,N,UV,Deep,TArray<FVector2D>(),TArray<FVector2D>(),TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false,false);
         Mesh->SetMaterial(0,Skin); if(Sort) Mesh->SetTranslucentSortPriority(Sort); return Mesh;
     };
     for(const auto& Line:shape::Rivers()) {
@@ -26,17 +28,36 @@ void FIslandBuilder::RiverWater()
             S.At=FVector(FMath::Lerp(A.x,B.x,T),FMath::Lerp(A.y,B.y,T),FMath::Lerp(A.z,B.z,FMath::SmoothStep(0.,1.,T)*.5+T*.5)); S.Way=FMath::Lerp(Way(K),Way(K+1),T).GetSafeNormal(); S.Half=FMath::Lerp(A.half,B.half,T); S.Slope=FMath::Lerp(A.slope,B.slope,T); S.bUnder=A.under; return S;
         };
         // The water, in lengths of sixty metres that each disappear on their own when nobody looks.
-        constexpr int Row=11; constexpr double Bit=2.,Length=60.;
+        constexpr double Bit=2.,Length=60.; const int Row=Own?17:11;
         const auto Wide=[&](const FSpot& S) { return S.Half*1.12+1.1; };
+        // How far it reaches on both sides: to where the ground, as it is drawn (in planes of a few metres), really stands above the water. Without that its own straight edge lay bare in the open.
+        const int Rows2=FMath::CeilToInt(Long/Bit)+1; TArray<FVector2D> Kant; TArray<bool> Dicht; Kant.SetNum(Rows2); Dicht.SetNum(Rows2);
+        for(int j=0;j<Rows2;j++) { const FSpot S=Along(j*Bit); const double W=Wide(S); Kant[j]={W,W}; Dicht[j]=S.bUnder; }
+        if(Own) {
+            for(int j=0;j<Rows2;j++) if(!Dicht[j]) { const FSpot S=Along(j*Bit); const FVector Side(-S.Way.Y,S.Way.X,0.);
+                for(int E=0;E<2;E++) for(double D=S.Half*.7;D<S.Half*1.12+5.;D+=.4) { const FVector Q=S.At+Side*(E?D:-D); if(Drawn(Q.X,Q.Y)>S.At.Z+.10) { Kant[j][E]=D+.6; break; } } }
+            for(int Pass=0;Pass<2;Pass++) { const TArray<FVector2D> Was=Kant; for(int j=1;j+1<Rows2;j++) Kant[j]=FVector2D::Max(Was[j],(Was[j-1]+Was[j]*2.+Was[j+1])*.25); }
+        }
         for(double From=0.;From<Long-.5;From+=Length) {
-            const double To=FMath::Min(Long,From+Length); const int Steps=FMath::Max(1,FMath::CeilToInt((To-From)/Bit)); TArray<FVector> P; TArray<FVector2D> UV;
+            const double To=FMath::Min(Long,From+Length); const int Steps=FMath::Max(1,FMath::CeilToInt((To-From)/Bit)); TArray<FVector> P; TArray<FVector2D> UV,Deep;
             for(int j=0;j<=Steps;j++) {
-                const double Run=FMath::Lerp(From,To,double(j)/Steps); const FSpot S=Along(Run); const FVector Side(-S.Way.Y,S.Way.X,0.); const double W=Wide(S);
+                const double Run=FMath::Lerp(From,To,double(j)/Steps); const FSpot S=Along(Run); const FVector Side(-S.Way.Y,S.Way.X,0.);
+                const double K=FMath::Clamp(Run/Bit,0.,Rows2-1.001); const int K0=int(K); const FVector2D W=FMath::Lerp(Kant[K0],Kant[K0+1],K-K0);
+                bool bCave=false; for(int k=FMath::Max(0,K0-10);k<=FMath::Min(Rows2-1,K0+10);k++) bCave|=Dicht[k];      // under the mountain, and just before it, the drawn land says nothing about the bed
                 // Where it ends in the sea it dives under the waves, so that there is no edge to be seen.
                 const double Sink=S.At.Z<.12?-.30*(1.-S.At.Z/.12):0.;
-                for(int i=0;i<Row;i++) { const double U=double(i)/(Row-1); P.Add((S.At+Side*((U-.5)*2.*W)+FVector(0.,0.,Sink+.03*FMath::Sin(Run*1.3+i)-.05*FMath::Square((U-.5)*2.)))*100.); UV.Add({U,Run}); }
+                for(int i=0;i<Row;i++) {
+                    const double U=double(i)/(Row-1),Off=FMath::Lerp(-W.X,W.Y,U); FVector Q=S.At+Side*Off+FVector(0.,0.,Sink+.03*FMath::Sin(Run*1.3+i)-.05*FMath::Square((U-.5)*2.));
+                    if(Own) {
+                        double Under=.9*(1.-FMath::Square(FMath::Min(1.,FMath::Abs(Off)/S.Half)))+.12;
+                        if(!bCave) { const double Land=Drawn(Q.X,Q.Y); if(i==0 || i==Row-1) Q.Z=FMath::Min(Q.Z,Land-.06); Under=Q.Z-Land; }      // the outer hem always goes into the ground
+                        if(S.At.Z<.6) Under=FMath::Max(Under,.12*(1.-S.At.Z/.6));
+                        Deep.Add({Under,Off});
+                    }
+                    P.Add(Q*100.); UV.Add({U,Run});
+                }
             }
-            Cloth(P,UV,Row,Brook,0);
+            Cloth(P,UV,Row,Own?Own:Brook,0,Deep);
         }
         for(double Run=3.;Run<Long;Run+=7.) { const FSpot S=Along(Run); if(S.At.Z>.1) Pawn->Growth.Muds.Add({S.At,S.Half*.8,0.,true}); }
         // Where it goes down as steeply as a stair, water hangs in the air: veils, foam where it lands, and mist over the high ones.
