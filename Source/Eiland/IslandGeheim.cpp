@@ -7,9 +7,11 @@
 #include "IslandRegieSpul.h"
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 
 namespace island
 {
@@ -116,7 +118,7 @@ void Geheim::Find(Game& g,Regie& r,int k)
     page=q.chain; drawing=k; opened=r.clock+3.4; browsing=false; shut=0.; r.Say(Hear::Chime,p.x,p.y,p.z+1.6,.8,2);
     int next=-1; for(int n=1;n<Chain && next<0;n++) { const int j=q.chain*Chain+(q.nth+n)%Chain; if(!Found(j) && spots[size_t(j)].here) next=j; }
     if(next<0 && Whole(q.chain) && spots[size_t(Chains1*Chain+q.chain)].here) next=Chains1*Chain+q.chain;           // all of them: the wisp goes to where the feast will be
-    if(next>=0) wisp={next,q.x,q.y,q.z+1.2,q.yaw,r.clock,0.};
+    if(next>=0) { wisp={}; wisp.to=next; wisp.x=q.x; wisp.y=q.y; wisp.z=q.z+1.2; wisp.yaw=q.yaw; wisp.since=r.clock; }
 }
 void Geheim::Browse(int from) { browsing=true; drawing=-1; shut=.4; opened=-1.e9; if(from>=0) page=from; else { page=Chains1-1; Turn(1); if(Finds()==0) page=0; } }
 void Geheim::Turn(int by)
@@ -174,17 +176,93 @@ void Geheim::Step(Game& g,Regie& r,double dt)
             }
         }
     }
-    // ---- The wisp: before him, as fast as he comes along; it waits, and when he does something else it goes home.
-    if(wisp.On()) {
-        const Spot& q=spots[size_t(wisp.to)]; const double age=r.clock-wisp.since,dx=q.x-wisp.x,dy=q.y-wisp.y,far=std::hypot(dx,dy),away=std::hypot(me.x-wisp.x,me.y-wisp.y);
-        if(age>2.4) {
-            // The nearer he is, the faster it goes on; it never leaves him behind.
-            const double go=std::clamp((17.+.8*std::min(r.pace,30.)-away)*1.1,0.,6.+1.25*r.pace); if(far>2.) { const double v=std::min(go*dt,far); wisp.x+=dx/far*v; wisp.y+=dy/far*v; wisp.yaw=std::atan2(dy,dx); }
-            const double under=std::max({Surface(wisp.x,wisp.y),0.,g.Floor(wisp.x,wisp.y,wisp.z+6.)}),want=(under>wisp.z+4.?under+1.5:under+2.1)+.35*std::sin(r.clock*2.1); wisp.z+=(want-wisp.z)*(1.-std::exp(-dt*3.));
-            wisp.still=away>42.+1.5*r.pace?wisp.still+dt:std::max(0.,wisp.still-dt);
-        } else wisp.z+=dt*.6;
-        if(far<3. && away<16.) { wisp.still+=dt*4.; } if(wisp.still>40. || Found(wisp.to) || g.space.Busy() || std::abs(me.z-wisp.z)>220.) wisp={};
+    if(wisp.On()) Lead(g,r,dt);
+}
+// ---------------------------------------------------------------- the wisp
+namespace
+{
+// Can he walk straight from the one to the other? `z` is his floor and becomes the floor there. As Walks, but also over bridges and up stairs.
+bool Passes(const Game& g,double x0,double y0,double& z,double x1,double y1)
+{
+    const double far=std::hypot(x1-x0,y1-y0); const int n=std::max(1,int(std::ceil(far/.75))); const Pose away{1.e6,1.e6};
+    for(int i=1;i<=n;i++) {
+        const double u=double(i)/n,x=x0+(x1-x0)*u,y=y0+(y1-y0)*u,h=g.Floor(x,y,z+.8);
+        if(h<.4 || std::abs(h-z)>.5 || g.Obstructed(x,y,h+.06,.42) || g.crash.Post(away,x,y,h+.06,.42)) return false;
+        if(h<Terrain(x,y)+.5 && !Dry(x,y)) return false;
+        z=h;
     }
+    return true;
+}
+}
+// The nearest way on foot, over squares of two metres; rather not right along a wall. A few squares every step, three tenths of a millisecond at most: nobody notices.
+struct Geheim::Seek
+{
+    static constexpr double Cell=2.; static constexpr int Most1=14000;
+    double x0=0.,y0=0.,gx=0.,gy=0.; int w=0,h=0,opened=0,best=-1,first=-1; float least=1.e9f; std::vector<float> z,cost; std::vector<uint8_t> state,from; std::vector<std::pair<float,int>> heap;
+    static constexpr int Dx[8]={1,1,0,-1,-1,-1,0,1},Dy[8]={0,1,1,1,0,-1,-1,-1};
+    double X(int k) const { return x0+(k%w)*Cell; } double Y(int k) const { return y0+(k/w)*Cell; }
+    float Rest(int k) const { const double a=std::abs(X(k)-gx),b=std::abs(Y(k)-gy); return float(std::max(a,b)+.4142*std::min(a,b)); }
+    void Put(int k,float c,int d,float high) { cost[size_t(k)]=c; z[size_t(k)]=high; from[size_t(k)]=uint8_t(d); state[size_t(k)]=1; heap.push_back({-(c+1.8f*Rest(k)),k}); std::push_heap(heap.begin(),heap.end()); if(const float r=Rest(k);r<least) { least=r; best=k; } }
+    Seek(const Game& g,double x,double y,double high,double toX,double toY)
+    {
+        gx=toX; gy=toY; const double room=std::max(110.,.3*std::hypot(gx-x,gy-y)); const int left=int(std::ceil((x-std::min(x,gx)+room)/Cell)),low=int(std::ceil((y-std::min(y,gy)+room)/Cell));
+        x0=x-left*Cell; y0=y-low*Cell; w=int((std::max(x,gx)+room-x0)/Cell)+1; h=int((std::max(y,gy)+room-y0)/Cell)+1; const size_t n=size_t(w)*size_t(h); z.assign(n,0.f); cost.assign(n,0.f); state.assign(n,0); from.assign(n,8);
+        first=low*w+left; Put(first,0.f,8,float(g.Floor(x,y,high+.6)));
+    }
+    // True when it is done: he can get there, or there is no more to look at. Then `best` is where the way ends.
+    bool Go(const Game& g,double ms,double within)
+    {
+        const auto began=std::chrono::steady_clock::now(); const Pose none{1.e6,1.e6};
+        for(int many=0;many<3 || std::chrono::duration<double>(std::chrono::steady_clock::now()-began).count()*1000.<ms;many++) {
+            if(heap.empty() || opened>Most1) return true;
+            std::pop_heap(heap.begin(),heap.end()); const int k=heap.back().second; heap.pop_back(); if(state[size_t(k)]==2) continue;
+            state[size_t(k)]=2; opened++; if(std::hypot(X(k)-gx,Y(k)-gy)<within) { best=k; return true; }
+            for(int d=0;d<8;d++) {
+                const int i=k%w+Dx[d],j=k/w+Dy[d]; if(i<0 || j<0 || i>=w || j>=h) continue; const int n=j*w+i; if(state[size_t(n)]>=2) continue;
+                const float c=cost[size_t(k)]+float(Cell)*(d%2?1.4142f:1.f); if(state[size_t(n)]==1 && cost[size_t(n)]<=c+.8f) continue;
+                // In the middle of a wall: never again.
+                if(!state[size_t(n)]) { const double there=g.Floor(X(n),Y(n),z[size_t(k)]+1.2); if(there<z[size_t(k)]+1.4 && (g.Obstructed(X(n),Y(n),there+.06,.42) || g.crash.Post(none,X(n),Y(n),there+.06,.42))) { state[size_t(n)]=3; continue; } }
+                double high=z[size_t(k)]; if(!Passes(g,X(k),Y(k),high,X(n),Y(n))) continue;
+                Put(n,c+(g.Obstructed(X(n),Y(n),high+.06,1.3)?3.f:0.f),d,float(high));
+            }
+        }
+        return false;
+    }
+    std::vector<V> Way() const { std::vector<V> v; for(int k=best;k>=0;) { v.push_back({X(k),Y(k),z[size_t(k)]}); const int d=from[size_t(k)]; k=d>7?-1:k-Dx[d]-Dy[d]*w; } std::reverse(v.begin(),v.end()); return v; }
+};
+// Before him, as fast as he comes along; it waits, and when he does something else it goes home.
+void Geheim::Lead(const Game& g,Regie& r,double dt)
+{
+    Wisp& a=wisp; const Pose me=g.Real(); const Spot& q=spots[size_t(a.to)]; const double age=r.clock-a.since,dx=q.x-a.x,dy=q.y-a.y,far=std::hypot(dx,dy),away=std::hypot(me.x-a.x,me.y-a.y),End=8.; const bool foot=g.active==Foot,high=g.Aloft() || g.Swimming() || me.z>g.Floor(me.x,me.y,me.z+.6)+6.;
+    // A way for him: from where he stands. Again when he cannot get to the light any more, or where the last one ended too early.
+    if(!a.seek && !a.led && a.asked<8 && foot && !high && age>.3 && far>End) { a.asked++; a.seek=std::make_shared<Seek>(g,me.x,me.y,me.z,q.x,q.y); }
+    if(a.seek && a.seek->Go(g,.3,End-1.)) { a.way=a.seek->Way(); a.seek=nullptr; a.along=0.; a.shut=0.; a.led=a.way.size()>8 || (a.way.size()>1 && std::hypot(a.way.back().x-q.x,a.way.back().y-q.y)<End); if(!a.led) a.asked=99; }
+    const auto on=[&](double s) { const size_t i=size_t(std::clamp(s,0.,double(a.way.size()-1))),j=std::min(i+1,a.way.size()-1); const double u=std::clamp(s-double(i),0.,1.); const V &b=a.way[i],&c=a.way[j]; return V{b.x+(c.x-b.x)*u,b.y+(c.y-b.y)*u,b.z+(c.z-b.z)*u}; };
+    const double bob=.35*std::sin(r.clock*2.1); double go=std::clamp((17.+.8*std::min(r.pace,30.)-away)*1.1,0.,6.+1.25*r.pace),want=0.; const double ease=1.-std::exp(-dt*3.);
+    if(age<=2.4) { a.z+=dt*.6; return; }
+    if(a.led && !high) {
+        const double last=double(a.way.size()-1); a.look--;
+        if(foot && a.look<=0) {
+            // Can he run straight at it when it goes on a little?
+            a.look=5; const double z0=g.Floor(me.x,me.y,me.z+.6); const V n=on(a.along+1.); double z1=z0; a.open=Passes(g,me.x,me.y,z1,n.x,n.y) && std::abs(z1-n.z)<1.2;
+        }
+        if(foot && !a.open) { if(away>3.2) go=0.; else go=std::min(go,5.); }
+        a.shut=foot && !a.open && away>3.2 && r.pace<1.5?a.shut+dt:foot && !a.open && away>12.?a.shut+dt*.6:std::max(0.,a.shut-dt*2.);
+        a.along=std::min(last,a.along+go*dt/2.2); const V p=on(a.along+1.); const double ex=p.x-a.x,ey=p.y-a.y,e=std::hypot(ex,ey),v=std::min(e,(std::max(go,3.)+e*2.)*dt); if(e>.02) { a.x+=ex/e*v; a.y+=ey/e*v; } if(e>.3) a.yaw=std::atan2(ey,ex);
+        want=p.z+2.1+bob; a.z+=(want-a.z)*ease;
+        if(a.along>=last-.01 && far<End+1.5) { a.led=false; a.asked=99; a.way.clear(); }                                    // there: the last few metres it flies
+        else if(a.along>=last-.01 || (a.shut>4. && a.asked<8)) { a.led=false; a.way.clear(); if(a.asked>=8) a.asked=99; }         // from here it looks once more
+    } else if(a.seek && !high) {
+        // While it looks it stays with him.
+        const double e=away-3.5; if(e>0.) { const double v=std::min(e,(4.+e)*dt); a.x+=(me.x-a.x)/away*v; a.y+=(me.y-a.y)/away*v; } a.yaw+=dt; want=std::max(Surface(a.x,a.y),me.z)+2.1+bob; a.z+=(want-a.z)*ease;
+    } else {
+        // High in the air, or no way at all: straight on.
+        if(far>2.) { const double v=std::min(go*dt,far); a.x+=dx/far*v; a.y+=dy/far*v; a.yaw=std::atan2(dy,dx); }
+        const double under=std::max({Surface(a.x,a.y),0.,g.Floor(a.x,a.y,a.z+6.)}); want=(under>a.z+4.?under+1.5:under+2.1)+bob; a.z+=(want-a.z)*ease; if(high) { a.led=false; a.seek=nullptr; a.way.clear(); a.asked=std::min(a.asked,7); }
+    }
+    a.still=away>42.+1.5*r.pace?a.still+dt:std::max(0.,a.still-dt);
+    if(far<3. && away<16.) a.still+=dt*4.;
+    if(a.still>40. || Found(a.to) || g.space.Busy() || std::abs(me.z-a.z)>220.) wisp={};
 }
 void Geheim::Draw(const Game& g,Regie& r,Scene& s)
 {

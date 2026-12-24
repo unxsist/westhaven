@@ -146,7 +146,7 @@ void Run(Game& g,Regie& r,Act& a,double dt)
     case Race: {
         if(Taps(a)) a.v[3+std::clamp(a.struck,0,2)]=r.clock-a.began+.95;
         if(t<2.2) break;
-        for(int k=0;k<3;k++) { const bool cheered=a.v[size_t(3+k)]>r.clock-a.began; a.v[size_t(k)]+=dt*(cheered?1.15:.24+.10*std::sin(r.clock*.7+k*2.1+a.Luck(k)*6.)); }
+        for(int k=0;k<3;k++) { const bool cheered=a.v[size_t(3+k)]>r.clock-a.began; a.v[size_t(k)]+=dt*(cheered?.95:.24+.10*std::sin(r.clock*.7+k*2.1+a.Luck(k)*6.)); }
         for(int k=0;k<3;k++) if(a.v[size_t(k)]>=Long) { a.v[6]=k; r.Goes(a,Wins); break; }
         break; }
     case Wins: if(t>10.) { a.v[7]=1.; r.Goes(a,Goes); } break;

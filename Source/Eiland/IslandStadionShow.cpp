@@ -240,6 +240,15 @@ void FStadionShow::FeastFire()
     Pawn.StartShow(island::vuur::Stage::Stadium,FVector(PitchX+96.,0.,Ground+4.),FVector2D(PitchX,0.),true,false,.5);
 }
 
+// What is painted once waits for the real letters: while an uncooked game still makes the picture, a grey one stands in for it (24 Dec: a grey patch on his back for a whole film).
+bool FStadionShow::Sharp(UTexture2D* Picture)
+{
+#if WITH_EDITOR
+    if(Picture && Picture->IsDefaultTexture()) return false;   // only the editor makes pictures while the game runs; the packaged game does not know this question
+#endif
+    return Picture && Picture->GetResource() && Picture->IsFullyStreamedIn();
+}
+
 bool FStadionShow::Paint(UTextureRenderTarget2D*& Into,const FString& Name,int Number)
 {
     if(!Into) {
@@ -248,7 +257,7 @@ bool FStadionShow::Paint(UTextureRenderTarget2D*& Into,const FString& Name,int N
         Into->InitAutoFormat(256,256); Into->UpdateResourceImmediate(true); Into->AddToRoot();
     }
     if(!Letters) { Letters=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Plek/T_PlekLetters.T_PlekLetters")); if(Letters) { Letters->AddToRoot(); Letters->SetForceMipLevelsToBeResident(1.e7f); } }
-    if(!Into->GetResource() || !Letters || !Letters->GetResource() || !Letters->IsFullyStreamedIn()) return false;
+    if(!Into->GetResource() || !Sharp(Letters)) return false;
     FCanvas Canvas(Into->GameThread_GetRenderTargetResource(),nullptr,Pawn.GetWorld(),GMaxRHIFeatureLevel);
     Canvas.Clear(FLinearColor::Black);
     if(!Name.IsEmpty()) plekshow::Write(Canvas,Letters,Name,128.,42.,92.,FLinearColor::White,236.);

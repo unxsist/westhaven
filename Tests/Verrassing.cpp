@@ -3,6 +3,7 @@
 // measure how long there is between two, how many different ones he gets, how often one begins where he can see it, and that none of them ever harms.
 //   VERRASSING_UREN=6 how long every robot goes on      VERRASSING_ZAAD=1 their dice
 #include "IslandSim.h"
+#include "WonderWereld.h"
 #include "IslandRegieSpeler.h"
 #include "IslandSamen.h"
 #include "IslandShape.h"
@@ -89,7 +90,7 @@ static void Plays(int only)
     for(int k=1;k<regie::Stories;k++) for(int mood=0;mood<3;mood++) {
         if((only>=0 && (k-1)%3!=only) || !Told(k) || (One && k!=One)) continue;
         for(int round=0;round<(mood==0?2:1);round++) {
-            auto g=std::make_unique<Game>(); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale(k),d)) { Check(false,std::string("no place for ")+Name(Tale(k))); continue; }
+            auto g=std::make_unique<Game>(); wonderwereld::Lay(*g); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale(k),d)) { Check(false,std::string("no place for ")+Name(Tale(k))); continue; }
             const regie::Act a=g->regie.mine; const Pose p=g->Player(); const double off=std::remainder(std::atan2(a.y-p.y,a.x-p.x)-g->regie.look,2.*Pi),far=std::hypot(a.x-p.x,a.y-p.y);
             const Result r=Tell(*g,d,mood); count++;
             SAY("%-9s mood %d at %6.0f %6.0f, %3.0f m, %+4.0f deg: %3.0f s, pressed %2d, rode %2.0f s, %s, at most %zu things %zu people %zu lamps;%s\n",Name(Tale(k)),mood,a.x,a.y,far,off*180./Pi,r.span,r.pressed,r.rode,r.gift?"brought something home":"-",r.props,r.actors,r.glims,r.trail.c_str());
@@ -111,7 +112,7 @@ static void Fishes()
     double least=1.e9,big=0.,leap=0.; long looked=0,shown=0; Dice d(77u);
     for(int way=0;way<5;way++) {
         // Walking about while he looks round, standing still, in a car, with his own eyes, and with the lens pushed right behind him by a wall.
-        auto g=std::make_unique<Game>(); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale::SkyFish,d)) { Check(false,"a place for the fish"); continue; }
+        auto g=std::make_unique<Game>(); wonderwereld::Lay(*g); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale::SkyFish,d)) { Check(false,"a place for the fish"); continue; }
         if(way==2) g->SetActiveForTest(Rally); std::vector<regie::V> was; Control c; double turn=g->regie.look;
         for(int n=0;n<60*34 && g->regie.mine.On();n++) {
             c=Control(); if(way!=1) turn+=(way==0?.9:.35)/60.; c.viewYaw=g->regie.look=turn; if(way==0 || way==3) c.go=std::sin(n*.01)>-.3?1.:0.; if(way==2) { c.go=n%400<220?.6:0.; c.steer=.5*std::sin(n*.02); }
@@ -129,7 +130,7 @@ static void Fishes()
     Check(looked>20000,"there are fish to look at"); Check(least>4.,"no fish within four metres of the line from the lens to him"); Check(big<1.,"none bigger than he is"); Check(double(shown)>.08*double(looked),"and he still sees them");
     // He jumps away over the map: gone at once, there and here. And when something else begins they swim on.
     for(int way=0;way<2;way++) {
-        auto g=std::make_unique<Game>(); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale::SkyFish,d)) { Check(false,"a place for the fish"); continue; }
+        auto g=std::make_unique<Game>(); wonderwereld::Lay(*g); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale::SkyFish,d)) { Check(false,"a place for the fish"); continue; }
         for(int n=0;n<60*12;n++) g->Step({},1./60.); Check(count(*g)>20,"they swim round him"); int n=0;
         if(way==0) { const Pose p=g->Player(); g->Teleport(p.x>0.?p.x-700.:p.x+700.,p.y,p.yaw); for(;n<60*20 && (g->regie.mine.On() || count(*g));n++) g->Step({},1./60.); Check(n<=2,"he is somewhere else: no fish there any more"); }
         else { for(;n<60*30 && (g->regie.mine.On() || count(*g));n++) { g->toybox.open=true; g->Step({},1./60.); } Check(n<60*11,"something else begins: they swim on"); }
@@ -137,7 +138,7 @@ static void Fishes()
     }
     // And every other story too: whoever jumps away has not a piece of it with him.
     for(int k=1;k<regie::Stories;k++) {
-        if(!Told(k) || Tale(k)==Tale::Geese) continue; auto g=std::make_unique<Game>(); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale(k),d)) continue; for(int n=0;n<200;n++) g->Step({},1./60.);
+        if(!Told(k) || Tale(k)==Tale::Geese) continue; auto g=std::make_unique<Game>(); wonderwereld::Lay(*g); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale(k),d)) continue; for(int n=0;n<200;n++) g->Step({},1./60.);
         const Pose p=g->Player(); g->Teleport(p.x>0.?p.x-900.:p.x+900.,p.y,p.yaw); for(int n=0;n<3;n++) g->Step({},1./60.); Check(!g->regie.mine.On(),std::string("it does not come along: ")+Name(Tale(k)));
     }
 }
@@ -204,7 +205,7 @@ static void Total()
 }
 static void Hours(double hours,uint64_t seed)
 {
-    Dice d(seed); auto g=std::make_unique<Game>(); Control c; const double dt=1./30.; g->regie.leads=true; g->regie.dice=uint32_t(d.Next())|1u; g->regie.today=20261223;
+    Dice d(seed); auto g=std::make_unique<Game>(); wonderwereld::Lay(*g); Control c; const double dt=1./30.; g->regie.leads=true; g->regie.dice=uint32_t(d.Next())|1u; g->regie.today=20261223;
     double hold=0.,ride=d.R(60.,200.),use=5.,quiet=0.,last=-1.,plays=0.; int begun=0,sight=0,joined=0,ignored=0,twice=0; std::map<std::string,int> names; std::vector<double> gaps; std::vector<int> evening; RegieKid kid; bool likes=false; double busyAt=0.; int within=0; std::string log; bool was=false; int kerst=0; double stuck=0.;
     const auto put=[&] { for(int n=0;n<200;n++) { const double x=d.Chance(.55)?d.R(-1340.,900.):d.R(-3000.,4200.),y=x>-1340. && x<900.?d.R(-90.,1180.):d.R(-2400.,3500.); if(Terrain(x,y)>.8 && Terrain(x,y)<140.) { g->Teleport(x,y,d.R(-Pi,Pi)); return; } } };
     put();
