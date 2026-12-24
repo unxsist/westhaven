@@ -9,6 +9,7 @@
         const auto Zeg=[this](const TCHAR* Wat) { const auto* In=Game.klein.in.get(); UE_LOG(LogTemp,Display,TEXT("KLEIN_TWEE %s: size %.3f at %.1f %.1f %.1f, holds %d, is held by %d, race %d %.1f m place %d, sits on %d"),Wat,Game.klein.size,Game.Player().x-HomeX,Game.Player().y-HomeY,Game.Player().z-HomeZ,In?In->samen.houdt:-9,In?In->samen.bij:-9,In?int(In->rit.race.stand):-9,In?In->rit.race.ver[0]:0.,In?In->rit.race.plek:0,In?int(In->zit.op):-9); };
         const auto Scene=[&](const TCHAR* Name,double Life,std::initializer_list<double> Looks,TFunction<void(double,bool)> Do) { Then(Name,Life,[=](double T,bool F) { Do(T,F); if(At(T,Life-.15)) Zeg(Name); }); for(const double When:Looks) Peek(Name,When,1); };
         const auto Thuis1=[=](double X,double Y,double Z,double Yaw) { Put(HomeX+X,HomeY+Y,HomeZ+Z,Yaw); };
+        klein::VaderPakt=true;                                  // shut for whoever plays (IslandKleinIn.h); open in this show only, so that it can be seen before it opens for him
         Sky(Climate::Sunny,10.5);
         Then(TEXT("zoeken"),60.,[=,this](double T,bool F) {
             if(F) Put(-300.+(Part-1)*2.2,-30.-(Part-1)*2.2,Ground,0.);
