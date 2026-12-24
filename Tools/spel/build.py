@@ -179,7 +179,10 @@ def machine(p, x0, x1, w, h, name, k=1.):
         e = np.linspace(0, 1, 9); x = x0 - .7 * k
         p.sheet(np.array([[(x, y0 + (y1 - y0) * q, top(y0 + (y1 - y0) * q, 0)) for q in e], [(x - .02 * k, y0 + (y1 - y0) * q, top(y0 + (y1 - y0) * q, 0) - .62 * k * (.45 + .55 * math.sin(q * PI))) for q in e]]), "fabric", (RED, CREAM)[i % 2], two=True)
     bulbs(p, [(x0 - .76 * k, y, h + 1.35 * k * (1 - (y / (w + .3 * k)) ** 2) + .06 * k) for y in np.linspace(-w, w, 30)], .085 * k, (WARM, "#ff9ec4", "#8fe8ff"))
-    word(p, name, (x0 - .82 * k, 0, h + 1.35 * k + .28 * k), (0, 1, 0), 1.35 * k, "#ffe14d", .20 * k, "#e2322b", font=FAST)
+    # The name stands on a rail, and the rail on the roof: letters do not float.
+    under = h + 1.35 * k + .28 * k; lo, hi = word(p, name, (x0 - .82 * k, 0, under), (0, 1, 0), 1.35 * k, "#ffe14d", .20 * k, "#e2322b", font=FAST); x = x0 - .74 * k
+    p.cyl((x, lo, under - .02 * k), (x, hi, under - .02 * k), .06 * k, "gloss", GOLD, 10)
+    for y in np.linspace(lo + .12 * k, hi - .12 * k, 5): p.cyl((x, y, h + 1.35 * k * (1 - (y / (w + .3 * k)) ** 2) - .10 * k), (x, y, under), .05 * k, "gloss", GOLD, 10)
 
 
 def alley(p, y, half, run, end, k, col):
@@ -502,11 +505,20 @@ def gate():
     p = parts["Gate"]                         # he walks in along +x; two giant pins carry the name
     for s, f in ((-1, "A"), (1, "A")):
         q = pin(f); p.put(q, [(0, s * 3.4, .35)], scale=1.25)
+        p.ball((0, s * 3.36, 4.17), .25, "gloss", GOLD, 20, 14)      # on its head, and on that the arch
         p.lathe([(.95, 0), (.95, .20), (.72, .36), (1e-4, .36)], "gloss", (RED, BLUE)[s > 0], 28, (0, s * 3.4, 0)); bulbs(p, ring(.86, .30, 16, 0, s * 3.4), .05, (WARM, "#ff9ec4"))
     t = np.linspace(0, PI, 31); arc = np.stack([t * 0, -np.cos(t) * 3.35, 4.22 + np.sin(t) * 1.40], 1)
     p.sweep(arc, rrect(-.10, .10, -.34, .34, .05, 3), "gloss", TEAL, up=(1, 0, 0))
-    bulbs(p, arc[1:-1] * [0, 1, 1] + [-.13, 0, .38], .055, (WARM, "#8fe8ff")); bulbs(p, arc[1:-1] + [-.13, 0, -.28], .055, (WARM, "#ff9ec4"))
-    word(p, "SPEELWEI", (-.30, 0, 4.62), (0, 1, 0), 1.0, "#ffffff", .15, "#e2322b", font=FAST)
+    # The lamps sit on both edges of the arch. (They used to hang loose in the air above it and below.)
+    for x in (-.35, .35): bulbs(p, arc[1:-1] + [x, 0, 0], .06, (WARM, "#8fe8ff", "#ff9ec4"))
+    # The name stands on a board that hangs from the arch: behind it runs the dark beam of the monorail, and half of the letters was lost in it.
+    y = np.linspace(-1.78, 1.78, 25); top = 4.22 + np.sqrt(1. - (y / 3.35) ** 2) * 1.40 - .06
+    out = np.concatenate([np.stack([y, top], 1), [(1.70, 4.42), (1.58, 4.34), (-1.58, 4.34), (-1.70, 4.42)]])
+    cut(p, out, (-.13, 0, 0), (.13, 0, 0), (0, 1, 0), (0, 0, 1), "gloss", "#173f8c")
+    rim = np.array([(y[0], top[0] - .05), (-1.70, 4.42), (-1.58, 4.34), (1.58, 4.34), (1.70, 4.42), (y[-1], top[-1] - .05)])
+    p.pipe(np.column_stack([rim * 0., rim])[:, 1:], .15, "gloss", GOLD, 10)
+    word(p, "SPEELWEI", (-.135, 0, 4.55), (0, 1, 0), 1.10, "#ffffff", .15, "#e2322b", font=FAST)
+    word(p, "DOEI!", (.135, 0, 4.55), (0, -1, 0), 1.10, "#ffffff", .15, "#e2322b", font=FAST)      # who goes out sees this side
 
 
 def ground():

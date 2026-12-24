@@ -90,22 +90,21 @@ bool Hot(double x,double y)
     return false;
 }
 
-double Lake::Top(int i,int j,double land) const { return in[size_t(j)*size_t(nx)+size_t(i)] || land>=level?level:land-1.; }
 const Lake& Crater()
 {
     static const Lake lake=[] {
-        namespace hol=tocht::hol; constexpr int Half=33; Lake a; a.nx=a.ny=2*Half+1; a.x0=hol::Cx-Half*Lake::step; a.y0=hol::Cy-Half*Lake::step; a.level=hol::KraterVloer(hol::KegelR+1.);
-        a.in.assign(size_t(a.nx*a.ny),0);
-        for(int j=0;j<a.ny;j++) for(int i=0;i<a.nx;i++) { const double x=a.x0+i*Lake::step,y=a.y0+j*Lake::step,r=std::hypot(x-hol::Cx,y-hol::Cy); a.in[size_t(j*a.nx+i)]=r>hol::KegelR-3. && r<62. && Terrain(x,y)<a.level; }
+        namespace hol=tocht::hol; constexpr int Half=43; Lake a; a.nx=a.ny=2*Half+1; a.x0=hol::Cx-Half*Lake::step; a.y0=hol::Cy-Half*Lake::step; a.level=hol::KraterVloer(hol::KegelR+1.); a.top.assign(size_t(a.nx*a.ny),-1.e9f);
+        for(int j=0;j<a.ny;j++) for(int i=0;i<a.nx;i++) if(const double r=std::hypot(a.x0+i*Lake::step-hol::Cx,a.y0+j*Lake::step-hol::Cy);r>hol::KegelR-3. && r<hol::TongR+4.) a.top[size_t(j*a.nx+i)]=float(r<hol::KegelR?a.level:hol::KraterVloer(std::min(r,hol::TongR-.001))-std::max(0.,r-hol::TongR));
         return a;
     }();
     return lake;
 }
 bool InLake(double x,double y,double more)
 {
-    namespace hol=tocht::hol; const double r=std::hypot(x-hol::Cx,y-hol::Cy); if(r>62.+more) return false;
-    if(Terrain(x,y)<Crater().level+.1) return true;
-    for(int k=0;k<8 && more>0.;k++) if(Terrain(x+more*std::cos(k*.7854),y+more*std::sin(k*.7854))<Crater().level) return true;
+    namespace hol=tocht::hol; const auto wet=[](double u,double v) { const double r=std::hypot(u-hol::Cx,v-hol::Cy); return r<hol::TongR && Terrain(u,v)<(r<hol::KegelR?Crater().level:hol::KraterVloer(r))+.1; };
+    if(std::hypot(x-hol::Cx,y-hol::Cy)>hol::TongR+more) return false;
+    if(wet(x,y)) return true;
+    for(int k=0;k<8 && more>0.;k++) if(wet(x+more*std::cos(k*.7854),y+more*std::sin(k*.7854))) return true;
     return false;
 }
 }

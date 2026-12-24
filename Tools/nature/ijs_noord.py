@@ -62,3 +62,20 @@ def kloof(p,i):
     m=9; v=np.linspace(-1,1,m)[None]*np.ones((n,1)); X=x[:,None]*np.ones(m); q=np.stack([X,v,0*X],-1).reshape(-1,3); r=fbm(q*.9+k,860+i,3).reshape(n,m); sneeuw(p,np.stack([X,mid[:,None]+v*1.40,.03+.10*v**2+.06*(r-.5)-.12*(1-np.minimum(1,e[:,None]*6))],-1),np.clip(.5+.2*v**2,.3,1.),flip=True)
     b=np.random.default_rng(870+i)
     for j in range((7,5,3)[i]): a=b.uniform(-.40,.40)*L; s=b.choice([-1,1]); y=.95*np.sin(a*.62+k)+.34*np.sin(a*1.55+k*2); z=b.uniform(.10,.20); kei(p,(a,y+s*.98,z*.6),(z*1.3,z,z*.9),872+i*9+j,"ijs",cuts=5,rough=.06,sub=3,tilt=(b.uniform(-.4,.4),b.uniform(-.4,.4),b.uniform(0,3)),near=(.80,1.02),soft=30.,block=.8)
+@model("sneeuw_bult_a","sneeuw_bult_b")
+def bult(p,i):
+    """Where something lies under the snow it swells: soft cushions no higher than his shin, a few together. In low sun every one of them throws its own small blue shadow."""
+    r=np.random.default_rng(1700+i)
+    for x,y,R in (((-.25,-.15,.82),(.72,.42,.46),(-.62,.70,.34),(.40,-.78,.30)),((.05,.10,.56),(-.68,-.38,.38),(.62,-.45,.27)))[i]:
+        m=22; rings=9; a=np.linspace(0,2*np.pi,m+1); w=1+.15*np.sin(a*2+r.uniform(0,6.28))+.08*np.sin(a*3+r.uniform(0,6.28)); w[-1]=w[0]; u=np.linspace(0,1,rings)[:,None]; h=R*r.uniform(.17,.25); lean=r.uniform(-.18,.18,2)
+        z=h*np.cos(u*np.pi/2)**1.7*(1+.10*np.sin(a*2+u*3)); z[0]=z[0].mean(); G=np.stack([x+np.cos(a)*w*R*1.15*u+lean[0]*z,y+np.sin(a)*w*R*u+lean[1]*z,z-.035-.05*u**4],-1); G[0]=G[0,0]; G[:,-1]=G[:,0]; sneeuw(p,G,np.clip(.80+.2*z/h,.5,1.),closed=True)
+@model("grass_rijp_a","grass_rijp_b")
+def rijp(p,i):
+    """What stood here in summer, frozen stiff: straw and dry umbels with rime along one side, a cushion of snow round the foot."""
+    r=p.rng
+    for x,y,s in (((-.35,-.25,1.),(.55,.30,.75),(-.15,.75,.6)) if i==0 else ((0,0,.9),(.62,-.40,.55))):
+        n=int(46*s); o=way(r,n); d=np.sqrt(r.random(n))*.13*s; b=np.array([x,y,-.04])+o*d[:,None]; H=r.uniform(.22,.58,n)*s; p.blades(b,unit(o+way(r,n)*.5),H,r.uniform(.006,.010,n),["straw","veer","thatch"],r.uniform(.5,1.,n),3,lo=.25,hi=.95); p.blades(b+[.004,.002,.0],unit(o+way(r,n)*.5),H*.92,r.uniform(.005,.008,n),"wol",r.uniform(.8,1.,n),3,lo=.6,hi=.99)
+        for k in range(int(5*s)+1):
+            a=way(r,1)[0]; q=np.array([x,y,-.03])+a*r.uniform(0,.12); h=r.uniform(.45,.72)*s; e=q+UP*h+a*h*.12; p.tube(np.stack([q,(q+e)/2+a*.01,e]),[.0032,.0027,.0022],4,"grow",paint="cocoa",lo=.35,hi=.75,sway=.25); m=9; w=np.arange(m)*2.4; f=np.stack([np.cos(w),np.sin(w),0*w],1); R=np.sqrt((np.arange(m)+.5)/m)*.075*s; T=e+f*R[:,None]+UP*(.055-.25*R)[:,None]
+            for t in T: p.tube(np.stack([e,e+(t-e)*.55+UP*.006,t]),[.0013,.0011,.0009],3,"grow",paint="cocoa",lo=.35,hi=.7,sway=.3); p.lathe([(.001,-.004,.7),(.013,0,.8),(.010,.009,.95),(.001,.014,1.)],"wol",t,6)
+        m=16; rings=6; a=np.linspace(0,2*np.pi,m+1); u=np.linspace(0,1,rings)[:,None]; z=.075*s*np.cos(u*np.pi/2)**1.5*np.ones(m+1); w=1+.14*np.sin(a*2+x*9); G=np.stack([x+np.cos(a)*w*.30*s*u,y+np.sin(a)*w*.27*s*u,z-.03-.03*u**3],-1); G[0]=G[0,0]; G[:,-1]=G[:,0]; sneeuw(p,G,np.clip(.82+.18*z/.075,.5,1.),closed=True)

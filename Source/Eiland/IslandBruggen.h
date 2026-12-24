@@ -11,7 +11,7 @@ namespace island::brug
 {
 // One thing that is drawn: /Game/Bruggen/SM_Bruggen<mesh>. Rows of the same mesh become instances.
 struct Stuk { const char* mesh; double x,y,z,yaw=0.,pitch=0.,roll=0.,sx=1.,sy=1.,sz=1.; float ver=0.f; };      // ver: metres after which it is left out (0: never)
-struct Licht { double x,y,z; float r,g,b,sterk,straal; bool altijd=false; };        // a real lamp; altijd: by day too (in a tunnel)
+struct Licht { double x,y,z; float r,g,b,sterk,straal; bool altijd=false,kaal=false; double dx=0.,dy=0.,dz=0.; };        // a real lamp; altijd: by day too (in a tunnel); kaal: only its light, no glowing ball (it hangs before a front to light it up); dx, dy, dz: where it shines (all 0: straight down)
 struct Vlak { double x,y,halfX,halfY,yaw; bool zand=false; };                        // nothing grows here; zand: and the ground stays the sand it is
 // One thing that moves. The step moves it, the engine only copies its place.
 struct Los {

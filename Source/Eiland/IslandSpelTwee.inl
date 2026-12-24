@@ -23,16 +23,18 @@
         const auto Plays2=[&](const TCHAR* Name,int What,double Life,std::initializer_list<double> Looks) {
             Tel(TEXT("tel"));
             Then(Name,Life,[=,this](double T,bool F) {
-                static double Both=0., Told=0.; if(F) { Both=0.; Told=0.; } if(!Samen) return;
+                static double Both=0., Told=0.; static int Bops=0; if(F) { Both=0.; Told=0.; Bops=Game.fair.bops; } if(!Samen) return;
                 const auto& G=Game.fair; const Weide& M=Game.spel.Play().weide; const bool bFair=What>10, bIn=bFair?G.on!=Park::None:M.me.on!=Weide::None;
                 if(T<Life-5.) Robot(What); else { Loose(); if(bIn && Rust() && int(T*2.)!=int((T-Since1)*2.)) Tap(EKeys::E); }
-                const int Pal=bFair?G.Buddy():bIn?M.Who(M.me.on,1-M.Place(M.me)):-1; const bool bPal=bFair?Pal>=0:M.Real(Pal) && Pal!=Weide::Self; if(bPal) Both+=T-FMath::Max(0.,T-Since1);
+                // On the bumper cars nobody sits beside him (Buddy says nobody): there his friend has a car of his own on the same floor, and they have to hit each other.
+                const auto Rink=[&G] { if(G.on==Park::Bumpers) for(int i=0;i<Park::Mates;i++) if(G.mates[size_t(i)].on==Park::Bumpers) return i; return G.Buddy(); }; const int Bumps=G.bops-Bops;
+                const int Pal=bFair?Rink():bIn?M.Who(M.me.on,1-M.Place(M.me)):-1; const bool bPal=bFair?Pal>=0:M.Real(Pal) && Pal!=Weide::Self; if(bPal) Both+=T-FMath::Max(0.,T-Since1);
                 // Every five seconds of the shared clock: where the ride is, or how the toy stands.
                 const double Clock=Samen->Link.Clock(Samen->Clock)*.001; if(bIn && int(Clock/5.)!=int(Told/5.)) {
                     if(bFair) { UE_LOG(LogTemp,Display,TEXT("SPEL_TWEE %s clock %.0f late %.2f seat %d train %d friend %d high %.2f turned %.3f"),Name,FMath::FloorToDouble(Clock/5.)*5.,FMath::Fmod(Clock,5.),G.seat,G.train,Pal,G.high,FMath::Fmod(G.angle[G.on],2.*PI)); }
                     else { UE_LOG(LogTemp,Display,TEXT("SPEL_TWEE %s clock %.0f late %.2f place %d with %d turns %d joy %d"),Name,FMath::FloorToDouble(Clock/5.)*5.,FMath::Fmod(Clock,5.),M.Place(M.me),Pal,M.turns[M.me.on],M.wins+M.lanes[0].throws+M.tub.n+M.board.n); }
                 } Told=Clock;
-                if(T+Dt>=Life) { UE_LOG(LogTemp,Display,TEXT("SPEL_DID %s %s: %.0f s of %.0f together"),Name,Both>Life*.5?TEXT("good"):TEXT("NOT GOOD"),Both,Life); Loose(); if(bFair?G.on!=Park::None:M.me.on!=Weide::None) { Game.fair.Off(); Game.spel.Off(); Put(-655.+(Part-1)*2.2,72.-(Part-1)*2.2,Ground,PI); } }
+                if(T+Dt>=Life) { UE_LOG(LogTemp,Display,TEXT("SPEL_DID %s %s: %.0f s of %.0f together%s"),Name,Both>Life*.5 && (What!=16 || Bumps>0)?TEXT("good"):TEXT("NOT GOOD"),Both,Life,What==16?*FString::Printf(TEXT(", %d bumps"),Bumps):TEXT("")); Loose(); if(bFair?G.on!=Park::None:M.me.on!=Weide::None) { Game.fair.Off(); Game.spel.Off(); Put(-655.+(Part-1)*2.2,72.-(Part-1)*2.2,Ground,PI); } }
             });
             for(const double When:Looks) Peek(Name,When,1);
         };

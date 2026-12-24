@@ -128,15 +128,15 @@ def fontein():
     rings = ((5.5, "#2f64a8"), (5.2, "#f4ead2"), (4.7, "#3f9fc8"), (3.9, "#8fd8e6"), (2.9, "#3f9fc8"), (2.1, "#f4ead2"), (1.8, "#ffc52e"))
     for k, (r, c) in enumerate(rings):
         z = .012 + k * .007
-        p.lathe([(0, z), (r, z), (r + .02, 0)], "mosaic", c, 64, hard=10)
+        p.lathe([(r + .02, 0), (r, z), (0, z)], "mosaic", c, 64, hard=10)      # from the bottom up, or it lies inside out and nobody sees it
     for k in range(16):
         a, w = k * PI / 8, .13
         q = np.array([(1.7 * math.cos(a - w), 1.7 * math.sin(a - w)), (2.75 * math.cos(a), 2.75 * math.sin(a)), (1.7 * math.cos(a + w), 1.7 * math.sin(a + w))])
         p.plate(q, (), .066, .008, "mosaic", "#ff9a2e")
     spots = [(0, 0)] + [(2.35 * math.cos(k * PI / 2.5), 2.35 * math.sin(k * PI / 2.5)) for k in range(5)] + [(4.3 * math.cos(k * PI / 3.5), 4.3 * math.sin(k * PI / 3.5)) for k in range(7)]
     for x, y in spots:
-        p.lathe([(0, .075), (.05, .075), (.05, .068), (.16, .082), (.19, .03)], "steel", "#dfe5e8", 20, (x, y, 0))
-        p.lathe([(.20, .070), (.26, .070)], "glow", rgb("#bfeaff"), 20, (x, y, 0))
+        p.lathe([(.19, .03), (.16, .082), (.05, .068), (.05, .075), (0, .075)], "steel", "#dfe5e8", 20, (x, y, 0))
+        p.lathe([(.26, .070), (.20, .070)], "glow", rgb("#bfeaff"), 20, (x, y, 0))
     return p
 
 

@@ -608,6 +608,16 @@ void Work::Dump(Game& g)
 
 // ---- The crane
 
+// Does he, or what he drives, leave this place free for something so large? Measured round his ride itself: with one wide circle round its middle a new box never came as long
+// as the crane stood where the arrow had just sent him, and the tower waited for ever.
+static bool Leaves(const Game& g,double x,double y,double wide)
+{
+    const Pose& p=g.Player();
+    const double dx=x-p.x,dy=y-p.y;
+    if(g.active==Foot) return std::hypot(dx,dy)>std::max(2.6,wide+.6);
+    return std::abs(dx*std::cos(p.yaw)+dy*std::sin(p.yaw))>g.Ride().length*.5+wide || std::abs(dy*std::cos(p.yaw)-dx*std::sin(p.yaw))>g.Ride().width*.5+wide;
+}
+constexpr double TowerWide=2.1;                                              // round the tower, a hand's breadth more than its corners
 static double Deck(const Work::Cargo& c) { return c.x.z+Work::Half(c.kind).z; }
 int Work::Reachable(const Game&,const Pose&) const { return Asked(false); }
 int Work::Asked(bool away) const
@@ -667,7 +677,7 @@ void Work::Lower(Game& g)
     Vec to; double way=0.,r=0.,yaw=0.; bool lorry=false;
     const bool known=Slot(p,to,way,lorry);
     if(known) Seen(p,rig::RingX,to.x,to.y,r,yaw);
-    if(!known || r<rig::Short || r>rig::Gets) { arm.shrug=.8; Say(Event::No,p.x,p.y,p.z+2.); return; }
+    if(!known || r<rig::Short || r>rig::Gets || (task.job==Tower && !Leaves(g,to.x,to.y,TowerWide))) { arm.shrug=.8; Say(Event::No,p.x,p.y,p.z+2.); return; }
     if(task.job==Tower) {
         // What was pushed onto that place goes back with a puff; the tower itself stays, of course.
         for(int i=0;i<int(cargo.size());i++) {
@@ -1263,15 +1273,6 @@ void Work::Drive(Game& g,int site,bool flat)
     l.p=OnRound(l.s,flat,s.pit.x,s.pit.y);
     l.p.speed=l.v;
 }
-// Does he, or what he drives, leave this place free for something so large? Measured round his ride itself: with one wide circle round its middle a new box never came as long
-// as the crane stood where the arrow had just sent him, and the tower waited for ever.
-static bool Leaves(const Game& g,double x,double y,double wide)
-{
-    const Pose& p=g.Player();
-    const double dx=x-p.x,dy=y-p.y;
-    if(g.active==Foot) return std::hypot(dx,dy)>std::max(2.6,wide+.6);
-    return std::abs(dx*std::cos(p.yaw)+dy*std::sin(p.yaw))>g.Ride().length*.5+wide || std::abs(dy*std::cos(p.yaw)-dx*std::sin(p.yaw))>g.Ride().width*.5+wide;
-}
 // He stands on the very place and stays there: then the thing the job waits for comes beside it, where the hook gets at it and nothing else stands or drives.
 static bool Elsewhere(Game& g,const Work& w,int which,Vec& to)
 {
@@ -1631,7 +1632,7 @@ bool Work::Can(const Game& g) const
     case Digger: return arm.sand>.3?Spill(g,p,v,lorry):Heap(p,v);
     case Crane: {
         double r,yaw;
-        if(arm.held>=0) { if(!Slot(p,v,a,lorry)) return false; } else { const int k=Reachable(g,p); if(k<0) return false; v=cargo[size_t(k)].x; }
+        if(arm.held>=0) { if(!Slot(p,v,a,lorry) || (task.job==Tower && !Leaves(g,v.x,v.y,TowerWide))) return false; } else { const int k=Reachable(g,p); if(k<0) return false; v=cargo[size_t(k)].x; }
         Seen(p,rig::RingX,v.x,v.y,r,yaw);
         return r>=rig::Short && r<=rig::Gets;
     }
@@ -1664,7 +1665,11 @@ bool Work::Goal(const Game& g,Waypoint& to,double& reach) const
     }
     case Crane: {
         Vec v; double way; bool lorry;
-        if(arm.held>=0) { if(!Slot(p,v,way,lorry)) { const Pose home=OnRound(0.,true,s.pit.x,s.pit.y); v=Out(home,-1.25,0.); } }
+        if(arm.held>=0) {
+            if(!Slot(p,v,way,lorry)) { const Pose home=OnRound(0.,true,s.pit.x,s.pit.y); v=Out(home,-1.25,0.); }
+            // The crane itself stands where the tower comes: it would push off again what it puts down, over and over. First back to its own place.
+            else if(task.job==Tower && !Leaves(g,v.x,v.y,TowerWide)) return place(CraneX,CraneY,1.4);
+        }
         else { const int k=Reachable(g,p); if(k<0) return false; v=cargo[size_t(k)].x; }
         Seen(p,rig::RingX,v.x,v.y,r,yaw);
         if(r>=rig::Short && r<=rig::Gets-.1) return false;
