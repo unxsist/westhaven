@@ -34,7 +34,7 @@ template<class TGevel> static void HallLamps(TGevel& G,AActor* Pilot,const FVect
         }
         const FVector2D Out(FMath::Cos(H->Yaw),FMath::Sin(H->Yaw)),Side(Out.Y,-Out.X);
         const bool bWide=H->Wide>H->Deep,bPair=FMath::Max(H->Wide,H->Deep)>8.;
-        const double Off=bPair?(k?.25:-.25)*FMath::Max(H->Wide,H->Deep):0.,X=bWide?Off:0.,Y=-H->Deep*.5+(bWide?0.:Off),Up=FMath::Min(H->High-.7,5.);
+        const double Off=bPair?(k?.25:-.25)*FMath::Max(H->Wide,H->Deep):0.,X=bWide?Off:0.,Y=-H->Deep*.5+(bWide?0.:Off),Up=FMath::Min(H->High*.6,4.2);      // well below the ceiling, or a white spot burns above it
         Lamp->SetWorldLocation(FVector(H->At.X+Side.X*X+Out.X*Y,H->At.Y+Side.Y*X+Out.Y*Y,H->At.Z+Up)*100.);
         Lamp->SetAttenuationRadius(float(100.*FMath::Clamp(.62*FMath::Max(H->Wide,H->Deep)+Up*.5,4.5,14.)));
         Lamp->SetIntensity(float(IslandTune(TEXT("hallamp"),2.4)*Up*Up*Day*(1.-FMath::SmoothStep(12.,18.,Least))));
