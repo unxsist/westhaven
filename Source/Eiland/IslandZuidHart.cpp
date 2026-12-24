@@ -8,6 +8,7 @@
 #include "IslandCityPlan.h"
 #include "IslandRail.h"
 #include "IslandLavaStroom.h"
+#include "IslandTochtHol.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -112,13 +113,18 @@ const std::vector<Rock>& Rocks()
     return all;
 }
 
-// Would this piece of cliff stand in the bore of a railway tunnel? In there no land is asked for, and a train comes by. (spoor)
-static bool InBore(const Cliff& r)
+// Would this piece of cliff stand in the bore of a railway tunnel, or in the way of the snowball or the raft? In the first no land is asked for and a train comes by (spoor); on the
+// others he sits, and the lens behind him, and they rolled straight through the rock (tocht).
+struct Room { double x,y,z,yaw,half,low,high; };
+static bool InTheWay(const Cliff& r)
 {
-    static const std::vector<RailPoint> bores=[] { std::vector<RailPoint> v; for(const RailSpan& t:RailSpans()) if(t.on==Footing::Tunnel) for(double s=t.from;s<=t.to;s+=1.5) v.push_back(RailAt(s)); return v; }();
+    static const std::vector<Room> rooms=[] {
+        std::vector<Room> v; for(const RailSpan& t:RailSpans()) if(t.on==Footing::Tunnel) for(double s=t.from;s<=t.to;s+=1.5) { const RailPoint p=RailAt(s); v.push_back({p.x,p.y,p.z,p.yaw,4.8,.2,6.8}); }
+        for(const tocht::Vrijbaan& b:tocht::Vrij()) v.push_back({b.x,b.y,b.z,b.koers,b.half,b.laag,b.hoog});
+        return v; }();
     const RockSort& kind=RockKinds[r.kind]; const double c=std::cos(r.yaw),s=std::sin(r.yaw),deep=r.size*r.deep,far=r.size*30.*std::max(1.,r.deep);
-    for(const RailPoint& p:bores) if(std::abs(p.x-r.x)<far && std::abs(p.y-r.y)<far && p.z+7.>r.z-20.*r.size && p.z<r.z+60.*r.size)
-        for(double off=-4.8;off<4.9;off+=1.2) for(double up=.2;up<7.;up+=1.1) {
+    for(const Room& p:rooms) if(std::abs(p.x-r.x)<far && std::abs(p.y-r.y)<far && p.z+p.high+.2>r.z-20.*r.size && p.z<r.z+60.*r.size)
+        for(double off=-p.half;off<p.half+.1;off+=1.2) for(double up=p.low;up<=p.high+.01;up+=1.1) {
             const double x=p.x-std::sin(p.yaw)*off-r.x,y=p.y+std::cos(p.yaw)*off-r.y,u=(x*c+y*s)/deep,v=(y*c-x*s)/r.size,h=(p.z+up-r.z)/r.size;
             for(int i=0;i<kind.n;i++) { const RockBox& b=kind.box[i]; if(std::abs(u-b.x)<b.hx+.3 && std::abs(v-b.y)<b.hy+.3 && h<b.top+.2 && (b.low<=0.f || h>b.low-.2)) return true; }
         }
@@ -130,7 +136,7 @@ const std::vector<Cliff>& Cliffs()
     static const std::vector<Cliff> all=[] {
         std::vector<Cliff> out; const int kinds[6]={RockKind("wand_a"),RockKind("wand_b"),RockKind("wand_c"),RockKind("wand_d"),RockKind("wand_e"),RockKind("wand_f")};       // e and f: bastions, a high and a low one, for where a wall ends
         for(const Step& s:Steps) if(s.kind && kinds[s.kind-'a']>=0) out.push_back({kinds[s.kind-'a'],s.x,s.y,s.z,s.yaw,s.size,s.deep,s.skin});
-        out.erase(std::remove_if(out.begin(),out.end(),InBore),out.end());
+        out.erase(std::remove_if(out.begin(),out.end(),InTheWay),out.end());
         return out;
     }();
     return all;
