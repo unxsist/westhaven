@@ -2,7 +2,7 @@
   "FileVersion": 3,
   "EngineAssociation": "5.8",
   "Category": "Games",
-  "Description": "An archipelago to drive, fly, sail and swim, for a child who cannot read yet",
+  "Description": "The ultimate sandbox for kids: an archipelago to drive, fly, sail and swim",
   "Modules": [{"Name": "Eiland", "Type": "Runtime", "LoadingPhase": "Default"}],
   "Plugins": [
     {"Name": "ProceduralMeshComponent", "Enabled": true},
