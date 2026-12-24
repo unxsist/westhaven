@@ -1,6 +1,6 @@
 # Credits
 
-Westhaven is made by one father, with the help of an AI assistant (Claude) for much of the code, the models and this text.
+Westhaven is made with the help of an AI assistant (Claude) for much of the code, the models and this text.
 
 ## Made for this project
 

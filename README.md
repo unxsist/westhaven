@@ -1,11 +1,11 @@
 <p align="center"><img src="docs/img/logo.webp" width="520" alt="Westhaven"></p>
 
-<p align="center"><b>A whole archipelago to drive, fly, sail and swim, for a child who cannot read yet.</b><br>
+<p align="center"><b>The ultimate sandbox for kids: a whole archipelago to drive, fly, sail and swim.</b><br>
 <a href="https://unxsist.github.io/westhaven/">See the landing page</a> · <a href="#what-works-today">What works today</a> · <a href="#build-it">Build it</a> · <a href="CREDITS.md">Credits</a></p>
 
 ![The archipelago of Westhaven from the air: green islands, a snowy mountain and a red desert](docs/img/islands-s.webp)
 
-Westhaven is a game for Windows, made with Unreal Engine 5.8 and C++. It was made by a father for his child, who cannot read yet. Everything is a picture, a voice or one button. Nothing is locked, no task can fail, nobody gets hurt, and there are no accounts, no shops and no advertisements.
+Westhaven is a game for Windows, made with Unreal Engine 5.8 and C++. It is the ultimate sandbox for kids. Everything is a picture, a voice or one button. Nothing is locked, no task can fail, nobody gets hurt, and there are no accounts, no shops and no advertisements.
 
 It is **in the making**. The game itself speaks Dutch. This page and the code comments are in English.
 
@@ -152,7 +152,7 @@ Many names in the code are Dutch, because the first player is.
 ## What is unfinished
 
 - Everything in the table above.
-- Without the voices and most of the music the public game is a good deal quieter than ours, and a child who cannot read misses the voice that helps.
+- Without the voices and most of the music the public game is a good deal quieter than ours, and you miss the voice that helps.
 - The game is only in Dutch, and its voices as well.
 - It was tested by scripts, by robots that play like a child, and by one family. Not by others, and not on other PCs. In the newest test a robot travelled the whole archipelago from beginning to end: 84 of 84 stops, without a crash. The game is still in the making.
 - Physics are kind, not correct. No car tips over and no plane stalls.
