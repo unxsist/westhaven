@@ -202,9 +202,9 @@ def _():
 
 
 KORST_=(Path(_real).with_name("tocht")/"lava.hlsl").read_text(encoding="utf8")
-@material("M_TochtLava",nanite=False,tangent_space_normal=False)
+@material("M_TochtLava",nanite=False,tangent_space_normal=False,has_pixel_animation=True)
 def _():
-    """The lake (Tools/tocht/lava.hlsl): dark crust in pieces that drift, fire in the cracks between them, a little more along the shore; it tears wide open when she sneezes. The crust is the lava rock of the land (24)."""
+    """The lake (Tools/tocht/lava.hlsl): dark crust in pieces that drift, fire in the cracks between them, a little more along the shore; it tears wide open when she sneezes. The crust is the lava rock of the land (24), blacker and cooler: under the orange lamps it turned brown in build 9."""
     c=painted()
     s=code("""
 float Px=(WP.x-Mid.x)*.01, Py=(WP.y-Mid.y)*.01, Klok=T, Ver=length(Cam-WP)*.01, Oever=G, Nies=saturate(Heet); float2 rots=WP.xy*.01+T*float2(.126,.084);
@@ -214,11 +214,11 @@ float Ruw=saturate((a2.a-.5)*1.6+.5), Hoog=saturate(a2.a*.6+a.a*.4), Schil=satur
 Glow=Gloed*Power*(1.+.7*Heet);
 float2 lean=(b.rg*2.-1.)*.5+(b2.gr*2.-1.)*.9; Lean=normalize(float3(lean*Korst*1.2,1.));
 Rough=lerp(.6,lerp(b.b,b2.b,.5),Korst);
-return lerp(a.rgb,a2.rgb,.6)*Korst*lerp(.35,1.15,Hoog)*lerp(.45,1.,Rand);""",{"WP":node("WorldPosition"),"Mid":node("ObjectPositionWS"),"Cam":node("CameraPositionWS"),"G":(c,"Gloed"),"T":node("Time"),"TA":beeld(GROND),"TB":beeld(GROND+"N"),"Heet":knop("Heet"),"Power":number("Power",1.15)},3,{"Glow":3,"Lean":3,"Rough":1})
+return lerp(a.rgb,a2.rgb,.6)*float3(.46,.52,.60)*Korst*lerp(.35,1.15,Hoog)*lerp(.45,1.,Rand);""",{"WP":node("WorldPosition"),"Mid":node("ObjectPositionWS"),"Cam":node("CameraPositionWS"),"G":(c,"Gloed"),"T":node("Time"),"TA":beeld(GROND),"TB":beeld(GROND+"N"),"Heet":knop("Heet"),"Power":number("Power",1.15)},3,{"Glow":3,"Lean":3,"Rough":1})
     prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Glow"),MP.MP_EMISSIVE_COLOR); prop((s,"Lean"),MP.MP_NORMAL); prop((s,"Rough"),MP.MP_ROUGHNESS)
 
 
-@material("M_TochtVal",nanite=False,two_sided=True,blend_mode=u.BlendMode.BLEND_MASKED)
+@material("M_TochtVal",nanite=False,two_sided=True,blend_mode=u.BlendMode.BLEND_MASKED,has_pixel_animation=True)
 def _():
     """The curtain of lava: ropes of it that run down, thin where the model says so. Orange in the ropes, yellow only in their hearts, dark skins of crust that slide down with them and break."""
     c=painted(); uv=node("TextureCoordinate")
@@ -307,10 +307,11 @@ return C*(.45+1.5*f+1.8*G+.55*ring*ring);""",{"C":(c,"return"),"G":(c,"Gloed"),"
     prop((s,"return"),MP.MP_EMISSIVE_COLOR); prop((s,"Dicht"),MP.MP_OPACITY)
 
 
-@material("M_Rivier",nanite=False,tangent_space_normal=False,blend_mode=u.BlendMode.BLEND_MASKED)
+@material("M_Rivier",nanite=False,tangent_space_normal=False,blend_mode=u.BlendMode.BLEND_MASKED,has_pixel_animation=True)
 def _():
     """The water of the rivers of the big island (IslandRivers.inl): clear over gravel, fine lines along the stream, white only where it hurries, a strip of foam along the bank, and an edge that fades over wet stones.
-    First UV: across 0..1, metres from the spring. Second UV: metres of water above the ground as it is drawn, metres from the middle. Worked out as a picture in tmp/riv/proef.py."""
+    First UV: across 0..1, metres from the spring. Second UV: metres of water above the ground as it is drawn, metres from the middle. Worked out as a picture in tmp/riv/proef.py.
+    has_pixel_animation: it streams by itself, and without that word the smoothing of the picture (TSR) wipes the foam into brush strokes."""
     c=code("""
 float t=View.GameTime, across=D2.y, run=UV.y, deep=D2.x; float2 M=WP.xy*.01;
 float fast=smoothstep(.010,.11,1.-N.z);

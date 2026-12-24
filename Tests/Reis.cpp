@@ -223,6 +223,18 @@ void Two()
         // Both into the cannon.
         const auto& k=Kanon::Van(0); for(int i=0;i<2;i++) Put(*s.g[i],k.at.x+(i?2.4:-2.4),k.at.y,s.g[i]->Floor(k.at.x+(i?2.4:-2.4),k.at.y,k.at.z+1.)+.1); s.Wait(1.); s.c[0].use=true; s.Tick(); s.Wait(1.); s.c[1].use=true; s.Tick(); double gap=0.; bool samen=false; for(t=0.;t<24.;t+=Dt) { s.Tick(); if(s.g[0]->tocht->on==Rit::Kogel && s.g[1]->tocht->on==Rit::Kogel && s.g[0]->tocht->kanon.los && s.g[1]->tocht->kanon.los) { samen=true; const Pose &p=s.g[0]->Player(),&q=s.g[1]->Player(); gap=std::max(gap,Weg({p.x,p.y,p.z},{q.x,q.y,q.z})); } } std::printf("  two out of the cannon: at most %.0f m apart\n",gap); Must(samen,"they fly together"); }
 }
+// Hands off in the lava, from all over the lake, with the walls the game measures: he always comes ashore by himself. The same with a wall right in his way, which should not be there: then he goes round it.
+void Lava()
+{
+    const bool was=Gemeten; for(int dwars=0;dwars<3;dwars++) {      // 2: as 1, but without going round (as it was up to TOCHT 5), only to see that this test sees it
+        Gemeten=true; int many=0,vast=0; double worst=0.; for(int k=0;k<24;k++) for(const double r:{17.,24.,31.,38.,45.}) {
+            const double h=k*15.*hol::Rad+.05; const auto q=hol::Pool(r,h); if(!hol::InLava(q.x,q.y)) continue; if(dwars && (k%3 || r>40.)) continue;
+            auto g=World(); if(dwars) { const bool in=r-hol::Eiland(h)<hol::Oever(h)-r; const auto w=hol::Pool(r+(in?-2.5:2.5),h); Block b{}; b.x=w.x; b.y=w.y; b.halfX=.4; b.halfY=5.; b.turn=h; b.low=hol::Lava0-20.; b.top=hol::Lava0+60.; g->walls.push_back(b); } if(dwars>1) g->tocht->berg.botsZij=0.;
+            Put(*g,q.x,q.y,hol::Lava0+3.); g->airborne=true; double t=0.; bool uit=false; while(t<60. && !uit) { g->Step({},Dt); t+=Dt; const Pose& p=g->Player(); uit=!hol::InLava(p.x,p.y) && !g->airborne; }
+            ++many; worst=std::max(worst,t); if(!uit && ++vast && dwars<2) { const Pose& p=g->Player(); std::printf("  hands off, still in the lava at (%.1f,%.1f,%.1f), from %d degrees, %.0f m\n",p.x-hol::Cx,p.y-hol::Cy,p.z,k*15,r); } }
+        std::printf("lava, hands off, measured walls%s: ashore within %.0f s from %d places, %d stay in it\n",!dwars?"":dwars<2?" and one right in his way":" and one right in his way, the old way",worst,many,vast); Must(many>(dwars?20:80),"there are places enough"); if(dwars>1) Must(vast>0,"this test sees who bounces against a wall for ever"); else Must(!vast && worst<30.,"the lava brings him ashore by himself"); }
+    Gemeten=was;
+}
 void Wild()
 {
     int stuck=0; const V b=Boom::Van(1).at,j=Vlot::Steiger(),w=Bal::Start(); const V van[]={{b.x+3.,b.y,b.z+.1},{Boom::Van(3).at.x+3.,Boom::Van(3).at.y,Boom::Van(3).at.z+.1},{j.x,j.y,j.z+.1},{w.x,w.y,w.z+.1},{hol::SchatX,hol::SchatZ_,hol::SchatVloer+.1},{1829.,2420.,-3.},{Kanon::Van(0).at.x+3.,Kanon::Van(0).at.y,5.},{Lucht::Start(0).x,Lucht::Start(0).y,Lucht::Start(0).z+.1}};
@@ -290,13 +302,14 @@ int main(int n,char** a)
     const auto dicht=[](bool op,const char* wat) { if(!op) std::printf("SHUT, not tested: %s\n",wat); return !op; };
     if(n>1 && (!std::strcmp(a[1],"foto") || !std::strcmp(a[1],"film"))) { Lijst(a[1][1]=='i'); return 0; }
     const auto on=[&](const char* s) { if(n<2) return true; for(int i=1;i<n;i++) if(!std::strcmp(a[i],s)) return true; return false; };
-    if(n>1 && !std::strcmp(a[1],"kaal")) { Kaal=true; Gang(2,4); std::printf(poor?"%d faults\n":"journey: ALL PASS\n",poor); return poor?1:0; }      // MEE=tmp/World.txt ../beest.sh tocht Reis kaal
+    if(n>1 && !std::strcmp(a[1],"kaal")) { Kaal=true; Lava(); Gang(2,4); std::printf(poor?"%d faults\n":"journey: ALL PASS\n",poor); return poor?1:0; }      // MEE=tmp/World.txt ../beest.sh tocht Reis kaal
     if(on("raft")) Raft();
     if(on("splash") || on("raft")) Splash();
     if(on("ball")) Ball();
     if(on("wings")) Wings();
     // The same rides with the walls the game measures at the end: no rock in the way, and no lens in the rock. (24 Dec 2026: a lens that stops before those walls was tried two ways and thrown out; it jumped on the raft. The cliffs in the way had to go.)
     if(on("lens")) { Gemeten=true; Ball(); Raft(); Wings(); Shot(); Gemeten=false; }
+    if(on("lava")) Lava();
     if(on("shot")) Shot();
     if(on("trees")) Trees();
     if(on("ledge") || on("trees")) Ledge();
