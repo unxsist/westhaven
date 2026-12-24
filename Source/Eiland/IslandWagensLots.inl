@@ -48,7 +48,7 @@
     {{"Deltavlieger","Sport"},{-4707.6,830.1,Ground,2.40}},      // the flower island
     {{"Gyrocopter","Sport"},{5188.4,-42.3,Ground,1.74}},      // the Stone Forest
     {{"Stuntjet","Sport"},{236.5,-49.4,Ground,0.26}},      // the airfield
-    {{"Luchtschip","Sport"},{-2509.0,534.3,Ground,1.57}},      // the heath on the west coast
+    {{"Luchtschip","Sport"},{-2511.3,516.4,Ground,1.57}},      // the heath on the west coast
     {{"Jetpack","Sport"},{at::raketbasis.X(3440.0),at::raketbasis.Y(-90.0),Ground,0.00}},      // the rocket base
     {{"Drone","Sport"},Stand("nieuw/Zonnepark",-3.2,17.2,0.00)},      // the sun park of the new city
     {{"Schotel","Sport"},{1427.9,-2958.8,Ground,0.79}},      // the red desert, where nobody comes: it crashed there
