@@ -37,7 +37,7 @@ This repository is new (December 2026) and is filled step by step. Please read t
 | The importer for your own cars | Here. The last step, into the game, waits for the art. See [Bring your own cars](#bring-your-own-cars). |
 | The game without any imported cars | Written, not seen yet. Many rides in our own game wear a body from a vehicle mod. Those are not in this repository, so their tables here are emptied or hold plain guesses. Where a body is missing, one of our own rides takes its place, or the ride stays out of the garage. Checked by test programs, not yet in a real build. |
 | A ready-to-play download | There is none, and none is promised. |
-| Building from a fresh clone on another PC | Not tried yet. The steps below are the ones used on the PC the game is made on. |
+| Building from a fresh clone | Compiling works: tried on 24 December 2026 with a new copy of this repository and the one command below, 4 minutes on the PC the game is made on. The rest (importing the art, making the whole game from nothing) has not been tried yet, and nothing was tried on another PC. |
 
 ## Build it
 
@@ -71,7 +71,7 @@ Not possible yet. See [Art/README.md](Art/README.md) for what will come, where i
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Tools\Build.ps1 -Step Package
 ```
 
-This compiles the game, copies a few models from the templates of your own Unreal installation, imports the art, and makes a complete game in `Builds\Windows`. The first time takes hours, because every shader has to be made. Other steps: `-Step Editor` only compiles, `-Step Game` compiles the game without packing it. If Unreal is not in `C:\Program Files\Epic Games\UE_5.8`, add `-Engine "D:\...\UE_5.8"`.
+This compiles the game, copies a few models from the templates of your own Unreal installation, imports the art, and makes a complete game in `Builds\Windows`. The first time takes hours, because every shader has to be made. While compiling you will see many lines that end in `to be first header included`. They look like errors and are harmless. Other steps: `-Step Editor` only compiles, `-Step Game` compiles the game without packing it. If Unreal is not in `C:\Program Files\Epic Games\UE_5.8`, add `-Engine "D:\...\UE_5.8"`.
 
 ### 4. Start
 
