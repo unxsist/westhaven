@@ -161,6 +161,21 @@ def lantaarnhuis(p, x, y, z, uit=.34, yaw=0., col="#2a2f33"):
     p.put(q, [(x, y, z)], yaw)
 
 
+def schijf(g, c, r, top, low=0., n=7):
+    """A round floor that carries him: n strips side by side, a little inside the drawn edge."""
+    e = np.linspace(-r, r, n + 1)
+    for a, b in zip(e[:-1], e[1:]):
+        m = min(abs(a), abs(b)) if a * b > 0 else 0.
+        u = math.sqrt(max(0., r * r - (.6 * max(abs(a), abs(b)) + .4 * m) ** 2))
+        if u > .3:
+            g.doos(c[0] - u, c[0] + u, c[1] + a, c[1] + b, top, low, True)
+
+
+def hanglamp(p, x, y, z, top, kap="#4a5a50", r=.15):
+    """A lamp on a rod from `top`: its bulb sits at z, right where g.lamp shines, so that no light glows by itself in the air."""
+    p.cyl((x, y, z + .12), (x, y, top), .011, "steel", "#3a332c", 6), p.lathe([(0, 0), (r, 0), (r * .94, .03), (.05, .15), (0, .16)], "steel", kap, 18, (x, y, z + .05)), p.ball((x, y, z), .06, "lamp", rgb("#ffe2a0"), 10, 7)
+
+
 def balustrade(p, x0, x1, y, z, h=.95, col="#8a5a34", kant=(0., 0.), hart=True, rng=None):
     """The railing of a mountain house: sawn boards with a heart between them. kant: how far it goes back at the left and the right."""
     def stuk(L):

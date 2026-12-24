@@ -127,6 +127,26 @@ const std::vector<Kijker>& Kijkers()
     return l;
 }
 const std::vector<Pad>& Voetpaden() { static const std::vector<Pad> l(std::begin(Paden),std::end(Paden)); return l; }
+namespace
+{
+#include "IslandDorpVloer.inl"
+struct Tapijt { double x0,y0; int nx,ny; bool zacht; std::vector<uint8_t> hoog; };
+const std::vector<Tapijt>& Tapijten()
+{
+    static const std::vector<Tapijt> all=[]{ std::vector<Tapijt> l; for(const Vloer& v:Vloeren) { Tapijt t{double(v.x0),double(v.y0),v.nx,v.ny,!std::strcmp(v.naam,"winter") || !std::strcmp(v.naam,"top") || !std::strcmp(v.naam,"goud") || !std::strcmp(v.naam,"boer"),{}}; t.hoog.reserve(size_t(v.nx)*size_t(v.ny)); for(const char* c=v.rij;c[0] && c[1];c+=2) t.hoog.insert(t.hoog.end(),size_t(c[1]-'!'+1),uint8_t(c[0]-'0')); t.hoog.resize(size_t(v.nx)*size_t(v.ny),0); l.push_back(std::move(t)); } return l; }();
+    return all;
+}
+}
+double Voet(double x,double y,double z,bool zacht)
+{
+    double best=0.;
+    for(const Tapijt& t:Tapijten()) {
+        const double u=x-t.x0,w=y-t.y0; if((zacht && !t.zacht) || u<0. || w<0. || u>=t.nx-1. || w>=t.ny-1.) continue;
+        const int i=int(u),j=int(w); const double p=u-i,q=w-j; const uint8_t* r=t.hoog.data()+size_t(j)*size_t(t.nx)+size_t(i);
+        best=std::max(best,.01*((r[0]*(1.-p)+r[1]*p)*(1.-q)+(r[t.nx]*(1.-p)+r[t.nx+1]*p)*q));
+    }
+    return best>0. && std::abs(z-Surface(x,y))<.05?best:0.;       // on a doorstep or a deck he stands on that
+}
 const std::vector<Paal>& Lantaarns() { static const std::vector<Paal> l(std::begin(Palen),std::end(Palen)); return l; }
 
 // Down from the roof of a team home, round the corner and on to the mat: the line of GLIJ in Tools/dorp/baan.py.

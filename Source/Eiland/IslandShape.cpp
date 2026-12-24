@@ -984,6 +984,14 @@ Seabed SeabedAt(double x,double y)
     const int k=std::clamp(j,0,BiomeH-1)*BiomeW+std::clamp(i,0,BiomeW-1); const Seabed bed=Seabed(int(BedGrid[k/16]>>(k%16*4))&15);
     return bed==Seabed::Mud && Baked::InLake(x,y)>.45?Seabed::Any:bed;          // the mountain lake has clean sand, and no tide
 }
+// The border of SeabedAt frays by at most 25 m (half of 34 and of 16): look at every square of the map that a spot in this rectangle could take its answer from.
+bool BedNear(Seabed bed,double x0,double y0,double x1,double y1)
+{
+    constexpr double Fray=25.1; const auto col=[](double x) { return std::clamp(int(std::lround((x-GridX)/BiomeStep)),0,BiomeW-1); }; const auto row=[](double y) { return std::clamp(int(std::lround((y-GridY)/BiomeStep)),0,BiomeH-1); };
+    const int i0=col(x0-Fray),i1=col(x1+Fray),j0=row(y0-Fray),j1=row(y1+Fray);
+    for(int j=j0;j<=j1;j++) for(int i=i0;i<=i1;i++) { const int k=j*BiomeW+i; const Seabed b=Seabed(int(BedGrid[k/16]>>(k%16*4))&15); if(b==bed || (bed==Seabed::Any && b==Seabed::Mud)) return true; }
+    return false;
+}
 double Part(Biome what,double x,double y) { const Country c=CountryAt(x,y); return (c.first==what?1.-c.share:0.)+(c.second==what?c.share:0.); }
 // The two highest tops besides the summit itself, each on a mountain of its own.
 const std::array<Peak,2>& Peaks()

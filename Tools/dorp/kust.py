@@ -326,7 +326,7 @@ def kiepemmer():
     for a in np.linspace(.3, 2 * PI - .3, 9):
         p.lathe([(.11, .045), (.09, .10), (.03, .12)], "steel", GRIJS, 12, (c[0] + 5. * math.cos(a), c[1] + 5. * math.sin(a), 0))
     g.plek.update(Emmer=(2.3, c[1] + 5.2, .05), As=(0., c[1], 6.4))
-    g.lamp(0., c[1] + 1., 5.6, 700, "#e4f2ff", .4)
+    g.lamp(0., c[1] - .1, 7.92, 700, "#e4f2ff", .4)      # in the mouth of the tap
     return g.klaar()
 
 
@@ -430,7 +430,7 @@ def strandbar():
     schrijf(schrijf_, "ZONNEBAR", 3.2, .42, GEEL_)
     p.put(schrijf_, [(-1.6, c[1] + 5.88, 2.76)], 0)
     g.plek.update(Trom=(0., .55, .02), Bar=(0., c[1] + 3.4, .12))
-    g.lamp(0., c[1], 2.6, 900, "#ffcf8a", .4), g.lamp(0., .6, 2.4, 300, "#ffb27a", .3)
+    g.lamp(0., c[1], 2.6, 900, "#ffcf8a", .4), g.lamp(0., c[1] + 5.84, 2.36, 300, "#ffb27a", .3), hanglamp(p, 0., c[1] + 5.84, 2.36, 2.64, KORAAL)
     return g.klaar()
 
 

@@ -120,7 +120,7 @@ void AIslandPilot::BeginPlay()
     Part_(TEXT("world"));
     ShowLoading(.62);
     // Beside the asphalt, the stone and everything that is built, he drives on grass or sand: that holds his tyres less.
-    Game.paved=[this](double X,double Y,double Z) { return Z>Surface(X,Y)+.04 || RoadDeck.Rise(X,Y,Z)>0.; };
+    Game.paved=[this](double X,double Y,double Z) { if(Z>Surface(X,Y)+.04) return true; const double Up=RoadDeck.Rise(X,Y,Z); return Up>0. && Up>dorp::Voet(X,Y,Z,true)+.003; };      // the trodden snow, dust and clay of the villages stay soft: prints, dust, the sound of a step
     BeginTale();
     PenShow=NewObject<UIslandPenShow>(this); PenShow->RegisterComponent(); PenShow->Ready(this);
     LoadProgress();
@@ -800,7 +800,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     { PACE(AnimateLines); FZeeView Zee(*this); AnimateLines(Dt); }
     { PACE(AnimateBruggen); FZeeView Zee(*this); AnimateBruggen(Dt); }
     { PACE(AnimateWerf); FZeeView Zee(*this); AnimateWerf(Dt); AnimateRuimte(Dt); }
-    { PACE(AnimateFolk); AnimateFolk(Dt); }
+    { PACE(AnimateFolk); AnimateHelms(); AnimateFolk(Dt); }
     { PACE(Samen); SamenShow(Dt); }                                          // friends aboard are drawn as he is: at the quay, and then along with her
     { PACE(SeatDress); FZeeView Zee(*this); SeatDress(Dt); MaatShow(Dt); }
     { PACE(AnimateHero); FDekView Aan1(*this,Game.aboard); AnimateHero(Dt,Walking && !Gone && !(Game.space.trip==Spaceport::Floating && Ster.bRiding && Ster.Reach<.95)); }

@@ -757,7 +757,7 @@ void FIslandBuilder::Railroad()
 }
 
 // The people of the railway come after everybody else: whoever has a number keeps it.
-void FIslandBuilder::RailCrew() { Pawn->CrewRail(); Pawn->CrewRegie(); }
+void FIslandBuilder::RailCrew() { Pawn->CrewRail(); Pawn->CrewRegie(); Pawn->CrewCalls(); }
 
 // The space centre (SpaceCentre) is in IslandLanceer.inl.
 
