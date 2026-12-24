@@ -28,7 +28,7 @@ V Lucht::Start(int doek) { const double x=SummitX+(doek?22.:32.),y=SummitY+(doek
 
 void Lucht::Op(Kern& k,Game& g,Doek d,int nr,V at,double yaw,double vaart,double stijgt)
 {
-    doek=d; route=nr; x=at.x; y=at.y; z=at.z; koers=yaw; v=vaart; vz=stijgt; rol=neus=in=warm=wind=0.; const Baan& r=Route(nr); gs=r.Dichtst(x,y,0.,r.lang)+18.; vliegen=true;
+    doek=d; route=nr; x=at.x; y=at.y; z=at.z; koers=yaw; v=vaart; vz=stijgt; rol=neus=in=warm=wind=klonk=0.; const Baan& r=Route(nr); gs=r.Dichtst(x,y,0.,r.lang)+18.; vliegen=true;
     for(int i=0;i<Ganzen;i++) { Gans& q=gans[size_t(i)]; const Punt o=r.Op(gs+20.); q={o.at.x+(i-3)*6.,o.at.y+(i%3)*5.,std::max(z-8.,o.at.z-12.),std::atan2(o.ahead.y,o.ahead.x),0.,i*.7}; }
     k.Stap(g,Rit::Vlieg); k.Tell(Zeg::Vleugels,at,1.,int(d)); k.Tell(Zeg::Ganzen,Plus(at,{std::cos(yaw)*20.,std::sin(yaw)*20.,2.})); k.juich=1.4;
 }
@@ -70,7 +70,7 @@ void Lucht::Step(Kern& k,Game& g,const Control& c,double dt)
     double wensV=pak?41.+13.*duik-11.*rem:23.+8.*duik-8.*rem,daalt=(pak?6.6+7.*duik-2.6*rem:1.7+2.6*duik-.7*rem)*(1.+1.6*oud);
     // Warm air: a column of leaves and little birds that turn round; inside it he goes up.
     double op=0.; for(const Bel& b:Warmte()) { const double d=std::hypot(x-b.x,y-b.y)/b.r; if(d<1. && z<b.top) op+=b.kracht*(pak?1.8:1.)*(1.-d*d)*(1.-d*d)*Zacht((b.top-z)/60.); } op*=1.-Zacht((in-190.)/80.);      // whoever only turns round in it comes down as well, in the end
-    if(op>1. && warm<=.3) k.Tell(Zeg::Wind,{x,y,z});
+    if(op>1.) { if(klonk<=0.) k.Tell(Zeg::Wind,{x,y,z}); klonk=4.; } else if(op<.5) klonk=std::max(0.,klonk-dt);      // once for every column, and again only after four seconds outside (it told on every picture)
     warm+=(std::min(1.,op/4.)-warm)*Traag(dt,2.);
     // In the wake of the geese he keeps their height.
     const Baan& r=Route(route); const double hier=r.Dichtst(x,y,gs-120.,gs+60.); const Punt q=r.Op(hier); const double weg=std::hypot(q.at.x-x,q.at.y-y),zog=(1.-Zacht((weg-40.)/70.))*(hier<r.lang-60.?1.:.3)*(1.-oud); wind+=(zog-wind)*Traag(dt,2.);

@@ -54,6 +54,8 @@ const Vorm* VormVan(const char* naam);
 V Buiten(const Huis& h,double x,double y,double z);     // from the model into the world: x to the right of whoever looks at the front, y towards them
 bool Vind(const Huis& h,const char* plek,V& at);
 
+struct Toren { double x,y; };                            // the water towers of the gold town, from its middle; he walks under them, their feet stand 1.95 m to each side
+constexpr Toren Watertorens[]={{-31.,33.},{126.,14.}};
 struct Stuk { const char* naam; float x,y,z; };          // a model along a line, or a rock: made in world axes round this point
 const std::vector<Stuk>& Stukken();
 struct Kijker { V at; double yaw; bool vlag; };          // who stands on the stands along the great jump (yaw in degrees)

@@ -44,7 +44,7 @@ def rabat(p, x0, x1, z0, z1, y, rng, col, gaten=(), b=.17):
                 f = rng.uniform(.88, 1.08) * (.86 if rng.random() < .07 else 1)
                 y0 = y + rng.uniform(0, .004)
                 P = np.array([(u0 + .002, y0 + .042, a), (u1 - .002, y0 + .042, a), (u1 - .002, y0 + .014, c), (u0 + .002, y0 + .014, c), (u0 + .002, y0 - .01, a), (u1 - .002, y0 - .01, a)])
-                p.add("wood", P, np.array([(0, 1, 2), (0, 2, 3), (4, 5, 1), (4, 1, 0)]), None, None, rgb(tone(col, f)))
+                p.add("wood", P, np.array([(0, 2, 1), (0, 3, 2), (4, 1, 5), (4, 0, 1)]), None, None, rgb(tone(col, f)))
 
 
 def westraam(p, x, b, z0, z1, rand, rng, kans=.7, hoog=0., gordijn=None):

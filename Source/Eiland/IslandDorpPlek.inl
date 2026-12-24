@@ -132,10 +132,10 @@ void FIslandBuilder::DorpGoud()
         DorpStuk(Name,{X+U,Y+V,Z},Yaw-90.,0.f); if(Half>0.) { Wall(X+U,Y+V,Half*2.,Half*2.,Z+High); Mark(X+U,Y+V,Half+1.,Half+1.,0.,3); }
     };
     // The water towers: he can walk under them, their four feet stand in the way.
-    for(const FVector2D& W:{FVector2D(-31.,33.),FVector2D(112.,-14.)}) {
-        DorpStuk(TEXT("Watertoren"),{X+W.X,Y+W.Y,Z},180.,0.f); Mark(X+W.X,Y+W.Y,3.4,3.4,0.,3);
-        for(double A:{-1.,1.}) for(double B:{-1.,1.}) Wall(X+W.X+A*1.95,Y+W.Y+B*1.95,.5,.5,Z+6.4);
-        G.walls.push_back({X+W.X,Y+W.Y,2.6,2.6,Z+10.2,Z+6.3});
+    for(const dorp::Toren& W:dorp::Watertorens) {
+        DorpStuk(TEXT("Watertoren"),{X+W.x,Y+W.y,Z},180.,0.f); Mark(X+W.x,Y+W.y,3.4,3.4,0.,3);
+        for(double A:{-1.,1.}) for(double B:{-1.,1.}) Wall(X+W.x+A*1.95,Y+W.y+B*1.95,.5,.5,Z+6.4);
+        G.walls.push_back({X+W.x,Y+W.y,2.6,2.6,Z+10.2,Z+6.3});
     }
     Loose_(TEXT("Windmolen"),-64.,38.,-90.,1.1,11.);
     Loose_(TEXT("Schachtbok"),-62.,-78.,-90.,0.,0.);

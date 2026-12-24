@@ -417,7 +417,7 @@ def molen():
     # the white foot with two doors
     o = acht(4.35, 0)[:, :2]
     for k in range(8):
-        a, b = o[k], o[(k + 1) % 8]
+        a, b = o[(k + 1) % 8], o[k]                         # a wall is seen from outside from a (left) to b (right): the other way round its rooms stand outside
         m = (a + b) / 2 - np.array(c)
         voor = abs(m[0]) < .5
         g.wand(a[::1], b, 0, 2.3, [muurvak("stuc", "#f4efe2", [] if voor else [(0, .8, 1.0, 1.8)], roe="kruis", deur=(0, 1.3, 2.05, GROENH, True, 0.) if voor else None)], 0, 1)

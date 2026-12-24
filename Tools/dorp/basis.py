@@ -13,6 +13,8 @@ from villa import kapdak, laarzen, topraam, bank
 from verre import paal, touw, touwleuning, balkenmuur, sneeuwdak, sneeuwhoop, vuurpot, vacht, lampion, golfdak, HOUT, SNEEUW, SNEEUW_D
 from oever import goot, glij
 import bezoek
+sys.path.append(str(Path(__file__).resolve().parents[1] / "werf"))
+from kant import kant
 sys.path[:] = [str(_hier)] + [q for q in sys.path if q != str(_hier)]        # other kits have modules with the same names
 
 DORP = _hier.parents[1]
@@ -232,6 +234,11 @@ def uitvoer(gebouwen, parts, fbx=True):
             p = parts[name].pack()
             if not p.mats:
                 continue
+            if name not in LOS and "--zonderkant" not in sys.argv:             # what he only sees from behind is turned round, what he sees from both sides gets a second face
+                for_ = p.tris()
+                kant(p, name)
+                if p.tris() > for_ * 1.25 + 40:
+                    print("KANT %-18s grew from %d to %d tris" % (name, for_, p.tris()), flush=True)
             h = hashlib.sha1()
             for m in sorted(p.mats):
                 for c in p.mats[m]:

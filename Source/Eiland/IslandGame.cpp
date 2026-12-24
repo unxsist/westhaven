@@ -853,9 +853,9 @@ void AIslandPilot::UpdateWorld(double Dt)
 // sounds for whatever just happened. Nothing here is heard while a menu is open.
 void AIslandPilot::PlaySounds()
 {
-    Sounds.Quiet();
+    Sounds.Temper();                                          // what UpdateWorld asked for; Quiet() comes after Flush (IslandHearing.cpp)
+    if(InMenu() && !bFilm) { Sounds.Quiet(); if(bGarage) HearHall(); return; }      // behind the map the world goes on, without a sound
     if(bGarage) HearHall();
-    if(InMenu() && !bFilm) return;
     WorkHum();
     const Pose& P=Game.Player();
     const Model& Type=Game.Ride();

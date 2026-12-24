@@ -541,11 +541,17 @@ void Land()
                     double away=0.,level=0.,along=0.; int w=0; if(!RoadNear(p.x,p.y,12.,away,level,w,along)) level=Terrain(x,y);
                     if(h.z+d.top<level+.35 || h.z+d.low>level+2.2) continue;
                     said=true; ++inlane; Must(false,std::string(h.naam)+" stands where cars drive: ("+std::to_string(p.x)+","+std::to_string(p.y)+")"); break; } } } }
-    // His shoes: what the picture lifts him by (dorp::Voet) brings his soles on to the paving, and nothing lifts him beside it.
+    // The water towers of the gold town: four feet on the ground, and not on a road.
+    for(const dorp::Toren& w:dorp::Watertorens) for(double a:{-2.1,2.1}) for(double b:{-2.1,2.1}) {
+        const double x=WestX+w.x+a,y=WestY+w.y+b; double away=0.,level=0.,along=0.; int r=0; const double free=RoadNear(x,y,20.,away,level,r,along)?away-CountryRoads()[size_t(r)].half:20.;
+        Must(std::abs(Terrain(x,y)-WestHigh)<.25 && free>1.,"a foot of a water tower stands on the ground beside the road: ("+std::to_string(x)+","+std::to_string(y)+"), the land "+std::to_string(Terrain(x,y)-WestHigh)+" m off, "+std::to_string(free)+" m from the road"); }
+    // His shoes: what the picture lifts him by (dorp::Voet) brings his soles on to the paving, and nothing lifts him beside it. Most of the points lie on an edge; 438 have a paving under all four corners of their metre.
     { const std::map<std::string,double> dik{{"winter",.035},{"top",.035},{"goud",.055},{"boer",.03},{"race",.06},{"zon",.035},{"kart",.06}}; int on=0,wrong=0; double most=0.; dorp::V where{};
-        for(const Tegel& t:Tegels) { const double z=Surface(t.x,t.y),up=dorp::Voet(t.x,t.y,z),x=std::floor(t.x),y=std::floor(t.y); bool inside=true; for(int k=0;k<4;k++) inside&=dorp::Voet(x+k%2,y+k/2,Surface(x+k%2,y+k/2))>0.; if(!inside) continue;
+        const auto grond=[](double x,double y) { const double land=Terrain(x,y),top=Surface(x,y); return top-land<1.?top:land; };
+        for(const Tegel& t:Tegels) { const double z=grond(t.x,t.y),up=dorp::Voet(t.x,t.y,z),x=std::floor(t.x),y=std::floor(t.y); bool inside=true; for(int k=0;k<4;k++) inside&=dorp::Voet(x+k%2,y+k/2,grond(x+k%2,y+k/2))>0.; if(!inside) continue;
             ++on; const double off=std::abs(z+up-t.land-dik.at(t.plek)); wrong+=off>.06; if(off>most) { most=off; where={t.x,t.y,z}; } }
-        Must(on>800 && wrong*50<=on,"his shoes stand on the paving: "+std::to_string(wrong)+" of "+std::to_string(on)+" points more than 6 cm off, most "+std::to_string(most)+" at ("+std::to_string(where.x)+","+std::to_string(where.y)+")");
+        Must(on>400 && wrong*50<=on,"his shoes stand on the paving: "+std::to_string(wrong)+" of "+std::to_string(on)+" points more than 6 cm off, most "+std::to_string(most)+" at ("+std::to_string(where.x)+","+std::to_string(where.y)+")");
+        Must(dorp::Voet(2480.,-2078.,grond(2480.,-2078.))>.02 && dorp::Voet(2480.,-2078.,Surface(2480.,-2078.))==0.,"under the viaduct of the gold town he is lifted, on top of it he is not");
         Must(dorp::Voet(2350.,2262.,Ground)>.04 && dorp::Voet(2350.,2262.,Ground+.4)==0. && dorp::Voet(0.,0.,Surface(0.,0.))==0.,"on the square he is lifted, on a step above it and in the city he is not");
         const auto t0=std::chrono::steady_clock::now(); double sum=0.; for(int k=0;k<200000;k++) sum+=dorp::Voet(2330.+k%40,2240.+k/40%40,Ground); const double ns=std::chrono::duration<double,std::nano>(std::chrono::steady_clock::now()-t0).count()/200000.;
         std::printf("shoes: %d points on a paving, most %.3f m off, %.0f ns a question (%.0f)\n",on,most,ns,sum); Must(ns<2500.,"asking for his shoes is cheap"); }
