@@ -54,7 +54,7 @@ void Wild::Toekans(Game& g,Dieren& d,Vogel& o,int nth,double dt)
     o.feel.roar=o.call>0.?std::min(1.,o.call*3.):0.; if(o.call>0.) o.feel.happy=1.;
     // He goes fast through their wood: come on!
     const bool snel=h.speed>5.5 && h.z<Terrain(h.x,h.y)+22. && !h.flies && oerwoud && dag;
-    if(snel && dh<48. && o.doet!=Vlucht::Samen && !(o.doet==Vlucht::Vliegt && o.heen) && o.wait<6. && o.beurt!=2) { o.doet=Vlucht::Samen; o.clock=0.; o.speed=std::max(o.speed,3.); o.vz=std::max(o.vz,1.2); o.lookX=o.speed*std::cos(o.yaw); o.lookY=o.speed*std::sin(o.yaw); if(nth==0) klap(.9); }
+    if(snel && dh<48. && o.doet!=Vlucht::Samen && !(o.doet==Vlucht::Vliegt && o.heen) && o.beurt!=2) { o.doet=Vlucht::Samen; o.clock=0.; o.speed=std::max(o.speed,3.); o.vz=std::max(o.vz,1.2); o.lookX=o.speed*std::cos(o.yaw); o.lookY=o.speed*std::sin(o.yaw); if(nth==0) klap(.9); }
     if(o.doet==Vlucht::Samen) {
         const double c=std::cos(h.yaw),s=std::sin(h.yaw),ahead=4.4-1.9*nth+1.3*std::sin(o.clock*.7+nth*2.),off0=(nth%2?-1.:1.)*(3.3+.5*nth+.5*std::sin(o.clock*.9+o.luck*6.));
         const double gx=h.x+c*ahead-s*off0,gy=h.y+s*ahead+c*off0,dx=gx-o.x,dy=gy-o.y,far=std::hypot(dx,dy); double wx=c*h.speed+dx*1.5,wy=s*h.speed+dy*1.5; const double w=std::hypot(wx,wy),most=std::min(23.,h.speed+7.); if(w>most) { wx*=most/w; wy*=most/w; }
