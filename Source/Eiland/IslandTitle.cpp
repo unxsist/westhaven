@@ -21,6 +21,10 @@
 #include "UnrealClient.h"
 #include "Widgets/SLeafWidget.h"
 
+#if PLATFORM_WINDOWS
+extern "C" __declspec(dllimport) void __stdcall DisableProcessWindowsGhosting();
+#endif
+
 using namespace island;
 
 namespace
@@ -87,6 +91,9 @@ void AIslandPilot::ShowLoading(double Part)
 {
     bank::Loaded(Part);
     if(Part<=0.) {
+#if PLATFORM_WINDOWS
+        DisableProcessWindowsGhosting();        // or Windows lays a white sheet with "not responding" over the painting when he presses something while the island is being built
+#endif
         const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("IslandTitle"));
         bTitle=!FParse::Param(FCommandLine::Get(),TEXT("IslandNoWake")) && !bTest && !bank::On() && (Asked || !bSession);      // two halves have one picture over both of them (Tools/samen/starter)
         if(!bTitle) return;
