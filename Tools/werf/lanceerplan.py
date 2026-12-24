@@ -459,10 +459,16 @@ def outside():
             x1, y1 = max(x1 - over, x0 + .1), max(y1 - over, y0 + .1)
             i, j = math.copysign(1, math.cos(a)), math.copysign(1, math.sin(a))
             slab(x + i * x0, x + i * x1, y + j * y0, y + j * y1, G, G + top, "step")
+    for t in (.7, 3.6):                                                   # the two blowers that keep it full (lanceer.py, kussen)
+        bx, by = x + (r + 4.6) * math.cos(t), y + (r + 4.6) * math.sin(t)
+        slab(bx - .62, bx + .62, by - .58, by + .58, G, G + 1.1, "blower")
     n, foot, top = 16, r + 2.3, r + .4
     for k in range(n):
         c, d = math.cos(2 * PI * k / n), math.sin(2 * PI * k / n)
         STAIRS_.append((x + foot * c, y + foot * d, G + .5, x + top * c, y + top * d, G + h, foot * math.tan(PI / n), 4.0))
+    slab(-11.4, -8.7, 21.95, 23.0, G + 6.0, G + 7.9, "post")               # the cabinet at the edge of the mount
+    for x in (-52.0, -38.0):                                              # what lies before the front of the assembly hall
+        slab(x - .9, x + .9, -165.4, -164.4, G, G + .85, "post")
     landen()
     x, y = DISH
     disc(x, y, 5.0, G, G + 6.0, 5, "dish")
