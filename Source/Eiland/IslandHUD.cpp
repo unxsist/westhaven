@@ -123,7 +123,7 @@ void FSketch::Meters(bool Launching)
     const Kind Sort=Host?Type.kind:G.KindOf(G.active);
     const bool Walking=G.active==Foot && !Host, Aloft=Sort==Kind::Plane || Sort==Kind::Heli;
     const double Speed=Host?std::hypot(Host->vx,Host->vy):FMath::Abs(P.speed);
-    const double In=glass::Slide(glass::Id(KDial),!Walking && !Launching?1.:0.,10.);
+    const double In=glass::Slide(glass::Id(KDial),!Walking && !Launching && !(Pawn->Samen && Pawn->Contest.Podium()>=0.)?1.:0.,10.);      // on the stage nobody drives
     if(In>.01) {
         const double X=W-124.+(1.-In)*320., Y=H-124., D=212., Push=glass::Slide(glass::Id(KBoost),G.boost>.3?1.:0.,9.);
         if(Push>.01) Stamp(Dash::Glow,X,Y,D*(1.75+.08*FMath::Sin(Now*23.)),D*1.75,Ink(0x25d8ff,float(.55*Push)));
@@ -398,7 +398,9 @@ void FSketch::Playing()
         Coin(Left,Y,82.,White); Coin(Left,Y,74.,Tone);
         if(Job.service==Service::Medic) Stamp(Dash::Plus,Left,Y,70.+3.*Beat,70.+3.*Beat,White);
         else Mark(Job.service==Service::Fire?Dash::Play::Flame:Dash::Play::Siren,Left,Y-2.,68.,68.,Beat*5.);
-        const bool Mine=Duty==Job.service;
+        // Beside a friend at the wheel of that ride he is in it already, and reads what his friend reads.
+        const auto& Driver=G.company.all[size_t(FMath::Clamp(G.company.host,0,Company::Most-1))];
+        const bool Mine=Duty==Job.service || (G.company.Busy() && Driver.model>0 && Game::ServiceOf(ModelAt(Driver.model))==Job.service);
         const bool Working=Job.stage==2 && Tell.task!=Task::Catch;
         FString Line;
         if(!Mine) Line=TEXT("Stap weer in!");

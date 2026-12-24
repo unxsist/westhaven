@@ -353,8 +353,8 @@ static void Dials(const TArray<TPair<const TCHAR*,float>>& All)
         if(!Var) Off+=FString::Printf(TEXT(" %s=%g/unknown"),Each.Key,double(Each.Value));
         else if(FMath::Abs(Got-Each.Value)>.001f*FMath::Max(1.f,FMath::Abs(Each.Value))) Off+=FString::Printf(TEXT(" %s=%.8g/%.8g"),Each.Key,double(Each.Value),double(Got));
     }
-    if(Off.IsEmpty()) UE_LOG(LogTemp,Display,TEXT("SAMEN_DIALS all %d as asked"),Asked.Num());
-    else UE_LOG(LogTemp,Error,TEXT("SAMEN_DIALS NOT GOOD%s"),*Off);
+    if(Off.IsEmpty()) { UE_LOG(LogTemp,Display,TEXT("SAMEN_DIALS all %d as asked"),Asked.Num()); }
+    else { UE_LOG(LogTemp,Error,TEXT("SAMEN_DIALS NOT GOOD%s"),*Off); }
 }
 void bank::Begin()
 {
