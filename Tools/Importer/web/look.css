@@ -3,7 +3,7 @@
 :root{--ink:#05202e;--deep:#073b4f;--star:#ffc917;--white:#fffdf6;--red:#e2261c;--spot:clamp(126px,13.1vw,262px);--side:clamp(18px,3.6vw,64px);--row:calc(var(--spot)*.98)}
 *{box-sizing:border-box}
 html{background:var(--star);scroll-padding-bottom:calc(var(--dock,190px) + 20px);scrollbar-color:var(--deep) transparent}
-body{margin:0;font:500 1.06rem/1.42 Cooper,Georgia,serif;color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;font:500 1.06rem/1.42 Cooper,Georgia,serif;color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3,p,ol,ul,figure{margin:0;padding:0}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:4px solid var(--ink);outline-offset:3px;border-radius:14px}
@@ -22,7 +22,7 @@ header{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto;a
 h1{font-size:clamp(2.7rem,5.6vw,5.6rem);line-height:.92;font-weight:800;letter-spacing:-.028em;color:var(--white);text-wrap:balance}
 #score{grid-column:1;color:var(--ink);font-size:1.22rem;font-weight:600;margin-top:.55em}
 header nav{grid-row:1/3;grid-column:2;display:flex;gap:1.3rem;align-items:center;padding-top:.4rem}
-#land{padding-bottom:0}
+#land{overflow-x:clip}
 .part{position:relative;padding:clamp(34px,4.4vw,72px) var(--side) 0}
 .part h2{font-size:clamp(1.5rem,2.1vw,2.3rem);line-height:1;font-weight:700;letter-spacing:-.015em;margin-bottom:.5em}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--spot)*.98),1fr));grid-auto-rows:var(--row)}
@@ -41,7 +41,6 @@ header nav{grid-row:1/3;grid-column:2;display:flex;gap:1.3rem;align-items:center
 .big .row{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 100' preserveAspectRatio='none'%3E%3Cpath fill='%238d5c34' d='M0 50h75v2H0z'/%3E%3Cpath fill='%23c98e55' d='M0 52h75v18H0z'/%3E%3Cpath fill='%23a87241' d='M0 70h75v2H0z'/%3E%3Cg fill='%23b87f49'%3E%3Ccircle cx='14' cy='58' r='1.6'/%3E%3Ccircle cx='47' cy='64' r='2.2'/%3E%3Ccircle cx='62' cy='56' r='1.2'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(var(--row)*.52) var(--row)}
 .cars .row,.help .row{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 100' preserveAspectRatio='none'%3E%3Cpath fill='%23e9e2cd' d='M0 50h75v2H0z'/%3E%3Cpath fill='%234a5963' d='M0 52h75v18H0z'/%3E%3Cpath fill='%23e9e2cd' d='M0 70h75v2H0z'/%3E%3Cpath fill='%23fffdf6' d='M0 60.2h42v1.7H0z'/%3E%3C/svg%3E") 0 0/calc(var(--row)*.4) var(--row)}
 .help .row.sky{background:none;grid-template-columns:repeat(3,minmax(0,calc(var(--spot)*1.15)));justify-content:space-evenly;margin-bottom:calc(var(--spot)*-.14)}
-.own .row{grid-template-columns:repeat(auto-fill,minmax(calc(var(--spot)*.98),1fr))}
 .help .sky .spot:nth-child(2){--lift:-16%}
 .water{overflow:hidden;background:linear-gradient(#dfe3a0 0,#f6dc8f 46px,#19a7bd 47px,#0b7f9f 60%,#07627f);padding-top:clamp(84px,8vw,130px);color:var(--white)}
 .water h2{color:var(--white)}
@@ -50,8 +49,14 @@ header nav{grid-row:1/3;grid-column:2;display:flex;gap:1.3rem;align-items:center
 .water .art{animation:bob 4.6s ease-in-out infinite alternate}
 .water .spot:nth-child(2n) .art{animation-duration:5.7s;animation-delay:-2s}
 @keyframes bob{from{transform:translateY(-2px) rotate(-.7deg)}to{transform:translateY(4px) rotate(.9deg)}}
-.own{background:linear-gradient(#07627f,#07627f 30px,var(--star) 31px);padding-top:80px;padding-bottom:40px}
-.end{height:calc(var(--dock,190px) + 26px);background:linear-gradient(#07627f,#07627f 30px,var(--star) 31px)}.own+.end{background:var(--star)}
+/* what somebody found by himself stands on an island of its own, in the sky above all the others */
+.own{background:#4fb3e6;padding-bottom:calc(var(--spot)*.36)}.own+.air{padding-top:clamp(12px,1.4vw,24px)}
+.own .row{grid-template-columns:repeat(auto-fill,calc(var(--spot)*1.12));gap:calc(var(--spot)*.26) 0;filter:drop-shadow(0 14px 12px #05202e26)}
+.own .spot::before{content:"";position:absolute;z-index:-1;inset:50% -1px auto;height:74%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 72' preserveAspectRatio='none'%3E%3Cpath fill='%23a8703d' d='M0 44H110V56C98 57 92 70 70 71C48 72 34 60 22 58C12 56 6 58 0 56Z'/%3E%3Cpath fill='%238d5c34' d='M0 44H110V50C92 48 84 60 62 59C40 58 28 50 0 50Z'/%3E%3Cpath fill='%237fbf6d' d='M0 18H110V46C96 44 88 51 72 50C52 49 44 43 30 46C18 49 8 44 0 46Z'/%3E%3Cpath fill='%23e9e2cd' d='M0 0H110V20H0Z'/%3E%3Cpath fill='%234a5963' d='M0 2H110V18H0Z'/%3E%3Cpath fill='%23fffdf6' d='M8 9.200H38V10.900H8ZM63 9.200H93V10.900H63Z'/%3E%3C/svg%3E") 0 0/100% 100%}
+.own .spot{z-index:0}.own .spot:first-child::before{border-radius:calc(var(--spot)*.09) 0 0 calc(var(--spot)*.5)/calc(var(--spot)*.09) 0 0 calc(var(--spot)*.44);left:0}
+.own .spot:last-child::before{border-radius:0 calc(var(--spot)*.09) calc(var(--spot)*.5) 0/0 calc(var(--spot)*.09) calc(var(--spot)*.44) 0;right:0}
+.own .spot:first-child:last-child::before{border-radius:calc(var(--spot)*.09) calc(var(--spot)*.09) calc(var(--spot)*.5) calc(var(--spot)*.5)/calc(var(--spot)*.09) calc(var(--spot)*.09) calc(var(--spot)*.44) calc(var(--spot)*.44)}
+.end{height:calc(var(--dock,190px) + 26px);background:linear-gradient(#07627f,#07627f 30px,var(--star) 31px)}
 
 /* ---- a place in the album */
 .spot{position:relative;display:block;width:100%;height:var(--row);text-align:center;border-radius:20px}
@@ -92,6 +97,16 @@ header nav{grid-row:1/3;grid-column:2;display:flex;gap:1.3rem;align-items:center
 .stack img{width:100%;height:100%;object-fit:contain}
 .stack b{margin-left:8px;font-size:1.2rem}
 .said p{margin-top:.28em;max-width:46em}
+.said p.need{font-weight:600}
+/* finished: they come driving in, one after another */
+.fresh .stack button{animation:roll .95s cubic-bezier(.16,.9,.3,1.12) both;animation-delay:calc(var(--i)*.16s)}
+.fresh .stack button img,.fresh .stack button svg{animation:hop .5s ease-out both;animation-delay:calc(var(--i)*.16s + 1.15s)}
+.fresh .stack b{animation:show .4s 1.6s both}
+.fresh h2{animation:pop .55s .75s cubic-bezier(.3,1.7,.5,1) both;transform-origin:0 70%}
+@keyframes roll{from{transform:translateX(-62vw)}}
+@keyframes hop{0%,100%{transform:none}40%{transform:translateY(-15px) rotate(-3deg)}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+@keyframes show{from{opacity:0}}
 .acts{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 .line{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21.5rem),1fr));gap:clamp(14px,1.6vw,26px) clamp(18px,2.2vw,40px);align-items:start;max-height:44vh;overflow:hidden auto;padding:6px 6px 4px;margin:-6px -6px 0;scrollbar-width:thin}
 .line .rest{align-self:center;font-weight:600}
@@ -155,6 +170,9 @@ pre{font:12.5px/1.5 ui-monospace,Consolas,monospace;background:#05202e;color:#cf
 .grip.man{border-color:var(--ink);background:var(--star)}
 .grip.man.side{border:0;background:none;border-radius:0;transform:translate(-33%,-74%)}.grip.man svg{width:100%;height:100%;display:block;overflow:visible}
 .warn{background:var(--star);border-radius:16px;padding:.7em 1em .8em;font-weight:600}
+.tint{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.asis{display:flex;align-items:center;gap:9px;border-radius:17px;background:#05202e0d;font-weight:600;font-size:1rem;padding:0 15px 0 0}.asis[aria-pressed=true]{box-shadow:0 0 0 3px var(--white),0 0 0 6px var(--ink)}
+.asis::before{content:"";width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px #05202e30}
 @media (max-width:820px){.duo{grid-template-columns:1fr}.idle{grid-template-columns:auto 1fr}.idle ol{display:none}.views{grid-template-columns:1fr}header{grid-template-columns:1fr}header nav{grid-row:auto;grid-column:1}.said{flex-direction:column;align-items:flex-start}.needs li{grid-template-columns:36px 1fr}.needs li>button{grid-column:2;justify-self:start}}
 @media (min-width:2200px){body{font-size:1.32rem}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

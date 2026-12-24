@@ -42,7 +42,7 @@ static void need(bool ok,const char* what,double a=0.,double b=0.,double c=0.) {
 static double Deep(double x,double y) { const wijk::Plan& m=wijk::Of(wijk::TownAt(x,y)); const wijk::Near n=wijk::Nearest(m,x,y,12.,false,false); if(n.street<0) return 9.; const double d=m.streets[size_t(n.street)].half-n.away; return d>0.?d:9.; }
 static B::World Everything()
 {
-    B::World w; const char* file=std::getenv("BURGERS_WORLD"); std::ifstream in(file?file:"Tests/Stad.txt"); std::string line;
+    B::World w; const char* file=std::getenv("BURGERS_WORLD"); std::ifstream in(file?file:"Tests/World.txt"); std::string line;
     double near=1e9; int table=0; (void)near;
     while(std::getline(in,line)) {
         std::istringstream s(line); char sort=0; s>>sort;
@@ -128,6 +128,7 @@ int main(int argc,char** argv)
 
     // ---- Every way: not through a wall, not over the asphalt except where the zebras are, no jump in height.
     Game* g=new Game; g->walls=world.walls;
+    struct Wall { long n=0; double x=0.,y=0.,z=0.; }; std::map<std::pair<int,int>,Wall> inside;
     long steps=0,walled=0,driven=0; double jump=0.; double wx=0.,wy=0.;
     for(const B::Group& one:p.groups) for(int k=0;k<one.many;k+=1) {
         const B::Leg& l=p.legs[size_t(one.legs+k)]; if(l.does!=B::Does::Walk) continue;
@@ -137,11 +138,12 @@ int main(int argc,char** argv)
             if(i<l.first+4 || i>l.last-4) continue;                // the door, the chair
             for(double s=0.;s<far;s+=.5) {
                 const double x=a.x+(b.x-a.x)*s/far,y=a.y+(b.y-a.y)*s/far,z=a.z+(b.z-a.z)*s/far; steps++;
-                if(g->Obstructed(x,y,z+.45,.18,1.)) { walled++; if(walled<6) std::printf("  wall at %.1f %.1f %.1f\n",x,y,z); }
+                if(g->Obstructed(x,y,z+.45,.18,1.)) { walled++; const std::pair<int,int> key{int(std::floor(x/4.)),int(std::floor(y/4.))}; auto& w=inside[key]; if(!w.n++) { w.x=x; w.y=y; w.z=z; } }
                 if(wijk::Driven(x,y) && Deep(x,y)>1.8) { bool zebra=false; for(int v=0;v<l.overs;v++) { const auto& o=p.crossings[size_t(l.over+v)]; zebra|=a.run+s>o.from-.4 && a.run+s<o.to+.4; } if(!zebra) { driven++; if(driven<6) std::printf("  asphalt at %.1f %.1f\n",x,y); } }
             }
         }
     }
+    { std::vector<Wall> most; for(const auto& w:inside) most.push_back(w.second); std::sort(most.begin(),most.end(),[](const Wall& u,const Wall& v) { return u.n>v.n; }); std::printf("in a wall at %zu places:",most.size()); for(size_t i=0;i<most.size() && i<24;i++) std::printf("  %ld at (%.1f, %.1f, %.1f)",most[i].n,most[i].x,most[i].y,most[i].z); std::printf("\n"); }
     std::printf("ways: %ld places looked at, %.3f%% in a wall, %.3f%% on the asphalt, highest step %.2f m (%.1f, %.1f)\n",steps,100.*walled/std::max(1l,steps),100.*driven/std::max(1l,steps),jump,wx,wy);
     need(walled<steps/500,"through a wall",double(walled)); need(driven<steps/500,"on the asphalt",double(driven)); need(jump<1.2,"a step too high",jump,wx,wy);
 

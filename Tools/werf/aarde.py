@@ -75,6 +75,32 @@ def rondom(p, kleurfn, bult=.22, mat="maan", z0=0., z1=HOOG, na=128, nz=88, seed
     p.add(mat, P, T, N[T], U[T], C[T])
     return p
 
+def wand(a, z, bult, seed, r=R0, z0=0., z1=HOOG):
+    """How far from the axis the wall of rondom() lies there (the same bumps)."""
+    a, z = np.broadcast_arrays(np.asarray(a, float), np.asarray(z, float))
+    D = np.column_stack([np.cos(a).ravel() * 3, np.sin(a).ravel() * 3, z.ravel()])
+    e = np.clip(np.minimum(z - z0, z1 - z) / 1.6, 0, 1).ravel()
+    return (r + np.maximum((bult * ruis(D, .9, seed) + bult * .45 * ruis(D, 2.6, seed + 1)) * e, -1.2)).reshape(a.shape)
+
+
+def vuur(p, P, heet, val=0., groot=0., naar=(0, 0, 1), rond=False):
+    """Fire on a grid of points P (a,b,3), in M_WerfLava: heet (a,b) says how hot it is (0 black crust with a glimmer in its seams, 1 its bright heart), val how it runs down, groot
+    how great the pieces of crust are. naar: the side one sees it from."""
+    P = np.asarray(P, float)
+    V = P.reshape(-1, 3)
+    q = Part().sheet(P, "lava", closed_v=rond)
+    for c in q.mats["lava"]:
+        T, N = c[1], c[2]
+        w = np.broadcast_to(np.asarray(naar(V) if callable(naar) else naar, float), V.shape)[T]
+        if np.sum(N * w) < 0:
+            c[1], c[2] = T[:, ::-1], -N[:, ::-1]
+        K = np.stack(np.broadcast_arrays(np.clip(heet, 0, 1), val, groot, 1.), -1) if np.ndim(heet) == 2 else None
+        c[4] = np.array(K.reshape(-1, 4)[c[1]], dtype=c[4].dtype)
+    for m, l in q.mats.items():
+        for c in l:
+            p.add(m, c[0], c[1], c[2], c[3], c[4])
+    return p
+
 
 def strooi(k, z0=1.5, z1=28.):
     """Place k of a scattering that leaves no rows and no holes: angle and height."""
@@ -625,15 +651,17 @@ def kamer_draak():
         q = np.array(pts)
         u = np.linspace(0, 12, 49)
         q = np.column_stack([np.interp(u, np.arange(13), q[:, 0]) + .012 * np.sin(u * 5 + k), np.interp(u, np.arange(13), q[:, 1]) + .10 * np.sin(u * 3.1 + k)])
-        w = (.07 + (.20 if k % 3 else .34) * np.sin(np.linspace(.03, PI - .03, 49))) * (1 + .22 * np.sin(np.linspace(0, 34, 49) + k))
+        w = (.07 + (.22 if k % 3 else .38) * np.sin(np.linspace(.03, PI - .03, 49))) * (1 + .22 * np.sin(np.linspace(0, 34, 49) + k))
         d = np.gradient(q * (5.9, 1), axis=0)
         d = np.column_stack([-d[:, 1], d[:, 0]]) / np.linalg.norm(d, axis=1)[:, None]
-        rij = []
-        for f, r in ((-1, 6.12), (-.55, 5.78), (0, 5.72), (.55, 5.78), (1, 6.12)):
+        # it follows the bumps of the wall, a hand thick in the middle and its edges in the rock
+        rij, heet, lang = [], [], np.sin(np.linspace(.0, PI, 49)) ** .6
+        for f, op, h in ((-1, -.10, 0.), (-.72, .03, .22), (-.38, .07, .72), (0, .085, 1.), (.38, .07, .72), (.72, .03, .22), (1, -.10, 0.)):
             a_, z_ = q[:, 0] + d[:, 0] * w * f / 5.9, q[:, 1] + d[:, 1] * w * f
+            r = wand(a_, z_, .34, 41) - op
             rij.append(np.column_stack([r * np.cos(a_), r * np.sin(a_), z_]))
-        kern = np.tile(np.array([rgb(c) for c in ("#e8380a", "#ffb02a", "#ffb02a", "#e8380a")])[None], (48, 1, 1))
-        p.sheet(np.stack(rij, 1), "bordlicht", kern, None, True)
+            heet.append(h * (.25 + .75 * lang))
+        vuur(p, np.stack(rij, 1), np.stack(heet, 1), 0., 0., lambda V: V * (-1, -1, 0))
     # the ledge, warm stones round it
     t = np.linspace(-.66, .66, 19)
     for k, (z0, r0) in enumerate(((11.0, 4.05), (10.4, 4.7))):
@@ -642,15 +670,30 @@ def kamer_draak():
     for k in range(9):
         b = -.55 + 1.1 * k / 8
         p.ball((4.18 * math.cos(b), 4.18 * math.sin(b), 11.02), .13 + .05 * (k % 3), "maan", "#6a544a", 9, 6)
-    for a, z, l in ((2.2, 8, 5.), (3.4, 22, 7.), (4.6, 12, 6.), (2.9, 28, 8.), (5.4, 27, 9.)):      # falls of kind fire, with a pool below them
-        t = np.linspace(0, 1, 26)
-        for m, (c, r) in enumerate((("#ff7a1a", .42), ("#ffc040", .24), ("#fff0a0", .11))):
-            p.sweep(np.column_stack([(5.88 - .16 * m - .30 * np.sin(t * PI) ** 2) * np.cos(a + .03 * np.sin(t * 9 + m)), (5.88 - .16 * m - .30 * np.sin(t * PI) ** 2) * np.sin(a + .03 * np.sin(t * 9 + m)), z - l * t]),
-                    np.column_stack([np.cos(np.arange(10) * PI / 5), np.sin(np.arange(10) * PI / 5)]), "bordlicht", c, True, False, True, hard=80, scale=r * (.7 + .6 * t + .12 * np.sin(t * 22 + m)))
-        ell_(p, (5.75 * math.cos(a), 5.75 * math.sin(a), z - l - .1), (.95, .95, .30), "#ff9a2a", "bordlicht", 20, 10)
-        for k in range(5):
-            b = k * 1.26
-            p.ball(((5.7 - .5 * abs(math.cos(b))) * math.cos(a + .16 * math.sin(b)), (5.7 - .5 * abs(math.cos(b))) * math.sin(a + .16 * math.sin(b)), z - l - .15), .26, "maan", "#5a453c", 9, 6)
+    for n, (a, z, l) in enumerate(((2.2, 8, 5.), (3.4, 22, 7.), (4.6, 12, 6.), (2.9, 28, 8.), (5.4, 27, 9.))):      # falls of kind fire, with a pool below them
+        t, b = np.linspace(0, 1, 34), np.linspace(-PI * .62, PI * .62, 15)                  # round at the front, open where it lies against the rock
+        dik = .46 * (.72 + .55 * t + .10 * np.sin(t * 17 + n) + .05 * np.sin(t * 41 + 2 * n)) * np.sqrt(np.minimum(1, t / .10))      # it wells up out of the rock
+        a_ = a + .03 * np.sin(t * 7 + n)
+        r = wand(a_, z - l * t, .34, 41) + .10 - .34 * np.sin(np.minimum(t * 1.5, 1.) * PI / 2)
+        B, S = np.meshgrid(b, t, indexing="ij")
+        ribbel = 1 + .10 * np.sin(B * 7 + S * 6 + n) + .05 * np.sin(B * 13 - S * 9)
+        uit, opzij = dik[None] * np.cos(B) * ribbel, dik[None] * np.sin(B) * 1.15
+        R_ = r[None] - uit
+        P = np.stack([R_ * np.cos(a_)[None] - opzij * np.sin(a_)[None], R_ * np.sin(a_)[None] + opzij * np.cos(a_)[None], np.broadcast_to(z - l * t, B.shape)], -1)
+        vuur(p, P, np.clip(np.cos(B * .80) ** 1.3 * (.70 + .30 * S) + .10 * np.sin(B * 5 + S * 11 + n), 0, 1), 1., .15, lambda V: V * (-1, -1, 0))
+        # the pool: a dish of fire on a shelf of stones, hottest where the fall comes in
+        c, f = np.linspace(0, 2 * PI, 41), np.linspace(1, 0, 13)
+        C, F_ = np.meshgrid(c, f, indexing="ij")
+        r1 = max(5.85, float(wand(a, z - l, .34, 41)) - .35)
+        X, Y = .92 * F_ * np.cos(C) * (1 + .05 * np.sin(C * 3 + n)), 1.10 * F_ * np.sin(C)
+        Zp = z - l - .02 + .16 * np.exp(-((X ** 2 + Y ** 2) / .12)) - .10 * F_ ** 4
+        P = np.stack([(r1 + X) * math.cos(a) - Y * math.sin(a), (r1 + X) * math.sin(a) + Y * math.cos(a), Zp], -1)
+        vuur(p, P, np.clip(1.05 - .95 * np.hypot(X, Y), .12, 1), 0., .25)
+        p.lathe([(.05, -.95), (.50, -.62), (.86, -.30), (1.00, -.12), (.95, -.03)], "maan", "#4a362e", 22, ((r1) * math.cos(a), (r1) * math.sin(a), z - l), hard=60)
+        for k in range(9):
+            b_ = PI / 2 + PI * (k + .5) / 9 + .12 * math.sin(k * 5. + n)
+            x, y = .93 * math.cos(b_), 1.10 * math.sin(b_)
+            p.ball(((r1 + x) * math.cos(a) - y * math.sin(a), (r1 + x) * math.sin(a) + y * math.cos(a), z - l - .05), .17 + .06 * ((k * 3 + n) % 4) / 3, "maan", "#5a453c", 9, 6)
     return p
 
 
@@ -1180,9 +1223,8 @@ def grot():
     r = GROT * math.sqrt(1 - (z0 / GROT / DIEP) ** 2) + 1.4
     a, q = np.linspace(0, 2 * PI, 161), np.linspace(0, 1, 50)
     Q = np.stack([np.column_stack([r * f * np.cos(a), r * f * np.sin(a), np.full(161, z0) + .05 * np.sin(a * 6 + f * 20) * (f > 0)]) for f in q[::-1]], 1)
-    gloed = np.clip(.5 + .5 * ruis(Q.reshape(-1, 3), .55, 98) - .35 * np.repeat([q[::-1]], 161, 0).ravel(), 0, 1)
-    c = (meng("#e8380a", "#ffd23a", gloed)).reshape(161, 50, 4)
-    p.sheet(Q, "bordlicht", (c[:-1, :-1] + c[1:, 1:]) / 2, None, True)
+    wel = .5 + .5 * ruis(Q.reshape(-1, 3), .32, 98).reshape(Q.shape[:2])
+    vuur(p, Q, np.clip(.22 + .55 * np.clip(wel, 0, 1) - .22 * q[::-1][None], .06, 1), 0., 1.)
     g = np.random.default_rng(95)
     for k in range(6):                                              # rocks in it, each with a crystal
         b, d = (.62, 1.1, 2.3, -.75, -1.6, -2.5)[k], 7.5 + 3.5 * g.random()      # beside his way, not under it

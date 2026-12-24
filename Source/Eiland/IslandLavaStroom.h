@@ -25,9 +25,9 @@ constexpr double Shin=.45;                                    // no stream fills
 // rock that is higher as an island in it. A field of squares of `step` metres.
 struct Lake {
     double x0=0.,y0=0.,level=0.; int nx=0,ny=0; static constexpr double step=2.;
-    std::vector<unsigned char> in;                            // 1: lava at that corner
-    double Top(int i,int j,double land) const;                // how high the sheet lies at that corner: level, also on under the shore; where it ends without a shore it goes into the ground
-    bool Wet(int i,int j,double land) const { return in[size_t(j)*size_t(nx)+size_t(i)] && level>land+.02; }
+    std::vector<float> top;                                   // how high the sheet lies at that corner, also on under the shore: level, and falling along the tongue in the north; -1e9 inside the cone
+    double Top(int i,int j) const { return top[size_t(j)*size_t(nx)+size_t(i)]; }
+    bool Wet(int i,int j,double land) const { return Top(i,j)>land+.02; }
 };
 const Lake& Crater();
 bool InLake(double x,double y,double more=0.);                 // is there lava in the crater here, or within `more` metres
