@@ -286,7 +286,7 @@ void AIslandPilot::SamenSend(double Dt)
         if(One.Clip) {
             const int Which=HeroClip();
             const auto& K=IslandHero::Clips[Which];
-            M.clip=uint8(Which); M.frame=K.Loop?FMath::Fmod(FMath::Max(0.,One.At),double(K.Frames)):FMath::Clamp(One.At,0.,double(K.Frames));
+            M.clip=uint8(Which); M.frame=K.Loop && K.Frames>0?FMath::Fmod(FMath::Max(0.,One.At),double(K.Frames)):FMath::Clamp(One.At,0.,double(K.Frames));
         }
         const bool Air=Game.airborne || Game.Aloft() || Game.skydive || Game.chute;
         if(Game.siren) M.flags|=Flag::Siren;
