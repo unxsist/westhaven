@@ -101,6 +101,11 @@ int main()
             for(int i=-I;i<=I;i++) for(int j=-J;j<=J;j++) if(double x=0.,y=0.;W.Woont(g,v,i,j,x,y)) { ++homes; if(const double q=deep(x,y);q>.15) { ++wet; std::printf("  %s live %.1f m under water at %.0f %.0f\n",Wild::Naam(v),q,x,y); } }
         }
         std::printf("homes: %d, %d of them in the water\n",homes,wet); Must(wet==0,"nobody lives in a stream");
+        // The fields of the cows, the sheep and the horses, and the crates with apples.
+        int nat=0; for(const auto& f:Herds::Fields()) { double most=0.; for(int r=0;r<=24;r+=2) for(int k=0;k<24;k++) most=std::max(most,deep(f.x+r*std::cos(k*.2618),f.y+r*std::sin(k*.2618))); if(most>.15) { ++nat; std::printf("  a field at %.0f %.0f has %.1f m of water in it\n",f.x,f.y,most); } }
+        std::printf("fields: %d, %d of them with water\n",int(Herds::Fields().size()),nat); Must(nat==0,"no field has a stream in it"); Must(Herds::Fields().size()>=24,"there are enough fields");
+        W.Bouw(g); int crates=0,wetCrates=0; for(size_t i=0;i<Dieren::Kratten().size() && i<W.kratGoed.size();i++) if(W.kratGoed[i]) { ++crates; const auto& k=Dieren::Kratten()[i]; wetCrates+=deep(k.x,k.y)>.15; }
+        std::printf("crates: %d of %d stand, %d in water\n",crates,int(Dieren::Kratten().size()),wetCrates); Must(wetCrates==0,"no crate stands in the water");
         Rnd dice{77u}; int places=0,out=0,runs=0; double under=0.,slow=0.;
         for(int tries=0;tries<400000 && places<6;tries++) {
             const double x=-3400.+6800.*dice(),y=-3400.+6800.*dice(); if(const double q=deep(x,y);q<.8 || q>2.2) continue;

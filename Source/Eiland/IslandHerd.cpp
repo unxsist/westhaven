@@ -19,18 +19,24 @@ const std::vector<Herds::Field>& Herds::Fields()
             for(int k=0;k<12;k++) { const double r=k%2?26.:13.,a=k*.5236,q=Terrain(x+r*std::cos(a),y+r*std::sin(a)); if(std::abs(q-z)>.21*r || q<1.2) return false; }
             return true;
         };
+        // A stream or a tarn within thirty metres: a cow would walk over the bottom of it. Looked at when all are chosen, so that the others stay where they were.
+        const auto wet=[](double x,double y) {
+            for(int r=0;r<=30;r+=3) for(int k=0,n=r?int(r*2.1):1;k<n;k++) { const double a=k*6.2831853/n,px=x+r*std::cos(a),py=y+r*std::sin(a); if(shape::Flow f;shape::Current(px,py,f) && f.z>Terrain(px,py)+.12) return true; }
+            for(const Basin& b:shape::Tarns()) if(std::hypot(x-b.x,y-b.y)<b.halfX+30. && Terrain(b.x,b.y)<b.level && std::abs(Terrain(x,y)-b.level)<12.) return true;
+            return false; };
+        const auto dry=[&]() { t.erase(std::remove_if(t.begin(),t.end(),[&](const Field& f) { return wet(f.x,f.y); }),t.end()); };
         const auto good=[&](double x,double y) { return shape::Part(Biome::Meadow,x,y)+shape::Part(Biome::Heath,x,y)+shape::Part(Biome::Flowers,x,y)>=.55 && flat(x,y); };
         // The four of the old island, where the land still has room for them.
         for(const Field& f:std::initializer_list<Field>{{-860.,690.,Kind::Cow,9},{-590.,-575.,Kind::Sheep,12},{420.,360.,Kind::Horse,5},{620.,-430.,Kind::Sheep,9}}) if(flat(f.x,f.y)) t.push_back(f);
         unsigned dice=20261223u; const auto roll=[&]() { dice=dice*1664525u+1013904223u; return double(dice>>8)*(1./16777216.); };
         for(const CountryRoad& way:CountryRoads()) if(way.rank<3) for(double s=140.;s<RoadLength(way)-100.;s+=70.) for(double side:{-1.,1.,-2.1,2.1}) {
-            if(t.size()>=34) return t;
+            if(t.size()>=34) { dry(); return t; }
             double yaw=0.; const Waypoint p=RoadAt(way,s,&yaw); const double off=side*(34.+22.*roll()),x=p.x-off*std::sin(yaw),y=p.y+off*std::cos(yaw); bool near=false;
             for(const Field& f:t) near|=std::hypot(f.x-x,f.y-y)<340.;
             if(near || !good(x,y)) continue;
             const double luck=roll(); const Kind kind=luck<.42?Kind::Cow:luck<.76?Kind::Sheep:Kind::Horse; t.push_back({x,y,kind,kind==Kind::Cow?8:kind==Kind::Sheep?11:5});
         }
-        return t; }();
+        dry(); return t; }();
     return fields;
 }
 namespace herd

@@ -359,7 +359,7 @@ void Dieren::Wild::Bouw(Game& g)
     in(0.,2.43,4.3,.07,-1.,2.5,false); for(double s:{-1.,1.}) in(s*4.33,.85,.07,1.5,-1.,2.0,false);
     in(2.55,.85,1.02,.26,-1.,.80,false);
     in(kistX-stalX,kistY-stalY,.36,.26,kistZ-stalZ-.5,kistZ-stalZ+.42,true);        // the crate with apples
-    for(const Krat& k:Dieren::Kratten()) { const bool vrij=!g.Obstructed(k.x,k.y,k.z+.3,1.1,1.6); kratGoed.push_back(vrij); if(!vrij) continue; const bool dwars=std::abs(std::sin(k.yaw))>.7071; Block b{k.x,k.y,dwars?.26:.36,dwars?.36:.26,k.z+.42,k.z-.5}; b.deck=true; g.walls.push_back(b); }
+    for(const Krat& k:Dieren::Kratten()) { const bool vrij=!g.Obstructed(k.x,k.y,k.z+.3,1.1,1.6) && !g.Pool(k.x,k.y,Terrain(k.x,k.y)+.12); kratGoed.push_back(vrij); if(!vrij) continue; const bool dwars=std::abs(std::sin(k.yaw))>.7071; Block b{k.x,k.y,dwars?.26:.36,dwars?.36:.26,k.z+.42,k.z-.5}; b.deck=true; g.walls.push_back(b); }
     for(int i=0;i<7;i++) { const double y=-3.08+i*.88,at=y+.44,k=at<0.?(4.35-2.95-.1)/2.3:(4.35-2.55-.1)/2.3,top=4.35+.16-std::sqrt(at*at+.05)*k+.19; in(0.,at,4.95,.45,top-.36,top,true); }
     in(paalX-stalX,paalY-stalY,.14,.14,paalZ-stalZ-1.,paalZ-stalZ+6.1,false); Block nest{paalX,paalY,.62,.62,paalZ+PaalHoog-.05,paalZ+6.1}; nest.deck=true; g.walls.push_back(nest);
     // The pond: water in the shape of a cross, a floor of mud, stones all round, and the house of the ducks on its post.
