@@ -248,7 +248,7 @@ def romp(p, wit, rand, rng, L=4.6, B=.85, binnen=True):
     # the stern is a flat board
     q = vel(1., 0.)[0]
     P = np.vstack([q, [(q[0, 0], 0, .2)]]); k = len(q)
-    p.add("paint", P, [(i, i + 1, k) for i in range(k - 1)] + [(k - 1, 0, k)], None, None, rgb(rand)); p.add("paint", P + [.05, 0, 0], [(i + 1, i, k) for i in range(k - 1)] + [(0, k - 1, k)], None, None, rgb(rand))
+    p.add("paint", P, [(i + 1, i, k) for i in range(k - 1)] + [(0, k - 1, k)], None, None, rgb(rand)); p.add("paint", P + [.05, 0, 0], [(i, i + 1, k) for i in range(k - 1)] + [(k - 1, 0, k)], None, None, rgb(rand))
     for s in (0, -1):
         p.pipe(vel(1., 0.)[:, s] + [0, 0, .01], .045, "paint", rand, 8)
     for x in (-1.15, .0, 1.05):

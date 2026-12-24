@@ -536,7 +536,7 @@ def boot(wit, rand):
     return lambda rng: bootromp(Part(), wit, rand, rng)
 
 
-NAMEN = {"Wit1": wit1, "Wit2": wit2, "Wit3": wit3, "Wit4": wit4, "Wit5": wit5, "Wit6": wit6, "Wit7": wit7, "Koepelkap": kap, "Kruik1": kruik(0), "Kruik2": kruik(1), "Witbank": witbank, "Tafel": tafel, "Put": put_, "Olijf": olijf, "Klokpoort": poort, "Klok": klok, "Molen": molen, "Molenwiek": wieken,
+NAMEN = {"Wit1": wit1, "Wit2": wit2, "Wit3": wit3, "Wit4": wit4, "Wit5": wit5, "Wit6": wit6, "Wit7": wit7, "Koepelkap": kap, "Kruik1": kruik(0), "Kruik2": kruik(1), "Witbank": witbank, "Tafel": tafel, "Put": put_, "Olijf": olijf, "Klokpoort": poort, "Dorpsbel": klok, "Molen": molen, "Molenwiek": wieken,
          "Cabine": cabine, "Cabinespoor": spoor, "Glijgoot": glijbaan, "Bovenplein": bovenplein, "Witboot1": boot("#ffffff", "#1f5fb8"), "Witboot2": boot("#6fb0e0", "#ffffff"), "Witboot3": boot("#ffffff", "#e8503a"), "Witkotter": lambda r: kotter(r, "#1f5fb8", "#ffffff")}
 
 
@@ -565,7 +565,7 @@ def dorp(ps, grond):
     for b in G["boats"]: zet_(b["m"], b["x"] - mx, b["y"] - my, 0, b["yaw"])
     for a in G["mills"]: zet_("Molen", a[0] - mx, a[1] - my, a[2], a[3] + q90); f = (math.cos(a[3]), math.sin(a[3])); zet_("Molenwiek", a[0] - mx + f[0] * 3.05, a[1] - my + f[1] * 3.05, a[2] + 7.15, a[3] + q90)
     o = pol(G["poort"], 0, ROWS[-1]["z"]); zet_("Klokpoort", *o, q90)
-    for x, h in ((-3.3, -.15), (-1.55, .35), (0, 1.0), (1.55, .35), (3.3, -.15)): zet_("Klok", o[0], o[1] - x, o[2] + 5.0 + h, q90)
+    for x, h in ((-3.3, -.15), (-1.55, .35), (0, 1.0), (1.55, .35), (3.3, -.15)): zet_("Dorpsbel", o[0], o[1] - x, o[2] + 5.0 + h, q90)
     c = np.array(G["rope"]); m = c[0] + (c[1] - c[0]) * .45; zet_("Cabine", m[0] - mx, m[1] - my, m[2], -(-1.16) + q90); zet_("Put", *pol(ROWS[4]["r"] + 5.4, 0, ROWS[4]["z"]), q90); zet_("Olijf", *pol(ROWS[4]["r"] + 5.6, .062, ROWS[4]["z"]), 0)
 
 
