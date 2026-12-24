@@ -1204,7 +1204,7 @@ def sneeuw2():
         P = np.array([[(v[0], Y[j], v[1]) for j, v in enumerate(r)] for r in P])
         p.sheet(P, "stuc", SNEEUW, None, flip=s < 0)
         onder = np.array([[((a + (b - a) * u)[0], y, (a + (b - a) * u)[1]) for y in (Y[0], Y[-1])] for u in (0, 1)])
-        p.sheet(onder, "wood", hout, np.array([[(0, 0), (0, 7)], [(7.5, 0), (7.5, 7)]]), flip=s < 0)
+        p.sheet(onder, "wood", hout, np.array([[(0, 0), (0, 7)], [(7.5, 0), (7.5, 7)]]), flip=s > 0)          # the boards look down
         for j in (0, -1):
             p.sheet(np.array([P[:, j], [((a + (b - a) * u)[0], Y[j], (a + (b - a) * u)[1]) for u in U]]), "stuc", tone(SNEEUW, .95), None, two=True)
         p.sheet(np.array([P[0], [(a[0], y, a[1]) for y in Y]]), "stuc", SNEEUW, None, two=True)

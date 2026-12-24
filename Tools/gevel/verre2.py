@@ -1193,7 +1193,7 @@ def heuvel1():
     y1, yb, bx, hz = yf - .5, -6.6, 2.5, 2.45
     S = np.linspace(0, PI, 17)
     gew = lambda y: [(bx * np.sign(math.cos(t)) * abs(math.cos(t)) ** .55, y, .10 + hz * math.sin(t) ** .62) for t in S]
-    p.sheet(np.array([gew(y1 + .1), gew(yb)]), "glowpaint", rgb("#f8e6c0", .28), None, flip=True)
+    p.sheet(np.array([gew(y1 + .1), gew(yb)]), "glowpaint", rgb("#f8e6c0", .28), None, two=True)
     p.sheet(np.array([[(v[0], y1 + .08, v[2]) for v in gew(0)], [(R * 1.0 * math.cos(t), y1 + .08, max(.1, zd + R * math.sin(t))) for t in S]]), "glowpaint", rgb("#f8e6c0", .22), None, two=True)
     p.sheet(np.array([gew(yb), [(0, yb, .1)] * 17]), "glowpaint", rgb("#f4d8a0", .3), None, two=True)
     for k in range(4):                                     # ribs of wood

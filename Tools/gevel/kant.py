@@ -7,6 +7,7 @@ import numpy as np
 TWEE = ("glass", "leaf", "flora", "doek")      # materials that show both sides by themselves (GevelArt.py), and panes
 PLAAT = ("kamer", "kantoor", "ruit", "affiche")            # painted depth or a picture: it has one right side, the maker knows which; never touched
 RUIM = 3                                                       # so many of the 26 ways out must lead into the open before a place counts: a closed attic with a crack is not one
+RAND = ((.95, .025, .025), (.025, .95, .025), (.025, .025, .95), (.485, .485, .03), (.03, .485, .485), (.485, .03, .485))   # just inside the corners and the edges
 GA = math.pi * (3 - math.sqrt(5))
 
 
@@ -140,6 +141,12 @@ def kant(part, name="", ver=1.5, stil=False):
                 waar.append((A, m, "gekeerd", mid[w].mean(0).round(2)))
                 voor, achter = achter, voor
                 achter = max(achter, .06)                                      # what was turned keeps its old side as well: a wrong turn can then never make a hole
+            if not flip[w[0]] and achter <= .05 and A > .5:                 # a big sheet of a few triangles: only its rim may stick out (the eaves), and there the middle says nothing
+                groot = w[np.argsort(-area[w])[:6]]
+                groot = groot[area[groot] > .25]
+                rand = [(P[T[t]].T @ np.array(b), n[t]) for t in groot for b in RAND]
+                achter = max((ziet([q], [-v]) for q, v in rand), default=0.)
+                achter = achter if achter > .12 else 0.
             if achter > .05 and A > .02:
                 twee[w] = True
                 dubbel += 1

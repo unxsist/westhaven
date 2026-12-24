@@ -141,7 +141,7 @@ def gracht(naam, w, etages, mat, col, vorm, seed, deurkol, frame=WHITE, luiken=N
         q = blokvorm(w, D)
         strook(p, q, [(.0, .85), (-1.5, 3.2)], dak, WHITE, z=z)
         plaat(p, dij(q, -1.5), z + 3.0, z + 3.25, "stone", trim)
-        p.plate(q, (), z + .5, .54, mat, col)                  # down onto the walls: at .3 a slit of 20 cm stayed open
+        p.plate(q, (), z + .85, .89, mat, col)                 # from the walls up to where the roof begins: there one looked in under the tiles
         for x in ((-w * .24, w * .24) if w > 6 else (0,)):
             dakkapel(p, x, .02, z + .95, 1.35, 1.55, 1.6, rng, "zadel", dak)
         zz = None

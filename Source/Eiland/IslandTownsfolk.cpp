@@ -543,7 +543,7 @@ void AIslandPilot::CarryTown(double Dt)
             const int Long=Part.Y-Part.X+1;
             const TArray<FTransform> To(One.Now.GetData()+Part.X,Long), From(One.Before.GetData()+Part.X,Long);
             One.Body->BatchUpdateInstancesTransforms(Part.X,To,From,true,false,false);
-            One.Body->SetCustomData(Part.X,Part.Y,TConstArrayView<float>(One.Rows.GetData()+Part.X*Floats,Long*Floats),&Part==&Moved.Last());
+            One.Body->SetCustomData(Part.X,Part.Y,TConstArrayView<float>(One.Rows.GetData()+Part.X*Floats,Long*Floats),false);       // "dirty" makes the row anew every picture, and a pram or a bicycle, which has no bones, then counts as standing still: a smear
             FMemory::Memcpy(One.Before.GetData()+Part.X,To.GetData(),Long*sizeof(FTransform));
         }
     }

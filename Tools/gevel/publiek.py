@@ -166,7 +166,7 @@ def stadhuis():
     kroon(p, dij(to, -.15), zt - .3, .8, .5, tr)
     o8 = [(c[0] + (T / 2) * 1.02 * math.cos(a), c[1] + (T / 2) * 1.02 * math.sin(a)) for a in PI / 8 + np.arange(8)[::-1] * PI / 4]
     p.lathe([(0, 0), (T * .60, 0), (T * .56, .5), (T * .40, 2.6), (T * .24, 4.6), (T * .21, 5.0)], "leisteen", WHITE, 8, (*c, zt + .4), 20, turn=(PI / 8, 2 * PI + PI / 8))
-    p.lathe([(T * .23, 0), (T * .23, .3)], "stone", tr, 8, (*c, zt + 5.3), 20)
+    p.lathe([(T * .23, 0), (T * .23, .3), (0, .3)], "stone", tr, 8, (*c, zt + 5.3), 20)
     for k in range(8):
         a = k * PI / 4
         p.cyl((c[0] + 1.5 * math.cos(a), c[1] + 1.5 * math.sin(a), zt + 5.5), (c[0] + 1.5 * math.cos(a), c[1] + 1.5 * math.sin(a), zt + 8.0), .11, "stone", tr, 8)

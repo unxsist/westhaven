@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 argv = sys.argv[sys.argv.index("--") + 1:]
-uit, wil = argv[0], [a for a in argv[1:] if a not in ("nacht", "dicht", "hoog", "rij", "deur", "klein", "achter")]
+uit, wil = argv[0], [a for a in argv[1:] if a not in ("nacht", "dicht", "hoog", "rij", "deur", "klein", "achter", "kant")]
+kant_ = "kant" in argv                         # (build has an argv of its own)
 nacht, dicht, hoog, klein, deur_, achter_ = "nacht" in argv, "dicht" in argv, "hoog" in argv, "klein" in argv, "deur" in argv, "achter" in argv
 sys.argv = sys.argv[:sys.argv.index("--") + 1] + wil + ["nofbx"]
 from build import *
@@ -24,6 +25,32 @@ except Exception as e:
     print("CPU", e)
 sc.render.image_settings.file_format = "JPEG"
 sc.render.image_settings.quality = 88
+if kant_:                          # turned and doubled as the export does it
+    from kant import kant
+    for name in list(parts):
+        if not name.startswith("Flank"):
+            parts[name] = kant(parts[name].pack(), name, stil=True)
+    # A sheet with two sides is two faces on one spot, and here the wrong one may win: every twin a millimetre to its own side.
+    from kant import lappen
+    for name, p in parts.items():
+        for m in p.mats:
+            L = [[None if a is None else np.asarray(a) for a in c] for c in p.mats[m]]
+            na = np.cumsum([0] + [len(c[0]) for c in L])
+            twin = lappen(np.concatenate([c[0] for c in L]), np.concatenate([c[1] + n for c, n in zip(L, na)]))[2]
+            uit_, k = [], 0
+            for P, T, N, U, C in L:
+                w = twin[k:k + len(T)]
+                k += len(T)
+                if not w.any():
+                    uit_.append((P, T, N, U, C))
+                    continue
+                Q = P[T]
+                n = np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0])
+                n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+                Q = Q + np.where(w[:, None, None], n[:, None, :] * .0012, 0.)
+                i = T.reshape(-1)
+                uit_.append((Q.reshape(-1, 3), np.arange(len(i)).reshape(-1, 3), N if N is None or N.ndim == 3 else N[i], U if U is None or U.ndim == 3 else U[i], C))
+            p.mats[m] = uit_
 obs = {}
 s_ = "-n" if nacht else ""
 def parts_blad(kind):
