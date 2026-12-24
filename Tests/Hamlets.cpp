@@ -50,6 +50,17 @@ int main(int argc,char** argv)
             if(h.z-Terrain(fx+ox*.6,fy+oy*.6)<.10) continue;
             for(int n=0;n<11;n++) { const double top=h.z-.165*(n+1),far=.15+.30*n,low=Terrain(fx+ox*(far+.15),fy+oy*(far+.15)),in=n?0.:.15; if(top<low+.05) break; Block b{fx+ox*(far-in),fy+oy*(far-in),.155+in,half,top,top-std::max(.3,top-low+.35)}; b.turn=a; b.deck=true; g.walls.push_back(b); } }
     }
+    // Grass he walks on (the hill houses, the ridge roofs): what carries him is a stair under it, `Rug` lifts his shoes onto the grass itself. Nowhere may the stair stick out, nowhere lie so deep that the lift lets go.
+    { double deep=0.,out=0.; int spots=0,loose=0,proud=0;
+      for(const Set& e:sets) { const char* n=e.h->model+6; const bool hill=!std::strcmp(n,"Heuvel1"); if(!hill && std::strcmp(n,"Turf1")) continue;
+        for(double u=e.h->x0+.05;u<e.h->x1;u+=.15) for(double v=e.h->y0+.05;v<-1.;v+=.15) {
+            double x,y; at(*e.h,u,v,x,y); double grass=-9.; for(double z=e.h->z+4.8;z>e.h->z-1.;z-=.35) if(const double r=hamlet::Rug(x,y,z);r>0.) { grass=z+r; break; }
+            double under=Terrain(x,y); for(int k=0;k<e.s->NumBoxes;k++) { const auto& B=e.s->Boxes[k]; if(u>=B.X0 && u<=B.X1 && v>=B.Y0 && v<=B.Y1 && (B.bDeck || !hill)) under=std::max(under,e.h->z+double(B.Top)); }
+            if(grass<Terrain(x,y)+.05) continue;
+            spots++; const double gap=grass-under; deep=std::max(deep,gap); out=std::max(out,-gap); if(gap>1.5) loose++; if(gap<-.40) proud++;
+            if(gap>.02 && std::abs(under+hamlet::Rug(x,y,under)-grass)>.02) loose++;
+        } }
+      std::printf("grass he walks on: %d spots, the stair at most %.2f under it and %.2f above it (stones, chimneys)\n",spots,deep,out); if(spots<8000 || loose>spots/200 || proud>spots/25) { std::printf("  FAIL %d spots where he sinks into the grass, %d where he hangs above it\n",loose,proud); bad++; } }
     hamlet::Solid(g.walls);
     // The cities grow: nothing of a hamlet stands on a street, and no toy at all.
     const auto street=[&](const char* what,double x,double y,double r) { double c=1.e9; for(int t=0;t<2;t++) c=std::min(c,wijk::Clear(wijk::Of(t),x,y,r+30.)); if(c<r) { std::printf("  FAIL %s at (%.1f %.1f) stands on a street (%.1f)\n",what,x,y,c); bad++; } };

@@ -16,7 +16,8 @@ for naam, p in sorted(build.parts.items()):
             n += 1
             print("KIER %s %d strips: %s" % (naam, len(K), "; ".join("%s z %.1f from %.1f to %.1f, %.1f deep" % k for k in K[:14])), flush=True)
         voor = p.tris()
-        kant(p, naam)
+        if not naam.startswith("Flank"):             # pictures on a wall: nobody comes behind them
+            kant(p, naam)
         m += p.tris() - voor
     except Exception as e:                       # one model that does not go must not cost the others
         print("KIER_FOUT %s %s: %s" % (naam, type(e).__name__, e), flush=True)

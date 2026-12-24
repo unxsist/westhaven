@@ -5,6 +5,8 @@ gets a second one that looks the other way. Runs in Blender, at every export and
 import math
 import numpy as np
 TWEE = ("glass", "leaf", "flora", "doek")      # materials that show both sides by themselves (GevelArt.py), and panes
+PLAAT = ("kamer", "kantoor", "ruit", "affiche")            # painted depth or a picture: it has one right side, the maker knows which; never touched
+RUIM = 3                                                       # so many of the 26 ways out must lead into the open before a place counts: a closed attic with a crack is not one
 GA = math.pi * (3 - math.sqrt(5))
 
 
@@ -78,7 +80,12 @@ def kant(part, name="", ver=1.5, stil=False):
         """Can one get from here out into the open?"""
         key = (round(q.x * 1.25), round(q.y * 1.25), round(q.z * 1.25))
         if key not in sky:
-            sky[key] = any(tree.ray_cast(q, w)[0] is None for w in wide)
+            open_ = 0
+            for w in wide:
+                open_ += tree.ray_cast(q, w)[0] is None
+                if open_ >= RUIM:
+                    break
+            sky[key] = open_ >= RUIM
         return sky[key]
 
     def ziet(points, n):
@@ -103,7 +110,7 @@ def kant(part, name="", ver=1.5, stil=False):
     ak = ad = 0.
     waar = []
     for m, i in bits:
-        if m in TWEE:
+        if m in TWEE or m.startswith(PLAAT):
             continue
         P, T, N, U, C = part.mats[m][i]
         label, open_, twin, good = lappen(P, T)
@@ -132,6 +139,7 @@ def kant(part, name="", ver=1.5, stil=False):
                 ak += A
                 waar.append((A, m, "gekeerd", mid[w].mean(0).round(2)))
                 voor, achter = achter, voor
+                achter = max(achter, .06)                                      # what was turned keeps its old side as well: a wrong turn can then never make a hole
             if achter > .05 and A > .02:
                 twee[w] = True
                 dubbel += 1
@@ -151,5 +159,5 @@ def kant(part, name="", ver=1.5, stil=False):
             part.mats[m].append([P, T[twee][:, ::-1], -N[twee][:, ::-1], None if U is None else U[twee][:, ::-1], C[twee][:, ::-1] if C.ndim == 3 else C[twee]])
     if keer or dubbel:
         waar.sort(key=lambda x: -x[0])
-        print("KANT %-18s turned %d (%.1f m2), doubled %d (%.1f m2): %s" % (name, keer, ak, dubbel, ad, "; ".join("%s %s %.2f m2 at %s" % (m, w, A, tuple(float(v) for v in c)) for A, m, w, c in waar[:4])), flush=True)
+        print("KANT %-18s turned %d (%.1f m2), doubled %d (%.1f m2): %s" % (name, keer, ak, dubbel, ad, "; ".join("%s %s %.2f m2 at %s" % (m, w, A, tuple(float(v) for v in c)) for A, m, w, c in waar[:8])), flush=True)
     return part.pack()

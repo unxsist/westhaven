@@ -155,7 +155,9 @@ def lobby(tekst=None, kleur="#2f3a42", b2=2.2, h1=4.4, slot="ruit13", licht="#ff
         q.box(-b2 / 2 - .8, b2 / 2 + .8, -.1, 1.7, 3.0, 3.16, "gloss", kleur, .03)
         q.box(-b2 / 2 - .7, b2 / 2 + .7, 0, 1.6, 2.97, 3.0, "glow", rgb(licht), 0)
         if tekst:
-            words(q, tekst, 0, 1.72, 3.38, .46, letter, .07, wide=b2 + 3)
+            lang = words(q, tekst, 0, 1.72, 3.40, .46, letter, .07, wide=b2 + 3)
+            q.box(-lang / 2 - .20, lang / 2 + .20, 1.63, 1.715, 3.14, 3.68, "gloss", kleur, .03)       # a board behind the letters: white ones against a light front could not be read
+            q.box(-lang / 2 - .23, lang / 2 + .23, 1.62, 1.725, 3.67, 3.71, "gloss", GOLD, .008)
     maak.deur = lambda w: (0., max(3., b2 + 1.6))
     return maak
 
