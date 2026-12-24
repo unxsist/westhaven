@@ -119,9 +119,6 @@ float h=saturate(H);
 float4 plan=Texture2DSampleLevel(Plan,PlanSampler,k.xy/Span,0);
 // Where it is cloudy at all, and how high the heads grow there.
 float full=Cover*1.24-.12;
-// In mist the clouds near the horizon go first: the mist of the engine does not lie over them, and the white sea ended against a row of dark floors.
-[branch] if(Dim>.004) full-=Dim*.9*smoothstep(9.,27.,length(WP.xy-Cam.xy)*1e-5);
-if(full<=-.2) return float3(0,0,0);
 float here=smoothstep(1.-full-.13,1.-full+.2,plan.r);
 if(smoothstep(1.-full-.21,1.-full+.2,plan.r)<=.002) return float3(0,0,0);
 // The higher up, the more the billows bend the plan itself: heads that bulge out over their own waist, instead of cloth over a pole.
@@ -138,7 +135,7 @@ float b=lerp(lump.r,knob.r,.4);
 float swellout=(b-.5)*lerp(.04,Puff*lerp(.4,1.,saturate(here*1.5))+.16*Storm,saturate(h*4.5));
 float d=saturate((room+swellout)/lerp(.08,.15,Storm));
 float w=here;
-return float3(d,h,w);""",dict(share,Plan=thing("SkyPlan"),Cover=number("Cover",.35),Dim=number("Dim",0.),Cam=node("CameraPositionWS"),Span=number("Span",26.),Grain=number("Grain",1.8),Puff=number("Puff",.3),Warp=number("Warp",.8),Dome=number("Dome",.23)))
+return float3(d,h,w);""",dict(share,Plan=thing("SkyPlan"),Cover=number("Cover",.35),Span=number("Span",26.),Grain=number("Grain",1.8),Puff=number("Puff",.3),Warp=number("Warp",.8),Dome=number("Dome",.23)))
     body=code("""
 float d=Rough.x;
 if(d<=.001) return 0.;
