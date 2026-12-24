@@ -393,7 +393,7 @@ void Walker::Step(const On& on,const Body& body,Q* G,V* P)
             if(!F.down) {
                 // A heel goes to his seat at the most, never through it: under his hips the foot stays lower.
                 const double across=std::hypot(A.x-H.x,A.y-H.y)/.21, most=H.z-(.235-std::min(.055,F.up*.4))*std::exp(-across*across), over=(A.z-most)/.035;
-                if(over>-4.) A.z=most+.035*(over-std::log1p(std::exp(over)));
+                if(over>-4.) A.z=most-.035*std::log1p(std::exp(-over));      // written so that it also holds for a foot that is still 25 metres above him: he was put down from high up
             }
             T=Back(on.turn)*lies*About(X,-F.tip);
         } else {
