@@ -20,6 +20,7 @@ namespace
 int poor=0; void Must(bool good,const std::string& what) { if(!good) { ++poor; std::printf("FAIL %s\n",what.c_str()); } }
 constexpr double Dt=1./60.;
 bool Gemeten=false;      // with the walls the game measures at the end
+bool Kaal=false;         // those walls exactly as a game of this very code wrote them down (tmp/World.txt): nothing may have to go out any more
 void Muren(Game& g);
 std::unique_ptr<Game> World() { auto g=std::make_unique<Game>(); if(Gemeten) Muren(*g); return g; }
 void Put(Game& g,double x,double y,double z,double yaw=0.) { g.SetActiveForTest(Foot); Pose& p=g.fleet[size_t(Foot)]; p={}; p.x=x; p.y=y; p.z=z; p.yaw=yaw; g.airborne=g.chute=g.skydive=g.swim=false; }
@@ -39,16 +40,17 @@ const Rij Rijen[]={
 void Muren(Game& g)
 {
     static const std::vector<Block> all=[] {
-        std::vector<Block> v; for(const auto& q:{std::array<double,4>{-2250.,-4300.,-1050.,-2650.},{330.,1800.,1080.,2540.},{2560.,2690.,2690.,2880.},{1770.,2160.,1890.,2490.}}) { auto w=wijkmuren::Read(q[0],q[1],q[2],q[3],true); v.insert(v.end(),w.begin(),w.end()); }      // also the walls the builders of the land make themselves: this game does not have them
+        std::vector<Block> v; for(const auto& q:{std::array<double,4>{-2250.,-4300.,-1050.,-2650.},{330.,1800.,1080.,2540.},{2560.,2690.,2690.,2880.},{1770.,2160.,1890.,2490.}}) { auto w=wijkmuren::Read(q[0],q[1],q[2],q[3],true,Kaal?"tmp/World.txt":"Tests/World.txt"); v.insert(v.end(),w.begin(),w.end()); }      // also the walls the builders of the land make themselves: this game does not have them
+        if(Kaal) Must(v.size()>1000,"there is a dump of this very game to go by"); const auto gegeven=v;
         // The dump is older than the code: the walls of a cliff that does not stand there any more (it was in the way of the ball or the raft) go out with it.
         const size_t eerst=v.size(); int weg=0; for(const Rij& r:Rijen) { if(r.x<-2250.f || r.x>-1050.f || r.y<-4300.f || r.y>-2650.f) continue; bool staat=false; for(const auto& c:zuid::Cliffs()) staat|=std::abs(c.x-r.x)<.1 && std::abs(c.y-r.y)<.1 && std::abs(c.z-r.z)<.1; if(staat) continue; ++weg;
             std::printf("  the cliff at (%.1f,%.1f,%.1f) stands there no more\n",r.x,r.y,r.z); std::erase_if(v,[&](const Block& w) { return w.stays && std::abs(std::remainder(w.turn.angle-r.yaw,Pi_*.5))<.004 && std::hypot(w.x-r.x,w.y-r.y)<60. && w.top>r.z-8. && w.low<r.z+80.; }); }
         // The same for the fence of poles and ropes on the summit: the builder (IslandDorpPlek.inl) leaves out the pole on his way, and the ropes that hang on it. All the rest stays.
         { int hek=0; std::erase_if(v,[&](const Block& w) { if(std::hypot(w.x-SummitX,w.y-SummitY)>90.) return false; const bool paal=std::abs(w.halfX-.15)<.003 && std::abs(w.halfY-.15)<.003,touw=w.firm && w.halfY<.06 && std::abs(w.halfX-3.2)<.1; if(!paal && !touw) return false;
             const double ux=w.turn.c*w.halfX,uy=w.turn.s*w.halfX; if(paal?!NaarBal(w.x,w.y):!NaarBal(w.x-ux,w.y-uy) && !NaarBal(w.x+ux,w.y+uy)) return false;
-            ++hek; std::printf("  fence open at (%.1f,%.1f) half %.2f\n",w.x,w.y,w.halfX); return true; }); std::printf("%d pieces of fence on the summit gone\n",hek); Must(hek>=2 && hek<=5,"only the pole on his way, and its ropes"); }
-        std::printf("%zu measured walls along the ring, %zu of %d cliffs gone\n",v.size(),eerst-v.size(),weg);
-        { const auto oud=v; island::tocht::Boven(v); int n=0; for(size_t i=0;i<v.size();i++) n+=v[i].low!=oud[i].low; std::printf("%d walls of the mountain ran down through the hall or the tunnels\n",n); } return v; }();
+            ++hek; std::printf("  fence open at (%.1f,%.1f) half %.2f\n",w.x,w.y,w.halfX); return true; }); std::printf("%d pieces of fence on the summit gone\n",hek); Must(Kaal?hek==0:hek>=2 && hek<=5,Kaal?"the fence in the game is open on his way":"only the pole on his way, and its ropes"); }
+        std::printf("%zu measured walls along the ring, %zu of %d cliffs gone\n",v.size(),eerst-v.size(),weg); if(Kaal) Must(v.size()==eerst,"no wall is left of a cliff that is not there");
+        { const auto oud=v; island::tocht::Boven(v); int n=0; for(size_t i=0;i<v.size();i++) n+=v[i].low!=oud[i].low; std::printf("%d walls of the mountain ran down through the hall or the tunnels\n",n); if(Kaal) Must(n==0,"no wall of the mountain hangs down into the hall in the game"); } return Kaal?gegeven:v; }();
     g.walls.insert(g.walls.end(),all.begin(),all.end());
 }
 // The picture of a ride: how fast it turns, how it jerks, and whether the lens gets into the ground.
@@ -288,6 +290,7 @@ int main(int n,char** a)
     const auto dicht=[](bool op,const char* wat) { if(!op) std::printf("SHUT, not tested: %s\n",wat); return !op; };
     if(n>1 && (!std::strcmp(a[1],"foto") || !std::strcmp(a[1],"film"))) { Lijst(a[1][1]=='i'); return 0; }
     const auto on=[&](const char* s) { if(n<2) return true; for(int i=1;i<n;i++) if(!std::strcmp(a[i],s)) return true; return false; };
+    if(n>1 && !std::strcmp(a[1],"kaal")) { Kaal=true; Gang(2,4); std::printf(poor?"%d faults\n":"journey: ALL PASS\n",poor); return poor?1:0; }      // MEE=tmp/World.txt ../beest.sh tocht Reis kaal
     if(on("raft")) Raft();
     if(on("splash") || on("raft")) Splash();
     if(on("ball")) Ball();
