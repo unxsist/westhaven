@@ -56,18 +56,26 @@ def huisvak(h, vorm):
     return unary_union(l) if l else None
 
 
-def plek(naam, p):
-    mx, my, mz, kaart = MIDDEN[naam]
-    A, hoog = AARD[naam], lees(kaart)
-    H = lambda x, y: hoog(np.column_stack([np.asarray(y) + my, np.asarray(x) + mx])) - mz
+def omtrek(naam, p):
+    """The paved ground of a place without its verge: every path and every square in one, with round corners."""
     delen = [LineString(q).buffer(w / 2, 24) for w, q in p["paden"]]
     delen += [affinity.scale(Point(q[0], q[1]).buffer(1., 48), q[2], q[3]) for q in p["pleinen"]]
     delen += [Polygon(q) for q in p.get("vlakken", ())]
     if not delen:
-        return
-    r = A["glad"]
+        return None
+    r = AARD[naam]["glad"]
     vlak = unary_union(delen).buffer(r, 16).buffer(-2 * r, 16).buffer(r, 16)
     vlak = unary_union([vlak, unary_union(delen)]).buffer(.7, 16).buffer(-.7, 16)
+    return vlak
+
+
+def plek(naam, p):
+    mx, my, mz, kaart = MIDDEN[naam]
+    A, hoog = AARD[naam], lees(kaart)
+    H = lambda x, y: hoog(np.column_stack([np.asarray(y) + my, np.asarray(x) + mx])) - mz
+    vlak = omtrek(naam, p)
+    if vlak is None:
+        return
     huizen = [h for h in (huisvak(h, naam) for h in p["huizen"]) if h is not None]
     huizen += [box(x - a, y - b, x + a, y + b) for x, y, a, b in p.get("vast", ())]
     huizen = unary_union(huizen) if huizen else Point(1e6, 1e6).buffer(1)
@@ -207,4 +215,25 @@ def proef():
     (HIER / "Tests/DorpGrond.inl").write_text("\n".join(uit) + "\n};\n")
 
 
+def vloer():
+    """tmp/vloer.txt: at every whole metre of the world on a paving how high its top lies. Tools/dorp/vloer.cpp makes Source/Eiland/IslandDorpVloer.inl of it, so that his shoes stand on the tiles."""
+    uit = []
+    def zet(naam, vlak, mx, my, z):
+        x0, y0, x1, y1 = vlak.bounds
+        X, Y = np.meshgrid(np.arange(np.ceil(x0 + mx), x1 + mx), np.arange(np.ceil(y0 + my), y1 + my))
+        x, y = X.ravel(), Y.ravel()
+        m = shapely.contains(vlak, shapely.points(x - mx, y - my))
+        uit.extend("%s %d %d %.3f" % (naam, a, b, c) for a, b, c in zip(x[m], y[m], np.broadcast_to(z(x[m], y[m]), m.sum())))
+    for naam, (mx, my, mz, kaart) in MIDDEN.items():
+        if naam in plan and (vlak := omtrek(naam, plan[naam])) is not None:
+            hoog = lees(kaart)
+            zet(naam, vlak, mx, my, lambda x, y: hoog(np.column_stack([y, x])) + AARD[naam]["dik"] + .022 * ruis(x - mx, y - my, 9))
+    zet("plein", Point(0, 0).buffer(26.2, 64), *MIDDEN["zon"][:2], lambda x, y: MIDDEN["zon"][2] + .055)      # PLEIN in zon.py
+    zee = json.loads((HIER / "Art/Dorp/ruw/boulevard.json").read_text())["midden"]
+    zet("zee", unary_union([LineString(zee).buffer(4.15), Point(65., 47.).buffer(13.)]), 2995., 850., lambda x, y: 3. + .06)      # BeachX, BeachY; PLEIN and PH in kust.py
+    (HIER / "tmp/vloer.txt").write_text("\n".join(uit) + "\n")
+    print("floor:", len(uit), "points")
+
+
 proef()
+vloer()

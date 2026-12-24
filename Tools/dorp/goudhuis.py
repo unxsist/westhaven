@@ -44,7 +44,7 @@ def rabat(p, x0, x1, z0, z1, y, rng, col, gaten=(), b=.17):
                 f = rng.uniform(.88, 1.08) * (.86 if rng.random() < .07 else 1)
                 y0 = y + rng.uniform(0, .004)
                 P = np.array([(u0 + .002, y0 + .042, a), (u1 - .002, y0 + .042, a), (u1 - .002, y0 + .014, c), (u0 + .002, y0 + .014, c), (u0 + .002, y0 - .01, a), (u1 - .002, y0 - .01, a)])
-                p.add("wood", P, np.array([(0, 1, 2), (0, 2, 3), (4, 5, 1), (4, 1, 0)]), None, None, rgb(tone(col, f)))
+                p.add("wood", P, np.array([(0, 2, 1), (0, 3, 2), (4, 1, 5), (4, 0, 1)]), None, None, rgb(tone(col, f)))
 
 
 def westraam(p, x, b, z0, z1, rand, rng, kans=.7, hoog=0., gordijn=None):
@@ -243,9 +243,9 @@ def ton(p, x, y, z, r=.34, h=.9, col="#9a6a3c", vol=None):
     for zz, f in ((.12, .915), (.36, .99), (.64, .99), (.88, .915)):
         p.lathe([(r * f + .034, zz * h - .025), (r * f + .040, zz * h), (r * f + .034, zz * h + .025)], "steel", "#4a4038", 18, (x, y, z))
     if vol == "water":
-        p.lathe([(0, h * .9), (r * .84, h * .9)], "ijs", "#5fb0cc", 16, (x, y, z))
+        p.lathe([(0, h * .9), (r * .84, h * .9)][::-1], "ijs", "#5fb0cc", 16, (x, y, z))
     else:
-        p.lathe([(0, h * .95), (r * .85, h * .95)], "wood", tone(col, .85), 16, (x, y, z))
+        p.lathe([(0, h * .95), (r * .85, h * .95)][::-1], "wood", tone(col, .85), 16, (x, y, z))
 
 
 def kist(p, x, y, z, b=.7, d=.5, h=.45, yaw=0., col="#a87a48"):
@@ -286,9 +286,9 @@ def wagenwiel(p, x, y, z, r=.55, yaw=0., kantel=.18, col="#8a5a34"):
 def olielamp(p, x, y, z, uit=.3, yaw=0.):
     q = Part()
     q.pipe(curve([(0, 0, .22), (0, uit * .6, .32), (0, uit, .24), (0, uit, .16)], 8), .014, "steel", "#3a332c", 6)
-    q.lathe([(.02, .16), (.09, .12), (.10, .10)], "steel", "#3a332c", 10, (0, uit, 0))
-    q.lathe([(.055, .10), (.085, .0), (.05, -.10)], "glow", rgb("#ffcf7a", .9), 10, (0, uit, 0))
-    q.lathe([(.055, -.10), (.075, -.13), (.075, -.18), (0, -.18)], "steel", "#6a4a2a", 10, (0, uit, 0))
+    q.lathe([(.02, .16), (.09, .12), (.10, .10)][::-1], "steel", "#3a332c", 10, (0, uit, 0))
+    q.lathe([(.055, .10), (.085, .0), (.05, -.10)][::-1], "glow", rgb("#ffcf7a", .9), 10, (0, uit, 0))
+    q.lathe([(.055, -.10), (.075, -.13), (.075, -.18), (0, -.18)][::-1], "steel", "#6a4a2a", 10, (0, uit, 0))
     p.put(q, [(x, y, z)], yaw)
 
 
@@ -711,7 +711,7 @@ def fles(p, x, y, z, rng):
 def glas_(p, x, y, z, rng, vol=False):
     p.lathe([(0, .006), (.032, .006), (.042, .13), (.036, .13), (.03, .015)], "gloss", rgb("#dff0f2"), 10, (x, y, z))
     if vol:
-        p.lathe([(0, .105), (.034, .105), (.030, .01)], "gloss", ("#ffd34a", "#ff8a5a", "#8fd06a")[rng.integers(0, 3)], 9, (x, y, z)), p.cyl((x, y, z + .05), (x + .04, y + .01, z + .20), .006, "gloss", "#e8362f", 5)
+        p.lathe([(0, .105), (.034, .105), (.030, .01)][::-1], "gloss", ("#ffd34a", "#ff8a5a", "#8fd06a")[rng.integers(0, 3)], 9, (x, y, z)), p.cyl((x, y, z + .05), (x + .04, y + .01, z + .20), .006, "gloss", "#e8362f", 5)
 
 
 def piano(p, x, y, z, yaw=0.):
