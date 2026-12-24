@@ -18,7 +18,7 @@ struct FVuurwerk
     TArray<FWait> Waiting;
     struct FRun { island::vuur::Show Show; island::vuur::Stage Stage; FVector At; FVector2D Public; double Start; int Next; bool bHis; };
     TArray<FRun> Runs;
-    struct FGleam { FVector At; FLinearColor Tint; double Born, Power, Slow; };
+    struct FGleam { FVector At; FLinearColor Tint; double Born, Power, Slow, Life, Glow; };      // Glow: what its stars go on giving as long as they burn (Life)
     TArray<FGleam> Gleams;                                                   // the light of the last bursts
     struct FHot { FVector At; FLinearColor Tint; double Power, Reach; };
     TArray<FHot> Hot;                                                        // what burns this frame besides: explosions, fires, the rocket. It lights the smoke round it

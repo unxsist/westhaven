@@ -202,8 +202,10 @@ void AIslandPilot::AnimateVaart(double Dt)
         const Pose& P=Game.Player();
         const bool bOut=Game.Roof(P.x,P.y,P.z)>P.z+12.; const double High=FMath::Clamp((P.z-9.)/34.,0.,1.);
         T.AtSea=Dt==0.?0.:FMath::FInterpTo(T.AtSea,bOut?1.:.28,Dt,2.5);
+        if(!Sounds.Ears.Has(gehoor::bed_schip)) {               // his ears play the ship under him: her hum, the bow wave and the wind (IslandGehoor.cpp)
         Sounds.Hold(Klank(TEXT("boeggolf"),ESound::sea_waves),T.AtSea*(.10+.22*Rush)*(1.-.45*High),.8+.15*Rush);
         Sounds.Hold(ESound::wind_gusts,T.AtSea*(.05+.20*Rush)*(.35+.65*High),.85+.3*Rush);
         Sounds.Hold(ESound::boat_motor,.05+.05*Rush,.36+.14*Rush);
+        }
     } else if(Sight<900.) Sounds.Hold(ESound::boat_motor,.20*FMath::Clamp(1.-(Sight-180.)/700.,0.,1.)*(.4+.6*Rush),.36+.12*Rush);
 }

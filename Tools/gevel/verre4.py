@@ -1235,7 +1235,7 @@ def sneeuw2():
     p.quad((0, (y0 + y1) / 2, z + .012), RIGHT, (0, -1, 0), 2 * B - .6, y1 - y0 - .3, "wood", (0, 0, 7, 6.5), "#c8935a")
     for s in (-1, 1):                                      # panelling
         a, b = np.array([s * (B - .02), z]), np.array([0, H + z - .3])
-        p.sheet(np.array([[(a[0], y, a[1]) for y in (y1 - .05, y0 + .24)], [(b[0], y, b[1]) for y in (y1 - .05, y0 + .24)]]), "glowpaint", rgb("#e8b06a", .16), None, flip=s < 0)
+        p.sheet(np.array([[(a[0], y, a[1]) for y in (y1 - .05, y0 + .24)], [(b[0], y, b[1]) for y in (y1 - .05, y0 + .24)]]), "glowpaint", rgb("#e8b06a", .16), None, two=True)
     p.quad((0, y0 + .24, z + 2.8), RIGHT, UP, 2 * B - .3, 5.6, "glowpaint", (0, 0, 1, 1), rgb("#d89a58", .12)) if False else None
     zl = z + 2.72
     bl = B * (1 - 2.72 / H) - .1

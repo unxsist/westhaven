@@ -3,6 +3,7 @@
 #include "IslandView.h"
 #include "IslandPace.h"
 #include "IslandPotloodShow.h"
+#include "IslandSpelSport.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/SceneComponent.h"
@@ -107,6 +108,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     Camera->SetFieldOfView(float(Now.fov));
     Camera->PostProcessSettings.MotionBlurAmount=float(Walking?.1:.12+.3*Fast+.14*Rush);
     ViewClip=Now.clip;
+    if(!Walking) { double Up=0.,Back=0.; Game.spel.Play().kart.Lens(OwnSeat.in,Up,Back); if(Up!=0. || Back!=0.) Camera->AddWorldOffset(FVector(-Back*FMath::Cos(Now.yaw),-Back*FMath::Sin(Now.yaw),Up)*100.); }          // up on three balloons (IslandSpelKart.h)
     WatchBang(Dt);
     StoryCamera(Dt,Cut);
     if(Rumble>.01 && !Within) {                       // in his own seat the dashboard shakes for him, never the picture

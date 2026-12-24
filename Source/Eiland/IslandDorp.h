@@ -62,6 +62,7 @@ struct Paal { float x,y,yaw; };                          // a lamp post in the w
 const std::vector<Paal>& Lantaarns();
 struct Pad { double x,y; float halfx,halfy,yaw; int gebied; };      // trodden ground: nothing grows there (yaw in degrees)
 const std::vector<Pad>& Voetpaden();
+double Voet(double x,double y,double z,bool zacht=false); // how much higher the drawn paving of a village lies than the land at z that carries him: for his shoes and his tyres (IslandRoadDeck.h); zacht: only where it is trodden snow, dust or clay
 struct Hekje { double x0,y0,x1,y1; float half,low,top; };   // a seat wall or a rail along the sea, straight from one end to the other; heights above Ground
 const std::vector<Hekje>& Hekken();
 constexpr double PierY=115.,PierVan=98.,KopWest=-42.,KopOost=-10.,KopNoord=97.,KopZuid=133.,Plank=.06;      // the pier, metres from BeachX, BeachY (Tools/dorp/kust.py)

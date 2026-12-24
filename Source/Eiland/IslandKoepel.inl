@@ -56,7 +56,7 @@ void FIslandBuilder::Koepel()
         const auto& M=kd::Mills()[size_t(k)]; Stad(TEXT("Molen"),M.x,M.y,M.z,Deg(M.yaw));
         V.Sails[k]=Solo(nullptr,TEXT("stad/Molenwiek"),{M.x+3.05*FMath::Cos(M.yaw),M.y+3.05*FMath::Sin(M.yaw),M.z+7.15},Deg(M.yaw)); if(V.Sails[k]) V.Sails[k]->SetCullDistance(120000.f);
     }
-    for(int k=0;k<5;k++) { V.Bells[k]=Solo(nullptr,TEXT("stad/Klok"),{kd::Hang(k).x,kd::Hang(k).y,kd::Hang(k).z},0.); if(V.Bells[k]) V.Bells[k]->SetCullDistance(40000.f); }
+    for(int k=0;k<5;k++) { V.Bells[k]=Solo(nullptr,TEXT("stad/Dorpsbel"),{kd::Hang(k).x,kd::Hang(k).y,kd::Hang(k).z},0.); if(V.Bells[k]) V.Bells[k]->SetCullDistance(40000.f); }
     for(int k=0;k<int(kd::Domes().size()) && k<16;k++) { const auto& D=kd::Domes()[size_t(k)]; V.Domes[k]=Solo(nullptr,TEXT("stad/Koepelkap"),{D.x,D.y,D.z},0.); if(V.Domes[k]) V.Domes[k]->SetCullDistance(150000.f); }
     for(int k=0;k<int(kd::Boats().size()) && k<5;k++) { const auto& B=kd::Boats()[size_t(k)]; V.Boats[k]=Solo(nullptr,FString::Printf(TEXT("stad/%hs"),B.model),{B.x,B.y,0.},Deg(B.yaw)+90.); if(V.Boats[k]) V.Boats[k]->SetCullDistance(40000.f); }
     { const Waypoint Low=kd::At(kd::RopeLowR,kd::RopeA,kd::Level(0)); V.Cabin=Solo(nullptr,TEXT("stad/Cabine"),{Low.x,Low.y,Low.z},Deg(kd::Around(kd::RopeA))); if(V.Cabin) V.Cabin->SetCullDistance(90000.f); }

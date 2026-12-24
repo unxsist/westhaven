@@ -91,7 +91,11 @@ void FIslandBuilder::Wreckers()
     Centre(TEXT("prop/prop_site_crane_1960_a"),X-30.,Y+60.,F,0.);
     if(auto* Jib=Solo(nullptr,TEXT("prop/prop_site_crane_1960_a_jib"),{X-30.,Y+60.,Z+29.},90.)) Pawn->Jibs.Add(Jib);
     Lantern({X-30.,Y+60.,Z+31.},FLinearColor(1.f,.2f,.1f),0.,.8);
-    for(const FVector2D& P:{FVector2D(-47.,106.),FVector2D(-38.,107.),FVector2D(12.,106.5),FVector2D(-46.,64.),FVector2D(44.,-96.)}) Centre(TEXT("prop/prop_site_rubble_a"),X+P.X,Y+P.Y,Z+.05,P.X*7.,1.,false);
+    for(const FVector2D& P:{FVector2D(-47.,106.),FVector2D(-38.,107.),FVector2D(12.,106.5),FVector2D(-46.,64.),FVector2D(44.,-96.)}) {
+        Centre(TEXT("prop/prop_site_rubble_a"),X+P.X,Y+P.Y,Z+.05,P.X*7.,1.,false);
+        // A hill to climb, in low steps that follow its slope. {half as wide, how high}
+        for(const FVector2D& S:{FVector2D(2.2,.3),FVector2D(1.9,.6),FVector2D(1.6,.9),FVector2D(1.3,1.2),FVector2D(.95,1.5),FVector2D(.5,1.78)}) G.walls.push_back({X+P.X,Y+P.Y,S.X,S.X,Z+S.Y,Z,true});
+    }
     for(int i=0;i<3;i++) Centre(TEXT("prop/prop_site_machine_1960_a"),X+22.+i*11.,Y-92.,F,90.);
     for(int i=0;i<26;i++) { const double U=(i%2?1.:-1.)*(24.+(i%5)*3.4),V=-74.+i*4.6; if((U<0. && V<-8.) || (U>0. && V>34.) || (U>27. && V>-22. && V<-2.)) continue; G.AddProp(i%3==0?Toy::Cone:i%3==1?Toy::Box:Toy::Tyre,X+U,Y+V,i*.6,1.3); }
 

@@ -42,7 +42,7 @@ static void need(bool ok,const char* what,double a=0.,double b=0.,double c=0.) {
 static double Deep(double x,double y) { const wijk::Plan& m=wijk::Of(wijk::TownAt(x,y)); const wijk::Near n=wijk::Nearest(m,x,y,12.,false,false); if(n.street<0) return 9.; const double d=m.streets[size_t(n.street)].half-n.away; return d>0.?d:9.; }
 static B::World Everything()
 {
-    B::World w; const char* file=std::getenv("BURGERS_WORLD"); std::ifstream in(file?file:"Tests/Stad.txt"); std::string line;
+    B::World w; const char* file=std::getenv("BURGERS_WORLD"); std::ifstream in(file?file:"Tests/World.txt"); std::string line;
     double near=1e9; int table=0; (void)near;
     while(std::getline(in,line)) {
         std::istringstream s(line); char sort=0; s>>sort;
@@ -128,6 +128,7 @@ int main(int argc,char** argv)
 
     // ---- Every way: not through a wall, not over the asphalt except where the zebras are, no jump in height.
     Game* g=new Game; g->walls=world.walls;
+    struct Wall { long n=0; double x=0.,y=0.,z=0.; }; std::map<std::pair<int,int>,Wall> inside;
     long steps=0,walled=0,driven=0; double jump=0.; double wx=0.,wy=0.;
     for(const B::Group& one:p.groups) for(int k=0;k<one.many;k+=1) {
         const B::Leg& l=p.legs[size_t(one.legs+k)]; if(l.does!=B::Does::Walk) continue;
@@ -137,11 +138,12 @@ int main(int argc,char** argv)
             if(i<l.first+4 || i>l.last-4) continue;                // the door, the chair
             for(double s=0.;s<far;s+=.5) {
                 const double x=a.x+(b.x-a.x)*s/far,y=a.y+(b.y-a.y)*s/far,z=a.z+(b.z-a.z)*s/far; steps++;
-                if(g->Obstructed(x,y,z+.45,.18,1.)) { walled++; if(walled<6) std::printf("  wall at %.1f %.1f %.1f\n",x,y,z); }
+                if(g->Obstructed(x,y,z+.45,.18,1.)) { walled++; const std::pair<int,int> key{int(std::floor(x/4.)),int(std::floor(y/4.))}; auto& w=inside[key]; if(!w.n++) { w.x=x; w.y=y; w.z=z; } }
                 if(wijk::Driven(x,y) && Deep(x,y)>1.8) { bool zebra=false; for(int v=0;v<l.overs;v++) { const auto& o=p.crossings[size_t(l.over+v)]; zebra|=a.run+s>o.from-.4 && a.run+s<o.to+.4; } if(!zebra) { driven++; if(driven<6) std::printf("  asphalt at %.1f %.1f\n",x,y); } }
             }
         }
     }
+    { std::vector<Wall> most; for(const auto& w:inside) most.push_back(w.second); std::sort(most.begin(),most.end(),[](const Wall& u,const Wall& v) { return u.n>v.n; }); std::printf("in a wall at %zu places:",most.size()); for(size_t i=0;i<most.size() && i<24;i++) std::printf("  %ld at (%.1f, %.1f, %.1f)",most[i].n,most[i].x,most[i].y,most[i].z); std::printf("\n"); }
     std::printf("ways: %ld places looked at, %.3f%% in a wall, %.3f%% on the asphalt, highest step %.2f m (%.1f, %.1f)\n",steps,100.*walled/std::max(1l,steps),100.*driven/std::max(1l,steps),jump,wx,wy);
     need(walled<steps/500,"through a wall",double(walled)); need(driven<steps/500,"on the asphalt",double(driven)); need(jump<1.2,"a step too high",jump,wx,wy);
 
@@ -182,6 +184,23 @@ int main(int argc,char** argv)
         need(leaps<=frames/300,"leaps",double(leaps),wx,wy); need(gone==0,"vanished before his eyes",double(gone)); need(2.*double(touch)/frames<.6,"walk through each other",2.*double(touch)/frames);
         need(cost/frames<.35,"too slow",cost/frames);
         need(close/frames>w.least,"an empty street",close/frames);
+    }
+    // One plan can be lucky. A few walls less, and all the days come out differently: nobody walks in somebody else then either.
+    for(unsigned turn=1;turn<=3;turn++) {
+        B::World less=world; less.draw=false; unsigned dice=turn*7919u+3u; less.walls.erase(std::remove_if(less.walls.begin(),less.walls.end(),[&](const Block&) { dice=dice*1664525u+1013904223u; return (dice>>8)%2000u==0u; }),less.walls.end());
+        B others; others.Take(B::Make(less)); B::Plan& q=*others.plan;
+        for(const Where& w:places) if(w.walks) {
+            B::See see; see.hour=w.hour; see.him.x=w.x; see.him.y=w.y; see.him.z=w.z; see.now=100.+turn*217.; others.Step(0.,see); for(int k=0;k<30;k++) { see.now+=1./30.; others.Step(1./30.,see); }
+            long frames=0,touch=0,longest=0; double px=0.,py=0.; int pa=0,pb=0; std::map<std::pair<int,int>,long> pairs;
+            for(double t=0.;t<seconds;t+=1./30.,frames++) {
+                see.now+=1./30.; see.him.x=w.x+18.*std::cos(t*.07); see.him.y=w.y+18.*std::sin(t*.07); others.Step(1./30.,see);
+                std::vector<const B::One*> here; for(const B::One& o:q.all) if(o.seen && std::hypot(o.x-see.him.x,o.y-see.him.y)<60.) here.push_back(&o);
+                for(size_t a=0;a<here.size();a++) for(size_t b=a+1;b<here.size();b++) if(here[a]->group!=here[b]->group && std::hypot(here[a]->x-here[b]->x,here[a]->y-here[b]->y)<.38 && std::abs(here[a]->z-here[b]->z)<1.) { touch++; const long n=++pairs[{here[a]->group,here[b]->group}]; if(n>longest) { longest=n; px=here[a]->x; py=here[a]->y; pa=int(here[a]->does); pb=int(here[b]->does); } }
+            }
+            std::printf("  other days %u, %s: in each other %.2f people, longest %.1f s at %.1f %.1f, does %d and %d\n",turn,w.name,2.*double(touch)/frames,double(longest)/30.,px,py,pa,pb);
+            need(2.*double(touch)/frames<.6,"walk through each other on other days",2.*double(touch)/frames,w.x,w.y); need(longest<120,"two in each other for seconds",double(longest)/30.,w.x,w.y);
+        }
+        for(auto& one:q.groups) one.near=false;
     }
     // ---- A friend comes in and the clock is put right: nobody close by jumps, and after four minutes both games have the same people round them.
     {
