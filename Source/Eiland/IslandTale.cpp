@@ -885,6 +885,8 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
             if(Has(TEXT("seat"))) Game.SetActiveForTest(Vehicle(int(Tune(TEXT("seat"),0.))));      // a ride that stands in the world, by number
             Pose& P=Game.fleet[Game.active];
             P=Pose(); P.x=X; P.y=Y; P.yaw=Tune(TEXT("yaw"),0.); P.z=Depth>=0.?-1.-Depth:Tune(TEXT("atz"),Game.Sailing()?Afloat:Game.Floor(X,Y,FMath::Max(0.,Surface(X,Y))+1.));
+            if(const int k=int(Tune(TEXT("buiten"),0.))-1;k>=0 && Buiten.Folk.Num()) { const auto& Who=Folk[k<100?Buiten.Folk[FMath::Min(k,Buiten.Folk.Num()-1)]:Buiten.Kites[FMath::Min(k-100,Buiten.Kites.Num()-1)].Who]; const double Far=Tune(TEXT("ver"),4.2),Turn=FMath::DegreesToRadians(Who.Heading)+Tune(TEXT("schuin"),0.); P.x=X=Who.Home.X+FMath::Cos(Turn)*Far; P.y=Y=Who.Home.Y+FMath::Sin(Turn)*Far; P.z=Game.Floor(X,Y,Who.Z+1.); P.yaw=Turn+PI; }      // buiten=1..: before somebody on a rug, 101..: before a kite
+            if(const int k=int(Tune(TEXT("artiest"),0.))-1;k>=0 && k<Artiesten.All.Num()) { const auto& Who=Artiesten.All[k]; const double Far=Tune(TEXT("ver"),5.2),Turn=Who.Yaw+Tune(TEXT("schuin"),0.); P.x=X=Who.At.X+FMath::Cos(Turn)*Far; P.y=Y=Who.At.Y+FMath::Sin(Turn)*Far; P.z=Game.Floor(X,Y,Who.At.Z+1.); P.yaw=Turn+PI; }      // artiest=1..6: before one of the artists on the squares (IslandArtiestPlek.inl)
             if(Depth>=0.) { Game.SetActiveForTest(Foot); Game.fleet[Foot]=P; Game.swim=true; }
             if(Has(TEXT("model")) && Game.Shifter()) {
                 // The flying car, on its wheels, on the water or up in the air.
@@ -895,6 +897,7 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
             ViewYaw=P.yaw; ViewPitch=Tune(TEXT("pitch"),-.146); CameraWait=Has(TEXT("pitch")) || Game.active==Foot?9.:0.;
             if(!bPhoto) UpdateWorld(0.);
         }
+        if(Has(TEXT("tocht"))) TochtProef(int(Tune(TEXT("tocht"),0.)),Tune(TEXT("ts"),0.));      // in the middle of a ride of the long adventure
         if(Has(TEXT("work"))) { Game.yards.Restart(Game); Game.yards.turn.fill(int(Tune(TEXT("work"),0.))); Game.yards.arm.kind=Work::Of(Game.Ride()); Game.yards.arm.load=int(Tune(TEXT("load"),0.)); for(int i=0;i<FMath::Min(Game.yards.arm.load,int(Work::Rounds));i++) { auto& B=Game.yards.bales[size_t(i)]; B.state=Work::Bale::Aboard; B.slot=i; B.pop=1.; } }      // which job is next
         if(Tune(TEXT("rest"),0.)>0.) Saga.Rest(true,Game);        // the story waits
         if(Has(TEXT("quest"))) { Saga.Start(int(Tune(TEXT("quest"),0.)),Game); if(const int To=int(Tune(TEXT("goal"),0.)); To>0) Saga.Skip(Game,To); }
@@ -943,7 +946,10 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
         }
         // vlucht=t: the rocket left t seconds ago without him; landt=t: its body comes down to the arms, t seconds on; kleur=k the colour of its smoke;
         // vriend=1: a friend sits in it (raket) or comes home (capsuleziet=t) while he looks on.
-        if(Has(TEXT("muts"))) Game.space.hat=FMath::Clamp(int(Tune(TEXT("muts"),0.)),0,6);
+        if(Has(TEXT("muts"))) {
+            Spaceport& Port=Game.space; Port.hat=FMath::Clamp(int(Tune(TEXT("muts"),0.)),0,6);
+            if(!Has(TEXT("raket")) && !Has(TEXT("vlucht")) && !Has(TEXT("landt"))) { Port.trip=Spaceport::Grounded; Port.aboard=false; Port.stage=Spaceport::Waiting; Port.made=Spaceport::Building; Port.clock=Spaceport::Rest; Port.height=Port.speed=0.; Port.apart=-1.; }      // it stands there to wear it
+        }
         if(Has(TEXT("kleur"))) Game.space.smoke=FMath::Clamp(int(Tune(TEXT("kleur"),0.)),0,5);
         if(Has(TEXT("vlucht")) || Has(TEXT("landt"))) {
             Spaceport& Port=Game.space; Port.trip=Spaceport::Grounded; Port.aboard=false; const bool bUp=Has(TEXT("vlucht")); const double At=Tune(bUp?TEXT("vlucht"):TEXT("landt"),6.);
@@ -953,6 +959,14 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
         // zeilen=<bits>: which sails of the marina stand. feest=t: t seconds into its feast. eend=t: he sits in the duck, t seconds on its way through the wash.
         if(Has(TEXT("zeilen"))) Game.werf.jachten.Hang(unsigned(FMath::Clamp(int(Tune(TEXT("zeilen"),0.)),0,4095)));
         if(Has(TEXT("feest"))) Game.werf.jachten.party=Tune(TEXT("feest"),0.);
+        // wind=k: the wind hall blows k hard; windin=t: he floats in it since t seconds; windsirene=t: the siren sounds since t seconds (from 2.6 on he is blown out).
+        if(Has(TEXT("wind")) || Has(TEXT("windin")) || Has(TEXT("windsirene"))) {
+            auto& Q=Game.werf.wind; Q.power=FMath::Clamp(int(Tune(TEXT("wind"),2.)),1,4);
+            if(Has(TEXT("windin")) && !Q.gone) { Game.SetActiveForTest(Foot); auto& P=Game.fleet[Foot]; P.x=Windhal::CX; P.y=Windhal::CY+Windhal::R+1.5; P.z=Windhal::Floor; P.yaw=-.5*PI; P.speed=0.; Game.airborne=false; Q.in=false; Game.werf.on=Werf::None; if(Q.Near(Game)==Windhal::Offer::In && Q.Use(Game,Game.werf)) { Game.werf.on=Werf::Blown; Game.werf.since=5.; const double In=Tune(TEXT("windin"),3.); Q.now=Game.werf.clock; for(double S=0.;S<In;S+=1./60.) Q.Step(Game,Game.werf,Control{},1./60.); } }
+            if(Has(TEXT("windsirene"))) { Q.power=4; Q.fired=Game.werf.clock-Tune(TEXT("windsirene"),1.); }
+        }
+        // zoefneus, zoefvleugel, zoefromp, zoefstaart=k: which kind each part of the little plane is (0 itself, 1 shark, 2 bee, 3 dragon, 4 robot, 5 ice cream); zoefwissel=s: they were put on s seconds ago.
+        for(int i=0;i<4;i++) { static const TCHAR* const Bits[]={TEXT("zoefneus"),TEXT("zoefvleugel"),TEXT("zoefromp"),TEXT("zoefstaart")}; if(Has(Bits[i])) { Game.werf.zwaai.parts[size_t(i)]=uint8(FMath::Clamp(int(Tune(Bits[i],0.)),0,5)); Game.werf.zwaai.swapped[size_t(i)]=Tune(TEXT("zoefwissel"),99.); } }
         // zoef=t: he waves on the yellow dot and the plane flies since t seconds (below zero: it stands before him, his arms say 1 away, 2 here, 3 left, 4 right: zoef=-1 ...); zoefin=t: he sits in it. truc=k: which trick.
         if(Has(TEXT("zoef")) || Has(TEXT("zoefin"))) {
             auto& Zoef=Game.werf.zwaai; const bool bIn=Has(TEXT("zoefin")); const double At=Tune(bIn?TEXT("zoefin"):TEXT("zoef"),0.); Game.SetActiveForTest(Foot); Game.werf.on=bIn?Werf::Zoef:Werf::None; Game.werf.since=5.; Zoef.place=0; Zoef.mine=!bIn; Zoef.since=5.;
@@ -962,6 +976,31 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
         // poort=k: the gate of water over the runway stands since k seconds (10 more: the coloured one, 20 more: bubbles); langs=1: somebody shoots past the glass of the tower.
         if(Has(TEXT("poort"))) { const double At=Tune(TEXT("poort"),5.); auto& Gate=Game.werf.toren; Gate.count=1+FMath::Clamp(int(At/10.),0,2); Gate.t=FMath::Fmod(At,10.); }
         if(Has(TEXT("langs"))) { auto& Gate=Game.werf.toren; Gate.ducks=0.; Gate.Tell(Toren::Say::Past,Toren::X,Toren::Y-14.,Toren::Deck+4.,1,false); }
+        // roei=a: he sits in the dragon boat on the ring of bells, a degrees round from the east; hop=t: so long since it leapt; samenroei=1: somebody beside him.
+        if(Has(TEXT("roei"))) {
+            auto& Boat=Game.werf.roei; const double A=FMath::DegreesToRadians(Tune(TEXT("roei"),0.)); Game.SetActiveForTest(Foot); Boat.boat={{Roei::RingX+(Roei::RingR+3.2)*FMath::Cos(A),Roei::RingY+(Roei::RingR+3.2)*FMath::Sin(A),Roei::Water},A+PI*.5,0.,0.};
+            Boat.v=4.6; Boat.turn=.12; Boat.place=0; Boat.idle=0.; Boat.hop=Tune(TEXT("hop"),9.); Game.werf.on=Werf::Draak; Game.werf.since=5.; for(int i=0;i<8;i++) Boat.rang[size_t(i)]=.1+i*.35;
+        }
+        // schijn=i: great lamp i burns with picture beeld=k, schijnyaw degrees round and schijnhoog degrees up; schijnmee=j: lamp j as well, with the next picture, and both at the same cloud (they dance since schijndans seconds); schijnin=1: he stands behind lamp i.
+        if(Has(TEXT("schijn"))) {
+            auto& Q=Game.werf.schijn; const int i=FMath::Clamp(int(Tune(TEXT("schijn"),0.)),0,Schijn::Lamps-1),k=FMath::Clamp(int(Tune(TEXT("beeld"),0.)),0,Schijn::Pictures-1);
+            const auto Burn=[&](int Which,int Picture,double Yaw,double Pitch) { auto& L=Q.lamps[size_t(Which)]; L.left=Schijn::Burns; L.lit=1.; L.shown=1.; L.slide=9.; L.picture=Picture; L.his=true; L.yaw=L.toYaw=Yaw; L.pitch=L.toPitch=Pitch; };
+            Burn(i,k,FMath::DegreesToRadians(Tune(TEXT("schijnyaw"),0.)),FMath::DegreesToRadians(Tune(TEXT("schijnhoog"),48.)));
+            if(Has(TEXT("schijnmee"))) {
+                const int j=FMath::Clamp(int(Tune(TEXT("schijnmee"),1.)),0,Schijn::Lamps-1); const auto At=Q.Sky(i); const auto& F=Schijn::Feet[j]; Burn(j,(k+1)%Schijn::Pictures,FMath::Atan2(At.y-F.y,At.x-F.x),FMath::Atan2(At.z-F.z-Schijn::Axle,FMath::Sqrt(FMath::Square(At.x-F.x)+FMath::Square(At.y-F.y))));
+                Q.one=FMath::Min(i,j); Q.two=FMath::Max(i,j); Q.together=Tune(TEXT("schijndans"),4.);
+            }
+            if(Tune(TEXT("schijnin"),0.)>0.) { Game.SetActiveForTest(Foot); Q.mine=i; Q.since=5.; Game.werf.on=Werf::Beam; Game.werf.since=5.; ViewYaw=Q.lamps[size_t(i)].yaw; }
+        }
+        // aarde=n: the drill has done n layers (9: it is open); aardeplof=k: k flew out of it just now (aardeplofver=1: at the rocket). aardein=s: he falls through the earth, s metres deep; aardevan=1: from the rocket. aardemee=m: a friend m metres ahead of him.
+        if(Has(TEXT("aarde")) || Has(TEXT("aardein"))) {
+            auto& Deep=Game.werf.aarde; Deep.depth=FMath::Clamp(int(Tune(TEXT("aarde"),9.)),0,Aarde::Layers); Deep.boring=false; Deep.drills=9.;
+            if(Has(TEXT("aardeplof"))) Deep.Tell(Aarde::Say::Burst,{Aarde::Ends[int(Tune(TEXT("aardeplofver"),0.))&1].x,Aarde::Ends[int(Tune(TEXT("aardeplofver"),0.))&1].y,Aarde::Ends[int(Tune(TEXT("aardeplofver"),0.))&1].z+Aarde::Rim},FMath::Clamp(int(Tune(TEXT("aardeplof"),0.)),0,8));
+            if(Has(TEXT("aardein"))) {
+                Game.SetActiveForTest(Foot); Deep.from=int(Tune(TEXT("aardevan"),0.))&1; Deep.t=Aarde::Hop+1.; Deep.s=FMath::Clamp(Tune(TEXT("aardein"),40.),0.,Aarde::Long-2.); Deep.v=Aarde::Pace(Deep.s); Deep.right=.4; Deep.up=-.3; Deep.vr=Deep.vu=0.; Deep.out=-1.; Deep.start={Aarde::Ends[Deep.from].x,Aarde::Ends[Deep.from].y,Aarde::Ends[Deep.from].z};
+                Game.werf.on=Werf::Earth; Game.werf.since=5.;
+            }
+        }
         if(Has(TEXT("eend"))) { auto& Duck=Game.werf.jachten; Game.SetActiveForTest(Foot); Duck.t=Tune(TEXT("eend"),0.); Duck.place=0; Duck.washed=FMath::Max(Duck.washed,1); Game.werf.on=Werf::Eend; Game.werf.since=5.; }
         if(Has(TEXT("capsuleziet"))) { auto& Mate1=Game.space.mates[1]; Mate1.home=Tune(TEXT("capsuleziet"),20.); Mate1.at=Game.werf.clock; Mate1.heard=Game.werf.clock; }
         // fair=k puts him on that ride of the fair (1 De Draak ... 7 the big wheel, 8 the log ride), fairt seconds after he sat down. fair=0: only that much later.

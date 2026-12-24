@@ -1,4 +1,5 @@
 #include "IslandGame.h"
+#include "IslandSamenBank.h"
 #include "IslandShape.h"
 #include "IslandCityPlan.h"
 
@@ -79,6 +80,8 @@ void AIslandPilot::Narrate(double Dt)
     const auto Explain=[&](const TCHAR* Stem,double Patience=14.) {
         const FName Pad(*(FString(Stem)+TEXT("_pad"))), Keys(*(FString(Stem)+TEXT("_key")));
         if(V.Said(Pad) || V.Said(Keys)) return false;
+        // These name the colour of a button, and on a controller of the PlayStation sort the green one is another one, or none has a colour: there the picture says it.
+        if(bPad && bank::Sony()) for(const TCHAR* Coloured:{TEXT("enter"),TEXT("fly"),TEXT("heli"),TEXT("swim"),TEXT("vliegauto")}) if(!FCString::Strcmp(Stem,Coloured)) return false;
         return V.Once(bPad?Pad:Keys,Patience);
     };
     FRandomStream Luck(int32(Game.time*977.)+Game.stars*13+Game.smashed);
@@ -156,7 +159,7 @@ void AIslandPilot::Narrate(double Dt)
             if(S.tripClock>6.) V.Say(TEXT("space_float"),600.,6.);
             if(S.tripClock>18.) V.Say(TEXT("space_stars"),600.,8.);
             // In the story professor Pluis has told him this already.
-            if(S.tripClock>50. && !(Task && Task->what==Do::Rocket)) V.Say(TEXT("space_home"),150.,4.);
+            if(S.tripClock>12. && !Game.ruimte.rides && !Game.ruimte.walks && Game.ruimte.AtDoor(P) && !(Task && Task->what==Do::Rocket)) V.Say(TEXT("space_home"),150.,4.);
             if(FVector(P.x-Spaceport::StationX,P.y-Spaceport::StationY,P.z-Spaceport::StationZ).Size()>Spaceport::Roam) V.Say(TEXT("space_far"),40.,2.);
         }
         if(S.events&Spaceport::Parachutes) V.Say(TEXT("space_chutes"),60.,1.);
@@ -242,7 +245,7 @@ void AIslandPilot::Narrate(double Dt)
     if(Riding && Family==Kind::Car) {
         G.Driven+=Dt;
         G.Stuck=Speed<1.2 && Game.motion.throttle>.5 && !Game.airborne && !Game.yards.Busy()?G.Stuck+Dt:0.;
-        if(G.Stuck>4.) V.Say(Button(TEXT("reset")),600.,4.);
+        if(G.Stuck>4. && !(bPad && bank::Sony())) V.Say(Button(TEXT("reset")),600.,4.);
     }
     if(Riding && Family==Kind::Plane) {
         G.Flown=Game.airborne?G.Flown+Dt:G.Flown;

@@ -96,6 +96,9 @@ void FStadionShow::Raise()
         return Body;
     };
     Ball=One(TEXT("/Game/Plek/SM_PlekBal.SM_PlekBal"));
+    // With snow on the grass they play with the orange one, as in real life: a white ball would be gone. Both stay in memory, only one of them hangs in the component.
+    Balls[0]=Ball?Ball->GetStaticMesh():nullptr; Balls[1]=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Stadion/SM_StadionIjsBal.SM_StadionIjsBal"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+    for(auto* Mesh:Balls) if(Mesh) Mesh->AddToRoot();
     if(auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Stadion/SM_StadionBeker.SM_StadionBeker"),nullptr,LOAD_NoWarn|LOAD_Quiet)) {
         Cup=NewObject<UStaticMeshComponent>(&Pawn);
         Cup->SetupAttachment(Pawn.GetRootComponent()); Cup->SetMobility(EComponentMobility::Movable); Cup->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -237,6 +240,15 @@ void FStadionShow::FeastFire()
     Pawn.StartShow(island::vuur::Stage::Stadium,FVector(PitchX+96.,0.,Ground+4.),FVector2D(PitchX,0.),true,false,.5);
 }
 
+// What is painted once waits for the real letters: while an uncooked game still makes the picture, a grey one stands in for it (24 Dec: a grey patch on his back for a whole film).
+bool FStadionShow::Sharp(UTexture2D* Picture)
+{
+#if WITH_EDITOR
+    if(Picture && Picture->IsDefaultTexture()) return false;   // only the editor makes pictures while the game runs; the packaged game does not know this question
+#endif
+    return Picture && Picture->GetResource() && Picture->IsFullyStreamedIn();
+}
+
 bool FStadionShow::Paint(UTextureRenderTarget2D*& Into,const FString& Name,int Number)
 {
     if(!Into) {
@@ -245,7 +257,7 @@ bool FStadionShow::Paint(UTextureRenderTarget2D*& Into,const FString& Name,int N
         Into->InitAutoFormat(256,256); Into->UpdateResourceImmediate(true); Into->AddToRoot();
     }
     if(!Letters) { Letters=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Plek/T_PlekLetters.T_PlekLetters")); if(Letters) { Letters->AddToRoot(); Letters->SetForceMipLevelsToBeResident(1.e7f); } }
-    if(!Into->GetResource() || !Letters || !Letters->GetResource() || !Letters->IsFullyStreamedIn()) return false;
+    if(!Into->GetResource() || !Sharp(Letters)) return false;
     FCanvas Canvas(Into->GameThread_GetRenderTargetResource(),nullptr,Pawn.GetWorld(),GMaxRHIFeatureLevel);
     Canvas.Clear(FLinearColor::Black);
     if(!Name.IsEmpty()) plekshow::Write(Canvas,Letters,Name,128.,42.,92.,FLinearColor::White,236.);
@@ -396,6 +408,24 @@ void FStadionShow::Shoot(const FVector& From,const FVector& To,double Fov)
 
 // After a goal the screen shows it again, a little slower, from three sides: beside the goal, through the net, and from behind whoever shot it.
 // Then his own face, as large as a house. Twenty-four pictures a second, as on television, and only for as long as it lasts.
+bool FStadionShow::OnTv() const { return Tv.On>0. || (Volk.bDrums && Pawn.Game.stadion.trom.heat>.28); }
+void FStadionShow::FaceShot(double Dt)
+{
+    NextFrame-=Dt; if(NextFrame>0.) return;
+    NextFrame=FMath::Max(NextFrame+1./24.,0.);
+    const auto& Game=Pawn.Game; const Pose& P=Game.Player(); const bool bFoot=Game.active==Foot; const double T=Game.time;
+    const FVector Head(P.x,P.y,P.z+(bFoot?1.12:1.6));
+    if(Volk.bDrums) { Shoot(Volk.DrumAt+FVector(.55+.25*FMath::Sin(T*.6),.35,1.42),Head+FVector(0.,0.,-.10),52.); return; }       // over the drum
+    if(Tv.On>0. && Tv.Head) {
+        // What the camera behind the goal sees: come nearer and he is bigger.
+        const FVector From=Tv.At+FVector(0.,0.,1.20)+FVector(FMath::Cos(Tv.Yaw),FMath::Sin(Tv.Yaw),0.)*.55; const double Far=FMath::Max(.6,FVector::Dist(From,Head));
+        Shoot(From,Head+FVector(0.,0.,bFoot?-.08:-.3),FMath::Clamp(2.*FMath::RadiansToDegrees(FMath::Atan((bFoot?.80:2.6)/Far)),24.,74.)); return;
+    }
+    // From just before him, a little below his eyes; it drifts, so that it lives.
+    const double A=P.yaw+.35*FMath::Sin(T*.7), Far=bFoot?2.1:5.5;
+    Shoot(Head+FVector(FMath::Cos(A)*Far,FMath::Sin(A)*Far,bFoot?.02:.52),Head+FVector(0.,0.,.03),44.);
+}
+
 void FStadionShow::Replay(double Dt)
 {
     auto& Game=Pawn.Game; const auto& Match=Game.stadion.match;
@@ -408,17 +438,12 @@ void FStadionShow::Replay(double Dt)
     const bool bKids=Game.stadion.show!=Stadion::Show::Dinos;                     // the film is played by children
     bReplay=bNear && bKids && Game.stadion.plays && Into>=0. && Into<Each*3. && int(Match.film.size())>20 && Match.filmGoal>=0;
     bFace=!bReplay && bNear && Game.stadion.plays && ((Since<900. && Into>=(bKids?Each*3.:0.) && Into<(bKids?Each*3.:0.)+4.) || bCup);
+    bFace|=!bReplay && bNear && OnTv();
     if(!bReplay) { Hide(Film); Act(FilmDouble,voetbal::Shape(),0.,false); if(FilmBall && FilmBall->IsVisible()) FilmBall->SetVisibility(false); }
     if(!bReplay && !bFace) return;
+    if(bFace) { FaceShot(Dt); return; }
     NextFrame-=Dt; if(NextFrame>0.) return;
     NextFrame=FMath::Max(NextFrame+1./24.,0.);
-    if(bFace) {
-        // From just before him, a little below his eyes; it drifts, so that it lives.
-        const Pose& P=Game.Player(); const double A=P.yaw+.35*FMath::Sin(Game.time*.7);
-        const FVector Head(P.x,P.y,P.z+1.12);
-        Shoot(Head+FVector(FMath::Cos(A)*2.1,FMath::Sin(A)*2.1,.02),Head+FVector(0.,0.,.03),44.);
-        return;
-    }
     MakeFilm();
     const int Take=FMath::Min(2,int(Into/Each)); const double T=(Into-Take*Each)*Slow-Before;      // seconds round the moment it went in
     const double Frame=FMath::Clamp(Match.filmGoal+T*voetbal::Beats,0.,double(Match.film.size()-1));
@@ -451,7 +476,9 @@ bool FStadionShow::Screen(FCanvas& Canvas,int Wide,int High,double Age)
     if(!bReady || bMissing || !S.here || !S.Busy()) return false;
     const auto Block=[&](double X,double Y,double W,double H,const FLinearColor& C) { FCanvasTileItem Item({X,Y},GWhiteTexture,{W,H},C); Item.BlendMode=SE_BLEND_Translucent; Canvas.DrawItem(Item); };
     if((bReplay || bFace) && Roll && Roll->GetResource()) {
-        FCanvasTileItem Item({0.,0.},Roll->GetResource(),{double(Wide),double(High)},FLinearColor::White); Item.BlendMode=SE_BLEND_Opaque; Canvas.DrawItem(Item);
+        // The lens makes every picture as light as day; in the evening the lamps of the screen burn stronger, and it would be one white haze.
+        const float Dim=float(FMath::Lerp(1.,.42,1.-Pawn.Game.weather.Daylight()));
+        FCanvasTileItem Item({0.,0.},Roll->GetResource(),{double(Wide),double(High)},FLinearColor(Dim,Dim,Dim,1.f)); Item.BlendMode=SE_BLEND_Opaque; Canvas.DrawItem(Item);
         // Two stripes in the colours of the club; a small mark that turns says: this was a moment ago.
         Block(0.,0.,Wide,9.,FLinearColor(.01f,.01f,.012f,1.f)); Block(0.,High-9.,Wide,9.,FLinearColor(.9f,.9f,.88f,1.f));
         if(bReplay) {
@@ -501,7 +528,7 @@ void FStadionShow::Words(double Dt)
         case voetbal::Says::Kick: Play(ESound::ball_kick,.55+.02*W.hard,P,1.04-.004*W.hard); break;
         case voetbal::Says::Pass: Play(ESound::ball_kick,.42,P,1.16+.1*FMath::Frac(W.x*.37)); break;
         case voetbal::Says::Shot: {
-            if(Sounds.Has(ESound::stadion_schot)) Play(ESound::stadion_schot,1.15,P); else Play(ESound::ball_kick,1.1,P,.92);
+            if(Sounds.Has(ESound::stadion_schot)) Play(ESound::stadion_schot,.85,P); else Play(ESound::ball_kick,1.1,P,.92);
             Play(ESound::whoosh,.35,P,1.3);
             for(int i=0;i<12;i++) Pawn.Effects.Emit(P+FVector(0.,0.,.06),FVector(Pawn.Effects.Random.FRandRange(-1.6,1.6),Pawn.Effects.Random.FRandRange(-1.6,1.6),Pawn.Effects.Random.FRandRange(.6,2.4)),FLinearColor(.20f,.36f,.07f,.8f),EIslandMask::Leaf,.6,.032,-.01,6.2,7.);
             break; }
@@ -553,9 +580,11 @@ void FStadionShow::Animate(double Dt)
     if(!S.open || bMissing) { S.match.words.clear(); return; }
     if(!bReady) { if(!S.here) return; Raise(); if(bMissing) return; }
     const bool bThere=S.here && S.Busy() && S.match.phase!=voetbal::Phase::Empty;
-    AnimateAvond(Dt); AnimateBus(Dt);
+    Volk.bDrums=Game.active==Foot && S.here && S.struck<1.15 && !S.drums && !Game.airborne && Game.Player().speed<.35 && !S.Has();
+    AnimateAvond(Dt); AnimateBus(Dt); AnimateMascot(Dt); AnimateTv(Dt);
     if(!bThere) {
-        S.match.words.clear(); if(S.arena.kind!=avond::Kind::Concert || !S.here) { Hide(Live); Act(Double,voetbal::Shape(),0.,false); }
+        S.match.words.clear(); if(S.arena.kind!=avond::Kind::Concert || !S.here) { Hide(Live); NoDouble(); }
+        if(Volk.bDrums) Drummer(Dt);
         if(Ball) Ball->SetVisibility(false); if(Cup) Cup->SetVisibility(false); bBall=false;
         return;
     }
@@ -580,7 +609,7 @@ void FStadionShow::Animate(double Dt)
         if(bIceNow && Game.active==Foot) { Double.Left=FMath::Max(Double.Left,.1); if(Doe(Me.doing)==Doe::Count) Me.doing=uint8(Doe::Move); }        // he skates as well
         const bool bNow=(S.plays || bIceNow) && Double.Left>0.;
         if(bNow) { Dress(Double,false); if(bCup) Me.z=0.f; else Me.yaw=float(H.does==Doe::Dive?H.face:Me.yaw); }
-        Act(Double,Me,Dt,bNow && Double.Body[1]);
+        if(bNow || !Volk.bDrums) { Act(Double,Me,Dt,bNow && Double.Body[1]); Volk.DrumYaw=Game.Player().yaw; } else Drummer(Dt);
     }
     Replay(Dt);
     if(Ball) {
@@ -594,6 +623,8 @@ void FStadionShow::Animate(double Dt)
         const double Big=bDinos?1.8:1.; const FVector Lift(0.,0.,(Big-1.)*voetbal::BallR);
         const FTransform Now(BallTurn,(At+Lift)*100.,FVector(voetbal::BallR*Big)), Was(BallTurn,((bFar?At:BallWas)+Lift)*100.,FVector(voetbal::BallR*Big));
         if(Ball->IsVisible()!=!bIceNow) Ball->SetVisibility(!bIceNow);
+        const bool bOrange=Game.weather.white>(bSnowBall?.22:.38);
+        if(bOrange!=bSnowBall && Balls[0] && Balls[1]) { bSnowBall=bOrange; Ball->SetStaticMesh(Balls[bOrange]); if(FilmBall) FilmBall->SetStaticMesh(Balls[bOrange]); }
         Ball->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{Was},true,true,false);
         BallWas=At; bBall=true;
     }

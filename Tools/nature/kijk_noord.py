@@ -1,5 +1,5 @@
 """Pictures of what noord.py made, in clay-like colours close to the game: blender -b --factory-startup --python kijk_noord.py -- out.png [w h] names...
-Every model stands on its own patch with a boy of 1.25 m beside it. A name with @ sets the camera: name@far, name@near (from the eyes of the boy)."""
+Every model stands on its own patch with a boy of 1.25 m beside it. A name with @ sets the camera: name@far, name@near (from the eyes of the boy), name@dicht (a flower patch from a metre)."""
 import bpy,sys,math,traceback
 from pathlib import Path
 from mathutils import Vector
@@ -48,6 +48,7 @@ for k,item in enumerate(names):
     c=bpy.data.objects.new("c",bpy.data.cameras.new("c")); S.collection.objects.link(c); S.camera=c; c.data.lens=28
     size=max(top,wide*1.5); big=size>2.6
     if look=="near": eye=Vector((2.5,max(wide*.55,9.) if name.startswith(("tree_reus","trunk","stump")) else wide*1.2+2,1.9)); aim=Vector((0,0,min(top*.5,5.))); c.data.lens=20
+    elif look=="dicht": eye=Vector((.42,.98,.66)); aim=Vector((0,0,top*.62)); c.data.lens=34
     elif look=="up": eye=Vector((1.,9.,1.4)); aim=Vector((0,0,26.)); c.data.lens=16
     else: d=size*(1.35 if W>H else 1.15)+.6; eye=Vector((d*.35,d*.94,size*.42+.25)); aim=Vector((0,0,size*.46))
     c.location=eye; c.rotation_euler=(aim-eye).to_track_quat("-Z","Y").to_euler()

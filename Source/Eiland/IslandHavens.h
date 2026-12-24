@@ -21,7 +21,7 @@ inline constexpr Haven Havens[]={
     {"Bloemeneiland",-4520.,560.,45.,25.,"Boat"},{"Stenen Woud",5370.,-530.,248.,20.,"Boat"},{"Papegaaiduikereiland",-4689.2,-1279.2,45.,20.,"Boat"},
     {"Pinguineiland",2580.,-3970.,90.,30.,"Boat"},{"IJsbergeiland",1179.4,-4199.4,135.,15.,"Boat"},{"Atol",4830.,4320.,45.,40.,"Waverunner"},
     {"Palmenring",5430.,1990.,158.,45.,"Waverunner"},{"Schildpadstrand",2230.,3510.,135.,45.,"Waverunner"},{"Gletsjerhaven",-590.,-3900.,45.,25.,"Boat"},
-    {"Reuzenrots",-4370.3,-3599.3,112.,35.,"Boat"},{"Karsteiland",1820.,1390.,0.,30.,"Boat"},
+    {"Reuzenrots",-4373.,-3595.,90.,40.,"Boat"},{"Karsteiland",1822.,1390.,0.,30.,"Boat"},
 };
 constexpr int HavenCount=int(sizeof(Havens)/sizeof(Havens[0]));
 }

@@ -157,13 +157,14 @@ void AIslandPilot::MakeShade(FShade& Shade,UInstancedStaticMeshComponent* Of,int
 }
 
 // Who of the first `Among` is close enough for a shadow, the nearest first when there is no room for all.
-void AIslandPilot::DropShade(FShade& Shade,const TArray<FTransform>& Now,const TArray<float>& Rows,int Among)
+void AIslandPilot::DropShade(FShade& Shade,const TArray<FTransform>& Now,const TArray<float>& Rows,int Among,const TArray<int>* Whose)
 {
     if(!Shade.Body) return;
     const FVector View=Camera->GetComponentLocation();
     struct FPick { int Which; double Far; };
     TArray<FPick,TInlineAllocator<48>> Picks;
     for(int n=0;n<Among;n++) {
+        if(Whose && Folk[(*Whose)[n]].bCoach) continue;
         const double Far=FVector::DistSquared(Now[n].GetLocation(),View);
         if(Far<FMath::Square(5500.) && Now[n].GetScale3D().X>.5) Picks.Add({n,Far});
     }
@@ -237,16 +238,16 @@ void AIslandPilot::AnimateFolk(double Dt)
         FurnishTown(); MirrorRoom(false);
     }
     // Whoever is on board of the cruise ship sails along with her: for them he, and the lens, are where they would be at her berth (IslandVaren.cpp).
-    const bool Riding=Game.active!=Foot, Level=!Game.space.aboard;
+    const bool Riding=Game.active!=Foot || Game.klein.size>2., Level=!Game.space.aboard;
     struct FFrame { Pose P; FVector2D Him,Way; FVector View; };
     const auto Frame=[&](bool bDek) { FFrame F{HimIn(bDek),{},{},EyeIn(bDek)}; F.Him={F.P.x,F.P.y}; F.Way=FVector2D(FMath::Cos(F.P.yaw),FMath::Sin(F.P.yaw))*(F.P.speed<0.?-1.:1.); return F; };
     const FFrame Frames[2]={Frame(false),Frame(true)};
     const double Going=FMath::Abs(Game.Player().speed);
-    const double Broad=Riding?FMath::Max(.9,ModelAt(Game.model[Game.active]).width*.5):.3, Long=Riding?ModelAt(Game.model[Game.active]).length*.5:.3;
+    const double Broad=Game.klein.size>2.?3.6:Riding?FMath::Max(.9,ModelAt(Game.model[Game.active]).width*.5):.3, Long=Game.klein.size>2.?6.5:Riding?ModelAt(Game.model[Game.active]).length*.5:.3;
     const bool Launch=Game.space.stage==Spaceport::Counting || Game.space.stage==Spaceport::Rising || Game.space.stage==Spaceport::Landing;
-    const bool Cheer=HornEcho>0. || Game.yards.party>0. || Game.show>0. || Game.celebration>0.;
+    const bool Cheer=HornEcho>0. || Game.yards.party>0. || Game.show>0. || Game.celebration>0. || Game.klein.size>2.;
     TownNews(Dt);
-    StepBurgers(Dt); PickVolk();
+    StepBurgers(Dt); StepArtiesten(Dt); StepBuiten(Dt); PickVolk();
     TArray<FIntPoint,TInlineAllocator<24>> Stretch;
     for(FTroupe& Each:Troupes) {
         if(!Each.Body) continue;
@@ -301,11 +302,11 @@ void AIslandPilot::AnimateFolk(double Dt)
                 C[7]=float(F.Look); C[8]=float(F.Nod);
             }
             else {
-            const bool Animal=Beast(F.Set), Fixed=F.Set==uint8(EFigure::Washing) || F.Set==uint8(EFigure::Seated) || (Towny && TownSits(F));
+            const bool Animal=Beast(F.Set), Fixed=F.Set==uint8(EFigure::Washing) || F.Set==uint8(EFigure::Seated) || (Towny && TownSits(F) && !OnRug(F));      // (from a rug in the grass one jumps up)
             const bool Rolls=F.Rolls!=255;
             FVector2D Path(FMath::Cos(FMath::DegreesToRadians(F.Heading)),FMath::Sin(FMath::DegreesToRadians(F.Heading)));
             // Is he coming this way?
-            if(Level && !Fixed && FMath::Abs(P.z-F.Height)<4.) {
+            if(Level && !Fixed && !F.bStays && FMath::Abs(P.z-F.Height)<4.) {
                 const FVector2D Off=F.Spot-Him;
                 const double Ahead=Off|Way, Side=Way^Off, Clear=Broad+(Animal?1.9:1.5);
                 // On foot he is somebody like them: they let him come close, and only step out of the way when he would walk into them.
@@ -339,6 +340,21 @@ void AIslandPilot::AnimateFolk(double Dt)
             if(Made && F.RunLeft<=0. && (n+int(GFrameCounter))%6==0 && Game.toybox.Within(F.Spot.X,F.Spot.Y,F.Height,OutX,OutY)) {
                 F.Run=FVector2D(OutX,OutY).GetSafeNormal(); F.RunLeft=FMath::Sqrt(OutX*OutX+OutY*OutY)+.2; F.RunSpeed=2.2; F.Calm=1.+F.Luck;
             }
+            // Whoever stands still right between him and the lens, while he looks at something, walks a step aside, and comes back when that place is free.
+            const FVector2D Lens(View.X,View.Y), Line=Him-Lens; const double Deep=Line.Size();
+            const bool bStander=Towny && Level && !Riding && !Fixed && !Rolls && !F.bHeld && F.Leash<0 && F.Round<=0. && F.Parade<0. && F.GuestLeft<=0. && Deep>1.2 && Deep<12. && !OnStage(F);
+            const auto Covers=[&](const FVector2D& At,double Wide) {
+                const double K=((At-Lens)|Line)/(Deep*Deep), Sight=FMath::Lerp(View.Z,P.z+.8,K);
+                return K>.12 && K<.80 && FMath::Abs(Line^(At-Lens))<Wide*Deep && F.Height<Sight && F.Height+(F.Set==uint8(EFigure::Kids)?1.25:1.75)>Sight;
+            };
+            if(bStander && Dt>0. && Going<1.2 && F.RunLeft<=0. && F.Clip!=1 && F.Clip!=2 && (n+int(GFrameCounter))%5==0 && Covers(F.Spot,.42)) {
+                const double Beside=(Line^(F.Spot-Lens))/Deep; const FVector2D Over=FVector2D(-Line.Y,Line.X)/Deep*(Beside<0.?-1.:1.);
+                for(double Turn:{1.,-1.}) {
+                    const double Far=.98-Turn*FMath::Abs(Beside); const FVector2D To=F.Spot+Over*Turn*Far;
+                    if(Game.Obstructed(To.X,To.Y,F.Height+.5,.3,1.) || FMath::Abs(Game.Floor(To.X,To.Y,F.Height+.5)-F.Height)>.25) continue;
+                    F.Run=Over*Turn; F.RunLeft=Far; F.RunSpeed=1.55; F.Calm=.8; break;
+                }
+            }
             // Nobody walks at full speed from one moment to the next, or stands still like that.
             const auto Ease=[&](double To,double Brisk) { F.Pace+=FMath::Clamp(To-F.Pace,-Brisk*Dt,1.9*Dt); };
             const auto Shut=[&](const FVector2D& To) { return Made && Game.toybox.Within(To.X,To.Y,F.Height,OutX,OutY); };
@@ -346,6 +362,7 @@ void AIslandPilot::AnimateFolk(double Dt)
                 const double Step=FMath::Min(F.RunLeft,F.RunSpeed*Dt);
                 F.Off+=F.Run*Step; F.RunLeft-=Step;
                 Clip=2; Rate=FMath::Clamp(F.RunSpeed/FMath::Max(.5f,Who.Fast.Speed),1.,3.4);
+                if(Towny && F.RunSpeed<1.9) { Clip=1; Rate=FMath::Clamp(F.RunSpeed/FMath::Max(.5,double(Who.Walk.Speed)),.7,1.7); }      // a step aside is a step, not a sprint
                 Want=FMath::RadiansToDegrees(FMath::Atan2(F.Run.Y,F.Run.X));
             } else if(F.Leash>=0) {
                 // On a leash: beside whoever holds it, a little ahead.
@@ -370,10 +387,11 @@ void AIslandPilot::AnimateFolk(double Dt)
                 F.Off*=FMath::Exp(-Dt*.9); Clip=1; Rate=1.72/FMath::Max(.4f,Who.Walk.Speed); Want=FMath::RadiansToDegrees(Turn);
             } else if(F.Round>0.) {
                 // Round and round, and with a bend round whoever stands in the way.
-                const double Pace=Who.Walk.Speed;
+                const bool bTag=F.Rolls==255;                      // children who chase each other: now the one is faster and then the other, and nobody keeps to a circle
+                const double Pace=Who.Walk.Speed*(bTag?1.+.17*FMath::Sin(Game.time*.7+F.Luck*9.):1.);
                 const FVector2D Arm(FMath::Cos(F.Along/F.Round),FMath::Sin(F.Along/F.Round)), Him2=Him-F.Home;
                 const double Gap=(F.Home+Arm*F.Round-Him).Size(), Inner=F.Round-Him2.Size(), Room=(Riding?Long:0.)+2.3;
-                FVector2D Bend=FVector2D::ZeroVector;
+                FVector2D Bend=bTag?Arm*(.55*FMath::Sin(F.Along*.62+F.Luck*2.)):FVector2D::ZeroVector; const bool bPlain=!(Level && Gap<Room+4.5 && FMath::Abs(Inner)<Room && FMath::Abs(P.z-F.Height)<4.);
                 if(Level && Gap<Room+4.5 && FMath::Abs(Inner)<Room && FMath::Abs(P.z-F.Height)<4.) {
                     const double Share=FMath::SmoothStep(0.,1.,FMath::Clamp((Room+4.5-Gap)/4.5,0.,1.));
                     double Side=Inner>=0.?1.:-1.;
@@ -381,10 +399,10 @@ void AIslandPilot::AnimateFolk(double Dt)
                     if(!Free(Side) && Free(-Side)) Side=-Side;
                     Bend=Arm*(Side*Room-Inner)*Share;
                 }
-                F.Off+=(Bend-F.Off)*FMath::Min(1.,Dt*(Bend.IsZero()?.9:3.6));
+                F.Off+=(Bend-F.Off)*FMath::Min(1.,Dt*(bPlain?.9:3.6));
                 F.Along+=Pace*Dt; Clip=1;
                 Want=FMath::RadiansToDegrees(F.Along/F.Round)+90.;
-            } else if(F.Burger>=0 && F.Calm<=0. && (F.Off.SizeSquared()<.02 || Burg.Live.plan->all[size_t(F.Burger)].does==Burgers::Does::Walk)) {
+            } else if(F.Burger>=0 && F.Calm<=0. && (F.Off.SizeSquared()<.02 || (F.Off.SizeSquared()<.30 && Burg.Live.plan->all[size_t(F.Burger)].does==Burgers::Does::Walk))) {      // further off he walks back first: his day waits as long as he is more than .6 m from his way (StepBurgers)
                 // He goes on with his day (IslandBurgers.h); where he stepped aside he slants back to his way.
                 const auto& O=Burg.Live.plan->all[size_t(F.Burger)];
                 F.Off*=FMath::Exp(-Dt*(O.pace>.4?1.5:.0)); Want=F.Heading; F.Pace=O.pace;
@@ -402,7 +420,7 @@ void AIslandPilot::AnimateFolk(double Dt)
                 const double Left=To.Size();
                 if(Left>.12) { F.Off+=To/Left*FMath::Min(Left,1.5*Who.Walk.Speed*Dt); Clip=1; Rate=1.5; Want=FMath::RadiansToDegrees(FMath::Atan2(To.Y,To.X)); }
                 else { Clip=3; Want=FMath::RadiansToDegrees(Dish[2]); }
-            } else if(F.Off.SizeSquared()>.02 && !Shut(F.Home+Path*F.Along) && !Shut(F.Spot-F.Off.GetSafeNormal()*.5)) {
+            } else if(F.Off.SizeSquared()>.02 && !(bStander && Covers(F.Home+Path*F.Along,.75)) && !Shut(F.Home+Path*F.Along) && !Shut(F.Spot-F.Off.GetSafeNormal()*.5)) {
                 const FVector2D Back=-F.Off.GetSafeNormal();
                 Ease(FMath::Max(.6f,Who.Walk.Speed),2.6);
                 const double Step=FMath::Min(F.Off.Size(),F.Pace*Dt);
@@ -454,7 +472,7 @@ void AIslandPilot::AnimateFolk(double Dt)
                         const double To=FMath::RadiansToDegrees(FMath::Atan2(Him.Y-F.Spot.Y,Him.X-F.Spot.X));
                         Want=!Towny || Cheer || FMath::Abs(FMath::FindDeltaAngleDegrees(F.Face,To))>24.+44.*FMath::Frac(F.Luck*7.3)?To:F.Face;
                     }
-                    if(F.Set==uint8(EFigure::Guard)) Clip=3; else if(Dist<5.5 && !(Towny && F.Holds!=255)) Clip=0;
+                    if(F.Set==uint8(EFigure::Guard)) Clip=3; else if(Dist<5.5 && !F.bHeld && !(Towny && (F.Holds!=255 || TownBusy(F)))) Clip=0;
                     // Children jump for joy when he sounds the horn.
                     if(Cheer && F.Hop<=0. && (F.Set==uint8(EFigure::Kids) || F.Luck<.35)) F.Hop=1.;
                 }
@@ -469,7 +487,7 @@ void AIslandPilot::AnimateFolk(double Dt)
                 C[7]=float(F.Look); C[8]=float(F.Nod);
             }
             if(F.bHeld) Want=F.Face;
-            const double Turn=FMath::FindDeltaAngleDegrees(F.Face,Want), Quick=(F.RunLeft>0.?720.:F.Leash>=0 || F.Burger>=0?260.:Animal?70.:Rolls?150.:210.)*Dt;
+            const double Turn=FMath::FindDeltaAngleDegrees(F.Face,Want), Quick=(F.RunLeft>0.?(F.RunSpeed<1.9?400.:720.):F.Leash>=0 || F.Burger>=0?260.:Animal?70.:Rolls?150.:210.)*Dt;
             // A body has weight: it sets off turning, and comes to rest. And whoever turns on the spot does so with his feet.
             if(Dt>0.) {
                 const double Fast=Quick/Dt, Go=FMath::Clamp(Turn*(F.RunLeft>0.?16.:Animal?3.:6.5),-Fast,Fast);
@@ -491,7 +509,10 @@ void AIslandPilot::AnimateFolk(double Dt)
             double Level2=FMath::Lerp(F.Z,F.ZEnd,F.Reach>0.?F.Along/F.Reach:0.);
             // Over a slope they walk on the ground itself, as high above it as where they began: not along a straight line.
             if(!F.bDeck && F.Reach>0.) if(const double Soil=Surface(F.Spot.X,F.Spot.Y)+F.Z-Surface(F.Home.X,F.Home.Y); FMath::Abs(Soil-Level2)<2.2) Level2=Soil;
-            if(!F.bHeld) F.Height=F.Off.SizeSquared()>.4 && !F.bDeck?FMath::Max(.2,Surface(F.Spot.X,F.Spot.Y)):Level2;
+            if(!F.bHeld) {
+                const double Was=F.Height; F.Height=Level2; if(F.Off.SizeSquared()>.4 && !F.bDeck) { const double Land=Surface(F.Spot.X,F.Spot.Y); F.Height=FMath::Max(.2,Land+RoadDeck.Rise(F.Spot.X,F.Spot.Y,Land)); }
+                if(F.Burger>=0 && F.Off.SizeSquared()>.1) if(const double Soil=FloorDrawn(F.Spot.X,F.Spot.Y,Was+.45);FMath::Abs(Soil-Was)<.7) F.Height=FMath::Lerp(Was,Soil,FMath::Min(1.,Dt*14.));       // aside of his way: what is under his feet there
+            }
             if(F.Set==uint8(EFigure::Duck)) F.Height+=WaterTop(FVector(F.Spot.X,F.Spot.Y,0.));
             if(!F.bDeck && !F.bHeld) F.Height+=Game.pencil.Raise(F.Spot.X,F.Spot.Y);                          // up the hill he drew
             }
@@ -520,8 +541,16 @@ void AIslandPilot::AnimateFolk(double Dt)
             case EFigure::Washing: Tall=2.; Round=.1; break;
             default: break;
             }
+            // What lies a hand high on the ground is stood on: the tiles of the towns, the chessboard for giants. His own soles are lifted the same way (SoleLift). Asked now and then, and never in one jump.
+            if(Away<45.*45. && F.Beast<0 && (Towny || F.Set==uint8(EFigure::Dog))) {
+                if((n+int(GFrameCounter))%4==0) {
+                    const bool bOwn=bDek || F.Rolls!=255 || (Towny && TownSits(F)); const double Over=bOwn?0.:RoadDeck.Rise(F.Spot.X,F.Spot.Y,F.Height);
+                    F.LiftTo=Over<.2?Over:0.;
+                }
+                F.Lift=FMath::Lerp(F.Lift,F.LiftTo,FMath::Min(1.,Dt*14.));
+            }
             if(Away<40. && InLens(AanM(FVector(F.Spot.X,F.Spot.Y,F.Height),bDek),Tall,Round,bShy?.25:0.)) F.Shy=.3; else F.Shy=FMath::Max(0.,F.Shy-Dt);
-            Each.Now[n]=FTransform(FRotator(0.,F.Face-90.,0.),FVector(F.Spot.X,F.Spot.Y,F.Height+.62*FMath::Sin(PI*F.Hop))*100.,FVector(F.Shy>0.?.001:F.Size));
+            Each.Now[n]=FTransform(FRotator(0.,F.Face-90.,0.),FVector(F.Spot.X,F.Spot.Y,F.Height+F.Lift+.62*FMath::Sin(PI*F.Hop))*100.,FVector(F.Shy>0.?.001:F.Size));
             // Four legs stand along the slope: level on a hillside, two hooves were in the ground and two in the air.
             if(F.Beast>=0 && F.Set!=uint8(EFigure::Duck) && F.Set!=uint8(EFigure::Hen)) {
                 static TArray<FVector> Under; if(Under.Num()<=F.Beast) Under.SetNumZeroed(int(Game.herds.all.size()));
@@ -537,6 +566,7 @@ void AIslandPilot::AnimateFolk(double Dt)
                 if(!Up.IsZero()) Each.Now[n].SetRotation(FQuat::FindBetweenNormals(FVector::UpVector,Up)*Each.Now[n].GetRotation());
             }
             if(Towny && (F.Rolls!=255 || F.Mate==FPlekShow::Keeper)) TownRides(F,Each.Now[n]);
+            if(Game.klein.size>1.5 && !bDek) KleinWijk(Each.Now[n]);          // nobody is ever under the feet of a giant
             if(bDek) Each.Now[n]*=Vaart;
             // Close to him he has a body of his own (IslandVolkShow.inl); the one in the batch is as good as gone.
             const bool bLives=F.Lives!=255; if(bLives) { Nearby[F.Lives].At=Each.Now[n]; Each.Now[n].SetScale3D(FVector(.001)); }
@@ -544,7 +574,7 @@ void AIslandPilot::AnimateFolk(double Dt)
             F.bLived=bLives;
         }
         if(!Stretch.Num()) continue;
-        DropShade(Each.Shade,Each.Now,Each.Rows,Each.Now.Num());
+        DropShade(Each.Shade,Each.Now,Each.Rows,Each.Now.Num(),&Each.Who);
         if(Each.Before.Num()!=Each.Now.Num() || Each.bFresh) Each.Before=Each.Now;
         for(const FIntPoint& Part:Stretch) {
             const int Long2=Part.Y-Part.X+1;
@@ -616,3 +646,5 @@ void AIslandPilot::ChatStreet(double Dt)
 
 #include "IslandBurgersFront.h"
 #include "IslandBurgersShow.inl"
+#include "IslandArtiestShow.inl"
+#include "IslandBuitenShow.inl"

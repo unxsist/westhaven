@@ -119,6 +119,7 @@ void AIslandPilot::RailPeople(double Dt,const FVector& Eye)
             if(!bHis && To.Size()<34.) Face+=FMath::Clamp(FolkDeg(FMath::Atan2(To.Y,To.X)),-120.,120.); else if(bHis) Face+=24.;
             const double Was=F.Face; Face=Was+FMath::Clamp(FMath::FindDeltaAngleDegrees(Was,Face),-Dt*160.,Dt*160.);
         }
+        F.bCoach=Ride.look!=Train::Steam && !(S.Bare&128);
         Place(F,At,Face,S.DriverBig[t]);
     }
 
@@ -175,6 +176,8 @@ void AIslandPilot::RailPeople(double Dt,const FVector& Eye)
         FFolk& F=Folk[R.Who];
         // A train that was put elsewhere takes nobody along: far people are not drawn anew, so his body would stay behind in the air. He vanishes where he sat.
         if(FVector::Dist(At,Eye)>140.) { R.Seat=-1; Hide(R.Who); continue; }
+        // Whoever sits under a roof needs no shadow of his own: every lamp of the station would draw it again each picture. In the open carriages only those close by have one.
+        F.bCoach=!(S.Bare&128) && (Line.trains[size_t(t)].look!=Train::Panorama || FVector::Dist(At,Eye)>16.);
         Place(F,At,Car.Rotator().Yaw+Z[3],R.bNew?.001:R.Big);
         R.bNew=false;
     }

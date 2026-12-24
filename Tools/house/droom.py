@@ -14,14 +14,34 @@ def smooth(a, b, v):
     k = np.clip((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k)
 
 
+# How high a cloth lies that falls over him: measured on his own model in the pose of the game (idle, on his back), all his clothes together, with two centimetres of air. Rows from his
+# chin (x -.36) to past his toes, every six centimetres; along a row the same, from his middle outwards. His hands lie at x .12, his shoes stand up at x .60.
+LIES = [
+    (.198, .194, .174, .140, .091, .040, .008), (.230, .225, .204, .167, .122, .069, .019), (.243, .238, .216, .180, .138, .086, .029, .003), (.243, .236, .214, .183, .146, .098, .041, .006),
+    (.241, .234, .215, .191, .161, .118, .062, .015), (.240, .235, .221, .207, .184, .147, .093, .032, .004), (.241, .238, .233, .227, .210, .177, .123, .053, .008), (.244, .246, .247, .244, .228, .192, .136, .062, .010),
+    (.248, .253, .259, .256, .236, .195, .134, .057, .008), (.242, .250, .257, .252, .230, .188, .126, .049, .006), (.232, .238, .239, .229, .205, .164, .102, .034, .003), (.231, .234, .228, .205, .171, .122, .060, .015),
+    (.228, .231, .223, .193, .148, .087, .027, .003), (.215, .218, .211, .182, .135, .070, .015), (.209, .214, .211, .188, .143, .076, .018), (.226, .235, .237, .216, .172, .103, .031, .003),
+    (.245, .255, .258, .237, .194, .125, .043, .005), (.243, .252, .254, .234, .192, .125, .045, .005), (.215, .221, .221, .204, .165, .100, .032, .003), (.161, .166, .166, .149, .111, .056, .013),
+    (.081, .086, .085, .071, .044, .016, .002), (.031, .034, .034, .025, .012, .003), (), ()]
+
+
+def _lies():
+    t = np.array([list(r) + [0.] * (11 - len(r)) for r in LIES]); a, b = np.arange(-.36, -.36 + .06 * len(t) - 1e-6, .01), np.arange(-.60, .601, .01)
+    f = np.array([np.interp(a, -.36 + .06 * np.arange(len(t)), t[:, c]) for c in range(11)]).T; f = np.array([np.interp(np.abs(b), .06 * np.arange(11), r) for r in f]); k = np.exp(-.5 * (np.arange(-5, 6) / 1.9) ** 2); k /= k.sum()
+    for ax in (0, 1):
+        f = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 5, mode="edge"), k, "valid"), ax, f)
+    return a, b, f
+
+
+FIELD = _lies()
+
+
 def over(x, y):
-    """How high the blanket lies: over his belly, his legs, and his toes that stand up."""
-    ridge = np.interp(x, [-.34, -.20, -.05, .10, .28, .45, .56, .625, .68, .76, .84], [.205, .215, .205, .185, .160, .150, .175, .225, .205, .06, .0])
-    half = np.interp(x, [-.34, -.05, .15, .5, .62, .8], [.250, .235, .190, .165, .155, .13])
-    a = np.abs(y); dome = np.clip(1 - np.clip(a / half, 0, 1) ** 2.6, 0, 1) ** .55; skirt = np.exp(-np.clip(a - half * .86, 0, None) / .055) * .40
-    two = 1 - .13 * np.exp(-(y / .035) ** 2) * smooth(.12, .3, x) * (1 - smooth(.6, .7, x))              # between his legs
+    """How high the blanket lies, with folds beside him and hardly any on top of him."""
+    a, b, f = FIELD; u, v = np.clip((x - a[0]) / .01, 0, len(a) - 1.001), np.clip((y - b[0]) / .01, 0, len(b) - 1.001); i, j = u.astype(int), v.astype(int); u, v = u - i, v - j
+    h = (f[i, j] * (1 - u) + f[i + 1, j] * u) * (1 - v) + (f[i, j + 1] * (1 - u) + f[i + 1, j + 1] * u) * v
     folds = .006 * np.sin(x * 19 + y * 9) * np.cos(y * 23 - x * 6) + .004 * np.sin(y * 41 + x * 13)
-    return .022 + ridge * np.maximum(dome * two, skirt) + folds * (1 - .55 * dome)
+    return .022 + h * 1.02 + .004 * smooth(.05, .2, h) + folds * (1 - smooth(.02, .15, h)) + .003 * np.abs(folds) / .01 * smooth(.05, .2, h)
 
 
 def sheet(k, x0, x1, w, lift, paint, n=112, m=112, drop=.05):
@@ -40,7 +60,7 @@ def starry(X, Y):
     """Night blue with yellow stars and little dots, in the colour of the cloth itself."""
     C = np.broadcast_to(np.asarray(lin(NIGHT), float), X.shape + (3,)).copy(); g = np.random.default_rng(11); gold = np.asarray(lin(STAR), float); pale = np.asarray(lin("#9fc4ff"), float); spots = []
     for _ in range(900):
-        x, y = g.uniform(-.12, .82), g.uniform(-.46, .46)
+        x, y = g.uniform(-.09, .89), g.uniform(-.46, .46)
         if all(math.hypot(x - a, y - b) > .155 for a, b in spots):
             spots.append((x, y))
     for i, (x, y) in enumerate(spots):
@@ -51,8 +71,8 @@ def starry(X, Y):
 
 
 def blanket(k):
-    sheet(k, -.20, .84, .98, .0, starry, 150, 140)
-    sheet(k, -.335, -.165, 1.00, .014, lambda X, Y: np.broadcast_to(np.asarray(lin(HEM), float), X.shape + (3,)), 26, 110)
+    sheet(k, -.15, .92, .98, .0, starry, 160, 150)
+    sheet(k, -.285, -.115, 1.00, .014, lambda X, Y: np.broadcast_to(np.asarray(lin(HEM), float), X.shape + (3,)), 26, 110)
 
 
 def cloud(k):
@@ -70,4 +90,6 @@ def cloud(k):
 def build(P):
     blanket(P.part("Deken")); cloud(P.part("Droomwolk")); k = P.part("Droombel")
     for x, y, z, r in ((0, 0, 0, .10), (.02, .075, .02, .07), (.0, -.075, .01, .072), (0, .02, .07, .065)): k.ball(x, y, z, r * .8, r, r * .9, "Plush", "#ffffff", 22, 14)
+    from toys import teddy
+    teddy(P.part("Beer"), 0, 0, 0, 0, .44)                                  # he sits on the pillow, and lies down beside who sleeps there
     P.part("Droombeeld").picture(1., 1., "Screen", (0, 0, 1, 1), 0.)

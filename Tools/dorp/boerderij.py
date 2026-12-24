@@ -25,15 +25,15 @@ def rietdak(p, x0, x1, y0, y1, z, h, rng, uit=.55, kop=.35, dik=.30, langs_="y",
             C[i, j] = rgb(hexa(col, k))
             U[i, j] = (x, y * math.hypot(1, s))
     q = Part()
-    vel(q, "riet", P, C, U, om=False)
+    vel(q, "riet", P, C, U, om=True)
     O = P.copy()
     O[:, :, 2] = h - s * np.abs(P[:, :, 1]) - .02
-    vel(q, "riet", O[:, [0, ny // 2, -1]], rgb(hexa(col, .55)), None, om=True)
+    vel(q, "riet", O[:, [0, ny // 2, -1]], rgb(hexa(col, .55)), None, om=False)
     for e in (-1, 1):                                       # the cut edges: eaves and gable ends
         a, b = (P[:, -1], O[:, -1]) if e > 0 else (P[:, 0], O[:, 0])
-        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .62)), None, om=e < 0)
+        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .62)), None, om=e > 0)
         a, b = (P[-1], O[-1]) if e > 0 else (P[0], O[0])
-        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .68)), None, om=e > 0)
+        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .68)), None, om=e < 0)
     n = int(2 * X / .42)
     for k in range(n):
         x = -X + 2 * X * (k + .5) / n
@@ -172,6 +172,17 @@ def pannendak(p, w, y0, y1, h, top, rng, uit=.5, kop=.4, col=PANROOD):
     p.cyl((0, y0 - kop, h + top + .15), (0, y1 + kop, h + top + .15), .14, "dakpan", tone(col, .9), 10)
 
 
+def lichtplaten(p, w, h, top, ys, breed=1.05, u0=.22, u1=.80, sterk=.75):
+    """Sheets in the roof that let the day in: seen from inside a bright window, from outside a pale strip between the tiles."""
+    L = math.hypot(top, w / 2)
+    for e in (-1, 1):
+        n = np.array([e * top / L, 0, (w / 2) / L])
+        for y in ys:
+            for uit_, om in ((.17, e < 0), (-.03, e > 0)):
+                K = np.array([[np.array([e * w / 2 * (1 - u), yy, h + top * u]) + n * uit_ for yy in (y - breed / 2, y + breed / 2)] for u in (u0, u1)])
+                vel(p, "glowpaint", K, rgb("#fff3d6", sterk if uit_ < 0 else .10), om=om)
+
+
 def hooi(p, x, y, z, r, h, rng, col=HOOI):
     """A heap of loose hay."""
     n, m = 22, 7
@@ -221,7 +232,7 @@ def hooischuur():
             p.box(x - .06, x + .06, y - .6, y + .6, 1.7, 2.7, "paint", CREME, .01), p.box(x - .075, x + .075, y - .5, y + .5, 1.8, 2.6, "darkglass", "#22303a", .005)
         for y in (0., -d):
             p.box(x - .12, x + .12, y - .12, y + .12, 0, h + .05, "paint", CREME, .012)
-    pannendak(p, w, -d, 0, h, top, rng)
+    pannendak(p, w, -d, 0, h, top, rng), lichtplaten(p, w, h, top, (-3.0, -5.6, -11.0, -13.6))
     for y in (.02, -d - .02):                               # the leaves, folded open against the wall, with a cross of white
         s = 1 if y > 0 - .5 else -1
         for e in (-1, 1):
@@ -295,7 +306,7 @@ def hooischuur():
     baal(p, 0, 1.42, 3.75, rng, .2)
     for e in (-1, 1):
         p.pipe([(e * .24, 1.42, 4.18), (0, 1.42, 4.45)], .010, "fabric", "#d9c59a", 5)
-    g.lamp(0, -3.6, 4.0, 420, "#ffd39a", .4), g.lamp(1.5, -12, 5.6, 260), g.lamp(0, .8, 4.3, 200)
+    g.lamp(0, -3.6, 4.0, 420, "#ffd39a", .4), g.lamp(0, -12, 5.6, 260), hanglamp(p, 0, -12, 5.6, h + top - .3), g.lamp(0, .8, 4.3, 200)
     p.lathe([(0, 0), (.05, 0), (.16, -.12), (.17, -.15), (0, -.15)][::-1], "steel", "#4a5a50", 16, (0, -3.6, 4.32)), p.ball((0, -3.6, 4.16), .06, "lamp", rgb("#ffe2a0"), 8, 6), p.cyl((0, -3.6, 4.3), (0, -3.6, h + top - .3), .01, "steel", "#3a332c", 5)
     for x0, x1, y0, y1 in ((-w / 2 - .05, -w / 2 + .12, -d, 0), (w / 2 - .12, w / 2 + .05, -d, 0), (-w / 2, -2.38, -.12, .12), (2.38, w / 2, -.12, .12), (-w / 2, -2.38, -d - .12, -d + .12), (2.38, w / 2, -d - .12, -d + .12)):
         g.doos(x0, x1, y0, y1, h)
@@ -327,7 +338,7 @@ def koestal():
         q = Part()
         koekop(q)
         p.put(q, [(0, y + s * .07, 4.75)], 0 if s > 0 else PI, 1.25)
-    pannendak(p, w, -d, 0, h, top, rng, .7, .5, "#a8553a")
+    pannendak(p, w, -d, 0, h, top, rng, .7, .5, "#a8553a"), lichtplaten(p, w, h, top, (-3.2, -7.4, -11.6, -15.8, -19.4))
     for k in range(6):                                      # frames
         y = -d + d * (k + .5) / 6
         for s in (-1, 1):
@@ -341,12 +352,13 @@ def koestal():
     p.box(-w / 2 + .1, w / 2 - .1, -d + .1, -.1, -.05, .03, "concrete", "#a8a296", 0)
     for s in (-1, 1):
         p.box(min(s * 2.45, s * 7.3), max(s * 2.45, s * 7.3), -d + .3, -.3, .028, .10, "grond", "#c8a860", .02)                # straw to lie on
+        g.doos(min(s * 2.45, s * 7.3), max(s * 2.45, s * 7.3), -d + .3, -.3, .09, 0, True)
         K = np.zeros((40, 6, 3))                            # a long roll of hay in front of their noses
         for i, y in enumerate(np.linspace(-d + .8, -.8, 40)):
             for j, t in enumerate(np.linspace(0, PI, 6)):
                 r = (.42 + .06 * math.sin(i * 1.7) + .04 * math.sin(i * 3.3 + j)) * min(1., min(i, 39 - i) / 2 + .1)
                 K[i, j] = (s * 1.75 + r * math.cos(t), y, .02 + .8 * r * math.sin(t))
-        vel(p, "riet", K, rgb(HOOI), None, om=False)
+        vel(p, "riet", K, rgb(HOOI), None, om=True)
         for zz in (.55, 1.05, 1.35):
             p.pipe([(s * 2.3, -d + .3, zz), (s * 2.3, -.3, zz)], .035, "steel", "#8a9aa0", 8)
         for k in range(12):                                 # bars, each with room for a neck
@@ -405,7 +417,7 @@ def molen():
     # the white foot with two doors
     o = acht(4.35, 0)[:, :2]
     for k in range(8):
-        a, b = o[k], o[(k + 1) % 8]
+        a, b = o[(k + 1) % 8], o[k]                         # a wall is seen from outside from a (left) to b (right): the other way round its rooms stand outside
         m = (a + b) / 2 - np.array(c)
         voor = abs(m[0]) < .5
         g.wand(a[::1], b, 0, 2.3, [muurvak("stuc", "#f4efe2", [] if voor else [(0, .8, 1.0, 1.8)], roe="kruis", deur=(0, 1.3, 2.05, GROENH, True, 0.) if voor else None)], 0, 1)
@@ -561,14 +573,15 @@ def varkenshok():
     # the house with a round roof
     x0, x1, y0, y1 = -5.8, -1.8, -8.4, -5.4
     for x in (x0, x1):
-        p.box(x - .05, x + .05, y0, y1, 0, 1.25, "wood", ROOD, .01)
-    p.box(x0, x1, y0 - .05, y0 + .05, 0, 1.9, "wood", ROOD, .01)
-    for a, b in ((x0, x0 + 1.1), (x1 - 1.1, x1)):
-        p.box(a, b, y1 - .05, y1 + .05, 0, 1.6, "wood", ROOD, .01)
+        p.box(x - .05, x + .05, y0, y1, 0, 1.71, "wood", ROOD, .01)
     m = (x0 + x1) / 2
+    # both ends are filled up to the round roof; in front stays the door of the pigs
+    t0 = math.acos(2.05 / 2.27)
+    boog = [(m + 2.27 * math.cos(t), 1.2 + 1.12 * math.sin(t)) for t in np.linspace(t0, PI - t0, 17)]
+    upright(p, np.array([(m + 2.05, 0.), *boog, (m - 2.05, 0.)]), (), y0, .10, "wood", ROOD)
+    upright(p, np.array([(m + 2.05, 0.), *boog, (m - 2.05, 0.), (m - .92, 0.), (m - .92, 1.35), (m - .62, 1.62), (m + .62, 1.62), (m + .92, 1.35), (m + .92, 0.)]), (), y1, .10, "wood", ROOD)
     K = np.array([[(m + 2.3 * math.cos(t), y, 1.2 + 1.15 * math.sin(t)) for t in np.linspace(0, PI, 17)] for y in (y0 - .25, y1 + .35)])
     vel(p, "steel", K, rgb("#c8d2d4"), None, om=True), vel(p, "steel", K - [0, 0, .03], rgb("#8a9498"), None, om=False)
-    upright(p, np.array([(m + 2.2 * math.cos(t), 1.2 + 1.1 * math.sin(t)) for t in np.linspace(0, PI, 15)]), (), y1 + .02, .08, "wood", tone(ROOD, .9)) if False else None
     p.box(x0 + .08, x1 - .08, y0 + .08, y1 + .3, .0, .10, "riet", HOOI, .03)
     q = Part()                                              # a curly tail as its sign
     q.pipe([(.05 * math.cos(t) * (1 + t * .16), .06, .05 * math.sin(t) * (1 + t * .16) + .02 * t) for t in np.linspace(0, 11, 34)], .022, "gloss", "#f7a0b0", 7)

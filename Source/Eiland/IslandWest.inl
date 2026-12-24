@@ -84,7 +84,7 @@ double FIslandBuilder::TownLand(double X,double Y,double H)
     if(Canalside(Map,X,Y,8.)<4.3) return CanalFloor-.35;
     // Under a deck in the air the land stays out of it, and lies under the street that passes there.
     if(double Lift=0.;Over(X,Y,Lift)) H=FMath::Min(H,Ground+Lift-1.);
-    if(Clear(Map,X,Y,2.,true,false)<-.6) return FMath::Min(H,Ground+Level(X,Y)-.6);
+    if(!island::wijk::Beyond(X,Y) && Clear(Map,X,Y,2.,true,false)<-.6) return FMath::Min(H,Ground+Level(X,Y)-.6);
     for(const Patch& F:Map.patches) if(island::wijk::Paved(F.kind) && island::wijk::Inside(F.edge,X,Y)) return Ground+Level(X,Y)-.5;
     return H;
 }
@@ -146,7 +146,10 @@ void FIslandBuilder::TownHouses()
                 for(int n=0;n<Storeys;n++) Stad(*FString::Printf(TEXT("Boven%d"),Kind),Rear.X,Rear.Y,Z+Shop+n*Storey,H+180.,Hue,-1,L.front/Unit);
             }
             else {
-                Behind(Rear,H,Z,L.front/Unit,Storeys,Hue,L.low<.5);
+                // A kitchen or a shed behind it only where two metres stay free up to the next pavement: on a corner it stood across the way of everybody who walks there.
+                bool bRoom=L.low<.5;
+                for(double U:{-.38,0.,.38}) { const FVector2D P=Rear-Out*2.2+FVector2D(-Out.Y,Out.X)*U*L.front; bRoom=bRoom && Clear(island::wijk::Of(InTown),P.X,P.Y,3.,true,false)>.2; }
+                Behind(Rear,H,Z,L.front/Unit,Storeys,Hue,bRoom);
                 if(L.low<.5) BackGarden(Rear,L.yaw,L.front,Which);
             }
             const double Tall=Shop+Storeys*Storey;             // (what hangs on its side walls: Walls(), below)
@@ -469,15 +472,19 @@ void FIslandBuilder::TownKerbs()
                     Weak(Brittle::Lamp,[&]{ Stad(TEXT("Lantaarn"),Q.At.X,Q.At.Y,Q.Z+WalkTop,In); Lantern({Q.At.X,Q.At.Y,Q.Z+4.95},FLinearColor(1.f,.74f,.42f),420.,.3); Festoon(Q.At.X,Q.At.Y,Q.Z+WalkTop,In,5.); },LastWall());
                 }
                 if(Nth%3==1) { StreetTree(P.At.X,P.At.Y,Z,Dice.FRandRange(5.6,bWide?8.:7.2),Dice); continue; }
-                if(Roll<.52) {
+                // In a narrow street the cars stand on one side only: on the other the people walk (and he too).
+                const double Park=S.walk>3.6?.52:Side<0?.74:0.;
+                if(Roll<Park) {
                     const FPlace Q=Spot(Run,bWide?1.18:1.02);
                     ParkedCar(Q.At.X,Q.At.Y,Q.Z+WalkTop,Deg(P.Yaw)+(Side>0?0.:180.),Dice,Deg(FMath::Atan(P.Slope))*(Side>0?1.:-1.));
                     Cars_++;
                 }
-                else if(Roll<.64) Rack(P.At,P.Yaw,In+180.,Z);
-                else if(Roll<.74) Loose(TEXT("Bank"),Brittle::Bench,P.At.X,P.At.Y,Z,In+180.,.4,.6);
-                else if(Roll<.82 && FMath::Abs(P.Slope)<.03) { Bar(P.At.X,P.At.Y,2.4,.7,P.Yaw,Z+1.); Weak(Brittle::Bollard,[&]{ Stad(TEXT("Perk"),P.At.X,P.At.Y,Z,In); },LastWall()); }
-                else if(Roll<.88) Loose(Roll<.85?TEXT("Bak"):TEXT("Brievenbus"),Brittle::Bollard,P.At.X,P.At.Y,Z,In+180.,.35,1.);
+                const double Rest=.52+.48*(Roll-Park)/(1.-Park);
+                if(Roll<Park) {}
+                else if(Rest<.64) Rack(P.At,P.Yaw,In+180.,Z);
+                else if(Rest<.74) Loose(TEXT("Bank"),Brittle::Bench,P.At.X,P.At.Y,Z,In+180.,.4,.6);
+                else if(Rest<.82 && FMath::Abs(P.Slope)<.03) { Bar(P.At.X,P.At.Y,2.4,.7,P.Yaw,Z+1.); Weak(Brittle::Bollard,[&]{ Stad(TEXT("Perk"),P.At.X,P.At.Y,Z,In); },LastWall()); }
+                else if(Rest<.88) Loose(Rest<.85?TEXT("Bak"):TEXT("Brievenbus"),Brittle::Bollard,P.At.X,P.At.Y,Z,In+180.,.35,1.);
             }
             // Near the crossing: a clock, a bin, a tub of flowers.
             for(double E:{0.,1.}) {
@@ -505,6 +512,8 @@ void FIslandBuilder::TallLamp(const FVector2D& P,double In,double Z,bool East)
 {
     const FVector2D To(FMath::Cos(In),FMath::Sin(In));
     const double H=FMath::RadiansToDegrees(In);
+    // Under the viaduct of the train there is no room for its head.
+    for(double Off:{0.,2.,4.}) if(double Along=0.,Side=0.,Rails=0.;island::RailNear(P.X+To.X*Off,P.Y+To.Y*Off,4.2,Along,Side,Rails) && Rails>Z+2. && Rails-2.8<Z+8.9) return;
     Wall(P.X,P.Y,.4,.4,Z+5.);
     Weak(Brittle::Lamp,[&]{
         const auto At=[&](double Off,double Up) { return FVector(P.X+To.X*Off,P.Y+To.Y*Off,Z+Up); };
@@ -516,6 +525,25 @@ void FIslandBuilder::TallLamp(const FVector2D& P,double In,double Z,bool East)
         Lantern(At(3.34,8.34),East?FLinearColor(.92f,.94f,1.f):FLinearColor(1.f,.74f,.42f),640.,.42);
         Put(Box,East?0x17a3b8:0xf2711c,At(-.68,6.05),{1.24,.08,2.65},FRotator(0.,H,0.));
         Put(Box,White,At(-.68,4.96),{1.24,.091,.16},FRotator(0.,H,0.));
+        // A picture on it, the same on both sides: a sun, a fish, a balloon or a flower.
+        const auto Dot=[&](double Off,double Up,int Tint,double Wide,double High,double Thick) { Put(Cylinder,Tint,At(Off-.68,Up+6.12),{High,Wide,Thick},FRotator(90.,H+90.,0.)); };
+        const int Fair=East?0xffc52e:White;
+        switch((FMath::RoundToInt(P.X/7.)+FMath::RoundToInt(P.Y/5.))&3) {
+        case 0:
+            for(int k=0;k<4;k++) Put(Box,0xffc52e,At(-.68,6.2),{1.14,.088,.11},FRotator(45.*k,H,0.));
+            Dot(0.,.08,White,.8,.8,.094); Dot(0.,.08,0xffc52e,.66,.66,.1);
+            break;
+        case 1:
+            Dot(.09,.08,Fair,.88,.54,.09); Dot(-.43,.08,Fair,.24,.56,.09); Dot(.34,.17,Ink,.1,.1,.1);
+            break;
+        case 2:
+            Dot(0.,.36,East?0xe8362f:0x2f7fd0,.92,1.04,.09); Dot(0.,.36,White,.34,1.04,.096);
+            Put(Box,0xffc52e,At(-.68,5.82),{.3,.09,.22},FRotator(0.,H,0.));
+            break;
+        default:
+            for(int k=0;k<5;k++) Dot(.31*FMath::Cos(k*TWO_PI/5.+.31),.08+.31*FMath::Sin(k*TWO_PI/5.+.31),White,.38,.38,.09);
+            Dot(0.,.08,0xffc52e,.36,.36,.1);
+        }
     },LastWall());
 }
 
@@ -666,7 +694,7 @@ void FIslandBuilder::TownGreen()
             const double R=FMath::Min(O.r-1.,14.),Top=Z+.05;
             const auto Bench=[&](double A) { const FVector2D P=FVector2D(O.x,O.y)+Dir(A)*(R-1.3); if(!stad::Kept(P.X,P.Y,1.2)) Loose(TEXT("Bank"),Brittle::Bench,P.X,P.Y,Top,Deg(A)+180.,.4,.6); };
             const auto Rug=[&](int Tint,double U,double V,double Size) { Put(Cylinder,Tint,{O.x+U,O.y+V,Top+.012},{Size,Size,.03}); };
-            Put(Cylinder,0xd8d2c4,{O.x,O.y,Z-.02},{2.*R,2.*R,.12});
+            Put(Cylinder,0xd8d2c4,{O.x,O.y,Z-.02},{2.*R,2.*R,.12}); PlayRounds.Add(FVector(O.x,O.y,R));
             const int Kind=Fun++%7;
             Put(Cylinder,Kind==1 || Kind==4?stad::Squares+(Kind==1?1:2):stad::Mown,{O.x,O.y,Z-.01},{2.*R-.5,2.*R-.5,.12});
             switch(Kind) {
@@ -752,7 +780,7 @@ UStaticMeshComponent* FIslandBuilder::Straal(const FVector& Foot,float Cull)
         Water=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Island/Stad/M_WijkStraal.M_WijkStraal"));
         if(Water) Water->AddToRoot();
     }
-    auto* Jet=Moving(nullptr,Cone,0xcdeeff,Foot,{.1,.1,.1},FRotator::ZeroRotator,false);
+    auto* Jet=Moving(nullptr,Water?Cylinder:Cone,0xcdeeff,Foot,{.1,.1,.1},FRotator::ZeroRotator,false);
     if(Water) Jet->SetMaterial(0,Water);
     Jet->SetVisibility(false); Jet->SetCullDistance(Cull); Jet->SetAffectDynamicIndirectLighting(false); Jet->SetCastShadow(false);
     return Jet;
@@ -787,9 +815,8 @@ void FIslandBuilder::MarketFountain(const FVector2D& Mid,double Z)
         Up+=High_[n];
         for(int k=0;k<4;k++) { const double W=Wide[n]*(.42+.58*FMath::Sin((k+1)*PI/8.)); Put(Cylinder,k==3?0xf4efe4:Pale,{Mid.X,Mid.Y,Up+.09+k*.17},{W,W,.18}); }
         Put(Cylinder,Water_,{Mid.X,Mid.Y,Up+.67},{Wide[n]-.36,Wide[n]-.36,.08},FRotator::ZeroRotator,false);
-        // Water that falls from the brim: thin threads all round.
-        const int Threads=n==0?18:n==1?12:8; const double Down=n==0?High_[0]+.1:High_[n]+.05;
-        for(int k=0;k<Threads;k++) { const FVector2D P=Mid+Dir(k*2.*PI/Threads+n*.2)*(Wide[n]*.5+.05); Put(Cylinder,0xcdeeff,{P.X,P.Y,Up+.7-Down*.5},{.07,.07,Down},FRotator::ZeroRotator,false); }
+        // Water that falls from the brim, all round.
+        Waterkraag({Mid.X,Mid.Y,Up+.70},Wide[n]*.5,n==0?High_[0]+.1:High_[n]+.05);
         Up+=.6;
     }
     Bar(Mid.X,Mid.Y,.9,.9,0.,Up+1.); Bar(Mid.X,Mid.Y,2.5,2.5,0.,Z+3.7,Z+2.8); Bar(Mid.X,Mid.Y,2.5,2.5,PI/4.,Z+3.7,Z+2.8);

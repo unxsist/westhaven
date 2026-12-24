@@ -38,10 +38,11 @@ def mouse(which=''):
         for s in(-1,1): d.polygon(b(128,74+s*62,108,74+s*40,148,74+s*40),yellow,navy,5*K)
     return sticker(im.resize((256,256),Image.Resampling.LANCZOS).crop((40,4,216,252)))
 
-images={f.stem:sticker(Image.open(f)) for f in sorted((root/'Art/Interface/sticker').glob('*.png')) if f.stem not in('Paint','Pot')}
+glued=next((p/'sticker' for p in store if (p/'sticker/Pot.png').exists()),root/'none')
+images={f.stem:sticker(Image.open(f)) for f in sorted(glued.glob('*.png')) if f.stem not in('Paint','Pot')}
 images.update(Mouse=mouse(),MouseLeft=mouse('left'),MouseRight=mouse('right'),MouseWheel=mouse('wheel'))
 # A pot of paint, and the paint by itself in grey: the game gives it its colour. Both have the same frame.
-pot,paint=[Image.open(root/'Art/Interface/sticker'/n) for n in('Pot.png','Paint.png')]
+pot,paint=[Image.open(glued/n) for n in('Pot.png','Paint.png')]
 images['Pot']=sticker(pot); images['Paint']=ImageOps.expand(paint.resize((images['Pot'].width-18,images['Pot'].height-18),Image.Resampling.LANCZOS),9)
 
 def portrait(source,size,keep=1.):
@@ -87,20 +88,19 @@ def pack(name,todo,wide,high,gap=8):
     output.mkdir(parents=True,exist_ok=True)
     for old in output.glob(name+'_*.png'):
         if old.stem!=stem: old.unlink()
-    atlas.save(output/(stem+'.png')); print(stem,'height',y+row); return stem,pos,atlas
+    (output/(stem+'.png')).unlink(missing_ok=True); atlas.save(output/(stem+'.png')); print(stem,'height',y+row); return stem,pos,atlas
 play,pos,atlas=pack('T_WesthavenPlay',images,4096,4096)
-# The sheet of the photographs stays as large as it was (8 MB on the card, all the time): the later ones are made as large as there is room for.
-high=2048
-def fits(sizes):
+# The photographs of the places: half a sheet (8 MB on the card, all the time) as long as each can be shown sharp on it, otherwise a whole one (16 MB).
+def fits(sizes,high):
     x=y=6; row=0
     for w,h in sorted(sizes,key=lambda s:-s[1]):
         if x+w+6>4096: x=6; y+=row+8; row=0
         if y+h>=high-4: return False
         row=max(row,h); x+=w+8
     return True
-for size in ((400,232),(384,223),(366,212),(350,203),(336,195),(320,186),(304,176),(290,168),(276,160)):
-    if fits([im.size for i,im in places.items() if i<trips]+[size]*len(own)): break
-places={i:im if i<trips else im.resize(size,Image.Resampling.LANCZOS) for i,im in places.items()}; print(len(own),'own photographs of',size)
+for high,size in ((2048,(400,232)),(2048,(384,223)),(2048,(366,212)),(2048,(350,203)),(4096,(400,232)),(4096,(350,203)),(4096,(304,176))):
+    if fits([im.size for i,im in places.items() if i<trips]+[size]*len(own),high): break
+places={i:im if i<trips else im.resize(size,Image.Resampling.LANCZOS) for i,im in places.items()}; print(len(own),'own photographs of',size,'on',high)
 photo,spot,_=pack('T_WesthavenPlaces',places,4096,high)
 cell=lambda p:'{%d,%d,%d,%d}'%p
 with (root/'Source/Eiland/Icons.inl').open('w',encoding='utf8',newline='\n') as f:

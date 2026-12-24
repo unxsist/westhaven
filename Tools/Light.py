@@ -119,6 +119,9 @@ float h=saturate(H);
 float4 plan=Texture2DSampleLevel(Plan,PlanSampler,k.xy/Span,0);
 // Where it is cloudy at all, and how high the heads grow there.
 float full=Cover*1.24-.12;
+// In mist the clouds near the horizon go first: the mist of the engine does not lie over them, and the white sea ended against a row of dark floors.
+[branch] if(Dim>.004) full-=Dim*.9*smoothstep(9.,27.,length(WP.xy-Cam.xy)*1e-5);
+if(full<=-.2) return float3(0,0,0);
 float here=smoothstep(1.-full-.13,1.-full+.2,plan.r);
 if(smoothstep(1.-full-.21,1.-full+.2,plan.r)<=.002) return float3(0,0,0);
 // The higher up, the more the billows bend the plan itself: heads that bulge out over their own waist, instead of cloth over a pole.
@@ -135,7 +138,7 @@ float b=lerp(lump.r,knob.r,.4);
 float swellout=(b-.5)*lerp(.04,Puff*lerp(.4,1.,saturate(here*1.5))+.16*Storm,saturate(h*4.5));
 float d=saturate((room+swellout)/lerp(.08,.15,Storm));
 float w=here;
-return float3(d,h,w);""",dict(share,Plan=thing("SkyPlan"),Cover=number("Cover",.35),Span=number("Span",26.),Grain=number("Grain",1.8),Puff=number("Puff",.3),Warp=number("Warp",.8),Dome=number("Dome",.23)))
+return float3(d,h,w);""",dict(share,Plan=thing("SkyPlan"),Cover=number("Cover",.35),Dim=number("Dim",0.),Cam=node("CameraPositionWS"),Span=number("Span",26.),Grain=number("Grain",1.8),Puff=number("Puff",.3),Warp=number("Warp",.8),Dome=number("Dome",.23)))
     body=code("""
 float d=Rough.x;
 if(d<=.001) return 0.;
@@ -289,8 +292,10 @@ float3 disc=Beam*Orb.rgb*(smoothstep(Orb.w,Orb.w*.9,away)*18.+exp(-max(0.,away-O
 disc*=1.-saturate(View.RealTimeReflectionCapture);     // the sun lights the land by itself: in the light of the sky it would count twice, and all haze turned to milk
 float3 o=(Stars+Moon)*(1.-Cut)+Curtain;
 o+=lerp(air,IceLight,Cut)+disc*(1.-.75*Cut);
+// The engine lays no mist over its sky: the sea ended white against a dark olive strip. The last degrees above the horizon get the same mist, in the same colour, as thick as it is on the way there (mooi).
+o=lerp(o,Far+Veil.rgb,(1.-exp(-Veil.a/max(D.z+.004,.004)))*step(1e-5,Veil.a));
 return min(o,60000.);""",{"D":look,"SunAt":sun,"Air":node("SkyAtmosphereViewLuminance"),"Beam":node("SkyAtmosphereLightIlluminance",light_index=0),"Tint":colour("AirTint",1,1,1),"Gold":colour("Gold",0,0,0),"Rose":colour("Rose",0,0,0),
-        "Violet":colour("Violet",0,0,0),"Deep":(colour("Deep",.4,.8,2.),"RGBA"),"Orb":(colour("Orb",.02,.02,.02),"RGBA"),"Stars":stars,"Moon":moonlit,"Curtain":aurora,"IceLight":(ice,"return"),"Cut":(ice,"Cut")})
+        "Violet":colour("Violet",0,0,0),"Deep":(colour("Deep",.4,.8,2.),"RGBA"),"Orb":(colour("Orb",.02,.02,.02),"RGBA"),"Stars":stars,"Moon":moonlit,"Curtain":aurora,"IceLight":(ice,"return"),"Cut":(ice,"Cut"),"Far":node("SkyAtmosphereDistantLightScatteredLuminance"),"Veil":(colour("Veil",0,0,0),"RGBA")})
     prop(whole,MP.MP_EMISSIVE_COLOR)
     end()
 # ------------------------------------------------------------------ the rainbow

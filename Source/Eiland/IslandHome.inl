@@ -54,6 +54,9 @@ void FIslandBuilder::Furnish(const Inside& Plan,const TCHAR* Folder)
         const FString Id=ANSI_TO_TCHAR(Q.mesh);
         auto* Model=Body(Mesh,Deck(Id,Q.x,Q.z),Base+FVector(Q.x,Q.y,Q.z),Q.yaw);
         if(bLiner && Id.Contains(TEXT("Gangway"))) Pawn->Loopplank.Add(Model);
+        if(Id.StartsWith(TEXT("SM_ShipRontgen"))) { if(!Pawn->Thuiswerk) Pawn->Thuiswerk=MakeShared<FThuis>(); auto& Belt=Pawn->Thuiswerk->Koffers; Belt.Screens[Belt.Screens[0]?1:0]=Model; Model->SetCastShadow(false); }
+        if(Id==TEXT("SM_ShipStempel")) { if(!Pawn->Thuiswerk) Pawn->Thuiswerk=MakeShared<FThuis>(); Pawn->Thuiswerk->Koffers.Stamp=Model; }
+        if(Id.StartsWith(TEXT("SM_ShipTerminalKwal"))) Pawn->HomeLife.Kwallen.Add(Model);
         if(Q.inside) Home.Rooms.Add(Model);
         else {
             // Snow lies on what is outside (Tools/Sneeuw.py): on the walls and window frames only above the roof, on the ship only on her open deck.
@@ -389,9 +392,31 @@ void FIslandBuilder::Residences()
         Guests(0.,36.,17.,34.,43.,14,.5,EFigure::Town);
         Guests(0.,92.,18.,10.,43.,10,.5,EFigure::Town);
         Guests(0.,160.,9.,18.,21.,8,.3,EFigure::Travel);          // the stern
-        Guests(0.,-131.,9.,3.,37.5,3,0.,EFigure::Station);        // the officers on the bridge, in uniform with a cap
+        // The bridge: the captain where he can be talked to, and two mates at the desks who look out ahead. In uniform with a cap.
+        const auto Sailor=[&](double X,double Y,double Heading,int Nth,int Does) {
+            const int Id=Pawn->AddFolk(EFigure::Crew,Nth,Base.X+X,Base.Y+Y,Base.Z+37.5,Heading,0.,true); auto& F=Pawn->Folk[Id]; F.bDeck=true;
+            if(F.Person>=0) { Pawn->CastTown(F,Nth,int(IslandTown::ERole::Post)); F.Reach=0.; Pawn->Recast(Id); Pawn->Busy(Id,Does); }
+            return Id;
+        };
+        Pawn->HomeLife.Skipper=Sailor(4.6,-129.75,-90.,3,int(IslandTown::EDo::Stand));
+        if(auto& F=Pawn->Folk[Pawn->HomeLife.Skipper]; F.Person>=0) for(int i=0;i<int(UE_ARRAY_COUNT(IslandTown::People));i++) if(FCString::Strstr(IslandTown::People[i].Mesh,TEXT("SM_town_kapitein."))) { F.Person=int16(i); Pawn->Recast(Pawn->HomeLife.Skipper); }      // as soon as he has a white uniform of his own
+        Sailor(-8.6,-134.1,-90.,8,int(IslandTown::EDo::Point)); Sailor(8.6,-134.1,-90.,11,int(IslandTown::EDo::Stand));
         Guests(42.,10.,7.,60.,3.03,16,.3,EFigure::Travel);        // the quay
         Guests(38.,-70.,5.,40.,3.03,7,0.,EFigure::Crew);
+        // The roof of the terminal: some who dance beside the jellyfish, some on the beach and by the turtle, every one on the wave itself.
+        static const struct { double X,Y,Heading; bool bChild; int Does; } Roof[]={{51.6,2.4,20.,true,int(IslandTown::EDo::Hop)},{52.4,3.6,-10.,true,int(IslandTown::EDo::Cheer)},{57.6,14.2,-100.,false,int(IslandTown::EDo::Photo)},{66.4,-14.8,170.,false,int(IslandTown::EDo::Clap)},
+            {54.4,-32.6,-80.,false,int(IslandTown::EDo::Talk)},{54.9,-33.9,100.,false,int(IslandTown::EDo::Talk)},{70.6,-33.6,-120.,true,int(IslandTown::EDo::Hips)},{67.2,-36.9,40.,true,int(IslandTown::EDo::Point)},{49.6,50.2,180.,false,int(IslandTown::EDo::Wave)},{49.6,51.4,180.,true,int(IslandTown::EDo::Wave)},{56.2,29.4,150.,true,int(IslandTown::EDo::Cheer)}};
+        for(int i=0;i<int(UE_ARRAY_COUNT(Roof));i++) {
+            const auto& R=Roof[i]; const double Stand=G.Floor(Base.X+R.X,Base.Y+R.Y,Base.Z+17.6);
+            const int Id=Pawn->AddFolk(R.bChild?EFigure::Kids:EFigure::Town,i*7+3,Base.X+R.X,Base.Y+R.Y,Stand,R.Heading,0.,true); Pawn->Folk[Id].bDeck=true; if(Pawn->Folk[Id].Person>=0) Pawn->Busy(Id,R.Does);
+        }
+        // The hall of the suitcases: two at the desk, a family that waits by the window, one who waves at whoever rides past.
+        static const struct { double X,Y,Heading; int Sort,Does; } Hall[]={{62.7,12.4,180.,0,int(IslandTown::EDo::Stand)},{62.7,15.6,180.,0,int(IslandTown::EDo::Wave)},{59.6,15.7,0.,1,int(IslandTown::EDo::Talk)},{58.9,16.6,-20.,2,int(IslandTown::EDo::Hop)},
+            {53.5,1.6,0.,1,int(IslandTown::EDo::Photo)},{53.6,.4,10.,2,int(IslandTown::EDo::Cheer)},{53.4,-9.6,20.,1,int(IslandTown::EDo::Wave)},{61.6,-8.4,170.,1,int(IslandTown::EDo::Clap)},{53.7,19.4,-60.,1,int(IslandTown::EDo::Stand)}};
+        for(int i=0;i<int(UE_ARRAY_COUNT(Hall));i++) {
+            const auto& R=Hall[i]; const double Stand=G.Floor(Base.X+R.X,Base.Y+R.Y,Base.Z+3.6);
+            const int Id=Pawn->AddFolk(R.Sort==0?EFigure::Crew:R.Sort==1?EFigure::Travel:EFigure::Kids,i*5+2,Base.X+R.X,Base.Y+R.Y,Stand,R.Heading,0.,true); Pawn->Folk[Id].bDeck=true; if(Pawn->Folk[Id].Person>=0) Pawn->Busy(Id,R.Does);
+        }
         // Lights over the water in every colour when it gets dark.
         const FLinearColor Tints[]={{1.f,.3f,.5f},{.2f,.7f,1.f},{1.f,.75f,.2f},{.5f,.35f,1.f},{.2f,1.f,.6f}};
         for(int i=0;i<10;i++) Pawn->Galas.Add({Base+FVector(i%2?44.:-44.,-140.+i*31.,9.),Tints[i%5],i%2?700.f:3000.f,31.f,i%3});   // on the quay they hang six metres over his head

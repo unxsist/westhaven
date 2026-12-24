@@ -1,6 +1,6 @@
         // -IslandShow=8: everything there is to do together, played from beginning to end by two games at once, each with its own robot
         // (Tools/samen/twee.ps1 -Flags '-IslandShow=8 -SamenDeel=1'). Every part writes down what came of it: SAMEN_DID <what> <good or not>.
-        //   1 tag, hide and seek, who is there first, snowballs    2 the row of pictures, pointing, calling    3 to 6 the four races and the stage    7 a mission of the story    8 the chest with two locks    9 a whole evening (IslandSamenAvond.inl)    10 and 11 the races through the two cities
+        //   1 tag, hide and seek, who is there first, snowballs    2 the row of pictures, pointing, calling    3 to 6 the four races and the stage    7 a mission of the story    8 the chest with two locks    9 a whole evening (IslandSamenAvond.inl)    10 and 11 the races through the two cities    12 the dinosaurs (IslandSamenDino.inl)    13 and 14 the second half of their book (IslandSamenMeer.inl)    15 riding along out of their own eyes (IslandSamenStuur.inl)
         // Part of AIslandPilot::PlaySession (IslandSession.cpp), so that its keys and acts are at hand.
         if(PC->MyHUD) PC->MyHUD->bShowHUD=true;
         static int Part=1,Deel=1; FParse::Value(FCommandLine::Get(),TEXT("SamenRol="),Part); FParse::Value(FCommandLine::Get(),TEXT("SamenDeel="),Deel);
@@ -119,6 +119,15 @@
                 if(samen::Finished(Saga)>Was1 && T>5.) { Did(TEXT("verhaal"),true); ActTime=1.e6; } else if(T>149.8) Did(TEXT("verhaal"),false);
             });
             for(const double When:{3.,8.,15.,25.,40.,60.}) Peek(TEXT("verhaal"),When,1);
+        }
+        else if(Deel==12) {
+#include "IslandSamenDino.inl"
+        }
+        else if(Deel==13 || Deel==14) {
+#include "IslandSamenMeer.inl"
+        }
+        else if(Deel==15) {
+#include "IslandSamenStuur.inl"
         }
         else if(Deel==9) {
 #include "IslandSamenAvond.inl"

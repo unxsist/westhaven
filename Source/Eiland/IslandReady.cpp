@@ -111,6 +111,8 @@ void AIslandPilot::FetchCast()
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Hero/Meshes"),Found,false);
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Pet/Meshes"),Found,false);    // and his dog, the kennel, the gulls
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Dino/Meshes"),Found,false);   // and the dinosaurs
+    FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Dieren/Meshes"),Found,false); // and the animals he rides on
+    FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Stadion/Meshes"),Found,false);          // and the two teams of the stadium, with the zebra
     for(const FAssetData& Each:Found) {
         Fetching++;
         LoadPackageAsync(Each.PackageName.ToString(),FLoadPackageAsyncDelegate::CreateWeakLambda(this,[this,Name=Each.AssetName](const FName&,UPackage* Pack,EAsyncLoadingResult::Type) {
@@ -126,6 +128,9 @@ void AIslandPilot::FetchCast()
     // What only shows once it is needed: tracks in the snow, the parachute of a present, and the glass of a ride he stands behind.
     for(const TCHAR* Each:{TEXT("Pootje"),TEXT("Voetstap"),TEXT("Bandspoor"),TEXT("Parachute"),TEXT("SnoerWarm"),TEXT("Sneeuwpop")}) Wanted.Add(FString::Printf(TEXT("/Game/Kerst/SM_Kerst%s.SM_Kerst%s"),Each,Each));
     Wanted.Add(TEXT("/Game/Island/Mods/M_ModGlass.M_ModGlass"));
+    // And what every cabin has: the glass with rain on it, the dials, the mirrors, the wipers.
+    for(const TCHAR* Each:{TEXT("M_CabinGlass"),TEXT("M_CabinDials"),TEXT("M_CabinPlain"),TEXT("M_CabinSpiegel"),TEXT("SM_Spiegel"),TEXT("SM_Poppetje"),TEXT("SM_Klokhuis"),TEXT("SM_Botskussen")}) Wanted.Add(FString::Printf(TEXT("/Game/Island/Cabin/%s.%s"),Each,Each));
+    for(const TCHAR* Each:{TEXT("/Game/Stadion/SM_StadionBeker.SM_StadionBeker"),TEXT("/Game/Stadion/SM_StadionIjsBal.SM_StadionIjsBal"),TEXT("/Game/Stadion/Textures/T_held_bones.T_held_bones"),TEXT("/Game/Plek/SM_PlekBal.SM_PlekBal")}) Wanted.Add(Each);
     for(const FString& Each:Wanted) {
         const FString Pack_=FPackageName::ObjectPathToPackageName(Each);
         if(Each.IsEmpty() || !FPackageName::DoesPackageExist(Pack_)) continue;
@@ -150,6 +155,7 @@ void AIslandPilot::Rouse(double Real)
     static int Now=0, Frame=0;
     static Pose Home; static Weather Outside; static double Yaw=0., Pitch=0.; static bool Film=false, Swim=false, Loud=false;
     static FPSORuntimeCreationStats Made;
+    constexpr int Mirrors=3;                                     // their place in the row: right after home
     if(bSession && !pace::bOn) { pace::Start(); pace::Scene(TEXT("wakker worden")); }
     if(!Looks.Num()) {
         Home=Game.Player(); Outside=Game.weather; Yaw=ViewYaw; Pitch=ViewPitch; Film=bFilm; Swim=Game.swim; Loud=Sounds.bReady;
@@ -173,6 +179,7 @@ void AIslandPilot::Rouse(double Real)
         for(const Spot& Each:Atlas->Spots()) for(int Trip:Trips) if(Each.trip==Trip) Around(UTF8_TO_TCHAR(Each.name),Each.x,Each.y);
         Look(TEXT("dinopoort"),dino::Gate.X(),dino::Gate.Y()-20.,Ground,PI*.5,-.05); Look(TEXT("dinodal"),dino::Valley.X()+30.,dino::Valley.Y()-20.,Ground,2.2,-.05);
         for(double D=10.;D<500.;D+=10.) if(const double X=BeachX+(Terrain(BeachX+D,BeachY)<-6.?D:-D); Terrain(X,BeachY)<-6.) { Look(TEXT("onder water"),X,BeachY,-4.,0.,-.1); Looks.Last().Sky=Climate::Sunny; Looks.Last().Hour=12.; break; }
+        Look(TEXT("stadion"),664.,-34.,Ground,.55,-.02); Look(TEXT("het veld"),PitchX,-20.,Ground+.16,UE_DOUBLE_HALF_PI,.05);
         Look(TEXT("raketbasis"),RocketX+9.,RocketY+137.1,3.06,-PI*.5,.3);
         Look(TEXT("ruimtestation"),Spaceport::StationX,Spaceport::StationY,Spaceport::StationZ+2.,0.,-.1);
         // Every sort of weather at every time of the day, by the quay of the ship and in the village.
@@ -183,13 +190,26 @@ void AIslandPilot::Rouse(double Real)
         Look(TEXT("in de lucht"),Home.x,Home.y,180.,1.,-.35);
         Look(TEXT("wolken"),Home.x,Home.y,700.,1.,.1);
         Looks[1].Map=true;
+        // The mirrors of a car take their first pictures early on, in the street, by day, in a wet night and in the snow: the very first one can
+        // take the card many seconds (IslandSpiegel.cpp). Put in between afterwards, so that every other place keeps its own weather.
+        for(int i=0;i<3;i++) {
+            Pose P; P.x=-300.; P.y=0.; P.z=FMath::Max(0.,Surface(P.x,P.y)); P.yaw=0.;
+            const Climate Sort[]={Climate::Sunny,Climate::Rain,Climate::Snow}; const double Hour[]={13.,22.5,16.5};
+            Looks.Insert(FLook{TEXT("spiegel"),P,-.05,Sort[i],Hour[i],false},Mirrors+i);
+        }
     }
     Waking+=Real;
     Intro.Load=.66+.34*Now/FMath::Max(1,Looks.Num()); bank::Loaded(Intro.Load);
     Sounds.bReady=false;
-    if(Now<Looks.Num() && Waking<14.) {
-        const FLook& L=Looks[Now];
+    // The way back has to be walked, also when the time is up between two pictures: without that he stood in the dark for 99 s, and then by the quay in a storm.
+    static bool bBack=false;
+    // How long the longest picture of each look stayed, by the clock on the wall: the time the game gets to hear is never more than .4 s.
+    static double Clock=0., Longest=0.;
+    { const double Is=FPlatformTime::Seconds(); if(Clock>0.) Longest=FMath::Max(Longest,Is-Clock); Clock=Is; }
+    if(!bBack) {
         Pose& Me=Game.fleet[Game.active];
+        if(Now<Looks.Num() && Waking<14.) {
+        const FLook& L=Looks[Now];
         if(Frame==0) {
             Made=PipelineStateCache::GetPSORuntimeCreationStats();
             Me=L.At; Game.swim=L.At.z<-1.; ViewYaw=L.At.yaw; ViewPitch=L.Pitch;
@@ -203,18 +223,20 @@ void AIslandPilot::Rouse(double Real)
         }
         bMap=L.Map;
         UpdateWorld(Frame==0?0.:1./60.);
+        if(Now>=Mirrors && (Now<Mirrors+3 || Frame==1)) MirrorBuild(nullptr,nullptr);
         const FVector Ahead(FMath::Cos(Me.yaw),FMath::Sin(Me.yaw),0.);
         if(Frame==0 && Now<2) WarmVuurwerk(FVector(Me.x,Me.y,Me.z+1.6)+Ahead*9.);
         for(int i=0;i<8;i++) Effects.Emit(FVector(Me.x,Me.y,Me.z+1.)+Ahead*6.,FVector::ZeroVector,FLinearColor(1.f,1.f,1.f,.5f),EIslandMask(i),.2,.4,0.,0.);
         if(++Frame>=(FParse::Param(FCommandLine::Get(),TEXT("IslandSurvey"))?6:3)) {
             const auto Then=PipelineStateCache::GetPSORuntimeCreationStats();
             if(Now==12 && FParse::Param(FCommandLine::Get(),TEXT("IslandPlay")) && FCString::Strifind(FCommandLine::Get(),TEXT("IslandShow="))) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots/wakker.png"),true,false);
-            UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_WAKING %-18s %d shaders, at %.2f s"),*L.Name,int(Then.TotalPSOCreations-Made.TotalPSOCreations),Waking);
-            Frame=0; Now++;
+            UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_WAKING %-18s %d shaders, at %.2f s, longest %.0f ms"),*L.Name,int(Then.TotalPSOCreations-Made.TotalPSOCreations),Waking,Longest*1000.);
+            Frame=0; Now++; Longest=0.;
         }
         if(Now<Looks.Num() && Waking<14.) return;
+        }
         // Back to where he was, as if nothing happened.
-        DouseVuurwerk();
+        bBack=true; DouseVuurwerk();
         Me=Home; Game.swim=Swim; Game.weather=Outside; ViewYaw=Yaw; ViewPitch=Pitch; bMap=false;
         if(bTitle) OpenTitle(Film);
         UpdateWorld(0.);
@@ -224,7 +246,7 @@ void AIslandPilot::Rouse(double Real)
     }
     if(Fetching>0 && Waking<20.) Globe.Veil.good=0;
     if(Globe.Veil.shut) { UpdateWorld(1./60.); if(bTitle) TitleView(); return; }
-    Sounds.bReady=Loud; bFilm=Film; bWaking=false; if(!bank::Right()) bank::Ready();      // his father first goes and stands beside him (SamenBank)
+    Sounds.bReady=Loud; bFilm=Film; bWaking=false; MirrorBuild(nullptr,nullptr); if(!bank::Right()) bank::Ready();      // his father first goes and stands beside him (SamenBank)
     if(bTitle) DropTitle();
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_WAKING done after %.2f s, %d in the cupboard"),Waking,Cupboard.Num());
 }

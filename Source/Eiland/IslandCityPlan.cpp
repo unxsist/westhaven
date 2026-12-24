@@ -55,7 +55,7 @@ struct City {
     double widest=CanalHalf;
     int nx=0,ny=0;
     std::vector<float> high,own;            // the land without its canals, above Ground; and how much of it is ours, 0..1
-    std::vector<uint8_t> wet,near;          // is there a canal close by; is this a place in the city
+    std::vector<uint8_t> wet,near,lawn;     // is there a canal close by; is this a place in the city; how much the open ground is kept as a lawn (255: right beside the houses)
     struct Knot { double s; int node; };
     std::vector<std::vector<Knot>> knots;
 
@@ -107,9 +107,9 @@ struct City {
         plan.x0=Mesh*std::floor((plan.x0-90.)/Mesh); plan.y0=Mesh*std::floor((plan.y0-90.)/Mesh); plan.x1=Mesh*std::ceil((plan.x1+90.)/Mesh); plan.y1=Mesh*std::ceil((plan.y1+90.)/Mesh);
     }
     // The land as it lies here by itself, above Ground. Towards a canal it leans into a valley.
-    double Natural(double x,double y) const
+    double Natural(double x,double y,double* raw=nullptr) const      // raw: without that valley
     {
-        double h=WildLand(x,y)-Ground;
+        double h=WildLand(x,y)-Ground; if(raw) *raw=h;
         if(h<.4) return h;
         double away=1.e9;
         for(const Canal& c:plan.canals) if(!c.sea) for(size_t i=0;i+1<c.line.size();i++) {
@@ -225,11 +225,11 @@ struct City {
         for(size_t k=0;k<marks.size();k++) near_.Put(marks[k].x,marks[k].y,int(k),0);
         nx=int((plan.x1-plan.x0)/Mesh)+1; ny=int((plan.y1-plan.y0)/Mesh)+1;
         const size_t all_=size_t(nx)*size_t(ny);
-        high.assign(all_,0.f); own.assign(all_,0.f); wet.assign(all_,0); near.assign(all_,0);
+        high.assign(all_,0.f); own.assign(all_,0.f); wet.assign(all_,0); near.assign(all_,0); lawn.assign(all_,0);
         std::vector<float> away(all_,60.f);
         // Every row by itself: the cores share them.
         const auto rows=[&](int first,int step) { for(int j=first;j<ny;j+=step) for(int i=0;i<nx;i++) {
-            const double x=plan.x0+i*Mesh,y=plan.y0+j*Mesh,wild=Natural(x,y);
+            double raw=0.; const double x=plan.x0+i*Mesh,y=plan.y0+j*Mesh,wild=Natural(x,y,&raw);
             const size_t at=size_t(j)*size_t(nx)+size_t(i);
             double e=Clear(x,y,60.,false),shore=Shore(x,y,40.),field=0.,fields=0.,court=1.e9,floor=0.;
             const double street0=e;
@@ -265,6 +265,8 @@ struct City {
                 // Beside a mountain the land takes over again before the town lets go of it.
                 h+=(wild-h)*Eased((e-30.)/28.);
             }
+            // Further off than the houses the valley of a canal ends: the open country knows nothing of it.
+            if(e>32. && std::abs(raw-wild)>.03) h+=(raw-wild)*Eased((std::min(e,Clear(x,y,60.,true)+24.)-32.)/26.);
             // Stairs lie on the slope from the one street to the other, whichever way they wind.
             double flight=1.e9;
             for(const Street& s:plan.streets) {
@@ -281,8 +283,9 @@ struct City {
             // A court behind the houses is level up to its hedge, whatever the streets and the stairs round it do.
             if(court<9.) h+=(floor-h)*(1.-Eased((court-4.)/5.))*Eased((street0-.5)/2.5);
             high[at]=float(h);
-            own[at]=std::abs(h-wild)>.03 || e<16. || shore<30.?1.f:0.f;
+            own[at]=std::abs(h-raw)>.03 || e<16. || shore<30.?1.f:0.f;      // the valley of a canal is ours as well: else the wild hill stood like a wall behind the houses
             near[at]=e<38. || shore<18. || flight<12.;
+            lawn[at]=uint8_t(255.*(1.-Eased((std::min(e,flight)-14.)/22.)));
             wet[at]=shore<Mesh*2.-.01;
         } };
         const int hands=std::clamp(int(std::thread::hardware_concurrency()),1,8);
@@ -504,6 +507,15 @@ double Street::Yaw(double s) const
 }
 
 bool Planned(double x,double y) { return Ours(x,y)!=nullptr; }
+double Lawn(double x,double y)
+{
+    for(const City& c:All()) {
+        const double u=(x-c.plan.x0)/Mesh,v=(y-c.plan.y0)/Mesh; if(!(u>=1.) || !(v>=1.) || u>c.nx-2. || v>c.ny-2.) continue;
+        const int i=int(u),j=int(v); const double a=u-i,b=v-j; const auto at=[&](int m,int n) { return double(c.lawn[size_t(j+n)*size_t(c.nx)+size_t(i+m)]); };
+        if(const double l=(at(0,0)*(1.-a)+at(1,0)*a)*(1.-b)+(at(0,1)*(1.-a)+at(1,1)*a)*b;l>0.) return l/255.;
+    }
+    return 0.;
+}
 double Built(double x,double y)
 {
     double most=0.;

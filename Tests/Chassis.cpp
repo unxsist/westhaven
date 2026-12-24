@@ -336,25 +336,27 @@ void check_handbrake()
 // ---- Off a ramp: the same flight and the same landing at any frame rate.
 void check_jump()
 {
+    int whole=0;
     for(int trip:{0,8,4}) {
-        double dist[3]={},settle[3]={}; int bounces[3]={},n=0;
+        double dist[3]={},settle[3]={},seen[3]={}; int bounces[3]={},n=0;
         for(int fps:{30,60,144}) {
             Game g; Control use; use.use=true; Control turbo; turbo.go=1.; turbo.boost=true;
             g.Travel(trip); g.Step(use,1./fps);
-            bool flew=false,was=false; double down=-1.,calm=0.,high=0.,nose=0.; int left=0;
+            bool flew=false,was=false; double down=-1.,calm=0.,high=0.,nose=0.,strip=0.; int left=0;
             for(int k=0;k<fps*40;k++) {
                 Control c=turbo; if(down>=0.) c={};
                 g.Step(c,1./fps);
                 if(g.airborne && !was) left++;
-                if(was && !g.airborne && g.records[Jump]>50. && down<0.) { down=double(k)/fps; left=0; }
+                if(was && !g.airborne && g.records[Jump]>50. && down<0.) { down=double(k)/fps; left=0; strip=g.Player().z; }
                 was=g.airborne; flew|=was;
                 const Chassis& b=g.motion.chassis;
-                need(std::isfinite(b.z) && b.z>g.Floor(g.Player().x,g.Player().y,g.Player().z)-.8,"never into the ground",trip,fps);
+                need(!b.live || (std::isfinite(b.z) && b.z>g.Floor(g.Player().x,g.Player().y,g.Player().z)-.8),"never into the ground",trip,fps);       // out of the sea and back on the shore it has no body yet for one step, and nobody draws it
                 if(down>=0.) {
                     const double h=b.z-g.Player().z,d=b.nose-std::tan(g.Player().pitch);          // against the road, that may go downhill
                     if(g.airborne || std::abs(h-high)*fps>.35 || std::abs(d-nose)*fps>.3) calm=double(k)/fps-down;
                     high=h; nose=d;
-                    if(double(k)/fps>down+3.) break;
+                    // It rolls on at 150 km/h: where the land goes up or down 1.5 m the landing strip is over, and what it does there comes from the hills.
+                    if(double(k)/fps>down+3. || std::abs(g.Player().z-strip)>1.5+std::max(0.,g.Player().z-g.Floor(g.Player().x,g.Player().y,g.Player().z))) { seen[n]=double(k)/fps-down; break; }
                 }
             }
             need(flew && down>0.,"flies and lands",trip,fps);
@@ -363,7 +365,9 @@ void check_jump()
         std::printf("      jump %d: %.1f, %.1f and %.1f m at 30, 60 and 144 frames a second; %d, %d and %d more hops; calm after %.1f, %.1f and %.1f s\n",trip,dist[0],dist[1],dist[2],bounces[0],bounces[1],bounces[2],settle[0],settle[1],settle[2]);
         need(std::abs(dist[0]/dist[2]-1.)<.02 && std::abs(dist[1]/dist[2]-1.)<.02,"the same distance",trip,dist[0],dist[2]);
         for(int k=0;k<3;k++) need(bounces[k]<=3 && settle[k]<2.9,"and it settles",trip,bounces[k],settle[k]);
+        whole+=seen[0]>2.9 && seen[1]>2.9 && seen[2]>2.9;
     }
+    need(whole>0,"one landing with a strip that is long enough to watch it settle",whole);
     std::printf("PASS  jumps and landings, the same at 30, 60 and 144 frames a second\n");
 }
 
@@ -397,6 +401,38 @@ void check_cliff()
     }
     need(hang<1. && under<.3,"against a cliff",hang,under);
     std::printf("PASS  %d cars into a cliff: none hangs longer than %.1f s, none is in the rock longer than %.1f s\n",tries,hang,under);
+}
+
+// ---- Astride a gully, with nothing under its middle: its wheels carry it, so it stands. It used to count as flying there for as long
+// as it stood: he could not get out, it hardly steered, and a hop became a somersault on the spot (23 December).
+void check_gully()
+{
+    std::mt19937 dice(11);
+    const auto any=[&](double low,double high) { return std::uniform_real_distribution<>(low,high)(dice); };
+    int tries=0,rests=0,astride=0,out=0,away=0; double turned=0.,far=0.;
+    while(tries<240) {
+        const bool known=tries<12;                                    // here his pencil track let him down on it
+        const double x=known?1189.4:any(-6200.,6200.),y=known?1896.5:any(-4700.,4700.),z=Surface(x,y),yaw=known?tries*.5236:any(-3.14,3.14),c=std::cos(yaw),s=std::sin(yaw);
+        if(!known) {
+            // Lower in the middle than where the wheels come down, and no wall.
+            double rim=1e9,top=-1e9; for(double a:{-1.3,1.3}) for(double b:{-.8,.8}) { const double h=Surface(x+a*c-b*s,y+a*s+b*c); rim=std::min(rim,h); top=std::max(top,h); }
+            const double lift=.25*(Surface(x+1.3*c-.8*s,y+1.3*s+.8*c)+Surface(x+1.3*c+.8*s,y+1.3*s-.8*c)+Surface(x-1.3*c-.8*s,y-1.3*s+.8*c)+Surface(x-1.3*c+.8*s,y-1.3*s-.8*c))-z;
+            if(z<2. || lift<.12 || top-rim>1.6) continue;
+        }
+        Game g; g.Summon(std::array<int,7>{1,3,5,8,21,14,20}[size_t(tries++%7)]);
+        const int ride=g.active; if(g.KindOf(Vehicle(ride))!=Kind::Car) continue;      // what flies hangs there by itself
+        const auto drop=[&] { Pose at; at.x=x; at.y=y; at.yaw=yaw; at.z=g.Floor(x,y,z+1.)+.8; g.fleet[ride]=at; g.airborne=true; for(int k=0;k<60*4;k++) g.Step({},1./60.); return g.active==ride && std::abs(g.Player().speed)<.3 && std::abs(g.Player().vz)<.3; };
+        if(!drop()) continue;
+        rests++; astride+=g.motion.chassis.astride;
+        const Pose at=g.Player(); need(!g.airborne,"at rest it stands",ride,at.x,at.y,at.z,g.Floor(at.x,at.y,at.z));
+        Control c1; c1.go=1.; c1.steer=1.; for(int k=0;k<90 && g.active==ride;k++) g.Step(c1,1./60.);
+        turned+=std::abs(std::remainder(g.fleet[ride].yaw-at.yaw,6.2831853)); double went=std::hypot(g.fleet[ride].x-at.x,g.fleet[ride].y-at.y);
+        c1.go=0.; c1.steer=0.; c1.brake=1.; for(int k=0;k<180 && g.active==ride;k++) { g.Step(c1,1./60.); went=std::max(went,std::hypot(g.fleet[ride].x-at.x,g.fleet[ride].y-at.y)); }
+        far+=went; away+=went>3.;
+        if(drop()) { Control use; use.use=true; g.Step(use,1./60.); out+=g.active==Foot; }
+    }
+    std::printf("PASS  %d cars at rest on hollow ground, %d of them astride a gully: %d drove away (%.1f m on average, %.2f rad round), %d times he could get out at once\n",rests,astride,away,far/std::max(1,rests),turned/std::max(1,rests),out);
+    need(rests>100 && astride>5,"places enough",rests,astride);
 }
 
 // ---- Loose ground and ice: less grip, but never stuck.
@@ -436,7 +472,7 @@ void check_cost()
 
 int main()
 {
-    check_table(); check_rest(); check_transfer(); check_bumps(); check_bends(); check_handbrake(); check_jump(); check_cliff(); check_ground(); check_cost();
+    check_table(); check_rest(); check_transfer(); check_bumps(); check_bends(); check_handbrake(); check_jump(); check_cliff(); check_gully(); check_ground(); check_cost();
     std::printf(failed?"CHASSIS: %d failed\n":"CHASSIS OK\n",failed);
     return failed?1:0;
 }

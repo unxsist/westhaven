@@ -20,6 +20,9 @@ constexpr int Songs[4][32]={
     {0,0,7,7,9,9,7,-99,5,5,4,4,2,2,0,-99,7,7,5,5,4,4,2,-99,7,7,5,5,4,4,2,-99},
     {0,-99,4,7,-99,7,4,-99,5,-99,9,12,-99,12,9,-99,7,-99,11,14,-99,14,11,-99,12,-99,7,4,0,-99,12,-99}};
 constexpr double Pace[]={.22,.19,.22,.165};
+// Happy birthday, in half tones, and how many beats each lasts.
+constexpr int Party[]={0,0,2,0,5,4,0,0,2,0,7,5,0,0,12,9,5,4,2,10,10,9,5,7,5};
+constexpr double PartyBeat[]={.75,.25,1.,1.,1.,2.,.75,.25,1.,1.,1.,2.,.75,.25,1.,1.,1.,1.,2.,.75,.25,1.,1.,1.,3.};
 }
 
 void AIslandPilot::AnimateGevel(double Dt)
@@ -165,6 +168,61 @@ void AIslandPilot::AnimateGevel(double Dt)
         if(R.Punch>.002 && Seen(R.At,240.)) {
             R.Punch*=FMath::Exp(-Dt*9.);
             for(int n=0;n<2;n++) if(R.Cone[n]) R.Cone[n]->SetRelativeLocation((R.Rest[n]+Out(R.Yaw)*(.30*R.Punch*FMath::Cos((1.-R.Punch)*9.)))*100.);
+        }
+    }
+    // ---- The robot lifts his hand and waves to whoever comes by, with three little words of his own.
+    for(auto& R:Gevel.Robots) {
+        if(!Seen(R.At,170.)) continue; if(R.Since>T) R.Since=-99.;
+        const FVector Who=Nearest(R.Stand); const bool bNear=bSomebody && FVector::DistSquared2D(Who,R.Stand)<(R.bThere?44.*44.:36.*36.) && FMath::Abs(Who.Z-R.Stand.Z)<14.;
+        if(bNear && !R.bThere && T>R.Since+25.) { R.Since=T; R.Said=0; } R.bThere=bNear;
+        if(R.Said<4 && T>R.Since+.5+R.Said*.24) { static const double Word[4]={1.,1.5,1.25,2.}; Sounds.PlayAt(Sounds.Has(ESound::radio_beep)?ESound::radio_beep:ESound::ding,.40,R.At-Eye,ViewYaw,34.,Word[R.Said]*.8); Sounds.PlayAt(ESound::pop,.22,R.At-Eye,ViewYaw,34.,Word[R.Said]*1.2); if(!R.Said) Toon(EToon::Glitter,R.At+FVector(0.,0.,6.5),1.4); R.Said++; }
+        const double Was=R.Up; R.Up=FMath::FInterpTo(R.Up,bNear?1.:0.,Dt,2.6); if(!bNear && R.Up<.002) { if(Was<=0.) continue; R.Up=0.; }
+        R.Beat+=Dt*5.4*R.Up; if(R.Up<=0.) R.Beat=0.;
+        if(R.Arm) R.Arm->SetRelativeRotation((FQuat(Out(R.Yaw),R.Up*(.36*FMath::Sin(R.Beat)-.26))*FRotator(0.,FMath::RadiansToDegrees(R.Yaw)-90.,0.).Quaternion()).Rotator());
+    }
+    // ---- The cake: whoever comes to it hears happy birthday on little bells, and with every note paper flies from between the candles.
+    for(auto& C:Gevel.Cakes) {
+        if(C.Since>T) { C.Since=-99.; C.Note=99; }
+        if(const FVector Who=Nearest(C.Stand);T>C.Since+45. && FVector::DistSquared2D(Who,C.Stand)<20.*20. && FMath::Abs(Who.Z-C.Stand.Z)<8. && bSomebody) { C.Since=T; C.Note=0; }
+        if(C.Note>=int(UE_ARRAY_COUNT(Party))) continue;
+        double When=.4; for(int k=0;k<C.Note;k++) When+=PartyBeat[k]*.42;
+        if(T-C.Since<When) continue;
+        const double Near=FMath::Max(.12,Loud(C.At,95.)); Sounds.Play(ESound::piano_note,.42*Near,0.,FMath::Pow(2.,(Party[C.Note]+3)/12.)); Sounds.Play(ESound::ding,.12*Near,0.,FMath::Pow(2.,Party[C.Note]/12.));
+        const bool bLast=C.Note==int(UE_ARRAY_COUNT(Party))-1;
+        for(int n=0;n<(bLast?60:9);n++) {
+            const double X=Dice.FRandRange(-10.f,10.f); FLinearColor Paper=FLinearColor::MakeFromHSV8(uint8((Party[C.Note]*23+n*29)%256),190,255);
+            auto& E=Effects.Emit(C.At+Side(C.Yaw)*X+FVector(0.,0.,Dice.FRandRange(0.f,3.f)),Out(C.Yaw)*Dice.FRandRange(1.f,4.5f)+FVector(Dice.FRandRange(-1.f,1.f),Dice.FRandRange(-1.f,1.f),Dice.FRandRange(2.f,5.5f)),Paper,EIslandMask::Paper,Dice.FRandRange(5.f,8.f),Dice.FRandRange(.10f,.17f),0.,1.1,Dice.FRandRange(-6.f,6.f)); E.Drag=1.1; E.Wind=.5;
+        }
+        if(bLast) { for(double E:{-8.,0.,8.}) Toon(EToon::Confetti,C.At+Side(C.Yaw)*E+FVector(0.,0.,1.),2.); Sounds.Play(ESound::kids_yay,.5*Near,0.,1.05); }
+        C.Note++;
+    }
+    // ---- The aquarium bubbles, mice call out of the holes of the cheese, and before the toy blocks every step sideways is a tone: two together make a tune.
+    for(auto& L:Gevel.Lively) {
+        if(!Seen(L.At,60.)) { L.bThere=false; continue; } if(L.Since>T || L.Next>T+60.) { L.Since=-99.; L.Next=0.; }
+        const FVector Front=Out(L.Yaw),Along=Side(L.Yaw),Who=Nearest(L.At+Front*5.); const bool bNear=bSomebody && FVector::DistSquared2D(Who,L.At+Front*5.)<(L.bThere?22.*22.:17.*17.) && FMath::Abs(Who.Z-L.At.Z)<8.;
+        const bool bNew=bNear && !L.bThere && T>L.Since+14.; L.bThere=bNear; if(bNew) L.Since=T;
+        const auto Ring=[&](ESound Which,ESound Else,double Gain,const FVector& Where,double Rate,double Far) { Sounds.PlayAt(Sounds.Has(Which)?Which:Else,Gain,Where-Eye,ViewYaw,Far,Rate); };
+        if(L.What==0) {
+            if(bNew) Ring(ESound::whale_song,ESound::bubbles,.38,L.At+FVector(0.,0.,9.),1.5,26.);
+            if(bNear && T>=L.Next) { L.Next=T+.42; const FVector Where=L.At+Along*Dice.FRandRange(-3.4f,3.4f)+Front*.5+FVector(0.,0.,Dice.FRandRange(5.2f,14.f)); Toon(EToon::Bubbels,Where,Dice.FRandRange(.7f,1.2f)); if(Dice.FRand()<.3) Ring(ESound::bubbles,ESound::pop,.26,Where,Dice.FRandRange(.9f,1.5f),14.); }
+        } else if(L.What==1) {
+            if(bNear && (bNew || (L.Left<=0 && T>L.Since+13.))) { L.Since=T; L.Left=5; L.Next=T+.3; }
+            if(L.Left>0 && T>=L.Next) {                       // one answers the other, each out of a hole of its own
+                L.Next=T+Dice.FRandRange(.16f,.42f); L.Left--; const FVector Where=L.At+Along*((Dice.RandRange(0,3)-1.5)*3.85)+Front*.4+FVector(0.,0.,6.2+3.3*Dice.RandRange(0,3));
+                Ring(ESound::maan_piep,ESound::ding,.24,Where,Dice.FRandRange(1.7f,2.4f),20.);
+                for(int n=0;n<7;n++) { auto& E=Effects.Emit(Where,Front*Dice.FRandRange(.8f,2.4f)+FVector(Dice.FRandRange(-.9f,.9f),Dice.FRandRange(-.9f,.9f),Dice.FRandRange(.6f,2.2f)),FLinearColor(1.f,.62f,.06f),EIslandMask::Paper,Dice.FRandRange(1.8f,3.f),Dice.FRandRange(.06f,.11f),0.,3.2,Dice.FRandRange(-6.f,6.f)); E.Drag=.8; }
+                if(!L.Left) Toon(EToon::Hartjes,Where+Front*.6,.8);
+            }
+        } else {
+            static const int Scale[8]={0,2,4,7,9,12,14,16}; static const FLinearColor Tint[8]={{.86f,.05f,.03f},{.93f,.28f,.02f},{.95f,.50f,.02f},{.10f,.50f,.07f},{.03f,.42f,.55f},{.03f,.19f,.68f},{.36f,.06f,.58f},{.90f,.22f,.50f}};
+            for(int N=0;N<=FMath::Min(9,Gevel.Others.Num());N++) {
+                const FVector P2=(N?Gevel.Others[N-1]:Me)-L.At; const double U=FVector::DotProduct(P2,Along),V=FVector::DotProduct(P2,Front);
+                const int Zone=V>-.5 && V<7.5 && FMath::Abs(U)<7.7 && FMath::Abs(P2.Z)<3. && (N || !bFlies)?FMath::Clamp(int((U+7.7)/1.925),0,7):-1;
+                if(Zone==L.Zone[N]) continue; L.Zone[N]=Zone; if(Zone<0) continue;
+                const FVector Where=L.At+Along*(-7.7+1.925*(Zone+.5))+Front*.6+FVector(0.,0.,6.1);
+                Ring(ESound::blok_hout,ESound::ding,.42,Where,FMath::Pow(2.,(Scale[Zone]-4)/12.),18.); Ring(ESound::piano_note,ESound::ding,.30,Where,FMath::Pow(2.,(Scale[Zone]+3)/12.),18.);
+                for(int F=0;F<5;F++) for(int n=0;n<3;n++) { auto& E=Effects.Emit(Where+FVector(0.,0.,F*3.3),Front*Dice.FRandRange(1.f,2.6f)+FVector(Dice.FRandRange(-.8f,.8f),Dice.FRandRange(-.8f,.8f),Dice.FRandRange(.5f,2.f)),Tint[Zone],n?EIslandMask::Paper:EIslandMask::Core,Dice.FRandRange(1.f,2.f),Dice.FRandRange(.08f,.15f),0.,2.,Dice.FRandRange(-6.f,6.f)); E.Drag=.9; }
+            }
         }
     }
     // ---- The paintings on the side walls answer who comes and stands before one, and his horn: the first time a little, then more, the third time all of it.

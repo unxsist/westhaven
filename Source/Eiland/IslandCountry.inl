@@ -27,123 +27,18 @@ void FIslandBuilder::SunVillage()
     FRandomStream Luck(2040);
     const double X=VillageX,Y=VillageY,Z=Ground;
     bPlanting=true;
-    const TArray<const TCHAR*> Shops={TEXT("building/shop_a"),TEXT("building/house_timber_a"),TEXT("building/shop_b"),TEXT("building/inn_a"),TEXT("building/house_terrace_a"),TEXT("building/smithy_a")};
-    const TArray<const TCHAR*> Cottages={TEXT("building/house_cottage_a"),TEXT("building/house_cottage_b"),TEXT("building/house_cottage_c"),TEXT("building/house_timber_a"),TEXT("building/farmhouse_a")};
-    Put(Box,0x857c6d,{X,Y,Z+.04},{64.,52.,.1});
-    // Round the square, shoulder to shoulder. The road comes in between two of the rows.
-    Frontage(Shops,{X-31.,Y-27.},{X-4.5,Y-27.},90.,Z,Luck,.15,16.);
-    Frontage(Shops,{X+4.5,Y-27.},{X+33.,Y-27.},90.,Z,Luck,.15,16.);
-    Frontage(Shops,{X+33.,Y-22.},{X+33.,Y+24.},180.,Z,Luck,.3,16.);
-    Frontage(Shops,{X-33.,Y-22.},{X-33.,Y-1.},0.,Z,Luck,.3,12.);
-    Frontage(Cottages,{X-33.,Y+17.},{X-33.,Y+34.},0.,Z,Luck,1.,12.);
-    Centre(TEXT("building/church_a"),X+6.,Y+42.,Z,-90.,1.15);
-    Centre(TEXT("building/house_villa_a"),X-15.,Y+34.,Z,-90.); Centre(TEXT("building/inn_a"),X+25.,Y+33.,Z,-90.);
-    // Cottages with gardens outside the ring, all of them looking at the square.
-    const FVector2D Plots[]={{-68.,-28.},{-70.,40.},{68.,-34.},{70.,8.},{-22.,66.},{30.,68.},{-50.,62.},{-44.,-60.},{-20.,-64.},{24.,-62.},{52.,-58.},{54.,46.}};
-    int Nth=0;
-    for(const FVector2D& At:Plots) {
-        const bool Sideways=FMath::Abs(At.X)>FMath::Abs(At.Y)*1.02;
-        const double Heading=Sideways?(At.X<0.?0.:180.):(At.Y<0.?90.:-90.);
-        Centre(Cottages[Nth%5],X+At.X,Y+At.Y,Z,Heading,1.1);
-        const double A=FMath::DegreesToRadians(Heading);
-        Garden(X+At.X+FMath::Cos(A)*4.2,Y+At.Y+FMath::Sin(A)*4.2,Z,Heading,7.,Luck);
-        const FVector2D Back(X+At.X-FMath::Cos(A)*8.5,Y+At.Y-FMath::Sin(A)*8.5);
-        if(Nth%3==0) Pawn->AddFolk(EFigure::Washing,0,Back.X,Back.Y,Z,Heading+12.);
-        else if(Nth%3==1) Centre(TEXT("prop/prop_garden_shed_a"),Back.X,Back.Y,Z,Heading);
-        else { Centre(TEXT("prop/prop_town_allotment_a"),Back.X,Back.Y,Z,Heading,1.,false); Pawn->AddFolk(EFigure::Farmer,Nth,Back.X+2.,Back.Y+1.,Z,Heading+50.,0.,true); }
-        for(double S:{-1.,1.}) Tree(X+At.X-FMath::Cos(A)*3.+FMath::Sin(A)*S*9.5,Y+At.Y-FMath::Sin(A)*3.-FMath::Cos(A)*S*9.5,Luck.FRandRange(5.,8.),true);
-        Nth++;
-    }
-    // The square: a fountain, market stalls, benches, gas lamps and bunting.
-    Put(Cylinder,0xa7a297,{X,Y,Z+.45},{7.,7.,.9}); Put(Cylinder,0x3f9fd6,{X,Y,Z+.92},{6.2,6.2,.06});
-    Put(Cylinder,0xa7a297,{X,Y,Z+1.7},{.8,.8,2.4}); Put(Cylinder,0xa7a297,{X,Y,Z+2.9},{2.8,2.8,.3}); Put(Sphere,0x9fd6f2,{X,Y,Z+3.5},FVector(1.1),FRotator::ZeroRotator,false);
-    Wall(X,Y,7.,7.,Z+1.);
-    for(int i=0;i<4;i++) {
-        const double Sx=X+9.+i*6.2, Sy=Y-13.;
-        Centre(i%2?TEXT("prop/prop_village_market_stall_a"):TEXT("prop/prop_village_market_stall_b"),Sx,Sy,Z+.09,90.);
-        Pawn->AddFolk(EFigure::Town,i*5+1,Sx,Sy-1.5,Z+.09,90.);
-        Pawn->AddFolk(i%2?EFigure::Town:EFigure::Kids,i*3,Sx+.6,Sy+2.4,Z+.09,-90.,0.,true);
-    }
-    Centre(TEXT("prop/prop_life_crates"),X+6.5,Y-16.,Z+.09,0.,1.,false); Centre(TEXT("prop/prop_life_sacks"),X+13.,Y-16.6,Z+.09,20.,1.,false);
-    for(int i=0;i<8;i++) G.AddProp(i%3?Toy::Box:Toy::Barrel,X+12.+(i%4)*1.5,Y-18.5-(i/4)*1.5,(i%2)*.4,1.);
-    for(double S:{-1.,1.}) for(double E:{-1.,1.}) {
-        StreetLight(X+S*27.,Y+E*21.,S>0.?180.:0.,2,Z);
-        Tree(X+S*21.,Y+E*18.,8.5);
-        const double Heading=S>0.?180.:0.;
-        Centre(TEXT("prop/prop_life_bench_a"),X+S*9.5,Y+E*8.,Z+.09,Heading,1.,false);
-        if(S*E>0.) Pawn->AddFolk(EFigure::Seated,int(S+2.*E+3.),X+S*9.5,Y+E*8.,Z+.09,Heading,0.,true);
-    }
-    for(int i=0;i<4;i++) {
-        const double Gx=X-24.+i*16.;
-        for(double S:{-1.,1.}) Put(Cylinder,0x2b4946,{Gx,Y+S*24.6,Z+3.},{.16,.16,6.});
-        Garland({Gx,Y-24.6,Z+5.9},{Gx,Y+24.6,Z+5.9},1.7,true);
-        Pawn->Galas.Add({FVector(Gx,Y,Z+7.),FLinearColor(1.f,.72f,.42f),360.f,30.f,0});
-    }
-    Motor(3,X+26.,Y+12.,Z+.09,-90.,0); Motor(3,X-20.,Y-19.,Z+.09,0.,1);
-    Centre(TEXT("prop/prop_life_postbox"),X-29.,Y-20.,Z+.09,0.,1.,false); Centre(TEXT("prop/prop_life_well"),X-24.,Y+21.,Z+.09,0.,1.1);
-    Centre(TEXT("prop/prop_life_signpost"),X-36.,Y+16.,Z,0.,1.,false);
-    // Trees and lamps between the houses and the railway.
-    for(int i=0;i<44;i++) {
-        const double A=i*2.*PI/44., Far=i%2?.87:.78;
-        const double Tx=X+FMath::Cos(A)*RailX*Far, Ty=Y+FMath::Sin(A)*RailY*Far;
-        if((Tx<X-60. && FMath::Abs(Ty-Y-26.)<18.) || (FMath::Abs(Tx-X)<46. && Ty<Y-70.) || GroundUsed(Tx,Ty)) continue;
-        Tree(Tx,Ty,Luck.FRandRange(6.5,12.));
-    }
-    // The lane from the city, and the name of the place where it comes in.
-    Street({{X-155.,Y+20.},{X-90.,Y+32.},{X-28.,Y+2.}},7.,0x857c6d,false);
-    // Old cobbles have no straight edge: round corners where lane and square meet, and loose stones and grass along both.
-    {
-        const FVector2D Gate(X-90.,Y+32.),Far(X-155.,Y+20.),Dir=(FVector2D(X-28.,Y+2.)-Gate).GetSafeNormal(),Side(-Dir.Y,Dir.X),Down=(Gate-Far).GetSafeNormal(),Flank(-Down.Y,Down.X);
-        const double Skew=3.5/FMath::Abs(Dir.X), Mid=Y+32.+Dir.Y/Dir.X*58.;     // where the lane passes the west edge of the square
-        for(double E:{-1.,1.}) {
-            Put(Box,0x857c6d,{X-32.,Mid+E*Skew,Z+.035},{5.4,5.4,.1},FRotator(0.,45.,0.));
-            Verge(Gate+Side*(E*3.5)+Dir*(E>0.?0.:1.6),FVector2D(X-32.,Mid)+Side*(E*3.5)-Dir*(E>0.?4.4:2.4),Side*E,Z+.075,0x857c6d);
-            for(const FVector2D& Part:{FVector2D(2.,64.),FVector2D(76.,FVector2D::Distance(Far,Gate))}) Verge(Far+Down*Part.X+Flank*(E*3.5),Far+Down*Part.Y+Flank*(E*3.5),Flank*E,Z+.075,0x857c6d);
-        }
-        Verge({X-32.,Mid+Skew+3.6},{X-32.,Y+26.},{-1.,0.},Z+.07,0x857c6d);
-        Verge({X-32.,Y+26.},{X+32.,Y+26.},{0.,1.},Z+.07,0x857c6d);
-        for(double E:{-1.,1.}) Verge({X+E*2.4,Y-26.},{X+E*5.,Y-26.},{0.,-1.},Z+.07,0x857c6d);
-    }
-    for(int i=0;i<7;i++) StreetLight(X-143.+i*17.,Y+36.+(i%2?0.:.4),-90.,2,Z);
-    Welcome(TEXT("ZONNEDORP"),X-144.,Y+44.,Z,180.,0x2f6b2c,1.6);
-    G.AddPickup(Item::Ring,X-150.,Y+32.,Z+1.7,0.);
+    DorpZon(Luck);                     // the village itself: IslandDorpPlek.inl; here lie its rails
+    bPlanting=true;
     // The railway: an oval round the village, with a crossing where the lane comes in.
-    constexpr int Sleepers=640, Spans=160;
-    for(int i=0;i<Sleepers;i++) {
-        const double A=i*2.*PI/Sleepers;
-        const double Turn=FMath::RadiansToDegrees(FMath::Atan2(RailY*FMath::Cos(A),-RailX*FMath::Sin(A)));
-        Put(Box,0x6b4423,{X+FMath::Cos(A)*RailX,Y+FMath::Sin(A)*RailY,Z+.1},{.28,2.6,.14},FRotator(0.,Turn,0.));
-    }
-    for(double S:{-.72,0.,.72}) {
-        FVector Last=FVector::ZeroVector;
-        for(int i=0;i<=Spans;i++) {
-            const double A=i*2.*PI/Spans;
-            const FVector2D Out=FVector2D(FMath::Cos(A)/RailX,FMath::Sin(A)/RailY).GetSafeNormal();
-            const FVector Next(X+FMath::Cos(A)*RailX+Out.X*S,Y+FMath::Sin(A)*RailY+Out.Y*S,Z+(S==0.?.03:.21));
-            if(i) { if(S==0.) Beam(Last,Next,3.9,0x8f897d,.06); else Beam(Last,Next,.1,0x6f7379,.14); }
-            Last=Next;
-        }
-    }
+    DorpStuk(TEXT("Zonnespoor"),{X,Y,Z},0.,0.f);
     const double Cross=FMath::Asin(32./RailY), Cx=X-FMath::Cos(Cross)*RailX;
     Put(Box,0x6b4423,{Cx,Y+32.,Z+.16},{3.4,7.4,.16});
     for(double S:{-1.,1.}) {
         Centre(TEXT("prop/prop_rail_crossing_barrier_1965"),Cx+S*4.,Y+32.+S*5.,Z,S>0.?0.:180.,1.,false);
         Lantern({Cx+S*4.,Y+32.+S*5.,Z+2.8},FLinearColor(1.f,.15f,.08f),60.,.3);
     }
-    // The station on the south side: a platform with people waiting, and a red-brick building.
-    const double Py=Y-RailY+5.2;
-    Put(Box,0x93918a,{X,Py,Z+.4},{62.,4.4,.8}); Put(Box,0xf1ead6,{X,Py-1.9,Z+.805},{62.,.3,.03});
-    Centre(TEXT("building/station_building_a"),X-18.,Py+6.6,Z,-90.); Centre(TEXT("building/signal_box_a"),X+38.,Py+3.4,Z,-90.);
-    for(double E:{-9.,9.}) { Centre(TEXT("prop/prop_life_bench_a"),X+6.+E,Py+1.3,Z+.8,-90.,1.,false); Pawn->Folk[Pawn->AddFolk(EFigure::Seated,int(E+12.),X+6.+E,Py+1.3,Z+.8,-90.,0.,true)].bDeck=true; }
-    Centre(TEXT("prop/prop_life_luggage_trolley"),X-4.,Py+.8,Z+.8,15.,1.,false); Centre(TEXT("prop/prop_life_trunks"),X+21.,Py+1.,Z+.8,80.,1.,false);
-    Centre(TEXT("prop/prop_rail_water_crane"),X+34.,Py-1.4,Z+.02,90.,1.,false); Centre(TEXT("prop/prop_rail_signal_semaphore_a"),X+46.,Y-RailY+3.6,Z,0.,1.,false);
-    for(int i=0;i<4;i++) StreetLight(X-26.+i*17.,Py+1.9,-90.,3,Z+.8);
-    for(int i=0;i<9;i++) {
-        const EFigure Who=i==0?EFigure::Station:i==8?EFigure::Guard:i%3?EFigure::Travel:EFigure::Kids;
-        Pawn->Folk[Pawn->AddFolk(Who,i,X-27.+i*6.4,Py-.7+(i%2)*.8,Z+.8,-90.,i==4?9.:0.)].bDeck=true;
-    }
-    Welcome(TEXT("STATION"),X+26.,Py+8.,Z,-90.,0x1c2f6b,1.1);
-    Street({{X,Py+3.4},{X,Y-26.}},4.4,0xb59a6a,false);
+    // Where the way to the hills in the east crosses the rails.
+    { const double At=FMath::Asin(9./RailY),Ex=X+FMath::Cos(At)*RailX; Put(Box,0x6b4423,{Ex,Y+9.,Z+.16},{3.4,4.6,.16}); }
     // The train itself: a green engine with its rods, and three coaches. IslandLive.cpp drives it.
     const auto Hang=[&](USceneComponent* Body,const TCHAR* Name,double Ahead,double Side,double Up) {
         // The library's own axes: front to +Y. The whole body is turned a quarter, so that is ahead.
@@ -156,7 +51,10 @@ void FIslandBuilder::SunVillage()
         auto* Body=Part<USceneComponent>(Coach);
         Body->SetRelativeRotation(FRotator(0.,-90.,0.));
         Pawn->Wagons.Add(Coach);
-        const auto Axle=[&](const TCHAR* Name,double Ahead,double Radius) { if(auto* Wheel=Hang(Body,Name,Ahead,0.,Radius)) Pawn->Axles.Add({Wheel,Radius}); };
+        const auto Axle=[&](const TCHAR* Name,double Ahead,double Radius) {
+            auto* Pin=Part<USceneComponent>(Body); Pin->SetRelativeLocation(FVector(0.,Ahead,Radius)*100.);       // it turns round this, however the wheels hang in it
+            if(Hang(Pin,Name,0.,0.,0.)) Pawn->Axles.Add({Pin,Radius});
+        };
         if(i==0) {
             Hang(Body,TEXT("loco_mixed_1906_a"),0.,0.,0.); Hang(Body,TEXT("loco_mixed_1906_a_lead_truck"),3.9,0.,0.);
             for(double Ahead:{1.75,-.35,-2.45}) Axle(TEXT("loco_mixed_1906_a_driver"),Ahead,.915);
@@ -168,18 +66,15 @@ void FIslandBuilder::SunVillage()
                                 Hang(Body,*(TEXT("loco_mixed_1906_a_connecting_rod")+End),2.6,k?1.05:-1.05,.915),k?PI*.5:0.,k?1.:-1.});
             }
         } else {
-            Hang(Body,i==3?TEXT("coach_a"):TEXT("coach_saloon_1905_a"),0.,0.,0.);
+            if(i<3) Hang(Body,TEXT("coach_saloon_1905_a"),0.,0.,0.);
+            else if(auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Island/Dorp/SM_DorpZomerwagen.SM_DorpZomerwagen"))) { auto* Open=Part<UStaticMeshComponent>(Coach); Open->SetStaticMesh(Mesh); Open->SetCollisionEnabled(ECollisionEnabled::NoCollision); }       // the open summer carriage he can ride in
             for(double E:{4.2,-4.2}) {
                 Hang(Body,TEXT("coach_a_bogie"),E,0.,0.);
                 for(double W:{1.2,-1.2}) Axle(TEXT("coach_a_wheelset"),E+W,.525);
             }
         }
     }
-    // Strollers, chatterers and a dog.
-    Mill(X,Y,28.,22.,20,.3,EFigure::Town,Luck);
-    for(int i=0;i<3;i++) Pawn->AddFolk(EFigure::Hen,i,X-72.+i*1.6,Y-38.+(i%2)*2.,Z,i*80.,2.5,true);
-    Pawn->AddFolk(EFigure::Dog,0,X-12.,Y+10.,Z+.09,15.,16.);
-    G.AddPickup(Item::Star,X,Py,Z+2.6); G.AddPickup(Item::Star,X+10.,Y+60.,Z+1.4); G.AddPickup(Item::Star,X+66.,Y+28.,Z+1.4); G.AddPickup(Item::Star,X+6.,Y+35.,Z+40.);
+    G.AddPickup(Item::Star,X-16.,Y-99.6,Z+2.6); G.AddPickup(Item::Star,X+42.,Y+66.,Z+1.4); G.AddPickup(Item::Star,X+61.6,Y+27.,Z+1.4); G.AddPickup(Item::Star,X,Y,Z+38.);     // these four after that ring, as there were: the save counts them
     bPlanting=false;
 }
 

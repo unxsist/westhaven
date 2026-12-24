@@ -492,3 +492,7 @@ HERO = HERO + duo.HERO                                             # rows 30 and
 import still  # noqa: E402
 
 HERO = HERO + still.HERO
+
+import straat  # noqa: E402
+
+TOWN = TOWN + straat.TOWN                                          # (the rows before them stay where they are)

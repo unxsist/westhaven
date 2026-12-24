@@ -6,6 +6,7 @@
 #include "IslandThuis.h"
 #include "IslandSamenGame.h"
 #include "IslandFittings.h"
+#include "IslandStandIn.h"
 #include "IslandStadionShow.h"
 #include "IslandWorkshop.h"
 #include "IslandSharks.h"
@@ -76,7 +77,12 @@ void AIslandPilot::Perform(FPuppet& One,const void* Which,double Frame,double Dt
 }
 
 // Which of the clips he is in now (every file has a table of its own, so the pointer means nothing elsewhere).
-int AIslandPilot::HeroClip() const { return Cast2.Hero.Clip?int(static_cast<const FClip*>(Cast2.Hero.Clip)-Clips):0; }
+// So by the row it begins at: counted from the start of this table, a clip of another file (tiny or gigantic, on a toy, in the train) was number minus three thousand, and his friend saw him in any odd pose.
+int AIslandPilot::HeroClip() const
+{
+    if(const auto* Clip=static_cast<const FClip*>(Cast2.Hero.Clip)) for(int i=0;i<int(UE_ARRAY_COUNT(Clips));i++) if(Clips[i].First==Clip->First) return i;
+    return 0;
+}
 
 void AIslandPilot::Stand(FPuppet& One,const FTransform& Place,bool bSeen)
 {
@@ -181,6 +187,7 @@ void AIslandPilot::DressHero()
             for(int s=0;s<4;s++) Skin2->SetVectorParameterValue(Slots[s],Tint[s]);
             if(k==0) Skin2->SetScalarParameterValue(TEXT("HideHair"),Hats[Hat].HideHair);
             if(k==1 && Kit>0) Grounds->Kit(Skin2);
+            Skin2->SetForceMipLevelsToBeResident(true,true,30.f,0,true);       // sharp at once: no blurred or black boy in the first pictures of a game or of a new coat
         }
     }
     C.Hero.Was=Old;
@@ -201,7 +208,7 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
         if(SamenGuise(FMath::Max(0,Samen->Link.slot),Is,FVector(Me.x,Me.y,Me.z),Me.yaw,FMath::Abs(Me.speed),Dt)) { C.Time+=Dt; Stand(C.Hero,C.Hero.Was,false); C.bAway=true; return true; }
     }
     if(!bDress && SamenCheers(Dt)) return true;
-    if(!bDress && Seen && (SeatAtFair(Dt) || SeatAtDino(Dt) || SeatInTrain(Dt) || SeatOnLine(Dt) || SeatAtWeide(Dt) || SeatAtWerf(Dt) || SeatAtDorp(Dt) || SeatAtFriend(Dt))) return true;
+    if(!bDress && Seen && (SeatAtKlein(Dt) || SeatAtFair(Dt) || SeatAtDino(Dt) || SeatAtDier(Dt) || SeatInTrain(Dt) || SeatOnLine(Dt) || SeatAtWeide(Dt) || SeatAtWerf(Dt) || SeatAtDorp(Dt) || SeatInTocht(Dt) || SeatAtRegie(Dt) || SeatAtFriend(Dt))) return true;
     if(!bDress && !Seen) {
         // Out of sight, or sitting where he can be seen: at the wheel of something open.
         FTransform Place; bool bWheel=false,bStands=false;
@@ -240,7 +247,7 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
         if(Pole) { Now=Clip(EClip::Chute); Rise=0.; Lean=0.; }
         if(Game.OnVine()) { Now=Clip(EClip::Chute); Rise=0.; Lean=FMath::RadiansToDegrees(P.pitch); About=130.; }      // he hangs on a liana by his hands
         // Under the cable from his tree house: both hands on the bar, his legs trailing and kicking.
-        if(Slides && !FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"kabelbaan")) { Now=Clip(EClip::Chute); Rise=0.; Lean=-20.-7.*FMath::Sin(C.Time*3.1); About=165.; Fade=.12; }
+        if(Slides && (!FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"kabelbaan") || !FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"stadskabel") || !FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"schatkabel"))) { Now=Clip(EClip::Chute); Rise=0.; Lean=-20.-7.*FMath::Sin(C.Time*3.1); About=165.; Fade=.12; }
     } else if(Game.slaap.On() && Game.hoist<.4) {
         // In bed: flat on his back, his head on the pillow (IslandSlaap.h).
         Now=Clip(EClip::Idle); Fade=.3; About=BodyMiddle*HeroTall; Rise=11.*HeroTall-About; Lean=90.;
@@ -300,7 +307,7 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
         if(Game.airTime<.16 && P.vz>1.) { Now=Clip(EClip::Jump); Frame=JumpOff+Game.airTime*20.; Fade=.16; }
         // High above the trampoline: head over heels, rolled up small (IslandSim.cpp, BounceUp).
         if(Game.salto>0. && Game.salto<.94) { About=BodyMiddle; if(Game.salto>.14) { Now=Clip(EClip::Ride); Fade=.12; } }
-    } else if(Game.pet.stroking>0. && Game.pet.doing==Pet::Doing::Stroke && Speed<.5) {
+    } else if(((Game.pet.stroking>0. && Game.pet.doing==Pet::Doing::Stroke && Game.pet.strokedBy<0) || Game.company.pats>0.) && Speed<.5) {
         // Down on his haunches, one hand on his dog.
         Now=Clip(EClip::Land); Frame=.30*Now->Frames+.5*FMath::Sin(C.Time*7.); Fade=.22; Lean=-9.; About=0.;
     } else if(Game.dinos.petting>0. && Game.active==Foot && Speed<.5) {
@@ -309,6 +316,13 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
         if(B.breed==dino::Breed::Baby || B.breed==dino::Breed::Klein) { Now=Clip(EClip::Land); Frame=.30*Now->Frames+.5*FMath::Sin(C.Time*7.); Fade=.22; Lean=-9.; }
         else Fade=.25;                                          // his hand is on it: HandsBusy, IslandAlive.cpp
         About=0.;
+    } else if(Game.dieren.petting>0. && Game.active==Foot && Speed<.5) {
+        double High=1.; Game.dieren.Geaaid(&High);          // the same for his own animals, and the wild ones: down for a small one, and for the rest HandsBusy
+        if(High<.62) { Now=Clip(EClip::Land); Frame=.30*Now->Frames+.5*FMath::Sin(C.Time*7.); Fade=.22; Lean=-9.; } else Fade=.25;
+        About=0.;
+    } else if(Game.dieren.Reikt() && Game.active==Foot && Speed<.8) {               // he holds something good out to an animal, quite still: low for a small one
+        Fade=.2; if(Game.dieren.hoogte<.56) { Now=Clip(EClip::Land); Frame=.30*Now->Frames+.2*FMath::Sin(C.Time*1.5); Lean=-9.; } About=0.;
+    } else if(VlinderKomt() && Speed<.12) { Now=Clip(EClip::Wave); Frame=.42*Now->Frames+.25*FMath::Sin(C.Time*1.7); Fade=.5; About=0.;      // a butterfly: he holds his hand quite still
     } else if(M.landing>0. && Speed<1.6) { Now=Clip(EClip::Land); Frame=(1.-FMath::Clamp(M.landing/.28,0.,1.))*Now->Frames; Fade=.16; }
     else if(Speed>.12) {
         Now=Clip(Speed<2.1?EClip::Walk:Speed<4.2?EClip::Run:EClip::Sprint);
@@ -340,6 +354,7 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
     // The figure looks along +Y, the game along +X. He leans into a bend from his feet, and dives about his middle.
     double Over=Game.salto>0.?-360.*Game.saltoWay*FMath::SmoothStep(0.,1.,1.-Game.salto):0., Round2=0.;
     if(Game.kussen.reel<.62) Round2=360.*Game.kussen.way*FMath::SmoothStep(0.,1.,Game.kussen.reel/.62);         // a pillow on his ear: once round
+    if(Game.space.trip==Spaceport::Floating && !Game.ruimte.rides && !Game.ruimte.walks && Game.ruimte.roll<Ruimte::RollTime) Over=360.*FMath::SmoothStep(0.,1.,Game.ruimte.roll/Ruimte::RollTime);      // three puffs in a row: head over heels
     if(Game.dek.does==DekGame::Surf) {
         // He stands sideways on his board; a trick turns him once or twice round, or head over heels.
         const DekGame& D=Game.dek;
@@ -400,6 +415,7 @@ bool AIslandPilot::SeatIn(const Model& Type,double* Saddle,bool& bWheel,bool& bS
         Saddle[0]=Fits->seat[0]+.05; Saddle[1]=Fits->seat[1]; Saddle[2]=Fits->seat[2]-.10; Saddle[3]=8.; bWheel=true; bStands=false;
         return true;
     }
+    if(standin::Stands(Type,Saddle)) { bWheel=false; bStands=true; return true; }
     return false;
 }
 bool AIslandPilot::GuestOf(const Model& Type,int Place,FGuestSpot& Spot)
@@ -609,7 +625,7 @@ void AIslandPilot::AnimateSealife(double Dt)
     const FVector Me(P.x,P.y,P.z), Eye=Camera->GetComponentLocation()*.01;
     if(!C.bSea) {
         C.bSea=true;
-        static const int Crowd[]={10,2,3,54,94,94,2,9,5,2,1,1};      // ten more of two sorts: those under the whale shark
+        static const int Crowd[]={11,6,4,54,94,94,3,9,5,2,1,1};      // ten more of two sorts: those under the whale shark
         for(int i=0;i<int(EAnimal::Count);i++) C.Herds[i].Mesh=CastMesh(Animals[i].Mesh,Crowd[i],i==int(EAnimal::Whale)?90000.f:i>=int(EAnimal::Clown) && i<=int(EAnimal::Butterfly)?6500.f:26000.f);
         // Small fish move all the time: their shadows would have everything round them drawn again.
         for(int i=int(EAnimal::Clown);i<=int(EAnimal::Butterfly);i++) if(C.Herds[i].Mesh) C.Herds[i].Mesh->SetCastShadow(false);
@@ -619,6 +635,8 @@ void AIslandPilot::AnimateSealife(double Dt)
     };
     const auto Play=[&](EAnimal Which,int Clip,double Frame) { return RowOf(Animals[int(Which)].Clips[Clip],Frame); };
     TArray<FTransform> Now; TArray<FVector2f> Lines;
+    // His own one goes first (IslandDieren.h): the others keep their places behind it.
+    const auto HisOwn=[&](EAnimal Which,int Who,TArray<FTransform>& Here,TArray<FVector2f>& Zijden) { FTransform At; double Stroke=0.; if(DierZee(Who,At,Stroke)) { Here.Insert(At,0); Zijden.Insert(FVector2f(Play(Which,0,Stroke*Animals[int(Which)].Clips[0].Frames),.4f),0); } };
     const auto Deep=[](double X,double Y) { return -Surface(X,Y); };
 
     // ---- Dolphins. Flip has a home by the pier; the others find him when he is far out at sea.
@@ -733,6 +751,7 @@ void AIslandPilot::AnimateSealife(double Dt)
             } else { Now.Add(Put(At+FVector(0.,0.,-1.8),Yaw,0.,0.,2.1)); Lines.Add({Play(EAnimal::Dolphin,0,Now2.age*60.+i*9.),float(i*.19)}); }
         }
     }
+    HisOwn(EAnimal::Dolphin,Dieren::Dolfijn,Now,Lines);
     DrawHerd(EAnimal2::Dolphin,Now,Lines);
 
     // ---- The whale: a long round through the deep water off the coast, blowing every now and then.
@@ -774,6 +793,7 @@ void AIslandPilot::AnimateSealife(double Dt)
         }
         if(Now2.age-Dt<=.4 && Now2.age>.4) Sounds.Play(ESound::whale_song,.8*FMath::Clamp(1.3-FVector::Dist2D(FVector(Now2.x,Now2.y,0.),Me)/500.,.2,1.));
     }
+    HisOwn(EAnimal::Whale,Dieren::Walvis,Now,Lines); for(int i=0;i<Dieren::Walvissen;i++) HisOwn(EAnimal::Whale,100+i,Now,Lines);
     DrawHerd(EAnimal2::Whale,Now,Lines);
 
     // ---- Under water: each square of the bottom has its own inhabitants.
@@ -952,6 +972,7 @@ void AIslandPilot::AnimateSealife(double Dt)
         }
     }
     for(int k=0;k<3;k++) DrawHerd(EAnimal2(int(EAnimal2::Clown)+k),Schools[k],SchoolRows[k]);
+    HisOwn(EAnimal::Turtle,Dieren::Schildpad,Turtles,TurtleRows); HisOwn(EAnimal::Manta,Dieren::Manta,Mantas,MantaRows);
     DrawHerd(EAnimal2::Turtle,Turtles,TurtleRows);
     DrawHerd(EAnimal2::Manta,Mantas,MantaRows);
 
@@ -992,4 +1013,5 @@ void AIslandPilot::AnimateSealife(double Dt)
 }
 
 #include "IslandParkGuests.inl"
+#include "IslandDierenGast.inl"
 #include "IslandWerfZit.inl"

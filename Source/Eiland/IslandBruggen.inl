@@ -24,7 +24,7 @@ void FIslandBuilder::Bruggen()
             }
             auto* Sheet=Part<UProceduralMeshComponent>(); Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision); Sheet->SetCastShadow(false);
             Sheet->CreateMeshSection_LinearColor(0,V,I,N,Uv,Deep,TArray<FVector2D>(),TArray<FVector2D>(),TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false,false);
-            if(Pawn->Waters.Num()) Sheet->SetMaterial(0,Pawn->Waters[0]->GetMaterial(0));
+            Sheet->SetMaterial(0,Pawn->Living(MaterialNamed(TEXT("Ocean"))));      // the sea itself is only made after the bridges (GroundMesh): asked for its skin, there was none, and at high water a chessboard of 648 by 432 metres lay in the bay (mooi)
             Sheet->SetVisibility(false); Sheet->ComponentTags.Add(TEXT("Zacht")); B.Vloed=Sheet; B.Los.Add(nullptr); B.Was.Add(FVector(1.e9)); B.Gloed.Add(-1.f); continue;
         }
         auto* One=KitPiece(nullptr,TEXT("Bruggen"),UTF8_TO_TCHAR(L.mesh),FVector(L.x,L.y,L.z),L.yaw); B.Los.Add(One); B.Was.Add(FVector(1.e9)); B.Gloed.Add(-1.f);
@@ -32,6 +32,6 @@ void FIslandBuilder::Bruggen()
         if(!std::strcmp(L.mesh,"KwalGroot")) One->SetCastShadow(false);      // it glows: its tentacles would lay black bars on the road
         One->ComponentTags.Add(TEXT("Zacht")); One->SetRelativeScale3D(FVector(L.maat*L.lx,L.maat,L.maat*L.lz)); if(L.ver>0.f) One->SetCullDistance(L.ver*100.f);
     }
-    for(const Licht& L:P.licht) Lantern(FVector(L.x,L.y,L.z),FLinearColor(L.r,L.g,L.b),L.sterk,.3);
+    for(const Licht& L:P.licht) { Lantern(FVector(L.x,L.y,L.z),FLinearColor(L.r,L.g,L.b),L.sterk,L.kaal?-1.:.3); auto& Post=Pawn->Lanterns.Last(); Post.bDay=L.altijd; Post.Way=FVector(L.dx,L.dy,L.dz); }
     for(const Vlak& V:P.vlak) Mark(V.x,V.y,V.halfX,V.halfY,V.yaw,V.zand?11:3);
 }

@@ -150,8 +150,36 @@ template<class F> void Spaceport::Arm(F f) const
     f(Block{x,y-6.3,1.7,2.0,HatchZ+3.2,HatchZ+2.8,true});
     f(Block{x,y-4.35,1.7,.12,HatchZ+2.9,HatchZ-.6,false});                                 // the hatch itself
 }
+// Whether someone of this size touches booster i, and how deep he is in it.
+bool Spaceport::Within(int i,double x,double y,double z,double radius,double tall,double* deep) const
+{
+    if(i==2) {
+        const double dx=x-RocketX,dy=y-RocketY,up=z-Table; if(std::abs(dx)>SideX+Hull+radius || std::abs(dy)>3.8+radius || up+tall<0. || up>(Whole()?71.:44.)) return false;
+        double most=3.8*std::sqrt(1.-std::pow(std::clamp((up-57.)/14.,0.,1.),1.9))+radius-std::hypot(dx,dy);          // the nose runs to a point
+        if(up<38. && apart<0. && (stage==Counting || made>=12.6)) most=std::max(most,Hull+radius-std::hypot(std::abs(dx)-SideX,dy));
+        if(deep) *deep=most;
+        return most>0.;
+    }
+    if(i==3) {
+        const Pose c=CapsuleAt(rest,driftX,driftY); const double up=z-c.z-.3; if(up+tall<0. || up>4.55) return false;
+        const double most=(up<1.3?2.76:Mix(2.7,1.1,std::clamp((up-1.3)/2.8,0.,1.)))+radius-std::hypot(x-c.x,y-c.y);
+        if(deep) *deep=most;
+        return most>0.;
+    }
+    const double dx=x-PadX[i],dy=y-PadY[i],far=std::hypot(dx,dy); if(far>LegTo+radius || z>Ground+38.) return false;
+    double most=Hull+radius-far;
+    if(most<=0.) for(int k=0;k<4;k++) {
+        const double a=Pi*(.25+.5*k),out=dx*std::cos(a)+dy*std::sin(a),off=std::abs(dy*std::cos(a)-dx*std::sin(a));
+        const double end=std::min(out-LegFrom,LegTo-out)+radius,side=LegWide+radius-off; if(end<=0. || side<=0.) continue;
+        const double top=LegHigh(std::clamp(out,LegFrom,LegTo)); if(z+(radius<.5?.55:.25)>=top || z+tall<top-.5) continue;          // on foot he steps onto its end
+        most=std::max(most,std::min(end,side));
+    }
+    if(deep) *deep=most;
+    return most>0.;
+}
 bool Spaceport::Solid(double x,double y,double z,double radius,double tall,const Pose* from) const
 {
+    for(int i=0;i<4;i++) if(double now=0.,was=0.;stands[size_t(i)] && Within(i,x,y,z,radius,tall,&now) && !(from && Within(i,from->x,from->y,from->z,radius,tall,&was) && now<=was+1e-9)) return true;
     if(z<HatchZ-3. || z>HatchZ+4. || std::abs(x-RocketX)>6. || std::abs(y-RocketY+14.)>18.) return false;
     bool found=false;
     Arm([&](const Block& b) {
@@ -164,6 +192,11 @@ bool Spaceport::Solid(double x,double y,double z,double radius,double tall,const
 }
 double Spaceport::Floor(double x,double y,double z,double f) const
 {
+    if(stands[3]) if(const Pose c=CapsuleAt(rest,driftX,driftY);std::hypot(x-c.x,y-c.y)<1.1 && c.z+4.86>f && c.z+4.86<=z+.6) f=c.z+4.86;          // on top of the capsule, for who jumps that high
+    for(int i=0;i<2;i++) if(stands[size_t(i)] && std::abs(x-PadX[i])<LegTo && std::abs(y-PadY[i])<LegTo) for(int k=0;k<4;k++) {
+        const double a=Pi*(.25+.5*k),out=(x-PadX[i])*std::cos(a)+(y-PadY[i])*std::sin(a),off=std::abs((y-PadY[i])*std::cos(a)-(x-PadX[i])*std::sin(a));
+        if(out>LegFrom-.4 && out<LegTo && off<LegWide+.08) if(const double top=LegHigh(out);top>f && top<=z+.6) f=top;
+    }
     if(z<HatchZ-3. || z>HatchZ+6. || std::abs(x-RocketX)>4. || std::abs(y-RocketY+14.)>18.) return f;
     Arm([&](const Block& b) { if(b.deck && b.top>f && b.top<=z+.6 && std::abs(x-b.x)<b.halfX && std::abs(y-b.y)<b.halfY) f=b.top; });
     return f;
@@ -308,7 +341,7 @@ Pose Spaceport::CapsuleAt(double tripClock,double driftX,double driftY)
 void Spaceport::Land(Game& g)
 {
     // He climbs out beside the capsule, in the middle of the launch centre, and everybody cheers.
-    const bool home=trip!=Grounded;
+    const bool home=trip!=Grounded; rest=trip==Returning?std::max(tripClock,Glow):-1.;              // got out early: the capsule comes down after him by itself
     if(trip==Floating) driftX=driftY=0.;
     trip=Grounded; tripClock=0.; vx=vy=vz=0.;
     aboard=false; bail=false; suit=false;
@@ -354,12 +387,12 @@ void Spaceport::Float(Game& g,const Control& c,double dt)
 void Spaceport::Blow(Game& g)
 {
     if(g.active!=Foot || Busy() || g.Hauled() || g.chute || g.skydive) return;
-    Pose& p=g.fleet[Foot];
+    Pose& p=g.fleet[Foot]; constexpr double Heavy=15.6;   // how hard he falls (his leap in Step)
     const auto Push=[&](double x,double y,double reach,double low,double high) {
         const double dx=p.x-x,dy=p.y-y,far_=std::hypot(dx,dy); if(far_>reach || p.z<low || p.z>high) return false;
-        const double way=far_>.5?std::atan2(dy,dx):Pi; p.yaw=way; p.speed=std::max(p.speed,11.+5.*(1.-far_/reach)); if(p.z-g.Floor(p.x,p.y,p.z+.5)<2.5) p.vz=std::max(p.vz,7.5+4.*(1.-far_/reach)); g.airborne=true; events|=Blown; return true;
+        const double way=far_>.5?std::atan2(dy,dx):Pi,up=7.5+7.5*(1.-far_/reach); p.yaw=way; p.vz=std::max(p.vz,up); p.speed=std::max(p.speed,std::max(11.,(reach+3.-far_)*Heavy/(2.*up))); g.airborne=true; events|=Blown; return true;
     };
-    if(g.airborne && p.vz>2.) return;
+    if(g.airborne && (p.vz>2. || p.speed>7.)) return;   // one great leap, as far as he has to go, and then he stands
     const bool roars=(stage==Counting && clock<Ignition-.5) || (stage==Rising && height<90.) || (stage==Landing && clock<Held && height<70. && Thrust()>.1);
     if(roars && p.z<HatchZ-12. && Push(RocketX,RocketY,44.,Ground-3.,Ground+30.)) return;
     for(int i=0;i<2;i++) { const Loose b=Side(i); if(b.flame>.1 && b.z<Ground+26. && std::hypot(b.x-RocketX,b.y-RocketY)>40.) Push(b.x,b.y,15.,Ground-3.,Ground+9.); }
@@ -450,6 +483,13 @@ void Spaceport::Step(Game& g,const Control& c,double dt)
     if(trip!=Grounded && g.active!=Foot) Off(g);
     if(fell && !aboard && (!g.airborne || g.active!=Foot)) { fell=false; suit=false; }
     if(apart>=0.) { const double before=apart; apart+=dt; if(before<SideDown && apart>=SideDown) events|=SidesDown; }
+    if(trip==Grounded) {
+        int comes=-1; double at=0.; for(int i=0;i<int(mates.size()) && comes<0;i++) if(const double h=Homing(i,g.werf.clock);h>=0.) { comes=i; at=h; }
+        if(comes>=0) { guest=comes; guestAt=at; rest=-1.; } else if(guest>=0) { rest=guestAt; driftX=mates[size_t(guest)].x; driftY=mates[size_t(guest)].y; guest=-1; }
+    } else guest=-1;
+    if(rest>=0.) { const double before=rest; rest+=dt; if(before<Bounce && rest>=Bounce) events|=Bounced; if(trip!=Grounded || stage==Rising || std::hypot(g.Player().x-LandX,g.Player().y-LandY)>140.) rest=-1.; }
+    for(int i=0;i<4;i++) if(bool& on=stands[size_t(i)];!Home(i)) on=false;
+        else if(!on) { on=true; for(size_t k=0;k<g.fleet.size() && on;k++) { const Pose& p=g.fleet[k]; on=std::abs(p.x-(i<2?PadX[i]:i==2?RocketX:LandX))>40. || !Within(i,p.x,p.y,p.z,int(k)==Foot?.5:2.6,1.6); } }
     switch(stage) {
     case Waiting: {
         // Put together again: the boosters, the nose. Quicker when he stands at the gate and wants to go.

@@ -47,10 +47,13 @@ double Burgers::Along(const Leg& l,double at) const
 
 double Burgers::On(const Leg& l,double s,double& x,double& y,double& z,double& yaw,double& left,double& right) const
 {
+    // Looked up once; the other places are only a few steps from there.
+    int here=l.first; for(int b=l.last;b-here>1;) { const int m=(here+b)/2; if(plan->tracks[size_t(m)].run<=s) here=m; else b=m; }
     const auto raw=[&](double at,double (&q)[5]) {
         at=std::clamp(at,0.,l.length);
-        int a=l.first,b=l.last;
-        while(b-a>1) { const int m=(a+b)/2; if(plan->tracks[size_t(m)].run<=at) a=m; else b=m; }
+        int a=here; while(a>l.first && plan->tracks[size_t(a)].run>at) a--;
+        while(a<l.last-1 && plan->tracks[size_t(a+1)].run<=at) a++;
+        const int b=std::min(a+1,l.last);
         const Track &p=plan->tracks[size_t(a)],&n=plan->tracks[size_t(b)];
         const double t=n.run>p.run?std::clamp((at-p.run)/double(n.run-p.run),0.,1.):0.;
         q[0]=p.x+(n.x-p.x)*t; q[1]=p.y+(n.y-p.y)*t; q[2]=p.z+(n.z-p.z)*t; q[3]=p.left+(n.left-p.left)*t; q[4]=p.right+(n.right-p.right)*t;
@@ -71,11 +74,11 @@ void Burgers::Place(Group& g,double dt,const See& see)
     const Leg& l=plan->legs[size_t(g.legs+g.leg)];
     for(int m=0;m<g.count;m++) {
         One& o=plan->all[size_t(g.first+m)]; const Seat& sit=l.seat[m];
-        const double wasX=o.x,wasY=o.y; const bool was=o.seen;
+        const double wasX=o.px,wasY=o.py; const bool was=o.seen;
         if(l.does!=Does::Walk) {
             o.does=l.does; o.runs=false; o.side=0.; o.stairs=false; o.seen=l.does!=Does::In;
             const double k=dt>0. && was?1.-std::exp(-dt*7.):1.;
-            o.x+=(sit.x-o.x)*k; o.y+=(sit.y-o.y)*k; o.z+=(sit.z-o.z)*k; o.yaw=sit.yaw; o.pace=0.;
+            o.x+=(sit.x-o.x)*k; o.y+=(sit.y-o.y)*k; o.z+=(sit.z-o.z)*k; o.yaw=sit.yaw; o.pace=0.; o.px=o.x; o.py=o.y;
             continue;
         }
         const Seat& from=plan->legs[size_t(g.legs+std::max(0,g.leg-1))].seat[m];
@@ -115,7 +118,7 @@ void Burgers::Place(Group& g,double dt,const See& see)
         if(after!=Does::In) to(sit,l.length-s,plan->tracks[size_t(l.last)]);
         if(before!=Does::In && g.leg>0) to(from,s,plan->tracks[size_t(l.first)]);
         x-=n*o.side*beside; y+=c*o.side*beside;
-        o.x=x; o.y=y; o.z=z; o.does=Does::Walk; o.seen=(before!=Does::In || own>.45) && (after!=Does::In || own<l.length-.45);
+        o.x=o.px=x; o.y=o.py=y; o.z=z; o.does=Does::Walk; o.seen=(before!=Does::In || own>.45) && (after!=Does::In || own<l.length-.45);
         o.pace=dt>0. && was?std::hypot(x-wasX,y-wasY)/dt:l.length/std::max(.1,l.to-l.from);
         o.yaw=dt>0. && was && o.pace>.35 && o.pace<6.?std::atan2(y-wasY,x-wasX):yaw;
         o.runs=o.pace>1.95; o.stairs=false;
@@ -152,6 +155,7 @@ void Burgers::Step(double dt,const See& see)
         const double due=phase(g);
         if(put && g.near && away()>45.) g.near=false;
         if(!g.near || dt<=0.) {
+            g.owed=0.; g.door=-1;
             // Far away: he is on time, or at home when he does not want to be out.
             if(dt>0. && !put && (beat+int(i))%24) continue;
             g.leg=LegAt(g,due); g.at=due; g.rate=1.; g.wait=g.stayed=0.; g.crossing=-1;
@@ -163,10 +167,16 @@ void Burgers::Step(double dt,const See& see)
         }
         if((beat+int(i))%24==0 && away()>Reach+25.) { g.near=false; continue; }
         const Leg* l=&plan->legs[size_t(g.legs+g.leg)];
+        // The door opens for whoever comes through it.
+        const auto open=[&](int spot) { g.door=spot; for(Leaf& f:leaves) if(f.spot==spot) { f.wanted=true; return; } leaves.push_back({spot,0.,true}); };
+        if((beat+int(i))%2 && !l->runs && away()>75.) {
+            for(int m=0;m<g.count;m++) if(One& o=mine[m];o.seen && !o.held && o.does==Does::Walk && o.pace<3.2) { o.x+=std::cos(o.yaw)*o.pace*dt; o.y+=std::sin(o.yaw)*o.pace*dt; }      // straight on
+            g.owed+=dt; if(g.crossing>=0) walked.push_back(g.crossing); if(g.door>=0) open(g.door); continue; }
+        const double step=dt+g.owed; g.owed=0.; g.door=-1;
         bool held=false; double stuck=0.; for(int m=0;m<g.count;m++) { held|=mine[m].held; stuck=std::max(stuck,mine[m].stuck); }
         const double late=Round(due-g.at); const bool out=Wants(g,see),wet=see.rain>.32 && (!g.shelter || (l->spot>=0 && plan->spots[size_t(l->spot)].sort==Sort::Bench && (l->does==Does::Sit || l->does==Does::Chat)));
         // Far from where the day that everybody shares has him (a friend came in): behind his back he goes there.
-        if(std::abs(late)>20. && !held && dt>0. && (beat+int(i))%12==0 && Hidden(g,see)) {
+        if(std::abs(late)>20. && !held && step>0. && (beat+int(i))%12==0 && Hidden(g,see)) {
             const Group before=g; One own[3]; for(int m=0;m<std::min(3,g.count);m++) own[m]=mine[m];
             g.leg=LegAt(g,due); g.at=due; g.rate=1.; g.wait=g.stayed=0.; g.crossing=-1;
             if(!out) while(plan->legs[size_t(g.legs+g.leg)].does!=Does::In) { g.leg=g.leg>0?g.leg-1:g.many-1; g.at=plan->legs[size_t(g.legs+g.leg)].to-.01; }
@@ -182,15 +192,15 @@ void Burgers::Step(double dt,const See& see)
             else if(out && plan->legs[size_t(g.legs+back)].does==Does::In && due-at.from<1.5) { g.leg=now; g.at=due; g.rate=0.; }
             else g.at=std::min(g.at,l->to-.01);
             g.stayed=0.; g.wait=0.; g.crossing=-1;
-            Place(g,dt,see); continue;
+            Place(g,step,see); continue;
         }
         if(l->does!=Does::Walk) {
-            g.stayed+=dt; g.rate=0.;
+            g.stayed+=step; g.rate=0.;
             if(!held) {
                 if(wet && g.stayed>.4+1.6*mine->luck) g.at=l->to;
-                else if(late>0.) g.at=std::max(g.at+dt,std::min(g.at+late,g.stayed>4.?l->to:g.at+dt));
+                else if(late>0.) g.at=std::max(g.at+step,std::min(g.at+late,g.stayed>4.?l->to:g.at+step));
                 else if(late>-90. && l->to-g.at<2.) {}                                  // too early: a little longer
-                else g.at+=dt;
+                else g.at+=step;
             }
         } else {
             double to=late>4.?1.13:late<-4.?.93:1.;
@@ -209,16 +219,14 @@ void Burgers::Step(double dt,const See& see)
                         const double cs=std::cos(p.yaw),sn=std::sin(p.yaw),ahead=dx*cs+dy*sn,beside=std::abs(dy*cs-dx*sn);
                         safe=far>11. && !(ahead>0. && ahead<7.+speed*.6+speed*speed/6. && beside<zb.half+3.);
                     }
-                    if(safe && g.wait>.35) { g.crossing=v.zebra; g.wait=0.; } else { g.wait+=dt; if(s>v.from-.35) { waits=true; to=0.; } else to=std::min(to,.75); }
+                    if(safe && g.wait>.35) { g.crossing=v.zebra; g.wait=0.; } else { g.wait+=step; if(s>v.from-.35) { waits=true; to=0.; } else to=std::min(to,.75); }
                 }
                 on|=g.crossing==v.zebra;
             }
             if(on) { walked.push_back(g.crossing); if(!held) to=std::max(to,1.12); } else if(g.crossing>=0) g.crossing=-1;
             if(!waits && !on && s>0.) { bool any=false; for(int k=0;k<l->overs;k++) { const Over& v=plan->crossings[size_t(l->over+k)]; any|=s>v.from-1.2 && s<v.from+.3; } if(!any) g.wait=0.; }
-            g.rate+=std::clamp(to-g.rate,-(waits || held?5.:2.6)*dt,1.7*dt);
-            g.at+=g.rate*dt; g.stayed=0.;
-            // The door opens for whoever comes through it.
-            const auto open=[&](int spot) { for(Leaf& f:leaves) if(f.spot==spot) { f.wanted=true; return; } leaves.push_back({spot,0.,true}); };
+            g.rate+=std::clamp(to-g.rate,-(waits || held?5.:2.6)*step,1.7*step);
+            g.at+=g.rate*step; g.stayed=0.;
             const Leg& before=plan->legs[size_t(g.legs+std::max(0,g.leg-1))];
             if(before.does==Does::In && s<2.5+.95*(g.count-1)) open(before.spot);
             if(l->length-s<2.9 && plan->legs[size_t(g.legs+std::min(g.many-1,g.leg+1))].does==Does::In) open(l->spot);
@@ -228,7 +236,7 @@ void Burgers::Step(double dt,const See& see)
             if(++g.leg>=g.many) { g.leg=0; g.at=0.; } else g.at=plan->legs[size_t(g.legs+g.leg)].from+more;
             g.stayed=0.; g.wait=0.; if(plan->legs[size_t(g.legs+g.leg)].does==Does::Walk) g.rate=1.;      // Along() lets him begin gently
         }
-        Place(g,dt,see);
+        Place(g,step,see);
     }
     std::sort(walked.begin(),walked.end()); walked.erase(std::unique(walked.begin(),walked.end()),walked.end());
     for(Leaf& f:leaves) f.open=std::clamp(f.open+(f.wanted?2.4:-1.5)*dt,0.,1.);

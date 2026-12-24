@@ -37,7 +37,8 @@ const TCHAR* AIslandPilot::RuimteWords() const
     case Ruimte::Offer::Flag: return TEXT("Vlag planten!");
     case Ruimte::Offer::Bite: return TEXT("Happen!");
     case Ruimte::Offer::Home: return TEXT("Naar huis");
-    default: return Game.ruimte.walks?TEXT(""):TEXT("Naar huis");
+    case Ruimte::Offer::Zoef: return TEXT("Zoef!");
+    default: return TEXT("");
     }
 }
 
@@ -82,6 +83,13 @@ void AIslandPilot::RuimteEvents(double Dt)
         case S_::Glow: S.Pulse=1.; Play(E::chime_star,.6,1.); Play(E::level_up,.35,1.2); for(int i=0;i<40;i++) Effects.Emit(At+Dice.GetUnitVector()*Any(1.,5.),Dice.GetUnitVector()*.4,Shade(Colours[FMath::Clamp(V.which,0,4)]),Mask::Halo,2.6,.05,.1,0.); break;
         case S_::Aboard: Play(E::metal_clank,.3,1.5); Play(E::door_slide,.35,1.5); break;
         case S_::Hop: Play(E::whoosh,.35,1.3); break;
+        case S_::Puff: {
+            // A puff out of the pack on his back; each in a row a little higher and in a colour of its own, the third with a whoop and stars all round.
+            const int Turn_=(V.which+2)%3; const bool bBig=Turn_==2; const FVector Way=FVector(Game.space.vx,Game.space.vy,Game.space.vz).GetSafeNormal();
+            Play(E::whoosh,.3,1.05+.16*Turn_); Play(KlankOf(TEXT("ruimte_puf"),E::poof_new),.55,.95+.14*Turn_); if(bBig) { Play(E::kids_yay,.35,1.15); Play(E::magic_sparkle,.5,1.1); }
+            for(int i=0;i<(bBig?46:26);i++) { const FVector W=Dice.GetUnitVector(); Effects.Emit(At+W*.12,Way*-Any(1.6,4.6)+W*Any(.2,1.1),i%3?FLinearColor(.92f,.96f,1.f,.75f):Shade(Colours[1+(Turn_+i)%4],.8f),Mask::Smoke,Any(.6,1.3),Any(.05,.10),.55,0.); }
+            if(bBig) for(int i=0;i<36;i++) Effects.Emit(FVector(Me.x,Me.y,Me.z+.6)+Dice.GetUnitVector()*.5,Dice.GetUnitVector()*Any(.8,2.6),Shade(Colours[1+i%4]),Mask::Core,Any(1.,2.2),.045,.08,0.);
+            break; }
         case S_::Touch: {
             Play(E::landing_thud,.3+.4*V.size,.75); const FVector N=Up(V.x,V.y); const bool bCheese=FVector::Dist2D(At,FVector(Mx+Ruimte::CheeseX,My+Ruimte::CheeseY,0.))<23.;
             for(int i=0;i<int(18+34*V.size);i++) { const double A=Dice.FRand()*2.*PI,W=Any(.6,2.4)*(.5+V.size); Effects.Emit(At+FVector(FMath::Cos(A),FMath::Sin(A),0.)*.25+N*.05,FVector(FMath::Cos(A),FMath::Sin(A),0.)*W+N*Any(.4,1.7),bCheese?FLinearColor(.95f,.76f,.25f,.8f):FLinearColor(.62f,.61f,.58f,.7f),Mask::Smoke,Any(1.1,2.2),.05,.22,1.6,Any(-1.,1.)); }
@@ -93,7 +101,7 @@ void AIslandPilot::RuimteEvents(double Dt)
             for(int i=0;i<16;i++) Effects.Emit(At+FVector(FMath::Cos(Me.yaw),FMath::Sin(Me.yaw),1.5)*FVector(.35,.35,1.),FVector(Any(-1.,1.),Any(-1.,1.),Any(.3,1.6)),FLinearColor(1.f,.8f,.25f,1.f),Mask::Core,1.6,.035,0.,1.6);
             if(S.Bites) {
                 const FVector To(V.x+FMath::Cos(Me.yaw)*.75,V.y+FMath::Sin(Me.yaw)*.75,0.); const FVector There(To.X,To.Y,Ruimte::Moon(To.X,To.Y));
-                S.Bites->SetVisibility(true); S.Bites->UpdateInstanceTransform(S.Bite++%Bitten,FTransform(Along(Up(To.X,To.Y),Me.yaw),There*100.),true,true,true);
+                S.Bites->SetVisibility(true); const TArray<FTransform> Put{FTransform(Along(Up(To.X,To.Y),Me.yaw),There*100.)}; S.Bites->BatchUpdateInstancesTransforms(S.Bite++%Bitten,Put,Put,true,true,true);
             }
             break; }
         case S_::Dance: S.Beats=0; S.Beat=0.; Play(E::magic_sparkle,.5,1.); break;
@@ -112,18 +120,23 @@ void AIslandPilot::AnimateRuimte(double Dt)
     if(S.bUp!=bUp) {
         S.bUp=bUp; Show(S.Moon,bUp,true); Show(S.Sled,bUp); Show(S.Flag,bUp && R.flag); for(auto* One:S.Items) Show(One,bUp);
         for(auto* One:{S.Mice,S.Jets}) if(One) One->SetVisibility(false);
-        if(!bUp) { if(S.Steps) S.Steps->SetVisibility(false); if(S.Bites) S.Bites->SetVisibility(false); for(auto* L:S.Lamp) if(L) L->SetVisibility(false); S.bLit=false; S.Heard=R.events; }
+        if(!bUp) { if(S.Steps) S.Steps->SetVisibility(false); if(S.Bites) S.Bites->SetVisibility(false); for(auto* L:S.Lamp) if(L) L->SetVisibility(false); if(S.Fill) S.Fill->SetVisibility(false); S.bLit=false; S.Heard=R.events; }
     }
     if(!bUp) return;
     const FVector Eye=Camera->GetComponentLocation()*.01,Home(Sx,Sy,Sz),Moon_(Mx,My,Mz);
     // ---- The light in the rooms: only for who is there.
     const bool bLit=bFloats && FVector::Dist(Eye,Home)<260.;
     S.Pulse=FMath::Max(0.,S.Pulse-Dt*.7);
-    for(int i=0;i<6;i++) if(auto* L=S.Lamp[i]) {
+    for(int i=0;i<FRuimteShow::Lamps;i++) if(auto* L=S.Lamp[i]) {
         if(bLit!=S.bLit) L->SetVisibility(bLit);
-        if(bLit && i==3) { L->SetLightColor(FMath::Lerp(L->GetLightColor(),Shade(Colours[FMath::Clamp(R.colour,0,4)]),float(1.-FMath::Exp(-Dt*5.)))); L->SetIntensity(float(66.*(R.colour?1.5:1.)*(1.+1.2*S.Pulse+(R.colour?.18*FMath::Sin(T*2.2):0.)))); }
+        if(bLit && i==3) { L->SetLightColor(FMath::Lerp(L->GetLightColor(),Shade(Colours[FMath::Clamp(R.colour,0,4)]),float(1.-FMath::Exp(-Dt*5.)))); L->SetIntensity(float(105.*(R.colour?1.5:1.)*(1.+1.2*S.Pulse+(R.colour?.18*FMath::Sin(T*2.2):0.)))); }
     }
     S.bLit=bLit;
+    if(S.Fill) {
+        // From over the shoulder of whoever looks. In the rooms the full glow, outside in the sun only a breath of it, on the moon and on the sledge none.
+        const double Room=Ruimte::Rooms(Me.x-Sx,Me.y-Sy,Me.z+.6-Sz); const bool bFill=bLit && !R.rides && !R.walks; Show(S.Fill,bFill);
+        if(bFill) { S.Fill->SetWorldLocation(Camera->GetComponentLocation()+Camera->GetComponentQuat().RotateVector(FVector(-20.,70.,95.))); S.Fill->SetIntensity(float(FMath::Lerp(2.5,9.,1.-FMath::SmoothStep(-1.,1.5,Room)))); }
+    }
     // ---- The skins of light in the doors: a ripple when somebody goes through.
     static const double Gate[3][4]={{0.,-31.,0.,1.},{0.,0.,9.4,2.},{0.,34.5,0.,1.}};
     for(int i=0;i<3;i++) if(S.Light[i]) {
@@ -196,7 +209,7 @@ void AIslandPilot::AnimateRuimte(double Dt)
         const FVector Here(Me.x,Me.y,0.); const bool bCheese=FVector::Dist2D(Here,FVector(Mx+Ruimte::CheeseX,My+Ruimte::CheeseY,0.))<23.5;
         if(S.Steps && R.low<.05 && FVector::Dist2D(Here,S.LastStep)>.62 && Dt>0.) {
             S.LastStep=Here; S.Side=1-S.Side; const double Q=S.Side?.13:-.13,X=Me.x-FMath::Sin(Me.yaw)*Q,Y=Me.y+FMath::Cos(Me.yaw)*Q; const FVector N=Up(X,Y);
-            if(!bCheese) { S.Steps->SetVisibility(true); S.Steps->UpdateInstanceTransform(S.Step++%Prints,FTransform(Along(N,Me.yaw),FVector(X,Y,Ruimte::Moon(X,Y))*100.),true,true,true); }
+            if(!bCheese) { S.Steps->SetVisibility(true); const TArray<FTransform> Print{FTransform(Along(N,Me.yaw),FVector(X,Y,Ruimte::Moon(X,Y))*100.)}; S.Steps->BatchUpdateInstancesTransforms(S.Step++%Prints,Print,Print,true,true,true); }
             if(const ESound Boot=KlankOf(TEXT("maan_stap")); Boot!=ESound::Count) Sounds.Play(Boot,.4,0.,bCheese?1.25:1.); else Sounds.Play(ESound::snow_step,.22,0.,bCheese?1.5:.8);
             for(int i=0;i<4;i++) Effects.Emit(FVector(X,Y,Ruimte::Moon(X,Y)+.03),FVector(Dice.FRandRange(-.5f,.5f),Dice.FRandRange(-.5f,.5f),Dice.FRandRange(.3f,1.1f)),bCheese?FLinearColor(.95f,.76f,.25f,.6f):FLinearColor(.62f,.61f,.58f,.5f),Mask::Smoke,1.3,.04,.12,1.6);
         }
@@ -219,7 +232,7 @@ void AIslandPilot::RuimteCamera(double Dt)
     if(Game.space.trip!=Spaceport::Floating || bPhoto) { S.bRiding=false; return; }
     const FRotator Was=Camera->GetComponentRotation(); const double Room=Ruimte::Rooms(Me.x-Sx,Me.y-Sy,Me.z+.6-Sz); const bool bIn=Room<0.;
     const FVector Aim(Me.x,Me.y,Me.z+(R.rides?1.1:R.walks?1.45:.95));
-    const double Want=R.rides?7.2+.045*FMath::Abs(R.sledge.v):R.walks?5.4+FMath::Min(3.,R.low*.45):bIn?3.9:5.6,Angle=R.rides?74.+.10*FMath::Min(150.,FMath::Abs(R.sledge.v)):bIn?80.:72.;
+    const double Want=R.rides?7.2+.045*FMath::Abs(R.sledge.v):R.walks?5.4+FMath::Min(3.,R.low*.45):bIn?3.9:5.6,Angle=(R.rides?74.+.10*FMath::Min(150.,FMath::Abs(R.sledge.v)):bIn?80.:72.)+(R.rides || R.walks?0.:9.*FMath::Exp(-R.puff*1.6));
     const bool bFresh=!S.bRiding || FVector::Dist(S.Mid,Aim)>12.;
     if(bFresh) { S.bRiding=true; S.Mid=Aim; S.Reach=Want; S.Wide=Angle; if(auto* PC=Cast<APlayerController>(GetController()); PC && PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame(); }
     const double Soft=1.-FMath::Exp(-Dt*(R.rides?30.:18.)); S.Mid+=(Aim-S.Mid)*Soft; if(R.rides) S.Mid=Aim;

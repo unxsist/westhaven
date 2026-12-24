@@ -243,6 +243,8 @@ void RoadNetwork::Country()
     for(const CountryRoad& w:CountryRoads()) if(w.rank<3) {
         std::vector<Waypoint> line=w.line;
         if(!std::strcmp(w.id,"winter")) while(line.size()>2 && line.back().y<WinterY-9.) line.pop_back();
+        // At its end in the volcano's valley the steps of the mountain railway come down on it, and a geyser stands in the turning place: the last hundred metres are his alone.
+        if(!std::strcmp(w.id,"vuur")) while(line.size()>2 && line.back().y<VolcanoY-190.) line.pop_back();
         RoadPlan& r=road(std::move(line),w.speed,w.gap,w.offset,w.half); r.rank=w.rank; r.rise=RoadPlan::Laid; r.way=int(&w-CountryRoads().data());      // the road itself says how high: under a hill or over a gorge the land does not
     }
     // Round the harbour over the red bridge. The stalls of the fair stand close to the road.
@@ -609,7 +611,7 @@ void RoadNetwork::Weave()
                         if(goes) {}
                         else if(straight && flat) raw={{a.x,a.y,a.z},{b.x,b.y,b.z}};
                         else if(straight) for(int i=0;i<=8;i++) raw.push_back({a.x+(b.x-a.x)*i/8.,a.y+(b.y-a.y)*i/8.,a.z+(b.z-a.z)*Smooth(i/8.)});
-                        else if(k==j) turnRound(a,b,plans[list[j].road].half,raw);
+                        else if(k==j) turnRound(a,b,lanesIn>1 && lane==0?7.35:plans[list[j].road].half,raw);      // two lanes turn one inside the other
                         else curve(a,b,raw);
                         const RoadPlan &in=plans[list[j].road],&on=plans[list[k].road];
                         // Where nobody has the right of way everybody looks round first.
@@ -807,6 +809,7 @@ void RoadNetwork::Unlink(int car)
     (s.behind>=0?states[s.behind].ahead:p.tail)=s.ahead;
     --p.busy;
     p.filled-=Berth(cars[car].type);
+    if(!p.busy) p.filled=0.;
     p.astray-=s.strays;
     s.path=s.ahead=s.behind=-1;
 }
@@ -836,13 +839,80 @@ void RoadNetwork::Release(int car)
     if(s.conn<0) return;
     auto& inside=nodes[paths[s.conn].node].inside;
     inside.erase(std::remove(inside.begin(),inside.end(),car),inside.end());
-    paths[paths[s.conn].into].booked-=s.booked;
+    Path& out=paths[paths[s.conn].into];
+    out.booked-=s.booked;
+    if(out.booked<.01) out.booked=0.;        // not a rounding error left over: that looks like somebody who is always about to come
     s.booked=0.;
     s.conn=-1;
     s.wide=false;
 }
 
-// A driver picks where to go next: rather straight on than round a corner, and rather to a road
+// How many cars a minute each lane can have for as long as the game lasts. The wishes of the plans
+// do not fit together: a boulevard that ends in a country road brings four times what that road
+// wants, and all of it has nowhere else to go. Then the cities run empty in a quarter of an hour and
+// the country fills up like a bag. Here every lane gets as much in as goes out, as near to the wish
+// as that allows (the longer the lane the closer), and every turn its share of that.
+void RoadNetwork::Balance()
+{
+    const int lanes=int(paths.size());
+    struct Flow { double wish=0.,time=0.,hold=0.,most=1e9,in=0.,out=0.,u=1.,v=1.; };
+    std::vector<Flow> flow(paths.size());
+    std::vector<std::vector<int>> into(paths.size());
+    std::vector<double> usual(paths.size(),0.);
+    for(int id=0;id<lanes;id++) {
+        const Path& p=paths[id];
+        Flow& f=flow[size_t(id)];
+        if(p.from>=0) {
+            // The bigger the road, the longer people stay on it.
+            const Path &from=paths[p.from],&to=paths[p.into];
+            usual[size_t(id)]=p.turn==0?(from.rank==3?16.:from.rank==2?7.:4.6):p.turn>0?(to.rank>from.rank?2.4:1.6):from.rank==3?.9:1.2;
+            into[size_t(p.into)].push_back(id);
+            continue;
+        }
+        for(int k=0;k+1<p.count;k++) f.time+=p.step/std::max(2.,.9*double(points[p.first+k].speed));
+        f.time+=nodes[p.node].lamps?18.:3.;
+        f.wish=std::max(1e-5,p.want/f.time);
+        f.hold=std::clamp(p.length/120.,.2,8.);
+        // At a dead end they turn round one after another.
+        if(p.choices==1 && paths[p.ways].turn<0) f.most=p.wide?.06:.04;
+        // And at a light no more get across than the green lets through, with some to spare.
+        else if(nodes[p.node].lamps) f.most=.15;
+        // Nor out of a side road, that waits for the gaps in a bigger one.
+        else if(p.choices && nodes[p.node].top>paths[p.ways].yield+1) f.most=.11;
+    }
+    // What it would be when everybody kept to his habits, seen from both sides of the turn.
+    std::vector<double> way(paths.size(),0.);
+    for(int id=0;id<lanes;id++) if(const Path& p=paths[id];p.from<0) {
+        double sum=0.;
+        for(int k=0;k<p.choices;k++) sum+=usual[size_t(p.ways+k)];
+        for(int k=0;k<p.choices;k++) way[size_t(p.ways+k)]=flow[size_t(id)].wish*usual[size_t(p.ways+k)]/sum;
+    }
+    for(int id=0;id<lanes;id++) if(paths[id].from<0) {
+        double sum=0.;
+        for(int k:into[size_t(id)]) sum+=usual[size_t(k)];
+        for(int k:into[size_t(id)]) way[size_t(k)]=std::sqrt(way[size_t(k)]*flow[size_t(id)].wish*usual[size_t(k)]/sum);
+    }
+    for(int round=0;round<400;round++) for(int id=0;id<lanes;id++) if(const Path& p=paths[id];p.from<0) {
+        Flow& f=flow[size_t(id)];
+        f.in=f.out=1e-12;
+        for(int k:into[size_t(id)]) f.in+=way[size_t(k)]*flow[size_t(paths[k].from)].v;
+        for(int k=0;k<p.choices;k++) f.out+=way[size_t(p.ways+k)]*flow[size_t(paths[p.ways+k].into)].u;
+        const double y=std::min(f.most,std::pow(f.in*f.out*std::pow(f.wish,f.hold),1./(2.+f.hold)));
+        f.u=y/f.in; f.v=y/f.out;
+    }
+    for(int id=0;id<lanes;id++) {
+        Path& p=paths[id];
+        if(p.from>=0) p.share=std::max(1e-6,way[size_t(id)]*flow[size_t(p.from)].v*flow[size_t(p.into)].u);
+        else if(p.choices && !into[size_t(id)].empty()) p.want=flow[size_t(id)].u*flow[size_t(id)].in*flow[size_t(id)].time;
+    }
+    for(int id=0;id<lanes;id++) if(const Path& p=paths[id];p.from<0) {
+        double sum=0.;
+        for(int k=0;k<p.choices;k++) sum+=paths[p.ways+k].share;
+        for(int k=0;k<p.choices;k++) paths[p.ways+k].share/=sum;
+    }
+}
+
+// A driver picks where to go next: by the share of every turn, and rather to a road
 // that can use some more traffic. That keeps every road alive without sending anybody anywhere.
 int RoadNetwork::Choose(int car,int avoid)
 {
@@ -853,14 +923,13 @@ int RoadNetwork::Choose(int car,int avoid)
     for(int k=0;k<n;k++) {
         const Path& way=paths[p.ways+k];
         const Path& to=paths[way.into];
-        // The bigger the road, the longer people stay on it.
-        double w=way.turn==0?(p.rank==3?16.:p.rank==2?7.:4.6):way.turn>0?(to.rank>p.rank?2.4:1.6):p.rank==3?.9:1.2;
+        double w=way.share;
         if(bus) {
             w*=way.turn?.3:1.;
             w*=!to.coach?1e-5:to.rank>1?2.5:.5;
         }
         const double ratio=(to.want+.5)/(to.busy+to.booked/8.+.5);
-        w*=std::clamp(ratio*std::sqrt(ratio),.15,6.);
+        w*=std::clamp(ratio*ratio,.02,6.);
         if(p.ways+k==avoid) w*=1e-7;
         if(shut>=0 && to.city==shut) w*=1e-9;
         weight[k]=w; sum+=w;
@@ -881,11 +950,14 @@ void RoadNetwork::Populate()
         return more;
     };
     const int lanes=int(paths.size());
+    for(Path& p:paths) if(p.from<0) {
+        const Spot middle=At(p,p.length*.5);
+        p.want*=lively(middle.x,middle.y);
+    }
+    Balance();
     for(int id=0;id<lanes;id++) {
         Path& p=paths[id];
         if(p.from>=0) continue;
-        const Spot middle=At(p,p.length*.5);
-        p.want*=lively(middle.x,middle.y);
         const int n=std::min(int(p.want+Random()),int(p.length/14.));
         const double step=p.length/std::max(1,n),phase=.15+.7*Random();
         for(int i=0;i<n;i++) {
@@ -1029,7 +1101,7 @@ void RoadNetwork::Build()
     Country();
     Weave();
     for(Path& p:paths) { const Spot q=At(p,p.length*.5); p.city=wijk::Planned(q.x,q.y)?wijk::TownAt(q.x,q.y):-1; }
-    shut=-1; elsewhere.clear();
+    shut=-1; elsewhere.clear(); guests.clear(); lamps=0.;
     Populate();
     Bars();
     // Settle queues before showing the first frame.
@@ -1154,6 +1226,7 @@ bool RoadNetwork::May(int car)
     const double mine=Berth(cars[car].type);
     bool full=out.filled+out.booked+mine>out.length-1.;
     if(out.filled+mine>out.length-1.) return false;
+    if(clock<out.asks && out.filled+out.booked+mine>out.halt) return false;      // somebody is let past there
     if(out.tail>=0 && cars[out.tail].p.speed<2.5) {
         const double space=states[out.tail].s-HalfLength(cars[out.tail].type);
         if(space<mine) return false;
@@ -1162,7 +1235,7 @@ bool RoadNetwork::May(int car)
     if(node.lamps) {
         // The light has to be good when he gets there, not only when he looks.
         const double there=TimeFor(line,v,top);
-        const Signal now=TrafficLight(node.x,node.y,lane.eastWest,clock),then=TrafficLight(node.x,node.y,lane.eastWest,clock+there+.1);
+        const Signal now=TrafficLight(node.x,node.y,lane.eastWest,clock+lamps),then=TrafficLight(node.x,node.y,lane.eastWest,clock+lamps+there+.1);
         if(then==Signal::Stop || (now==Signal::Stop && there>1.2)) return false;
         if(then==Signal::Amber && v<3. && way.turn>=0) return false;
     }
@@ -1210,7 +1283,7 @@ bool RoadNetwork::May(int car)
         if(j<0 || states[j].next!=clash.other || !First(j,car)) continue;
         const Zone& k=clash.zone[cars[car].type==Body::Bus || cars[j].type==Body::Bus];
         if(k.until<0.f) continue;
-        if(node.lamps && TrafficLight(node.x,node.y,paths[other.from].eastWest,clock)==Signal::Stop) continue;
+        if(node.lamps && TrafficLight(node.x,node.y,paths[other.from].eastWest,clock+lamps)==Signal::Stop) continue;
         const double his=paths[other.from].length-states[j].s-HalfLength(cars[j].type);
         const double comes=TimeFor(std::max(0.,his)+k.enter,cars[j].p.speed,std::max(4.,double(points[other.first].speed)));
         const double until=k.along?std::min(double(k.until),k.from+2.+.4*std::min(v,8.)):double(k.until);
@@ -1246,8 +1319,10 @@ bool RoadNetwork::Blocked(int car,int way) const
 double RoadNetwork::Free(const Path& lane,int car) const
 {
     double free=lane.length;
+    // What he built just past a crossing keeps nobody at the line for minutes: a bus cannot turn round there, so after a while it goes up to it.
+    const bool enough=states[car].still>30.;
     for(const Thing& t:things) {
-        if(t.made==2 || t.x<lane.x0-6. || t.x>lane.x1+6. || t.y<lane.y0-6. || t.y>lane.y1+6. || SquareOf(t.vx)+SquareOf(t.vy)>2.6) continue;
+        if(t.made==2 || (t.made && enough) || t.x<lane.x0-6. || t.x>lane.x1+6. || t.y<lane.y0-6. || t.y>lane.y1+6. || SquareOf(t.vx)+SquareOf(t.vy)>2.6) continue;
         for(double at=0.;at<std::min(free,140.);at+=2.) {
             const Spot q=At(lane,at);
             const double c=std::cos(q.yaw),n=std::sin(q.yaw),dx=t.x-q.x,dy=t.y-q.y;
@@ -1341,7 +1416,8 @@ void RoadNetwork::Think(int car,double dt)
             while(t>=0 && states[t].s-done<half+HalfLength(cars[t].type)-1.) t=states[t].ahead;
             if(t<0) continue;
             const Zone* fork=Between(mine,car,way,t);
-            if(fork && states[t].s-HalfLength(cars[t].type)<fork->leave) behind(t,states[t].s-done);
+            // Whoever goes round something on his way out sticks into my way for longer.
+            if(fork && states[t].s-HalfLength(cars[t].type)<fork->leave+2.4*std::max(0.,std::abs(states[t].e)-.3)) behind(t,states[t].s-done);
         }
         if(!own) {
             const Path& conn=paths[mine];
@@ -1383,6 +1459,8 @@ void RoadNetwork::Think(int car,double dt)
     else oncoming(paths[p.into],p.length-s.s);
     if(lane && s.next>=0) oncoming(paths[paths[s.next].into],run+paths[s.next].length);
 
+    if(lane && clock<p.asks)
+        if(const double line=p.halt-s.s-half;line>v*v/4.) wish.acc=std::min(wish.acc,Follow(car,wish.limit,line,0.,.7));
     if(lane) {
         const double line=run-half;
         if(s.conn>=0 && s.booked>0.) {
@@ -1391,7 +1469,7 @@ void RoadNetwork::Think(int car,double dt)
             // Counted in the same way as in May(), or he would get and lose permission all the time.
             const Path& way=paths[s.conn];
             if(stops && nodes[p.node].lamps && TrafficLight(nodes[p.node].x,nodes[p.node].y,p.eastWest,
-               clock+TimeFor(line,v,std::max(4.,points[way.first+way.count/2].speed*s.pace)))==Signal::Stop) Release(car);
+               clock+lamps+TimeFor(line,v,std::max(4.,points[way.first+way.count/2].speed*s.pace)))==Signal::Stop) Release(car);
             else if(stops && v<.2 && clock-s.since>2.2+s.react) Release(car);
             else if(stops && s.tier==0 && !s.wide && !things.empty()) {
                 const auto& inside=nodes[p.node].inside;
@@ -1425,6 +1503,8 @@ void RoadNetwork::Think(int car,double dt)
                         else if(s.still>20. && clock>node.until+8.) { node.claim=car; node.until=clock+12.; }
                     }
                     if(node.claim==car && (free || s.wide)) node.until=std::min(node.until,clock+1.);
+                    // No way past him after all this time: then he turns round and drives back.
+                    if(!free && std::max(s.still,s.stand)>45.+s.patience && Distance(c.p,scene.last)>6.) s.about=true;
                 }
                 if(free && May(car)) Grant(car);
                 else s.wide=false;
@@ -1454,7 +1534,8 @@ void RoadNetwork::Think(int car,double dt)
             // Both go into the same lane: once the other one is in it ahead of me, I only follow him.
             if(!k->along && paths[states[j].conn].into==paths[s.conn].into) {
                 const double there=k->from+Progress(j)-k->enter;      // where he is, counted along my way
-                if(there-HalfLength(cars[j].type)>k->from+1.) { behind(j,there-done); continue; }
+                if(there-HalfLength(cars[j].type)>k->from+1. && there>done) { behind(j,there-done); continue; }
+                if(done-half>k->from+1. && done>there) continue;        // and he follows me when I am: else the two of them stood there for ever
             }
             // On a roundabout: who is on the shared piece ahead of me I follow, and who comes behind me follows me.
             if(k->along) {
@@ -1557,15 +1638,13 @@ void RoadNetwork::Change(int car,double dt,const Wish& wish)
         s.blink-=dt;
         if(s.conn>=0 || s.blink<-9.) { s.shift=0; s.mind=2.; return; }
         if(s.blink>0. || !Safe(car)) return;
-        const int turn=paths[s.next].turn;
         const double at=std::clamp(Abreast(p,s.s,q),.01,q.length-.01),e=s.e-(q.offset-p.offset);
         const int to=p.beside;
         Unlink(car);
         s.e=e; s.goal=0.; s.shift=0; s.mind=3.5+2.*Random(); s.next=-1; s.asked=-1.;
         if(!s.strays) s.strays=true;
         Link(car,to,at);
-        for(int k=0;k<paths[to].choices;k++) if(paths[paths[to].ways+k].turn==turn && turn==0) s.next=paths[to].ways+k;
-        if(s.next<0) s.next=Choose(car);
+        s.next=Choose(car);
         return;
     }
     if(s.mind>0. || s.conn>=0 || s.shut || (std::abs(s.e)>.8 && !s.jam) || (v<2. && !s.jam)) return;
@@ -1579,6 +1658,7 @@ void RoadNetwork::Change(int car,double dt,const Wish& wish)
         break;
     }
     if(s.goal*p.side<-1. && !s.jam) return;
+    if(paths[s.next].turn && !s.jam) return;       // from there he could not get round his corner
     const double here=std::min(wish.acc,s.pull*(1.-SquareOf(SquareOf(v/std::max(1.,wish.limit)))));
     if(there-here>(s.shy?-9.:p.side>0?.12:.45) && there>(s.shy?-1.5:-.5)) { s.shift=p.side; s.blink=.7+.5*Random(); }
 }
@@ -1615,6 +1695,7 @@ void RoadNetwork::Look(const Pose& player,bool onFoot,bool horn,double dt)
         things.push_back({player.x,player.y,player.z,turn,player.speed*c,player.speed*s,onFoot?.4:rideLength*.5,onFoot?.4:rideWidth*.5,
                           true,onFoot,player.z-Under(player.x,player.y,player.z)<4.});
     }
+    for(const Other& o:others) things.push_back({o.p.x,o.p.y,o.p.z,o.p.yaw,o.p.speed*std::cos(o.p.yaw),o.p.speed*std::sin(o.p.yaw),o.halfL,o.halfW,false,o.foot,false});
     for(const Pose& h:hazards) things.push_back({h.x,h.y,h.z,h.yaw,0.,0.,2.45,1.05,false,false,false});
     for(const Lump& l:built) things.push_back({l.at.x,l.at.y,l.at.z,l.at.yaw,0.,0.,l.halfL,l.halfW,false,false,false,l.loose?2:1});
     for(int i:adrift) {
@@ -1858,7 +1939,13 @@ void RoadNetwork::Mind(int car,double dt,Wish& wish)
                         const bool across=!beyond && p.beside<0 && p.facing>=0 && left>-2.*p.offset;
                         // On a crossing there is room on both sides, but only for one car at a time.
                         if(!s.over && s.stand>(t.foot?2.+.15*s.patience:.4*s.patience)) {
-                            s.over=(t.foot && fits) || (lane && across && Clear(car,std::max(0.,gap)+2.*(deep+half)+9.));
+                            const double stretch=std::max(0.,gap)+2.*(deep+half)+9.;
+                            s.over=(t.foot && fits) || (lane && across && Clear(car,stretch));
+                            // When they keep coming from the other side, somebody there lets him and the ones behind him past.
+                            if(!s.over && lane && across && s.stand>12.+.5*s.patience) {
+                                Path& f=paths[p.facing];
+                                if(clock>f.calm) { f.halt=std::max(0.,f.length*(1.-s.s/p.length)-stretch-13.); f.asks=clock+18.; f.calm=clock+38.; }
+                            }
                             if(!s.over && !lane && clock>s.backed && Alone(car)) s.over=s.wide=true;
                         }
                         if((!lane || beyond) && s.wide) {
@@ -1923,7 +2010,8 @@ void RoadNetwork::Mind(int car,double dt,Wish& wish)
     s.shut|=close && !s.jam;      // who cannot get past him here may try it over there
     // Nothing that he builds stops the traffic for long.
     s.stuck=held && made?(v<.6?s.stuck+dt:s.stuck):std::max(0.,s.stuck-dt);
-    if(made && held && s.stuck>(made==1?2.+.25*s.patience:45.)) { s.shove=clock+9.; s.stuck=0.; }
+    // Who has tried to turn round before it and found no room (his road ends behind him, and others stand there) goes on after a while.
+    if(made && held && s.stuck>(made==1?2.+.25*s.patience:lane?22.:45.)) { s.shove=clock+9.; s.stuck=0.; }
     else if(made==2 && held && lane && s.stuck>3.+.3*s.patience && (c.type!=Body::Bus || s.stuck>9.)) s.about=true;
     if(!stopped) s.waits=false;
     if(!mine) s.over=false;
@@ -2054,6 +2142,7 @@ void RoadNetwork::Move(int car,double dt)
             const int into=p.into;
             Unlink(car); Link(car,into,rest);
             paths[into].booked-=s.booked; s.booked=0.;
+            if(paths[into].booked<.01) paths[into].booked=0.;
             s.next=-1; s.asked=-1.; s.wide=false; s.extra=0.;
         }
     }
@@ -2117,7 +2206,7 @@ void RoadNetwork::Show(int car,double dt,double travel)
     Driver& c=cars[car];
     const Spot q=At(paths[s.path],s.s);
     const double v=std::max(1.,std::abs(c.p.speed));
-    double roll=std::abs(travel);
+    double roll=Guided(car)?0.:std::abs(travel);
     const double swerve=scene.rush && c.mood==Mood::MakesRoom?1.7:1.;
     // A queue shuffles aside for somebody who comes racing up to it.
     if(s.tier<2 && c.mood==Mood::MakesRoom && scene.rush && v<3. && (lookout || scene.pace>22.)) roll=std::max(roll,(scene.pace>40.?6.:3.5)*dt);
@@ -2197,9 +2286,11 @@ void RoadNetwork::Tick(double dt,const Pose& player,bool onFoot,bool horn)
     // Close to him everybody thinks in every step. Further away they think less often but still
     // move in every step, and out of sight they do both a few times a second.
     const uint32_t some=uint32_t(std::clamp(int(.07/dt),1,5)),few=uint32_t(std::clamp(int(.135/dt),1,10));
+    lone.clear(); if(!guests.empty()) for(size_t i=0;i<states.size();++i) if(!cars[i].loose && (!Guided(int(i)) || guests[i].held) && std::abs(cars[i].p.x-player.x)<330. && std::abs(cars[i].p.y-player.y)<330.) lone.push_back(int(i));
     due.clear();
     for(size_t i=0;i<states.size();++i) {
         if(cars[i].loose) continue;
+        if(Guided(int(i))) { Guide(int(i),dt); continue; }
         const int tier=states[i].tier;
         if(tier && (frame+uint32_t(i))%(tier==1?some:few)) continue;
         due.push_back(int(i));
@@ -2210,7 +2301,7 @@ void RoadNetwork::Tick(double dt,const Pose& player,bool onFoot,bool horn)
     for(size_t i=0;i<states.size();++i) {
         const bool now=next<due.size() && due[next]==int(i);
         next+=now;
-        if(!cars[i].loose && (now || states[i].tier<2)) Move(int(i),clock-states[i].moved);
+        if(!cars[i].loose && (now || states[i].tier<2) && !Guided(int(i))) Move(int(i),clock-states[i].moved);
     }
 }
 
@@ -2678,12 +2769,13 @@ void TrafficView::Focus(const std::vector<Driver>& cars,const Pose& listener)
         }
         // Every driver has his own model and gets it back each time, as long as one of them is free and nobody close to him
         // wears the same: three equal jeeps in one queue look like a mistake. Those go first; then the others take what is left.
+        const double apart=SquareOf(Body(k)==Body::Bus?90.:Body(k)==Body::Van?60.:40.);
         for(const int round:{0,1,2}) for(int j=0;j<chosen;++j) {
             const int d=candidates[j].driver;
             if(owners[d]>=0) continue;
             const int home=int(uint32_t(d)*2654435761u%uint32_t(size)),look=Wears(Body(k),home);
             unsigned near_=0;
-            if(round<2) for(int i=first;i<end;++i) if(const int o=slots[i].driver;o>=0 && SquareOf(cars[o].p.x-cars[d].p.x)+SquareOf(cars[o].p.y-cars[d].p.y)<24.*24.) near_|=1u<<Wears(Body(k),i-first);
+            if(round<2) for(int i=first;i<end;++i) if(const int o=slots[i].driver;o>=0 && SquareOf(cars[o].p.x-cars[d].p.x)+SquareOf(cars[o].p.y-cars[d].p.y)<apart) near_|=1u<<Wears(Body(k),i-first);
             for(int n=0;n<size;++n) {
                 const int at=(home+n)%size,worn=Wears(Body(k),at);
                 if(slots[first+at].driver!=-1 || (round==0 && worn!=look) || (near_>>worn&1u)) continue;

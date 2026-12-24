@@ -12,8 +12,9 @@ struct Gedaan
     // The order on the pages. `id` is what stands in the save: never change one, new ones may come anywhere.
     enum Deed : int { Five, Hug, Back, Dance, Throw, Hand, Selfie, Ride, Wheel, Call, Mission, Build,
                       Race, Boats, Tag, Hide, Dash, Fight, Rocket, Football, Fair, Animal, Voyage, Train,
-                      Chest, Launch, Octopus, Pillow, Bounce, Spray, Fly, Dive, Cup, Swing, Karts, Summit, Many };
-    static constexpr int Page=12, Leaves=(Many+2*Page-1)/(2*Page);       // on one page; and how often it lies open differently
+                      Chest, Launch, Octopus, Pillow, Bounce, Spray, Fly, Dive, Cup, Swing, Karts, Summit,
+                      Cable, Sledge, Mine, Pencil, Sleep, Pancake, Stoke, Gold, Sail, Duck, Lifeboat, Fire, Volcano, Chute, Swim, Space, Many };
+    static constexpr int Page=12, Leaves=(Many+3*Page-1)/(2*Page);       // on one page; and how often it lies open differently: the last page is for the two of them
     struct Kind { const char* id; const char* words; };
     static const Kind& Of(int deed);
 

@@ -961,6 +961,92 @@ def verfkade():
     for x in (54.5, 61.5):
         lijn(p, [(x, 212), (x, 118)], .18, z, m, W)
     lijn(p, [(58, 210), (58, 118)], .16, z, m, W, (3, 3))
+    # The rows each in a colour of their own, worn by the wheels; so "the blue street" means something.
+    for (x, y0, y1), col in zip(((44, -126, -42), (64, -126, -42), (44, 22, 90), (64, 22, 90)), ("#4f93c4", "#d8694c", "#e2b13f", "#5fa56b")):
+        strook(p, x - 3.2, x + 3.2, y0, y1, z - .004, m, col)
+    # The streets between the high stacks: a dashed line, and the name in letters as long as a car.
+    for x, col, naam in ((86.3, "#3f86b8", "WALVIS STRAAT"), (102.8, "#c4587a", "OCTO STRAAT")):
+        lijn(p, [(x, -192), (x, 88 if x > 90 else 52)], .16, z, m, W, (3, 3))
+        for y in (-168, -60):
+            strook(p, x - 1.5, x + 1.5, y - 11.5, y + 11.5, z + .003, m, col)
+            cijfers(p, naam, x, y, z + .006, 1.9, m, W, PI / 2, 1.15)
+    # For people a green way with footprints, from the gate past the ducks to the crossing and his crane.
+    voetpad = np.array([(66.6, 209.), (66.6, 118.), (39.1, 118.), (39.1, 64.2)])
+    lijn(p, voetpad, 2.2, z, m, "#5fa56b")
+    for q in (voetpad + [(-1.2, 0), (-1.2, -1.2), (-1.2, -1.2), (-1.2, 0)], voetpad + [(1.2, 0), (1.2, 1.2), (1.2, 1.2), (1.2, 0)]):
+        lijn(p, q, .10, z + .003, m, W)
+    lengte = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(voetpad, axis=0), axis=1))])
+    for k, s_ in enumerate(np.arange(1.2, lengte[-1] - 1, 1.1)):
+        i = min(np.searchsorted(lengte, s_) - 1, 2)
+        d = unit(voetpad[i + 1] - voetpad[i])
+        c_ = voetpad[i] + d * (s_ - lengte[i]) + np.array([-d[1], d[0]]) * (.24 if k % 2 else -.24)
+        for ver, rx, ry in ((0, .17, .10), (-.22, .08, .08)):
+            a = np.linspace(0, 2 * PI, 13)[:-1]
+            o = np.column_stack([ver + rx * np.cos(a), ry * np.sin(a)])
+            flatten(p, c_ + np.outer(o[:, 0], d) + np.outer(o[:, 1], [-d[1], d[0]]), z + .003, m, W)
+    # The three who sail on the boxes, as large as a tennis court: from the cranes and from the air he sees who lives here.
+    def groot(wie, x, y, s_, op, kleur):
+        """The animal flat on the ground; op: the way its head points up."""
+        q = Part()
+        dier(q, wie, 0., kleur)
+        op = unit(np.array(op, float))
+        naar = np.array([-op[1], op[0]])                                    # to the right of whoever reads it (seen from above, y to the south)
+        for lijst in q.pack().mats.values():
+            for P_, T_, N_, U_, C_ in lijst:
+                G_ = np.column_stack([x + s_ * (P_[:, 0] * naar[0] + P_[:, 2] * op[0]), y + s_ * (P_[:, 0] * naar[1] + P_[:, 2] * op[1]), z + np.abs(P_[:, 1]) * 1.5])
+                T_ = np.array(T_)
+                k = np.cross(G_[T_[:, 1]] - G_[T_[:, 0]], G_[T_[:, 2]] - G_[T_[:, 0]])[:, 2] < 0
+                T_[k] = T_[k][:, ::-1]
+                N_ = np.zeros((len(T_), 3, 3))
+                N_[..., 2] = 1
+                C_ = np.array(C_)
+                p.add(m, G_, T_, N_, None, C_)
+    groot("walvis", 119.5, 38, 6.6, (1, 0), "#3f86b8")
+    groot("octo", 119.5, -128, 7.6, (1, 0), "#c4587a")
+    groot("zon", 42, 171, 4.4, (0, -1), "#e8a92c")
+    # Where he steps out on a trip (his lorry stands at 34,-205): a road to drive round on, round a sea with the whale and the octopus, and a green way with footprints that leads
+    # him past it, along the rows, to his crane.
+    weg = rrect(34, 68, -199, -159, 11, 12)
+    lijn(p, weg, 7., z - .004, m, "#74797f", None, True)
+    for r in (-3.5, 3.5):
+        lijn(p, rrect(34 - r, 68 + r, -199 - r, -159 + r, 11 + r, 12), .18, z + .001, m, W, None, True)
+    lijn(p, weg, .16, z + .001, m, W, (2.4, 2.4), True)
+    for x, y, h in ((35.7, -176, PI / 2), (52, -157.3, 0), (69.7, -181, -PI / 2), (50, -200.7, PI)):
+        pijl(p, x, y, z + .002, h, 1.5, m, W)
+    lijn(p, [(31.1, -213), (31.1, -203.4), (36.9, -203.4), (36.9, -213)], .16, z + .002, m, Y, None, True)      # the bay of the lorry
+    for x in (30.6, 37.4):
+        lijn(p, [(x, -155.3), (x, -152)], .18, z, m, W)
+    flatten(p, rrect(41.4, 63.6, -194.4, -163.6, 7, 10), z - .004, m, "#93c9e6")
+    lijn(p, rrect(41.4, 63.6, -194.4, -163.6, 7, 10), .30, z, m, "#f4e2b0", None, True)                          # a beach round it
+    groot("walvis", 52.3, -185.5, 3.7, (0, 1), "#2f7fb8")
+    groot("octo", 52.6, -170.4, 3.7, (0, 1), "#c4587a")
+    for i, (x, y) in enumerate(((45.4, -190.6), (57.2, -191.4), (46.0, -178.4), (59.4, -177.2), (51.6, -177.6), (45.2, -168.2), (60.4, -168.4), (52.4, -192.4))):      # waves: three humps
+        b_ = np.linspace(0, 1, 25)
+        lijn(p, np.column_stack([x + 2.6 * (b_ - .5), y - .34 * np.abs(np.sin(b_ * 3 * PI))]), .15, z, m, W if i % 2 else "#d9eef7")
+    for x, y, r in ((56.6, -180.2, .34), (57.6, -178.9, .24), (56.9, -178.0, .17), (47.4, -174.4, .28), (46.6, -173.2, .19)):
+        lijn(p, boogje(x, y, r, 0, 2 * PI, 17), .07, z, m, W)
+    groen = np.array([(39.1, -209.), (39.1, 62.)])
+    lijn(p, groen, 2.2, z + .002, m, "#5fa56b")
+    for h in (-1.2, 1.2):
+        lijn(p, groen + [(h, 0)], .10, z + .005, m, W)
+    for y0 in (-199, -159):                                              # where it crosses the road: broad white stripes
+        for k in range(7):
+            strook(p, 37.7, 40.5, y0 - 3.1 + k * .94, y0 - 2.6 + k * .94, z + .006, m, W)
+    for k, y in enumerate(np.arange(-208, 61, 1.1)):
+        if min(abs(y + 199), abs(y + 159)) < 3.6:
+            continue
+        for ver, rx, ry in ((0, .10, .17), (-.22, .08, .08)):
+            rond2(p, 39.1 + (.24 if k % 2 else -.24), y + ver, rx, ry, z + .005, m, W)
+    # and somebody small who came out of the water, walked along with him for a while and went back in
+    eend = np.vstack([np.column_stack([np.linspace(3., 40.6, 48), -146 + 2.2 * np.sin(np.linspace(0, 5, 48))]), np.column_stack([np.full(34, 40.9), np.linspace(-145, -119, 34)]), np.column_stack([np.linspace(40., 3., 47), -116 + 1.6 * np.sin(np.linspace(0, 6, 47))])])
+    for k in range(1, len(eend) - 1):
+        d = unit(eend[k + 1] - eend[k - 1])
+        n_ = np.array([-d[1], d[0]])
+        c_ = eend[k] + n_ * (.13 if k % 2 else -.13)
+        for h in (-.55, 0, .55):
+            q = d * math.cos(h) + n_ * math.sin(h)
+            w_ = np.array([-q[1], q[0]]) * .028
+            flatten(p, [c_ - w_, c_ + q * .24 - w_ * .5, c_ + q * .24 + w_ * .5, c_ + w_], z + .006, m, "#e8872a")
     # a square to play on, beside the gate: hopscotch and a big compass rose
     for k in range(8):
         n = (1, 2, 1, 2, 1, 2, 1, 1)[k]

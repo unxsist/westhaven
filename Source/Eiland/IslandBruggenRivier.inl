@@ -19,6 +19,16 @@ bool Kruising(const Lijn& l,size_t& welke,double& run)
     for(size_t r=0;r<all.size();r++) for(const auto& q:all[r]) { const Waypoint m=l.Op(l.L*.5); if(std::hypot(q.x-m.x,q.y-m.y)>l.L) continue; double s=0.,z=0.; if(!l.Waar(q.x,q.y,s,z) || s<1. || s>l.L-1.) continue; const double d=std::abs(z)+.1*std::abs(s-l.L*.5); if(d<best) { best=d; welke=r; run=q.run; } }
     return best<8.;
 }
+// Its back is arched: as much as he needs to float under it with the camera over his shoulder, but never so much that a fast car takes off below 130 km an hour.
+void Welven(Lijn& l)
+{
+    size_t w=0; double M=0.; if(std::strcmp(l.span->name,"De Rivierbrug") || l.rugOp>0. || !Kruising(l,w,M)) return;
+    const double half=l.L*.5-1.; double op=0.; const Loop_& R=shape::Rivers()[w];
+    for(double r=M-18.;r<=M+18.;r+=.5) { const Rivier::Punt q=Bij(R,r); const double c=std::cos(q.yaw/Graad),t=std::sin(q.yaw/Graad); for(double u=-1.;u<=1.;u+=.25) {
+        const double y=u*std::max(0.,q.half-.4); double s=0.,zij=0.; if(!l.Waar(q.x-t*y,q.y+c*y,s,zij) || std::abs(zij)>l.rand+.3) continue;
+        const double deel=.5*(1.+std::cos(std::min(1.,std::abs(s-l.L*.5)/half)/Graad*180.)),krap=2.65-(l.Op(s).z-.56-q.z); if(krap>0.) op=std::max(op,krap/std::max(.3,deel)); } }
+    op=std::min(op,.015*half*half/9.8696); if(op>.08) { l.rug=l.L*.5; l.rugHalf=half; l.rugOp=op; l.bol=true; }
+}
 // Free for a head or a tail that lies there: no road, no rails, no steep water, nothing deep in a gorge.
 bool Ligt(const Loop_& R,double run,double half,double voor,double na)
 {
@@ -35,15 +45,15 @@ void Rivierbrug(Bouw& b)
     const Dier_& D=Dieren[soort];
     // ---- The road over its back.
     { const size_t van=p.stuk.size(); b.Rij(D.dek,0.,L,3.); for(size_t i=van;i<p.stuk.size();i++) p.stuk[i].sy=l.rand/7.9; }
-    for(int i=0,n=std::max(1,int(L/6.));i<n;i++) b.Plaat(L*i/n,L*(i+1)/n,l.rand-.2,-.66,-.12);
-    for(double z:{-1.,1.}) b.Leuning(0.,L,z*(l.rand-.2),1.35,.2,-.9);
+    for(int i=0,n=std::max(1,int(L/3.));i<n;i++) b.Plaat(L*i/n,L*(i+1)/n,l.rand-.2,-.45,-.12);
+    for(double z:{-1.,1.}) b.Leuning(0.,L,z*(l.rand-.2),1.35,.2,-.56);
     for(double s=0.;s<=L;s+=12.) b.Vrij(s,0.,8.,l.rand+4.);
     // ---- Its legs: never in the water, and not where the bank comes up to the deck.
     const double stroomop=nat?Bij(shape::Rivers()[w],M).yaw:0.; const int rijen=std::max(2,int(std::lround(L/13.)));
     for(int i=0;i<rijen;i++) for(double z:{-1.,1.}) for(double u:{0.,1.5,-1.5,3.,-3.,4.5,-4.5}) {
         const double s=L*(i+.5)/rijen+u,y=z*(l.rand-1.7); const Waypoint q=l.Op(s,y); bool droog=true; double g=1.e9,top=-1.e9; for(double a=0.;a<6.28;a+=.785) for(double r:{.8,2.6}) { const double x=q.x+std::cos(a)*r,v=q.y+std::sin(a)*r; droog&=shape::Stream(x,v)>1.25; if(r<1.) { const double t=Terrain(x,v); g=std::min(g,t); top=std::max(top,t); } }
         if(!droog || top>q.z-1.5 || !b.Spoorvrij(s,y,2.6)) continue;
-        const double lang=q.z-.6-g-1.6; if(lang>0.) { Stuk& t=b.Zet(D.poot,s,y,-.6); t.sz=lang+.35; } p.stuk.push_back({D.voet,q.x,q.y,std::min(g,q.z-2.75),stroomop}); p.stuk.back().sz=1.; b.Muur(s,y,.75,.75,g-q.z-1.,-.55); b.Vrij(s,y,3.,3.); break;
+        const double lang=q.z-.6-g-1.6; if(lang>0.) { Stuk& t=b.Zet(D.poot,s,y,-.34); t.sz=lang+.61; } p.stuk.push_back({D.voet,q.x,q.y,std::min(g,q.z-2.75),stroomop}); p.stuk.back().sz=1.; b.Muur(s,y,.75,.75,g-q.z-1.,-.4); b.Vrij(s,y,3.,3.); break;
     }
     // ---- At both ends the little ones of all five sit on posts and look at who comes.
     for(int e=0;e<2;e++) for(int k=0;k<2;k++) { const double s=e?L+1.2:-1.2,y=(k?1.:-1.)*(l.rand+1.); b.Zet(D.zuil,s,y,-.6); b.Muur(s,y,.8,.8,-4.,1.45); b.Vrij(s,y,2.,2.); const int j=b.Los_(D.zwem,s,y,1.42,e?0.:180.); p.los[size_t(j)].maat=1.15; p.loer.push_back({j,110.,false,false}); b.Lamp(s+(e?-1.6:1.6),(k?1.:-1.)*(l.rand-.3),2.2,700.f,13.f); }

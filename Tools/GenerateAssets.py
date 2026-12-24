@@ -44,6 +44,9 @@ ue.log("EILAND_MATERIALS_READY")
 import runpy
 from pathlib import Path
 runpy.run_path(str(Path(__file__).with_name("Surfaces.py")))
+# What a project that begins with nothing hasn't got yet, and no other script brings in.
+runpy.run_path(str(Path(__file__).with_name("Fresh.py")))
+runpy.run_path(str(Path(__file__).with_name("Signs.py")))           # tea and seeds instead of beer and tobacco on the old shops
 
 # The open world: ground, leaves, windows and lamps at night, textured skins.
 runpy.run_path(str(Path(__file__).with_name("Nature.py")))
@@ -68,9 +71,13 @@ if not library.save_loaded_asset(paint, False):
 
 # The hero, his friends and the sea animals, his house, the cruise ship and the launch centre
 # (it reuses the materials of the ship, so it comes after it). Each only imports what changed.
-for part,folder in (("ImportHero.py","Hero"),("ImportPet.py","Pet"),("DinoArt.py","Dino"),("ImportFarm.py","Farm"),("ImportHouse.py","House"),("ImportShip.py","Ship"),("ImportSpace.py","Space"),("ImportBuild.py","Build"),("ImportWork.py","Work"),("ImportRide.py","Ride"),("ImportJeep.py","Jeep"),("ImportWagens.py","Wagens"),("ImportPark.py","Park"),("ImportPen.py","Pen"),("ImportSpel.py","Spel")):
+for part,folder in (("ImportHero.py","Hero"),("ImportPet.py","Pet"),("DinoArt.py","Dino"),("ImportFarm.py","Farm"),("ImportHouse.py","House"),("ImportShip.py","Ship"),("ImportSpace.py","Space"),("ImportBuild.py","Build"),("ImportWork.py","Work"),("ImportRide.py","Ride"),("ImportJeep.py","Jeep"),("ImportWagens.py","Wagens"),("ImportPark.py","Park"),("ImportPen.py","Pen"),("ImportSpel.py","Spel"),("ImportKlein.py","Klein")):
     if (Path(__file__).parents[1]/"Art"/folder).exists() and Path(__file__).with_name(part).exists():
         runpy.run_path(str(Path(__file__).with_name(part)),run_name="__main__")
+
+# The animals he rides on and meets (they wear the fur of the dogs), and the chest that two open together.
+runpy.run_path(str(Path(__file__).with_name("DierenArt.py")),run_name="__main__")
+if not library.does_asset_exist("/Game/Samen/SM_SchatKist"): runpy.run_path(str(Path(__file__).with_name("ImportSamen.py")),run_name="__main__")
 
 # Converted community vehicles, each with its own materials.
 runpy.run_path(str(Path(__file__).with_name("ImportMods.py")))
@@ -88,6 +95,8 @@ runpy.run_path(str(Path(__file__).with_name("GevelArt.py")))
 # Winter and Christmas (Art/Kerst, made by Tools/kerst). It has its own materials and borrows nothing.
 runpy.run_path(str(Path(__file__).with_name("KerstArt.py")))
 runpy.run_path(str(Path(__file__).with_name("DorpArt.py")))
+# The long adventure (Art/Tocht, made by Tools/tocht): the volcano from inside. After the town: it borrows its wood, steel, paint and cloth.
+runpy.run_path(str(Path(__file__).with_name("TochtArt.py")))
 # The great buildings (Art/Plek, made by Tools/plek): the stadium, the castle and the rest. They wear the paint, wood and windows of the town.
 runpy.run_path(str(Path(__file__).with_name("PlekArt.py")))
 # The working places (Art/Werf, made by Tools/werf): airfield, ports, oil rig, launch centre. After the town and the great buildings: they lend their materials.
@@ -100,3 +109,4 @@ runpy.run_path(str(Path(__file__).with_name("StadionArt.py")))        # after Im
 runpy.run_path(str(Path(__file__).with_name("StadionBouw.py")))       # its building, square, evenings and paintings (Tools/stadion/bouw.py)
 # The crossings of the country roads (Art/Bruggen, made by Tools/bruggen). They wear the stone and wood of the great buildings.
 runpy.run_path(str(Path(__file__).with_name("BruggenArt.py")))
+runpy.run_path(str(Path(__file__).with_name("WonderArt.py")))         # what the hidden director puts on the stage (Tools/wonder)

@@ -5,6 +5,7 @@ import math
 import numpy as np
 import atlas
 import hutkunst
+import koor
 import layout as L
 from kit import *
 
@@ -323,7 +324,7 @@ def arcade(parts):
     neon(t, [(FX - c, FY - c, Z + .016), (FX + c, FY - c, Z + .016), (FX + c, FY + c, Z + .016), (FX - c, FY + c, Z + .016)], "#7fe8ff", .012, True)
     for k, yc in enumerate(L.CLAWS):
         machine(t, g, yc, ("#e8357a", "#1f8fe0")[k], k)
-    booth(t, parts); hutkunst.booth_side(t); tower(t, parts)
+    booth(t, parts); hutkunst.booth_side(t); hutkunst.booth_back(t); tower(t, parts)
     # the wall with prizes: large friends on lit shelves
     a, b, y = -19.9, -16.2, y1
     t.box(a, b, y - .55, y, Z, Z + .45, "gloss", "#ff62c6", .02); t.box(a, b, y - .06, y, Z + .45, Z + 2.6, "paint", "#ffe3f3", 0)
@@ -443,7 +444,7 @@ def hut(parts):
         t.cyl((-21.40, -4.385 - .008 * k, Z + .28 + k * .28), (-20.98, -4.385 - .008 * k, Z + .28 + k * .28), .018, "wood", "#e9b777", 8)
     for z in (Z + 1.35, Z + 2.75):
         t.lathe([(.07, 0), (.05, .05), (.0001, .06)], "gloss", "#ffd23a", 14, (-22.75, -5.45, z)); t.ball((-22.75, -5.45, z), .036, "lamp", rgb("#ffe2a8"), 10, 6)
-    p = Part(); p.merge(parts["Knuffel1"]); t.put(p, [(-22.62, -4.80, Z + 2.05)], -.6, 1.5); p = Part(); p.merge(parts["Knuffel5"]); t.put(p, [(-22.60, -4.80, Z + .65)], -.4, 1.35)
+    p = Part(); p.merge(parts["Knuffel1"]); t.put(p, [(-22.64, -5.36, Z + 2.05)], .45, 1.35); p = Part(); p.merge(parts["Knuffel5"]); t.put(p, [(-22.62, -5.37, Z + .65)], .45, 1.25)
     # the seat under the window
     t.box(x0, -23.15, -4.75, y1, Z, Z + .40, "wood", WOOD, .02); t.box(x0 + .02, -23.13, -4.73, y1 - .02, Z + .40, Z + .54, "fabric", "#2f8fe0", .05)
     for k, (y, c) in enumerate(((-4.35, "#ffd23a"), (-3.0, "#ff6a5a"), (-.75, "#ffffff"))):
@@ -516,4 +517,4 @@ def prom_toy(p, k, at, c):
 def make(parts, origins):
     animals(parts); toys(parts); claw(parts); hutkunst.penguin(parts["HapBak"], parts["HapKop"], egg)
     parts["Kastbeeld"].quad((0, 0, 0), (-1, 0, 0), (0, 0, 1), .655, .491, "screen")                      # the picture of a game box: IslandKastShow.cpp draws it
-    arcade(parts); hut(parts)
+    arcade(parts); hut(parts); koor.figures(parts)

@@ -6,18 +6,23 @@ void FIslandBuilder::Wrecks()
     // The colours a piece can have. Paint of a car goes to the nearest one.
     constexpr int Shades[]={0xe82118,0xff7a12,0xffd21f,0x21a052,0x1e88ff,0x1d2fa8,0x8e44d6,0xff5fa2,0xf4f4f0,0x15171c,
                             0x83898f,0x9a6a42,0x4c8a36,0xbfe3f2,0x7a1a14};
-    const auto Heap=[&](UStaticMesh* Mesh,int Tint) {
+    const auto Heap=[&](UStaticMesh* Mesh,int Tint,int Of=0) {
         auto* Group=Part<UInstancedStaticMeshComponent>();
         Group->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Group->SetStaticMesh(Mesh);
         Group->SetHasPerInstancePrevTransforms(true);
         FIslandWreck::FHeap New;
-        New.Mesh=Group; New.Tint=Pigment(Tint);
+        New.Mesh=Group; New.Tint=Pigment(Tint); New.Of=Of;
         W.Heaps.Add(New);
         return Group;
     };
     // Leaves are the only thing in that green (IslandCrash.cpp): round ones, no tiles.
     for(int Tint:Shades) Heap(Meshes[Tint==0x4c8a36?Sphere:Box],Tint)->SetMaterial(0,Shine(Tint));
+    // A piece of a car is a bent sheet in its paint, a piece of a wall a lump of its stone: no flat boxes, they looked like paving.
+    auto* Sheet=FIslandWreck::Splinter(false);
+    for(int Tint:Shades) if(Tint!=0x4c8a36 && Tint!=0x9a6a42 && Tint!=0xbfe3f2) Heap(Sheet,Tint,1)->SetMaterial(0,Shine(Tint));
+    auto* Lump=FIslandWreck::Splinter(true);
+    for(int Tint:{0xa9a496,0x7a3a2a}) Heap(Lump,Tint,2)->SetMaterial(0,Color(Tint));
     W.Wheels=W.Heaps.Num();
     Dress(Heap(Scenery(TEXT("SM_RoadWheel")),0x15171c));
     if(auto* Earth=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Island/Stad/SM_StadKluit.SM_StadKluit"))) {

@@ -16,10 +16,14 @@
 //          mb= the smear of what moves fast, dof= how much is sharp (f-number), calm= seconds in which it follows his turns, quiet=1 without music and voices
 //   pet=1  his dog is with him (2: it waits by its kennel), gulls=1 the gulls are there, breed= and collar= choose it, dog=1 turns view= round the dog
 #include "IslandGame.h"
+#include "IslandDierenWild.h"
 #include "IslandCityPlan.h"
 #include "IslandSamenGame.h"
 #include "IslandGrounding.h"
 #include "IslandPotloodShow.h"
+#include "IslandRegieSpeler.h"
+#include "IslandTochtSpeler.h"
+#include "IslandGeheim.h"
 #include "IslandView.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -217,6 +221,25 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
             He.x=B.x+Off*FMath::Cos(A); He.y=B.y+Off*FMath::Sin(A); He.z=Game.Floor(He.x,He.y,B.z+3.); He.yaw=FMath::Atan2(B.y-He.y,B.x-He.x); He.speed=0.;
             ViewYaw=He.yaw; ViewPitch=-.12; CameraWait=1.35;
         }
+        else if(C==TEXT("dier")) {                       // beside his own animal number so many (IslandDieren.h), so many metres from its flank; `dierhier` puts it so many metres before him
+            const auto& B=Game.dieren.all[size_t(FMath::Clamp(int(S.Value),0,Dieren::Count-1))]; Pose& He=Game.fleet[Foot]; const double Off=(S.Second!=0.?S.Second:1.)+Dieren::Van(int(S.Value)).half*B.scale;
+            He.x=B.x-Off*FMath::Sin(B.yaw); He.y=B.y+Off*FMath::Cos(B.yaw); He.z=Dieren::Van(int(S.Value)).waar==Dieren::Waar::Zee?-1.:Game.Floor(He.x,He.y,B.z+2.); He.yaw=B.yaw-1.57; He.speed=0.; ViewYaw=He.yaw+.5; ViewPitch=-.12; CameraWait=1.35;
+        }
+        else if(C==TEXT("dierhier")) { const Pose He=Game.Player(); const double Off=S.Second!=0.?S.Second:3.; Game.dieren.PutForTest(FMath::Clamp(int(S.Value),0,Dieren::Count-1),He.x+Off*FMath::Cos(He.yaw),He.y+Off*FMath::Sin(He.yaw),He.yaw+1.57,Game); }
+        else if(C==TEXT("dierwild")) {                   // a wild family (IslandDierenWild.h) so many metres before him; it trusts him. `dierkent`: the bits of who knows him, and everybody goes where he belongs
+            const Pose He=Game.fleet[Foot]; const double Off=S.Second!=0.?S.Second:9.; const int Volk=FMath::Clamp(int(S.Value),0,Dieren::Wild::Volken-1); auto& W=*Game.dieren.wild; for(int i=0;i<Dieren::Wild::Volken;i++) if(i!=Volk) { W.Weg(i); W.troepen[size_t(i)].rust=600.; }
+            W.Zet(Game,Game.dieren,Volk,He.x+Off*FMath::Cos(He.yaw),He.y+Off*FMath::Sin(He.yaw)); W.troepen[size_t(Volk)].vertrouwen=1.; }
+        else if(C==TEXT("dierthuis")) {                  // to the home of a wild family: number + 100 for the next one from his house; he stands so many metres from it and looks at it
+            double X=0.,Y=0.,Hx=0.,Hy=0.; if(Game.dieren.wild->ThuisVan(Game,int(S.Value)%100,int(S.Value)/100,S.Second!=0.?S.Second:24.,X,Y,Hx,Hy)) { const double Way=FMath::Atan2(Y-Hy,X-Hx); Game.Teleport(Hx,Hy,Way); ViewYaw=Way; ViewPitch=-.10; CameraWait=1.35; UE_LOG(LogTemp,Display,TEXT("ISLAND_THUIS %d at %.0f %.0f, he at %.0f %.0f"),int(S.Value),X,Y,Hx,Hy); }
+            else UE_LOG(LogTemp,Display,TEXT("ISLAND_THUIS %d: lives nowhere"),int(S.Value)); }
+        else if(C==TEXT("dierval")) { Pose& He=Game.fleet[Foot]; He.z=FMath::Max(0.,Terrain(He.x,He.y))+S.Value; He.speed=10.; He.vz=-20.; Game.airborne=Game.skydive=true; Game.chute=false; Game.dieren.last=Dieren::Draak; }      // he falls from so high; then he whistles
+        else if(C==TEXT("dierbij")) { DierShow.Nep=int(S.Value); DierShow.NepOpzij=S.Second!=0.?S.Second:7.; }      // somebody rides along beside him on that animal, with the parade of his own behind it (below nought: gone)
+        else if(C==TEXT("dierkent")) { Game.dieren.kent=unsigned(S.Value); Game.dieren.wild->kent2=S.Value>2.e8?~0u:0u; Game.dieren.Settle(Game); }
+        else if(C==TEXT("diervlinder")) DierShow.VlinderRust[0]=DierShow.VlinderRust[1]=0.;       // it need not wait for the rare butterfly
+        else if(C==TEXT("dierdak")) DierDaken();         // for tests: how high the roofs are, in the log
+        else if(C==TEXT("dierappel")) Game.dieren.appel=S.Value;      // an apple in his hand; `dierkist`: beside the crate
+        else if(C==TEXT("dierkist")) { double Kx=0.,Ky=0.,Kz=0.; if(Game.dieren.Kist(Kx,Ky,Kz)) { Pose& He=Game.fleet[Foot]; He.x=Kx-.5; He.y=Ky-1.3; He.z=Game.Floor(He.x,He.y,Kz+1.); He.yaw=1.2; He.speed=0.; } }
+        else if(C==TEXT("dierei")) { Game.dieren.uit=S.Value>0.; Game.dieren.groei=S.Second; Game.dieren.Settle(Game); }          // the little one is out, and so big
         else if(C==TEXT("star")) {                       // star number so many comes to lie so far in front of his nose
             int k=0; for(Pickup& Each:Game.pickups) if(Each.kind==Item::Star && k++==int(S.Value)) { const Pose& He=Game.fleet[Game.active]; Each.x=He.x+FMath::Cos(He.yaw)*S.Second; Each.y=He.y+FMath::Sin(He.yaw)*S.Second; Each.z=He.z+1.; break; }
         }
@@ -238,6 +261,7 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
         else if(C==TEXT("wear") && bDress) BrowseWardrobe(0.,nullptr,FVector2D(S.Value,S.Second),false,false,0,0.,false);
         else if(C==TEXT("heading")) { Roll.Held.Remove(TEXT("toX")); Roll.Held.Remove(TEXT("road")); Roll.Held.Add(C,S.Value); }
         else if(C==TEXT("to")) { Roll.Held.Remove(TEXT("heading")); Roll.Held.Add(TEXT("toX"),S.Value); Roll.Held.Add(TEXT("toY"),S.Second); }
+        else if(KleinFilm(C,S.Value,S.Second)) {}                                                            // tiny and gigantic: IslandKleinShow.cpp
         else if(PenShow->FilmStep(C,S.Value,S.Second,Input,Roll.From,Roll.Heading)) {}                         // the magic pencil: IslandPotloodFilm.cpp
         else if(C==TEXT("free")) { Roll.Held.Remove(TEXT("toX")); Roll.Held.Remove(TEXT("heading")); Roll.Held.Remove(TEXT("road")); }
         else if(C==TEXT("look")) { ViewYaw=P.yaw+S.Value; CameraWait=1.35; }
@@ -299,6 +323,21 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
             Input.go=P.speed<Want?1.:0.; Input.brake=P.speed>Want+2.5?1.:0.;
         } else { Input.go=0.; Input.brake=P.speed>.8?1.:0.; Input.horn=Roll.Frame%70==0; }
     }
+    if(const double Asked1=Roll.Hold(TEXT("geheim")); Asked1>0.) {
+        // Before secret so many (from 1), as if he had come walking there: where they lie, the island knows only here. geheimvan= metres away, geheimdag 1: he found it before.
+        static double Went=0.; if(First) Went=0.; auto& Q=Game.regie; if(Q.geheim && Went!=Asked1) {
+            Went=Asked1; for(size_t k=0;k<Q.geheim->spots.size();k++) Q.geheim->Place(Game,int(k)); Q.geheim->placed=Q.geheim->spots.size(); const int k=FMath::Clamp(int(Asked1)-1,0,int(Q.geheim->spots.size())-1); const auto& A=Q.geheim->spots[size_t(k)];
+            if(Roll.Hold(TEXT("geheimdag"))>0.) { const int Chain1=k<Geheim::Chains()*Geheim::Chain?-1:k-Geheim::Chains()*Geheim::Chain; for(int i=0;i<Geheim::Chains()*Geheim::Chain;i++) if(i==k || i/Geheim::Chain==Chain1) Q.geheim->found[size_t(i/64)]|=uint64_t(1)<<(i%64); }
+            const double Far1=Roll.Hold(TEXT("geheimvan"))>0.?Roll.Hold(TEXT("geheimvan")):9.; if(A.here) { Game.Teleport(A.x+Far1*FMath::Cos(A.yaw),A.y+Far1*FMath::Sin(A.yaw),A.yaw+PI); ViewYaw=A.yaw+PI; } UE_LOG(LogTemp,Display,TEXT("ISLAND_GEHEIM %d %s at %.0f %.0f %.1f"),k,A.here?TEXT("lies"):TEXT("lies nowhere"),A.x,A.y,A.z);
+        }
+    }
+    if(Roll.Hold(TEXT("regiespeelt"))>0.) { static RegieKid Kid; if(First) Kid=RegieKid(); Control Played; Kid.Play(Game,Played,TestStep); if(Played.go>0.) { Aim=Played.viewYaw; Input.go=1.; Input.boost=Played.boost; } Input.use|=Played.use; }      // he plays along in the story (IslandRegieSpeler.h)
+    if(Roll.Hold(TEXT("lichtje"))>0.) if(const auto& Q=Game.regie; Q.geheim && Q.geheim->wisp.On()) { const auto& W=Q.geheim->wisp; Aim=FMath::Atan2(W.y-P.y,W.x-P.x); Input.go=FMath::Square(W.x-P.x)+FMath::Square(W.y-P.y)>10.?1.:0.; Input.boost=true; }      // he goes after the little light
+    if(Roll.Hold(TEXT("tochtgang"))>0.) {      // he does the whole ring of the long adventure by himself (IslandTochtSpeler.h); tochtdeel= where he begins
+        static tocht::Ganger Kind; static int Deel1=-1; if(First) { Kind=tocht::Ganger(); Kind.deel=int(Roll.Get(TEXT("tochtdeel"),0.)); Deel1=-1; } Control Played; Kind.Play(Game,Played,TestStep);
+        if(Kind.deel!=Deel1) { Deel1=Kind.deel; UE_LOG(LogTemp,Display,TEXT("ISLAND_GANG %s: %s after %.1f s, picture %d, at %.0f %.0f %.1f"),*Roll.Name,ANSI_TO_TCHAR(tocht::Ganger::Naam(Deel1)),T,Roll.Taken,P.x,P.y,P.z); }
+        if(Played.go>0. && !Game.tocht.Busy()) Aim=Played.viewYaw; Input.go=Played.go; Input.boost=Played.boost; Input.up=Played.up; Input.use|=Played.use; }
+    if(First && Roll.Hold(TEXT("totmorgen"))>0.) { Game.regie.morgen.reset(); Goodnight(true); }      // he stops for today: the lamps in his garden (IslandMorgen.h)
     if(Roll.Hold(TEXT("voetbal"))>0.) Aim=stadionfilm::Play(Game,Input,Roll.Hold(TEXT("voetbal")),TestStep);      // he joins in with whatever goes on in the stadium
     if(Aim<1.e8) {
         if(Game.active==Foot) {

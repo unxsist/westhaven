@@ -6,6 +6,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "IslandStir.h"
 #include "IslandTownsfolk.inl"
 
 using namespace island;
@@ -161,7 +162,7 @@ void AIslandPilot::AnimateBells(double Dt)
         };
         const auto Hide=[&](std::initializer_list<const TCHAR*> Names) { for(const TCHAR* N:Names) if(auto* C=Body(N)) if(C->IsVisible()) C->SetVisibility(false); };
         const auto Spray_=[&](const FVector& At,const FVector& Way,const FLinearColor& Tint,EIslandMask Mask,double Life,double R,double Grow,double Fall,double Spin=0.) { if(Near>.02) Effects.Emit(At,Way,Tint,Mask,Life,R,Grow,Fall,Spin); };
-        const auto Under=[&](double X,double Y,double From) { const FVector W=On(X,Y,From); return Y<.02?0.:Game.Floor(W.X,W.Y,W.Z+.32)-B.At.Z; };
+        const auto Under=[&](double X,double Y,double From) { const FVector W=On(X,Y,From); return Y<.02?0.:FloorDrawn(W.X,W.Y,W.Z+.32)-B.At.Z; };
         const bool bEnd=S>=L+.55;
         // A tour out of the door, once round him and back in: distance along it to a place and a heading (degrees from straight out).
         if(!V.bSet) { V.bSet=true; V.Mx=FMath::Clamp(Mx,-1.1,1.1); V.My=FMath::Clamp(My,1.15,2.3); if(Far>6.) { V.Mx=0.; V.My=1.9; } }
@@ -208,7 +209,8 @@ void AIslandPilot::AnimateBells(double Dt)
         case Penguin: {
             Glow=FLinearColor(.62f,.86f,1.f);
             const double In=Span(S,.2,2.1),Slide=Span(S,6.4,7.3);
-            const double Y=FMath::Lerp(-1.3,.35,In)-2.*Slide,Waddle=S<2.1?1.:S>5.2 && S<6.?.6:0.,Hop=.16*FMath::Abs(FMath::Sin((S-2.9)*6.3))*Stay(S,2.9,4.9,.15);
+            V.Zs[0]=FMath::FInterpTo(V.Zs[0],FMath::Clamp(My-.85,-.20,.35),Dt,5.);      // in front of him, not in him
+            const double Y=FMath::Lerp(-1.3,V.Zs[0],In)-2.*Slide,Waddle=S<2.1?1.:S>5.2 && S<6.?.6:0.,Hop=.16*FMath::Abs(FMath::Sin((S-2.9)*6.3))*Stay(S,2.9,4.9,.15);
             const double Turn=(S>5.2?180.*Span(S,5.2,6.):Look*In)+8.*Waddle*FMath::Sin(S*9.);
             const double Belly=Span(S,6.05,6.4);
             const FQuat Tilt=FQuat(FVector::RightVector,.22*Waddle*FMath::Sin(S*9.))*FQuat(FVector::ForwardVector,-1.45*Belly);
@@ -235,9 +237,10 @@ void AIslandPilot::AnimateBells(double Dt)
             if(bEnd) Hide({TEXT("Schuim"),TEXT("Eend")});
             break; }
         case Ghost: {
+            V.Zs[0]=FMath::FInterpTo(V.Zs[0],FMath::Clamp(My-.80,-.25,.12),Dt,5.);
             const double In=Span(S,.45,.8),Back=Span(S,5.3,6.2),Hop=.12*FMath::Abs(FMath::Sin(S*7.5))*Stay(S,.8,6.2,.2),Turn=S>5.2?180.*Span(S,5.1,5.5):Look*In+360.*Span(S,3.,3.9);
             const double Tall=1.+.14*FMath::Exp(-FMath::Max(0.,S-.8)*4.)*FMath::Sin((S-.8)*22.);
-            Put(TEXT("Spook"),On(0.,FMath::Lerp(-1.3,.12,In)-1.4*Back,Hop),Turn,FVector(1./FMath::Sqrt(Tall),1./FMath::Sqrt(Tall),Tall),FQuat(FVector::RightVector,.10*FMath::Sin(S*7.5)));
+            Put(TEXT("Spook"),On(0.,FMath::Lerp(-1.3,V.Zs[0],In)-1.4*Back,Hop),Turn,FVector(1./FMath::Sqrt(Tall),1./FMath::Sqrt(Tall),Tall),FQuat(FVector::RightVector,.10*FMath::Sin(S*7.5)));
             Hear(Rung+.5,ESound::poof_new,.5,.9); Hear(Rung+.75,ESound::boing,.45,.7); Hear(Rung+1.7,ESound::kids_yay,.30,1.35); Hear(Rung+3.1,ESound::whoosh,.25,1.5);
             Glow=FLinearColor(.80f,.72f,1.f);
             if(bEnd) Hide({TEXT("Spook")});
@@ -278,7 +281,7 @@ void AIslandPilot::AnimateBells(double Dt)
                     auto& K=G.Ball[n]; K.At=On(Dice.FRandRange(-.5f,.5f)*(B.Wide-.45),-.35-1.0*Dice.FRand(),.2+1.7*n/Many); K.Go=FVector(Out,0.)*Dice.FRandRange(.8f,3.6f)*(1.-.4*n/Many)+FVector(Side,0.)*Dice.FRandRange(-.9f,.9f)+FVector(0.,0.,Dice.FRandRange(-.2f,1.2f));
                     K.Turn=FQuat(FRotator(Dice.FRandRange(-180.f,180.f),Dice.FRandRange(-180.f,180.f),0.)); K.R=Dice.FRandRange(.15f,.21f); K.Left=20.+6.*Dice.FRand(); K.Door=V.Bell;
                     const FLinearColor C=FLinearColor::MakeFromHSV8(uint8((n*37)%256),205,255); const float D[4]={C.R,C.G,C.B,0.f}; for(int c=0;c<4;c++) G.Balls->SetCustomDataValue(n,c,D[c],false);
-                    G.Balls->UpdateInstanceTransform(n,FTransform(K.Turn,K.At*100.,FVector(K.R/.2)),true,false,true);
+                    stir::Put(G.Balls,n,FTransform(K.Turn,K.At*100.,FVector(K.R/.2)),true,false);
                 }
                 G.BallsLive=true; G.Balls->SetVisibility(true); G.Balls->MarkRenderStateDirty();
                 Sounds.Play(ESound::pins_strike,.35*Near,0.,1.35); Sounds.Play(ESound::kids_yay,.25*Near,0.,1.2);
@@ -391,11 +394,12 @@ void AIslandPilot::AnimateBells(double Dt)
 
     // ---- The balls that fell out of a hall: they bounce down the steps, and he can kick them all over the street.
     if(G.BallsLive && G.Balls && Dt>0.) {
-        const double H=FMath::Min(Dt,1./30.); bool bAny=false; int Loud=0; TArray<FTransform> BallAt; BallAt.Init(Gone,Many);
+        const double H=FMath::Min(Dt,1./30.); bool bAny=false; int Loud=0; TArray<FTransform> BallAt,BallWas; BallAt.Init(Gone,Many); BallWas.Init(Gone,Many);
         const FVector2D Runs(FMath::Cos(P.yaw)*P.speed,FMath::Sin(P.yaw)*P.speed);
         const double Reach=bFoot?.34:1.35;
         for(int n=0;n<Many;n++) {
             auto& K=G.Ball[n]; if(K.Left<=0.) continue;
+            G.Balls->GetInstanceTransform(n,BallWas[n],true);
             bAny=true; K.Left-=H;
             K.Go.Z-=11.*H; FVector Next=K.At+K.Go*H;
             const auto& B=G.Bells[FMath::Clamp(K.Door,0,G.Bells.Num()-1)];
@@ -411,7 +415,7 @@ void AIslandPilot::AnimateBells(double Dt)
                 K.Go.X+=Out.X*2.2*H; K.Go.Y+=Out.Y*2.2*H;
             } else {
                 if(Game.Obstructed(Next.X,Next.Y,K.At.Z-K.R+.12,K.R*.8,K.R*1.4)) { Next.X=K.At.X; Next.Y=K.At.Y; K.Go.X*=-.45; K.Go.Y*=-.45; }
-                Low=Game.Floor(Next.X,Next.Y,K.At.Z+.05);
+                Low=FloorDrawn(Next.X,Next.Y,K.At.Z+.05);
             }
             if(Next.Z<Low+K.R) {
                 Next.Z=Low+K.R;
@@ -438,9 +442,9 @@ void AIslandPilot::AnimateBells(double Dt)
             K.At=Next;
             const double Big=K.R/.2*(K.Left<.25?FMath::Max(.001,K.Left/.25):1.);
             if(K.Left<=0.) { const FLinearColor C=FLinearColor::MakeFromHSV8(uint8((n*37)%256),205,255); if(FVector::DistSquared(Eye,K.At)<900.) { Sounds.Play(ESound::pop,.12,0.,1.4+.5*Dice.FRand()); for(int q=0;q<6;q++) Effects.Emit(K.At,{Dice.FRandRange(-1.5f,1.5f),Dice.FRandRange(-1.5f,1.5f),Dice.FRandRange(.4f,2.2f)},C,EIslandMask::Paper,.9,.045,0.,3.,Dice.FRandRange(-8.f,8.f)); } }
-            BallAt[n]=K.Left>0.?FTransform(K.Turn,K.At*100.,FVector(Big)):Gone;
+            BallAt[n]=K.Left>0.?FTransform(K.Turn,K.At*100.,FVector(Big)):Gone; if(K.Left<=0.) BallWas[n]=Gone;
         }
-        G.Balls->BatchUpdateInstancesTransforms(0,BallAt,true,true,false);
+        G.Balls->BatchUpdateInstancesTransforms(0,BallAt,BallWas,true,true,false);
         if(!bAny) { G.BallsLive=false; G.Balls->SetVisibility(false); }
     }
 }

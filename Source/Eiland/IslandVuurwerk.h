@@ -18,7 +18,7 @@ struct FVuurwerk
     TArray<FWait> Waiting;
     struct FRun { island::vuur::Show Show; island::vuur::Stage Stage; FVector At; FVector2D Public; double Start; int Next; bool bHis; };
     TArray<FRun> Runs;
-    struct FGleam { FVector At; FLinearColor Tint; double Born, Power, Slow; };
+    struct FGleam { FVector At; FLinearColor Tint; double Born, Power, Slow, Life, Glow; };      // Glow: what its stars go on giving as long as they burn (Life)
     TArray<FGleam> Gleams;                                                   // the light of the last bursts
     struct FHot { FVector At; FLinearColor Tint; double Power, Reach; };
     TArray<FHot> Hot;                                                        // what burns this frame besides: explosions, fires, the rocket. It lights the smoke round it
@@ -36,9 +36,10 @@ struct FVuurwerk
     struct FPress { int Who; uint32 Seed; FVector At; double T; bool bUsed; };
     TArray<FPress> Presses;
     int Pairs=0; double PairWas=-99.; bool bHeard=false;                     // bHeard: this show comes from a friend, so it is not told on
-    // The volcano (IslandVulkaan.cpp): the stones of its last eruption, the way its lava goes (w: how wide), and where that ends in the sea.
+    // The volcano (IslandVulkaan.cpp): the stones of its last eruption, the way its lava goes (w: how wide), where that ends in the sea,
+    // and the crack below the road where it wells up. Hop, Hiss: when he last jumped off it, when the sea last hissed.
     struct FStone { FVector Way; double Late, Down; FVector Spot; double Size; };
-    struct FBerg { uint32 Number=0; TArray<FStone> Stones; TArray<FVector4> Stream; FVector Sea=FVector::ZeroVector; bool bSea=false; double Glow=0.; };
+    struct FBerg { uint32 Number=0; TArray<FStone> Stones; TArray<FVector4> Stream; TArray<FVector> Seas; FVector Vent=FVector::ZeroVector; double Glow=0., Hop=0., Hiss=0.; };
     FBerg Berg;
     double Thrift=1.;                                                        // 1: this PC draws one game; .5: two at a time (split screen), so half the sparks
     bool Running(island::vuur::Stage Which) const { return Runs.ContainsByPredicate([&](const FRun& R) { return R.Stage==Which; }); }

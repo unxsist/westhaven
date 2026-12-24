@@ -33,7 +33,8 @@ struct FIslandWreck
     bool Unlit(int Post) const { return Dark.IsValidIndex(Post) && Dark[Post]; }
 
     // Debris: one group of blocks for each colour, and one of wheels.
-    struct FHeap { UInstancedStaticMeshComponent* Mesh=nullptr; FLinearColor Tint; int Used=0, Shown=0; TArray<FTransform> Now,Before; };
+    struct FHeap { UInstancedStaticMeshComponent* Mesh=nullptr; FLinearColor Tint; int Used=0, Shown=0; TArray<FTransform> Now,Before; int Of=0; };     // Of: 0 bars and planks, 1 bent sheet metal, 2 broken stone
+    static UStaticMesh* Splinter(bool bStone);           // one of the last two, in a cube of a metre (IslandVuurwerk.cpp, beside the other sheet)
     TArray<FHeap> Heaps;
     int Wheels=-1;
     FTransform BitWas[island::Crash::MostBits];

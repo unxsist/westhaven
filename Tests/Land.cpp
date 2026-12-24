@@ -28,7 +28,7 @@ bool Walk(Game& g,double x,double y,double near,double seconds,double* highest=n
 }
 void Cave()
 {
-    for(const auto& h:shape::Halls()) if(h.cave) {
+    for(const auto& h:shape::Halls()) if(h.cave && !std::strcmp(h.name,"grot")) {      // the halls of the volcano and of the treasure have a train, doors and a floor of their own: Tests/Tocht walks there beside the rails
         const auto& l=h.line; const Waypoint in=l.front(),deep=l[l.size()-4];
         // From in front of its mouth. A river runs through one of them: that takes him along, in at the one end and out at the other.
         const double ux=in.x-l[4].x,uy=in.y-l[4].y,ul=std::hypot(ux,uy),sx=in.x+ux/ul*12.,sy=in.y+uy/ul*12.; const bool through=shape::Stream(in.x,in.y)<1.; shape::Flow flow{}; if(through) shape::Current(sx,sy,flow);
@@ -180,6 +180,7 @@ void Places()
             // On a rock or beside a wall half a metre aside is metres of height: there it holds if the old ground has that height within one step.
             double lo=1e9,hi=-1e9; for(int k=0;k<9;k++) { const double g=shape::SiteGround(s,x+(k%3-1)*4.,y+(k/3-1)*4.); lo=std::min(lo,g); hi=std::max(hi,g); }
             const double l=shape::Land(x,y),d=hi-lo<3.?std::abs(l-shape::SiteGround(s,x,y)):std::max({0.,lo-l,l-hi}); if(RoadNear(x,y,22.,away,z,which,along) || Beside(x,y)<140.) continue;
+            if(shape::Handmade(x,y)) continue;        // the shelves of rock and the headlands lie on the old beaches on purpose
             if(l<-2.5 && d<2.) continue;      // on the slopes of the sea bed the land has a grid of four metres: nobody sees or feels that there
             if(d>off) { off=d; where[0]=x; where[1]=y; } cut+=d>.05;
         }
@@ -195,14 +196,16 @@ void Places()
 // Every small harbour: he can walk onto the jetty from dry land, there is water under its end, his boat floats and can leave for the open sea.
 void Harbours()
 {
+    int wrong=0; const auto say=[&](bool good,const char* what,const char* name,double a,double b) { if(!good) { wrong++; std::printf("  WRONG %s: %s (%.1f, %.1f)\n",name,what,a,b); } };      // all of them at once
     for(const Haven& h:Havens) {
         const double root=Terrain(h.Along(-3.,0.),h.Across(-3.,0.)),in=Terrain(h.Along(-24.,0.),h.Across(-24.,0.)),end=Terrain(h.Along(h.Long(),0.),h.Across(h.Long(),0.)); const Pose b=h.Berth(); const double boat=Terrain(b.x,b.y);
         double over=-9.; for(double at=-3.;at<=h.Long();at+=1.) over=std::max(over,Terrain(h.Along(at,0.),h.Across(at,0.)));
         std::printf("      %-20s beach %.1f, inland %.1f, under the end %.1f, under the boat %.1f, highest under the planks %.1f\n",h.name,root,in,end,boat,over);
-        CHECK(root>.35 && root<2.6 && in>.5,"%s: the jetty does not begin on a beach (%.1f, %.1f)",h.name,root,in);
-        CHECK(end<-1.6 && boat<-1.5,"%s: too shallow for a boat (%.1f, %.1f)",h.name,end,boat);
-        for(double out:{20.,40.,80.}) CHECK(Terrain(b.x+std::cos(b.yaw)*out,b.y+std::sin(b.yaw)*out)<-1.4,"%s: the boat runs aground %.0f m out",h.name,out);
+        say(root>.35 && root<2.6 && in>.5,"the jetty does not begin on a beach",h.name,root,in);
+        say(end<-1.6 && boat<-1.5,"too shallow for a boat",h.name,end,boat);
+        for(double out:{20.,40.,80.}) say(Terrain(b.x+std::cos(b.yaw)*out,b.y+std::sin(b.yaw)*out)<-1.4,"the boat runs aground so many metres out",h.name,out,Terrain(b.x+std::cos(b.yaw)*out,b.y+std::sin(b.yaw)*out));
     }
+    CHECK(!wrong,"%d things wrong at the small harbours",wrong);
     std::printf("PASS  land: %d small harbours, each with a beach, a jetty and a boat that floats\n",HavenCount);
 }
 void Cost()

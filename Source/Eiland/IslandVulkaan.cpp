@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/PointLightComponent.h"
 #include "IslandSamenWoord.h"
+#include "IslandLavaStroom.h"
 
 using namespace island;
 using Mask=EIslandMask;
@@ -31,7 +32,7 @@ void AIslandPilot::VulkaanLeeft(double Dt,double Dark)
     const auto& W=Game.weather; const double T=Game.time, Clock=Game.words.on?Game.words.clock:T;
     const FVector Right=Camera->GetRightVector(), Up=Camera->GetUpVector();
     const double Clear=1.-.7*FMath::Max(W.mist,.6*W.rain), Fine=Range*.0016;                 // Fine: what one can still see from here
-    const FBreath B=Breath(Clock);
+    FBreath B=Breath(Clock); if(Game.dorp.uitbarsting<14.) B={Game.dorp.uitbarsting,2.2,0x40000000u+uint32(Game.dorp.uitbarstingen)};      // somebody jumped at the needle on the rim until it answered: the greatest of all
     // The glow swells with every eruption and sinks away again; in between it breathes.
     const double Burst=B.Force*FMath::Min(1.,B.Since/.25)*FMath::Exp(-B.Since*.42), Glow=.62+.10*FMath::Sin(T*.9)+.06*FMath::Sin(T*2.3)+.05*FMath::Sin(T*5.1)+1.1*Burst;
     Fire.Glow=Glow;
@@ -109,17 +110,40 @@ void AIslandPilot::VulkaanLeeft(double Dt,double Dark)
         const float Bright=float(Dark*Clear*Close*Flow*.34);
         Soft(At,S.W*2.6+Near*.0022,FLinearColor(1.f,.27f,.03f,Bright)); Soft(At+FVector(0.,0.,3.),S.W*6.5+Near*.0030,FLinearColor(1.f,.14f,.015f,Bright*.36f));
     }
-    // ---- Where the longest one runs into the sea: white steam that drifts off, red from below at night.
-    if(Fire.bSea && FVector::Dist(Fire.Sea,EyeM)<4200.) {
-        constexpr int Puffs=16; const double Round=T*.085, Past=FMath::Frac(Round*Puffs)/Puffs; const int First=FMath::FloorToInt(Round*Puffs);
+    // ---- Where they run into the sea: white steam that drifts off, red from below at night, and it hisses and spits.
+    for(int32 Which=0;Which<Fire.Seas.Num();Which++) {
+        const FVector& Sea=Fire.Seas[Which]; const double Near=FVector::Dist(Sea,EyeM); if(Near>4200.) continue;
+        constexpr int Puffs=16; const double Round=T*.085+Which*.37, Past=FMath::Frac(Round*Puffs)/Puffs; const int First=FMath::FloorToInt(Round*Puffs);
         for(int i=0;i<Puffs;i++) {
-            const uint32 Own=uint32(First-(Puffs-1-i)); const double Life=FMath::Min(1.,(Puffs-1-i)/double(Puffs)+Past);
-            const FVector At=Fire.Sea+FVector((Roll(Own*5u+1u)-.5)*13.+(22.*W.wind+5.)*Life*1.6,(Roll(Own*5u+2u)-.5)*13.+(14.*W.wind+3.)*Life*1.6,1.5+Life*44.);
+            const uint32 Own=uint32(First-(Puffs-1-i))+uint32(Which)*977u; const double Life=FMath::Min(1.,(Puffs-1-i)/double(Puffs)+Past);
+            const FVector At=Sea+FVector((Roll(Own*5u+1u)-.5)*13.+(22.*W.wind+5.)*Life*1.6,(Roll(Own*5u+2u)-.5)*13.+(14.*W.wind+3.)*Life*1.6,1.5+Life*44.);
             const double Billow=(4.5+Life*17.)*(.8+.4*Roll(Own*5u+3u)), Lean=Roll(Own*5u+4u)*6.28, Warm=.42*Dark*FMath::Square(FMath::Max(0.,1.-Life*3.2))*(.7+.3*Glow);
             const float White=float(FMath::Lerp(.94,.20,Dark)); const FLinearColor Steam(White+float(.9*Warm),White+float(.22*Warm),White+float(.06*Dark),float(.55*FMath::Min(1.,Life*7.)*FMath::Pow(1.-Life,1.2)));
             const FVector X=(Right*FMath::Cos(Lean)+Up*FMath::Sin(Lean))*Billow,Y=(Up*FMath::Cos(Lean)-Right*FMath::Sin(Lean))*Billow;
             H.Rain.Quad(At-X-Y,At-X+Y,At+X+Y,At+X-Y,Steam,Steam,Own%2u?Mask::Smoke2:Mask::Smoke3);
         }
-        if(FVector::Dist(Fire.Sea,EyeM)<900.) Vuur.Hot.Add({Fire.Sea+FVector(0.,0.,2.),FLinearColor(1.f,.30f,.05f),1.1,7.});
+        if(Near<900.) Vuur.Hot.Add({Sea+FVector(0.,0.,2.),FLinearColor(1.f,.30f,.05f),1.1,7.});
+        if(Near<260. && Dt>0. && T>Fire.Hiss) {
+            Fire.Hiss=T+Effects.Random.FRandRange(.5f,1.6f); const FVector At=Sea+FVector(Effects.Random.FRandRange(-4.f,4.f),Effects.Random.FRandRange(-4.f,4.f),.3);
+            for(int n=0;n<9;n++) { const double A=Effects.Random.FRandRange(0.f,6.283f); Effects.Emit(At,{FMath::Cos(A)*Effects.Random.FRandRange(.5f,3.f),FMath::Sin(A)*Effects.Random.FRandRange(.5f,3.f),Effects.Random.FRandRange(4.f,9.f)},n<4?FLinearColor(1.f,.42f,.06f,1.f):FLinearColor(.9f,.96f,1.f,.7f),n<4?Mask::Core:Mask::Drop,1.4,.09,.03,9.8); }
+            if(Near<120.) Sounds.Play(ESound::zuid_sis,float(.45*FMath::Square(1.-Near/125.)),0.,Effects.Random.FRandRange(.7f,1.1f));
+        }
+    }
+    if(Fire.Vent.Z>0. && FVector::Dist(Fire.Vent,EyeM)<900.) Blijf(EBlijf::Lava,Fire.Vent+FVector(0.,0.,.5),1.5);
+    // ---- Thin smoke over the streams near by, where the crust breaks.
+    if(Dt>0.) for(int i=0;i<Fire.Stream.Num();i++) {
+        const FVector4& S=Fire.Stream[i]; const double Near=FVector::Dist(FVector(S.X,S.Y,S.Z),EyeM); if(Near>240. || Effects.Random.FRand()>Dt*(Near<90.?2.2:.9)) continue;
+        auto& M=Effects.Emit(FVector(S.X+Effects.Random.FRandRange(-.5f,.5f)*S.W,S.Y+Effects.Random.FRandRange(-.5f,.5f)*S.W,S.Z+.4),{0.,0.,Effects.Random.FRandRange(.8f,1.7f)},FLinearColor(.46f,.44f,.44f,.20f),Mask::Smoke2,Effects.Random.FRandRange(3.f,5.5f),.5,2.6,-.1,Effects.Random.FRandRange(-.4f,.4f)); M.Wind=1.; M.Drag=.4;
+        if(Effects.Random.FRand()<.3) Effects.Emit(FVector(S.X,S.Y,S.Z+.3),{Effects.Random.FRandRange(-.9f,.9f),Effects.Random.FRandRange(-.9f,.9f),Effects.Random.FRandRange(2.f,4.5f)},FLinearColor(1.f,.45f,.08f,1.f),Mask::Core,1.1,.05,.02,6.);
+    }
+    // ---- Hot feet! Whoever steps on it is off again in one big hop, with smoke under his shoes; nothing hurts. A ride only gets smoking tyres.
+    if(Dt>0. && Range<1300.) {
+        const Pose& P=Game.Player(); const bool bWalks=Game.active==Foot;
+        if(!Game.airborne && Game.riding<0 && P.z-Terrain(P.x,P.y)<1.2 && P.z>.3 && T-Fire.Hop>(bWalks?.25:.12) && stroom::Hot(P.x,P.y)) {
+            const FVector Feet(P.x,P.y,P.z+.1); Fire.Hop=T;
+            for(int n=0;n<(bWalks?12:4);n++) { const double A=Effects.Random.FRandRange(0.f,6.283f); auto& M=Effects.Emit(Feet,{FMath::Cos(A)*1.3,FMath::Sin(A)*1.3,Effects.Random.FRandRange(.6f,2.4f)},FLinearColor(.72f,.70f,.70f,.55f),Mask::Smoke2,Effects.Random.FRandRange(.8f,1.5f),.18,.8,-.4,Effects.Random.FRandRange(-1.f,1.f)); M.Drag=1.4; if(n%2) Effects.Emit(Feet,{FMath::Cos(A)*2.,FMath::Sin(A)*2.,Effects.Random.FRandRange(2.f,4.f)},FLinearColor(1.f,.5f,.1f,1.f),Mask::Core,.7,.05,.02,9.); }
+            if(bWalks) { Game.fleet[Foot].vz=9.2; Game.airborne=true; Sounds.Play(ESound::boing,.55,0.,1.25); }
+            Sounds.Play(ESound::sissen,bWalks?.6:.3,0.,Effects.Random.FRandRange(.95f,1.2f));
+        }
     }
 }

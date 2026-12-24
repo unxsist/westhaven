@@ -67,7 +67,7 @@ void AIslandPilot::AnimateSloop(double Dt)
     using namespace sloopshow;
     auto& S=WerfShow.Boem; auto& W=Game.werf; auto& B=W.sloop;
     if(!DressSloop()) return;
-    if(S.bGun && W.on!=Werf::Cannon) { S.bGun=false; ViewPitch=FMath::Min(ViewPitch,.05); }        // the lens behind him does not look that far up
+    if(S.bGun && W.on!=Werf::Cannon && W.on!=Werf::Beam) { S.bGun=false; ViewPitch=FMath::Min(ViewPitch,.05); }        // the lens behind him does not look that far up
     const FVector Eye=Camera->GetComponentLocation()*.01; const Pose& P=Game.Player();
     const FVector Him(P.x,P.y,P.z+(Game.active==Foot?1.1:1.4)); const double Far=FVector::Dist2D(Eye,FVector(BoomX,BoomY,0.));
     const bool bUp=!bGarage && !bDress && Far<2600.,bNew=S.bNew || bUp!=S.bUp; S.bNew=false; S.bUp=bUp;

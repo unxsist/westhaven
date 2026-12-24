@@ -67,6 +67,11 @@ for name, ob in obs.items():
         continue
     if name.startswith("Hof"):                     # a play garden: from the street, from above, and from his camera at the edge
         r = w / 2
+        if h > 20:                                 # the giraffe: whole, on its back, and at the gates of its crown
+            shoot(os.path.join(uit, name + "-d%s.jpg" % s), (24, 26, 6.), (0, -r, 16.5), 24, (900, 1200), 40)
+            shoot(os.path.join(uit, name + "-e%s.jpg" % s), (-20, -34, 32.), (0, -r, 22.), 28, (1100, 1000), 40)
+            shoot(os.path.join(uit, name + "-f%s.jpg" % s), (2.6, -r + 4.0, 20.4), (-1.5, -r - 3., 19.4), 18, (1280, 860), 40)
+            shoot(os.path.join(uit, name + "-g%s.jpg" % s), (.6, -r + 3.6, 30.3), (0, -r - 4., 29.3), 18, (1280, 860), 40)
         shoot(os.path.join(uit, name + "-a%s.jpg" % s), (r * .85, r * .55, 2.8), (0, -r * .9, min(2.4, h * .32)), 24, (1280, 860), 40)
         shoot(os.path.join(uit, name + "-b%s.jpg" % s), (-r * 1.1, r * .5, 11.5), (0, -r, 1.0), 30, (1280, 860), 36)
         shoot(os.path.join(uit, name + "-c%s.jpg" % s), (r * 1.15, -r * 2.1, 6.5), (0, -r, 1.4), 26, (1280, 860), 36)

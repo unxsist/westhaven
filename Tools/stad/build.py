@@ -11,7 +11,7 @@ only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if not only:
     winkels.alle(parts)
     huizen.alle(parts)
-for extra in only or ("hoeken", "straat", "spelen", "dak", "woningen", "goud", "strand", "speelgoed", "boerderij", "achter", "zijkant", "steeg", "hof", "lagune", "vrolijk"):
+for extra in only or ("hoeken", "straat", "spelen", "dak", "woningen", "goud", "strand", "speelgoed", "boerderij", "achter", "zijkant", "steeg", "hof", "lagune", "visser", "koepel", "vrolijk"):
     if (HERE / (extra + ".py")).exists():
         __import__(extra).alle(parts)
 export(parts)

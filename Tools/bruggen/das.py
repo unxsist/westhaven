@@ -3,7 +3,7 @@ to whoever comes; inside earth, roots and props of wood, and six round windows w
 Fronts in gate axes, linings along x (see tunnels.py). A window: x along the wall, y = 0 the wall, the room sticks out to y = -.95; its middle at z = 0."""
 from basis import *
 from fjord import dwars
-from tunnels import BERG, HOOG, boog, front, rotsring, vloer
+from tunnels import BERG, HOOG, MOSSEN, boog, front, mos, pollen, rotsring, vloer
 
 H = BERG
 AARDE, AARDE2, WORTEL, HOUT = "#6b4a33", "#8a6344", "#a98a63", "#8a5a34"
@@ -20,9 +20,10 @@ def poort():
     k.buis([(x, -4.5, z) for x, z in boog(H, 30, 1.35)[1:-1]], 1.65, AARDE, 1.0)
     k.bol((0, -6.4, 9.6), (13., 4.0, 4.4), AARDE2, 1.4)
     rng = np.random.default_rng(2)
-    for i in range(26):                                    # tufts of grass on it, stones in it
-        a = rng.uniform(.1, PI - .1)
-        k.bol((math.cos(a) * rng.uniform(9.4, 12), -4 + rng.uniform(-1, 1), 4 + math.sin(a) * rng.uniform(5.4, 8.4)), (rng.uniform(.5, 1.5),) * 3, ("#6f9a45", "#9a8f80", "#86ad55")[i % 3], .5, only=bool(i % 3 != 1))
+    for i in range(11):                                    # stones that sit in the earth
+        a = .25 + i * .264 + rng.uniform(-.08, .08)
+        r = rng.uniform(.45, .8)
+        k.bol((math.cos(a) * rng.uniform(9.6, 11.4), -3.7 + rng.uniform(-.3, .4), 4 + math.sin(a) * rng.uniform(5.8, 8.0)), (r * 1.2, r, r * .85), ("#8f877b", "#a39a8c")[i % 2], .10)
     for i in range(9):                                     # roots that hang over the edge
         a = .35 + i * .305
         x, z = math.cos(a) * (H + .9), HOOG * .5 + math.sin(a) * (HOOG * .5 + 1.2)
@@ -34,7 +35,10 @@ def poort():
             u = (i - 2) * .86
             k.buis([(s * 11.2 + u, 2.0, 1.15), (s * 11.2 + u * 1.1, 3.6, .95)], [.52, .44], ZWART, .25)
             k.buis([(s * 11.2 + u * 1.1, 3.8, 1.10), (s * 11.2 + u * 1.12, 4.7, .75), (s * 11.2 + u * 1.12, 5.2, .15)], [.24, .17, .04], "#efe4c4", .08)
+    # Green on its back: cushions of moss with grass in them, thick on top, a few that hang down over its shoulders.
+    kussens = mos(k, [(x, z + .9 + rng.uniform(-.5, .6)) for x, z in boog(H, 26, 2.0)[4:-4]] + [(s * rng.uniform(10.4, 12.2), rng.uniform(6.4, 9.6)) for s in (-1, 1) for _ in range(3)], rng, MOSSEN, (.40, .85), 8, 1.3)
     k.af(p, .19, ruw=.13, grof=1.2, kleur=.12, shine=.04)
+    pollen(p, kussens, rng, ("#6d8a3c", "#8aa04c", "#55703a"), .60, .55)
     for s in (-1, 1):                                      # props of wood in the mouth, a beam over it with a sign: a paw
         lat(p, (s * (H + .25), -4.9, -.4), (s * (H - .10), -4.9, 5.0), .55, .55, "bark", "#8a6a48")
     return dwars(p)

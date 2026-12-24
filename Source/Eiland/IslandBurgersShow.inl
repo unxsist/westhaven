@@ -24,6 +24,16 @@ const FTypes& Types()
 }
 }
 
+// Somebody else of the same sort, when this one is among the others already: nobody sees the same boy twice in one ring.
+void AIslandPilot::Another(int Id,const TArray<int>& Others)
+{
+    FFolk& F=Folk[Id]; if(F.Person<0) return;
+    const auto Twice=[&](int Who) { for(int k:Others) if(k!=Id && Folk[k].Person==Who) return true; return false; };
+    if(!Twice(F.Person)) return;
+    const FTypes& T=Types(); const auto& P=IslandTown::People[F.Person]; const TArray<int>& All=P.Rig==2?T.Kids:P.Rig==1?T.Women:T.Men;
+    for(int k=0;k<All.Num();k++) if(const int Who=All[(k+int(F.Luck*97.))%All.Num()];!Twice(Who)) { F.Person=int16(Who); Recast(Id); return; }
+}
+
 // Before the batches are made: enough of everybody, each with what he carries. Who of them is out there follows when the days are ready.
 void AIslandPilot::HouseBurgers()
 {
@@ -44,11 +54,11 @@ void AIslandPilot::HouseBurgers()
     const auto Grown=[](int N) { const int K=(N*7)%20; return K<4?int(EHold::Phone):K<7?int(EHold::Bag):K<9?int(EHold::Ice):K<11?int(EHold::Cup):-1; };
     const auto Small=[](int N) { return N%4==1?int(EHold::Ice):-1; };
     const auto None=[](int) { return -1; };
-    Fill(0,T.Men,150,EFigure::Town,Grown); Fill(1,T.Women,160,EFigure::Town,Grown); Fill(2,T.Kids,130,EFigure::Kids,Small);
-    Fill(3,T.Old,34,EFigure::Town,None); Fill(4,T.Joggers,26,EFigure::Town,None);
-    TArray<int> Both=T.Women; for(int i=0;i<T.Men.Num();i++) Both.Insert(T.Men[i],FMath::Min(Both.Num(),i*2)); Fill(5,Both,26,EFigure::Town,None,int(EGear::Pram));
+    Fill(0,T.Men,190,EFigure::Town,Grown); Fill(1,T.Women,200,EFigure::Town,Grown); Fill(2,T.Kids,190,EFigure::Kids,Small);
+    Fill(3,T.Old,46,EFigure::Town,None); Fill(4,T.Joggers,26,EFigure::Town,None);
+    TArray<int> Both=T.Women; for(int i=0;i<T.Men.Num();i++) Both.Insert(T.Men[i],FMath::Min(Both.Num(),i*2)); Fill(5,Both,34,EFigure::Town,None,int(EGear::Pram));
     // A dog goes with whoever has it: on a leash, beside him.
-    for(int n=0;n<26;n++) { const int Id=AddFolk(EFigure::Dog,n,0.,0.,-90.,0.); FFolk& F=Folk[Id]; F.Burger=-2; F.bAway=true; F.bDeck=true; Burg.Pool[6].Add(Id); }
+    for(int n=0;n<36;n++) { const int Id=AddFolk(EFigure::Dog,n,0.,0.,-90.,0.); FFolk& F=Folk[Id]; F.Burger=-2; F.bAway=true; F.bDeck=true; Burg.Pool[6].Add(Id); }
 }
 
 // Their days, on a thread: with a copy of everything solid as it stands now.
@@ -58,6 +68,7 @@ void AIslandPilot::AskBurgers()
     Burg.bAsked=true;
     auto World=std::make_shared<Burgers::World>(); World->walls=Game.walls; World->spots=std::move(Burg.Live.offered); World->share=double(TuneBurgers());
     for(const auto& Spout:Town.Spouts) for(const FVector& Foot:Spout.Feet) World->walls.push_back({Foot.X,Foot.Y,.5,.5,Foot.Z+1.5,Foot.Z-1.5});      // and they go round the jets of a fountain
+    for(const FArtiest& One:Artiesten.All) { World->walls.push_back({One.At.X,One.At.Y,.8,.8,One.At.Z+1.5,One.At.Z-1.5}); for(int Id:One.Crowd) World->walls.push_back({Folk[Id].Home.X,Folk[Id].Home.Y,.28,.28,Folk[Id].Z+1.5,Folk[Id].Z-1.5}); }      // and round the artists and whoever stands there
     // Every front door of the buildings with a face opens (IslandGevelBel.cpp): somebody lives behind each of them.
 #if __has_include("IslandGevelVorm.inl")
     for(int k=0;k<Gevel.Bells.Num();k++) if(const auto& B=Gevel.Bells[k];wijk::Planned(B.At.X,B.At.Y)) World->spots.push_back({Burgers::Sort::Home,B.At.X,B.At.Y,B.At.Z,B.Yaw,Bell+k,1.,-1});
@@ -127,7 +138,7 @@ void AIslandPilot::StepBurgers(double Dt)
         F.Home={O.x,O.y}; F.Z=F.ZEnd=O.z; F.Along=0.; F.Reach=0.; F.Heading=FMath::RadiansToDegrees(O.yaw);
         if(bWas) { F.Spot=F.Home; F.Off=FVector2D::ZeroVector; F.Face=F.Heading; F.Height=O.z; F.RunLeft=F.SayLeft=F.Calm=F.GuestLeft=0.; F.Swivel=0.; }
         // On stairs and slopes his feet are where the floor is.
-        if(G.near && O.seen && O.pace>.1 && FMath::Abs(O.x-Hx)<55. && FMath::Abs(O.y-Hy)<55.) if(const double Soil=Game.Floor(O.x,O.y,O.z+.4);FMath::Abs(Soil-O.z)<.45) F.Z=F.ZEnd=FMath::Abs(Soil-F.Height)<.6?FMath::Lerp(F.Height,Soil,FMath::Min(1.,Dt*14.)):Soil;
+        if(G.near && O.seen && O.pace>.1 && FMath::Abs(O.x-Hx)<55. && FMath::Abs(O.y-Hy)<55.) if(const double Soil=FloorDrawn(O.x,O.y,O.z+.4);FMath::Abs(Soil-O.z)<.45) F.Z=F.ZEnd=FMath::Abs(Soil-F.Height)<.6?FMath::Lerp(F.Height,Soil,FMath::Min(1.,Dt*14.)):Soil;
         F.bSat=O.does==D::Sit || O.does==D::Chat;
         // Whoever stays out in the rain puts up his umbrella, each a moment after the other.
         if(F.Rolls==Empty && F.Goes!=uint8(EDo::Jog)) {

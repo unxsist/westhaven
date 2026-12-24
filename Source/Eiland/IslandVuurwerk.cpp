@@ -73,6 +73,7 @@ UStaticMesh* MakeSheet(int Quads)
     auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
     Mesh->NeverStream=true;
     Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr,Slot));
+    Mesh->GetStaticMaterials().Last().UVChannelData=FMeshUVChannelInfo(1.f);      // else the texture streaming stops over it at the first picture: 1.3 s
     UStaticMesh::FBuildMeshDescriptionsParams How;
     How.bFastBuild=true; How.bMarkPackageDirty=false; How.bBuildSimpleCollision=false; How.bCommitMeshDescription=false;
     How.PerLODOverrides.SetNum(1); How.PerLODOverrides[0].bUseFullPrecisionUVs=true;
@@ -91,6 +92,69 @@ Soort Any(uint32 Seed,bool bSmall)
 }
 }
 using namespace vuurwerk;
+
+// What flies off when something breaks: a plate of bodywork with a fold in it and a rim that is bent over, or a lump with broken sides.
+UStaticMesh* FIslandWreck::Splinter(bool bStone)
+{
+    FMeshDescription Desc; FStaticMeshAttributes Of(Desc); Of.Register();
+    const auto Spots=Of.GetVertexPositions(); const auto UVs=Of.GetVertexInstanceUVs(); const auto Up=Of.GetVertexInstanceNormals(); const auto Along=Of.GetVertexInstanceTangents(); const auto Hand=Of.GetVertexInstanceBinormalSigns();
+    const FName Slot(TEXT("Stuk")); const FPolygonGroupID Group=Desc.CreatePolygonGroup(); Of.GetPolygonGroupMaterialSlotNames()[Group]=Slot;
+    // Three corners, seen from outside, each with the way it faces.
+    const auto Face=[&](const FVector (&P)[3],const FVector (&N)[3]) {
+        FVertexInstanceID Corner[3];
+        for(int c=0;c<3;c++) {
+            const FVertexID V=Desc.CreateVertex(); Spots[V]=FVector3f(P[c]*100.); Corner[c]=Desc.CreateVertexInstance(V);
+            const FVector Side=FVector::CrossProduct(N[c],FVector(.2,1.,.1)).GetSafeNormal();
+            UVs.Set(Corner[c],0,FVector2f(float(P[c].X+.5),float(P[c].Y+.5))); Up[Corner[c]]=FVector3f(N[c]); Along[Corner[c]]=FVector3f(Side); Hand[Corner[c]]=1.f;
+        }
+        Desc.CreateTriangle(Group,{Corner[0],Corner[1],Corner[2]});
+    };
+    if(bStone) {
+        // A ball of twelve by six, pushed out to a block and broken off in planes; every plane its own light.
+        static const FVector Cut[]={{1.,.15,.2},{-1.,.25,-.1},{.2,1.,.1},{-.15,-1.,.25},{.1,.2,1.},{.2,-.1,-1.},{.8,.7,.6},{-.7,.6,.7},{.6,-.8,-.5},{-.8,-.5,-.6},{-.5,.8,-.7},{.5,-.6,.8}};
+        static const double Reach[]={.46,.44,.45,.47,.42,.45,.52,.55,.50,.56,.53,.50};
+        const auto Spot=[&](int a,int b) {
+            const double T=PI*b/8., F=2.*PI*(a%14)/14.; const FVector Way(FMath::Sin(T)*FMath::Cos(F),FMath::Sin(T)*FMath::Sin(F),FMath::Cos(T)); double R=.62;
+            for(int c=0;c<12;c++) { const FVector N=Cut[c].GetSafeNormal(); const double On=FVector::DotProduct(Way,N); if(On>.05) R=FMath::Min(R,Reach[c]/On); }
+            return Way*R;
+        };
+        for(int b=0;b<8;b++) for(int a=0;a<14;a++) {
+            const FVector P[4]={Spot(a,b),Spot(a+1,b),Spot(a,b+1),Spot(a+1,b+1)};
+            for(int k=0;k<2;k++) {
+                const FVector T[3]={P[k?1:0],P[2],P[k?3:1]}; FVector N=FVector::CrossProduct(T[1]-T[0],T[2]-T[0]); if(N.SizeSquared()<1.e-9) continue;
+                N.Normalize(); Face({T[0],T[2],T[1]},{N,N,N});
+            }
+        }
+    } else {
+        constexpr int Nx=8, Ny=6;
+        // How high it lies: an arch over its length, a fold across it, one corner that is bent down.
+        const auto High=[](double X,double Y) { const double Fold=FMath::Abs(X*.8+Y*.6-.12); return .40-1.9*X*X-.75*Y*Y-.28*FMath::Exp(-Fold*14.)+.10*FMath::Sin(X*9.+Y*7.)-.5*FMath::Square(FMath::Max(0.,X-Y-.45)); };
+        const auto Spot=[&](int a,int b,bool bUnder) {
+            const double U=double(a)/Nx, V=double(b)/Ny; double X=U-.5+.05*FMath::Sin(V*11.)*FMath::Abs(2.*U-1.), Y=V-.5+.06*FMath::Sin(U*9.+1.)*FMath::Abs(2.*V-1.);
+            X=FMath::Clamp(X,-.5,.5); Y=FMath::Clamp(Y,-.5,.5); return FVector(X,Y,FMath::Clamp(High(X,Y),-.36,.5)-(bUnder?.12:0.));
+        };
+        const auto Way=[&](int a,int b,double S) { const FVector X=Spot(FMath::Min(a+1,Nx),b,false)-Spot(FMath::Max(a-1,0),b,false), Y=Spot(a,FMath::Min(b+1,Ny),false)-Spot(a,FMath::Max(b-1,0),false); return FVector::CrossProduct(X,Y).GetSafeNormal()*S; };
+        for(int s=0;s<2;s++) for(int b=0;b<Ny;b++) for(int a=0;a<Nx;a++) {
+            const bool bUnder=s==1; const double S=bUnder?-1.:1.; const int A[4]={a,a+1,a,a+1}, B[4]={b,b,b+1,b+1};
+            for(int k=0;k<2;k++) {
+                int I[3]={k?1:0,k?3:1,2}; if(!bUnder) Swap(I[1],I[2]);
+                Face({Spot(A[I[0]],B[I[0]],bUnder),Spot(A[I[1]],B[I[1]],bUnder),Spot(A[I[2]],B[I[2]],bUnder)},{Way(A[I[0]],B[I[0]],S),Way(A[I[1]],B[I[1]],S),Way(A[I[2]],B[I[2]],S)});
+            }
+        }
+        // Its rim, all the way round.
+        const auto Rim=[&](int a,int b,int c,int d,const FVector& Out) { const FVector P=Spot(a,b,false),Q=Spot(c,d,false),R=Spot(a,b,true),T=Spot(c,d,true); Face({P,Q,R},{Out,Out,Out}); Face({Q,T,R},{Out,Out,Out}); };
+        for(int a=0;a<Nx;a++) { Rim(a,0,a+1,0,FVector(0.,-1.,0.)); Rim(a+1,Ny,a,Ny,FVector(0.,1.,0.)); }
+        for(int b=0;b<Ny;b++) { Rim(0,b+1,0,b,FVector(-1.,0.,0.)); Rim(Nx,b,Nx,b+1,FVector(1.,0.,0.)); }
+    }
+    auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
+    Mesh->NeverStream=true;
+    Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr,Slot));
+    Mesh->GetStaticMaterials().Last().UVChannelData=FMeshUVChannelInfo(1.f);      // else the texture streaming stops over it at the first picture: 1.3 s
+    UStaticMesh::FBuildMeshDescriptionsParams How;
+    How.bFastBuild=true; How.bMarkPackageDirty=false; How.bBuildSimpleCollision=false; How.bCommitMeshDescription=false;
+    Mesh->BuildFromMeshDescriptions({&Desc},How);
+    return Mesh;
+}
 
 void AIslandPilot::InitVuurwerk()
 {
@@ -200,7 +264,9 @@ void AIslandPilot::LightShell(const Shell& S,double T,bool bAll)
     FLinearColor Tint=TintOf(S.one)*.75f+TintOf(S.two)*.25f; Tint.A=1.f;
     if(bBurst) {
         const double Slow=S.kind==Soort::Willow || S.kind==Soort::Horsetail || S.kind==Soort::Leaves?.55:S.kind==Soort::Strobe?.8:1.5;
-        V.Gleams.Add({At,Tint,S.born,S.size*S.size*(S.kind==Soort::Letter?.05:.30+.70*FMath::Min(1.,S.flash)),Slow});
+        // A golden willow hangs burning in the sky for seconds, and all that time its light lies on the grass, the houses and the faces.
+        const double Glow=S.kind==Soort::Willow || S.kind==Soort::Horsetail?.20:S.kind==Soort::Palm || S.kind==Soort::Leaves?.12:S.kind==Soort::Letter || S.kind==Soort::Figure || S.kind==Soort::Strobe?0.:.07;
+        V.Gleams.Add({At,Tint,S.born,S.size*S.size*(S.kind==Soort::Letter?.05:.30+.70*FMath::Min(1.,S.flash)),Slow,FMath::Max(1.,double(Row.d[3])),Glow*S.size*S.size});
         if(S.kind!=Soort::Letter) V.Bangs.Add({S.born+FMath::Min(2.4,Far/340.),At,S.size,0});
         if(S.kind==Soort::Crackle) V.Bangs.Add({S.born+1.1+FMath::Min(2.4,Far/340.),At,S.size,1});
         else if(S.kind==Soort::Willow || S.kind==Soort::Horsetail) V.Bangs.Add({S.born+1.2+FMath::Min(2.4,Far/340.),At,S.size,2});
@@ -561,11 +627,11 @@ void AIslandPilot::AnimateVuurwerk(double Dt,double Dark)
     // ---- The light of the bursts, gathered in one lamp: it swells and sinks, it does not blink.
     const FVector Eye=Camera->GetComponentLocation()*.01;
     double Power=0.; FVector At=FVector::ZeroVector; FLinearColor Tint(0.f,0.f,0.f);
-    V.Gleams.RemoveAll([&](const FVuurwerk::FGleam& G) { return T-G.Born>5.; });
+    V.Gleams.RemoveAll([&](const FVuurwerk::FGleam& G) { return T-G.Born>FMath::Max(5.,G.Life); });
     struct FLit { double Now; FVector At; FLinearColor Tint; double Reach; }; TArray<FLit,TInlineAllocator<48>> Lit;
     for(const auto& G:V.Gleams) {
         const double Age=T-G.Born; if(Age<0.) continue;
-        const double Now=G.Power*FMath::Min(1.,Age/.06)*(.62*FMath::Exp(-Age*G.Slow*2.6)+.38*FMath::Exp(-Age*G.Slow)); Lit.Add({Now,G.At,G.Tint,46.});
+        const double Flash=G.Power*FMath::Min(1.,Age/.06)*(.62*FMath::Exp(-Age*G.Slow*2.6)+.38*FMath::Exp(-Age*G.Slow)), Now=FMath::Max(Flash,G.Glow*Rise(0.,.3,Age)*(1.-Rise(.6,1.,Age/G.Life))); Lit.Add({Now,G.At,G.Tint,46.});
         const double Weight=Now/(1.+FVector::DistSquared(G.At,Eye)/(420.*420.)); Power+=Weight; At+=G.At*Weight; Tint+=G.Tint*float(Weight);
     }
     const double Soft=1.-FMath::Exp(-Dt*(Power>V.SkyPower?22.:7.));

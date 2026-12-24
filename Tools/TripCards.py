@@ -20,6 +20,7 @@ for source in sorted(Path(sys.argv[1]).glob('card-*.png')):
     top=max(0,min(photo.height-high,round((photo.height-high)*.42)))
     card=photo.crop((0,top,photo.width,top+high)).resize((W,H),Image.LANCZOS).convert('RGBA')
     card.putalpha(mask)
+    (root/'Art/Interface'/f'Trip{number}.png').unlink(missing_ok=True)      # zes has this file too, as a hard link
     card.save(root/'Art/Interface'/f'Trip{number}.png')
     count+=1
 print(count,'cards')

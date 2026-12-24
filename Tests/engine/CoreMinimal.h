@@ -28,6 +28,7 @@ struct FMath {
 struct FVector3f {
     float X=0.f,Y=0.f,Z=0.f;
     FVector3f()=default; explicit constexpr FVector3f(float a):X(a),Y(a),Z(a) {} constexpr FVector3f(float a,float b,float c):X(a),Y(b),Z(c) {}
+    float operator[](int i) const { return i==0?X:i==1?Y:Z; } float& operator[](int i) { return i==0?X:i==1?Y:Z; } FVector3f operator-() const { return {-X,-Y,-Z}; }
     static const FVector3f ZeroVector;
     FVector3f operator+(const FVector3f& o) const { return {X+o.X,Y+o.Y,Z+o.Z}; } FVector3f operator-(const FVector3f& o) const { return {X-o.X,Y-o.Y,Z-o.Z}; }
     FVector3f operator*(float k) const { return {X*k,Y*k,Z*k}; } FVector3f operator/(float k) const { return *this*(1.f/k); }

@@ -66,12 +66,22 @@ def spleet(p,i):
     for k in range(5): a=r.uniform(0,6.28); kei(p,(np.cos(a)*5.3,np.sin(a)*4.9,.2),(r.uniform(.4,.9),r.uniform(.4,.7),r.uniform(.3,.55)),70+k,sub=4,cuts=9,ground=0.)
 @model("stone_man_a","stone_man_b")
 def steenman(p,i):
-    """A man of stones, as travellers build them: two legs, a body, arms, a head."""
+    """A man of stones, as travellers build them: two legs, a body, arms, a head. Every stone is let down until it rests on what lies under it."""
+    lies=[]
+    def rest(x,y,size,seed,on,ground=None,**more):
+        """on: the stones it lies on; its lowest point above them sinks two centimetres into the highest."""
+        V=kei(Plant(1),(x,y,0),size,seed,sub=4,**more); low=-.10-V[:,2].min() if not on else -9.
+        for W in on:
+            for g in np.linspace(-.9,.9,13):
+                for h in np.linspace(-.9,.9,13):
+                    q=np.array([x+g*size[0],y+h*size[1]]); a=V[((V[:,:2]-q)**2).sum(1)<.0036]; b=W[((W[:,:2]-q)**2).sum(1)<.0036]
+                    if len(a) and len(b): low=max(low,b[:,2].max()-a[:,2].min())
+        z=low-(.02 if on else 0.); lies.append(kei(p,(x,y,z),size,seed,sub=4,ground=ground,**more)); return lies[-1]
     if i==0:
-        for k,(x,y,z,a,b,c) in enumerate(((-.42,0,.42,.26,.24,.50),(.42,0,.42,.26,.25,.50),(0,0,1.02,.78,.30,.17),(.02,0,1.40,.42,.30,.26),(0,0,1.76,1.05,.27,.13),(.02,.02,2.05,.30,.26,.20))): kei(p,(x,y,z),(a,b,c),80+k,sub=4,cuts=10,near=(.78,.98),rough=.07,ground=0. if k<2 else None)
+        look=dict(cuts=10,near=(.78,.98),rough=.07); a=rest(-.40,0,(.27,.25,.52),80,[],0.,**look); b=rest(.40,0,(.27,.26,.52),81,[],0.,**look); c=rest(0,0,(.82,.32,.17),82,[a,b],**look); d=rest(.02,0,(.44,.32,.30),83,[c],**look); e=rest(0,0,(1.02,.28,.14),84,[d],**look); rest(.02,.02,(.31,.27,.24),85,[e],**look)
     else:
-        z=0.
-        for k in range(9): h=.23*(1-k*.055); w=.74*(1-k*.085); kei(p,(np.sin(k*2.1)*.05,np.cos(k*1.7)*.05,z+h*.72),(w,w*.86,h*.86),90+k,sub=4,cuts=9,near=(.80,.98),rough=.06,ground=0. if k==0 else None); z+=h*1.38
+        last=[]
+        for k in range(9): h=.27*(1-k*.055); w=.74*(1-k*.085); last=[rest(np.sin(k*2.1)*.05,np.cos(k*1.7)*.05,(w,w*.86,h*.86),90+k,last,0. if k==0 else None,cuts=9,near=(.80,.98),rough=.06)]
 @model("stone_termiet_a","stone_termiet_b")
 def termiet(p,i):
     """A castle of termites: spires that grew together."""
@@ -137,7 +147,7 @@ def berg(p,i):
     """An iceberg; the first one is a gate to sail through. Zero is the waterline."""
     if i==0:
         n,m=120,88; u=np.linspace(0,1,n); A=np.linspace(0,2*np.pi,m); c=np.stack([-9.6*np.cos(u*np.pi),.9*np.sin(u*5),-5.+14.2*np.sin(u*np.pi)**.8],1); d=unit(np.gradient(c,axis=0)); b1=np.array([0,1.,0]); b2=unit(np.cross(d,b1)); W=5.2-1.6*np.sin(u*np.pi)+1.2*np.sin(u*9)*.5; sq=lambda x:np.sign(x)*np.abs(x)**.72
-        P=c[:,None]+b1*(W[:,None]*.95*sq(np.sin(A)))[...,None]+b2[:,None]*(W[:,None]*.80*sq(np.cos(A)))[...,None]; q=P.reshape(-1,3); o=unit(q-np.repeat(c,m,0)); q=q+o*(fbm(q*.16+4,8,5)*2.1-.9*np.exp(-np.abs(noise3(q*[.30,.30,.09]+2,5))*13)+np.clip(fbm(q*[.12,.12,.5],3,3)*3,-1,1)*.35)[:,None]; P=q.reshape(n,m,3); P[:,-1]=P[:,0]; V=P.reshape(-1,3); grid(p,"ijs",P,np.clip(.55+.45*smooth(-2,5,P[...,2]),0,1),closed=True)
+        P=c[:,None]+b1*(W[:,None]*.95*sq(np.sin(A)))[...,None]+b2[:,None]*(W[:,None]*.80*sq(np.cos(A)))[...,None]; q=P.reshape(-1,3); o=unit(q-np.repeat(c,m,0)); q=q+o*(fbm(q*.16+4,8,5)*2.1-.9*np.exp(-np.abs(noise3(q*[.30,.30,.09]+2,5))*13)+np.clip(fbm(q*[.12,.12,.5],3,3)*3,-1,1)*.35)[:,None]; P=q.reshape(n,m,3); P[:,-1]=P[:,0]; V=P.reshape(-1,3); grid(p,"ijs",P,np.clip(.55+.45*smooth(-2,5,P[...,2]),0,1),flip=True,closed=True)
         kei(p,(-15.5,1.5,.5),(6.5,5.5,5.8),320,"ijs",cuts=10,rough=.12,sub=6,near=(.6,.95)); kei(p,(14.8,-1.,1.8),(5.6,5.2,8.2),321,"ijs",cuts=11,rough=.12,sub=6,near=(.6,.95)); kei(p,(8.8,1.4,9.3),(2.4,2.6,4.2),324,"ijs",cuts=9,rough=.12,near=(.6,.95))
     else: kei(p,(0,0,2.),(8.,6.2,6.4),322,"ijs",cuts=11,rough=.12,sub=6,near=(.6,.95)); kei(p,(5.4,2.6,.6),(3.4,2.6,3.1),323,"ijs",cuts=9,rough=.10,near=(.6,.95))
 def zuil(p,x,y,z0,z1,r0,seed,tip=False,bulge=None):
@@ -166,6 +176,8 @@ def val_rots(p,i):
     """The hollow behind the frozen waterfall: a shell of dark rock, open to +x, with crystals of frost in its roof."""
     n,m=54,72; u=np.linspace(0,1,n); A=np.linspace(-np.pi/2,np.pi/2,m)          # from the foot up over the roof
     th=u*np.pi*.5; Rw=4.9; P=np.zeros((n,m,3)); P[...,0]=-(3.6*np.cos(A)[None]*np.cos(th*.86)[:,None]**.45)+.6; P[...,1]=np.sin(A)[None]*Rw*(np.cos(th)[:,None]**.35); P[...,2]=np.sin(th)[:,None]*4.7-.3; q=P.reshape(-1,3); d=unit(q-[0,0,1.6]); q=q+d*(fbm(q*.55,17,5)*.45)[:,None]; grid(p,"kei",q.reshape(n,m,3),np.clip(.30+.35*np.cos(A)[None]*0+.35*(1-u[:,None]),.2,1),flip=False)
+    b=P.reshape(-1,3); d=unit(b-[.4,0,1.2]); b=b+d*(.55+fbm(b*.4+3,19,5)*1.1)[:,None]; B=b.reshape(n,m,3); grid(p,"kei",B,.85,flip=True)          # and a back of its own: whoever climbs behind it sees rock
+    for e in (0,-1): grid(p,"kei",np.stack([q.reshape(n,m,3)[:,e]*(1-w)+B[:,e]*w for w in (0,.5,1)]),.7,flip=e!=0)
     r=p.rng
     for k in range(46): a=r.uniform(-1.2,1.2); t=r.uniform(.55,1.35); x=-(3.2*np.cos(a)*np.cos(t*.86)**.45)+.6; y=np.sin(a)*4.5*np.cos(min(t,1.5))**.35; z=np.sin(t)*4.5-.35; zuil(p,x,y,z-r.uniform(.3,1.1),z+.2,r.uniform(.03,.08),700+k,tip=True)
 @model("ijs_grot")
@@ -179,7 +191,7 @@ def grot(p,i):
     scale=np.clip(best/.62,0,1)**2*.30; dirs=np.stack([0*q[:,0],np.tile(np.cos(A),n),np.tile(np.sin(A),n)],1); V=P.reshape(-1,3)-dirs*(scale-.12)[:,None]; P=V.reshape(n,m,3); P[...,2]=np.maximum(P[...,2],.02+.05*fbm(P.reshape(-1,3)*.8,4,2).reshape(n,m)); P[:,-1]=P[:,0]; grid(p,"ijs",P,np.clip(.55+.4*np.abs(t[:,None]-.5)*2,0,1),flip=True,closed=True)
     # outside: the back of the glacier, with its cracks
     W=R+1.1+2.6*np.sin(t*np.pi)**.6; O=np.zeros((n,m,3)); O[...,0]=X[:,None]*1.0; O[...,1]=mid[:,None]+W[:,None]*np.cos(A)*1.35; O[...,2]=1.1+W[:,None]*np.sin(A)*.98; q=O.reshape(-1,3); crack=np.abs(noise3(q*[.55,.16,.2]+5,6)); q=q+np.stack([0*q[:,0],np.tile(np.cos(A),n),np.tile(np.sin(A),n)],1)*(fbm(q*.4,12,5)*.55-.75*np.exp(-crack*16))[:,None]; O=q.reshape(n,m,3); O[...,2]=np.maximum(O[...,2],-1.2); O[:,-1]=O[:,0]; grid(p,"ijs",O,np.clip(.7+.3*np.sin(A)[None],0,1),closed=True)
-    for e in (0,-1): S=np.stack([P[e]*(1-u)+O[e]*u+np.array([(-1 if e==0 else 1)*.55*np.sin(u*np.pi),0,0]) for u in np.linspace(0,1,7)]); grid(p,"ijs",S,.9,flip=e==0)
+    for e in (0,-1): S=np.stack([P[e]*(1-u)+O[e]*u+np.array([(-1 if e==0 else 1)*.55*np.sin(u*np.pi),0,0]) for u in np.linspace(0,1,7)]); grid(p,"ijs",S,.9,flip=e!=0)
 @model("ijs_muur_a","ijs_muur_b","ijs_muur_c")
 def muur(p,i):
     """A piece of the front of a glacier, twenty metres wide: towers of ice with deep blue cracks between them. It looks along +x and goes back to x=-9."""
@@ -190,6 +202,8 @@ def muur(p,i):
     t=np.linspace(0,1,up)[:,None]; P[:up,:,1]=y+lean[c]*(t-.4)*3*(1-crack); P[:up,:,2]=-3.+(h+3.)*t; P[:up,:,0]=O[c]-crack*depth*(.35+.65*t)-1.3*t**3+.5*(1-t)
     t=np.linspace(0,1,back+1)[1:,None]; P[up:,:,1]=y; P[up:,:,2]=h+(1.4*t-2.2*crack*(1-t)*.6)+.5*np.sin(t*9+c*2)*(1-t); P[up:,:,0]=P[up-1,:,0]*(1-t)-9.*t
     q=P.reshape(-1,3); face=np.concatenate([np.ones(up),np.linspace(1,.2,back)]).repeat(m); n1=np.clip(fbm(q*[.5,.5,.20]+i*7,31+i,4)*2.4,-1,1); n2=np.abs(noise3(q*[.6,1.6,.16]+3,33+i)); q=q+np.array([1.,0,.15])*(face*(n1*.55+fbm(q*1.7,35,3)*.16-.65*np.exp(-n2*15)))[:,None]; P=q.reshape(-1,m,3); grid(p,"ijs",P,np.clip(1.-.75*crack[None]*np.concatenate([np.ones(up),np.linspace(1,0,back)])[:,None],.1,1)*np.concatenate([np.linspace(.6,1,up),np.ones(back)])[:,None])
+    w=np.linspace(0,1,24)[:,None]; B=np.zeros((24,m,3)); B[...,0]=P[-1,:,0]*(1-w)-(11.5+.6*noise3(np.stack([y*.5,0*y,0*y],1),i+9))*w-.9*np.sin(w*np.pi*3+c*1.3)*w*(1-w); B[...,1]=y; B[...,2]=P[-1,:,2]*(1-w)-3.*w; grid(p,"ijs",B,np.linspace(.95,.7,24)[:,None])          # a back, for he climbs on it
+    for e in (0,-1): S=np.concatenate([P[:,e],B[1:,e]]); F=S.copy(); F[:,2]=-3.; Z=np.stack([S*(1-w)+F*w for w in np.linspace(0,1,30)]); q=Z.reshape(-1,3); Z[...,1]+=(1 if e else -1)*(np.sin(np.linspace(0,1,30)*np.pi)[:,None]**.5*(1.7*fbm(q*[.33,1,.17]+i*5+e,61+i,4)+.5*np.clip(noise3(q*[1.1,1,.25],62+i)*3,-1,1)*.5-.35).reshape(30,-1)); grid(p,"ijs",Z,.8,flip=e!=0)
     for j in range(9): z=r.uniform(.5,1.7); kei(p,(r.uniform(2.2,5.),r.uniform(-10,10),-.1),(z,z*r.uniform(.6,1.),z*r.uniform(.5,.9)),700+i*40+j,"ijs",cuts=8,rough=.06,sub=4,near=(.62,.95),soft=34.,tilt=(r.normal(0,.3),r.normal(0,.3),r.uniform(0,3)))
 @model("ijs_pegel_a","ijs_pegel_b")
 def pegel(p,i):
@@ -197,6 +211,9 @@ def pegel(p,i):
     r=np.random.default_rng(560+i); [zuil(p,r.normal(0,.10),y+r.normal(0,.05),-r.uniform(.25,1.5)*(1-.5*abs(y)/1.7),.08,r.uniform(.03,.085),570+i*50+k,tip=True) for k,y in enumerate(np.linspace(-1.6,1.6,(24,15)[i]))]
 
 # ------------------------------------------------------------------ things that grew, or that somebody left
+def balk(p,pts,rad,sides,slot):
+    """A beam with closed ends: broken off slanting, not a pipe one looks into."""
+    pts=np.asarray(pts,float); r=float(rad); a,b=unit(pts[0]-pts[1]),unit(pts[-1]-pts[-2]); s=np.array([.3,.2,.5])*r; p.tube(np.concatenate([[pts[0]+a*r*1.1+s*.6],pts,[pts[-1]+b*r*1.1-s*.6]]),[r*.04]+[r]*len(pts)+[r*.04],sides,slot)
 def romp(p,L,W,H,slot="bark_dood",frames=False,skin=True,gone=None):
     """The hull of a wooden boat, its keel along x, its bow at +x. frames: only the ribs."""
     n,m=40,22; u=np.linspace(0,1,n); half=W*np.clip(np.sin(np.clip(u*.94+.06,0,1)*np.pi),0,1)**.55*(1-.25*u); keel=H*.55*np.abs(2*u-.9)**3; rim=H*(1+.35*(2*u-1)**2)
@@ -209,9 +226,9 @@ def romp(p,L,W,H,slot="bark_dood",frames=False,skin=True,gone=None):
     if frames:
         r=p.rng
         for k in range(1,n-1,2):
-            a=r.uniform(-1.,-.72) if gone is None else -r.uniform(*gone); b=r.uniform(.72,1.) if gone is None else r.uniform(*gone); p.tube(np.array([at(k,v) for v in np.linspace(a,b,16)]),.085*(L/9)**.5,6,slot)
-        p.tube(np.array([at(k,0)-UP*.06 for k in range(n)]),.15*(L/9)**.5,7,slot); p.tube(np.array([at(n-1,v) for v in np.linspace(0,.96,8)])+[.1,0,0],.13,6,slot)
-        for q in (-.55,.62): p.tube(np.array([at(k,q)*[1,1.03,1] for k in range(5,n-6)]),.05,5,slot)
+            a=r.uniform(-1.,-.72) if gone is None else -r.uniform(*gone); b=r.uniform(.72,1.) if gone is None else r.uniform(*gone); balk(p,np.array([at(k,v) for v in np.linspace(a,b,16)]),.085*(L/9)**.5,6,slot)
+        balk(p,np.array([at(k,0)-UP*.06 for k in range(n)]),.15*(L/9)**.5,7,slot); balk(p,np.array([at(n-1,v) for v in np.linspace(0,.96,8)])+[.1,0,0],.13,6,slot)
+        for q in (-.55,.62): balk(p,np.array([at(k,q)*[1,1.03,1] for k in range(5,n-6)]),.05,5,slot)
 @model("tree_boot")
 def boomboot(p,i):
     """Somebody left a boat in the wood, and an oak went to sea in it: roots over the edge, moss on the benches."""
@@ -223,7 +240,7 @@ def boomboot(p,i):
 @model("trunk_wrak")
 def wrak(p,i): romp(p,15.,2.7,2.7,frames=True,skin=False,gone=(.45,.98))
 def takken(p,P,D,L,r0,slots=("bark_oud","bark_dood")):
-    for q,d,l,w,k in zip(P,D,L,r0,range(len(P))): b=unit(np.cross(d,UP)+[.01,0,0])*l*.08*np.sin(k*2.1); p.tube(np.stack([q-d*l*.5,q+b,q+d*l*.5]),[w,w*.85,w*.5],5,slots[k%len(slots)])
+    for q,d,l,w,k in zip(P,D,L,r0,range(len(P))): b=unit(np.cross(d,UP)+[.01,0,0])*l*.08*np.sin(k*2.1); p.tube(np.stack([q-d*(l*.5+w*1.5),q-d*l*.5,q+b,q+d*l*.5,q+d*(l*.5+w)]),[w*.05,w,w*.85,w*.5,w*.03],5,slots[k%len(slots)])      # pointed: gnawed off
 @model("trunk_burcht")
 def burcht(p,i):
     """The lodge of the beavers: a hill of branches in the water, smoke of their breath in winter."""

@@ -85,7 +85,7 @@ def vlak(p, x, y, w, z0, z1, kant, as_="x", luik=None):
             lat(*sorted((s * (e + .10), s * (e + .50))), z0 - .02, z1 + .02, .05, luik)
 
 
-def voet(p, b, d, paal=False, z=-3.2):
+def voet(p, b, d, paal=False, z=-4.6):
     if paal:
         for x in np.linspace(-b / 2 + .25, b / 2 - .25, 3):
             for y in np.linspace(-.25, -d + .25, 4):
@@ -185,7 +185,7 @@ def huis4(rng, kleur=MINT, deurkleur=CORAL):
             p.box(-3.1, 3.1, .01 + k * .245, .235 + k * .245, -.07, 0, "wood", ("#c79a66", "#b98a58")[k % 2], .006)
         p.box(-3.1, 3.1, 1.60, 1.71, -.30, -.07, "wood", PAAL, 0)
         A = np.array([[(-3.1, 1.6, 2.62), (3.1, 1.6, 2.62)], [(-3.1, 0., 3.02), (3.1, 0., 3.02)]], float)
-        grid(p, A + [0, 0, .06], "leisteen", "#ffffff", False); grid(p, A, "wood", "#d0a672", True)
+        grid(p, A + [0, 0, .06], "leisteen", "#ffffff", True); grid(p, A, "wood", "#d0a672", False)
         p.box(-3.1, 3.1, 1.56, 1.64, 2.56, 2.70, "paint", WHITE, 0)
         boeien(p, -2.35, 2.3, rng, 4, .12); bak(p, .7, 2.2, .72, rng)
     return huis(6.2, 7.6, 2.95, 6.0, kleur, deurkleur, [(.75, 2.15, 1.0, 2.25)], -.95, paal=True, rng=rng, extra=meer)
@@ -194,7 +194,7 @@ def huis4(rng, kleur=MINT, deurkleur=CORAL):
 def huis5(rng):
     """The boat house: two big doors that stand open, a boat inside, a beam to hoist with."""
     p = Part(); b, d, h, nok, kleur = 7.2, 9.0, 3.5, 7.0, "#b8402f"
-    e = b / 2; voet(p, b, d)
+    e = b / 2; voet(p, b, d, z=-6.4)     # the bay is deeper here than under the others
     gat = [(-1.9, 1.9, .03, 3.2), (-.6, .6, 4.0, 5.3)]
     top = lambda x: h + (nok - h) * (1 - abs(x) / e)
     upright(p, np.array([(-e, 0.), (e, 0.), (e, h), (0, nok), (-e, h)]), [rect(a, c, u, v) for a, c, u, v in gat], 0., .22, "paint", kleur)
@@ -239,16 +239,16 @@ def romp(p, wit, rand, rng, L=4.6, B=.85, binnen=True):
             P[i, :, 1] = np.sign(a) * (breed[i] * k) * np.sin(s * PI / 2) ** .75
             P[i, :, 2] = kiel[i] + dz + (boord[i] - kiel[i] - dz) * (1 - np.cos(s * PI / 2)) ** .95
         return P
-    grid(p, vel(1., 0.), "paint", wit, True); grid(p, vel(.93, .06), "wood", "#c79a66", False)
+    grid(p, vel(1., 0.), "paint", wit, False); grid(p, vel(.93, .06), "wood", "#c79a66", True)
     # a floor of boards, higher than the sea outside: else the water would stand in the boat
     hoog = .15
     w = breed * .93 * np.sin(np.arccos(np.clip(1 - np.clip((hoog - kiel - .06) / (boord - kiel - .06), 0, 1) ** (1 / .95), -1, 1))) ** .75
     ja = np.where(kiel + .06 < hoog)[0]
-    grid(p, np.stack([np.stack([t[ja] * L / 2, np.full(len(ja), 0.) + e * w[ja], np.full(len(ja), hoog)], 1) for e in (-1, 0, 1)], 1), "wood", "#a9794c", False)
+    grid(p, np.stack([np.stack([t[ja] * L / 2, np.full(len(ja), 0.) + e * w[ja], np.full(len(ja), hoog)], 1) for e in (-1, 0, 1)], 1), "wood", "#a9794c", True)
     # the stern is a flat board
     q = vel(1., 0.)[0]
     P = np.vstack([q, [(q[0, 0], 0, .2)]]); k = len(q)
-    p.add("paint", P, [(i, i + 1, k) for i in range(k - 1)] + [(k - 1, 0, k)], None, None, rgb(rand)); p.add("paint", P + [.05, 0, 0], [(i + 1, i, k) for i in range(k - 1)] + [(0, k - 1, k)], None, None, rgb(rand))
+    p.add("paint", P, [(i + 1, i, k) for i in range(k - 1)] + [(0, k - 1, k)], None, None, rgb(rand)); p.add("paint", P + [.05, 0, 0], [(i, i + 1, k) for i in range(k - 1)] + [(k - 1, 0, k)], None, None, rgb(rand))
     for s in (0, -1):
         p.pipe(vel(1., 0.)[:, s] + [0, 0, .01], .045, "paint", rand, 8)
     for x in (-1.15, .0, 1.05):
@@ -265,9 +265,9 @@ def sloep(wit, rand):
     return maak
 
 
-def kotter(rng):
+def kotter(rng, kleur="#e8503a", rand="#ffffff"):
     """A little fishing boat with a wheel house, a mast and a string of lamps; it looks along x."""
-    p = Part(); romp(p, "#e8503a", "#ffffff", rng, 7.2, 1.35)
+    p = Part(); romp(p, kleur, rand, rng, 7.2, 1.35)
     q = Part(); q.box(-1.9, -.3, -.72, .72, .25, 2.05, "paint", WHITE, .03); q.box(-2.05, -.12, -.85, .85, 2.05, 2.17, "paint", "#2f6f9a", .03); p.merge(q)
     for s in (-1, 1):
         vlak(p, -1.1, s * .72, .95, 1.15, 1.80, s)

@@ -57,8 +57,9 @@ double Baan::Bend(double s) const
 }
 double Baan::Near(double x,double y,double z,double reach,double tall,double* aside) const
 {
-    static struct Kader { const float (*p)[4]=nullptr; double x0=0.,x1=0.,y0=0.,y1=0.; } ks[2];
-    Kader& k=ks[rond?1:0];
+    static struct Kader { const float (*p)[4]=nullptr; double x0=0.,x1=0.,y0=0.,y1=0.; } ks[4];      // a box round each of the four lines
+    int nr=0; while(nr<3 && ks[nr].p && ks[nr].p!=p) ++nr;
+    Kader& k=ks[nr];
     if(k.p!=p) { k={p,1.e9,-1.e9,1.e9,-1.e9}; for(int i=0;i<n;i++) { k.x0=std::min(k.x0,double(p[i][0])); k.x1=std::max(k.x1,double(p[i][0])); k.y0=std::min(k.y0,double(p[i][1])); k.y1=std::max(k.y1,double(p[i][1])); } }
     x-=begin.x; y-=begin.y; if(x<k.x0-reach || x>k.x1+reach || y<k.y0-reach || y>k.y1+reach) return -1.;
     const int leap=std::max(1,int(6./stap)); const double wide=reach+leap*stap; double best=1.e18,found=-1.,off=0.;
@@ -74,7 +75,12 @@ double Baan::Near(double x,double y,double z,double reach,double tall,double* as
     if(aside) *aside=off;
     return found;
 }
-const Baan& Slee() { static const Baan b{SleePunten,Aantal(SleePunten),SleeStap,SleeBegin,false}; return b; }
+const Baan& Slee(int baan)
+{
+    static const Baan b[Sleebanen]={{SleePunten,Aantal(SleePunten),SleeStap,SleeBegin,false},{AsPunten,Aantal(AsPunten),AsStap,AsBegin,false}};
+    return b[baan==1?1:0];
+}
+const Baan& Vuurspoor() { static const Baan b{VuurPunten,Aantal(VuurPunten),VuurStap,VuurBegin,false}; return b; }
 const Baan& Mijn() { static const Baan b{MijnPunten,Aantal(MijnPunten),MijnStap,MijnBegin,true}; return b; }
 
 // ---------------------------------------------------------------- houses
@@ -98,11 +104,11 @@ bool Vind(const Huis& h,const char* plek,V& at)
 const std::vector<Bok>& Bokken()
 {
     static const std::vector<Bok> l=[]{
-        std::vector<Bok> r; const Baan& b=Slee(); double next=0.;
-        for(double s=2.;s<b.Long()-2.;s+=1.) {
+        std::vector<Bok> r;
+        for(int baan=0;baan<Sleebanen;baan++) { const Baan& b=Slee(baan); double next=0.; for(double s=2.;s<b.Long()-2.;s+=1.) {
             const V p=b.At(s); const double g=Terrain(p.x,p.y); if(p.z-g<Stut || s<next) continue;
-            const Punt q=b.On(s); r.push_back({s,p,g,std::atan2(q.ahead.y,q.ahead.x)}); next=s+(p.z-g>30.?24.:12.);
-        }
+            const Punt q=b.On(s); r.push_back({s,p,g,std::atan2(q.ahead.y,q.ahead.x),baan}); next=s+(p.z-g>30.?24.:12.);
+        } }
         return r; }();
     return l;
 }
@@ -121,6 +127,26 @@ const std::vector<Kijker>& Kijkers()
     return l;
 }
 const std::vector<Pad>& Voetpaden() { static const std::vector<Pad> l(std::begin(Paden),std::end(Paden)); return l; }
+namespace
+{
+#include "IslandDorpVloer.inl"
+struct Tapijt { double x0,y0; int nx,ny; bool zacht; std::vector<uint8_t> hoog; };
+const std::vector<Tapijt>& Tapijten()
+{
+    static const std::vector<Tapijt> all=[]{ std::vector<Tapijt> l; for(const Vloer& v:Vloeren) { Tapijt t{double(v.x0),double(v.y0),v.nx,v.ny,!std::strcmp(v.naam,"winter") || !std::strcmp(v.naam,"top") || !std::strcmp(v.naam,"goud") || !std::strcmp(v.naam,"boer"),{}}; t.hoog.reserve(size_t(v.nx)*size_t(v.ny)); for(const char* c=v.rij;c[0] && c[1];c+=2) t.hoog.insert(t.hoog.end(),size_t(c[1]-'!'+1),uint8_t(c[0]-'0')); t.hoog.resize(size_t(v.nx)*size_t(v.ny),0); l.push_back(std::move(t)); } return l; }();
+    return all;
+}
+}
+double Voet(double x,double y,double z,bool zacht)
+{
+    double best=0.;
+    for(const Tapijt& t:Tapijten()) {
+        const double u=x-t.x0,w=y-t.y0; if((zacht && !t.zacht) || u<0. || w<0. || u>=t.nx-1. || w>=t.ny-1.) continue;
+        const int i=int(u),j=int(w); const double p=u-i,q=w-j; const uint8_t* r=t.hoog.data()+size_t(j)*size_t(t.nx)+size_t(i);
+        best=std::max(best,.01*((r[0]*(1.-p)+r[1]*p)*(1.-q)+(r[t.nx]*(1.-p)+r[t.nx+1]*p)*q));
+    }
+    return best>0. && std::abs(z-Surface(x,y))<.05?best:0.;       // on a doorstep or a deck he stands on that
+}
 const std::vector<Paal>& Lantaarns() { static const std::vector<Paal> l(std::begin(Palen),std::end(Palen)); return l; }
 
 // Down from the roof of a team home, round the corner and on to the mat: the line of GLIJ in Tools/dorp/baan.py.
@@ -143,6 +169,100 @@ namespace
 {
 constexpr double TopX=SummitX,TopY=SummitY,TopZ=SummitTop,TorenX=TopX-77.,TorenY=TopY+8.5,Kafe=TopZ+31.,Plat=TopZ+14.,LiftX=TopX-66.9;
 void Voeg(Chute& r,V q) { const Waypoint w{q.x,q.y,q.z}; double far=0.; if(!r.line.empty()) { const Waypoint& l=r.line.back(); far=r.far.back()+std::sqrt((w.x-l.x)*(w.x-l.x)+(w.y-l.y)*(w.y-l.y)+(w.z-l.z)*(w.z-l.z)); } r.line.push_back(w); r.far.push_back(far); }
+}
+// LOOP in Tools/dorp/kust.py; the first and the last point lie beyond its ends, there the edge of the sand just goes on.
+namespace
+{
+constexpr double Kust[][2]={{-178.,-80.},{-92.,-72.},{-73.,-63.},{-55.,-52.},{-39.,-42.},{-24.,-31.},{-10.,-21.},{5.,-11.},{17.,-1.},{29.,10.},{41.,22.},{54.,35.},{65.,47.},{76.,60.},{87.,76.},{96.,95.},{102.,117.},{107.,142.},{112.,172.}};
+constexpr int KustN=int(std::size(Kust));
+struct Looplijn { std::vector<V2> p; std::vector<double> far; };
+const Looplijn& Loop_()
+{
+    static const Looplijn l=[]{ Looplijn r;
+        for(int i=1;i+2<KustN;i++) for(int k=0;k<(i+3==KustN?9:8);k++) {
+            const double t=k/8.; const auto B=[&](int as) { const double a=i==1?2.*Kust[1][as]-Kust[2][as]:Kust[i-1][as],b=Kust[i][as],c=Kust[i+1][as],d=i+3==KustN?2.*Kust[i+1][as]-Kust[i][as]:Kust[i+2][as]; return .5*(2.*b+(c-a)*t+(2.*a-5.*b+4.*c-d)*t*t+(3.*b-a-3.*c+d)*t*t*t); };
+            const V2 q{B(0),B(1)}; r.far.push_back(r.p.empty()?0.:r.far.back()+std::hypot(q.x-r.p.back().x,q.y-r.p.back().y)); r.p.push_back(q);
+        }
+        return r; }();
+    return l;
+}
+}
+double PromenadeLang() { return Loop_().far.back(); }
+V2 Promenade(double s,V2* ahead)
+{
+    const Looplijn& l=Loop_(); s=std::clamp(s,0.,l.far.back()); size_t i=size_t(std::upper_bound(l.far.begin(),l.far.end(),s)-l.far.begin()); i=std::clamp<size_t>(i,1,l.far.size()-1);
+    const V2 &a=l.p[i-1],&b=l.p[i]; const double L=std::max(1.e-9,l.far[i]-l.far[i-1]),q=(s-l.far[i-1])/L; if(ahead) *ahead={(b.x-a.x)/L,(b.y-a.y)/L};
+    return {a.x+(b.x-a.x)*q,a.y+(b.y-a.y)*q};
+}
+double Landzij(double x,double y)
+{
+    double best=1.e18,side=1.;
+    for(int i=0;i+1<KustN;i++) {
+        const double ax=Kust[i][0],ay=Kust[i][1],ux=Kust[i+1][0]-ax,uy=Kust[i+1][1]-ay,q=std::clamp(((x-ax)*ux+(y-ay)*uy)/(ux*ux+uy*uy),0.,1.),dx=x-ax-ux*q,dy=y-ay-uy*q,far=dx*dx+dy*dy;
+        if(far<best) { best=far; side=dx*uy-dy*ux; }
+    }
+    return side>=0.?std::sqrt(best):-std::sqrt(best);
+}
+const std::vector<Hekje>& Hekken() { static const std::vector<Hekje> l(std::begin(HekkenRij),std::end(HekkenRij)); return l; }
+V Kabel(double u)
+{
+    // From the post on the crown to the one beside the pirate ship; a rope with somebody on it hangs through.
+    const double x0=TreasureX+3.7,y0=TreasureY+SchedelY+11.7,z0=Ground+25.12,x1=TreasureX+KabelX,y1=TreasureY+KabelY,z1=Ground+KabelZ;
+    return {x0+(x1-x0)*u,y0+(y1-y0)*u,z0+(z1-z0)*u-5.2*u*(1.-u)};
+}
+const std::vector<V>& Fakkels()
+{
+    static const std::vector<V> l=[]{ std::vector<V> r; for(int i=0;i<5;i++) for(double s:{-1.,1.}) r.push_back({TreasureX+s*4.4,TreasureY-76.-i*13.,Ground+2.45});
+        static constexpr double in[][3]={{-5.6,.55+.35,3.4+1.5},{5.6,.90,4.9},{-7.0+.26,-13.4,3.4},{6.8-.26,-11.6,3.4},{-2.2,-22.05,8.2},{2.3,-6.85,4.0}};      // `fakkel` in schat.py
+        for(const Huis& h:Huizen()) if(!std::strcmp(h.naam,"Schedel")) for(const auto& p:in) r.push_back(Buiten(h,p[0],p[1],p[2]));
+        return r; }();
+    return l;
+}
+bool Schatvrij(double x,double y)
+{
+    const double dx=x-TreasureX,dy=y-TreasureY; if(std::abs(dx)>140. || std::abs(dy)>140.) return false;
+    if(std::hypot(dx/24.,(dy-SchedelY-16.)/23.)<1. || (std::abs(dx)<6.5 && dy<SchedelY && dy>-145.) || std::hypot(dx-9.,dy-SchedelY+6.)<10. || std::hypot(dx-KabelX,dy-KabelY)<8. || std::hypot(dx-KampX,dy-KampY)<11.) return true;
+    const double ux=KabelX-3.7,uy=KabelY-SchedelY-11.7,q=std::clamp(((dx-3.7)*ux+(dy-SchedelY-11.7)*uy)/(ux*ux+uy*uy),0.,1.); if(std::hypot(dx-3.7-ux*q,dy-SchedelY-11.7-uy*q)<4.) return true;
+    for(const auto& d:Dingetjes) if(Dorp::Kind(d.kind)==Dorp::Kind::Kruis && std::hypot(x-d.x,y-d.y)<4.5) return true;
+    return false;
+}
+void Schatbanen(std::vector<Chute>& chutes)
+{
+    for(const Huis& h:Huizen()) if(!std::strcmp(h.naam,"Schedel")) {
+        // TRAAN in Tools/dorp/schat.py: straight out of the eye, once and a quarter round a mast, out over the sand.
+        Chute traan{"speeltuin",{},{},6.2,false,false}; const auto Bij=[&](double x,double y,double z) { Voeg(traan,Buiten(h,x,y,z)); };
+        Bij(-4.5,-1.6,10.24); Bij(-4.5,-.4,10.18); Bij(-4.5,.8,10.08); Bij(-4.5,2.2,9.88); constexpr int N=44; for(int k=1;k<=N;k++) { const double u=double(k)/N,a=2.5*PIE*u; Bij(-8.2+3.7*std::cos(a),3.6+3.7*std::sin(a),9.57-8.75*u); }
+        Bij(-10.2,7.35,.54); Bij(-12.4,7.35,.36); Bij(-13.6,7.35,.30); Bij(-14.6,7.35,.10); chutes.push_back(std::move(traan));
+        // The barrel: out of the niche behind the gallery up through the rock, and out on the deck.
+        Chute lift{"speeltuin",{},{},3.6,true,false}; for(const V& q:{V{0.,-9.15,10.23},V{0.,-10.1,10.32},V{0.,-10.1,25.12},V{0.,-12.4,25.13}}) Voeg(lift,Buiten(h,q.x,q.y,q.z)); chutes.push_back(std::move(lift));
+        Chute touw{"schatkabel",{},{},10.5,false,false}; for(int k=0;k<=40;k++) Voeg(touw,Kabel(k/40.)); chutes.push_back(std::move(touw));
+    }
+}
+V Vuurhalte(int einde) { const Baan& b=Vuurspoor(); return b.At(einde?b.Long():0.); }
+void Vuurbanen(std::vector<Chute>& chutes)
+{
+    // In from either side of the stop, up with the cabin, and out on the same side: with two, each has a cabin of his own.
+    const Baan& b=Vuurspoor(); const Punt a=b.On(0.),e=b.On(b.Long()); const V over{0.,0.,.02};
+    for(double kant:{-1.,1.}) {
+        const auto Naast=[&](const Punt& p) { const double l=std::max(1.e-9,std::hypot(p.ahead.x,p.ahead.y)); return V{p.at.x-p.ahead.y/l*kant*3.3,p.at.y+p.ahead.x/l*kant*3.3,p.at.z+.02}; };
+        Chute c{"vuurbaan",{},{},12.,true,false}; Voeg(c,Naast(a)); const int n=int(b.Long()/3.); for(int i=0;i<=n;i++) Voeg(c,Plus(b.At(b.Long()*i/n),over)); Voeg(c,Naast(e)); chutes.push_back(std::move(c));
+    }
+}
+void Zeebanen(std::vector<Chute>& chutes)
+{
+    // GOLFGLIJ in Tools/dorp/kust.py: metres out of the tower, height. Side by side: who is first in the water?
+    static constexpr double golf[][2]={{0.,6.6},{1.2,6.55},{3.2,5.},{5.4,3.9},{7.2,3.6},{9.4,2.2},{11.6,1.1},{13.4,.85},{15.6,-.6},{17.8,-1.55},{19.6,-1.75},{21.,-1.55}}; constexpr int N=int(std::size(golf));
+    for(const Huis& h:Huizen()) for(const char* naam:{"Glij1","Glij2"}) {
+        V a; if(h.gebied!=Zee || !Vind(h,naam,a)) continue;
+        double u=0.,w=0.; for(int i=0;i<h.vorm->nPlekken;i++) if(!std::strcmp(h.vorm->plekken[i].naam,naam)) { u=h.vorm->plekken[i].x; w=h.vorm->plekken[i].y; }
+        Chute r{"speeltuin",{},{},6.6,false,false}; Voeg(r,Buiten(h,u,w+.35,golf[0][1]+.02));
+        for(int i=0;i+1<N;i++) for(int k=(i?1:0);k<=4;k++) {
+            const double t=k*.25; const auto P=[&](int j,int as) { return golf[std::clamp(j,0,N-1)][as]; };
+            const auto Bocht=[&](int as) { return .5*(2.*P(i,as)+(P(i+1,as)-P(i-1,as))*t+(2.*P(i-1,as)-5.*P(i,as)+4.*P(i+1,as)-P(i+2,as))*t*t+(3.*P(i,as)-P(i-1,as)-3.*P(i+1,as)+P(i+2,as))*t*t*t); };
+            Voeg(r,Buiten(h,u,w-Bocht(0),Bocht(1)+.03));
+        }
+        chutes.push_back(std::move(r));
+    }
 }
 void Bergbanen(std::vector<Chute>& chutes)
 {
@@ -187,7 +307,9 @@ void Muren(std::vector<Block>& walls)
     const auto Add=[&](V at,double hx,double hy,double yaw,double low,double top,bool deck) { Block b{at.x,at.y,hx,hy,top,low}; b.turn=yaw; b.deck=deck; walls.push_back(b); };
     for(const Huis& h:Huizen()) if(h.vorm) for(int i=0;i<h.vorm->nDozen;i++) {
         const Doos& d=h.vorm->dozen[i]; const V m=Buiten(h,.5*(d.x0+d.x1),.5*(d.y0+d.y1),0.);
-        Add(m,.5*(d.x1-d.x0),.5*(d.y1-d.y0),h.yaw-PIE*.5,h.z+d.low-(d.low<.02?.6:0.),h.z+d.top,d.deck);
+        // A mountain house at the edge of the level ground stands with its back over the slope: its walls go down to the land.
+        double foot=d.low<.02?.6:0.; if(foot>0. && !d.deck && h.gebied==Winter) for(double x:{d.x0,d.x1}) for(double y:{d.y0,d.y1}) { const V q=Buiten(h,x,y,0.); foot=std::max(foot,std::min(3.,h.z-Terrain(q.x,q.y)+.3)); }
+        Add(m,.5*(d.x1-d.x0),.5*(d.y1-d.y0),h.yaw-PIE*.5,h.z+d.low-foot,h.z+d.top,d.deck);
     }
     for(const Klomp& k:Rots) if(k.top>0.f) { Block b{k.x,k.y,k.hx,k.hy,k.top}; walls.push_back(b); }
     const auto& r=Rope(); for(int i=1;i+1<Masts;i++) { const Mast& m=r[size_t(i)]; Add(m.foot,1.3,1.3,std::atan2(r[Masts-1].foot.y-r[0].foot.y,r[Masts-1].foot.x-r[0].foot.x),m.foot.z-2.,m.rope+1.2,false); }
@@ -195,6 +317,17 @@ void Muren(std::vector<Block>& walls)
         const double high=b.top.z-b.ground,out=1.5+std::min(3.4,high*.045); const V p{b.top.x-std::sin(b.yaw)*side*out,b.top.y+std::cos(b.yaw)*side*out,0.};
         const double g=Terrain(p.x,p.y); if(b.top.z-g>1.) Add(p,.34,.34,b.yaw,g-1.,b.top.z-.5,false);
     }
+    // The columns of the rack railway (spoorbaan in Tools/dorp/vulkaan.py): the lowest three metres of each.
+    { const Baan& r_=Vuurspoor(); for(double k:{6.,22.,38.,64.,80.,96.,112.,128.,144.,160.,176.,192.}) {
+        const Punt q=r_.On(k); const V n=q.up,zij=Kruis(q.up,q.ahead),v{q.at.x-n.x*2.95,q.at.y-n.y*2.95,q.at.z+1.25-n.z*2.95}; const double hoog=v.z-Terrain(v.x,v.y); if(hoog<.5) continue;
+        const double uit=.95+std::min(3.2,hoog*.07),yaw=std::atan2(q.ahead.y,q.ahead.x); for(double kant:{-1.,1.}) { const V p{v.x+zij.x*kant*uit,v.y+zij.y*kant*uit,0.}; const double g=Terrain(p.x,p.y); Add(p,.34,.34,yaw,g-1.,std::min(g+3.2,v.z),false); }
+    } }
+    // The sea: seat walls along the boardwalk, the deck of the pier with its head, its rails.
+    for(const Hekje& k:Hekken()) { const double dx=k.x1-k.x0,dy=k.y1-k.y0; Add({.5*(k.x0+k.x1),.5*(k.y0+k.y1),0.},.5*std::hypot(dx,dy)+.05,k.half,std::atan2(dy,dx),Ground+k.low,Ground+k.top,k.top<.55); }     // the seat wall is one step: up and over
+    Add({BeachX+.5*(PierVan+KopOost),BeachY+PierY,0.},.5*(PierVan-KopOost),4.,0.,Ground-.6,Ground+Plank,true);
+    // The fenders with the two ladders: a swimmer who pushes against them climbs out (Game::Ledge).
+    Add({BeachX+KopWest+.1,BeachY+127.,0.},.3,4.5,0.,Ground-7.,Ground-.55,false); Add({BeachX-17.2,BeachY+KopZuid-.1,0.},1.4,.3,0.,Ground-7.,Ground-.55,false);
+    Add({BeachX+.5*(KopWest+KopOost),BeachY+.5*(KopNoord+KopZuid),0.},.5*(KopOost-KopWest),.5*(KopZuid-KopNoord),0.,Ground-.6,Ground+Plank,true);
     // The trestles of the mine train (mijnbaan in Tools/dorp/goudmijn.py): every four metres two legs that lean out; none in the red rock, none on the roads under the two bridges.
     const Baan& m=Mijn(); for(double s=0.;s<m.Long()-1.;s+=4.) {
         if((s>RotsVan-1. && s<RotsTot+1.) || (s>BrugA && s<BrugA+20.) || (s>BrugB && s<BrugB+20.)) continue;
@@ -203,6 +336,57 @@ void Muren(std::vector<Block>& walls)
         for(double side:{-1.,1.}) { const double out=.75+lean*(1.-.5*low/high); const V p{q.at.x+zij.x/flat*side*out,q.at.y+zij.y/flat*side*out,0.}; const double e=Terrain(p.x,p.y); Add(p,.24,.24+.5*lean*low/high,yaw,e-.6,std::min(e+3.2,q.at.z-.5),false); }
         if(high>4.) Add(q.at,.24,.75+.35*lean,yaw,g+3.2,q.at.z-.5,false);
     }
+}
+
+// ---------------------------------------------------------------- the little train and the sunflowers
+namespace
+{
+struct Rails { std::array<double,721> som{}; };
+const Rails& R_()
+{
+    static const Rails r=[]{ Rails q; for(int i=1;i<=720;i++) { const double a=(i-1)*PIE/360.,b=i*PIE/360.; q.som[size_t(i)]=q.som[size_t(i-1)]+std::hypot((std::cos(b)-std::cos(a))*RailX,(std::sin(b)-std::sin(a))*RailY); } return q; }();
+    return r;
+}
+double Segment(double x,double y,double x0,double y0,double x1,double y1)
+{
+    const double ux=x1-x0,uy=y1-y0,q=std::clamp(((x-x0)*ux+(y-y0)*uy)/std::max(1.e-9,ux*ux+uy*uy),0.,1.); return std::hypot(x-x0-ux*q,y-y0-uy*q);
+}
+}
+double OvaalLang() { return R_().som[720]; }
+V2 Ovaal(double s)
+{
+    // The station lies in the north, three quarters round.
+    const double lang=OvaalLang(); s=std::fmod(s+lang*.75,lang); if(s<0.) s+=lang;
+    const auto& som=R_().som; const size_t i=std::clamp<size_t>(size_t(std::upper_bound(som.begin(),som.end(),s)-som.begin()),1,720); const double a=(double(i-1)+(s-som[i-1])/(som[i]-som[i-1]))*PIE/360.;
+    return {VillageX+std::cos(a)*RailX,VillageY+std::sin(a)*RailY};
+}
+Stoomtijd Stoom(double klok)
+{
+    constexpr double Top=11.,Trekt=.8,Staat=18.; const double lang=OvaalLang(),op=Top/Trekt,kort=Top*op*.5,rijdt=(lang-2.*kort)/Top,heel=Staat+2.*op+rijdt;
+    const double keer=std::floor(klok/heel),t=klok-keer*heel; Stoomtijd r; double weg=0.;
+    if(t<Staat) r.staat=true;
+    else if(t<Staat+op) { const double u=t-Staat; r.v=Trekt*u; weg=.5*Trekt*u*u; }
+    else if(t<Staat+op+rijdt) { r.v=Top; weg=kort+(t-Staat-op)*Top; }
+    else { const double u=heel-t; r.v=Trekt*u; weg=lang-.5*Trekt*u*u; }
+    r.kop=weg+27.; r.om=weg+keer*lang; return r;
+}
+Punt Rijtuig(int i,double klok)
+{
+    const double m=Stoom(klok).kop-Rijtuig_[std::clamp(i,0,Rijtuigen-1)]; const V2 a=Ovaal(m+4.2),b=Ovaal(m-4.2);
+    return {{.5*(a.x+b.x),.5*(a.y+b.y),Ground+Spoorhoog},Een({a.x-b.x,a.y-b.y,0.}),{0.,0.,1.}};
+}
+const std::vector<Bloem>& Zonnebloemen()
+{
+    static const std::vector<Bloem> l=[]{
+        std::vector<Bloem> r; uint32_t d=9241u; const auto Any=[&](double a,double b) { d=d*1664525u+1013904223u; return a+(b-a)*double(d>>8)/16777216.; };
+        for(int j=0;j<42;j++) for(int i=0;i<42;i++) {
+            const double x=6.+i*2.05+(j%2)*1.02+Any(-.34,.34),y=8.+j*1.80+Any(-.34,.34),ver=std::hypot(x,y),hoek=std::atan2(y,x),maat=Any(.80,1.22),kijkt=Any(-.25,.25);
+            if(ver<40.5 || hoek<.36 || hoek>1.50 || std::hypot(x/RailX,y/RailY)>.815 || std::hypot(x-ReusX,y-ReusY)<5.2) continue;
+            double pad=99.; for(const auto& q:BloemPad) pad=std::min(pad,Segment(x,y,q[0],q[1],q[2],q[3])); if(pad<1.75) continue;
+            r.push_back({{VillageX+x,VillageY+y,Ground},float(maat),float(PIE+kijkt)});
+        }
+        return r; }();
+    return l;
 }
 
 // ---------------------------------------------------------------- the rope
@@ -237,28 +421,32 @@ Punt OnRope(double s,int side)
 }
 
 // ---------------------------------------------------------------- bells, jumps and gold
-const std::vector<double>& Schansen()
+const std::vector<double>& Schansen(int baan)
 {
-    static const std::vector<double> l=[]{ std::vector<double> r; const Baan& b=Slee();
-        for(double want:{265.,560.,1215.}) { double best=1.e9,at=want; for(double s=want-45.;s<want+45.;s+=5.) { double k=0.; for(double d=-6.;d<=22.;d+=4.) k=std::max(k,std::abs(b.Bend(s+d))); if(k<best) { best=k; at=s; } } r.push_back(at); }
-        return r; }();
-    return l;
+    static const auto Zoek=[](int k_){ std::vector<double> r; const Baan& b=Slee(k_);
+        for(double want:k_?std::vector<double>{120.,452.}:std::vector<double>{265.,560.,1215.}) { double best=1.e9,at=want; for(double s=want-45.;s<want+45.;s+=5.) { double k=0.; for(double d=-6.;d<=22.;d+=4.) k=std::max(k,std::abs(b.Bend(s+d))); if(k<best) { best=k; at=s; } } r.push_back(at); }
+        return r; };
+    static const std::vector<double> l[Sleebanen]={Zoek(0),Zoek(1)};
+    return l[baan==1?1:0];
 }
-const std::vector<Bel>& Bellen()
+const std::vector<Bel>& Bellen(int baan)
 {
     // A song that everybody knows, in four lines, each line somewhere else on the way down. A beat is nine metres.
-    static const std::vector<Bel> l=[]{
+    // Down the volcano it is Vader Jacob, on gongs.
+    static const auto Hang_=[](int welk){
         struct N { int toon; double beat; };
-        static const std::vector<std::vector<N>> lied={
+        static const std::vector<std::vector<N>> lieden[Sleebanen]={{
             {{4,0},{4,1},{4,2},{4,4},{4,5},{4,6}},{{4,0},{7,1},{0,2},{2,3.5},{4,4}},
-            {{5,0},{5,1},{5,2},{5,3.5},{5,4},{4,5},{4,6},{4,7}},{{4,0},{2,1},{2,2},{4,3},{2,4},{7,6}}};
-        const double begint[4]={150.,430.,760.,1290.}; std::vector<Bel> r; const Baan& b=Slee(); int k=0;
+            {{5,0},{5,1},{5,2},{5,3.5},{5,4},{4,5},{4,6},{4,7}},{{4,0},{2,1},{2,2},{4,3},{2,4},{7,6}}},
+            {{{0,0},{1,1},{2,2},{0,3},{0,4},{1,5},{2,6},{0,7}},{{2,0},{3,1},{4,2},{2,4},{3,5},{4,6}},{{4,0},{5,.6},{4,1.2},{3,1.8},{2,2.6},{0,3.4}}}};
+        const auto& lied=lieden[welk]; const double begint[4]={welk?34.:150.,welk?178.:430.,welk?352.:760.,1290.}; std::vector<Bel> r; const Baan& b=Slee(welk); int k=0;
         for(size_t i=0;i<lied.size();i++) for(const N& n:lied[i]) {
             const double s=begint[i]+n.beat*9.,v=19.,rust=std::atan(-v*v*b.Bend(s)/Zwaar)*.8;      // where a sledge wants to be there by itself
             r.push_back({s,std::clamp(rust+.42*std::sin(k*.62+double(i)*1.3),-.9,.9),n.toon}); ++k;
         }
-        return r; }();
-    return l;
+        return r; };
+    static const std::vector<Bel> l[Sleebanen]={Hang_(0),Hang_(1)};
+    return l[baan==1?1:0];
 }
 const std::vector<Bel>& Klompen()
 {
@@ -278,9 +466,9 @@ Punt Dorp::InCabin(int k,double x,double y,double z) const
     V q=Plus(p.at,u,-Hang+z); q=Plus(q,f,y); q=Plus(q,r,x); return {q,f,u};
 }
 
-Punt Dorp::OnSledge(double s,double w,double hop)
+Punt Dorp::OnSledge(double s,double w,double hop,int baan)
 {
-    const Punt p=dorp::Slee().On(s); const V r=Kruis(p.up,p.ahead); const double c=std::cos(w),q=std::sin(w);
+    const Punt p=dorp::Slee(baan).On(s); const V r=Kruis(p.up,p.ahead); const double c=std::cos(w),q=std::sin(w);
     V at=Plus(p.at,p.up,Goot*(1.-c)+hop); at=Plus(at,r,Goot*q);
     return {at,p.ahead,Een({p.up.x*c-r.x*q,p.up.y*c-r.y*q,p.up.z*c-r.z*q})};
 }
@@ -308,15 +496,22 @@ V Dorp::BigAt(int i,double* yaw) const
     const Zwijn& b=biggen[size_t(i)]; const Huis& h=Huizen()[size_t(std::max(0,stal))]; if(yaw) *yaw=h.yaw+b.yaw; return Buiten(h,b.u,b.w,.03+b.hop);
 }
 
+Punt Dorp::InZomer(double x,double y,double z) const
+{
+    const Punt p=Rijtuig(Rijtuigen-1,stoomklok); const V rechts=Kruis(p.up,p.ahead);
+    return {Plus(Plus(Plus(p.at,p.ahead,x),rechts,y),p.up,z),p.ahead,p.up};
+}
+V Dorp::BankAt(int k) const { k=std::clamp(k,0,Banken-1); return {3.7-1.85*double(k/2)+.02,k%2?-.71:.71,1.58}; }
 Dorp::Seat Dorp::Sits() const
 {
     Punt p; double turn=0.;
     if(on==Cabin) { p=InCabin(cabin,.0,bench?-1.12:1.12,.62); turn=bench?0.:PIE; }
+    else if(on==Zomer) { const V b=BankAt(zetel); p=InZomer(b.x,b.y,b.z+.02*std::sin(stoomklok*7.)*std::min(1.,Stoom(stoomklok).v/8.)); }
     else if(on==Wiek) { p=Schommel(std::max(0,molen.wiek),molen.zw); p.at=Plus(p.at,p.up,.18); }
     else if(on==Train) { const int cart=place/2; p=InCart(cart,place%2?.0:.0,place%2?-.45:.38,.62); }
     else {
         const Ander* a=on==Behind && bij>=0 && bij<8?&anderen[size_t(bij)]:nullptr;
-        p=a?OnSledge(a->s,a->w,a->hop):OnSledge(slee.s,slee.w,slee.hop); p.at=Plus(Plus(p.at,p.up,.50),p.ahead,a?-.62:.10);
+        p=a?OnSledge(a->s,a->w,a->hop,a->baan):OnSledge(slee.s,slee.w,slee.hop,slee.baan); p.at=Plus(Plus(p.at,p.up,.50),p.ahead,a?-.62:.10);
     }
     if(turn!=0.) p.ahead={-p.ahead.x,-p.ahead.y,-p.ahead.z};
     if(on==Train && std::abs(reik)>.01) { const V r=Kruis(p.up,p.ahead); const double a=reik*.42; p.at=Plus(p.at,r,reik*.18); p.up=Een(Plus({p.up.x*std::cos(a),p.up.y*std::cos(a),p.up.z*std::cos(a)},r,std::sin(a))); }
@@ -339,17 +534,17 @@ Dorp::Offer Dorp::Near(const Game& g) const
 {
     if(!ready) return Offer::Nothing;
     if(on==Cabin) return lift.way==0?Offer::Off:Offer::Jump;
-    if(on==Sledge || on==Behind || on==Train || on==Wiek) return Offer::Off;
+    if(on==Sledge || on==Behind || on==Train || on==Wiek || on==Zomer) return Offer::Off;
     if(g.active!=Foot || g.airborne || g.Swimming()) return Offer::Nothing;
     const Pose& p=g.fleet[size_t(Foot)];
     if(lift.way==0 && lift.open>.5) for(int k=0;k<2;k++) { const V c=InCabin(k,0.,0.,0.).at; if(std::hypot(p.x-c.x,p.y-c.y)<4.4 && std::abs(p.z-c.z)<1.4) return Offer::Cabin; }
-    const V t=dorp::Slee().At(1.5);
-    if(std::hypot(p.x-t.x,p.y-t.y)<4.6 && std::abs(p.z-t.z)<2.5) {
-        for(const Ander& a:anderen) if(a.rijdt && !a.achterop && a.age<.6 && a.s<4. && a.v<1.) return Offer::Behind;
+    for(int baan=0;baan<Sleebanen;baan++) if(const V t=dorp::Slee(baan).At(1.5);std::hypot(p.x-t.x,p.y-t.y)<4.6 && std::abs(p.z-t.z)<2.5) {
+        for(const Ander& a:anderen) if(a.rijdt && !a.achterop && a.baan==baan && a.age<.6 && a.s<4. && a.v<1.) return Offer::Behind;
         return Offer::Sledge;
     }
     if(!trein.out) for(int k=0;k<Carts;k++) { const V c=InCart(k,0.,0.,0.).at; if(std::hypot(p.x-c.x,p.y-c.y)<2.6 && std::abs(p.z-c.z)<1.8) return Offer::Train; }
     if(molen.er) if(const V v=Voet();std::hypot(p.x-v.x,p.y-v.y)<3.3 && std::abs(p.z-Terrain(v.x,v.y))<1.) return Offer::Wiek;
+    if(wakeZon && Stoom(stoomklok).v<3.) { const Punt c=InZomer(0.,0.,0.); const double dx=p.x-c.at.x,dy=p.y-c.at.y; if(std::abs(dx*c.ahead.x+dy*c.ahead.y)<ZomerHalf+.4 && std::abs(dy*c.ahead.x-dx*c.ahead.y)<3.7 && std::abs(p.z-c.at.z)<1.8) return Offer::Zomer; }
     if(thing>=0) return Offer::Thing;
     return Offer::Nothing;
 }
@@ -364,11 +559,14 @@ bool Dorp::Use(Game& g)
         int kies=0; double d=1.e9; for(int k=0;k<2;k++) { const V c=InCabin(k,0.,0.,0.).at; const double e=std::hypot(p.x-c.x,p.y-c.y)+std::abs(p.z-c.z); if(e<d) { d=e; kies=k; } }
         cabin=kies; bench=0; for(const V& o:others) { const V b=InCabin(kies,0.,1.12,0.).at; if(std::hypot(o.x-b.x,o.y-b.y)<.8 && std::abs(o.z-b.z)<1.6) bench=1; }
         Sit(Cabin); const V c=InCabin(kies,0.,0.,0.).at; Tell(Say::Deur,c.x,c.y,c.z); return true; }
-    case Offer::Sledge: Sit(Sledge); slee=Slee(); slee.rijdt=true; slee.s=1.5; last=-1; Tell(Say::Stap,p.x,p.y,p.z); return true;
-    case Offer::Behind: for(int i=0;i<8;i++) if(const Ander& a=anderen[size_t(i)];a.rijdt && !a.achterop && a.age<.6 && a.s<4.) bij=i; Sit(Behind); Tell(Say::Stap,p.x,p.y,p.z); return true;
+    case Offer::Sledge: Sit(Sledge); slee=Slee(); slee.baan=p.z>SummitTop-60.?0:1; slee.rijdt=true; slee.s=1.5; last=-1; Tell(Say::Stap,p.x,p.y,p.z); return true;
+    case Offer::Behind: for(int i=0;i<8;i++) if(const Ander& a=anderen[size_t(i)];a.rijdt && !a.achterop && a.baan==(p.z>SummitTop-60.?0:1) && a.age<.6 && a.s<4.) bij=i; Sit(Behind); Tell(Say::Stap,p.x,p.y,p.z); return true;
     case Offer::Train: {
         double d=1.e9; for(int k=0;k<Seats;k++) { const V c=InCart(k/2,0.,k%2?-.45:.38,.6).at; double e=std::hypot(p.x-c.x,p.y-c.y); for(const V& o:others) if(std::hypot(o.x-c.x,o.y-c.y)<.5) e+=50.; if(e<d) { d=e; place=k; } }
         Sit(Train); reik=0.; rondje=0; geraapt=0; Tell(Say::Stap,p.x,p.y,p.z); return true; }
+    case Offer::Zomer: {
+        double d=1.e9; for(int k=0;k<Banken;k++) { const V b=BankAt(k),c=InZomer(b.x,b.y,b.z).at; double e=std::hypot(p.x-c.x,p.y-c.y); for(const V& o:others) if(std::hypot(o.x-c.x,o.y-c.y)<.55) e+=50.; if(e<d) { d=e; zetel=k; } }
+        Sit(Zomer); rondje_=Stoom(stoomklok).om; cheer=1.2; Tell(Say::Perron,p.x,p.y,p.z,0.); return true; }
     case Offer::Wiek: molen.wil=5.; Tell(Say::Tik,p.x,p.y,p.z); return true;       // the next free swing that comes by takes him along (Farm)
     case Offer::Off:
         if(since>.5) { if(on==Train && trein.out && InRock(trein.s)) Tell(Say::Tik,p.x,p.y,p.z); else Drop(g); }
@@ -395,6 +593,12 @@ void Dorp::Drop(Game& g)
         if(home) { p.x=c.at.x+r.x*2.0; p.y=c.at.y+r.y*2.0; p.z=g.Floor(p.x,p.y,c.at.z+1.6); p.yaw=std::atan2(r.y,r.x); return; }
         p.x=c.at.x+r.x*2.6; p.y=c.at.y+r.y*2.6; p.z=c.at.z+.6; p.yaw=std::atan2(c.ahead.y,c.ahead.x); p.speed=2.; p.vz=2.; g.airborne=true; if(p.z-g.Floor(p.x,p.y,p.z)>9.) g.chute=true; return;
     }
+    if(from==Zomer) {
+        // Always to the side of the village: onto the platform, or with a jump into the grass.
+        const Stoomtijd t=Stoom(stoomklok); const V b=BankAt(zetel); const Punt c=InZomer(b.x,2.55,0.); const V r=Kruis(c.up,c.ahead); p.x=c.at.x; p.y=c.at.y; p.z=g.Floor(p.x,p.y,c.at.z+1.6);
+        if(t.v<1.) { p.yaw=std::atan2(r.y,r.x); return; }
+        p.z+=.9; p.yaw=std::atan2(c.ahead.y+r.y*.5,c.ahead.x+r.x*.5); p.speed=std::min(6.,t.v*.6); p.vz=3.; g.airborne=true; Tell(Say::Zwiep,p.x,p.y,p.z); return;
+    }
     if(from==Wiek) {
         // Low: he steps off in front of the sails. High: he flies off the way the swing goes, with a parachute.
         const V f{q.fx,q.fy,0.}; const double under=g.Floor(q.x+f.x*1.6,q.y+f.y*1.6,q.z+.5),a=WiekHoek(std::max(0,molen.wiek)); molen.wiek=-1; molen.wil=0.;
@@ -414,9 +618,11 @@ void Dorp::Lay()
     const auto Add=[&](Kind k,V at,double yaw,double reach) { Thing t; t.kind=k; t.at=at; t.yaw=yaw; t.reach=reach; things.push_back(t); };
     for(const Huis& h:Huizen()) {
         V a;
-        static const struct { const char* plek; Kind kind; double reach; } welke[]={{"Touw",Kind::Kerkklok,1.8},{"Klapdeur",Kind::Deur,1.3},{"Piano",Kind::Piano,1.9},{"Bar",Kind::Bar,2.2},{"Aambeeld",Kind::Aambeeld,1.7},{"Loket",Kind::Loket,1.9},{"Vuur",Kind::Vuur,2.6},{"Melk",Kind::Melk,1.9},{"Ei",Kind::Ei,2.},{"Vlag",Kind::Vlag,1.6},{"Bokaal",Kind::Bokaal,2.6},{"Friet",Kind::Friet,2.},{"Hijs",Kind::Hijs,1.9},{"Ster",Kind::Ster,2.6}};
-        for(const auto& w:welke) if(Vind(h,w.plek,a)) { if(w.kind==Kind::Kerkklok && std::strcmp(h.naam,"Kerk")) continue; if(w.kind==Kind::Vuur && !std::strcmp(h.naam,"Smidse")) continue; Add(w.kind,a,h.yaw,w.reach); }
+        static const struct { const char* plek; Kind kind; double reach; } welke[]={{"Touw",Kind::Kerkklok,1.8},{"Klapdeur",Kind::Deur,1.3},{"Piano",Kind::Piano,1.9},{"Bar",Kind::Bar,2.2},{"Aambeeld",Kind::Aambeeld,1.7},{"Loket",Kind::Loket,1.9},{"Vuur",Kind::Vuur,2.6},{"Melk",Kind::Melk,1.9},{"Ei",Kind::Ei,2.},{"Vlag",Kind::Vlag,1.6},{"Bokaal",Kind::Bokaal,2.6},{"Friet",Kind::Friet,2.},{"Hijs",Kind::Hijs,1.9},{"Ster",Kind::Ster,2.6},{"Emmer",Kind::Emmer,2.2},{"Trom",Kind::Trom,2.1},{"Perronbel",Kind::Perronbel,1.7},{"Beving",Kind::Beving,2.3},{"Geiser",Kind::Geiser,2.2},{"Tank0",Kind::Tank,2.5},{"Tank1",Kind::Tank,2.5},{"Tank2",Kind::Tank,2.5},{"Tank3",Kind::Tank,2.5}};
+        for(const auto& w:welke) if(Vind(h,w.plek,a)) { if(w.kind==Kind::Kerkklok && std::strcmp(h.naam,"Kerk")) continue; if(w.kind==Kind::Vuur && !std::strcmp(h.naam,"Smidse")) continue; Add(w.kind,a,h.yaw,w.reach); if(w.kind==Kind::Beving) beving=int(things.size())-1; if(w.kind==Kind::Geiser && Vind(h,"Pijp",pijp)) geiser=int(things.size())-1; }
         static const char* const wiel[]={"Wiel0","Wiel1","Wiel2","Wiel3"};
+        static const char* const draai[]={"Slinger0","Slinger1"};
+        for(int k=0;k<2;k++) if(Vind(h,draai[k],a)) { Add(Kind::Slinger,a,h.yaw,1.9); things.back().eerst=int(things.size())-1-k; if(Vind(h,"Top",a)) { stoet.er=true; stoet.top=a; } }
         for(int k=0;k<4;k++) if(Vind(h,wiel[k],a)) { Add(Kind::Wiel,a,h.yaw,1.75); things.back().eerst=int(things.size())-1-k; }
     }
     for(size_t i=0;i<Huizen().size();i++) {
@@ -424,9 +630,12 @@ void Dorp::Lay()
         if(!std::strcmp(h.naam,"Molen") && Vind(h,"As",a)) { molen.er=true; molen.as=a; molen.yaw=h.yaw; }
         if(!std::strcmp(h.naam,"Hooischuur") && Vind(h,"Hooi",a)) { heeftHooi=true; hooi=a; }
         if(!std::strcmp(h.naam,"Varkenshok") && h.vorm) stal=int(i);
+        if(!std::strcmp(h.naam,"Kiepemmer") && Vind(h,"As",a)) { heeftEmmer=true; emmer=a; }
+        if(!std::strcmp(h.naam,"Schedel")) { heeftSchedel=Vind(h,"Goud",schathoop) && Vind(h,"Tong",tong) && Vind(h,"Mast",kruin); if(Vind(h,"Schatkist",a)) Add(Kind::Kist,a,h.yaw,2.5); }
     }
     if(stal>=0) { eersteBig=int(things.size()); for(int i=0;i<Biggen;i++) { Zwijn& b=biggen[size_t(i)]; b.u=-1.6+i*1.4; b.w=-3.6-(i%2)*1.5; b.yaw=i*1.3; b.tik=1.+i; Add(Kind::Big,BigAt(i),0.,1.25); } }
-    for(const auto& d:Dingetjes) Add(Kind(d.kind),{d.x,d.y,d.z},d.yaw,d.reach);
+    Add(Kind::Reus,{VillageX+ReusX,VillageY+ReusY,Ground},PIE,2.7); Add(Kind::Fluit,{0.,0.,-900.},0.,0.); fluit=int(things.size())-1;
+    int kruis=0; for(const auto& d:Dingetjes) { Add(Kind(d.kind),{d.x,d.y,d.z},d.yaw,d.reach); if(Kind(d.kind)==Kind::Kruis) things.back().eerst=kruis++; }
     if(lift.s<Dock) lift.s=Dock;
     ready=true;
 }
@@ -435,7 +644,8 @@ bool Dorp::Kan(const Thing& t) const
 {
     if(t.kind==Kind::Deur) return false;
     if(t.kind==Kind::Hijs) return t.v<1. || t.clock<=0.;
-    if(t.kind==Kind::Ster) return t.clock<=0.;
+    if(t.kind==Kind::Ster || t.kind==Kind::Emmer || t.kind==Kind::Kruis || t.kind==Kind::Geiser) return t.clock<=0.;
+    if(t.kind==Kind::Beving) return uitbarsting>9.;
     if(t.kind==Kind::Wiel) return t.eerst>=0 && !t.count && t.clock<=0. && things[size_t(t.eerst)].v<=0.;
     return true;
 }
@@ -473,6 +683,41 @@ void Dorp::Touch(Game& g,int i,bool mine)
         if(t.v>=1.) { if(t.clock>0.) return; t.v=0.; t.count=0; Loud(Say::Hijs); break; }
         t.v=std::min(1.,t.v+.17); ++t.count; if(mine) t.who=g.words.me; Loud(Say::Hijs,double(t.count)); break;
     case Kind::Ster: if(t.clock>0.) return; t.clock=5.5; ++t.count; t.v+=1.25+.5*double(t.count%3); Loud(Say::Koepel); if(mine) cheer=1.2; break;
+    case Kind::Emmer: if(t.clock>0.) return; t.clock=Kiept; ++t.count; t.v=std::max(.35,t.v); Loud(Say::Kiep); if(mine) cheer=1.2; break;
+    case Kind::Trom: {
+        // Every tap is the next note of the song. Two who drum together, each on his own: two tones at once, and those at the bar dance.
+        const bool samen=t.clock>.9 && (t.who==g.words.me)!=mine; t.clock=2.2; ++t.count; t.v=samen?1.:std::max(0.,t.v-.2); Loud(Say::Trom,double(t.count-1)+(samen?1000.:0.)); if(mine && samen) cheer=1.2; break; }
+    case Kind::Slinger: {
+        // Every pull gives the parade a push. When somebody pulls the other handle at the same time it goes much quicker; fast enough, and it is a feast.
+        const bool samen=t.eerst>=0 && things[size_t(t.eerst==i?i+1:t.eerst)].clock>.4; t.clock=1.3; ++t.count; t.v=std::min(10.,t.v+4.5); stoet.v=std::min(3.2,stoet.v+(samen?.75:.42)); Loud(Say::Slinger,stoet.v);
+        if(mine) cheer=std::max(cheer,.6);
+        if(stoet.v>2.5 && stoet.feest<=0.) { stoet.feest=14.; Tell(Say::Feest,stoet.top.x,stoet.top.y,stoet.top.z,samen?1.5:1.); if(mine) { cheer=2.6; stars|=4096; } }
+        break; }
+    case Kind::Reus: if(t.clock>1.2) return; t.clock=2.4; ++t.count; golf={a.x,a.y,0.,1.}; Loud(Say::Reus,double(t.count%3)); if(mine) cheer=1.4; break;
+    case Kind::Perronbel: if(t.clock>1.6) return; t.clock=2.6; ++t.count; t.v=std::max(t.v,0.)+3.; Loud(Say::Perron,1.); break;
+    case Kind::Kist: if(t.clock>4.) return; t.clock=6.; ++t.count; Loud(Say::Kist,double(t.count%4)); if(mine) cheer=1.4; break;
+    case Kind::Kruis: {
+        // Every press is a spadeful, his friends' count as well. Then it comes up: something else every time round, the same for everybody.
+        if(t.clock>0.) return;
+        ++t.count; Loud(Say::Schep,double(t.count));
+        if(t.count<Diep) break;
+        const int k=(t.eerst+3*std::max(0,t.keer))%Vondsten; ++t.keer; t.count=0; t.clock=42.; t.v=double(k); const bool nieuw=!Heeft(k);
+        Loud(Say::Vondst,double(k)+(nieuw?100.:0.)); if(mine || std::hypot(him.x-a.x,him.y-a.y)<40.) { stars|=1<<(14+k); vondst=k; vondstTijd=0.; cheer=2.4; }
+        if((stars>>14&255)==255 && !(stars>>22&1)) { stars|=1<<22; schatfeest=16.; Tell(Say::Schatfeest,kruin.x,kruin.y,kruin.z); }
+        break; }
+    case Kind::Beving: {
+        // Every landing, his or a friend's, makes the needle swing wider. Two in the same moment count for more.
+        if(uitbarsting<9.) return;
+        const bool samen=t.clock>.7 && (t.who==g.words.me)!=mine; t.clock=1.3; ++t.count; t.a=std::min(1.6,t.a+.55); t.v=std::min(1.,t.v+(samen?Trilt*1.7:Trilt)); Loud(Say::Beving,t.v);
+        if(t.v>=.999) { t.v=0.; uitbarsting=0.; ++uitbarstingen; Tell(Say::Uitbarsting,VolcanoX,VolcanoY,LavaHeight,samen?1.3:1.); if(mine || std::hypot(him.x-a.x,him.y-a.y)<60.) { stars|=1<<25; cheer=3.; } }
+        break; }
+    case Kind::Tank:
+        // Full for whoever stopped there. A push on the pump while it runs helps; without a car it only says glug.
+        if(t.clock>Napret) { if(!t.keer || clock-t.a<.25) return; t.a=clock; t.clock=std::max(Napret+.01,t.clock-.55); Loud(Say::Tank,1.-(t.clock-Napret)/Vultank); if(mine) cheer=std::max(cheer,.5); break; }
+        if(t.clock>0.) return;
+        t.clock=Napret+(t.keer?Vultank:.01); ++t.count; Loud(Say::Tank,0.); break;
+    case Kind::Geiser: if(t.clock>0.) return; t.clock=.6+Spuit+Giet; ++t.count; Tell(Say::Water,pijp.x,pijp.y,pijp.z,1.,i); break;
+    case Kind::Fluit: if(t.clock>0.) return; t.clock=1.; ++t.count; Loud(Say::Stoomfluit,double(t.count%2)); break;
     case Kind::Big: { if(t.clock>0.) return; t.clock=1.; ++t.count; Loud(Say::Knor,1.4); const int k=i-eersteBig; if(k>=0 && k<Biggen) { biggen[size_t(k)].blij=1.; biggen[size_t(k)].dhop=2.4; biggen[size_t(k)].hop=std::max(.01,biggen[size_t(k)].hop); } break; }
     }
     if(mine) { t.who=g.words.me; if(g.words.on) g.words.Tell(Topic::Dorp,Bag().Byte(Touched).Byte(uint32_t(i)).bytes); }
@@ -489,7 +734,7 @@ void Dorp::Hear(Game& g)
     for(Words::Word w;g.words.Take(Topic::Dorp,w);) {
         Unbag u(w.bytes); const int kind=int(u.Byte());
         if(kind==Goes) { const int way=u.Byte()?1:-1; if(u.ok && lift.way==0 && (way>0)==(lift.s<RopeLong()*.5)) Leave(way); }
-        else if(kind==Touched) { const int i=int(u.Byte()); if(u.ok) Touch(g,i,false); }
+        else if(kind==Touched) { const int i=int(u.Byte()); if(u.ok) { if(i<int(things.size()) && things[size_t(i)].kind==Kind::Tank && things[size_t(i)].clock<=0. && !things[size_t(i)].keer) things[size_t(i)].keer=1; Touch(g,i,false); } }
         else if(kind==Flies) { const int n=int(u.Byte()); if(u.ok) { const int k=std::min(n&15,Lampen); vlucht.lampen=std::max(vlucht.lampen,k); vlucht.brandt=25.; vlucht.juich=n&128?6.:3.; Tell(n&128?Say::Geland:Say::Honderd,SummitX+8.,SummitY,SummitTop+11.,double(k),1); } }
         else if(kind==Heap) { const double b=u.Byte()/200.; if(u.ok) berg=std::max(berg,std::min(1.,b)); }
     }
@@ -499,8 +744,8 @@ void Dorp::Hear(Game& g)
         if(!g.words.on || i==g.words.me || !g.words.Two(Topic::Dorp,i,p,q,k)) { if(a.age>1.5) a=Ander(); continue; }
         const auto Read=[](const std::string& b,double* v,int& vlag) { Unbag u(b); vlag=int(u.Byte()); for(int j=0;j<4;j++) v[j]=u.Fix(j==0?.02:.002,j==0?3:2); return u.ok; };
         double v0[4],v1[4]; int f0=0,f1=0; if(!Read(p->bytes,v0,f0) || !Read(q->bytes,v1,f1)) continue;
-        const bool same=(f0&3)==(f1&3) && std::abs(v1[0]-v0[0])<20.; for(int j=0;j<4;j++) v0[j]=same?v0[j]+(v1[j]-v0[j])*k:v1[j];
-        a.rijdt=f1&1; a.achterop=f1&2; a.s=std::clamp(v0[0],0.,dorp::Slee().Long()); a.w=std::clamp(v0[1],-1.4,1.4); a.hop=std::clamp(v0[2],0.,6.); a.v=std::clamp(v0[3]*10.,0.,60.); a.age=0.; a.bij=(f1&2)?(f1>>4)&7:-1;
+        const bool same=(f0&7)==(f1&7) && std::abs(v1[0]-v0[0])<20.; for(int j=0;j<4;j++) v0[j]=same?v0[j]+(v1[j]-v0[j])*k:v1[j];
+        a.rijdt=f1&1; a.achterop=f1&2; a.baan=f1&4?1:0; a.s=std::clamp(v0[0],0.,dorp::Slee(a.baan).Long()); a.w=std::clamp(v0[1],-1.4,1.4); a.hop=std::clamp(v0[2],0.,6.); a.v=std::clamp(v0[3]*10.,0.,60.); a.age=0.; a.bij=(f1&2)?(f1>>4)&7:-1;
         // The one with the lowest number says where the cabins and the train are.
         if(f1&8) {
             Unbag u(q->bytes); u.Byte(); for(int j=0;j<4;j++) u.Fix(j==0?.02:.002,j==0?3:2);
@@ -555,21 +800,22 @@ void Dorp::Cable(Game& g,const Control& c,double dt)
 
 void Dorp::Glide(Game& g,const Control& c,double dt)
 {
-    const Baan& b=dorp::Slee();
     if(on==Behind) {
         const bool there=bij>=0 && bij<8 && anderen[size_t(bij)].rijdt && anderen[size_t(bij)].age<1.2;
         if(!there) { const Seat q=Sits(); (void)q; Drop(g); return; }
-        slee.s=anderen[size_t(bij)].s; slee.v=anderen[size_t(bij)].v; slee.w=anderen[size_t(bij)].w; slee.hop=anderen[size_t(bij)].hop;
-        if(slee.s>b.Long()-3. && slee.v<1.) { ++runs; stars|=1; Drop(g); }
+        slee.baan=anderen[size_t(bij)].baan; slee.s=anderen[size_t(bij)].s; slee.v=anderen[size_t(bij)].v; slee.w=anderen[size_t(bij)].w; slee.hop=anderen[size_t(bij)].hop;
+        if(slee.s>dorp::Slee(slee.baan).Long()-3. && slee.v<1.) { ++runs; stars|=slee.baan?1<<24:1; Drop(g); }
         return;
     }
-    Slee& q=slee; if(on!=Sledge) return;
+    Slee& q=slee; if(on!=Sledge) return; const Baan& b=dorp::Slee(q.baan); const bool as=q.baan==1;
     q.tijd+=dt; const Punt p=b.On(q.s); const double all=b.Long();
     if(since<.9) return;                                     // he sits down and takes hold
     const bool off=since>2.2 || c.go>.2 || q.v>.05; if(!off) return;
     const double steil=p.ahead.z,k=b.Bend(q.s);
     // Down it goes by itself; forward makes it a little quicker, back brakes, and high on the wall it costs something.
-    double a=-Zwaar*steil-.20-.0060*q.v*q.v+(c.go>.2?.75+.0012*q.v*q.v:0.)-(q.hop<=0.?2.8*std::clamp(c.brake,0.,1.):0.)-(q.hop<=0.?.22*std::max(0.,std::abs(q.w)-.75)*q.v:0.);
+    // Ash is rougher than ice, and the volcano is steep: its run brakes by itself where it flies out over the slope.
+    double a=-Zwaar*steil-(as?.42:.20)-(as?.0125:.0060)*q.v*q.v+(c.go>.2?.75+.0012*q.v*q.v:0.)-(q.hop<=0.?2.8*std::clamp(c.brake,0.,1.):0.)-(q.hop<=0.?.22*std::max(0.,std::abs(q.w)-.75)*q.v:0.);
+    if(as && std::abs(k)>.035 && q.v>14.) a-=.55*(q.v-14.);
     if(q.s>all-52.) { const double left=std::max(.05,all-2.4-q.s),want=q.v*q.v/(2.*left); if(want>1.) a=std::min(a,-want); }
     q.v=std::max(q.s<all-6.?2.4:.0,q.v+a*dt); if(q.s>=all-2.6) { q.v=0.; }
     q.s=std::min(all-2.4,q.s+q.v*dt);
@@ -582,14 +828,14 @@ void Dorp::Glide(Game& g,const Control& c,double dt)
     } else { q.dw+=(stuur*2.2-q.dw*.8)*dt; q.dhop-=Zwaar*.80*dt; q.hop+=q.dhop*dt; if(q.hop<=0.) { Tell(Say::Val,p.at.x,p.at.y,p.at.z,std::clamp(-q.dhop/5.,.2,1.5)); q.hop=q.dhop=0.; } }
     q.w+=q.dw*dt; if(std::abs(q.w)>Rand) { q.w=q.w>0.?Rand:-Rand; q.dw*=-.15; }
     const double before=q.s-q.v*dt;
-    for(double s:Schansen()) if(before<s && q.s>=s && q.v>7.) { q.hop=.02; q.dhop=1.5+.13*q.v; cheer=1.6; const V at=OnSledge(q.s,q.w,0.).at; Tell(Say::Juich,at.x,at.y,at.z); }
+    for(double s:Schansen(q.baan)) if(before<s && q.s>=s && q.v>7.) { q.hop=.02; q.dhop=1.5+.13*q.v; cheer=1.6; const V at=OnSledge(q.s,q.w,0.,q.baan).at; Tell(Say::Juich,at.x,at.y,at.z); }
     if(c.jump && q.hop<=0. && q.v>4.) { q.hop=.02; q.dhop=2.7; }
-    if(c.horn && q.schraap<=0.) { q.schraap=.7; const V at=OnSledge(q.s,q.w,0.).at; Tell(Say::Fluit,at.x,at.y,at.z); } q.schraap=std::max(0.,q.schraap-dt);
-    const auto& l=Bellen();
+    if(c.horn && q.schraap<=0.) { q.schraap=.7; const V at=OnSledge(q.s,q.w,0.,q.baan).at; Tell(Say::Fluit,at.x,at.y,at.z); } q.schraap=std::max(0.,q.schraap-dt);
+    const auto& l=Bellen(q.baan);
     for(;q.volgende<int(l.size()) && l[size_t(q.volgende)].s<=q.s;++q.volgende) {
-        const Bel& e=l[size_t(q.volgende)]; if(q.hop<1.6 && std::abs(e.w-q.w)<.40) { ++q.bellen; q.gehad|=1u<<q.volgende; last=e.toon; const V at=OnSledge(e.s,e.w,.9).at; Tell(Say::Bel,at.x,at.y,at.z,double(e.toon),q.volgende); if(q.bellen%8==0) cheer=1.2; }
+        const Bel& e=l[size_t(q.volgende)]; if(q.hop<1.6 && std::abs(e.w-q.w)<.40) { ++q.bellen; q.gehad|=1u<<q.volgende; last=e.toon; const V at=OnSledge(e.s,e.w,.9,q.baan).at; Tell(Say::Bel,at.x,at.y,at.z,double(e.toon),q.volgende); if(q.bellen%8==0) cheer=1.2; }
     }
-    if(q.s>=all-2.6 && q.klaar==0.) { q.klaar=.01; ++runs; best=std::max(best,q.bellen); stars|=1; if(q.bellen>=16) stars|=2; cheer=3.; const V at=OnSledge(q.s,0.,0.).at; Tell(Say::Finish,at.x,at.y,at.z,double(q.bellen)); }
+    if(q.s>=all-2.6 && q.klaar==0.) { q.klaar=.01; ++runs; if(as) stars|=1<<24; else { best=std::max(best,q.bellen); stars|=1; if(q.bellen>=16) stars|=2; } cheer=3.; const V at=OnSledge(q.s,0.,0.,q.baan).at; Tell(as?Say::Asrit:Say::Finish,at.x,at.y,at.z,double(q.bellen)); }
     if(q.klaar>0.) { q.klaar+=dt; q.w*=std::exp(-4.*dt); if(q.klaar>1.1 && (q.klaar>3.2 || c.go>.4 || c.brake>.4 || c.jump || std::abs(c.steer)>.5)) Drop(g); }
 }
 
@@ -687,6 +933,150 @@ void Dorp::Farm(Game& g,const Control& c,double dt)
 }
 
 // From the platform down the run-in, up the jump and far over the edge.
+void Dorp::Zonnig(Game& g,const Control& c,double dt)
+{
+    // One clock for the little train, whoever looks: a game that lags behind catches up.
+    const Stoomtijd was=Stoom(stoomklok); stoomklok+=dt; if(g.words.on) { const double off=g.words.clock-stoomklok; stoomklok+=std::abs(off)>30. && on!=Zomer?off:std::clamp(off,-.3*dt,(on==Zomer?.5:3.)*dt); }
+    const Stoomtijd nu=Stoom(stoomklok); if(!wakeZon && on!=Zomer) return;
+    const V schouw=[&]{ const Punt p=Rijtuig(0,stoomklok); return V{p.at.x+p.ahead.x*4.2,p.at.y+p.ahead.y*4.2,Ground+4.5}; }();
+    if(fluit>=0) things[size_t(fluit)].at=schouw;
+    if(was.staat && !nu.staat) Tell(Say::Stoomfluit,schouw.x,schouw.y,schouw.z,2.);
+    if(on==Zomer) {
+        if((c.horn || c.jump) && since>.4 && fluit>=0) { if(things[size_t(fluit)].clock<=0.) Touch(g,fluit,true); }
+        if(nu.om-rondje_>OvaalLang()*.93 && !(stars&8192)) { stars|=8192; cheer=2.4; Tell(Say::Juich,him.x,him.y,him.z); }
+    } else {
+        // The engine never runs anybody over: whoever is on the rails is pushed aside, with a hop.
+        Pose& me=g.fleet[size_t(g.active)]; const bool te=g.active==Foot; if(te?on==None && !g.Swimming():!g.airborne) if(me.z<Ground+3.6 && me.z>Ground-1. && nu.v>.4) for(int i=0;i<Rijtuigen;i++) {
+            const Punt p=Rijtuig(i,stoomklok); const double dx=me.x-p.at.x,dy=me.y-p.at.y,langs=dx*p.ahead.x+dy*p.ahead.y,naast=dy*p.ahead.x-dx*p.ahead.y,ruim=te?1.80:2.9,half=(i?5.6:6.6)+(te?.4:2.);
+            if(std::abs(langs)>half || std::abs(naast)>ruim) continue;
+            const double kant=naast>=0.?1.:-1.,stap=std::min(ruim+.05-std::abs(naast),(te?9.:7.)*dt); me.x-=p.ahead.y*kant*stap; me.y+=p.ahead.x*kant*stap;
+            if(te && !g.airborne && std::abs(naast)<1.4) { me.vz=3.6; g.airborne=true; Tell(Say::Zwiep,me.x,me.y,me.z); } if(!te) me.speed*=std::exp(-3.*dt);
+            if(fluit>=0 && things[size_t(fluit)].clock<=0.) Touch(g,fluit,false);
+            break;
+        }
+    }
+    // The parade and its tune.
+    Stoet& q=stoet; q.feest=std::max(0.,q.feest-dt); q.v=q.v<.04?0.:q.v*std::exp(-.24*dt); q.a=std::fmod(q.a+q.v*.40*dt,2.*PIE*64.);
+    if(q.v>.14 && (q.noot-=dt)<=0.) { q.noot=.33/std::clamp(.55+.42*q.v,.6,1.9); Tell(Say::Klokspel,q.top.x,q.top.y,q.top.z-10.,double(q.toon++),q.feest>0.?1:0); }
+    if(q.v<=.14 && q.noot<=0.) q.toon=0;
+    // The clock strikes, and for every hour the parade goes round a little by itself.
+    const int uur=int(std::floor(g.weather.hour+1.e-6))%24; if(q.uur>=0 && uur==(q.uur+1)%24) { q.slagen=(uur+11)%12+1; q.slag=.2; q.v=std::max(q.v,1.1); } q.uur=uur;
+    if(q.slagen>0 && (q.slag-=dt)<=0.) { q.slag=1.35; --q.slagen; Tell(Say::Slag,q.top.x,q.top.y,q.top.z-9.); }
+    // Sunflowers: when he lands from a jump between them, a small wave runs away from him.
+    golf.t+=dt; const double bx=him.x-VillageX,by=him.y-VillageY; const bool tussen=him.foot && bx>10. && by>10. && std::hypot(bx,by)>38. && std::hypot(bx/RailX,by/RailY)<.84;
+    if(tussen && sprong && !g.airborne && golf.t>.9) { golf={him.x,him.y,0.,.55}; Tell(Say::Ritsel,him.x,him.y,him.z+1.6,.6); } sprong=g.airborne;
+}
+double Dorp::Tonghoog(double u,double v) const
+{
+    // The rows of tong() in schat.py: outside at v=5, down its throat at -5.2.
+    const double q=(v+5.2)/10.2; if(q<0. || q>1.) return -9.; const double half=q>.62?TongHalf*std::sqrt(std::max(0.,1.-std::pow((q-.62)/.38,2.6))):TongHalf-.25*(1.-q/.62); if(std::abs(u)>=half) return -9.;
+    const double top=.52*std::pow(std::max(0.,std::sin(PIE*std::min(1.,.12+.92*q))),.6)*(q<.7?1.:(1.-(q-.7)*(q-.7)/.09)*.85+.15); return std::max(0.,top*std::pow(1.-u*u/(half*half),.225));
+}
+void Dorp::Schateiland(Game& g,double dt)
+{
+    lach+=dt; vondstTijd+=dt; schatfeest=std::max(0.,schatfeest-dt); if(!wakeSchat || !heeftSchedel) return;
+    // Somebody comes in between the teeth: it laughs. Not every time, or it is no joke any more.
+    const auto Binnen=[&](double x,double y,double z) { return std::abs(x-tong.x)<3.6 && y>tong.y+1.5 && y<tong.y+5.5 && z<Ground+3.; };
+    bool in=him.foot && Binnen(him.x,him.y,him.z); for(const V& o:others) in=in || Binnen(o.x,o.y,o.z);
+    if(in && !mondvol && lach>14.) { lach=0.; Tell(Say::Lach,tong.x,tong.y+4.,Ground+7.); } mondvol=in;
+    if(schatfeest>0. && std::fmod(schatfeest,4.)<dt) { lach=0.; Tell(Say::Lach,tong.x,tong.y+4.,Ground+7.); }
+    if(g.active!=Foot || on!=None) { valt=hoogst=0.; return; }
+    Pose& me=g.fleet[size_t(Foot)]; if(g.airborne) hoogst=std::max(hoogst,me.z);
+    // Through the hole in the crown, at a run or not: the draught of the cave takes him to the middle, so that he always comes down in the gold and never beside it.
+    if(const double ox=schathoop.x-me.x,oy=schathoop.y-me.y;g.airborne && g.riding<0 && me.vz<0. && hoogst>schathoop.z+20. && me.z>schathoop.z+1. && me.z<schathoop.z+24.6 && std::hypot(ox,oy)<5.) {
+        const double naar=1.-std::exp(-3.2*dt); me.speed*=std::exp(-6.*dt); me.x+=ox*naar; me.y+=oy*naar;
+    }
+    if(!g.airborne && valt<-2.2 && g.riding<0) {
+        const double hard=-valt,u=me.x-tong.x,v=-(me.y-tong.y),ver=std::hypot(me.x-schathoop.x,me.y-schathoop.y);      // it looks north: along the tongue is -y
+        if(const double t=Tonghoog(u,v);t>-1. && me.z<Ground+t+.5) {
+            // Two on it at the same time throw each other higher.
+            bool samen=false; for(const V& o:others) samen=samen || (std::abs(o.x-tong.x)<TongHalf+.3 && std::abs(o.y-tong.y)<5.4 && o.z<Ground+4.5);
+            me.vz=std::min(samen?10.5:8.4,3.4+hard*(samen?.72:.60)); g.airborne=true; ++stuit; Tell(Say::Tong,me.x,me.y,me.z,std::min(2.,me.vz/6.)); if(stuit%4==0) { lach=0.; Tell(Say::Lach,tong.x,tong.y+4.,Ground+7.); } cheer=std::max(cheer,.8);
+        } else if(ver<GoudWijd && me.z<schathoop.z+GoudHoog+.4 && hard>3.) {
+            me.vz=std::min(5.2,hard*.34); g.airborne=true; Tell(Say::Munten,me.x,me.y,me.z,std::min(2.4,hard/7.)); cheer=1.4;
+            if(hoogst>schathoop.z+20.) { stars|=1<<23; cheer=2.6; lach=0.; Tell(Say::Lach,tong.x,tong.y+4.,Ground+7.); } hoogst=me.z;
+        }
+    }
+    valt=g.airborne?me.vz:0.; if(!g.airborne) hoogst=me.z;
+}
+// The laughing signs: where they stand follows from the roads, so that they move along when a road does.
+static const struct { const char* weg; double langs; int heen; } Bordplek[]={{"ring",90.,1},{"pas",90.,1},{"pas",1320.,1},{"pas",1920.,-1},{"hoog",1120.,1},{"hoog",1920.,1},{"hoog",2720.,1},{"hoog",3150.,-1},{"goud-2",90.,1},{"goud-2",960.,1},{"goud-2",520.,-1},{"kust",90.,1},{"kust",890.,1},{"dorp",230.,1},{"dorp",670.,-1},{"raket",890.,1},{"race",540.,1},{"race",1340.,1},{"race",1890.,-1},{"zuid",120.,1},{"zuid",920.,1},{"kart",90.,1},{"kart",520.,-1},{"loch",90.,1},{"loch",1020.,1},{"reus-2",580.,1},{"reus-2",1410.,1},{"kaap",190.,1},{"kaap",620.,-1},{"vuur",120.,1},{"vuur",920.,1},{"vuur",1770.,1},{"heuvel",90.,1},{"heuvel",900.,1},{"rondweg",520.,1}};
+// The lines from the driving seat to every sign, from sixty metres away until he is nearly there. No tree may take root on them.
+const std::vector<Zicht>& dorp::Bordzicht()
+{
+    static const std::vector<Zicht> all=[] { std::vector<Zicht> l;
+        for(const auto& w:Bordplek) for(const auto& r:CountryRoads()) if(!std::strcmp(r.id,w.weg)) {
+            double yaw=0.; const Waypoint p=RoadAt(r,w.langs,&yaw); const double go=w.heen>0?yaw:yaw+PIE,off=r.half+1.9,sx=p.x-std::sin(go)*off,sy=p.y+std::cos(go)*off;
+            for(double ver=12.;ver<=60.;ver+=8.) {
+                const double s=w.langs-w.heen*ver; if(s<0. || s>RoadLength(r)) break;
+                double hier=0.; const Waypoint q=RoadAt(r,s,&hier); if(w.heen<0) hier+=PIE; l.push_back({q.x-std::sin(hier)*r.half*.45,q.y+std::cos(hier)*r.half*.45,sx,sy});
+            }
+            break;
+        }
+        return l; }();
+    return all;
+}
+void Dorp::Bordjes(Game& g,double dt)
+{
+    if(borden.empty()) for(const auto& w:Bordplek) for(const auto& r:CountryRoads()) if(!std::strcmp(r.id,w.weg)) {
+        Bord b; double yaw=0.; const Waypoint p=RoadAt(r,w.langs,&yaw); const double go=w.heen>0?yaw:yaw+PIE,off=r.half+1.9;
+        b.at={p.x-std::sin(go)*off,p.y+std::cos(go)*off,0.}; b.at.z=Terrain(b.at.x,b.at.y); b.yaw=go+PIE; b.er=std::abs(b.at.z-p.z)<.7 && !RailKeep(b.at.x,b.at.y); borden.push_back(b); break;
+    }
+    const Pose& me=g.Player(); const bool voet=g.active==Foot;
+    for(size_t i=0;i<borden.size();i++) {
+        Bord& b=borden[i]; if(!b.er) continue; b.laatst+=dt; int hoe=0;
+        for(float& s:b.stil) s=std::max(0.f,s-float(dt));
+        const auto Langs=[&](int wie,double x,double y,double z,double vx,double vy,bool te_voet,double wijd) {
+            const double dx=x-b.at.x,dy=y-b.at.y,ver=std::hypot(dx,dy); if(ver>60. || std::abs(z-b.at.z)>7.) return;
+            const double v=std::hypot(vx,vy)*(te_voet?2.6:1.); const bool voor=dx*std::cos(b.yaw)+dy*std::sin(b.yaw)>-4.;
+            if(voor && ver<(te_voet?16.:60.)) {
+                const int h=v>21.?3:v>11.5?2:v>1. || ver<16.?1:0; hoe=std::max(hoe,h);
+                float& stil=b.stil[size_t(std::clamp(wie+1,0,8))];
+                if(h>0 && v>1. && ver<(te_voet?5.:13.) && stil<=0.f) {
+                    stil=5.f; const bool samen=b.wie!=wie && b.wie>-2 && b.laatst<5.; b.wie=wie; b.laatst=0.; if(samen) hoe=3;
+                    if(samen || h==3) b.toer=samen?6.*PIE:4.*PIE;
+                    Tell(samen?Say::Samenlach:Say::Bordlach,b.at.x,b.at.y,b.at.z+Bordhoog,double(h),int(i)); if(wie<0) cheer=std::max(cheer,.35*h);
+                }
+            }
+            // Against the post: it bends along with him and swings back.
+            if(ver<wijd+.25 && std::abs(z-b.at.z)<2.2 && v>.6) { if(b.buig<.15) Tell(Say::Boing,b.at.x,b.at.y,b.at.z+1.,std::min(1.6,.5+v/20.),int(i)); if(b.buig<.4) b.kant=std::atan2(vy,vx); b.buig=std::min(1.35,b.buig+dt*(3.+v*.6)); b.vbuig=std::max(b.vbuig,0.); }
+        };
+        Langs(-1,me.x,me.y,me.z,me.speed*std::cos(me.yaw),me.speed*std::sin(me.yaw),voet,voet?.35:g.Ride().width*.5);
+        for(size_t k=0;k<g.company.all.size();k++) { const auto& f=g.company.all[k]; if(f.here) Langs(int(k),f.x,f.y,f.z,f.vx,f.vy,!f.rides,f.width); }
+        if(hoe>=b.hoe) { b.hoe=hoe; b.na=1.8; } else if((b.na-=dt)<=0.) { b.hoe=hoe; b.na=.4; }
+        b.toer*=std::exp(-1.7*dt); if(b.toer<.01) b.toer=0.;
+        if(b.buig!=0. || b.vbuig!=0.) { b.vbuig+=(-70.*b.buig-2.6*b.vbuig)*dt; b.buig+=b.vbuig*dt; if(std::abs(b.buig)<.002 && std::abs(b.vbuig)<.02) b.buig=b.vbuig=0.; }
+    }
+}
+// Beside a pump: `keer` is 1 while a friend's car stands there, 2 for his own, 3 when it is full; 0 as soon as it has left.
+void Dorp::Tanken(Game& g)
+{
+    const Pose& p=g.Player();
+    const bool rijdt=g.active!=Foot && g.Ride().kind==island::Kind::Car && !g.airborne;
+    // Anywhere under the roof is good: the nearest pump serves him, and goes on serving him while he creeps along.
+    int dicht=-1; double ver=7.;
+    if(rijdt) for(size_t i=0;i<things.size();i++) { const Thing& t=things[i]; if(t.kind!=Kind::Tank || std::abs(p.z-t.at.z)>2.) continue; const double d=std::hypot(p.x-t.at.x,p.y-t.at.y); if(t.keer>=2 && d<8.) { dicht=int(i); break; } if(d<ver) { ver=d; dicht=int(i); } }
+    for(size_t i=0;i<things.size();i++) {
+        Thing& t=things[i]; if(t.kind!=Kind::Tank) continue;
+        const bool hier=int(i)==dicht;
+        if(!hier) { if(t.keer>=2) { t.keer=0; if(t.clock>Napret) t.clock=Napret; } if(t.keer==1 && t.clock<=0.) t.keer=0; continue; }
+        if(t.keer==0 && t.clock<=0. && std::abs(p.speed)<1.2) { t.keer=2; Touch(g,int(i),true); }
+    }
+}
+void Dorp::Vuurberg(Game& g,double dt)
+{
+    uitbarsting+=dt; if(!wakeVuur) { los=false; return; }
+    Pose& me=g.fleet[size_t(Foot)]; const bool voet=g.active==Foot && on==None && g.riding<0;
+    // The geyser takes along whoever stands in it, as high as a house; an umbrella brings him down.
+    if(voet && Spuiten() && std::hypot(me.x-pijp.x,me.y-pijp.y)<Pijpwijd+(me.z>pijp.z+1.5?.9:0.) && me.z>pijp.z-1.6 && me.z<pijp.z+13.) {
+        if(!g.airborne || me.vz<4.) { if(plof<=0.) { plof=1.; stars|=1<<26; cheer=2.4; Tell(Say::Zwiep,me.x,me.y,me.z); } }
+        g.airborne=true; me.vz=std::max(me.vz,me.z<pijp.z+7.?12.:me.vz+30.*dt); me.speed*=std::exp(-3.*dt); nat=6.;
+    }
+    plof=std::max(0.,plof-dt);
+    // The needle: a landing near it.
+    if(voet && beving>=0 && los && !g.airborne) { const Thing& t=things[size_t(beving)]; if(std::hypot(me.x-t.at.x,me.y-t.at.y)<4.2 && std::abs(me.z-t.at.z)<1. && Kan(t)) Touch(g,beving,true); }
+    los=voet && g.airborne;
+}
 void Dorp::Spring(Game& g,double dt)
 {
     Vlucht& q=vlucht; const Pose& p=g.Player(); const bool rijdt=g.active!=Foot && g.Ride().kind==island::Kind::Car;
@@ -710,24 +1100,25 @@ void Dorp::Spring(Game& g,double dt)
 void Dorp::Step(Game& g,const Control& c,double dt)
 {
     if(!ready) Lay();
-    clock+=dt; since+=dt; cheer=std::max(0.,cheer-dt);
+    clock+=dt; since+=dt; cheer=std::max(0.,cheer-dt); nat=std::max(0.,nat-dt);
     const Pose& p=g.Player(); him={p.x,p.y,p.z,g.active==Foot && on==None};
     if((sight-=dt)<=0.) {
         sight=.1; others.clear(); for(const auto& f:g.company.all) if(f.here) others.push_back({f.x,f.y,f.z});
         const auto Close=[&](double x,double y,double r) { if(std::hypot(him.x-x,him.y-y)<r) return true; for(const V& o:others) if(std::hypot(o.x-x,o.y-y)<r) return true; return false; };
-        wakeWinter=Close(-1000.,-2380.,900.); wakeGold=Close(WestX,WestY,700.); wakeFarm=Close(FarmX+40.,FarmY+70.,260.);
+        wakeWinter=Close(-1000.,-2380.,900.); wakeGold=Close(WestX,WestY,700.); wakeFarm=Close(FarmX+40.,FarmY+70.,260.); wakeSea=Close(BeachX,BeachY,320.); wakeZon=Close(VillageX,VillageY,300.); wakeSchat=Close(TreasureX,TreasureY,300.); wakeVuur=Close(VolcanoX+130.,VolcanoY-60.,420.);
     }
     if(g.words.on) Hear(g); else for(Ander& a:anderen) a=Ander();
     if(wakeWinter || on==Cabin) Cable(g,c,dt);
     if(on==Sledge || on==Behind) Glide(g,c,dt);
     if(wakeGold || on==Train) Roll(g,c,dt);
-    Farm(g,c,dt);
+    Farm(g,c,dt); Zonnig(g,c,dt); Schateiland(g,dt); Vuurberg(g,dt); Tanken(g); Bordjes(g,dt);
     if(wakeWinter || vlucht.vliegt || vlucht.brandt>0.) Spring(g,dt);
     // Two who got on in the same moment sit in each other: whoever comes later in the row moves up.
     if(on!=None && on!=Sledge && on!=Behind && since>.25 && since<2. && !g.words.Leads()) {
         const Seat q=Sits(); bool same=false; for(const V& o:others) if(std::hypot(o.x-q.x,o.y-q.y)<(on==Wiek?1.2:.42) && std::abs(o.z+.46-q.z)<.9) same=true;
         if(same && on==Cabin) bench=1-bench;
         else if(same && on==Train) place=(place+1)%Seats;
+        else if(same && on==Zomer) zetel=(zetel+1)%Banken;
         else if(same && on==Wiek) { const V v=Voet(); Pose& me=g.fleet[size_t(Foot)]; on=None; molen.wiek=-1; molen.wil=6.; me.x=v.x; me.y=v.y; me.z=Terrain(v.x,v.y); me.speed=me.vz=0.; }
     }
     if(on!=None) {
@@ -752,6 +1143,21 @@ void Dorp::Step(Game& g,const Control& c,double dt)
             if(was<1. && t.a>=1.) { t.clock=14.; Tell(Say::Wappert,t.at.x,t.at.y,t.at.z,1.,int(i)); if(std::hypot(him.x-t.at.x,him.y-t.at.y)<6.) { stars|=512; cheer=2.4; } }
             break; }
         case Kind::Ster: { t.a=Naar(t.a,t.v,.42*dt); if(klok>.8 && t.clock<=.8) Tell(Say::Ster,t.at.x,t.at.y,t.at.z,double(t.count),int(i)); break; }
+        case Kind::Emmer:
+            if(t.clock<=0.) {
+                if(!wakeSea) break;
+                const double was=t.v; t.v=std::min(1.,t.v+dt/Vult); t.a=Naar(t.a,0.,dt);
+                if(was<.86 && t.v>=.86) Tell(Say::Klokje,emmer.x,emmer.y,emmer.z);
+                if(t.v>=1. && g.words.Leads()) { Touch(g,int(i),false); if(g.words.on) g.words.Tell(Topic::Dorp,Bag().Byte(Touched).Byte(uint32_t(i)).bytes); }
+                break;
+            }
+            t.a=Naar(t.a,t.clock>1.3?2.15:0.,(t.clock>1.3?3.6:1.9)*dt);
+            if(klok>2.9 && t.clock<=2.9) {
+                Tell(Say::Plets,emmer.x,emmer.y,t.at.z,t.v,int(i));
+                if(him.foot && std::hypot(him.x-emmer.x,him.y-emmer.y)<Onder && him.z<emmer.z) { nat=9.; cheer=2.4; stars|=2048; }
+            }
+            if(t.clock<2.9) t.v=std::max(0.,t.v-.8*dt);
+            break;
         case Kind::Kerkklok: { const double was=t.a; t.v+=(-7.5*std::sin(t.a)-.10*t.v)*dt; t.a+=t.v*dt; if((was<0.)!=(t.a<0.) && std::abs(t.v)>.55) Tell(Say::Kerkklok,t.at.x,t.at.y,t.at.z+11.,std::min(1.,std::abs(t.v)/2.4),int(i)); break; }
         case Kind::Deur: {
             // Whoever walks through pushes them open, whichever side he comes from; behind him they swing to and fro.
@@ -764,6 +1170,15 @@ void Dorp::Step(Game& g,const Control& c,double dt)
         case Kind::Aambeeld: if(t.clock>0. && t.a==0. && t.clock<.24) { t.a=1.; Tell(Say::Hamer,t.at.x,t.at.y,t.at.z,1.+.1*(t.count%6),int(i)); } if(t.clock<=0.) t.a=0.; break;
         case Kind::Goudpan: if(t.clock>0. && t.clock<=dt*1.01) { berg=std::min(1.,berg+.004); Tell(Say::Goud,t.at.x,t.at.y,t.at.z+.8,1.,0); if(near<2.5) cheer=1.2; } break;
         case Kind::Melk: if(t.v>0.) { t.v-=dt; if(t.v<=0.) t.v=0.; } t.a=Naar(t.a,t.v>0.?1.:t.count/9.,dt*(t.v>0. || t.count?.6:1.6)); break;
+        case Kind::Beving: t.a*=std::exp(-(t.v>.5?.55:1.1)*dt); if(t.clock<=0.) t.v=std::max(0.,t.v-.045*dt); break;
+        case Kind::Geiser: if(klok>.6+Spuit && t.clock<=.6+Spuit) Tell(Say::Geiser,pijp.x,pijp.y,pijp.z,1.,int(i)); break;
+        case Kind::Tank: {
+            const int glug=int(klok/.32); if(t.clock>Napret && int(t.clock/.32)!=glug) Tell(Say::Tank,t.at.x,t.at.y,t.at.z,1.-(t.clock-Napret)/Vultank,int(i));
+            if(klok>Napret && t.clock<=Napret && t.keer) { Tell(Say::Getankt,t.at.x,t.at.y,t.at.z,1.,t.keer==2?1:0); if(t.keer==2) { cheer=2.; stars|=1<<27; } t.keer=3; }
+            break; }
+        case Kind::Kist: t.a=Naar(t.a,t.clock>1.1?1.:0.,(t.clock>1.1?2.6:1.5)*dt); break;
+        case Kind::Slinger: t.a=std::fmod(t.a+t.v*dt,2.*PIE); t.v*=std::exp(-1.5*dt); break;
+        case Kind::Perronbel: { t.v+=(-60.*t.a-1.6*t.v)*dt; t.a=std::clamp(t.a+t.v*dt,-.9,.9); if(klok>1.7 && t.clock<=1.7 && fluit>=0) { const V& f=things[size_t(fluit)].at; Tell(Say::Stoomfluit,f.x,f.y,f.z,1.); } break; }
         case Kind::Pomp: t.v=std::max(0.,t.v-dt*(.8+.5*t.v)); t.a=std::clamp(t.a+(t.v*.34-t.a)*(1.-std::exp(-1.4*dt)),0.,1.); break;
         default: break;
         }
@@ -771,7 +1186,7 @@ void Dorp::Step(Game& g,const Control& c,double dt)
     // What the others must see of him, and, from the one who leads, of the cabins and the train.
     if(g.words.on && (shown-=dt)<=0.) {
         shown=.05; const bool rides_=on==Sledge || on==Behind, leads=g.words.Leads();
-        Bag b; b.Byte((on==Sledge?1u:0u)|(on==Behind?2u:0u)|(leads?8u:0u)|(on==Behind?uint32_t(bij&7)<<4:0u)).Fix(rides_?slee.s:0.,.02,3).Fix(slee.w,.002,2).Fix(slee.hop,.002,2).Fix(slee.v*.1,.002,2);
+        Bag b; b.Byte((on==Sledge?1u:0u)|(on==Behind?2u:0u)|(rides_ && slee.baan?4u:0u)|(leads?8u:0u)|(on==Behind?uint32_t(bij&7)<<4:0u)).Fix(rides_?slee.s:0.,.02,3).Fix(slee.w,.002,2).Fix(slee.hop,.002,2).Fix(slee.v*.1,.002,2);
         if(leads) b.Fix(lift.s,.02,3).Fix(lift.v,.01,2).Fix(trein.s,.02,2).Fix(trein.v,.01,2).Byte(uint32_t(lift.way+1)|(trein.out?4u:0u));
         if(rides_ || leads || on==Cabin) g.words.Show(Topic::Dorp,b.bytes);
     }
@@ -780,47 +1195,58 @@ void Dorp::Step(Game& g,const Control& c,double dt)
 double Dorp::Floor(double x,double y,double z,double f) const
 {
     if(heeftHooi) if(const double d=std::hypot(x-hooi.x,y-hooi.y)/HooiWijd;d<1.) { const double own=hooi.z+HooiHoog*(1.-d*d)*(1.-.35*d*d); if(own<z+.55 && own>f) f=own; }
+    if(heeftSchedel && z<Ground+4. && std::abs(x-tong.x)<6. && y>tong.y-6. && y<tong.y+24.) {
+        if(const double d=std::hypot(x-schathoop.x,y-schathoop.y)/GoudWijd;d<1.) { const double own=schathoop.z+GoudHoog*(1.-d*d)*(1.-.35*d*d); if(own<z+.55 && own>f) f=own; }
+        if(const double t=Tonghoog(x-tong.x,-(y-tong.y));t>-1.) { const double own=Ground+t; if(own<z+.55 && own>f) f=own; }
+    }
     // The gutter carries him where it is a bridge and where it lies on the snow; there a bank goes up to its edge.
     constexpr double Edge=1.5302,High=.9593;       // Goot*sin(Rand), Goot*(1-cos(Rand))
-    double aside=0.; const Baan& b=dorp::Slee(); const double s=b.Near(x,y,z,Edge+Stut*Helling*1.7,5.,&aside); if(s<0.) return f;
-    const double a=std::abs(aside),h=b.At(s).z;
-    if(a<Edge) { const double own=h+Goot-std::sqrt(Goot*Goot-a*a); if(own<z+.55 && own>f) f=own; return f; }
-    const V p=b.At(s); if(h-Terrain(p.x,p.y)>=Stut) return f;
-    const double bank=h+High-(a-Edge)/Helling; if(bank<z+.55 && bank>f) f=bank;
+    for(int baan=0;baan<Sleebanen;baan++) {
+        double aside=0.; const Baan& b=dorp::Slee(baan); const double s=b.Near(x,y,z,Edge+Stut*Helling*1.7,5.,&aside); if(s<0.) continue;
+        const double a=std::abs(aside),h=b.At(s).z;
+        if(a<Edge) { const double own=h+Goot-std::sqrt(Goot*Goot-a*a); if(own<z+.55 && own>f) f=own; return f; }
+        const V p=b.At(s); if(h-Terrain(p.x,p.y)>=Stut) return f;
+        const double bank=h+High-(a-Edge)/Helling; if(bank<z+.55 && bank>f) f=bank;
+        return f;
+    }
     return f;
 }
 
 bool Dorp::Solid(double x,double y,double z,double radius,double tall) const
 {
     if(on!=None) return false;
-    // The carts and the cabins, where they stand or go by.
+    // The carts and the cabins, where they stand or go by; the little train while it stands.
+    if(wakeZon && z<Ground+3.8 && Stoom(stoomklok).staat) for(int k=0;k<Rijtuigen;k++) { const Punt q=Rijtuig(k,stoomklok); const double dx=x-q.at.x,dy=y-q.at.y; if(std::abs(dx*q.ahead.x+dy*q.ahead.y)<(k?5.5:6.5)+radius && std::abs(dy*q.ahead.x-dx*q.ahead.y)<1.42+radius) return true; }
     if(wakeGold) for(int k=0;k<Carts;k++) { const V q=InCart(k,0.,0.,0.).at; if(std::hypot(x-q.x,y-q.y)<radius+.72 && z<q.z+1.1 && z+tall>q.z) return true; }
     if(wakeWinter) for(int k=0;k<2;k++) { const V q=InCabin(k,0.,0.,0.).at; if(std::abs(z-q.z)<2.4 && std::hypot(x-q.x,y-q.y)<radius+1.3) return true; }
     // On the bridges a rope along both sides keeps him in the gutter.
-    double aside=0.; const Baan& b=dorp::Slee(); const double s=b.Near(x,y,z,2.2+radius,3.,&aside); if(s<0.) return false;
-    const V p=b.At(s); return p.z-Terrain(p.x,p.y)>=Stut && z>p.z-1.2 && z<p.z+2.1 && std::abs(aside)>1.36 && std::abs(aside)<1.72+radius*.5;
+    for(int baan=0;baan<Sleebanen;baan++) {
+        double aside=0.; const Baan& b=dorp::Slee(baan); const double s=b.Near(x,y,z,2.2+radius,3.,&aside); if(s<(baan?8.:0.)) continue;      // the run of ash begins at a deck: open there
+        const V p=b.At(s); return p.z-Terrain(p.x,p.y)>=Stut && z>p.z-1.2 && z<p.z+2.1 && std::abs(aside)>1.36 && std::abs(aside)<1.72+radius*.5;
+    }
+    return false;
 }
 
 // ---------------------------------------------------------------- the picture
 void DorpView::Step(const Game& g,const Dorp& d,double dx,double dy,double dt,bool fresh)
 {
     if(!d.Busy()) return;
-    const Dorp::Seat s=d.Sits(); const int now=d.on==Dorp::Cabin?0:d.on==Dorp::Train?2:d.on==Dorp::Wiek?3:1; const double speed=now==3?0.:now==1?d.slee.v:now==2?d.trein.v:d.lift.v;
+    const Dorp::Seat s=d.Sits(); const int now=d.on==Dorp::Cabin?0:d.on==Dorp::Train?2:d.on==Dorp::Wiek?3:d.on==Dorp::Zomer?4:1; const double speed=now==3?0.:now==4?Stoom(d.stoomklok).v:now==1?d.slee.v:now==2?d.trein.v:d.lift.v;
     double heading=std::atan2(s.fy,s.fx); const double slope=std::asin(std::clamp(s.fz,-1.,1.));
     if(now==0) { const Punt p=OnRope(d.CabinAt(d.cabin),1); const double up=std::atan2(p.ahead.y,p.ahead.x); heading=Rond(up+PIE*(d.cabin==0?-.24:.24)+(d.lift.s<0.?0.:0.)); }       // out over the valley, past the other cabin
     if(now==3) { const double fx=std::cos(d.molen.yaw),fy=std::sin(d.molen.yaw); heading=std::atan2(-fy*.36+fx*.93,-fx*.36-fy*.93); }      // from beside him, just in front of the sails: he goes round with the whole land behind him
     if(dx!=0. || dy!=0.) still=0.; else still+=dt;
-    if(fresh) { lookX=lookY=0.; still=9.; way=heading; tip=slope; mode=now; back=now==0?7.5:now==3?7.4:now==1?4.6:5.4; rise=now==0?1.6:1.7; }
+    if(fresh) { lookX=lookY=0.; still=9.; way=heading; tip=slope; mode=now; back=now==0?7.5:now==3?7.4:now==4?11.5:now==1?4.6:5.4; rise=now==0?1.6:now==4?3.2:1.7; }
     lookX=now==3?std::clamp(lookX+dx,-.12,2.4):std::clamp(lookX+dx,-3.1,3.1); lookY=std::clamp(lookY+dy,-1.1,.7);
-    if(still>(now==0 || now==3?7.:1.6)) { const double k=1.-std::exp(-dt*1.8*Zacht((still-1.6)/1.2)); lookX-=lookX*k; lookY-=lookY*k; }
-    way=Rond(way+Rond(heading-way)*(1.-std::exp(-dt*(now==0?.8:4.2)))); tip+=(slope-tip)*(1.-std::exp(-dt*3.));
-    const double wantBack=now==0?7.5:now==3?7.4:now==1?4.4+.05*speed:5.2+.04*speed; back+=(wantBack-back)*(1.-std::exp(-dt*1.6));
-    const double a=way+lookX,t=std::clamp((now==0 || now==3?-.10:tip*.75-.16)+lookY,-1.25,.75),c=std::cos(t),sn=std::sin(t);
+    if(still>(now==0 || now==3?7.:now==4?5.:1.6)) { const double k=1.-std::exp(-dt*1.8*Zacht((still-1.6)/1.2)); lookX-=lookX*k; lookY-=lookY*k; }
+    way=Rond(way+Rond(heading-way)*(1.-std::exp(-dt*(now==0?.8:now==4?1.6:4.2)))); tip+=(slope-tip)*(1.-std::exp(-dt*3.));
+    const double wantBack=now==0?7.5:now==3?7.4:now==4?11.5:now==1?4.4+.05*speed:5.2+.04*speed; back+=(wantBack-back)*(1.-std::exp(-dt*1.6));
+    const double a=way+lookX,t=std::clamp((now==0 || now==3?-.10:now==4?-.17:tip*.75-.16)+lookY,-1.25,.75),c=std::cos(t),sn=std::sin(t);
     const double mx=s.x,my=s.y,mz=s.z+(now==0?.9:.75);
     double b=back; // never into the ground
     for(int i=0;i<10;i++) { const double x1=mx-std::cos(a)*c*b,y1=my-std::sin(a)*c*b,z1=mz-sn*b+rise*.35,under=std::max(Terrain(x1,y1),-1.); if(z1>under+.7) break; b*=.86; }
     x=mx-std::cos(a)*c*b; y=my-std::sin(a)*c*b; z=mz-sn*b+rise*.35; z=std::max(z,Terrain(x,y)+.6);
-    yaw=a; pitch=t; fov=now==0?72.:now==3?74.:68.+std::min(14.,speed*.5); (void)g;
+    yaw=a; pitch=t; fov=now==0?72.:now==3?74.:now==4?70.:68.+std::min(14.,speed*.5); (void)g;
     // In the gallery the picture is taken from the rails behind him, so that it never looks out through the rock.
     if(now==2) if(const double in=Zacht((d.trein.s-RotsVan+14.)/12.)*Zacht((RotsTot+22.-d.trein.s)/12.);in>0.) {
         const Baan& l=Mijn(); const double me_=d.trein.s-(d.place/2)*Dorp::CartGap-(d.place%2?.45:-.38); const Punt o=l.On(me_-3.9); const V e=Plus(o.at,o.up,2.05),v=Plus(l.At(me_+4.),V{0.,0.,1.},1.35);

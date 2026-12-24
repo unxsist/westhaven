@@ -5,7 +5,7 @@
 // Body: its bodywork, that lies Rest away from the middle of the ride. Gives back the wheel, that turns about its column.
 USceneComponent* FIslandBuilder::Cockpit(USceneComponent* Body,const FVector& Rest)
 {
-    constexpr double Ahead=.15,Aside=-.36,High=1.10,Leans=1.10;                 // the same place as in IslandGrips.inl; how far it leans, as the jeep's
+    constexpr double Ahead=.21,Aside=-.36,High=1.10,Leans=1.10;                 // the same place as in IslandGrips.inl; how far it leans, as the jeep's
     auto* Helm=Part<USceneComponent>(Body);
     Helm->SetRelativeLocation(Point(Ahead,Aside,High)-Rest);
     KitPiece(Helm,TEXT("Jeep"),TEXT("Stuur"),FVector::ZeroVector,0.);

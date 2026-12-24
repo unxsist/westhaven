@@ -5,7 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 from basis import *
 import importlib
-MODULES = [m for m in ("winter", "winter2", "land", "goudhuis", "goudmijn", "bergtop", "boerderij", "baan", "kust") if (Path(__file__).parent / (m + ".py")).exists()]
+MODULES = [m for m in ("winter", "winter2", "land", "goudhuis", "goudmijn", "bergtop", "boerderij", "baan", "kust", "zon", "zonrug", "schat", "vulkaan") if (Path(__file__).parent / (m + ".py")).exists()]
 wil = [a for a in argv if a != "nofbx"]
 gebouwen, parts = [], {}
 

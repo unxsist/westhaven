@@ -21,7 +21,7 @@ lib = u.EditorAssetLibrary
 ed = u.MaterialEditingLibrary
 MP = u.MaterialProperty
 content = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir())) / "House"
-RECIPE = "2"                                                  # raise this to build all materials again
+RECIPE = "3"                                                  # raise this to build all materials again
 TABLE = json.loads((source / "materials.json").read_text(encoding="utf8"))
 STATS = json.loads((source / "manifest.json").read_text(encoding="utf8"))
 USED = sorted({s for v in STATS.values() for s in v["slots"]})                  # the table also holds slots no mesh uses (any more)
@@ -115,6 +115,14 @@ def textures():
             settings(item, compression_settings=u.TextureCompressionSettings.TC_BC7)
         lib.save_loaded_asset(item, False)
         keep(name, mark)
+        u.log("HOUSE_TEXTURE " + name)
+    # The pictures on the buttons (plaatjes.py): drawn by the screen itself, no material asks for them.
+    name, file = "T_House_Plaatjes", source / "Textures/T_House_Plaatjes.png"
+    if file.exists() and not fresh(name, digest("1", "UI", file)):
+        item = bring(file)
+        settings(item, compression_settings=u.TextureCompressionSettings.TC_BC7, lod_group=u.TextureGroup.TEXTUREGROUP_UI, never_stream=True)
+        lib.save_loaded_asset(item, False)
+        keep(name, digest("1", "UI", file))
         u.log("HOUSE_TEXTURE " + name)
 
 
@@ -360,6 +368,7 @@ MASTERS = {
     "pbr": ("M_HousePbr", pbr, {}),
     "flat": ("M_HouseFlat", flat, {}),
     "gloss": ("M_HouseGloss", gloss, dict(shading_model=u.MaterialShadingModel.MSM_CLEAR_COAT)),
+    "lak": ("M_HouseLak", gloss, dict(shading_model=u.MaterialShadingModel.MSM_CLEAR_COAT, two_sided=True)),               # toys: thin sheets, seen from inside through every slit
     "glow": ("M_HouseGlow", glow, {}),
     "pic": ("M_HousePicture", pic, {}),
     "aquarium": ("M_HouseAquarium", aquarium, {}),
@@ -374,7 +383,7 @@ MASTERS = {
 
 def master(kind):
     name, build, props = MASTERS[kind]
-    mark = digest(RECIPE, name, Sneeuw.CAP if kind in ("pbr", "flat", "gloss", "leaf", "prop", "plant") else "")
+    mark = digest(RECIPE, name, Sneeuw.CAP if kind in ("pbr", "flat", "gloss", "lak", "leaf", "prop", "plant") else "")
     path = dest + "/" + name
     if fresh(name, mark):
         return lib.load_asset(path)
@@ -387,6 +396,7 @@ def master(kind):
         mat.set_editor_property(k, v)
     if props.get("blend_mode") != SEEN:
         mat.set_editor_property("used_with_nanite", True)
+    ed.set_base_material_usage(mat, u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)          # balloons, pancakes, plates: drawn many at a time, else they turn grey
     build(Graph(mat))
     ed.recompile_material(mat)
     if not lib.save_loaded_asset(mat, False):
@@ -405,7 +415,7 @@ def materials():
         spec = TABLE[slot]
         kind = spec["kind"]
         if kind == "flat" and spec.get("coat"):
-            kind = "gloss"
+            kind = "lak" if spec.get("two") else "gloss"
         if kind == "prop" and spec.get("alpha"):
             kind = "plant"
         parent = master(kind)
@@ -422,7 +432,7 @@ def materials():
         if kind == "pbr":
             scalars = dict(Size=spec["size"], Rough=spec["rough"][0], Offset=spec["rough"][1], Relief=spec["normal"], Metal=spec["metal"], Macro=spec["macro"])
             maps = dict(Map="T_%s_C" % spec["tex"], Bump="T_%s_N" % spec["tex"], Packed="T_%s_ORM" % spec["tex"])
-        elif kind in ("flat", "gloss"):
+        elif kind in ("flat", "gloss", "lak"):
             scalars = dict(Rough=spec["rough"], Metal=spec["metal"])
         elif kind == "glow":
             scalars = dict(Day=spec["day"], Dark=spec["dark"])

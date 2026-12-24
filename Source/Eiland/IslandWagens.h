@@ -37,6 +37,7 @@ struct Deed
     double tips=0.;           // over on the wheels of one side for as long as it lasts, radians, + = to the right
     double stretch=0.;        // what hangs behind it is pushed in and pulled out, metres: an accordion
     double draws=0.;          // a ray from its belly that lifts what lies loose under it: how wide the cone gets, metres for every metre down
+    double blows=0.;          // its propeller at full power: how fast the air goes behind it, metres a second; what is light and loose flies along
     int calls=0;              // every press brings one more that follows it, up to this many
     // Something real comes off it, that he can push over, pile up or drive into: a kind of island::Toy (-1: nothing), how many each time, and how big.
     int lays=-1,many=1;
@@ -114,6 +115,8 @@ struct Show
     void Step(Game& g,const Control& c,double dt);            // before it moves
     void Follow(Game& g,double dt);                           // after it moved: the wagons, the lean
     void Draw(Game& g,const Row& w,double dt);                // the ray of the saucer
+    void Blow(Game& g,const Row& w,double dt);                // and the wind behind the propeller; how many it has hold of: `blown`
+    int blown=0;
     int drawn=0;                                              // how many things hang in it now
     int laid=0;                                               // how many came off it since he pressed
     bool Looping(Game& g,double dt);                          // IslandWing.cpp: true while the looping flies it

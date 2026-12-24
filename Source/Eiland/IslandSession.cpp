@@ -7,7 +7,9 @@
 // -IslandLapse=30 gives every picture a thirtieth of a second, however fast it was made: half an hour passes in minutes.
 #include "IslandGame.h"
 #include "IslandInside.h"
+#include "IslandKleinIn.h"
 #include "IslandPace.h"
+#include "IslandRegieSpeler.h"
 #include "IslandSamenGame.h"
 #include "IslandSpelSport.h"
 #include "Camera/CameraComponent.h"
@@ -202,6 +204,24 @@ void AIslandPilot::PlaySession(double Dt)
 #include "IslandKnalTwee.inl"
     } else if(Show==10) {
 #include "IslandSpelTwee.inl"
+    } else if(Show==11) {
+#include "IslandRegieTwee.inl"
+    } else if(Show==14) {                                    // tiny and gigantic together (IslandKlein.h)
+#include "IslandKleinTwee.inl"
+    } else if(Show==12) {
+        // For the first time through his own eyes, and from his own seat: in the street by day, in a wet night, and high up in a bus. PACE_TABLE says for
+        // each of them how long the longest picture stayed; what the waking (IslandReady.cpp) forgot to make beforehand shows up here.
+        Then(TEXT("zet neer"),2.,[=,this](double,bool F) { if(F) { Put(-300.,-6.,Ground,0.); Game.weather.Set(Climate::Sunny,13.); } });
+        Then(TEXT("eigen ogen"),4.,[=,this](double T,bool) { if(At(T,.5) && !OwnEyes.wish) Tap(EKeys::Q); Look(T>1.5 && T<3.?1.4:0.,0.); if(At(T,3.6) && OwnEyes.wish) Tap(EKeys::Q); }); Peek(TEXT("eigen ogen"),1.4,1);
+        const auto Seat=[&](const TCHAR* Name,int Model,Climate Sort,double Hour) {
+            Then(TEXT("zet neer"),2.5,[=,this](double,bool F) {
+                if(!F) return;
+                Put(-300.,0.,Ground,0.); Game.weather.Set(Sort,Hour); Game.Summon(Model);
+                Pose Me=Game.Player(); Me.x=-300.; Me.y=0.; Me.yaw=0.; Game.fleet[Game.active]=Me; UpdateWorld(0.);
+            });
+            Then(Name,6.,[=,this](double T,bool) { if(At(T,.5) && !OwnSeat.Wants(Game)) Tap(EKeys::Q); Hold(EKeys::W,T>2.5 && T<4.5); Hold(EKeys::S,T>4.6 && Game.Player().speed>.5); }); Peek(Name,2.4,1);
+        };
+        Seat(TEXT("stoel dag"),2,Climate::Sunny,13.); Seat(TEXT("stoel natte nacht"),20,Climate::Storm,22.5); Seat(TEXT("stoel sneeuw"),6,Climate::Snow,16.5); Seat(TEXT("stoel vliegtuig"),22,Climate::Sunny,13.);
     } else if(Show==5) {
         // The work machines, each with its own keys: he walks up, gets in, follows the arrow and taps the space bar.
         if(PC->MyHUD) PC->MyHUD->bShowHUD=true;

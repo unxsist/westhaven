@@ -2,7 +2,7 @@
 // tones, throws him up and lets sparks, water and coloured fire fly. IslandHamlets.inl puts all of it down.
 #include "IslandGame.h"
 #include "Camera/CameraComponent.h"
-#include "Components/InstancedStaticMeshComponent.h"
+#include "IslandStir.h"
 #include "Components/StaticMeshComponent.h"
 
 using namespace island;
@@ -94,6 +94,7 @@ void AIslandPilot::AnimateHamlets(double Dt)
         hamlet::Hand& Each=Hands.AddDefaulted_GetRef(); Each.x=Now.X; Each.y=Now.Y; Each.z=Now.Z; Each.vx=Go.X; Each.vy=Go.Y; Each.vz=Go.Z; Each.who=K+1;
     }
     AnimateHof(Dt,std::span<const hamlet::Hand>(Hands.GetData(),size_t(Hands.Num())));
+    AnimateKabel(Dt,std::span<const hamlet::Hand>(Hands.GetData(),size_t(Hands.Num())));
     // ---- The rules.
     double Up=0.,Ax=0.,Ay=0.; H.Out.clear();
     H.Play.Step(FMath::Min(Dt,.1),std::span<const hamlet::Hand>(Hands.GetData(),size_t(Hands.Num())),H.Out,Up,Ax,Ay);
@@ -195,7 +196,7 @@ void AIslandPilot::AnimateHamlets(double Dt)
         default: break;
         }
         const FTransform& Rest=Each.Rest;
-        Each.Body->UpdateInstanceTransform(Each.Index,FTransform(Rest.GetRotation()*Turn,Rest.GetLocation()+Rest.GetRotation().RotateVector(Off)*100.*P.size,Rest.GetScale3D()*Big),true,true,false);
+        stir::Put(Each.Body,Each.Index,FTransform(Rest.GetRotation()*Turn,Rest.GetLocation()+Rest.GetRotation().RotateVector(Off)*100.*P.size,Rest.GetScale3D()*Big),!bMoves);
     }
     // ---- Where nobody has touched anything for a while a glint runs over the toys, one after the other: that is where something can be done.
     if(T>=H.NextGlint || H.NextGlint>T+20.) {

@@ -352,7 +352,7 @@ void dive()
 
 int main()
 {
-    std::setvbuf(stdout,nullptr,_IOLBF,0);
+    std::setvbuf(stdout,nullptr,_IONBF,0);
     waves(); rest(); quiet(); storm(); wakes(); rates(); table(); jetty(); swim(); dive(); bumps(); cost();
     (void)Pi;
 }

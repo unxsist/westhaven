@@ -546,8 +546,12 @@ void Werf::Hear(const Note& n)
     if(n.kind>=30 && n.kind<40) { sloop.Hear(nullptr,n.kind,n.which,n.a,n.b,n.c,n.d); return; }
     if(n.kind>=40 && n.kind<50) { vangst.Hear(n.kind,n.which,n.a); return; }
     if(n.kind>=60 && n.kind<70) { redding.Hear(n.kind,n.which,n.a); return; }
-    if(n.kind>=Zwaai::Rolls_ && n.kind<=Zwaai::Sitting) { zwaai.Hear(n.kind,n.which,n.a,n.b,n.c,n.d,clock); return; }
+    if((n.kind>=Zwaai::Rolls_ && n.kind<=Zwaai::Sitting) || n.kind==Zwaai::Builds) { zwaai.Hear(n.kind,n.which,n.a,n.b,n.c,n.d,clock); return; }
     if(n.kind==Toren::Opens) { toren.Hear(n.kind,n.which,n.a,clock); return; }
+    if(n.kind>=Roei::Sails && n.kind<=Roei::Pulls) { roei.Hear(n.kind,n.which,n.a,n.b,n.c,n.d,clock); return; }
+    if(n.kind==Windhal::Blows || n.kind==Windhal::Shoots) { wind.Hear(n.kind,n.which,n.a,n.b,clock); return; }
+    if(n.kind==Aarde::Drills || n.kind==Aarde::Pops) { aarde.Hear(n.kind,n.which,n.a,n.b); return; }
+    if(n.kind==Schijn::Aims || n.kind==Schijn::Lights) { schijn.Hear(n.kind,n.which,n.a,n.b,n.c); return; }
     if(n.kind>=70 && n.kind<80) { jachten.Hear(n.kind,n.which,n.a,n.b,n.c); return; }
     if(n.kind==JetAway && std::isfinite(n.a)) { const double all=jet.standFor+jet.pushFor+jet.when.round; jet.shift=n.a-all*std::floor(n.a/all); jet.lag=0.; }
     if(n.kind==Hoist && on!=Crane && n.which>=-1 && n.which<int(boxes.size()) && std::isfinite(n.a+n.b+n.c)) {
@@ -632,6 +636,7 @@ static bool Within(const At& a,double x,double y,double front,double back,double
 bool Werf::Solid(double x,double y,double z,double radius,double tall,const Pose* from) const
 {
     if(redding.Solid(x,y,z,radius,tall) && !(from && redding.Solid(from->x,from->y,from->z,radius,tall))) return true;
+    if(roei.Solid(x,y,z,radius,tall) && !(from && roei.Solid(from->x,from->y,from->z,radius,tall))) return true;
     if(zwaai.Solid(x,y,z,radius,tall) && !(from && zwaai.Solid(from->x,from->y,from->z,radius,tall))) return true;
     if(jachten.Solid(x,y,z,radius,tall) && !(from && jachten.Solid(from->x,from->y,from->z,radius,tall))) return true;
     bool found=false;
@@ -649,6 +654,8 @@ bool Werf::Solid(double x,double y,double z,double radius,double tall,const Pose
 double Werf::Floor(double x,double y,double z,double f) const
 {
     Each(x,y,0.,[&](const Slab& b,int,int) { const double top=b.a.z+b.high; if(b.deck && top>f && top<=z+.6 && Within(b.a,x,y,b.front,b.back,b.half,0.)) f=top; });
+    // Below the edge of the container quay the ground already goes down to the harbour: the concrete carries him, right up to the edge.
+    if(x>PortEdge-.75 && x<PortEdge+5. && std::abs(y-PortY)<215. && f<3.09 && z>2.49) f=3.09;
     return f;
 }
 
@@ -683,9 +690,13 @@ Werf::Seat Werf::Sits() const
 {
     At a; double turn=0.;
     if(on==Cannon && sloop.gun>=0) { const auto s=sloop.Stands(sloop.gun); return {s.x,s.y,s.z+.46,std::cos(s.yaw),std::sin(s.yaw),0.,0.,0.,1.}; }
+    if(on==Beam && schijn.mine>=0) { const auto s=schijn.Stands(schijn.mine); const double q=schijn.lamps[size_t(schijn.mine)].yaw; return {s.x,s.y,s.z+.46,std::cos(q),std::sin(q),0.,0.,0.,1.}; }
+    if(on==Blown) return {wind.at.x,wind.at.y,wind.at.z,std::cos(wind.yaw),std::sin(wind.yaw),0.,0.,0.,1.};
+    if(on==Earth) { const auto f=aarde.Body(); return {f.at.x,f.at.y,f.at.z,f.ahead.x,f.ahead.y,f.ahead.z,f.up.x,f.up.y,f.up.z}; }      // his face to where he falls, his head to the heart
     if(on==Scooped) { const auto s=vangst.Hangs(); return {s.x,s.y,s.z+.46,0.,-1.,0.,0.,0.,1.}; }
     if(on==Plons) { const auto b=redding.Now(); const auto s=redding.Sits(redding.place,redding.t),o=redding.Point(b,0.,0.,0.),f=redding.Point(b,1.,0.,0.),u=redding.Point(b,0.,0.,1.); return {s.x,s.y,s.z,f.x-o.x,f.y-o.y,f.z-o.z,u.x-o.x,u.y-o.y,u.z-o.z}; }
     if(on==Zoef) { const auto& b=zwaai.plane; const auto s=zwaai.Sits(zwaai.place),o=zwaai.Point(b,0.,0.,0.),f=zwaai.Point(b,1.,0.,0.),u=zwaai.Point(b,0.,0.,1.); return {s.x,s.y,s.z,f.x-o.x,f.y-o.y,f.z-o.z,u.x-o.x,u.y-o.y,u.z-o.z}; }
+    if(on==Draak) { const auto b=roei.Now(); const auto s=Roei::Sits(b,roei.place),o=Roei::Point(b,0.,0.,0.),f=Roei::Point(b,1.,0.,0.),u=Roei::Point(b,0.,0.,1.); return {s.x,s.y,s.z,f.x-o.x,f.y-o.y,f.z-o.z,u.x-o.x,u.y-o.y,u.z-o.z}; }
     if(on==Eend) { const auto b=jachten.Duck(); const auto s=jachten.Sits(jachten.place,jachten.t),o=jachten.Point(b,0.,0.,0.),f=jachten.Point(b,1.,0.,0.),u=jachten.Point(b,0.,0.,1.); return {s.x,s.y,s.z,f.x-o.x,f.y-o.y,f.z-o.z,u.x-o.x,u.y-o.y,u.z-o.z}; }
     if(on==Crane) { const double x=PortEdge-hoist.out+1.7,y=PortY+46.+hoist.along; return {x+1.4,y,27.6,-1.,0.,0.,0.,0.,1.}; }
     a=on==Cockpit?InJet(7.98,-.56,CabinFloor+.46):InJet(.13,side*.96,CabinFloor+.50); turn=on==Cockpit?0.:side*.25;
@@ -696,17 +707,22 @@ Werf::Seat Werf::Sits() const
 Werf::Offer Werf::Near(const Game& g) const
 {
     if(!ready) return Offer::Nothing;
-    if(on==Crane || on==Cannon || on==Scooped) return Offer::Off;
+    if(on==Crane || on==Cannon || on==Scooped || on==Beam || on==Blown) return Offer::Off;
+    if(on==Earth) return Offer::Nothing;                                     // E is head over heels there (Use)
     if(on==Plons) return redding.t>redding.Slides-1.2 && redding.t<redding.Leaps+.6?Offer::Nothing:Offer::Off;             // not while it falls and dives
-    if(on==Zoef || zwaai.mine) return Offer::Off;
+    if(on==Zoef || on==Draak || zwaai.mine) return Offer::Off;
     if(on==Eend) return jachten.t>Jachten::Lowers-.8 && jachten.t<Jachten::Lowers+.5?Offer::Nothing:Offer::Off;            // not while it splashes down
     if(on!=None) return jet.leg==Jet::Stand && jet.door>.9?Offer::Off:jet.at.z>60.?Offer::Jump:Offer::Nothing;
+    if(roei.Near(g)) return Offer::Row;                                      // also out of the water
     if(g.active!=Foot || g.airborne || g.Swimming()) return Offer::Nothing;
     const Pose& p=g.fleet[size_t(Foot)];
     switch(sloop.Near(g)) { case Sloop::Offer::Lever: return Offer::Lever; case Sloop::Offer::Flat: return Offer::Flat; case Sloop::Offer::Pipe: return Offer::Pipe; case Sloop::Offer::Gun: return Offer::Cannon; default: break; }
+    if(schijn.Near(g)>=0) return Offer::Shine;
+    switch(wind.Near(g)) { case Windhal::Offer::Wheel: return Offer::Wheel; case Windhal::Offer::In: return Offer::Float; default: break; }
+    switch(aarde.Near(g)) { case Aarde::Offer::Lever: return Offer::Drill; case Aarde::Offer::Hole: return Offer::Hole; default: break; }
     if(vangst.Near(g)>=0) return Offer::Winch;
     switch(redding.Near(g)) { case Redding::Offer::In: return Offer::Boat; case Redding::Offer::Valve: return Offer::Valve; default: break; }
-    switch(zwaai.Near(g)) { case Zwaai::Offer::Wave: return Offer::Wand; case Zwaai::Offer::In: return Offer::Zoef; default: break; }
+    switch(zwaai.Near(g)) { case Zwaai::Offer::Wave: return Offer::Wand; case Zwaai::Offer::In: return Offer::Zoef; case Zwaai::Offer::Swap: return Offer::Swap; default: break; }
     switch(jachten.Near(g)) { case Jachten::Offer::Hoist: return Offer::Sail; case Jachten::Offer::Strike: return Offer::Strike; case Jachten::Offer::In: return Offer::Duck; case Jachten::Offer::Button: return Offer::Foam; default: break; }
     if(jet.leg==Jet::Stand && jet.t<jet.standFor-9.5 && std::hypot(p.x-StandX,(p.y+63.)*.45)<2.4 && p.z>4.6) return Offer::Board;
     if(std::hypot(p.x-(PortEdge+CraneDoorX),p.y-(PortY+46.+hoist.along+CraneDoorY))<2.6 && p.z<6.) return Offer::Crane;
@@ -717,7 +733,7 @@ bool Werf::Use(Game& g)
 {
     Pose& p=g.fleet[size_t(Foot)];
     switch(Near(g)) {
-    case Offer::Nothing: return on!=None;
+    case Offer::Nothing: if(on==Earth) aarde.Tumble(); return on!=None;
     case Offer::Board: {
         // In front when he stands by the flight deck, else at the window on his side. The plane does not let him wait.
         const double lx=-(p.y-StandY); on=lx>7.2?Cockpit:Window; side=p.x>StandX?1:-1; since=0.; ++trips;
@@ -729,13 +745,19 @@ bool Werf::Use(Game& g)
         // Out of the back door with a parachute: over the island he is free to go wherever he likes.
         const At a=InJet(-13.5,0.,1.2); on=None; p.x=a.x; p.y=a.y; p.z=a.z; p.yaw=a.yaw; p.pitch=p.bank=0.; p.speed=14.; p.vz=-1.; g.airborne=true; g.skydive=true; g.chute=false; Tell(Say::Chute,a.x,a.y,a.z); g.sound=Cue::Lift; return true; }
     case Offer::Crane: on=Crane; since=0.; hoist.mine=false; Tell(Say::Steps,p.x,p.y,p.z); g.sound=Cue::Switch; return true;
+    case Offer::Wheel: g.sound=Cue::Switch; return wind.Use(g,*this) || true;
+    case Offer::Float: if(wind.Use(g,*this)) { on=Blown; since=0.; p.speed=0.; g.airborne=false; } return true;
+    case Offer::Drill: aarde.Use(g,*this); g.sound=Cue::Switch; return true;
+    case Offer::Hole: if(aarde.Use(g,*this)) { on=Earth; since=0.; p.speed=0.; g.airborne=false; } return true;
+    case Offer::Shine: if(schijn.Use(g,*this)) { on=Beam; since=0.; p.speed=0.; g.airborne=false; g.sound=Cue::Switch; } return true;
     case Offer::Winch: g.sound=Cue::Switch; return vangst.Use(g,*this);
     case Offer::Valve: g.sound=Cue::Switch; return redding.Use(g,*this);
     case Offer::Boat: if(redding.Use(g,*this)) { on=Plons; since=0.; p.speed=0.; g.airborne=false; g.sound=Cue::Switch; } return true;
     case Offer::Sail: case Offer::Strike: case Offer::Foam: g.sound=Cue::Switch; return jachten.Use(g,*this);
     case Offer::Duck: if(jachten.Use(g,*this)) { on=Eend; since=0.; p.speed=0.; g.airborne=false; g.sound=Cue::Switch; } return true;
-    case Offer::Wand: g.sound=Cue::Switch; return zwaai.Use(g,*this);
+    case Offer::Wand: case Offer::Swap: g.sound=Cue::Switch; return zwaai.Use(g,*this);
     case Offer::Zoef: if(zwaai.Use(g,*this)) { on=Zoef; since=0.; p.speed=0.; g.airborne=false; g.sound=Cue::Switch; } return true;
+    case Offer::Row: if(roei.Use(g,*this)) { on=Draak; since=0.; p.speed=0.; g.airborne=false; g.sound=Cue::Switch; } return true;
     case Offer::Lever: case Offer::Flat: case Offer::Pipe: g.sound=Cue::Switch; return sloop.Use(g,*this);
     case Offer::Cannon: if(sloop.Use(g,*this)) { on=Cannon; since=0.; p.speed=0.; g.airborne=false; g.sound=Cue::Switch; } return true;
     }
@@ -747,12 +769,16 @@ void Werf::Drop(Game& g)
     if(on==None) return;
     Pose& p=g.fleet[size_t(Foot)]; const Ride from=on; on=None; p.pitch=p.bank=p.speed=p.vz=0.; g.airborne=false; g.sound=Cue::Switch;
     if(from==Cannon) { const auto s=sloop.Stands(std::max(0,sloop.gun)); sloop.gun=-1; p.x=s.x; p.y=s.y; p.z=g.Floor(s.x,s.y,s.z+.5); p.yaw=s.yaw; return; }
+    if(from==Beam) { schijn.Leave(g,*this,p); return; }
+    if(from==Earth) { aarde.Leave(g,false); return; }
+    if(from==Blown) { wind.in=false; wind.shot=-1.; wind.Leave(p); wind.Tell(Windhal::Say::Out,{p.x,p.y,p.z},1,true); return; }
     if(from==Scooped) { const auto s=vangst.Hangs(); vangst.scoops=false; p.x=s.x; p.y=s.y; p.z=s.z; p.vz=-.5; g.airborne=true; g.sound=Cue::None; return; }        // out of the net: onto the planks, or splash
     if(from==Plons) { redding.Leave(p); told.push_back({Redding::Sitting,(g.words.me&7)|redding.place<<3,0.,0.,0.,0.}); g.airborne=p.vz>0.; g.sound=g.airborne?Cue::Lift:Cue::None; return; }
     if(from==Zoef) {                                                    // beside it; or out of the air with a parachute
         const bool air=zwaai.plane.at.z>Zwaai::Floor+1.2; const double fast=zwaai.v; zwaai.Leave(p); told.push_back({Zwaai::Sitting,(g.words.me&7)|zwaai.place<<3,0.,0.,0.,0.});
         if(air) { p.z=zwaai.plane.at.z-.6; p.yaw=zwaai.plane.yaw; p.speed=fast*.5; p.vz=-1.; g.airborne=true; g.skydive=zwaai.plane.at.z>30.; g.chute=!g.skydive; g.sound=Cue::Lift; } return;
     }
+    if(from==Draak) { roei.Leave(g,p); told.push_back({Roei::Sitting,(g.words.me&7)|roei.place<<3,0.,0.,0.,0.}); g.sound=Cue::None; return; }
     if(from==Eend) { jachten.Leave(p); told.push_back({Jachten::Sitting,(g.words.me&7)|jachten.place<<3,0.,0.,0.,0.}); g.airborne=p.vz>0.; g.sound=g.airborne?Cue::Lift:Cue::None; return; }
     if(from==Crane) { p.x=PortEdge+CraneDoorX; p.y=PortY+46.+hoist.along+CraneDoorY; p.z=g.Floor(p.x,p.y,3.6); p.yaw=PI_; return; }
     if(jet.leg==Jet::Stand) { p.x=StandX-.20; p.y=StandY-5.5; p.z=3.012+CabinFloor; p.yaw=PI_; return; }
@@ -776,6 +802,8 @@ void Werf::Step(Game& g,const Control& c,double dt)
         if(g.ruimte.flag) told.push_back({Ruimte::Planted,1,0.,0.,0.,0.});
         if(vangst.count) told.push_back({Vangst::Counts,0,double(vangst.count),0.,0.,0.});
         if(on==Zoef) told.push_back({Zwaai::Sitting,(g.words.me&7)|1<<4|zwaai.place<<3,0.,0.,0.,0.});
+        if(on==Draak) told.push_back({Roei::Sitting,(g.words.me&7)|1<<4|roei.place<<3,0.,0.,0.,0.});
+        schijn.Greets(g,*this); aarde.Greets(g,*this); zwaai.Greets(g,*this); wind.Greets(g,*this);
         for(int i=0;i<Jachten::Yachts;i++) if(jachten.sails[size_t(i)].up && g.words.Leads()) told.push_back({Jachten::Hauls,i|1<<4,0.,0.,0.,0.});
     }
     if((sight-=dt)<=0.) { sight=.08; Look(g); }
@@ -790,7 +818,7 @@ void Werf::Step(Game& g,const Control& c,double dt)
     if(awakePort || on==Crane) Port(g,c,dt);
     if(on!=Cannon) sloop.gun=-1;
     sloop.Step(g,*this,c,dt); vangst.Step(g,*this,c,dt); redding.Step(g,*this,c,dt); if(on==Plons && !redding.Away()) Drop(g);
-    zwaai.Step(g,*this,c,dt); toren.Step(g,dt);
+    zwaai.Step(g,*this,c,dt); toren.Step(g,dt); roei.Step(g,*this,c,dt); schijn.Step(g,*this,c,dt); if(on==Beam && schijn.mine<0) on=None; aarde.Step(g,*this,c,dt); wind.Step(g,*this,c,dt);
     jachten.Step(g,*this,c,dt); if(on==Eend && !jachten.Away()) Drop(g);
     if(on==None) { if(awakeField || awakePort) Carry(g); else cut=-1; }
     else {

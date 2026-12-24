@@ -24,6 +24,7 @@ struct Thuis
     static double Around();
     static void Rail(double s,double& x,double& y,double& yaw);
     double train=0.,pace=0.,hurry=0.;
+    bool geleid=false;                                      // a boy of eight centimetres rides along: then he says where it is (IslandKleinHuis.cpp)
     void Roll(double dt,bool awake);                        // it only runs while somebody can see it
     void Toot() { hurry=9.; }
 

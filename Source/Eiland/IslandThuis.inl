@@ -114,6 +114,24 @@ void FIslandBuilder::OwnShip()
         for(int k=0;k<7;k++) if((S.Tiles[k]=Many(FString::Printf(TEXT("Tegel%d"),k),Speel::Tiles))!=nullptr) S.Tiles[k]->SetCastShadow(false);
         for(int k=0;k<5;k++) if((S.Beasts[k]=Many(FString::Printf(TEXT("Licht%d"),k),5))!=nullptr) S.Beasts[k]->SetCastShadow(false);
         for(int k=0;k<8;k++) S.Pals[k]=Many(FString::Printf(TEXT("Knuffel%d"),k),7);
+        // The choir in the shop windows: of the five at a window three are A and two are B.
+        for(int k=0;k<12;k++) {
+            int Room=0; for(const auto& W:Koor::At) Room+=int(W.sort)==k/2?(k%2?2:3):0;
+            auto* Row=KitRow(TEXT("Ship"),*FString::Printf(TEXT("Koor%d%s"),k/2,k%2?TEXT("B"):TEXT("A")),60.f); if(!Row) continue;
+            TArray<FTransform> Still; Still.Init(FTransform(FQuat::Identity,(Middle+FVector(-9.3,0.,9.5))*100.,FVector(.0005)),Room); Row->AddInstances(Still,false,true,false); Row->SetAffectDynamicIndirectLighting(false); Aboard(Row); T.Koortje.Rows[k]=Row;
+        }
+        T.Koortje.bBuilt=true;
+        // The belt of the suitcases in the terminal: it stays on the quay.
+        {
+            auto& Belt=T.Koffers;
+            for(int k=0;k<Koffer::Kinds;k++) if(auto* Row=KitRow(TEXT("Ship"),*FString::Printf(TEXT("Koffer%d"),k),110.f)) {
+                TArray<FTransform> Still; Still.Init(FTransform(FQuat::Identity,(Middle+FVector(60.2,-23.,4.))*100.,FVector(.0005)),6); Row->AddInstances(Still,false,true,false); Row->SetAffectDynamicIndirectLighting(false); Belt.Rows[k]=Row;
+            }
+            for(int k=0;k<7;k++) Belt.Pictures[k]=TStrongObjectPtr<UStaticMesh>(KitMesh(TEXT("Ship"),*FString::Printf(TEXT("Rontgen%d"),k)));
+            auto* Light=NewObject<UPointLightComponent>(Pawn); Light->SetupAttachment(Pawn->GetRootComponent()); Light->SetMobility(EComponentMobility::Movable); Light->SetRelativeLocation((Middle+FVector(56.,1.6,5.4))*100.);
+            Light->SetIntensityUnits(ELightUnits::Candelas); Light->SetIntensity(0.f); Light->SetAttenuationRadius(700.f); Light->SetLightColor(FLinearColor(.35f,.85f,1.f)); Light->SetCastShadows(false); Light->SetVisibility(false); Light->RegisterComponent(); Belt.Light=Light;
+            Belt.bBuilt=true;
+        }
         S.Car=Many(TEXT("Grijpkar"),2); S.Cable=Many(TEXT("Grijpkabel"),2); S.Head=Many(TEXT("Grijpkop"),2); S.Finger=Many(TEXT("Grijpvinger"),6);
         for(int k=0;k<8;k++) {
             S.Tower[k]=KitPiece(nullptr,TEXT("Ship"),*FString::Printf(TEXT("Toren%d"),k),Middle,0.); if(S.Tower[k]) { S.Tower[k]->SetVisibility(false); S.Tower[k]->SetCastShadow(false); Aboard(S.Tower[k]); }
@@ -215,6 +233,11 @@ void FIslandBuilder::OwnHouse()
     T.Bright=TStrongObjectPtr<UMaterialInterface>(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/House/MI_House_Neon.MI_House_Neon")));
     T.KeyGlow=Glower({-18.5,0.,.7},FLinearColor::White,5.);
     T.Rocket=Glower({2.6,16.25,6.35},FLinearColor(1.f,.55f,.2f),9.);
+    // ---- The hopscotch on the roof terrace.
+    for(int i=0;i<Hinkel::Squares;i++) {
+        auto* One=T.Hink.Plates[i]=Set(*FString::Printf(TEXT("SM_Hinkel%d"),i),FVector(Hinkel::At[i].x,Hinkel::At[i].y,Hinkel::Floor));
+        T.Hink.Slot[i]=-1; if(One) for(int k=0;k<One->GetNumMaterials();k++) if(const auto* Skin=One->GetMaterial(k); Skin && Skin->GetName()==TEXT("MI_House_Gloss")) T.Hink.Slot[i]=k;
+    }
     // ---- His room: the train, the photographs and the stars.
     static const TCHAR* Cars[]={TEXT("SM_TreinLoc"),TEXT("SM_Trein1"),TEXT("SM_Trein2"),TEXT("SM_Trein3")};
     for(int i=0;i<4;i++) T.Train[i]=Set(Cars[i],FVector(Thuis::RailX0+2.-i*.5,Thuis::RailY0,Thuis::RailZ));
@@ -320,10 +343,25 @@ void FIslandBuilder::OwnHouse()
     for(int i=0;i<Slaap::Beds;i++) if(auto* Sheet=T.Night.Sheets[i]=Set(TEXT("SM_Deken"),FVector(2.7,14.6+i,5.6))) Sheet->SetVisibility(false);
     T.Night.Cloud=Set(TEXT("SM_Droomwolk"),FVector(2.4,15.,7.1)); T.Night.Image=Set(TEXT("SM_Droombeeld"),FVector(2.4,15.,7.1));
     for(auto* Part2:{T.Night.Cloud,T.Night.Image}) if(Part2) { Part2->SetVisibility(false); Part2->SetCastShadow(false); }
-    if(T.Night.Image) T.Night.Skin=T.Night.Image->CreateDynamicMaterialInstance(0);
+    // The picture gives its own light, softly: on full strength the grass of a sunny day burned out in his dark room, and the lamp of the cloud stood in it as a white spot.
+    if(T.Night.Image) if((T.Night.Skin=T.Night.Image->CreateDynamicMaterialInstance(0))!=nullptr) { T.Night.Skin->SetScalarParameterValue(TEXT("Day"),.85f); T.Night.Skin->SetScalarParameterValue(TEXT("Dark"),.95f); T.Night.Skin->SetScalarParameterValue(TEXT("Rough"),.95f); }
+    // His bear, and the one of who stays the night: they sit on the pillow, and lie down beside whoever sleeps there (IslandSlaapShow.cpp).
+    for(int i=0;i<2;i++) if(auto* Bear=T.Night.Bears[i]=Set(TEXT("SM_Beer"),FVector(2.52,i?20.45:14.35,5.6),i?17.:9.)) Bear->SetRelativeScale3D(FVector(i?.82:1.));
+    // The little world in the terminal: two trains, two ships and their wakes.
+    if(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Ship/SM_ShipWereldSchip1.SM_ShipWereldSchip1"),nullptr,LOAD_Quiet|LOAD_NoWarn)) {
+        auto& Kl=T.Wereldje; const auto Toy=[&](const TCHAR* Name) { auto* One=KitPiece(nullptr,TEXT("Ship"),Name,FVector(LinerX+WereldLane[0],LinerY+WereldFrom,WereldSea),0.); if(One) { One->SetCustomPrimitiveDataFloat(7,0.f); One->SetCastShadow(false); } return One; };
+        for(int i=0;i<2;i++) { for(int k=0;k<Wereld::Cars;k++) Kl.Cars[i][k]=Toy(*FString::Printf(TEXT("WereldTrein%d"),k?1+(k+i)%3:0)); Kl.Ships[i]=Toy(i?TEXT("WereldSchip1"):TEXT("WereldSchip0")); Kl.Wakes[i]=Toy(TEXT("WereldGolf")); }
+        Kl.bBuilt=true; for(int i=0;i<2;i++) { Kl.bBuilt=Kl.bBuilt && Kl.Ships[i] && Kl.Wakes[i]; for(auto* One:Kl.Cars[i]) Kl.bBuilt=Kl.bBuilt && One; }
+    }
+    if(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/House/SM_Meetvogel0.SM_Meetvogel0"),nullptr,LOAD_Quiet|LOAD_NoWarn)) for(int i=0;i<2;i++) T.Giraf.Birds[i]=Set(i?TEXT("SM_Meetvogel1"):TEXT("SM_Meetvogel0"),FVector(Meetlat::X+(i?-.37:.37),Meetlat::Y-.115,1.6));
+    // The singing toadstools: quiet when their models are not there yet.
+    { int N=0; for(int I=0;I<HouseInside.softCount && N<Paddo::Many;I++) if(const Soft& S=HouseInside.softs[I]; S.kind==5) {
+        const FString Name=FString::Printf(TEXT("SM_Paddo%d"),N); if(!LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/House/")+Name+TEXT(".")+Name),nullptr,LOAD_Quiet|LOAD_NoWarn)) break;
+        auto& H=T.Padden.R.hats[N]; H.x=S.x; H.y=S.y; H.top=S.top; H.yaw=1.2; T.Padden.Body[N]=Set(*Name,FVector(S.x,S.y,T.Padden.Ground),70.); if(T.Padden.Body[N]) T.Padden.Body[N]->SetCustomPrimitiveDataFloat(7,1.f); ++N; }
+      T.Padden.bBuilt=N==Paddo::Many; }
     T.Night.Puffs=KitRow(TEXT("House"),TEXT("Droombel"),60.f);
     if(T.Night.Puffs) { TArray<FTransform> Still; Still.Init(FTransform(FQuat::Identity,(T.Base+FVector(2.4,15.,6.5))*100.,FVector(.001)),3); T.Night.Puffs->AddInstances(Still,false,true,false); T.Night.Puffs->SetCastShadow(false); T.Night.Puffs->SetVisibility(false); }
-    T.Night.Glow=Glower({2.4,15.,6.8},FLinearColor(.62f,.74f,1.f),4.2);
+    T.Night.Glow=Glower({2.4,15.,6.8},FLinearColor(.62f,.74f,1.f),4.2); T.Night.Glow->SetSpecularScale(0.f);
     // ---- The cinema.
     for(int i=0;i<2;i++) T.Cloth[i]=Set(TEXT("SM_Gordijn"),FVector(6.42+(i?3.28:-3.28),-20.9+1.0,5.29),i?180.:0.);
     T.Canvas=Set(TEXT("SM_Doek"),FVector(6.42,-20.28,7.05),90.);

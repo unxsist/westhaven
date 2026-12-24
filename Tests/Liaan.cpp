@@ -13,7 +13,7 @@ static Game World(double rope,int many,double apart)
 static bool Flat(double x,double y) { const double z=Terrain(x,y); if(z<1.5) return false; for(int i=-3;i<=9;i++) for(int j=-3;j<=3;j++) if(std::abs(Terrain(x+i*5.,y+j*4.)-z)>.3) return false; return true; }
 int main()
 {
-    std::setvbuf(stdout,nullptr,_IOLBF,0);
+    std::setvbuf(stdout,nullptr,_IONBF,0);
     for(double x=-5000.;x<5000. && Z0==0.;x+=37.) for(double y=-4000.;y<4000.;y+=41.) if(Flat(x,y)) { Game g; if(!g.Obstructed(x,y,Terrain(x,y)+.5,4.)) { X0=x; Y0=y; Z0=Terrain(x,y); break; } }
     printf("on the flat ground at %.0f %.0f, %.1f high\n",X0,Y0,Z0); const double dt=1./120.; int bad=0;
     // From one to the next: a child that holds W and presses space when he is on his way up.

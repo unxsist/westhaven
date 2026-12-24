@@ -50,13 +50,16 @@ DRIE="""
 float3 L=float3(UV.x,-UV.y,Up.x), lx=ddx(L)+1e-7, ly=ddy(L)+1.3e-7, wx=ddx(WP), wy=ddy(WP);
 float3 al=normalize(lx), nl=normalize(cross(lx,ly)+1e-12), bl=cross(nl,al), aw=normalize(wx+1e-7), ng=normalize(cross(wx,wy)+1e-9), bw=cross(ng,aw);
 #define NAAR(e) (aw*dot(al,e)+bw*dot(bl,e)+ng*dot(nl,e))
-float4 a1=Noise.Sample(NoiseSampler,L.xy/2.7+L.z*float2(.21,.33)+R*3.), a2=Noise.Sample(NoiseSampler,float2(L.x+L.y*.6,L.z-L.y*.4)/7.9+R);
-float3 w3=pow(abs(nl)+(a1.rgb-.5)*.22,6.); w3=saturate(w3/dot(w3,1.)-.06); w3/=dot(w3,1.);
+// The side a spot is painted from follows the smooth surface, not the one flat triangle it lies in: otherwise every triangle chooses for itself and the ice wears a camouflage suit.
+float3 n=normalize(N), ns=abs(al*dot(n,aw)+bl*dot(n,bw)+nl*dot(n,ng)), w0=pow(ns,4.); w0/=dot(w0,1.);
+float4 a1=0; [branch] if(w0.z>.02) a1+=w0.z*Noise.Sample(NoiseSampler,L.xy/2.7+R*3.); [branch] if(w0.x>.02) a1+=w0.x*Noise.Sample(NoiseSampler,L.yz/2.7+.37+R*3.); [branch] if(w0.y>.02) a1+=w0.y*Noise.Sample(NoiseSampler,L.xz/2.7+.71+R*3.);
+float4 a2=Noise.Sample(NoiseSampler,float2(L.x+L.y*.6,L.z-L.y*.4)/7.9+R);
+// Never below zero before the power: that is no number, all three sides fell away and black flakes stayed behind. And no cells in it (blue channel), their edges are cut with scissors.
+float3 w3=pow(max(ns+(float3(a1.r,a1.g,1.-a1.r)-.5)*.20,.0001),5.); w3=saturate(w3/dot(w3,1.)-.06); w3/=dot(w3,1.);
 float4 da=0, db=0; float3 dent=0;
 [branch] if(w3.z>0.) { float2 q=L.xy/Tile+R; float4 b=TB.Sample(TBSampler,float3(q,Layer)); da+=w3.z*TA.Sample(TASampler,float3(q,Layer)); db+=w3.z*b; float2 t=b.rg*2.-1.; dent+=w3.z*(t.x*NAAR(float3(1,0,0))+t.y*NAAR(float3(0,1,0))); }
 [branch] if(w3.x>0.) { float2 q=float2(L.y,-L.z)/Tile+R; float4 b=TB.Sample(TBSampler,float3(q,Layer)); da+=w3.x*TA.Sample(TASampler,float3(q,Layer)); db+=w3.x*b; float2 t=b.rg*2.-1.; dent+=w3.x*(t.x*NAAR(float3(0,1,0))-t.y*NAAR(float3(0,0,1))); }
 [branch] if(w3.y>0.) { float2 q=float2(L.x,-L.z)/Tile+R; float4 b=TB.Sample(TBSampler,float3(q,Layer)); da+=w3.y*TA.Sample(TASampler,float3(q,Layer)); db+=w3.y*b; float2 t=b.rg*2.-1.; dent+=w3.y*(t.x*NAAR(float3(1,0,0))-t.y*NAAR(float3(0,0,1))); }
-float3 n=normalize(N);
 """
 def drie(**more):
     return dict({"UV":node("TextureCoordinate",coordinate_index=0),"Up":node("TextureCoordinate",coordinate_index=1),"Data":node("TextureCoordinate",coordinate_index=2),"WP":node("WorldPosition"),"N":node("VertexNormalWS"),"R":node("PerInstanceRandom"),
@@ -81,9 +84,11 @@ return lerp(min(c,.82),dot(c,float3(.3,.59,.11))*float3(.76,.93,1.1),Night*.45);
 def m_ijs():
     c=code(FROST+DRIE+"""
 float3 see=normalize(Cam-WP); float edge=pow(1.-saturate(abs(dot(n,see))),3.);
-// Old ice is blue where it is thick and in every crack, milky where air is in it; dark bands are the winters it grew in.
-float thick=saturate(1.15-Data.x+(a2.r-.5)*.7+.15); float band=smoothstep(.35,.0,abs(frac(L.z*.34+L.x*.05+(a2.g-.5)*.7)-.5)*2.-.06);
-float3 c=lerp(float3(.62,.84,.92),float3(.045,.30,.58),smoothstep(.10,.80,thick)); c=lerp(c,da.rgb*float3(.85,1.1,1.25),.55); c*=lerp(1.,.72,band*.6); c=lerp(c,float3(.80,.92,.97),smoothstep(.55,.78,a1.g)*.35);
+// Old ice is blue where it is thick and in every crack, milky where air is in it; the melt runs down it in long soft streaks, and thin dark bands are the winters it grew in.
+float4 a3=Noise.Sample(NoiseSampler,float2((L.x*.8+L.y*.6)/5.3+L.z*.012,L.z/31.)+R*7.);
+float thick=saturate(1.10-Data.x+(a2.r-.5)*.55+(a3.r-.5)*.60+.12); float band=smoothstep(.30,.0,abs(frac(L.z*.34+L.x*.05+(a2.r-.5)*.8)-.5)*2.-.04)*smoothstep(.35,.7,a3.r);
+float3 c=lerp(float3(.60,.83,.92),float3(.040,.27,.54),smoothstep(.05,.95,thick)); c=lerp(c,min(da.rgb,.80)*lerp(float3(1.05,1.20,1.25),float3(.45,.95,1.25),thick),.38); c*=lerp(1.,.80,band*.6);
+c=lerp(c,float3(.74,.90,.96),smoothstep(.45,1.,a3.r*.55+a2.r*.45)*.38); c*=lerp(.95,1.05,a1.r);
 float sn=smoothstep(.42,.70,n.z+(a1.r-.5)*.40+(a2.a-.5)*.25)*Cap; c=lerp(c,float3(.84,.89,.95)*lerp(.92,1.04,a1.g),sn);
 float open=lerp(.35,1.,Data.x);
 Rgh=lerp(lerp(.10,.34,a1.a)+edge*.05,.86,sn); Rgh=lerp(Rgh,.08,Wet*(1.-sn)*.6); Out=normalize(n+dent*lerp(.55,.8,sn));

@@ -1,5 +1,6 @@
 // See IslandBruggen.h. The measures of the parts are those of Tools/bruggen/*.py.
 #include "IslandBruggen.h"
+#include "IslandSolid.h"
 #include "IslandRail.h"
 #include <algorithm>
 #include <array>
@@ -15,7 +16,7 @@ double Meng(double a,double b,double t) { return a+(b-a)*t; }
 
 // Building with the line of one crossing in the hand.
 struct Bouw {
-    Plan& p; const Lijn& l;
+    Plan& p; const Lijn& l; bool tunnel=false;      // tunnel: what hangs inside burns by day too
     Stuk& Zet(const char* mesh,double s,double zij,double op,double draai=0.,double ver=0.) {
         const Waypoint w=l.Op(s,zij,op); p.stuk.push_back({mesh,w.x,w.y,w.z,l.Koers(s)+draai}); p.stuk.back().ver=float(ver); return p.stuk.back(); }
     // From one place to another: a part that is one metre long along x, made to fit.
@@ -23,13 +24,19 @@ struct Bouw {
         const double dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,vlak=std::hypot(dx,dy),lang=std::sqrt(vlak*vlak+dz*dz);
         p.stuk.push_back({mesh,(a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5,std::atan2(dy,dx)*Graad,std::atan2(dz,vlak)*Graad,0.,lang,maat,maat}); p.stuk.back().ver=float(ver); return p.stuk.back(); }
     // A row of parts of `stap` metres along the road, each on its own slope, from van to tot.
-    void Rij(const char* mesh,double van,double tot,double stap,double zij=0.,double op=0.,double ver=0.,double draai=0.,bool wissel=false) {      // wissel: every other one the other way round
+    void Rij(const char* mesh,double van,double tot,double stap,double zij=0.,double op=0.,double ver=0.,double draai=0.) {
         const int n=std::max(1,int(std::lround((tot-van)/stap)));
         for(int i=0;i<n;i++) {
             const double a=Meng(van,tot,double(i)/n),b=Meng(van,tot,double(i+1)/n); const Waypoint A=l.Op(a,zij,op),B=l.Op(b,zij,op);
             const double dx=B.x-A.x,dy=B.y-A.y,dz=B.z-A.z,vlak=std::hypot(dx,dy);
-            Stuk q{mesh,(A.x+B.x)*.5,(A.y+B.y)*.5,(A.z+B.z)*.5,std::atan2(dy,dx)*Graad+draai,(draai>90.?-1.:1.)*std::atan2(dz,vlak)*Graad}; if(wissel && i%2) { q.yaw+=180.; q.pitch=-q.pitch; } q.sx=std::sqrt(vlak*vlak+dz*dz)/stap*1.002; q.ver=float(ver); p.stuk.push_back(q);
+            Stuk q{mesh,(A.x+B.x)*.5,(A.y+B.y)*.5,(A.z+B.z)*.5,std::atan2(dy,dx)*Graad+draai,(draai>90.?-1.:1.)*std::atan2(dz,vlak)*Graad}; q.sx=std::sqrt(vlak*vlak+dz*dz)/stap*1.002; q.ver=float(ver); p.stuk.push_back(q);
         }
+    }
+    // The lining of a tunnel, wall H metres from the middle: in a bend or a dip two pieces open on the outside, so each reaches as far over its neighbours as that takes. All the same way round: the relief of both ends only fits on itself.
+    void Ringen(const char* mesh,double van,double tot,double stap,double H) {
+        const size_t eerst=p.stuk.size(); Rij(mesh,van,tot,stap); const size_t n=p.stuk.size();
+        std::vector<double> over(n-eerst,0.); for(size_t i=eerst;i+1<n;i++) { const Stuk &a=p.stuk[i],&c=p.stuk[i+1]; const double open=(std::abs(std::remainder(c.yaw-a.yaw,360.))*(H+1.)+std::abs(c.pitch-a.pitch)*7.6)/Graad*.5; for(size_t k:{i,i+1}) over[k-eerst]=std::max(over[k-eerst],open); }
+        for(size_t i=eerst;i<n;i++) { p.stuk[i].sx+=over[i-eerst]*2./stap; p.stuk[i].z+=(i-eerst)%2?.004:0.; }      // (a hair higher: where two lie over each other their paint does not flicker)
     }
     int Los_(const char* mesh,double s,double zij,double op,double draai=0.,double ver=0.) {
         const Waypoint w=l.Op(s,zij,op); Los q; q.mesh=mesh; q.x=w.x; q.y=w.y; q.z=w.z; q.yaw=l.Koers(s)+draai; q.ver=float(ver); q.Rust(); p.los.push_back(q); return int(p.los.size())-1; }
@@ -45,7 +52,13 @@ struct Bouw {
         for(int i=0;i<n;i++) { const double a=Meng(van,tot,double(i)/n),b=Meng(van,tot,double(i+1)/n); const Waypoint A=l.Op(a,zij),B=l.Op(b,zij);
             Block q{(A.x+B.x)*.5,(A.y+B.y)*.5,std::hypot(B.x-A.x,B.y-A.y)*.5+.03,dik,(A.z+B.z)*.5+hoog,(A.z+B.z)*.5+laag}; q.turn=std::atan2(B.y-A.y,B.x-A.x); p.muur.push_back(q); }
     }
-    void Lamp(double s,double zij,double op,float sterk,float straal,float r=1.f,float g=.74f,float b=.42f) { const Waypoint w=l.Op(s,zij,op); p.licht.push_back({w.x,w.y,w.z,r,g,b,sterk,straal}); }
+    void Lamp(double s,double zij,double op,float sterk,float straal,float r=1.f,float g=.74f,float b=.42f) { const Waypoint w=l.Op(s,zij,op); p.licht.push_back({w.x,w.y,w.z,r,g,b,sterk,straal,tunnel && s>4. && s<l.L-4.}); }
+    void Schijn(double s,double zij,double op,float sterk,float straal,float r,float g,float b) { Lamp(s,zij,op,sterk,straal,r,g,b); p.licht.back().kaal=true; }      // only its light, no ball to be seen
+    void Richt(const Waypoint& w) { Licht& q=p.licht.back(); q.dx=w.x-q.x; q.dy=w.y-q.y; q.dz=w.z-q.z; }      // the last lamp shines that way; else straight down
+    void Richt(double s,double zij,double op) { Richt(l.Op(s,zij,op)); }
+    // A wall lit from the other side of the road, one side after the other, every `stap` metres: from (zij, op) to the opposite wall, `naar` from the middle and `hoog` above the road.
+    void Licht_(double van,double tot,double stap,double zij,double op,float sterk,float r,float g,float b,double naar,double hoog) {
+        const int n=std::max(1,int(std::lround((tot-van)/stap))); for(int i=0;i<n;i++) { const double s=van+(tot-van)*(i+.5)/n,k=i%2?1.:-1.; Schijn(s,k*zij,op,sterk,26.f,r,g,b); Richt(s,-k*naar,hoog); } }
     void Doe(const char* id,double s,double zij,double op,double draai,double bereik) { const Waypoint w=l.Op(s,zij,op); p.doe.push_back({id,w.x,w.y,w.z,(l.Koers(s)+draai)/Graad,bereik}); }
     // Nothing of the railway within r metres, and no asphalt of another road under it as far as r-2 to both sides: trains and cars go under some of the bridges.
     bool Spoorvrij(double s,double zij,double r) const {
@@ -109,7 +122,7 @@ void Verder(Bouw& b,size_t eerste)
     const Lijn& l=b.l; const char* dek=nullptr; for(size_t i=eerste;i<b.p.stuk.size() && !dek;i++) if(std::strstr(b.p.stuk[i].mesh,"Dek") && !std::strstr(b.p.stuk[i].mesh,"DekStaal") && !std::strstr(b.p.stuk[i].mesh,"Dun")) dek=b.p.stuk[i].mesh;
     // The head that comes up a little to its bank: wheels follow it.
     for(int e=0;e<2;e++) if(l.kop[e]>0.) { const double lang=std::min(Lijn::Aan,l.L*.4); for(int i=0;i<4;i++) { const double u=lang*i/4,v=lang*(i+1)/4; const Waypoint A=l.Op(e?l.L-v:u),B=l.Op(e?l.L-u:v); b.p.trap.push_back({A.x,A.y,A.z,B.x,B.y,B.z,l.rand,.3}); } }
-    if(l.rugOp>0.) { const double van=l.rug-l.rugHalf-Lijn::Glooi,lang=2.*(l.rugHalf+Lijn::Glooi); const int n=int(std::ceil(lang/4.)); for(int i=0;i<n;i++) { const Waypoint A=l.Op(van+lang*i/n),B=l.Op(van+lang*(i+1)/n); b.p.trap.push_back({A.x,A.y,A.z,B.x,B.y,B.z,l.rand,.3}); } }
+    if(l.rugOp>0.) { const double van=l.rug-l.RugVer(),lang=2.*l.RugVer(); const int n=int(std::ceil(lang/(l.bol?2.:4.))); for(int i=0;i<n;i++) { const Waypoint A=l.Op(van+lang*i/n),B=l.Op(van+lang*(i+1)/n); b.p.trap.push_back({A.x,A.y,A.z,B.x,B.y,B.z,l.rand,.3}); } }
     for(int e=0;e<2;e++) { const double lang=e?l.na:l.voor; if(lang<=0. || !dek) continue;
         const double van=e?l.L:-lang,tot=e?l.L+lang:0.; const int n=std::max(1,int(std::ceil(lang/4.)));
         b.Rij(dek,van,tot,l.span->look==1 || !std::strcmp(dek,"DekRace")?3.:6.);
@@ -121,7 +134,7 @@ void Verder(Bouw& b,size_t eerste)
 Plan Maak()
 {
     Plan p; const auto& all=RoadSpans();
-    for(const RoadSpan& n:all) { Lijn l; l.span=&n; l.weg=&CountryRoads()[size_t(n.way)]; l.L=n.to-n.from; l.rand=l.weg->half+(l.weg->rank==3?.1:.9); l.voor=Kort(l,false); l.na=Kort(l,true); Bulten(l); Ruggen(l); p.lijn.push_back(l); }
+    for(const RoadSpan& n:all) { Lijn l; l.span=&n; l.weg=&CountryRoads()[size_t(n.way)]; l.L=n.to-n.from; l.rand=l.weg->half+(l.weg->rank==3?.1:.9); l.voor=Kort(l,false); l.na=Kort(l,true); Bulten(l); Ruggen(l); Welven(l); p.lijn.push_back(l); }
     p.klaar.assign(all.size(),false);
     for(size_t i=0;i<all.size();i++) for(const Soort& s:Soorten) if(!std::strcmp(s.naam,all[i].name)) { Bouw b{p,p.lijn[i]}; const size_t eerste=p.stuk.size(); s.maak(b); Verder(b,eerste); p.klaar[i]=true; }
     return p;
@@ -134,7 +147,7 @@ static Waypoint Langs(const CountryRoad& weg,double s)
     const double L=weg.run.back(); if(weg.loop || (s>=0. && s<=L)) return RoadAt(weg,s);
     const double e=s<0.?0.:L,in=s<0.?1.:-1.; const Waypoint a=RoadAt(weg,e),b=RoadAt(weg,e+in*3.); const double n=std::max(.01,std::hypot(a.x-b.x,a.y-b.y)),d=std::abs(s-e)/n; return {a.x+(a.x-b.x)*d,a.y+(a.y-b.y)*d,a.z};
 }
-double Lijn::Rug(double s) const { const double t=std::max(0.,std::abs(s-rug)-rugHalf)/Glooi; return rugOp>0. && t<1.?rugOp*(1.-t*t*(3.-2.*t)):0.; }
+double Lijn::Rug(double s) const { if(bol) { const double u=std::abs(s-rug)/rugHalf; return u<1.?rugOp*.5*(1.+std::cos(u*3.14159265358979)):0.; } const double t=std::max(0.,std::abs(s-rug)-rugHalf)/Glooi; return rugOp>0. && t<1.?rugOp*(1.-t*t*(3.-2.*t)):0.; }
 double Lijn::Bult(double s) const
 {
     const int e=s>L; const auto& b=bult[e]; const double d=e?s-L:-s;
@@ -175,7 +188,7 @@ double Hoger(double x,double y)
 {
     struct Kop { double x,y,r,van,tot; const Lijn* l; };
     static const std::vector<Kop> kop=[] { std::vector<Kop> uit; for(const Lijn& l:Overgangen().lijn) for(int e=0;e<2;e++) if(!l.bult[e].empty() || l.kop[e]>0.) { const double erin=std::min(Lijn::Aan,l.L*.4),van=e?l.L-erin:-l.voor,tot=e?l.L+l.na:erin; const Waypoint m=l.Op((van+tot)*.5); uit.push_back({m.x,m.y,(tot-van)*.5+l.rand+3.,van,tot,&l}); }
-        for(const Lijn& l:Overgangen().lijn) if(l.rugOp>0.) { const double half=l.rugHalf+Lijn::Glooi; const Waypoint m=l.Op(l.rug); uit.push_back({m.x,m.y,half+l.rand+3.,l.rug-half,l.rug+half,&l}); }
+        for(const Lijn& l:Overgangen().lijn) if(l.rugOp>0.) { const double half=l.RugVer(); const Waypoint m=l.Op(l.rug); uit.push_back({m.x,m.y,half+l.rand+3.,l.rug-half,l.rug+half,&l}); }
         return uit; }();
     for(const Kop& k:kop) if(std::abs(x-k.x)<k.r && std::abs(y-k.y)<k.r) { double s=0.,zij=0.; if(k.l->Waar(x,y,s,zij) && std::abs(zij)<k.l->rand && s>=k.van && s<=k.tot) return k.l->Bult(s); }
     return 0.;
@@ -186,7 +199,7 @@ bool Steekt(const Waypoint& m,const Waypoint& a,const Waypoint& b,const Waypoint
     struct Plak { float x,y,z,dx,dy,half,hoog; }; constexpr double Vak=64.; constexpr int N=256;
     static const std::vector<std::vector<Plak>> vak=[] { std::vector<std::vector<Plak>> uit(size_t(N*N)); const auto Leg=[&](const Waypoint& p,double k,double half,double hoog) { const int i=std::clamp(int(p.x/Vak)+N/2,0,N-1),j=std::clamp(int(p.y/Vak)+N/2,0,N-1); uit[size_t(j*N+i)].push_back({float(p.x),float(p.y),float(p.z),float(-std::sin(k)),float(std::cos(k)),float(half),float(hoog)}); };
         for(const CountryRoad& w:CountryRoads()) for(size_t i=0;i+1<w.line.size();i++) { const Waypoint &p=w.line[i],&q=w.line[i+1]; const double lang=std::hypot(q.x-p.x,q.y-p.y),k=std::atan2(q.y-p.y,q.x-p.x); const int n=std::max(1,int(std::ceil(lang/2.))); for(int e=0;e<n;e++) { const double t=double(e)/n; Leg({p.x+(q.x-p.x)*t,p.y+(q.y-p.y)*t,p.z+(q.z-p.z)*t},k,w.half+(w.rank==3?.2:.8),w.rank==3?2.4:6.2); } }
-        for(double r=0.;r<RailLength();r+=2.) { const RailPoint q=RailAt(r); Leg({q.x,q.y,q.z},q.yaw,2.3,5.4); } return uit; }();
+        for(double r=0.;r<RailLength();r+=2.) { const RailPoint q=RailAt(r); const RailSpan* t=RailSpanAt(r); const bool buis=t && t->on==Footing::Tunnel; Leg({q.x,q.y,q.z},q.yaw,buis?4.8:2.3,buis?6.9:5.4); } /* in a tunnel: up to its walls */ return uit; }();
     const double la=std::max(1.e-6,std::hypot(a.x,a.y,a.z)),lb=std::max(1.e-6,std::hypot(b.x,b.y,b.z)),lc=std::max(1.e-6,std::hypot(c.x,c.y,c.z)),R=std::hypot(la,lb,lc)+10.;
     const auto In=[&](double v) { return std::clamp(int(std::floor(v/Vak))+N/2,0,N-1); };
     for(int j=In(m.y-R)-1;j<=In(m.y+R)+1;j++) for(int i=In(m.x-R)-1;i<=In(m.x+R)+1;i++) if(i>=0 && j>=0 && i<N && j<N) for(const Plak& p:vak[size_t(j*N+i)]) {
@@ -201,5 +214,16 @@ void Zet(Game& game)
     const Plan& p=Overgangen();
     game.walls.insert(game.walls.end(),p.muur.begin(),p.muur.end()); game.stairs.insert(game.stairs.end(),p.trap.begin(),p.trap.end()); game.windings.insert(game.windings.end(),p.wentel.begin(),p.wentel.end());
     game.chutes.insert(game.chutes.end(),p.lift.begin(),p.lift.end()); game.spots.insert(game.spots.end(),p.doe.begin(),p.doe.end()); game.basins.insert(game.basins.end(),p.bekken.begin(),p.bekken.end());
+}
+}
+
+// What he walks into, climbs or floats through has every wall and stair in the plan above, and Tests/Bruggen goes all of those ways. The measured walls (IslandCuts.inl) fill the opening
+// in the railing and under the crane where he steps into the basket, the opening in the kerb and the stairs of the huts and of the great arch, the sand castle, and the river under the animals.
+namespace island
+{
+void OwnBridge(const std::string& mesh,std::vector<Cut>& cuts)
+{
+    for(const char* own:{"SM_BruggenKraan","SM_BruggenSteiger","SM_BruggenVlot","SM_BruggenFjordDek","SM_BruggenWadDek","SM_BruggenWadHut","SM_BruggenBoogRib","SM_BruggenBoogTrap","SM_BruggenBoogBordes","SM_BruggenBoogKroon","SM_BruggenZandkasteel","SM_BruggenRiv"})
+        if(mesh.rfind(own,0)==0) cuts.clear();
 }
 }

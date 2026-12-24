@@ -51,12 +51,14 @@ void FIslandBuilder::FishingHarbour()
     for(int k=0;k<2;k++) {
         const double S=k?1.:-1.,Kx=X+S*9.6,Ky=k?150.:139.; const auto On=[&](double Along,double Aside,double Hx,double Hy,double Top,double Low,bool bDeck) { G.walls.push_back({Kx-Aside,Ky+Along,Hy,Hx,Top,Low,bDeck}); };
         if(auto* Hull=KitPiece(nullptr,Kit,TEXT("Kotter"),{Kx,Ky,0.},90.)) if(auto* Skin=PlekSkin(Hull,TEXT("laknieuw"))) { (void)Skin; Hull->SetCustomPrimitiveDataFloat(0,Pigment(Hulls[k]).R); Hull->SetCustomPrimitiveDataFloat(1,Pigment(Hulls[k]).G); Hull->SetCustomPrimitiveDataFloat(2,Pigment(Hulls[k]).B); }
-        On(-1.6,0.,5.5,2.3,.74,-2.,true); On(4.8,0.,1.,1.65,1.22,-2.,true); On(6.4,0.,.8,.75,1.9,-2.,true);
+        // The deck as it is drawn: low in the middle, up to the bow. {middle, half its length, half its width, height}
+        static constexpr double Planks[][4]={{-6.3,.8,2.,.85},{-4.,1.5,2.3,.73},{-1.25,1.25,2.35,.71},{.75,.75,2.3,.81},{2.1,.6,2.25,.92},{3.1,.4,2.1,1.06},{3.85,.35,1.95,1.20},{4.6,.4,1.75,1.34},{5.4,.4,1.4,1.55},{6.15,.35,1.05,1.76},{6.8,.3,.65,1.97}};
+        for(const auto& D:Planks) On(D[0],0.,D[1],D[2],D[3],-2.,true);
         On(-4.45,0.,1.7,1.3,3.3,.6,true); On(-1.6,0.,.14,.14,7.4,.6,false); On(-.4,0.,.24,.62,1.6,.6,false);
         const double Py=Ky-2.1; KitPiece(nullptr,Kit,TEXT("Loopplank"),{X+S*4.98,Py,Z},S>0.?0.:180.);
         G.stairs.push_back({X+S*4.9,Py,Z,X+S*8.68,Py,.78,.5}); Mark(Kx,Ky,4.,9.,90.,3);
         Lantern({Kx,Ky-1.6,7.55},FLinearColor(1.f,.90f,.68f),700.,.4); Lantern({Kx,Ky-2.6,2.4},FLinearColor(1.f,.74f,.42f),240.,.3);
-        Pawn->AddFolk(EFigure::Angler,k*3+1,Kx-S*.6,Ky+2.9,.76,k?200.:-20.,0.,true);
+        Pawn->AddFolk(EFigure::Angler,k*3+1,Kx-S*.6,Ky+2.9,1.05,k?200.:-20.,0.,true);
     }
 
     // ---- The stall, and those who stand in front of it.
@@ -74,5 +76,9 @@ void FIslandBuilder::FishingHarbour()
     for(int i=0;i<10;i++) { const double Off=-9.63+i*2.14,Top=Ground+11.2-4.8*FMath::Abs(Off)/10.; G.walls.push_back({Hx,Hy+Off,15.2,1.07,Top,Top-.75,true}); }
     KitPiece(nullptr,Kit,TEXT("Werfboot"),{Hx-1.,Hy,Ground+.03},0.); G.walls.push_back({Hx-1.2,Hy,5.4,1.75,Ground+2.6,Ground+.9}); for(double U:{-4.,-.4,3.2}) G.walls.push_back({Hx-1.+U,Hy,.2,1.9,Ground+1.,Ground});
     for(double U:{-8.,-2.,4.,10.}) Lantern({Hx+U,Hy,Ground+4.8},FLinearColor(1.f,.82f,.55f),1000.,.34);
+    for(int k=0;k<2;k++) {
+        auto* L=Show.Shed[k]=Part<UPointLightComponent>(); L->SetRelativeLocation(FVector(Hx+(k?7.:-5.5),Hy+(k?2.5:-2.),Ground+5.6)*100.); L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(210.f);
+        L->SetAttenuationRadius(1450.f); L->SetSourceRadius(80.f); L->SetCastShadows(false); L->SetLightColor(FLinearColor(1.f,.86f,.64f)); L->SetVisibility(false);
+    }
     Pawn->AddFolk(EFigure::Crew,3,Hx+1.4,Hy+3.1,F,-100.,0.,true); Pawn->AddFolk(EFigure::Crew,6,Hx-5.2,Hy-3.2,F,80.,0.,true); Pawn->AddFolk(EFigure::Crew,9,Hx-2.,Hy+8.2,F,90.,0.,true); Pawn->AddFolk(EFigure::Kids,5,Hx+9.4,Hy-2.2,F,170.,0.,true);
 }

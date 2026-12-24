@@ -1,5 +1,5 @@
 // His dog comes along to the stars: in the seat beside him in the rocket, floating after him through the station with its paws going as if it swims, behind him on
-// the sledge, and over the moon in leaps; and on the other seat of the little plane ZOEF when no friend sits there. A part of Pet (IslandPet.h), like AtFair; no engine types. It wears a helmet of glass (IslandPetShow.cpp).
+// the sledge, and over the moon in leaps; on the other seat of the little plane ZOEF when no friend sits there, and in the tube of the wind hall. A part of Pet (IslandPet.h), like AtFair; no engine types. It wears a helmet of glass (IslandPetShow.cpp).
 #include "IslandSim.h"
 #include <algorithm>
 #include <cmath>
@@ -12,11 +12,12 @@ bool Pet::AtSpace(Game& g,double dt)
 {
     const Spaceport& s=g.space; const Ruimte& r=g.ruimte; const Pose& he=g.fleet[Foot];
     const Zwaai& z5=g.werf.zwaai; const bool zoef=g.werf.on==Werf::Zoef && !z5.Other(1-z5.place) && (aloft==5 || std::hypot(x-he.x,y-he.y)<40.);
-    const bool up=zoef || s.aboard || s.trip==Spaceport::Floating || s.trip==Spaceport::Returning;
+    const Windhal& w6=g.werf.wind; const bool blown=g.werf.on==Werf::Blown && (aloft==6 || (std::hypot(x-he.x,y-he.y)<12. && w6.shot<0.));
+    const bool up=zoef || blown || s.aboard || s.trip==Spaceport::Floating || s.trip==Spaceport::Returning;
     if(!up) {
         if(!aloft) return false;
         // Out of the capsule on the cushion, or down with him on its own little parachute.
-        aloft=0; where=Where::Walking; x=he.x-1.1*std::cos(he.yaw); y=he.y-1.1*std::sin(he.yaw); z=he.z+.4; ride=-1; pitch=bank=0.; unseen=false;
+        const double beside=aloft==6?1.5708:0.; aloft=0; where=Where::Walking; x=he.x-1.2*std::cos(he.yaw+beside); y=he.y-1.2*std::sin(he.yaw+beside); z=he.z+.4;      // behind him in the wind hall stands the glass ride=-1; pitch=bank=0.; unseen=false;
         Leave(g); happy=8.; Speak(3,1.35); return false;
     }
     if(!aloft) {
@@ -24,7 +25,7 @@ bool Pet::AtSpace(Game& g,double dt)
         doing=Doing::Nothing; carry=ball=ride=-1; at=-1; stroking=0.; lost=stuck=0.; speed=vz=pitch=bank=0.; chute=false; opened=0.; nextBark=4.; happy=5.; inside=false; swims=false; Speak(2,1.25);
     }
     where=Where::Walking; doing=Doing::Nothing; strokable=false; nextBark-=dt;
-    const uint8_t was=aloft; aloft=zoef?5:s.trip!=Spaceport::Floating?1:r.rides?4:r.walks?3:2;
+    const uint8_t was=aloft; aloft=zoef?5:blown?6:s.trip!=Spaceport::Floating?1:r.rides?4:r.walks?3:2;
     if(aloft!=was) { roam=0.; if(aloft==2 || aloft==3) if(was!=2 && was!=3) { x=he.x-1.4*std::cos(he.yaw+.7); y=he.y-1.4*std::sin(he.yaw+.7); z=aloft==3?Ruimte::Moon(x,y):he.z; driftX=s.vx; driftY=s.vy; vz=s.vz; yaw=he.yaw; } if(was) { Speak(1,1.3); happy=3.; } }
     unseen=false; mood.happy=happy>0.?1.:.3; mood.wag=1.; roam+=dt;
     if(aloft==5) {
@@ -32,6 +33,23 @@ bool Pet::AtSpace(Game& g,double dt)
         const double k=z5.Flies()?z5.Tricky(z5.t):0.; x=he.x; y=he.y; z=he.z; yaw=he.yaw; speed=vz=0.; mood.sit=1.; mood.pant=.8; mood.head=.75*k; mood.alert=1.-k; mood.happy=1.;
         if(tricked && k<.2) { happy=4.; Speak(3,1.35); } tricked=k>.8 || (tricked && k>=.2);
         if(nextBark<0.) { nextBark=7.+6.*Rand(); Speak(1,1.3); }
+        return true;
+    }
+    if(aloft==6) {
+        // In the wind: in through the glass door with him, and then it swims round him with its ears flat back. When he turns over, it does so too, a moment later; and it goes out of the roof with him.
+        using W=Windhal; const W::V& h=w6.at; const double a=roam*.55+.6*std::sin(roam*.37),gx=W::CX+1.95*std::cos(a),gy=W::CY+1.95*std::sin(a),low=W::Net+.35,gz=std::clamp(h.z-.35+.55*std::sin(roam*.9),low,W::Floor+W::High_-1.4);
+        speed=0.; mood.swim=1.; mood.pant=1.; mood.head=.9; mood.happy=1.; mood.alert=0.; Look(h.x,h.y,h.z);
+        if(roam<W::Hop && w6.shot<0.) {                                              // by its own clock: it may come running later
+            const bool door=roam<W::Hop*.5; const double left=door?W::Hop*.5-roam:W::Hop-roam,k=dt/std::max(dt,left),tx=door?W::CX:gx,ty=door?W::CY+W::R+.5:gy,tz=door?low+.2:gz; const double ox=x,oy=y,oz=z; x+=(tx-x)*k; y+=(ty-y)*k; z+=(tz-z)*k;
+            driftX=driftY=vz=0.; if(std::hypot(tx-ox,ty-oy)>.05) yaw=Round(yaw+std::clamp(Round(std::atan2(ty-oy,tx-ox)-yaw)*9.,-9.,9.)*dt); pitch=std::clamp((z-oz)*4.,-.5,.5); bank=0.; tumble=0.; return true;
+        }
+        if(w6.shot>=0.) { const double k=1.-std::exp(-6.*dt); x+=(h.x+.9*std::cos(a)-x)*k; y+=(h.y+.9*std::sin(a)-y)*k; vz=w6.v.z; z+=vz*dt; z=std::clamp(z,h.z-2.2,h.z+.6); pitch+=(.9-pitch)*k; bank=.5*std::sin(roam*9.); yaw=Round(yaw+5.*dt); if(tricked) { tricked=false; Speak(3,1.45); } return true; }
+        tricked=true; const double dx=gx-x,dy=gy-y,dz=gz-z,k=std::min(1.,dt*2.4); driftX+=(dx*1.5-driftX)*k; driftY+=(dy*1.5-driftY)*k; vz+=(dz*2.4-vz)*k; x+=driftX*dt; y+=driftY*dt; z+=vz*dt;
+        const double ax=x-h.x,ay=y-h.y,az=z+.35-h.z,gap=std::sqrt(ax*ax+ay*ay+az*az); if(gap<1.1 && gap>1e-6) { const double by=(1.1-gap)*std::min(1.,dt*12.); x+=ax/gap*by; y+=ay/gap*by; z+=az/gap*by; driftX+=ax/gap*3.*dt; driftY+=ay/gap*3.*dt; }
+        if(const double r6=std::hypot(x-W::CX,y-W::CY),most=W::R-.9;r6>most) { x=W::CX+(x-W::CX)/r6*most; y=W::CY+(y-W::CY)/r6*most; } if(z<low) { z=low; vz=std::max(0.,vz); }
+        yaw=Round(yaw+std::clamp(Round(std::atan2(h.y-y,h.x-x)+.5*std::sin(roam*.6)-yaw)*2.5,-2.4,2.4)*dt); tumble=std::max(0.,tumble-dt*1.6); if(w6.flip>.22 && w6.flip<.5 && tumble<=0.) { tumble=1.8; happy=4.; if(Rand()<.5) Speak(1,1.4); }
+        pitch=.14*std::sin(roam*1.7)+std::clamp(vz*.10,-.4,.4); bank=.30*std::sin(roam*1.1)+(tumble>0.?6.283185307*Soft(1.-tumble/1.8):0.);
+        if(nextBark<0.) { nextBark=5.+6.*Rand(); Speak(1,1.4); }
         return true;
     }
     if(aloft==1 || aloft==4) {

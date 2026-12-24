@@ -114,7 +114,8 @@ void FIslandBuilder::People()
     // The fair, the stunt park, the beach, the circuit, the castle and the building yard's gate.
     ParkPeople(); SpeelweiPeople();
     for(int Town=0;Town<island::wijk::Towns();Town++) { Enter(Town); TownPeople(); }
-    Mill(BeachX-30.,BeachY,34.,74.,26,.5,EFigure::Town,Luck); for(int i=0;i<2;i++) Pawn->AddFolk(EFigure::Dog,0,BeachX-40.+i*20.,BeachY-40.+i*28.,Height(BeachX-40.+i*20.,BeachY-40.+i*28.)+.04,90.,30.);
+    Mill(BeachX-42.,BeachY-18.,26.,16.,12,.5,EFigure::Town,Luck); Mill(BeachX+12.,BeachY+28.,18.,16.,12,.6,EFigure::Town,Luck); Mill(BeachX+58.,BeachY+82.,14.,18.,8,.5,EFigure::Town,Luck);      // over the sand, along the bay
+    for(int i=0;i<2;i++) Pawn->AddFolk(EFigure::Dog,0,BeachX-34.+i*46.,BeachY-20.+i*42.,Height(BeachX-34.+i*46.,BeachY-20.+i*42.)+.04,90.,26.);
     Mill(CircuitX-60.,CircuitY+40.,60.,18.,30,.3,EFigure::Town,Luck); Mill(CircuitX-10.,CircuitY+72.,40.,8.,8,0.,EFigure::Crew,Luck);
     Mill(CastleX,CastleY,30.,30.,16,.4,EFigure::West,Luck);
     Mill(SummitX+6.,SummitY-32.,24.,7.,6,.3,EFigure::Town,Luck); Mill(SummitX-2.,SummitY+30.,20.,6.,5,.4,EFigure::Travel,Luck);
@@ -127,9 +128,9 @@ void FIslandBuilder::People()
         if(Terrain(X,Y)<-.6) Pawn->Folk[Pawn->AddFolk(EFigure::Duck,0,X,Y,.02,i*47.,9.,true)].bDeck=true;
     }
     // Herds in the meadows along the roads.
-    struct FHerd { double X,Y; EFigure Who,Lies; int Count; };
-    static const FHerd Herds[]={{-860.,690.,EFigure::Cow,EFigure::LyingCow,9},{-590.,-575.,EFigure::Sheep,EFigure::LyingSheep,12},{420.,360.,EFigure::Horse,EFigure::Horse,5},
-        {2140.,-760.,EFigure::Cow,EFigure::LyingCow,8},{-1500.,-640.,EFigure::Sheep,EFigure::LyingSheep,10},{-2250.,-470.,EFigure::Horse,EFigure::Horse,5},{620.,-430.,EFigure::Sheep,EFigure::LyingSheep,9}};
+    struct FHerd { double X,Y; EFigure Who,Lies; int Count; };                    // which and where: Herds::Fields, IslandHerd.cpp
+    std::vector<FHerd> Herds; for(const auto& F:island::Herds::Fields()) { const bool bCow=F.kind==island::Herds::Kind::Cow,bSheep=F.kind==island::Herds::Kind::Sheep;
+        Herds.push_back({F.x,F.y,bCow?EFigure::Cow:bSheep?EFigure::Sheep:EFigure::Horse,bCow?EFigure::LyingCow:bSheep?EFigure::LyingSheep:EFigure::Horse,F.count}); }
     int Beasts=0;
     for(const FHerd& Herd:Herds) for(int i=0,Tries=0;i<Herd.Count && Tries<60;Tries++) {
         // Sheep stand together, cows a little further apart; wider where the first places are taken.
@@ -142,7 +143,7 @@ void FIslandBuilder::People()
         One.ZEnd=Lies || i%3==0?H:Terrain(Ex,Ey);
         i++; Beasts++;
     }
-    Company();
-    BurgerLeaves(); Pawn->HouseBurgers();
+    Company(); Artists(); Outdoors();
+    BurgerLeaves(); Pawn->HouseBurgers(); Pawn->HouseHall();
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_PEOPLE %d, %d of them in the meadows"),Pawn->Folk.Num(),Beasts);
 }

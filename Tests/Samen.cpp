@@ -94,13 +94,14 @@ static void Codec()
     for(int i=0;i<20000;i++) {
         State s; s.at=dice(); s.mode=Mode(dice()%3); s.deck=s.mode==Mode::Foot && dice()%4==0; s.jump=uint8_t(dice()%16); s.flags=uint16_t(dice()); s.x=u(dice)*8000.; s.y=u(dice)*8000.; s.z=u(dice)*4000.;
         s.vx=u(dice)*300.; s.vy=u(dice)*300.; s.vz=u(dice)*300.; s.q=Unit({u(dice),u(dice),u(dice),u(dice)}); s.model=uint8_t(dice()); s.paint=dice()&0xffffff;
-        s.steer=u(dice); s.sits=uint8_t(dice()%8); s.sx=u(dice)*8.; s.sy=u(dice)*3.; s.sz=u(dice)*4.; s.back=u(dice)*.6; s.gas=std::abs(u(dice)); s.revs=std::abs(u(dice)); s.clip=uint8_t(dice()%30); s.frame=std::abs(u(dice))*200.; s.host=uint8_t(dice()%8); s.seat=uint8_t(1+dice()%3);
+        s.steer=u(dice); s.sits=uint8_t(dice()%8); s.wear=uint8_t(dice()%40); s.sx=u(dice)*8.; s.sy=u(dice)*3.; s.sz=u(dice)*4.; s.back=u(dice)*.6; s.gas=std::abs(u(dice)); s.revs=std::abs(u(dice)); s.clip=uint8_t(dice()%30); s.frame=std::abs(u(dice))*200.; s.host=uint8_t(dice()%8); s.seat=uint8_t(1+dice()%3);
         s.dog.on=dice()%2; s.dog.x=u(dice)*30.; s.things=int(dice()%3); for(int t=0;t<s.things;t++) { s.thing[t].id=uint16_t(dice()); s.thing[t].x=u(dice)*4000.; s.thing[t].q=s.q; }
         uint8_t box[256]; Pen pen(box,256); Write(pen,s); most=std::max(most,pen.used);
         Reader in(box,pen.used); State r; Check(Read(in,r) && !in.Left(),"a state can be read back");
         far=std::max({far,std::abs(r.x-s.x),std::abs(r.y-s.y),std::abs(r.z-s.z)});
         bent=std::max(bent,1.-std::abs(r.q.x*s.q.x+r.q.y*s.q.y+r.q.z*s.q.z+r.q.w*s.q.w));
         Check(r.mode==s.mode && r.deck==s.deck && r.jump==s.jump && r.flags==s.flags && r.clip==s.clip && r.things==s.things && std::abs(r.frame-s.frame)<.02,"and is the same");
+        if(s.mode==Mode::Ride) Check(r.wear==std::min<int>(s.wear,31),"and his ride is as damaged as it was");
         if(s.mode==Mode::Ride) Check(r.sits==(s.sits&1?s.sits:0) && (!(s.sits&1) || (std::abs(r.sx-s.sx)<.011 && std::abs(r.sy-s.sy)<.011 && std::abs(r.sz-s.sz)<.011 && std::abs(r.back-s.back)<.03)),"and he sits where he sat");
         for(int cut=0;cut<pen.used;cut+=1+int(dice()%9)) { Reader half(box,cut); State h; Check(!Read(half,h),"half a state is no state"); }
     }
@@ -359,8 +360,8 @@ static void Friends()
         Pair p; const double y=side_y(); p.side[0].g.Teleport(600.,y,0.); p.Seat(1,"Sport",580.,y,0.,8.); double past=0.;
         for(int n=0;n<120*7;n++) { p.side[1].c.go=.5; p.Step(); if(!past && p.side[1].g.Player().x>p.side[0].g.Player().x+4.) past=p.t; }
         Check(past>0. && past<5.,"a child that stands in the road is passed"); Check(p.side[0].g.company.leaps>0,"and he jumps aside");
-        Pair q; q.side[0].g.Teleport(600.,y,0.); q.side[1].g.Teleport(604.,y,Pi); double walked=0.; int hands=0;
-        for(int n=0;n<120*5;n++) { q.side[1].c.go=1.; q.side[1].c.viewYaw=Pi; q.Step(); hands+=q.side[0].g.company.hand==1; if(!walked && q.side[1].g.Player().x<598.) walked=q.t; }
+        Pair q; double x=600.; do { x-=8.; q.side[0].g.Teleport(x,y,0.); } while(x>480. && q.side[0].g.Nearby()!=Foot); /* not beside a plane: there the button is for that */ q.side[1].g.Teleport(x+4.,y,Pi); double walked=0.; int hands=0;
+        for(int n=0;n<120*5;n++) { q.side[1].c.go=1.; q.side[1].c.viewYaw=Pi; q.Step(); hands+=q.side[0].g.company.hand==1; if(!walked && q.side[1].g.Player().x<x-2.) walked=q.t; }
         Check(walked>0. && walked<4.5,"a walker walks past a friend who stands still"); Check(hands>20,"and close by they can clap hands");
     }
     // Along in a friend's car, while he drives, and out again: beside it, on the ground. Out of a helicopter there is a parachute.
@@ -376,6 +377,17 @@ static void Friends()
         c.Sit(me,1,1); for(int n=0;n<120;n++) { up.z=160.; p.Step(); } Check(me.Player().z>150.,"up in the air with him");
         p.side[0].c.use=true; p.Step(); Check(me.skydive && !me.chute,"out of it he falls"); double low=1.e9; for(int n=0;n<120*70 && me.airborne;n++) { if(n>120*4 && me.skydive) p.side[0].c.use=true; p.Step(); low=std::min(low,me.Player().z); }
         Check(!me.airborne,"and lands on his feet"); Check(low>-3.,"on the island");
+    }
+    // The ride goes off under the two of them: both go up, each comes down under his own parachute, and at sea he is back aboard by himself.
+    for(int sea=0;sea<2;sea++) {
+        Pair p; const double y=side_y(); Game away; Contest course; course.Begin(away,Arena::Bay,1,.5); const auto open=course.Line().At(300.); const double bx=open.x, by=open.y, bw=open.yaw;      // open water, on the course of the boat race
+        if(sea) p.Seat(1,ModelAt(Contest::RideFor(Arena::Bay)).id,bx,by,bw,0.); else p.Seat(1,"Sport",600.,y,0.,0.);
+        Game &me=p.side[0].g,&he=p.side[1].g; Company& c=me.company; if(sea) me.Teleport(bx,by,bw); else me.Teleport(601.,y+3.,0.);
+        for(int n=0;n<40;n++) p.Step(); c.Sit(me,1,1); for(int n=0;n<120*5;n++) { p.side[1].c.go=1.; p.Step(); } Check(c.Busy(),"he rides along before the bang");
+        p.side[1].c=Control(); const double from=he.Player().z; he.crash.Boom(he); double mine=-9.,his=-9.,apart=0.; bool chute=false,dive=false,asked=false; double down=0.;
+        for(int n=0;n<120*30;n++) { p.Step(); mine=std::max(mine,me.Player().z-from); his=std::max(his,he.Player().z-from); chute|=me.chute; dive|=me.skydive; if(n<120*6) apart=std::max(apart,p.Apart()); asked|=c.asks==1; if(c.asks==1) c.asks=-1; if(!down && n>60 && !me.airborne) down=p.t; }
+        Check(his>10. && mine>his*.6 && mine<his*1.5,"he goes up as well"); Check(chute || dive,"under a parachute of his own"); Check(down>0.,"and comes down"); Check(apart<25.,"near his friend"); Check(!c.Busy() && c.leaves,"out of the ride"); if(sea) Check(asked,"and into the boat that his friend got back");
+        SAY("a bang under two %s: he %.1f m up, his friend %.1f m, %.1f m apart at most, asked to be back aboard %d\n",sea?"at sea":"on the road",mine,his,apart,int(asked));
     }
     // Without friends nothing of this does anything.
     { Game a,b; b.company.all[3].here=false; Control c; c.go=1.; for(int n=0;n<600;n++) { a.Step(c,1./120.); b.Step(c,1./120.); } Check(a.Player().x==b.Player().x && a.company.lift<0 && !a.company.Busy(),"alone it is the same game"); }
@@ -495,6 +507,9 @@ static void Chest()
             g[size_t(lead)]->schat.asks=1; w.Run(9.6,each); to(other); w.Run(.1,each); c[size_t(other)].use=true; w.Run(.1,each); w.kids[size_t(lead)].link->Leave(); w.Run(3.,each); const int third=3-lead-other;
             Check(g[size_t(third)]->schat.phase==P::Stands && g[size_t(lead)]->schat.phase==P::None,"the chest stays for those who stay"); to(third); w.Run(.1,each); c[size_t(third)].use=true; w.Run(4.6,each); Check(g[size_t(other)]->schat.phase==P::Gift && g[size_t(third)]->schat.phase==P::Gift,"they open it");
             w.kids[size_t(lead)].link->Join(Sky()); w.Run(5.,each); Check(g[size_t(lead)]->schat.phase==P::Gift && g[size_t(other)]->schat.phase==P::Gift && std::abs(g[size_t(lead)]->schat.since-g[size_t(other)]->schat.since)<.01,"and he who comes back joins in");
+        } else {
+            // Out of the picture book: the one who does not decide asks for a chest, and there it comes for both.
+            g[size_t(other)]->schat.wish=true; w.Run(1.8,each); for(int i=0;i<all;i++) Check(g[size_t(i)]->schat.phase==P::Falls && !g[size_t(i)]->schat.wish,"he asks for a chest and it comes");
         }
         // Left alone: gone, and nothing stays behind.
         for(int i=1;i<all;i++) w.kids[size_t(i)].link->Leave();
@@ -593,6 +608,23 @@ static void RaceDay(int only)
             p.Step(); wait-=1./120.; for(int i=0;i<2;i++) race[i].Step(p.side[i].g,1./120.);
         }
         Check(up[0]>0. && std::abs(up[0]-up[1])<.02,"on the stage at the same moment"); Check(up[0]-green[0]-std::max(race[0].finishTime,race[1].finishTime)<1.6,"as soon as the last one is in"); Check(!race[0].Active() && !race[1].Active(),"and it ends by itself"); Check(held,"and nobody drives off while he gets his cup");
+        // The same on a PC that hangs now and then: a step takes a tenth of a second at most, so his own count loses time. The stage is there for both all the same.
+        if(where==Arena::Oval) {
+            Pair q; Contest slow[2]; double left=11., t=0.; double stood[2]={}; std::vector<Contest::Rival> spots(2);
+            for(int i=0;i<2;i++) { q.side[i].g.Teleport(0.,-600.,0.); spots[size_t(i)]={-1,0,-1}; spots[size_t(1-i)]={1-i,Contest::RideFor(where),0xffffff}; Check(slow[i].Meet(q.side[i].g,where,1,spots,left),"they stand on the grid again"); }
+            for(int n=0;n<120*300 && (slow[0].Active() || slow[1].Active());n++) {
+                // Every two seconds both hang for half a second: eleven seconds in one race, more than the stage lasts.
+                const double hang=n%240==239?.5:0.; left-=1./120.+hang; t+=1./120.+hang;
+                for(int i=0;i<2;i++) {
+                    Contest& r=slow[i]; if(!r.Active()) continue; Game& g=q.side[i].g; const Pose& was=g.Player(); const double at=std::max(r.along,-20.)+(r.Holding()?0.:(i?26.:29.)/120.);
+                    r.wait=left; Control c; r.Before(g,c,1./120.);
+                    if(r.stage==Contest::Running) { const auto to=r.Line().At(at); Pose& me=g.fleet[g.active]; me=was; me.x=to.x; me.y=to.y; me.z=to.z; me.yaw=to.yaw; me.speed=i?26.:29.; }
+                    r.Follow(1-i,q.side[1-i].g.Player(),q.side[1-i].g.model[Garage]); r.Step(g,1./120.); if(r.stage==Contest::Finished) slow[1-i].Arrives(i,r.finishTime);
+                    if(r.Podium()>=0.) stood[i]+=1./120.+hang;
+                }
+            }
+            Check(stood[0]>Contest::Shows-1. && stood[1]>Contest::Shows-1.,"also when the picture hangs now and then both get their cup"); SAY("a race that hangs: %.1f and %.1f s, on the stage for %.1f and %.1f s\n",slow[0].finishTime,slow[1].finishTime,stood[0],stood[1]);
+        }
         race[0].Drop(1); Check(race[0].racers.empty() && race[0].starters==1,"who goes home is gone");
         Game alone; Contest plain; Check(plain.Begin(alone,where,2,.4) && !plain.Shared() && plain.racers.size()==size_t(Contest::Rivals),"and against the computer it is what it was");
     }

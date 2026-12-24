@@ -1306,7 +1306,8 @@ void Builder::Step(Game& g,const Control& c,double dt)
         } else if(held>.25 && m.aimed) {
             // Or along the line that he draws.
             for(int k=0;k<4 && !still && laid;k++) {
-                const Piece& last=*Last();
+                const Piece* there=Last(); if(!there) break;                     // knocked away or blown up while he was still drawing
+                const Piece& last=*there;
                 if(last.part!=part || std::hypot(point.x-last.x,point.y-last.y)<gap*(part==Part::Domino?1.1:1.3) || !ghost.fits) break;
                 if(part!=Part::Domino) {
                     const double to=std::atan2(point.y-last.y,point.x-last.x);

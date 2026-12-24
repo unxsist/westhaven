@@ -32,8 +32,16 @@ static constexpr FHeadroom GuestRoofs[]={
 inline double BigIn(const char* Id,double Wants)
 {
     if(Wants<=1.) return Wants;
-    if(Id) for(const auto& R:GuestRoofs) if(!std::strcmp(R.Id,Id)) return Wants<1.+R.Room*1.9?Wants:1.+R.Room*1.9;
+    if(Id) for(const auto& R:GuestRoofs) if(!std::strcmp(R.Id,Id)) { const double Most=1.+(R.Room>0.?R.Room:0.)*1.9; return Wants<Most?Wants:Most; }
     return Wants;
+}
+// Whoever sits in the traffic (IslandInzit.cpp): the top of his head above the hips of his chair for somebody of size 1 (seatdrive in Tools/hero/more.py,
+// measured with tmp/kop.py: man, woman, child), and how big he may be so that it stays two centimetres under the roof. `Down`: how deep he sits in the cushion.
+static constexpr double RiderTop[3]={.965,.92,.785};
+inline double RoofOver(const char* Id) { if(Id) for(const auto& R:GuestRoofs) if(!std::strcmp(R.Id,Id)) return .79+R.Room; return 9.; }
+inline double RiderFits(const char* Id,const char* Body,int Rig,double Down,double Wants)
+{
+    const double Roof=RoofOver(Id)<9.?RoofOver(Id):RoofOver(Body), Most=(Roof+Down-.02)/RiderTop[Rig]; return Wants<Most?Wants:Most;
 }
 // Behind a broad back he sits further back, and so does a big one behind a little one: metres.
 inline double GuestShoves(EGuest How,double Big,double DriverBig) { return How==EGuest::Behind?(DriverBig-1.)*.24+(Big-1.)*.06:0.; }

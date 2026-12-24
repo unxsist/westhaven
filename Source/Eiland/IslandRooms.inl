@@ -5,7 +5,12 @@
 void Game::Furnish(const Inside& place)
 {
     const int firstPool=int(basins.size());
+    const size_t firstWall=walls.size();
     const bool liner=!std::strcmp(place.id,"schip");
+    const bool moat=!std::strcmp(place.id,"kasteel");
+    // The container ship, the stack of containers and the hall of the airport have narrow floors as well: a side deck, a landing, the roof of a box. From so wide on
+    // to both sides (half of it) a slab carries him there; what is narrower is a rail, a bench or a wall.
+    const double narrow=!std::strcmp(place.id,"dolfijn")?.6:!std::strcmp(place.id,"havenspel")?.54:!std::strcmp(place.id,"vlieghal")?1.2:2.2;
     if(liner) { berth.wall[0]=int(walls.size()); berth.stair[0]=int(stairs.size()); berth.basin[0]=firstPool; berth.chute[0]=int(chutes.size()); berth.spot[0]=int(spots.size()); }
     for(int i=0;i<place.basinCount;i++) {
         Basin b=place.basins[i];
@@ -17,10 +22,11 @@ void Game::Furnish(const Inside& place)
     for(int i=0;i<place.slabCount;i++) {
         const Slab& s=place.slabs[i];
         Block whole{s.x+place.x,s.y+place.y,s.halfX,s.halfY,s.top+place.z,s.low+place.z};
-        whole.deck=s.halfX>=2.2 && s.halfY>=2.2;
-        // A pool is a hole in every floor it lies in.
+        whole.deck=(s.halfX>=narrow && s.halfY>=narrow) || (moat && s.top<0.);       // the foot of the castle's walls is narrow, but he can come down on it: then he stands on it, not in it
+        // A pool is a hole in every floor it lies in. The moat of the castle lies in the ground: what stands in it (the sill of the
+        // gate, the feet of the walls, the head of the bridge) stays whole.
         std::vector<Block> parts{whole};
-        for(int k=firstPool;k<int(basins.size());k++) {
+        for(int k=firstPool;k<int(basins.size()) && !moat;k++) {
             const Basin& b=basins[k];
             const double bottom=b.level-b.depth;
             std::vector<Block> left;
@@ -72,6 +78,8 @@ void Game::Furnish(const Inside& place)
             if(k) { const Waypoint& q=c.line.back(); far+=std::sqrt((w.x-q.x)*(w.x-q.x)+(w.y-q.y)*(w.y-q.y)+(w.z-q.z)*(w.z-q.z)); }
             c.line.push_back(w); c.far.push_back(far);
         }
+        // Where a lift arrives there is a floor, however small.
+        if(c.lift) for(const Waypoint& w:{c.line.front(),c.line.back()}) for(size_t k=firstWall;k<walls.size();k++) if(Block& b=walls[k]; abs(b.top-w.z)<.05 && abs(b.x-w.x)<b.halfX && abs(b.y-w.y)<b.halfY) b.deck=true;
         chutes.push_back(std::move(c));
     }
     for(int i=0;i<place.nookCount;i++) {
@@ -182,10 +190,10 @@ bool Game::Carried(const Control& c,double dt)
                 sound=Cue::Lift;
                 break;
             }
-            if(i==lastRide || r.called || (r.lift && airborne)) continue;
+            if(i==lastRide || r.called || (r.lift && airborne) || (berth.deep==1 && !std::strcmp(r.id,"koffers"))) continue;       // the belt of the suitcases stands still as long as the ship is away
             const bool top=at(r.line.front(),1.15),end=r.lift && at(r.line.back(),1.15);
             if(!top && !end) continue;
-            riding=i; rideBack=!top; ridden=0.;
+            riding=i; rideBack=!top; ridden=0.; company.waited=company.aside=0.;
             rideSpeed=r.lift?0.:max(2.5,min(p.speed,r.speed));
             rideFrom=p; airborne=false; p.vz=0.; motion.landing=0.;
             sound=r.lift?Cue::Chime:Cue::Lift;
@@ -196,8 +204,10 @@ bool Game::Carried(const Control& c,double dt)
     if(r.rope>3.) { Vine(c,dt); return true; }
     if(r.swing) { Swing(c,dt); return true; }
     const double whole=r.far.back();
+    if(r.lift && !r.called && !company.Alone()) { if(ridden<=0. && company.Waits(*this,r,dt)) { p.speed=p.vz=0.; return true; } company.Even(*this,r,dt); }
     // A lift starts and stops gently. A slide gathers speed; leaning forwards makes it faster.
-    const double want=r.lift?min(r.speed,.7+1.6*std::sqrt(max(0.,whole-ridden))):r.speed*(.82+.28*clamp(c.go,0.,1.));
+    const double left=std::strcmp(r.id,"stadskabel")?99.:3.2+std::sqrt(9.*max(0.,whole-ridden));      // high over the city he is slowed down before the cushions
+    const double want=r.lift?min(r.speed,.7+1.6*std::sqrt(max(0.,whole-ridden))):min(left,r.speed*(.82+.28*clamp(c.go,0.,1.)));
     rideSpeed=Approach(rideSpeed,want,dt*(r.lift?3.2:5.5));
     ridden+=rideSpeed*dt;
     const double s=clamp(rideBack?whole-ridden:ridden,0.,whole);
@@ -210,7 +220,7 @@ bool Game::Carried(const Control& c,double dt)
     p.x=rideFrom.x+(a.x+(b.x-a.x)*t-rideFrom.x)*in;
     p.y=rideFrom.y+(a.y+(b.y-a.y)*t-rideFrom.y)*in;
     p.z=rideFrom.z+(a.z+(b.z-a.z)*t-rideFrom.z)*in;
-    if(r.lift) { p.speed=0.; p.vz=0.; p.pitch=0.; }
+    if(r.lift) { p.speed=0.; p.vz=0.; p.pitch=0.; p.x-=std::sin(rideFrom.yaw)*company.aside; p.y+=std::cos(rideFrom.yaw)*company.aside; }
     else {
         const double flat=std::hypot(b.x-a.x,b.y-a.y);
         if(flat>.05) {
@@ -223,8 +233,9 @@ bool Game::Carried(const Control& c,double dt)
     }
     motion.path+=rideSpeed*dt;
     motion.gait=Approach(motion.gait,0.,dt*12.);
+    if(ridden>1. && (c.jump || c.use) && !std::strcmp(r.id,"koffers")) ++belled;
     // On the zip line he may let go wherever he likes: down he comes, with a hop.
-    if(ridden>3. && (c.jump || c.use) && !std::strcmp(r.id,"kabelbaan")) { lastRide=riding; riding=-1; p.pitch=0.; airborne=true; p.vz=2.; p.speed=rideSpeed*.85; sound=Cue::Lift; return true; }
+    if(ridden>3. && (c.jump || c.use) && (!std::strcmp(r.id,"kabelbaan") || !std::strcmp(r.id,"schatkabel"))) { lastRide=riding; riding=-1; p.pitch=0.; airborne=true; p.vz=2.; p.speed=rideSpeed*.85; sound=Cue::Lift; return true; }
     if(ridden>=whole) {
         lastRide=riding; riding=-1;
         p.pitch=0.;

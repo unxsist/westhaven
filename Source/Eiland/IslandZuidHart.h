@@ -39,12 +39,16 @@ const std::vector<Wonder>& Wonders();
 extern bool Bare;                                               // the finder asks for the land without them
 constexpr bool OwnWalls=true;                                   // my rocks bring their own boxes (RockWalls); false: whoever makes all that is drawn solid does it
 // A garden under water, in squares of GardenCell metres: what grows in one of them, the same every time. Empty where there is no reef and no lagoon.
-struct Coral { const char* model=""; double many=0.,small=.7,big=1.4,clump=0.,wide=30.; int kin=0; double low=-14.,high=-1.5,steep=1.,tilt=0.,sink=.04; float far=130.f; bool shadow=true; bool white=false; double spin=1.; double apart=0.; };
+struct Coral { const char* model=""; double many=0.,small=.7,big=1.4,clump=0.,wide=30.; int kin=0; double low=-14.,high=-1.5,steep=1.,tilt=0.,sink=.04; float far=130.f; bool shadow=true; bool white=false; double spin=1.; double apart=0.; bool pool=false; };      // pool: lives in and round the pools of the rock shelves (shape::Shelved), many is then per square of 12 m
 struct Sprout { uint8_t row; float x,y,z,yaw,size,nx,ny; };
 constexpr double GardenCell=12.;
 std::span<const Coral> Corals();
 void Garden(int cx,int cy,std::vector<Sprout>& out);
+bool PoolNear(double x,double y,double within);               // is there a shelf of rock with pools within so many metres
 bool OwnReef(double x,double y);                               // here the gardens of the south stand, no others
+double ReefTop(double x,double y);                             // the floor of the sea with the coral heads on it
+double HeadOver(double x,double y,double half);                // the highest head within so many metres of a spot, or -1e9
+bool HeadIn(double& x,double& y,double half);                   // the greatest head that stands in this square of twice so many metres: x and y become its middle
 // What floats on the still pools. kind 0: a tray of the giant water lily: it carries him, so that he hops across from one to the next (RockWalls gives them a floor).
 struct Lily { double x,y,z,yaw,size; int kind; };
 const std::vector<Lily>& Lilies();
@@ -65,9 +69,15 @@ constexpr double ShaftCell=7.; bool Shafted(int cx,int cy,Shaft& out);
 struct Crack { struct Dot { float x,y,wide,hot; }; std::vector<Dot> line; };
 std::vector<Crack> Cracks();
 bool Reaches(double x,double y,double within);                 // does anything of Relief come within so many metres of here?
+double Basins(double x,double y,double h);                      // of these only the pools
+double Margin(double x,double y,double h,double kept);          // in the margin of an old place (0 < kept < 1): the pools, and the dunes run out to nothing
 double Relief(double x,double y,double h);                      // what my pools, dunes and the blue hole do to the land: called once by shape::Hollows
 bool Mine(double x,double y);                                   // is this pool one of mine? Then I draw it
 double Dunes(double x,double y);                                // how much sand of a dune lies here, metres
+// Down the steep side of the great dunes on a sled: two lanes side by side, for him and for his father. A lane runs straight in the plan, from the crest to where the sand lies flat.
+struct SandLane { struct Dot { double x,y,z; }; std::vector<Dot> line; std::vector<double> far; double yaw; bool great; };
+const std::vector<SandLane>& SandLanes();
+constexpr double LaneApart=3.7;                                 // from the middle of one lane to that of the other
 
 // ------------------------------------------------------------------ what moves by itself, and answers him
 // Whoever can push something: he, his father, the dog, whatever they drive. half: half as wide as it is; tall: how high.
@@ -121,10 +131,12 @@ private:
 // in the dry sand and goes back; in the morning her young walk to the water, and he may walk along.
 struct Crab { bool on=false; int cx=0,cy=0; double hx=0.,hy=0.,x=0.,y=0.,z=0.,yaw=0.,up=0.,calm=0.,goX=0.,goY=0.,wait=0.,wave=0.; bool flees=false; uint32_t dice=1; };      // up: 0 in its hole, 1 out of it
 struct Turtle { bool on=false; double x=0.,y=0.,z=0.,yaw=0.,pitch=0.,roll=0.,size=1.,beat=0.,digs=0.,s=0.,side=0.,late=0.; int way=1; };      // s: metres along her path from the sea
+// A small fish in a pool of the rock shelves: it hangs over the bottom, and shoots away to the other side when a foot comes in.
+struct Goby { bool on=false; int cx=0,cy=0; double x=0.,y=0.,z=0.,yaw=0.,goX=0.,goY=0.,fast=0.,wait=0.,beat=0.; uint32_t dice=1; };
 class Beach
 {
 public:
-    static constexpr int Crabs=26,Young=14;
+    static constexpr int Crabs=26,Young=14,Gobies=30; std::array<Goby,Gobies> gobies; int darted=0;
     std::array<Crab,Crabs> crabs; std::array<Turtle,Young+1> turtles;      // the last one is the mother
     struct Dot { double x,y,z; }; std::vector<Dot> path;                   // from the water up to the nest
     enum Tale : uint8_t { None, Up, Digs, Down, Hatch } tale=None; double t=0.,rest=8.;
@@ -132,9 +144,11 @@ public:
     void Step(double dt,const Sky& sky,const Hand& him,double lookX,double lookY);
     void Reset() { *this=Beach{}; }
 private:
-    double next=0.; bool Path(double x,double y); void Along(Turtle& t,double dt,bool swims);
+    double next=0.,after=.1; void Small(double dt,const Hand& him); bool Path(double x,double y); void Along(Turtle& t,double dt,bool swims);
     void Few(double dt,const Hand& him,const Sky& sky); void Slow(double dt,const Sky& sky,const Hand& him,double lookX,double lookY);
 };
+// How much the air trembles over the ground where he stands, 0 to 1: red desert, savanna and lava, a high sun, dry, no snow, and he near the ground. For the picture.
+double Heat(double x,double y,double z,const Sky& sky);
 // A cloud of butterflies that drifts past on the wind, now and then, on a warm dry day. Some turn a round about him; when he stands still one sits down on his head.
 class Swarm
 {

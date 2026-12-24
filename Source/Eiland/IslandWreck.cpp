@@ -56,8 +56,11 @@ int AIslandPilot::Breakable(UInstancedStaticMeshComponent* Mesh,int32 Instance,B
     }
     // He bumps into the trunk of a tree: how thick that is comes from its model, and it may stand beside its foot.
     if(Kind==Brittle::Tree || Kind==Brittle::Oak) {
-        double X=0.,Y=0.; const double Trunk=TrunkOf(TCHAR_TO_ANSI(*FPaths::GetBaseFilename(Mesh->GetStaticMesh()->GetOutermost()->GetName())),X,Y);
+        const std::string Name(TCHAR_TO_ANSI(*FPaths::GetBaseFilename(Mesh->GetStaticMesh()->GetOutermost()->GetName())));
+        double X=0.,Y=0.; const double Trunk=TrunkOf(Name,X,Y);
         if(Trunk>0.) { const FVector To=Home.TransformVector(FVector(X,Y,0.)); G.Core(Id,Trunk*Home.GetScale3D().X,To.X,To.Y); }
+        // A giant has walls as it is drawn (IslandSolids.inl). Its post stands in the wood, not in the middle of what is hollow.
+        else if(GiantTree(Name)) { const Cut& In=CutsOf(Name)->front(); const FVector To=Home.TransformVector(FVector(In.x,In.y,0.)); G.Core(Id,.05,To.X,To.Y); }
     }
     if(LampPost>=0) Wreck.LampOf[Id]=LampPost;
     FIslandWreck::FPiece Part;
@@ -285,8 +288,9 @@ void AIslandPilot::AnimateWreck(double Dt)
                 for(const FAuto& Car:Cars) if(Car.Driver==-1-B.tint) Want=Car.Colour;
             }
             double Least=1.e9;
+            const int Of=B.kind==Scrap::Panel?1:B.kind==Scrap::Stone?2:0;
             for(int i=0;i<W.Heaps.Num();i++) {
-                if(i==W.Wheels) continue;
+                if(i==W.Wheels || W.Heaps[i].Of!=Of) continue;
                 const FLinearColor D=W.Heaps[i].Tint-Want;
                 const double Off=D.R*D.R+D.G*D.G+D.B*D.B;
                 if(Off<Least) { Least=Off; Heap=i; }

@@ -2,11 +2,14 @@
 #include "IslandCityPlan.h"
 #include "IslandCityPlaces.h"
 #include "IslandHamletSpel.h"
+#include "IslandKabel.h"
 #include "IslandRail.h"
 #include "IslandSim.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <functional>
+#include <queue>
 
 namespace island::hof
 {
@@ -16,11 +19,11 @@ using hamlet::Toy;
 #include "IslandHofVorm.inl"
 constexpr double Turn=6.283185307179586;
 constexpr double Steepest=1.5;                              // so much may the ground fall under one: its wall goes 2.6 m down, its steps 1.8
-// How the ground lies within r of a place.
+// How the ground lies within r of a place: as it is drawn. Beside a country road that climbs to a bridge the empty fields of a town come up with it, metres above wijk::Level.
 void Lie(double x,double y,double r,double& low,double& high)
 {
     low=1.e9; high=-1.e9;
-    for(double f:{0.,.4,.75,1.}) for(int k=0;k<20;k++) { const double z=wijk::Level(x+std::cos(k*Turn/20)*r*f,y+std::sin(k*Turn/20)*r*f); low=std::min(low,z); high=std::max(high,z); if(f==0.) break; }
+    for(double f:{0.,.4,.75,1.}) for(int k=0;k<20;k++) { const double z=Terrain(x+std::cos(k*Turn/20)*r*f,y+std::sin(k*Turn/20)*r*f)-Ground; low=std::min(low,z); high=std::max(high,z); if(f==0.) break; }
 }
 bool Free(int town,double x,double y,double r)
 {
@@ -30,7 +33,7 @@ bool Free(int town,double x,double y,double r)
     return true;
 }
 struct Site { double x,y,z,yaw,room,away; int town; };       // room: so large can one be here
-std::vector<Garden> Find()
+std::vector<Site> Search()
 {
     std::vector<Site> sites;
     for(int town:{int(wijk::NewTown),int(wijk::OldTown)}) {
@@ -56,26 +59,106 @@ std::vector<Garden> Find()
     }
     // First those beside a street; between two of them always some room, so that every one stays a find.
     std::stable_sort(sites.begin(),sites.end(),[](const Site& a,const Site& b) { return a.away-a.room<b.away-b.room; });
-    std::vector<Garden> all; std::vector<int> what; int often[std::size(Kinds)]={};
+    return sites;
+}
+// The shortest walk from the pavement to a garden: over ground that is not too steep, round the houses and the other gardens, one point every 1.2 m from the garden on.
+// `gate`: its front looks that way and it has an opening on all four sides; without one it may begin anywhere round it. Empty: nobody gets there.
+using Line=std::vector<Waypoint>;
+Line Walk(int town,double x,double y,double r,const double* gate,const std::vector<Garden>& others)
+{
+    constexpr double C=1.2,Far=64.; constexpr int N=2*int(Far/C)+1; const wijk::Plan& plan=wijk::Of(town); const double x0=x-(N/2)*C,y0=y-(N/2)*C;
+    std::vector<uint8_t> shut(size_t(N*N),0); std::vector<float> high(size_t(N*N),-1.e9f),cost(size_t(N*N),1.e9f); std::vector<int> from(size_t(N*N),-1);
+    const auto fill=[&](double cx,double cy,double c,double s,double hu,double hv) { const double w=std::hypot(hu,hv);
+        for(int j=std::max(0,int((cy-w-y0)/C));j<=std::min(N-1,int((cy+w-y0)/C)+1);j++) for(int i=std::max(0,int((cx-w-x0)/C));i<=std::min(N-1,int((cx+w-x0)/C)+1);i++) { const double dx=x0+i*C-cx,dy=y0+j*C-cy; if(std::abs(dx*c+dy*s)<hu && std::abs(dy*c-dx*s)<hv) shut[size_t(j*N+i)]=1; } };
+    for(const wijk::Lot& l:wijk::Lots(town)) if(std::abs(l.x-x)<Far+60. && std::abs(l.y-y)<Far+60.) { const double c=std::cos(l.yaw),s=std::sin(l.yaw); fill(l.x-c*l.depth*.5,l.y-s*l.depth*.5,c,s,l.depth*.5+1.1,l.front*.5+1.1); }
+    const auto round=[&](double cx,double cy,double far) { for(int j=std::max(0,int((cy-far-y0)/C));j<=std::min(N-1,int((cy+far-y0)/C)+1);j++) for(int i=std::max(0,int((cx-far-x0)/C));i<=std::min(N-1,int((cx+far-x0)/C)+1);i++) if(std::hypot(x0+i*C-cx,y0+j*C-cy)<far) shut[size_t(j*N+i)]=1; };
+    for(const Garden& g:others) if(std::hypot(g.mx-x,g.my-y)>1.) round(g.mx,g.my,g.r*1.03+.6);
+    round(x,y,r*1.03);
+    const bool wet=wijk::Canalside(plan,x,y,Far)<Far-1.; const auto H=[&](int i,int j) -> double { float& h=high[size_t(j*N+i)]; if(h<-1.e8f) h=float(Terrain(x0+i*C,y0+j*C)); return h; };
+    double low,lawn; Lie(x,y,r*1.02,low,lawn); lawn+=Ground+.14;                   // its steps go 1.8 m down
+    using Step=std::pair<float,int>; std::priority_queue<Step,std::vector<Step>,std::greater<>> next;
+    for(int k=0;k<48;k++) { const double a=(gate?*gate:0.)+k*Turn/48; if(gate && k%12) continue; const double far=r+(gate?2.2:1.5); if(gate && lawn-Terrain(x+std::cos(a)*far,y+std::sin(a)*far)>1.6) continue; const int i=int(std::lround((x+std::cos(a)*far-x0)/C)),j=int(std::lround((y+std::sin(a)*far-y0)/C)); const size_t at=size_t(j*N+i); if(shut[at]) continue; cost[at]=gate && k?5.f:0.f; next.push({cost[at],int(at)}); }
+    int end=-1;
+    while(!next.empty()) {
+        const auto [d,at]=next.top(); next.pop(); if(d>cost[size_t(at)]) continue; const int i=at%N,j=at/N; if(i<2 || j<2 || i>N-3 || j>N-3) continue;
+        const double px=x0+i*C,py=y0+j*C; if(wijk::Clear(plan,px,py,2.)<.35) { end=at; break; }
+        if(wet && wijk::Canalside(plan,px,py,3.)<1.4) continue;
+        const double h=H(i,j); if(std::hypot(H(i+1,j)-h,H(i,j+1)-h)/C>.55 && from[size_t(at)]>=0) continue;
+        for(int b=-1;b<=1;b++) for(int a=-1;a<=1;a++) if(a || b) { const int to=(j+b)*N+i+a; if(shut[size_t(to)]) continue; const double len=C*std::hypot(a,b),rise=std::abs(H(i+a,j+b)-h)/len; if(rise>.5) continue;
+            const float c=d+float(len*(1.+rise*rise*18.)); if(c<cost[size_t(to)] && c<110.f) { cost[size_t(to)]=c; from[size_t(to)]=at; next.push({c,to}); } }
+    }
+    Line l; for(int at=end;at>=0;at=from[size_t(at)]) l.push_back({x0+(at%N)*C,y0+(at/N)*C,0.}); std::reverse(l.begin(),l.end());
+    for(int n=0;n<7;n++) for(size_t k=1;k+1<l.size();k++) { l[k].x=(l[k-1].x+l[k].x*2.+l[k+1].x)*.25; l[k].y=(l[k-1].y+l[k].y*2.+l[k+1].y)*.25; }
+    return l;
+}
+struct Laid { std::vector<Garden> gardens; std::vector<Line> walks; };
+Laid Find()
+{
+    const std::vector<Site> sites=Search();
+    Laid out; std::vector<Garden>& all=out.gardens; std::vector<int> what; int often[std::size(Kinds)]={};
+    // The giraffes with the zip lines stand where their cables are free (IslandKabel.h).
+    for(const kabel::Post& p:kabel::Posts()) { all.push_back({p.mirror?"gevel/HofGiraf4":"gevel/HofGiraf3",p.x+std::cos(p.yaw)*kabel::Half,p.y+std::sin(p.yaw)*kabel::Half,p.z,p.yaw,kabel::Half,p.x,p.y,p.town}); what.push_back(-1); }
+    const size_t tall=all.size(); for(size_t i=0;i<tall;i++) out.walks.push_back(Walk(all[i].town,all[i].mx,all[i].my,all[i].r,&all[i].yaw,all));
     for(const Site& s:sites) {
-        bool near=false; for(const Garden& g:all) near|=std::hypot(g.mx-s.x,g.my-s.y)<82.; if(near) continue;
+        bool near=false; for(size_t i=0;i<all.size();i++) near|=std::hypot(all[i].mx-s.x,all[i].my-s.y)<(i<tall?s.room+22.:82.); if(near) continue;
+        for(const Line& l:out.walks) for(const Waypoint& w:l) near|=std::hypot(w.x-s.x,w.y-s.y)<s.room*1.05+1.4;
+        if(near) continue;
         // The kind that lies furthest from its double, and of those the one that is there least often.
         int best=-1; double most=-1.;
         for(size_t k=0;k<std::size(Kinds);k++) {
-            if(Kinds[k].r>s.room+.01) continue;
+            if(Kinds[k].r>s.room+.01 || !std::strncmp(Kinds[k].model,"gevel/HofGiraf",14)) continue;
             double d=700.; for(size_t i=0;i<all.size();i++) if(what[i]==int(k)) d=std::min(d,std::hypot(all[i].mx-s.x,all[i].my-s.y));
             const double score=d-often[k]*60.+(Kinds[k].r>Smallest+.01 || s.room<Largest-.01?40.:0.); if(score>most) { most=score; best=int(k); }
         }
         if(best<0) continue;
-        const Kind& kind=Kinds[best]; often[best]++; what.push_back(best);
-        all.push_back({kind.model,s.x+std::cos(s.yaw)*kind.r,s.y+std::sin(s.yaw)*kind.r,s.z,s.yaw,kind.r,s.x,s.y,s.town});
+        // Only where he can walk to it from the pavement; and it looks to where he comes from.
+        const Kind& kind=Kinds[best]; Line walk=Walk(s.town,s.x,s.y,kind.r,nullptr,all); if(walk.size()<3) continue;
+        const double yaw=std::atan2(walk.front().y-s.y,walk.front().x-s.x); often[best]++; what.push_back(best); out.walks.push_back(std::move(walk));
+        all.push_back({kind.model,s.x+std::cos(yaw)*kind.r,s.y+std::sin(yaw)*kind.r,s.z,yaw,kind.r,s.x,s.y,s.town});
+    }
+    return out;
+}
+const Laid& All() { static const Laid one=Find(); return one; }
+}
+std::vector<Garden> Places()
+{
+    std::vector<Garden> all; for(const Site& s:Search()) { bool near=false; for(const Garden& g:all) near|=std::hypot(g.mx-s.x,g.my-s.y)<45.; if(!near) all.push_back({"",s.x,s.y,s.z,s.yaw,s.room,s.x,s.y,s.town}); }
+    return all;
+}
+std::span<const Garden> Gardens() { return All().gardens; }
+bool Reached(int town,double x,double y,double r,const double* yaw) { return Walk(town,x,y,r,yaw,{}).size()>2; }
+namespace
+{
+std::vector<Way> Lay()
+{
+    std::vector<Way> all; const Laid& laid=All(); constexpr double Step=.80;
+    for(size_t i=0;i<laid.gardens.size();i++) {
+        const Garden& g=laid.gardens[i]; const Line& l=laid.walks[i]; if(l.size()<3) continue; const wijk::Plan& plan=wijk::Of(g.town); Way w; w.garden=int(i);
+        double left=.1,lamp=2.6; int nth=0;
+        for(size_t k=1;k<l.size();k++) {
+            const double len=std::hypot(l[k].x-l[k-1].x,l[k].y-l[k-1].y); if(len<.01) continue; const double ux=(l[k].x-l[k-1].x)/len,uy=(l[k].y-l[k-1].y)/len,head=std::atan2(uy,ux);
+            for(;left<len;left+=Step) {
+                const double x=l[k-1].x+ux*left,y=l[k-1].y+uy*left; const uint32_t h=uint32_t(int(std::lround(x*8.)))*73856093U ^ uint32_t(int(std::lround(y*8.)))*19349663U;
+                const auto dice=[&](int n) { uint32_t q=h ^ uint32_t(n)*83492791U; q^=q>>15; q*=2246822519U; q^=q>>13; return double(q%1000U)/1000.; };
+                const double off=(dice(1)-.5)*.28,sx=x-uy*off,sy=y+ux*off,sz=Terrain(sx,sy); lamp-=Step;
+                if(wijk::Clear(plan,sx,sy,3.)<.30) continue;
+                w.stones.push_back({sx,sy,sz,head+(dice(2)-.5)*1.4,.86+.30*dice(3),Terrain(sx+.5,sy)-Terrain(sx-.5,sy),Terrain(sx,sy+.5)-Terrain(sx,sy-.5),0});
+                if(lamp<0.) { const double q=nth++%2?1.3:-1.3,lx=x-uy*q,ly=y+ux*q; if(wijk::Clear(plan,lx,ly,3.)>.6) { bool free=true; for(const Garden& o:laid.gardens) free&=std::hypot(o.mx-lx,o.my-ly)>o.r*1.03+.5;
+                    for(const wijk::Lot& b:wijk::Lots(g.town)) if(free && std::abs(b.x-lx)<60. && std::abs(b.y-ly)<60.) { const double c=std::cos(b.yaw),s=std::sin(b.yaw),dx=lx-b.x,dy=ly-b.y,v=-(dx*c+dy*s),u=-dx*s+dy*c; free=std::max(std::abs(u)-b.front*.5,std::max(-v,v-b.depth))>.4; }
+                    if(free) { w.lamps.push_back({lx,ly,Terrain(lx,ly),head,4}); lamp=7.2; } } }
+            }
+            left-=len;
+        }
+        std::erase_if(w.lamps,[&](const hamlet::Lamp& q) { for(const auto& t:w.stones) if(std::hypot(t.x-q.x,t.y-q.y)<.85) return true; return false; });
+        if(w.stones.size()) all.push_back(std::move(w));
     }
     return all;
 }
 }
-std::span<const Garden> Gardens() { static const std::vector<Garden> all=Find(); return all; }
+const std::vector<Way>& Ways() { static const std::vector<Way> all=Lay(); return all; }
 bool Taken(double x,double y,double more)
 {
+    const double by=.9+std::min(more,2.); for(const Way& w:Ways()) { const auto& a=w.stones.front(); if(std::abs(a.x-x)>62. || std::abs(a.y-y)>62.) continue; for(const auto& s:w.stones) if(std::hypot(s.x-x,s.y-y)<by) return true; }
     for(const Garden& g:Gardens()) { const double far=g.r*1.05+more; if(std::abs(g.mx-x)<far && std::abs(g.my-y)<far && std::hypot(g.mx-x,g.my-y)<far) return true; }
     return false;
 }

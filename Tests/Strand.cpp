@@ -19,7 +19,8 @@ int main()
         for(const bool night:{true,false}) for(double way=0.;way<6.2;way+=.785) {
             b.Reset(); sky.hour=night?22.5:7.; me.x=x; me.y=y; me.z=z; bool saw=false; double t=0.; int young=0; double fast=0.; Turtle last[Beach::Young+1]; bool had[Beach::Young+1]={};
             for(;t<420.;t+=dt) { b.Step(dt,sky,me,std::cos(way),std::sin(way)); if(b.tale!=Beach::None) saw=true; else if(saw) break; if(!saw && t>16.) break; for(size_t i=0;i<b.turtles.size();i++) { const Turtle& q=b.turtles[i]; if(!q.on) { had[i]=false; continue; } if(had[i]) fast=std::max(fast,std::hypot(q.x-last[i].x,q.y-last[i].y)/dt); had[i]=true; last[i]=q; if(i<size_t(Beach::Young)) young=std::max(young,int(i)+1); Must(q.z<-.03?q.z>Terrain(q.x,q.y)-.35:std::abs(q.z-Terrain(q.x,q.y))<.35,"a turtle off the ground",q.z-Terrain(q.x,q.y)); } }
-            if(!saw) continue; Must(t<419.,night?"she never comes home":"they never reach the sea",t); Must(fast<1.6,"a turtle jumps",fast); if(night) { nights++; up+=t; } else { mornings++; down+=t; Must(young==Beach::Young,"some never hatched",young); } break; }
+            if(!saw) continue;
+            Must(t<419.,night?"she never comes home":"they never reach the sea",t); Must(fast<1.6,"a turtle jumps",fast); if(night) { nights++; up+=t; } else { mornings++; down+=t; Must(young==Beach::Young,"some never hatched",young); } break; }
     }
     // Butterflies: they come, pass, go again; one sits on his head when he stands still.
     { Swarm w; Sky sky; sky.hour=12.; Hand me{0,0,0,0,0,0,.38,1.3,false}; for(double x=-3000.;x<0.;x+=50.) if(Terrain(x,1300.)>3.) { me.x=x; me.y=1300.; me.z=Terrain(x,1300.); break; } int came=0; bool was=false,sat=false; double fast=0.,shown=0.; const double dt=1./60.; std::array<Swarm::Wing,Swarm::Many> last=w.all;

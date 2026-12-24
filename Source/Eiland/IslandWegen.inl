@@ -159,6 +159,24 @@ void FIslandBuilder::Spanned(const RoadSpan& S)
     }
 }
 
+// Every lane of the traffic is kept free: no grass, no plant, no stone of anybody grows there (they all ask GroundAt). And the log says where a lane has
+// no asphalt under it and no deck of a bridge: the piece before a gate of the city was missing for a day, and the school bus drove through the ferns.
+void FIslandBuilder::KeepLanes()
+{
+    int Bare=0; FString Where; FVector2D Last(1.e9,1.e9);
+    for(const auto& R:Pawn->Roads.Lines()) for(size_t i=0;i+1<R.line.size();i++) {
+        const Waypoint &P=R.line[i],&Q=R.line[i+1]; const double Long=FMath::Sqrt(FMath::Square(Q.x-P.x)+FMath::Square(Q.y-P.y)); if(Long<.05) continue;
+        const double Ux=(Q.x-P.x)/Long,Uy=(Q.y-P.y)/Long;
+        for(double S=0.;S<Long;S+=5.) {
+            const double X=P.x+Ux*S,Y=P.y+Uy*S,Off=R.half*.6,Z=P.z+(Q.z-P.z)*S/Long; if(Z-Terrain(X,Y)>1.2) continue;         // over a bridge
+            for(double V:{-Off,Off}) { const double Px=X-Uy*V,Py=Y+Ux*V; if((Pawn->GroundAt(Px,Py)&4) || OnRoad(Px,Py) || Surface(Px,Py)>Terrain(Px,Py)+.05) continue;
+                ++Bare; if(FVector2D::DistSquared(Last,{Px,Py})>900. && Where.Len()<1500) { Where+=FString::Printf(TEXT(" (%.0f,%.0f)"),Px,Py); Last={Px,Py}; } }
+            Mark(X+Ux*2.5,Y+Uy*2.5,3.2,R.half+.6,FMath::RadiansToDegrees(FMath::Atan2(Uy,Ux)),3);
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_BAAN %d points on the lanes of the traffic without a road under them%s"),Bare,*Where);
+}
+
 // Something solid that stands at an angle.
 void FIslandBuilder::Wall_(const FVector& At,double Heading,double HalfX,double HalfY,double Top)
 {

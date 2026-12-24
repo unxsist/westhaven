@@ -7,7 +7,9 @@ constexpr std::array<Plot,4> Plots{{
     {3050,2250,13,2.3,16},             // the hidden beach before the Dragon's Hole
     {-190,-2590,26,243.2,18,true}}};        // the terrace of the hot springs, in the snow above the steppe
 // Lay-bys with a view, level with the road beside them: where the bench stands, the height, which way one looks, and is there a telescope?
-constexpr std::array<Bay,0> Bays{};
+constexpr std::array Bays{                   // measured by bruggen on this land: room beside the asphalt, a drop in front, nothing near
+    Bay{-1108.9,-1922.8,182.99,91,true},Bay{758.4,2576.4,52.17,65,true},Bay{-6.0,-284.5,87.79,112,false},Bay{428.4,-2455.5,126.33,-51,true},
+    Bay{1295.2,-2294.9,86.71,116,false},Bay{2983.9,-1249.5,9.57,7,false},Bay{-1963.2,-1523.6,17.76,176,false},Bay{-2452.8,975.9,22.6,-8,false}};
 // A small round lake or a hot spring: the height of its edge, how deep, and how far the water stands under the edge. cave: it lies in one.
 struct Bowl { double x,y,r,z,deep,under; bool cave; };
 constexpr std::array<Bowl,5> Bowls{{
@@ -28,7 +30,7 @@ constexpr std::array<Bend,30> Course{{
     {1938,-2163,49.7,4.6,.9},{1974,-2162,47.6,4.7,1.},{2006,-2154,45.8,4.8,1.},{2032,-2143,44.6,4.9,1.},{2056,-2124,43.7,5.,1.},{2072,-2098,43.1,5.2,.7},{2075,-2068,42.7,5.4,.4},{2062,-2040,42.4,5.6,.3},{2050,-2014,42.1,5.6,.3},{2052,-1991,41.8,5.5,.4},{2068,-1977,41.55,5.4,.7},{2084,-1973,41.4,5.3,1.},
     {2096,-1973,41.3,5.2,1.,true},{2136,-1961,41.05,5.6,1.,true},{2166,-1947,40.85,6.4,1.,true},{2200,-1935,40.6,6.,1.,true},{2232,-1922,40.4,5.4,1.,true},{2262,-1906,40.2,5.4,1.,true},{2280,-1893,40.05,5.6,1.,true},{2292,-1880,39.4,6.1,.6}}};
 constexpr std::array<int,5> Dry{3,4,5,6,7};                      // brooks of the generator that lie under a road or in a town now: not there
-struct Ragged { const char* site; double wide,reach,seed; };      // how far outside its place its shore lies now, how far the capes run out from there
+struct Ragged { const char* site; double wide,reach,seed,x0=-9999.,y0=-9999.,x1=9999.,y1=9999.,head=1.; };      // how far outside its place its shore lies now, how far the capes run out from there; only between these corners; how much of the height of the heads
 constexpr std::array Rags{Ragged{"raketbasis",66.,230.,3.},Ragged{"dorp",56.,170.,41.}};
 struct Aside { double x,y,reach,dx,dy; };
 constexpr std::array Asides{Aside{818.,-2480.,75.,0.,-8.}};      // a river that would run under the shoulder of a road goes round it
@@ -40,3 +42,15 @@ constexpr std::array<Sand,9> Sandbar{{{-482,3364,2.,18.},{-444,3370,.6,14.},{-40
 struct Layered { double x,y,r; }; constexpr Layered Strata{2300,-2150,1650};
 constexpr double StrataKeeps[][2]={{2445,-2540},{1890,-2110},{3315,-730}};      // hamlets on it: they keep the ground they were built on
 constexpr double SaltLake[3]={2640.,-2490.,128.};      // the mirror between the red walls (IslandZuidPlekken.inl): its floor stays level
+// A shelf of rock at the edge of the sea: the tide left pools in it, and at its end stands a rock to climb. On the waterline, which way the sea lies (degrees),
+// how far it runs out and to each side, how high its rock is. Found with werk/Poelplek.cpp: nothing stands there, no road, jetty or river near.
+struct Shelf { double x,y,dir,out,wide,knoll,seed; };
+constexpr std::array Shelves{
+    Shelf{-672,694,2,46,34,4.6,3},Shelf{198,2006,-179,56,58,7.,7},Shelf{-1174,928,42,30,60,0,11},Shelf{-1258,-710,-92,44,38,4.2,13},Shelf{1962,-1186,86,40,32,3.8,17},      // below his house; black lava at the foot of the volcano; south and north shore of home; the new city
+    Shelf{-768,-4098,-47,54,46,6.5,19},Shelf{506,-3412,-135,46,36,5.8,23},Shelf{5588,3980,180,34,62,1.6,29},Shelf{3768,2930,178,30,56,0,31},Shelf{-3190,3728,47,50,44,5.2,37},      // the cold north, the giants' wood, the ring of palms, the rockets, the dinosaurs
+    Shelf{4594,1936,-26,44,34,3.4,41},Shelf{-2938,-52,150,38,50,2.6,43},Shelf{-3554,-1662,-177,34,58,3.6,47},Shelf{-936,-1382,-61,44,36,5.,53},Shelf{3180,998,17,44,30,3.,59}};
+// Headlands on shores that ran too straight: where it leaves the shore, which way it points, how long, half its width at the shore and at its end, how high the rock at the end, and how far it bends aside.
+struct Head { double x,y,dir,far,wide,tip,high,bend,seed; };
+constexpr std::array Heads{
+    Head{966,40,-8,118,50,17,11.,26.,3},Head{964,296,24,84,40,22,5.,-14.,9},      // the beach of the airfield on the strait: a cove between two capes
+    Head{1236,-742,188,78,52,20,12.,-20.,14}};                                      // across from it, before the dunes

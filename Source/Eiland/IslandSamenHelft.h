@@ -20,7 +20,7 @@ struct Halves
         std::atomic<uint32_t> beat;                // goes up once a picture: it is alive
         std::atomic<uint32_t> loaded;              // 0 to 1000
         std::atomic<uint32_t> ready;               // there is an island to see, and the curtain is open
-        std::atomic<uint32_t> pad;                 // it has a controller in its hands: 1 of the Xbox sort, 2 of the PlayStation sort
+        std::atomic<uint32_t> pad;                 // it has a controller in its hands: 1 of the Xbox sort, 2 of the PlayStation 4, 3 of the 5
         std::atomic<uint32_t> slot;                // which child it is for the server, and one more; 0: not in
         std::atomic<uint64_t> window;
     } half[2];                                     // left, right
@@ -29,7 +29,7 @@ struct Halves
     std::atomic<uint32_t> cover;                   // the picture of the starter still lies over everything
     std::atomic<uint32_t> swaps;                   // how often they swapped: a new number is a new "ding" in both
     // For the tests, where no hand holds a controller: a controller that a robot writes down.
-    std::atomic<uint32_t> robot;                   // 1: use this one
+    std::atomic<uint32_t> robot;                   // 1: use this one; 2: and it is one of the PlayStation 5; 3: a copy beside the pipe (-SonyPijp=)
     std::atomic<uint32_t> buttons;                 // as XInput gives them
     std::atomic<int32_t> stick[6];                 // left x and y, right x and y (-32767 to 32767), left and right trigger (0 to 255)
     std::atomic<uint32_t> key;                     // a key that it holds down (its number for Windows), told to BOTH halves: only one of them may listen

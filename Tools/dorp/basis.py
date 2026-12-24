@@ -152,13 +152,28 @@ def lantaarnhuis(p, x, y, z, uit=.34, yaw=0., col="#2a2f33"):
     q = Part()
     q.pipe(curve([(0, 0, .30), (0, uit * .5, .42), (0, uit, .36), (0, uit, .24)], 10), .018, "steel", col, 6)
     q.box(-.02, .02, -.01, .015, .10, .44, "steel", col, .005)
-    q.lathe([(0, .30), (.13, .20), (.14, .185), (.10, .185)], "steel", col, 8, (0, uit, -.04))
+    q.lathe([(0, .30), (.13, .20), (.14, .185), (.10, .185)][::-1], "steel", col, 8, (0, uit, -.04))
     q.lathe([(.075, -.10), (.105, .145)], "glow", rgb("#ffd592", .9), 8, (0, uit, 0))
     q.lathe([(0, -.13), (.085, -.10), (.085, -.085)], "steel", col, 8, (0, uit, 0))
     for k in range(4):
         a = PI / 4 + k * PI / 2
         q.cyl((.078 * math.cos(a), uit + .078 * math.sin(a), -.09), (.108 * math.cos(a), uit + .108 * math.sin(a), .15), .008, "steel", col, 4)
     p.put(q, [(x, y, z)], yaw)
+
+
+def schijf(g, c, r, top, low=0., n=7):
+    """A round floor that carries him: n strips side by side, a little inside the drawn edge."""
+    e = np.linspace(-r, r, n + 1)
+    for a, b in zip(e[:-1], e[1:]):
+        m = min(abs(a), abs(b)) if a * b > 0 else 0.
+        u = math.sqrt(max(0., r * r - (.6 * max(abs(a), abs(b)) + .4 * m) ** 2))
+        if u > .3:
+            g.doos(c[0] - u, c[0] + u, c[1] + a, c[1] + b, top, low, True)
+
+
+def hanglamp(p, x, y, z, top, kap="#4a5a50", r=.15):
+    """A lamp on a rod from `top`: its bulb sits at z, right where g.lamp shines, so that no light glows by itself in the air."""
+    p.cyl((x, y, z + .12), (x, y, top), .011, "steel", "#3a332c", 6), p.lathe([(0, 0), (r, 0), (r * .94, .03), (.05, .15), (0, .16)], "steel", kap, 18, (x, y, z + .05)), p.ball((x, y, z), .06, "lamp", rgb("#ffe2a0"), 10, 7)
 
 
 def balustrade(p, x0, x1, y, z, h=.95, col="#8a5a34", kant=(0., 0.), hart=True, rng=None):
@@ -257,7 +272,7 @@ def materiaal(slot):
     m = bpy.data.materials.get(slot)
     if m:
         return m
-    if slot in ("sneeuw", "ijs", "grond", "zeil", "rots", "kristal", "padwinter", "padgoud", "padboer", "padrace", "padkart"):
+    if slot in ("sneeuw", "ijs", "grond", "zeil", "rots", "kristal", "padwinter", "padgoud", "padboer", "padrace", "padkart", "padzon"):
         m = bpy.data.materials.new(slot)
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]

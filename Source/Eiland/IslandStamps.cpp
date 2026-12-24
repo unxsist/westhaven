@@ -1,6 +1,6 @@
 // The pictures of the models from straight above, for the painter of the map (IslandChart.h): colour and height of every quarter
 // of a metre of every ship, house and stall that stands in the world. Only made here, by the editor's own programme:
-//   Eiland -game -IslandTest... -IslandStempel -NoTextureStreaming     writes Content/Kaart/Stempels.bin and leaves (a minute or two)
+//   Eiland -game -IslandTest... -IslandStempel -NoTextureStreaming     writes Saved/Kaart/Stempels.bin and leaves (some minutes); look at it, then put it in Content/Kaart
 // Do it again when there are new models. Without a picture a model is drawn as a box with a roof, so nothing breaks when you forget.
 #include "IslandGame.h"
 #include "IslandChart.h"
@@ -103,7 +103,7 @@ void AIslandPilot::MakeStamps()
     if(++Run.Which>=Run.All.Num()) {
         if(Run.bWarm) { if(GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation(); Run.bWarm=false; Run.Which=0; }
         else {
-            const auto Raw=Run.Plan.WriteStamps(); const FString Path=FPaths::ProjectContentDir()/TEXT("Kaart/Stempels.bin");
+            const auto Raw=Run.Plan.WriteStamps(); const FString Path=FPaths::ProjectSavedDir()/TEXT("Kaart/Stempels.bin");
             const bool bGood=FFileHelper::SaveArrayToFile(TArrayView<const uint8>(Raw.data(),int32(Raw.size())),*Path);
             UE_LOG(LogTemp,Display,TEXT("ISLAND_STAMP_%s %d pictures, %.1f MB, %.0f s"),bGood?TEXT("PASS"):TEXT("FAIL"),int(Run.Plan.stamps.size()),Raw.size()/1048576.,FPlatformTime::Seconds()-Run.Began);
             Run.All.Reset(); FPlatformMisc::RequestExit(false); return;

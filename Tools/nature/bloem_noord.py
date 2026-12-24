@@ -6,6 +6,36 @@ def kelk(p,B,X,names,petals,L,W,open_,lo=.35,hi=.95,drop=-.1,detail=False,tone=.
     """A cup of so many petals at every point B, looking along X; open_ 0 = closed, 1 = flat."""
     r=p.rng; A,C=frame(X); ph=r.uniform(0,6.28,len(B))+phase
     for k in range(petals): a=ph+k*6.2832/petals; d=np.cos(a)[:,None]*A+np.sin(a)[:,None]*C; p.leaves(B+d*W*.18,unit(X*(1-open_)+d*(.25+open_)),unit(X*(.4+open_)-d*(1-open_)),L*r.uniform(.9,1.08,len(B)),W,names,1.,unit(X*.6+d*.5+UP*.4),.5,.16,drop,lo,hi,.55,flutter=.5,detail=detail,tone=tone)
+def blad(p,P,D,U,L,W,names,ao=1.,soft=None,lo=.3,hi=.8,droop=.35,fold=.16,wave=.05,fat=.42,flutter=.4,slot="grow"):
+    """Big leaves that he sees from close by: a real outline in nine stations, a fold along the middle, an edge that waves and a tip that hangs (a leaf of two triangles is a shard there)."""
+    r=p.rng; n=len(P); one=np.ones(n); D=unit(D); S=unit(np.cross(D,U)); U=unit(np.cross(S,D)); L=one*L; W=one*W; ao=one*ao; fl=one*flutter; col,shade=p.paint(names,n,lo,hi); soft=U if soft is None else unit(soft)
+    t=np.array([0.,.08,.21,.38,.56,.73,.87,.95,1.]); m=len(t); w=np.sin(np.pi*t**(np.log(.5)/np.log(fat)))**.85*.5; w[0]=.035; w[-1]=.0; ph=r.uniform(0,6.28,(n,2)); V=[];N=[];A=[];B=[];C=[]
+    for k in range(m):
+        c=P+D*(L*t[k]*(1-.10*droop*t[k]))[:,None]-U*(droop*L*t[k]**2.2)[:,None]
+        for s in (-1.,0.,1.):
+            up=abs(s)*(fold*W*w[k]*2+wave*W*np.sin(ph[:,(0 if s<0 else 1)]+k*2.1)); V.append(c+S*(s*W*w[k])[:,None]+U*up[:,None]); N.append(unit(unit(U-S*(s*.40)+D*(droop*t[k]*.9))*.65+soft*.35))
+            A.append(np.stack([col,np.clip(shade+(-.10 if s==0 else .06)+.07*t[k],.01,.99)],1)); B.append(np.tile([.5+.5*s*min(1.,w[k]*2),1-t[k]],(n,1))); C.append(np.stack([ao*(.72+.28*t[k]),1.-fl*t[k]],1))
+    V,N,A,B,C=(np.stack(q,1).reshape(-1,np.shape(q[0])[1]) for q in (V,N,A,B,C)); F=[]
+    for k in range(m-1):
+        for s in (0,1): a,b,c,d=k*3+s,k*3+s+1,k*3+s+3,k*3+s+4; F+=[[a,c,b],[b,c,d]] if k<m-2 else [[a,c,b]]
+    p.add(slot,V,(np.array(F)[None]+np.arange(n)[:,None,None]*m*3).reshape(-1,3),N,A,B,C)
+def kap(p,q,s,w,paint="kolf"):
+    """The hood of a skunk cabbage: one smooth sheet round the club, open to the front, drawn out to a point that leans over it."""
+    g=np.linspace(-1.95,1.95,13); t=np.linspace(0,1,10); G,T=np.meshgrid(g,t,indexing="ij"); close=np.sin(np.pi*np.clip(T*.80+.14,0,1))**.8; R=.088*s*close*(1.+.16*np.abs(G/1.95)**3*(T>.1)); a=w+3.14159+G; H=.42*s*T*(1-.30*np.abs(G/1.95)**2.2); lean=.055*s*T**2.5
+    V=np.stack([q[0]+np.cos(a)*R+np.cos(w)*lean,q[1]+np.sin(a)*R+np.sin(w)*lean,q[2]+H],2); N=unit(np.stack([np.cos(a),np.sin(a),.25+0*a],2).reshape(-1,3)); col,_=p.paint(paint,1,.5,.5); n=G.size; m=len(t); F=[]
+    for i in range(len(g)-1):
+        for j in range(m-1): k=i*m+j; F+=[[k,k+m,k+1],[k+1,k+m,k+m+1]]
+    p.add("grow",V.reshape(-1,3),F,N,np.stack([np.full(n,col[0]),np.clip(.42+.48*T.ravel()-.10*np.abs(G.ravel()/1.95),.05,.97)],1),np.stack([.5+G.ravel()/3.9,1-T.ravel()],1),np.stack([.6+.4*T.ravel(),1-.2*T.ravel()],1))
+def klok(p,B,X,L,W,names,lo=.4,hi=.95,sides=7,slot="grow",flutter=.6):
+    """Hanging bells, each really round and open at the end, with a lip."""
+    n=len(B); X=unit(X); one=np.ones(n); L=one*L; W=one*W; a,b=frame(X); col,shade=p.paint(names,n,lo,hi); g=np.linspace(0,2*np.pi,sides+1); st=((0.,.20,-.10),(.18,.62,-.04),(.62,.80,.02),(.90,1.02,.10),(1.,1.34,.16)); V=[];N=[];A=[];U=[];C=[]
+    for t,w,l in st:
+        for q in g:
+            o=np.cos(q)*a+np.sin(q)*b; V.append(B+X*(L*(t+(.05*np.cos(q*sides/1.) if t==1. else 0.)))[:,None]+o*(W*.5*w)[:,None]); N.append(unit(o+X*(.5*(w-.8)))); A.append(np.stack([col,np.clip(shade+l,.01,.99)],1)); U.append(np.tile([q/6.2832,1-t],(n,1))); C.append(np.stack([.75+.25*t+0*one,1.-flutter*one],1))
+    V,N,A,U,C=(np.stack(q,1).reshape(-1,np.shape(q[0])[1]) for q in (V,N,A,U,C)); s=sides+1; F=[]
+    for k in range(len(st)-1):
+        for j in range(sides): F+=[[k*s+j,k*s+j+1,k*s+s+j],[k*s+j+1,k*s+s+j+1,k*s+s+j]]
+    p.add(slot,V,(np.array(F)[None]+np.arange(n)[:,None,None]*len(st)*s).reshape(-1,3),N,A,U,C)
 def steel(p,q,T,r0=.004,paint="stem"):
     r=p.rng
     for a,b in zip(q,T): p.tube(np.stack([a,(a+b)/2+r.normal(0,.012,3),b]),[r0,r0*.85,r0*.7],3,"grow",paint=paint,lo=.3,hi=.6,sway=.7)
@@ -15,9 +45,9 @@ def vingerhoed(p,i):
     r=p.rng; n=(13,7)[i]; q=plek(r,n,.8,3,.25); H=r.uniform(.75,1.35,n); lean=way(r,n)*.06; B=[];X=[];S=[]
     for a,h,l in zip(q,H,lean):
         c=bezier(a,a+UP*h*.6,a+UP*h+l*2,7); p.tube(c,np.linspace(.009,.003,7),4,"grow",paint="stem",lo=.35,hi=.65,sway=.6); k=int(20*h); u,g=along(c,np.linspace(.42,.97,k)); s=np.linspace(1.,.35,k); f=r.uniform(0,6.28); w=f+r.normal(0,.75,k); o=np.stack([np.cos(w),np.sin(w),0*w],1); B.append(u+o*.012);X.append(unit(o*.8-UP*(.75*s-.1)[:,None]));S.append(s)
-        m=9; w=np.arange(m)*2.4; o=np.stack([np.cos(w),np.sin(w),0*w],1); p.leaves(a+UP*.04+o*.02,unit(o+UP*.35),np.tile(UP,(m,1)),r.uniform(.16,.27,m),.085,["bush2","lime","bush"],r.uniform(.6,1.,m),np.tile(UP,(m,1)),.6,.15,.3,.3,.8,.5,flutter=.4)
+        m=10; w=np.arange(m)*2.4+f; o=np.stack([np.cos(w),np.sin(w),0*w],1); blad(p,a+UP*.03+o*.015,unit(o+UP*r.uniform(.25,.75,m)[:,None]),np.tile(UP,(m,1)),r.uniform(.15,.26,m),r.uniform(.062,.088,m),["bush2","bush","bush2"],r.uniform(.55,.95,m),lo=.25,hi=.68); m=7; u,g=along(c,np.linspace(.08,.40,m)); w=np.arange(m)*2.4+f+1.; o=np.stack([np.cos(w),np.sin(w),0*w],1); blad(p,u,unit(o+UP*.6),np.tile(UP,(m,1)),np.linspace(.15,.06,m),np.linspace(.050,.022,m),["bush2","bush"],.9,lo=.3,hi=.7)
     B=np.concatenate(B);X=np.concatenate(X);S=np.concatenate(S); A,C=frame(X)
-    for k in range(4): a=k*1.5708; d=np.cos(a)*A+np.sin(a)*C; p.leaves(B+d*(.010*S)[:,None],unit(X+d*.16),d,.056*S,.036*S,(["heath","tulip_pink","tulip_violet"],["heath","tulip_pink","white"])[i],1.,unit(d+UP*.3),.45,.1,-.30,.35,.95,.62,flutter=.6)
+    klok(p,B,X,.050*S+.006,.030*S+.003,(["heath","tulip_pink","tulip_violet"],["heath","tulip_pink","white"])[i],lo=.38,hi=.90)
 @model("flowers_tulp_a","flowers_tulp_b")
 def tulp(p,i):
     """Wild tulips: small, bright, wide open to the sun, for two weeks in the grass of the steppe."""

@@ -35,14 +35,14 @@ def stroken(g, o, top, low=0., breed=.8):
         g.doos(float(x0), float(x1), float(a), float(b), top, low, True)
 
 
-def perk(naam, R, seed, veld="#7ab648", mat="turf", steen="#cfc6b4", bloemen=("#ffffff", "#ffd23f", "#ff8fc0"), poorten=(0., PI / 2, PI, -PI / 2), diep=None):
+def perk(naam, R, seed, veld="#7ab648", mat="turf", steen="#cfc6b4", bloemen=("#ffffff", "#ffd23f", "#ff8fc0"), poorten=(0., PI / 2, PI, -PI / 2), diep=None, voet=VOETDIEP):
     """The terrace: grass or rubber, a low kerb with flowers on it, a wall of stone under it, four openings."""
     g = Gebouw(naam, 2 * R, diep or 2 * R, seed)
     g.voet, g.grond = None, []
     p, rng = g.p, g.rng
     o = rand_(R, .018, seed)
     p.plate(o, (), .05, .04, mat, veld)
-    p.wall(o, -VOETDIEP, .03, "blok", tone(steen, .92))
+    p.wall(o, -voet, .03, "blok", tone(steen, .92))
     a = np.arctan2(o[:, 1] + R, o[:, 0])
     vrij = lambda t, b=1.75: all(abs((t - (PI / 2 - q) + PI) % (2 * PI) - PI) * R > b for q in poorten)
     rij = []
@@ -1009,6 +1009,8 @@ def hofschip():
         p.cyl((e, y0, .06), (e, y1, 1.96), .06, "wood", "#9a5e34", 8), p.pipe(curve([(e, y0, 1.0), (e, (y0 + y1) / 2, 1.75), (e, y1, 2.9)], 12), .03, "fabric", "#e8d8a8", 6)
         p.cyl((e, y0, .05), (e, y0, 1.05), .055, "wood", "#9a5e34", 8), p.cyl((e, y1, 1.9), (e, y1, 2.95), .055, "wood", "#9a5e34", 8)
     p.box(-.70, .70, y1 - .45, y1 + .05, 1.90, 2.02, "wood", "#d8a868", .02), g.doos(-.70, .70, y1 - .50, y1 + .06, 2.02, 0., True)
+    for e in (-1, 1):                                      # no slit between the steps and the side of the ship
+        g.doos(min(e * .58, e * 1.04), max(e * .58, e * 1.04), y1 - .05, y1 + .27, 2.02, 0., True)
     for k in range(2):                                     # and inside down again
         z, y = 2.02 - .24 * (k + 1), y1 - .62 - .30 * k
         p.box(-.62, .62, y - .16, y + .16, zw, z, "wood", "#c8935a", .02), g.doos(-.62, .62, y - .16, y + .16, z, zw, True)

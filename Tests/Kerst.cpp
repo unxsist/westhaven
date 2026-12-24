@@ -436,7 +436,7 @@ void ways()
 
 int main(int count,char** words)
 {
-    std::setvbuf(stdout,nullptr,_IOLBF,0);
+    std::setvbuf(stdout,nullptr,_IONBF,0);
     // Kerst wonders: only that part.
     const std::pair<const char*,void(*)()> parts[]={{"calendar",calendar},{"weeks",snowy_weeks},{"off",off},{"save",save},{"sleigh",sleigh},{"presents",presents},{"snowballs",snowballs},{"wonders",wonders},{"santa",santa},{"ways",ways}};
     for(const auto& [name,part]:parts) if(count<2 || !std::strcmp(words[1],name)) part();

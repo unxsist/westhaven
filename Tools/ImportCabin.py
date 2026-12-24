@@ -24,7 +24,7 @@ lib.make_directory(dest)
 content = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir())) / "Island" / "Cabin"
 content.mkdir(parents=True, exist_ok=True)
 RECIPE = "1"
-LOOK = "3"                   # raise it to make the shared surfaces again, in place
+LOOK = "4"                   # raise it to make the shared surfaces again, in place
 look_file = content / "look.txt"
 fresh_look = look_file.exists() and look_file.read_text() == LOOK
 masters = {k: lib.load_asset(mods + "/" + n) for k, n in {"paint": "M_ModPaint", "paintmap": "M_ModPaintMap", "flat": "M_ModFlat", "skin": "M_ModSkin", "skin_n": "M_ModSkinN",
@@ -42,6 +42,7 @@ return lerp(1.,wet,Wipes*step(far,40.));"""
 
 
 # Snow on the glass: flakes that land, melt to a drop and are pushed away by the wiper, and what no wiper reaches: a white rim along the foot of the glass.
+# Few enough to see the road through them, and behind the wiper they come back one by one (D), not all of them at once.
 SNOW = """float3 d=P-Mid; float2 q=float2(dot(d,Side)+dot(d,Out),dot(d,Up)); float white=0., high=q.y; q.y*=abs(dot(d,Out))<40.?Slant:1.;
 if(Flakes+Heap>.01) {
     [unroll] for(int k=0;k<3;k++) {
@@ -50,9 +51,9 @@ if(Flakes+Heap>.01) {
         float beat=T/(3.2+2.6*r.y)+r.x*7., n=floor(beat), life=frac(beat);
         float2 w=frac(sin(float2(n*12.9898+dot(c,float2(78.233,37.719)),n*39.346+dot(c,float2(11.135,83.155))))*43758.5453);
         float2 e=f-(w-.5)*.55; float a=atan2(e.y,e.x), big=(.13+.13*frac(w.x*7.3))*(1.-.75*smoothstep(.45,.95,life))*smoothstep(0.,.025,life), rim=big*(1.+.26*cos(6.*a+w.y*6.));
-        white=max(white,step(frac(w.y*5.1+w.x),Flakes*.72)*(1.-smoothstep(rim*.55,rim,length(e)))*(1.-.55*smoothstep(.5,1.,life)));
+        white=max(white,step(frac(w.y*5.1+w.x),Flakes*(k==0?.17:.30)*D)*(1.-smoothstep(rim*.55,rim,length(e)))*(1.-.55*smoothstep(.5,1.,life)));
     }
-    white*=D;
+    white*=smoothstep(0.,.25,D);
     float foot=Low-1.+4.6*Heap*(.62+.22*sin(q.x*.19+1.3)+.16*sin(q.x*.57))+.5*sin(q.x*2.1)*Heap;
     white=max(white,Heap*1.4*(1.-smoothstep(foot-.7,foot+.7,high)));
 }
@@ -252,6 +253,8 @@ def same(files):
     digest = hashlib.sha1((RECIPE + str(SCALES.get(files.name, 1.))).encode())
     for item in sorted(files.glob("*.fbx")):
         digest.update(("%s %d %d" % (item.name, item.stat().st_size, int(item.stat().st_mtime))).encode())
+    for item in sorted(files.glob("*.png")):
+        digest.update(("%s %d" % (item.name, item.stat().st_size)).encode())
     return digest.hexdigest()
 
 
@@ -271,6 +274,10 @@ def cabin(files):
         lost = 0
         for index, entry in enumerate(slots):
             slot = str(entry.material_slot_name)
+            own = str((seen.get(slot) or {}).get("tex") or "-") + ".png"
+            if (files / own).exists():                       # a better picture of its own: the clear parts of the gauges of the Cessna had become a white board
+                model.set_material(index, finish(folder, slot, {"kind": "masked", "texture": own}, {}, files))
+                continue
             there = worn.get(key(slot))
             if there:
                 model.set_material(index, lib.load_asset(there))
@@ -313,7 +320,7 @@ for file in sorted((root / "Art" / "Cabin").glob("SM_*.fbx")):
     mark.write_text(stamp)
     u.log("CABIN_OWN " + file.stem)
 
-skipped = json.loads((HERE / "Seats.json").read_text(encoding="utf8"))      # no good from inside: he looks from the bonnet
+skipped = json.loads((HERE / "Seats.json").read_text(encoding="utf8")) if (HERE / "Seats.json").exists() else {}      # no good from inside: he looks from the bonnet
 # The rides he drives most go first.
 FIRST = ["Aventador", "Chiron", "Mini", "Politie", "Scania", "Stinger", "Wrangler", "LionsCity", "Brandweer", "Cirrus", "Niniette", "Ecureuil", "RedBullF1", "Kart", "Quad", "Tractor"]
 line = sorted((d.parent for d in (root / "Art" / "Cabin").glob("*/cabin.json") if not skipped.get(d.parent.name, {}).get("skip")), key=lambda d: (FIRST.index(d.name) if d.name in FIRST else 99, d.name))
@@ -323,5 +330,21 @@ for files in line:
         count += cabin(files)
     except Exception as problem:
         u.log_error("CABIN_FAILED %s: %s" % (files.name, problem))
+
+# A picture with nothing but clearness in it (D3DFMT_A8) is black; ours had come out white (Tools/Mods/modx): the strips and running boards of the
+# G class, the grille and the window frames of the school bus, and their insides. The same file again, with the colour it should have.
+for ident in ("GKlasse", "Gulfstream", "Schoolbus"):
+    mark, where = content / ("black-" + ident + ".txt"), mods + "/" + ident + "/T_black"
+    if not lib.does_asset_exist(where) or (mark.exists() and mark.read_text() == RECIPE):
+        continue
+    task = u.AssetImportTask()
+    for name, value in dict(filename=str(root / "Art" / "Cabin" / "black.png"), destination_path=mods + "/" + ident, destination_name="T_black", automated=True, replace_existing=True, save=True).items():
+        task.set_editor_property(name, value)
+    assets.import_asset_tasks([task])
+    item = lib.load_asset(where)
+    item.set_editor_property("never_stream", True)
+    lib.save_loaded_asset(item, False)
+    mark.write_text(RECIPE)
+    u.log("CABIN_BLACK %s %s" % (ident, item.get_path_name()))
 look_file.write_text(LOOK)
 u.log("CABINS_READY %d of %d" % (count, len(line)))

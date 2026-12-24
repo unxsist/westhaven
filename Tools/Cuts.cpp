@@ -121,28 +121,56 @@ static bool Soft(const std::string& path)
         "flag","Flag","rope","Rope","Confetti","confetti","Cloud","Smoke","smoke","Steam","Spray","Splash","Foam","Shadow","Decal","Glow","Beam","Spark","Halo","_prop","FlumeWater"}) if(Has(n,s)) return true;
     return false;
 }
-// The trunk of a tree: what the cuts at half a metre, at 0.8 and at 1.1 have in common, round its foot.
-static bool Trunk(const Mesh& m,double sx,double sz,double& radius,double& x,double& y)
+// Trees that are walls as drawn, as a rock is, and never go down for a car: the giants, the hollow ones, those with roots like boards, and trunks that lie.
+static bool Giant(const std::string& n) { for(const char* s:{"tree_reus_a_","tree_reus_b_","tree_reus_c_","tree_baobab_","tree_wurg_","tree_kapok_","tree_eik_oud_","tree_moeras_a_","tree_spruce_f_","tree_woud_dood_","tree_cottonwood_dood_","tree_sakura_val_"}) if(Has(n,s)) return true; return false; }
+// Trees with walls and floors of their own, made by whoever planted them (hollow giants, the gate, the temple, the tree house boat, the palm he walks along).
+static bool Own(const std::string& n) { for(const char* s:{"tree_reus_hol_","tree_reus_poort_","tree_tempel_","tree_boot_","tree_kokos_e_","tree_liaan_","tree_nesten_","tree_blauweregen_"}) if(Has(n,s)) return true; return false; }
+// The trunk of a tree: at half a metre, at 0.8 and at 1.1 the shape that is shut in all round at its foot; as a circle of the same size, the thinnest of the three.
+// A clump of stems (wine palm, magnolia, screw pine) is one trunk as wide as the clump.
+static bool Trunk(const Mesh& m,const std::string& name,double sx,double sz,double& radius,double& x,double& y)
 {
+    const bool clump=Has(name,"tree_palm_woud_") || Has(name,"tree_berk_groep_") || Has(name,"tree_wijn_") || Has(name,"tree_magnolia_a_") || Has(name,"tree_pandan_"),cage=Has(name,"tree_mangrove_");
     double best=1e9;
     for(double h:{.5,.8,1.1}) {
-        std::vector<V> p;
-        for(size_t q=0;q+2<m.tri.size();q+=3) for(size_t k=0;k<3;k++) {
-            const V &a=m.at[size_t(m.tri[q+k])],&b=m.at[size_t(m.tri[q+(k+1)%3])];
-            if((a.z*sz<h)==(b.z*sz<h)) continue;
-            const double t=(h/sz-a.z)/(b.z-a.z); p.push_back({(a.x+(b.x-a.x)*t)*sx,(a.y+(b.y-a.y)*t)*sx,0});
+        std::vector<std::array<V,2>> cut; std::vector<V> p;
+        for(size_t q=0;q+2<m.tri.size();q+=3) {
+            V e[2]; int n=0;
+            for(size_t k=0;k<3 && n<2;k++) {
+                const V &a=m.at[size_t(m.tri[q+k])],&b=m.at[size_t(m.tri[q+(k+1)%3])];
+                if((a.z*sz<h)==(b.z*sz<h)) continue;
+                const double t=(h/sz-a.z)/(b.z-a.z); e[n++]={(a.x+(b.x-a.x)*t)*sx,(a.y+(b.y-a.y)*t)*sx,0};
+            }
+            if(n==2) { cut.push_back({e[0],e[1]}); p.push_back(e[0]); p.push_back(e[1]); }
         }
-        // From the middle of what lies near the foot outwards, until there is a gap.
-        double cx=0.,cy=0.; std::vector<double> d;
-        for(int pass=0;pass<4;pass++) { double ax=0.,ay=0.; int n=0; for(const V& e:p) if(std::hypot(e.x-cx,e.y-cy)<(pass?.7:1.1)) { ax+=e.x; ay+=e.y; ++n; } if(!n) break; cx=ax/n; cy=ay/n; }
-        for(const V& e:p) d.push_back(std::hypot(e.x-cx,e.y-cy));
-        if(d.size()<6) continue;
-        std::sort(d.begin(),d.end());
-        size_t k=0; while(k+1<d.size() && d[k+1]-d[k]<.12) ++k;
-        const double r=d[size_t(double(k)*.8)];
+        double r=0.,cx=0.,cy=0.;
+        if(clump || cage) {
+            // From the middle of what lies near the foot outwards, until there is a gap.
+            std::vector<double> d; const double gap=cage?.45:.12;
+            for(int pass=0;pass<4 && !cage;pass++) { double ax=0.,ay=0.; int n=0; for(const V& e:p) if(std::hypot(e.x-cx,e.y-cy)<(pass?.7:1.1)) { ax+=e.x; ay+=e.y; ++n; } if(!n) break; cx=ax/n; cy=ay/n; }
+            for(const V& e:p) d.push_back(std::hypot(e.x-cx,e.y-cy));
+            if(d.size()<6) continue;
+            std::sort(d.begin(),d.end()); size_t k=0; while(k+1<d.size() && d[k+1]-d[k]<gap) ++k;
+            r=d[size_t(double(k)*(cage?.5:.8))]; if(cage) r=std::min(r,.8*sx);
+        } else {
+            // Drawn on squares of two centimetres; what cannot be reached from outside belongs to the trunk.
+            constexpr double S=.02,Half=2.4; constexpr int N=int(2*Half/S);
+            std::vector<uint8_t> at(size_t(N)*N,0);
+            for(const auto& c:cut) { const int bits=int(std::hypot(c[1].x-c[0].x,c[1].y-c[0].y)/(S*.4))+1; for(int k=0;k<=bits;k++) { const double t=double(k)/bits; const int i=int((c[0].x+(c[1].x-c[0].x)*t+Half)/S),j=int((c[0].y+(c[1].y-c[0].y)*t+Half)/S); if(i>0 && j>0 && i<N-1 && j<N-1) at[size_t(j)*N+i]=1; } }
+            std::vector<int> todo{0}; at[0]=2;
+            while(!todo.empty()) { const int k=todo.back(); todo.pop_back(); const int i=k%N,j=k/N; for(const auto& o:{std::array<int,2>{1,0},{-1,0},{0,1},{0,-1}}) { const int a=i+o[0],b=j+o[1]; if(a<0 || b<0 || a>=N || b>=N) continue; uint8_t& q=at[size_t(b)*N+a]; if(!q) { q=2; todo.push_back(b*N+a); } } }
+            // Leaves and thin twigs hang on it by a thread: only what is five squares thick stays.
+            std::vector<uint8_t> thick(at.size(),0); for(int j=2;j<N-2;j++) for(int i=2;i<N-2;i++) { bool all=true; for(int b=-2;b<=2 && all;b++) for(int a=-2;a<=2 && all;a++) all=at[size_t(j+b)*N+i+a]!=2; thick[size_t(j)*N+i]=all; }
+            double most=0.;
+            for(int k=0;k<N*N;k++) if(thick[size_t(k)]==1) {
+                double ax=0.,ay=0.,near=1e9; long n=0; std::vector<int> go{k}; thick[size_t(k)]=3;
+                while(!go.empty()) { const int q=go.back(); go.pop_back(); const int i=q%N,j=q/N; const double X=(i+.5)*S-Half,Y=(j+.5)*S-Half; ax+=X; ay+=Y; ++n; near=std::min(near,std::hypot(X,Y)); for(const auto& o:{std::array<int,2>{1,0},{-1,0},{0,1},{0,-1}}) { const int v=(j+o[1])*N+i+o[0]; if(thick[size_t(v)]==1) { thick[size_t(v)]=3; go.push_back(v); } } }
+                const double wide=std::sqrt(double(n)*S*S/3.14159265)+.04,worth=wide/(.25+near); if(worth>most) { most=worth; r=wide; cx=ax/double(n); cy=ay/double(n); }
+            }
+            if(r<=0.) continue;      // thinner than ten centimetres there
+        }
         if(r<best) { best=r; x=cx/sx; y=cy/sx; radius=r/sx; }
     }
-    return best<2.;
+    return best<2.4;
 }
 // One layer of it: what is drawn between `from` and `to`. `fill`: what is shut in all round is inside it. `up`: what goes on above it belongs to it.
 static std::vector<Cut> Layer(const Mesh& m,double sx,double sz,double want,double foot,double from,double to,bool fill,bool up,double base)
@@ -251,6 +279,56 @@ static void Paving(const Mesh& m,double sx,double sz,double z0,double foot,const
         if(!under) out.push_back(c);
     }
 }
+// A standing giant: the round of its trunk as a few boxes turned about each other, and the roots like boards (kapok) or the bulges that stick out of it, each as a box of its own.
+static std::vector<Cut> Standing(const Mesh& m,double sx,double sz)
+{
+    constexpr double S=.04,Half=7.6; constexpr int N=int(2*Half/S),Gap=3;
+    const auto filled=[&](double h) {
+        std::vector<uint8_t> line(size_t(N)*N,0),shut(size_t(N)*N,0);
+        for(size_t q=0;q+2<m.tri.size();q+=3) {
+            V e[2]; int n=0;
+            for(size_t k=0;k<3 && n<2;k++) { const V &a=m.at[size_t(m.tri[q+k])],&b=m.at[size_t(m.tri[q+(k+1)%3])]; if((a.z*sz<h)==(b.z*sz<h)) continue; const double t=(h/sz-a.z)/(b.z-a.z); e[n++]={(a.x+(b.x-a.x)*t)*sx,(a.y+(b.y-a.y)*t)*sx,0}; }
+            if(n<2) continue;
+            const int bits=int(std::hypot(e[1].x-e[0].x,e[1].y-e[0].y)/(S*.5))+1;
+            for(int k=0;k<=bits;k++) { const double t=double(k)/bits; const int i=int((e[0].x+(e[1].x-e[0].x)*t+Half)/S),j=int((e[0].y+(e[1].y-e[0].y)*t+Half)/S); if(i>=0 && j>=0 && i<N && j<N) line[size_t(j)*N+i]=1; }
+        }
+        // Where nobody fits through (a quarter of a metre between two roots) it is shut.
+        const auto spread=[&](const std::vector<uint8_t>& from,uint8_t what) { std::vector<uint8_t> to(from.size(),0); for(int j=0;j<N;j++) for(int i=0;i<N;i++) if(from[size_t(j)*N+i]==what) for(int b=-Gap;b<=Gap;b++) for(int a=-Gap;a<=Gap;a++) if(a*a+b*b<=Gap*Gap+1 && i+a>=0 && j+b>=0 && i+a<N && j+b<N) to[size_t(j+b)*N+i+a]=1; return to; };
+        std::vector<uint8_t> wide=spread(line,1); std::vector<int> todo{0}; wide[0]=2;
+        while(!todo.empty()) { const int k=todo.back(); todo.pop_back(); const int i=k%N,j=k/N; for(const auto& o:{std::array<int,2>{1,0},{-1,0},{0,1},{0,-1}}) { const int a=i+o[0],b=j+o[1]; if(a<0 || b<0 || a>=N || b>=N) continue; uint8_t& q=wide[size_t(b)*N+a]; if(!q) { q=2; todo.push_back(b*N+a); } } }
+        const std::vector<uint8_t> out=spread(wide,2); for(size_t k=0;k<out.size();k++) shut[k]=!out[k] || line[k]; return shut; };
+    const std::vector<uint8_t> low=filled(.5),mid=filled(.8),up=filled(1.1); std::vector<uint8_t> in(low.size()); for(size_t k=0;k<in.size();k++) in[k]=low[k]+mid[k]+up[k]>=2;
+    // The largest circle that fits in it, and then as wide as five sixths of it is wood.
+    std::vector<float> far(in.size(),0.f);
+    for(int j=1;j<N-1;j++) for(int i=1;i<N-1;i++) if(in[size_t(j)*N+i]) far[size_t(j)*N+i]=std::min({far[size_t(j)*N+i-1]+1.f,far[size_t(j-1)*N+i]+1.f,far[size_t(j-1)*N+i-1]+1.4f,far[size_t(j-1)*N+i+1]+1.4f});
+    size_t best=0; for(int j=N-2;j>0;j--) for(int i=N-2;i>0;i--) { const size_t k=size_t(j)*N+i; if(!in[k]) continue; far[k]=std::min({far[k],far[k+1]+1.f,far[k+N]+1.f,far[k+N+1]+1.4f,far[k+N-1]+1.4f}); if(far[k]>far[best]) best=k; }
+    std::vector<Cut> out; if(far[best]*S<.2) return out;
+    const double cx=(double(best%N)+.5)*S-Half,cy=(double(best/N)+.5)*S-Half; double r=far[best]*S;
+    const auto wood=[&](double rr) { long all=0,yes=0; for(int j=0;j<N;j++) for(int i=0;i<N;i++) { const double X=(i+.5)*S-Half-cx,Y=(j+.5)*S-Half-cy; if(X*X+Y*Y<rr*rr) { ++all; yes+=in[size_t(j)*N+i]; } } return double(yes)/double(std::max(1L,all)); };
+    while(r<7. && wood(r+.05)>.86) r+=.05;
+    double tall=0.; for(const V& p:m.at) tall=std::max(tall,p.z*sz);
+    const int n=r>2.2?5:r>1.?4:3; const double a=1.5707963267948966/n,R=r*2./(1.+std::cos(a));
+    for(int i=0;i<n;i++) out.push_back({cx,cy,R*std::cos(a),R*std::sin(a),-1.2,std::max(4.,tall*.4),2.*a*i});
+    // What sticks out further than a hand.
+    std::vector<uint8_t> rest(in.size(),0); for(int j=0;j<N;j++) for(int i=0;i<N;i++) { const double X=(i+.5)*S-Half-cx,Y=(j+.5)*S-Half-cy; rest[size_t(j)*N+i]=in[size_t(j)*N+i] && X*X+Y*Y>(r+.02)*(r+.02); }
+    std::vector<std::vector<uint8_t>> above; for(double h:{1.7,2.4,3.2,4.2}) above.push_back(filled(h));
+    std::vector<Cut> fins;
+    const auto box=[&](const auto& self,const std::vector<int>& cells,int deep)->void {
+        double mx=0.,my=0.; for(int k:cells) { mx+=k%N; my+=k/N; } mx/=double(cells.size()); my/=double(cells.size());
+        double xx=0.,yy=0.,xy=0.; for(int k:cells) { const double X=k%N-mx,Y=k/N-my; xx+=X*X; yy+=Y*Y; xy+=X*Y; }
+        const double t=.5*std::atan2(2.*xy,xx-yy),c=std::cos(t),d=std::sin(t); double u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+        for(int k:cells) { const double X=k%N-mx,Y=k/N-my,u=X*c+Y*d,v=Y*c-X*d; u0=std::min(u0,u); u1=std::max(u1,u); v0=std::min(v0,v); v1=std::max(v1,v); }
+        const double L=(u1-u0+1.)*S,B=(v1-v0+1.)*S; if(L<.3 || double(cells.size())*S*S<.02) return;
+        if(double(cells.size())*S*S<.62*L*B && deep<2 && L>.6) { std::vector<int> one,two; for(int k:cells) ((k%N-mx)*c+(k/N-my)*d<(u0+u1)*.5?one:two).push_back(k); if(!one.empty()) self(self,one,deep+1); if(!two.empty()) self(self,two,deep+1); return; }
+        double high=1.5; const double hs[4]={1.7,2.4,3.2,4.2}; for(int q=0;q<4;q++) { long yes=0; for(int k:cells) yes+=above[size_t(q)][size_t(k)]; if(double(yes)<.45*double(cells.size())) break; high=hs[q]+.3; }
+        const double U=(u0+u1)*.5,W=(v0+v1)*.5; fins.push_back({(mx+U*c-W*d+.5)*S-Half,(my+U*d+W*c+.5)*S-Half,L*.5,std::max(.06,B*.5),-1.2,high,t});
+    };
+    for(int k=0;k<N*N;k++) if(rest[size_t(k)]==1) { std::vector<int> cells,go{k}; rest[size_t(k)]=2; while(!go.empty()) { const int q=go.back(); go.pop_back(); cells.push_back(q); const int i=q%N,j=q/N; for(int b=-1;b<=1;b++) for(int c=-1;c<=1;c++) if(i+c>=0 && j+b>=0 && i+c<N && j+b<N && rest[size_t(j+b)*N+i+c]==1) { rest[size_t(j+b)*N+i+c]=2; go.push_back((j+b)*N+i+c); } } box(box,cells,0); }
+    std::sort(fins.begin(),fins.end(),[](const Cut& p,const Cut& q) { return p.hx*p.hy>q.hx*q.hy; }); if(fins.size()>14) fins.resize(14);
+    out.insert(out.end(),fins.begin(),fins.end());
+    for(Cut& c:out) { c.x/=sx; c.y/=sx; c.hx/=sx; c.hy/=sx; c.low/=sz; c.high/=sz; }
+    return out;
+}
 static std::vector<Cut> Make(const Mesh& m,double sx,double sz,double want,const std::string& path)
 {
     double z0=1e9,z1=-1e9,size=0.,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
@@ -315,7 +393,19 @@ int main(int argc,char** argv)
     }
     std::vector<std::vector<Cut>> made(names.size()); std::vector<double> scale(names.size(),1.); struct Stem { double r=0,x=0,y=0; }; std::vector<Stem> stem(names.size()); std::atomic<size_t> next{0};
     std::vector<std::thread> crew;
-    for(int t=0;t<2;t++) crew.emplace_back([&] { for(size_t i;(i=next++)<names.size();) { Use& u=use[names[i]]; const auto mid=[](std::vector<double>& v) { std::nth_element(v.begin(),v.begin()+long(v.size()/2),v.end()); return std::max(.01,v[v.size()/2]); }; scale[i]=mid(u.xy); const double tall=mid(u.z); if(Has(names[i],"SM_tree_") || Has(names[i],"alm") || Has(names[i],"Coconut")) Trunk(all[names[i]],scale[i],tall,stem[i].r,stem[i].x,stem[i].y); else made[i]=Make(all[names[i]],scale[i],tall,Has(names[i],"/Land/")?.4:.28,names[i]); } });
+    for(int t=0;t<2;t++) crew.emplace_back([&] { for(size_t i;(i=next++)<names.size();) { Use& u=use[names[i]]; const auto mid=[](std::vector<double>& v) { std::nth_element(v.begin(),v.begin()+long(v.size()/2),v.end()); return std::max(.01,v[v.size()/2]); }; scale[i]=mid(u.xy); const double tall=mid(u.z); const bool tree=Has(names[i],"SM_tree_");
+        if(tree && Giant(names[i])) {
+            const bool lies=Has(names[i],"_dood_") || Has(names[i],"_val_"),hollow=Has(names[i],"baobab_hol") || Has(names[i],"tree_wurg_");      // a ring of roots: what is drawn open stays open
+            if(!lies && !hollow) made[i]=Standing(all[names[i]],scale[i],tall);
+            else { made[i]=Make(all[names[i]],scale[i],tall,.4,names[i]); if(lies) for(Cut& c:made[i]) c.high=std::min(c.high,2.2/tall); }
+        }
+        else if(tree && Own(names[i])) {}
+        else if(tree || Has(names[i],"Coconut")) {
+            Trunk(all[names[i]],names[i],scale[i],tall,stem[i].r,stem[i].x,stem[i].y); const Stem& t=stem[i];
+            // One that is not planted to go down for a car (on a cliff, in an avenue) is a wall as thick as its trunk.
+            if(tree && t.r*scale[i]>=.12) { double high=0.; for(const V& p:all[names[i]].at) high=std::max(high,p.z); const double q=t.r*.886; made[i].push_back({t.x,t.y,q,q,-.4,high*.45,0.}); if(t.r*scale[i]>.35) made[i].push_back({t.x,t.y,q,q,-.4,high*.45,.7853982}); }
+        }
+        else made[i]=Make(all[names[i]],scale[i],tall,Has(names[i],"/Land/")?.4:.28,names[i]); } });
     for(auto& t:crew) t.join();
     FILE* o=std::fopen(argv[2],"wb"); long cuts=0; int kept=0;
     std::fprintf(o,"// Made by Tools/Cuts.cpp out of the meshes themselves: do not edit. Middle, half sizes, from, to, turn. First all the boxes, one line a model; then whose they are.\n#ifndef CUT_NAMES\n"); std::string whose;
@@ -329,6 +419,8 @@ int main(int argc,char** argv)
     }
     std::fprintf(o,"#else\n%s#endif\n",whose.c_str());
     std::fclose(o);
-    if(FILE* s=std::fopen(argv[3],"wb")) { std::fprintf(s,"// Made by Tools/Cuts.cpp: how thick each trunk is where he bumps into it, and where that is from its foot.\n"); for(size_t i=0;i<names.size();i++) if(stem[i].r>0.) std::fprintf(s,"{\"%s\",%.3ff,%.3ff,%.3ff},\n",names[i].substr(names[i].rfind('/')+1).c_str(),stem[i].r,stem[i].x,stem[i].y); std::fclose(s); }
+    if(FILE* s=std::fopen(argv[3],"wb")) { std::fprintf(s,"// Made by Tools/Cuts.cpp: how thick each trunk is where he bumps into it, and where that is from its foot.\n"); for(size_t i=0;i<names.size();i++) if(stem[i].r>0.) std::fprintf(s,"{\"%s\",%.3ff,%.3ff,%.3ff},\n",names[i].substr(names[i].rfind('/')+1).c_str(),stem[i].r,stem[i].x,stem[i].y);
+        // Fir trees caked in snow have no trunk of their own that shows: the lump itself stops him, as wide as the biome says.
+        for(const auto& e:{std::pair<const char*,double>{"a",.86},{"b",.8},{"c",1.}}) std::fprintf(s,"{\"SM_tree_spook_%s_foliage\",%.3ff,0.000f,0.000f},\n",e.first,e.second); std::fclose(s); }
     std::printf("%zu meshes, %d with something to bump into, %ld boxes\n",names.size(),kept,cuts);
 }

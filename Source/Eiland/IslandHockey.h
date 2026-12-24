@@ -46,6 +46,7 @@ struct Hockey
 private:
     uint32_t dice=20240611u; double think=0.,aim=0.,verdict=0.,pinned=0.,loose=0.;
     double Roll();                                                          // 0 to 1
+    double Tired() const { return since<45.?0.:since>65.?1.:(since-45.)/20.; }      // the robot, in a rally that goes on and on
     void Home();
     void Say(What w,int who,double hard);
     void Drop();                                                            // the puck comes, for whoever may begin

@@ -14,7 +14,7 @@ UP = [DECK + 2.7 * k for k in range(5)]        # the storeys; the last is the br
 ROOM = (74.6, 83.0, 7.5)
 ROOF = UP[4] + 2.75
 GANG = (7.6, 10.4)                             # the gap in the bulwark for the gangway
-SX, SW = 9.85, .62                             # the outside stairs: x, half the width
+LANES, SW, SOUT = (10.20, 9.16), .47, 10.70    # the outside stairs: flights side by side, the first beside the quay; half the width; the edge of the landings
 DOOR = (75.9, 77.5)
 
 
@@ -80,7 +80,7 @@ def plan():
         s(-HX, HX, a - .02, a + .14, -1, HATCH)
         s(-HX, HX, b - .14, b + .02, -1, HATCH)
         stairs.append((-7.65, a + 1.0, FLOOR, -7.65, b - 1.6, HATCH, .62))
-        s(-8.36, -7.03, b - 1.6, b - .1, HATCH - .15, HATCH)
+        s(-8.36, -7.03, b - 1.6, b + .05, HATCH - .15, HATCH)                                  # onto the hatch without a gap
         for k in (1, 2, 3):                                                                # closed below, as far as he could get stuck
             y0, y1 = a + 1.0 + (b - a - 2.6) * k / 4, a + 1.0 + (b - a - 2.6) * (k + 1) / 4
             s(-8.36, -7.03, y0, y1, -1, FLOOR + (HATCH - FLOOR) * k / 4 - .1)
@@ -90,23 +90,28 @@ def plan():
     stairs.append((10.1, 72.0, DECK, 8.2, 72.0, HATCH, .8))
     stairs.append((13.55, 9.0, 3.09, 10.75, 9.0, DECK, .85))                                # the gangway
     s(-HOUSE[2], HOUSE[2], HOUSE[0], HOUSE[1], DECK - .1, UP[4])
-    s(-11.4, 11.4, 74.4, 78.0, UP[4] - .25, UP[4])
+    s(-11.4, 11.4, 74.4, 78.25, UP[4] - .25, UP[4])                                        # up to the last step, without a gap
     s(-11.4, -HOUSE[2], 78.0, 84.0, UP[4] - .25, UP[4])
-    for k in range(4):                                                                     # the zigzag at the side of the quay
+    mid = (LANES[0] + LANES[1]) / 2
+    for k in range(4):                                                                     # the zigzag at the side of the quay, up and down side by side
         a, b = (78.2, 83.0) if k % 2 == 0 else (83.0, 78.2)
-        stairs.append((SX, a, UP[k], SX, b, UP[k + 1], SW))
+        x = LANES[k % 2]
+        stairs.append((x, a, UP[k], x, b, UP[k + 1], SW))
         if k < 3:
             y0, y1 = (83.0, 84.7) if k % 2 == 0 else (76.5, 78.2)
-            s(HOUSE[2], SX + SW, y0, y1, UP[k + 1] - .14, UP[k + 1])
-            s(HOUSE[2], SX + SW, *((y1 - .06, y1) if k % 2 == 0 else (y0, y0 + .06)), UP[k + 1], UP[k + 1] + 1.05)
-        if k:
-            s(SX + SW, SX + SW + .06, 76.5, 84.7, UP[k] + .15, UP[k] + 1.05)
-    s(SX + SW, SX + SW + .06, 78.4, 84.7, UP[4] - .9, UP[4] + 1.05)
-    s(HOUSE[2], 11.4, 84.64, 84.7, UP[3] + 1.2, UP[4] + 1.05)
+            s(HOUSE[2], SOUT, y0, y1, UP[k + 1] - .14, UP[k + 1])
+            s(HOUSE[2], SOUT, *((y1 - .06, y1) if k % 2 == 0 else (y0, y0 + .06)), UP[k + 1], UP[k + 1] + 1.05)
+            s(SOUT, SOUT + .06, y0, y1, UP[k + 1] - .1, UP[k + 1] + 1.05)
+        n = 5                                                                              # the rails of a flight rise with it
+        for i in range(n):
+            y0, y1 = sorted((a + (b - a) * i / n, a + (b - a) * (i + 1) / n))
+            low, high = (UP[k] + (UP[k + 1] - UP[k]) * (i + q) / n for q in (0, 1))
+            for c in ((mid, SOUT + .03) if k % 2 == 0 else (mid,)):
+                s(c - .03, c + .03, y0, y1, low - .1, high + .95)
     # rails round the bridge deck
     s(-11.4, 11.4, 74.36, 74.44, UP[4], UP[4] + 1.05)
     s(11.36, 11.44, 74.4, 78.0, UP[4], UP[4] + 1.05)
-    s(SX + SW, 11.4, 77.96, 78.04, UP[4], UP[4] + 1.05)
+    s(mid, 11.4, 77.96, 78.04, UP[4], UP[4] + 1.05)
     s(-11.44, -11.36, 74.4, 84.0, UP[4], UP[4] + 1.05)
     s(-11.4, -HOUSE[2], 83.96, 84.04, UP[4], UP[4] + 1.05)
     s(-HOUSE[2], HOUSE[2], 89.92, 90.0, UP[4], UP[4] + 1.05)

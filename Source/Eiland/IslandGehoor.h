@@ -76,6 +76,7 @@ struct Scene
     double trees=0.;                     // 0..1: how thick the wood is here
     double gone=0.;                      // 0..1: up among the stars, where nothing sounds
     double inside=0.;                    // 0..1: he looks out of his own eyes, from the seat of his ride or of the train
+    double eyes=0.;                      // 0..1: on foot through his own eyes: his own steps are nearer
     bool under=false;                    // the picture is under water
     bool menu=false;
     struct Passer { bool on=false; double away=1.e9, side=0., speed=0., closing=0.; Voice voice=klein; } car, plane;

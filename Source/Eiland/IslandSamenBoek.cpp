@@ -12,7 +12,9 @@ const Gedaan::Kind& Gedaan::Of(int deed)
         {"stuur","Om de beurt sturen"},{"melding","Mensen helpen"},{"missie","Missie samen"},{"bouw","Samen bouwen"},{"race","Racen"},{"boot","Botenrace"},{"tik","Tikkertje"},{"verstop","Verstoppertje"},
         {"eerst","Wie eerst?"},{"sneeuw","Sneeuwballen"},{"vuurwerk","Vuurwerk"},{"voetbal","Voetbal"},{"kermis","Kermis"},{"dier","Op een dier"},{"schip","Op reis"},{"trein","Met de trein"},
         {"kist","Schatkist"},{"raket","De ruimte in"},{"octopus","Octopus"},{"kussen","Kussengevecht"},{"spring","Trampoline"},{"blus","Samen blussen"},{"vlieg","Samen vliegen"},{"duik","Samen duiken"},
-        {"beker","De beker"},{"schommel","Schommelen"},{"kart","Karten"},{"top","Op de top"}};
+        {"beker","De beker"},{"schommel","Schommelen"},{"kart","Karten"},{"top","Op de top"},
+        {"kabel","Kabelbaan"},{"slee","Samen sleeën"},{"mijn","Mijntrein"},{"potlood","Toverpotlood"},{"slaap","Logeren"},{"pannenkoek","Pannenkoeken"},{"stook","Samen stoken"},{"goud","Goud laden"},
+        {"zeil","Zeil hijsen"},{"eend","In de eend"},{"redding","Reddingsboot"},{"vuur","Bij het kampvuur"},{"vulkaan","Naar de vulkaan"},{"parachute","Parachute"},{"zwem","Samen zwemmen"},{"station","Zweven in de ruimte"}};
     return All[std::clamp(deed,0,int(Many)-1)];
 }
 

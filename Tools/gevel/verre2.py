@@ -524,6 +524,30 @@ def giraf_(p, x, y, z, yaw=0.):
     p.put(q, [(x, y, z)], yaw)
 
 
+def zode(p, P):
+    """A skin of real turf over a grid of points, its colour running from light to dark like a meadow (it was a chequered cloth: a colour per square)."""
+    p.sheet(P, "turf", "#8fc85a", P[:, :, :2] / 2.0, flip=True)
+    c = p.mats["turf"][-1]
+    Q = np.asarray(c[0], float)
+    n = .5 + .25 * np.sin(Q[:, 0] * .9 + 1.3 * np.sin(Q[:, 1] * .55)) + .25 * np.sin(Q[:, 1] * 1.1 - Q[:, 0] * .37 + 2.)
+    a, b = rgb("#74ae45"), rgb("#9fd063")
+    c[4] = (a + (b - a) * n[:, None])[c[1]].astype(c[4].dtype)
+
+
+def sprieten(p, plek, rng, n=7, hoog=.17):
+    """Blades of grass in tufts, each one thin triangle; they show both sides."""
+    A = np.repeat(np.asarray(plek, float), n, 0)
+    k = len(A)
+    t, r = rng.uniform(0, 2 * PI, k), rng.uniform(0, .09, k)
+    voet = A + np.column_stack([r * np.cos(t), r * np.sin(t), np.full(k, -.03)])
+    h, b, s = hoog * rng.uniform(.55, 1.25, k), rng.uniform(.010, .017, k), t + rng.normal(0, .8, k)
+    zij = np.column_stack([-np.sin(s) * b, np.cos(s) * b, np.zeros(k)])
+    top = voet + np.column_stack([np.cos(s) * h * .45, np.sin(s) * h * .45, h])
+    V = np.stack([voet - zij, voet + zij, top], 1).reshape(-1, 3)
+    K = np.array([rgb(q) for q in ("#5f9a34", "#7dbb46", "#a3cf5f")])[rng.integers(0, 3, k)]
+    p.add("leaf", V, np.arange(3 * k).reshape(-1, 3), np.tile(np.array([0., 0., 1.]), (k, 3, 1)), None, K)
+
+
 # ------------------------------------------------------------------ 8: a roof of grass
 def turf1():
     """Three gables under one roof of grass that comes down to the ground on the right: walk up it, past the goats, to the bench on the ridge."""
@@ -587,8 +611,7 @@ def turf1():
     xs = np.linspace(X0 - .35, w / 2 + .9, 74)
     ys_ = np.linspace(y1 + .10, y0 - .1, 34)
     P = np.array([[(x, y, hoogte(x, y) + .10 + .035 * math.sin(x * 3.1) * math.cos(y * 2.7)) for y in ys_] for x in xs])
-    kleur = np.array([[rgb(tone(GRAS[(i * 7 + j * 3) % 3], 1. + .08 * math.sin(i * .9) * math.cos(j * .8))) for j in range(33)] for i in range(73)])
-    p.sheet(P, "fabric", kleur, None, flip=True)
+    zode(p, P)
     for a, f in ((P[:, 0], True), (P[:, -1], False)):      # the cut edge: brown earth
         p.sheet(np.array([a, a - [0, 0, .30]]), "wood", "#a07850", np.stack([np.stack([np.arange(len(a)) * .2, np.zeros(len(a))], 1), np.stack([np.arange(len(a)) * .2, np.full(len(a), .3)], 1)]), two=True)
     # walls of stacked field stones under the grass: the left flank, the back, the front of the hill
@@ -615,10 +638,11 @@ def turf1():
         p.put(bak(q), [(m_[0], m_[1], 0)], math.atan2(b[1] - a[1], b[0] - a[0]))
     for (a, b), f_ in ((((X0 - .28, y0), (X0 - .28, y1)), lambda t: hoogte(X0 - .28, y0 + t)), (((w / 2 + .6, y0), (X0 - .28, y0)), lambda t: hoogte(w / 2 + .6 - t, y0)), (((x_h - .1, y1 - .12), (w / 2 + .6, y1 - .12)), lambda t: hoogte(x_h - .1 + t, y1 - .12))):
         stapelmuur(a, b, f_)
-    for k in range(230):                                   # tufts and flowers
+    zaai = np.random.default_rng(9141)
+    sprieten(p, [(x, y, hoogte(x, y) + .1) for x, y in zip(zaai.uniform(X0 - .2, w / 2 + .7, 1700), zaai.uniform(y0, y1, 1700)) if hoogte(x, y) > .05], zaai)
+    for k in range(230):                                   # flowers
         x, y = rng.uniform(X0, w / 2 + .6), rng.uniform(y0 + .1, y1)
         z = hoogte(x, y) + .1
-        groen(p, (x - .16, y - .16, z - .04), (x + .16, y + .16, z + .15), 5, rng, .15, GRAS)
         if k % 6 == 0:
             bloesem(p, (x - .1, y - .1, z + .08), (x + .1, y + .1, z + .22), 2, rng, COLS[k % 4], 1.2)
     # who lives on it: two goats, a bench, a chimney, a flag
@@ -1154,14 +1178,14 @@ def heuvel1():
     nx, ny = 64, 44
     xs, ys_ = np.linspace(-w / 2 - .5, w / 2 + .5, nx), np.linspace(yf + .02, -d - .9, ny)
     P = np.array([[(x, y, max(hoogte(x, y), -DIEP)) for y in ys_] for x in xs])
-    kleur = np.array([[rgb(tone(GRAS[(i * 5 + j * 7) % 3], 1. + .07 * math.sin(i * .8) * math.cos(j * .7))) for j in range(ny - 1)] for i in range(nx - 1)])
-    p.sheet(P, "fabric", kleur, None, flip=True)
-    for k in range(260):
+    zode(p, P)
+    zaai = np.random.default_rng(9171)                     # its own dice: the rest of the house stays as it was
+    sprieten(p, [(x, y, hoogte(x, y)) for x, y in zip(zaai.uniform(-w / 2, w / 2, 1500), zaai.uniform(-d + .3, yf - .1, 1500)) if hoogte(x, y) > .1], zaai)
+    for k in range(150):
         x, y = rng.uniform(-w / 2, w / 2), rng.uniform(-d + .3, yf - .1)
         z = hoogte(x, y)
         if z < .1:
             continue
-        groen(p, (x - .17, y - .17, z - .05), (x + .17, y + .17, z + .16), 5, rng, .16, GRAS)
         if k % 5 == 0:
             bloesem(p, (x - .12, y - .12, z + .06), (x + .12, y + .12, z + .24), 3, rng, COLS[k % 4], 1.25)
     schoorsteen(p, 2.6, -5.6, 2.4, 4.9, "baksteen", BRICKS["rood"], .75, .62, 2)
@@ -1220,17 +1244,22 @@ def heuvel1():
         p.cyl((x, y, r * 1.3), (x + .04, y, r * 1.75), .03, "bark", "#5f8f3a", 6)
     # boxes: the hill in layers with the room left hollow
     gang = 1.0
-    N = 7
-    for k in range(N):
-        z = Ht * (k + .7) / N
-        f = max(0., 1 - (z / Ht) ** (1 / .8)) ** (1 / 2.6)      # here the hill is this high
-        for fx, fy in ((.93, .45), (.62, .84)) if k < N - 1 else ((.8, .7),):
-            a, b0, b1 = (w / 2 + .1) * f * fx, cy - 5.1 * f * fy, min(yf - .05, cy + 9.0 * f * fy)
-            for u, v, s, t in ((-a, -bx, b0, b1), (bx, a, b0, b1), (-bx, bx, b0, yb)) if a > bx else ():
-                if v - u > .1 and t - s > .1:
-                    g.doos(u, v, s, t, z, 0, True)
+    lagen = []
+    z = .18
+    while z < Ht - .08:                                    # a ring every 33 cm, each an oval of seven blocks laid over one another, nowhere above the grass; his shoes get the height of the grass itself (hamlet::Rug in IslandHamlets.cpp: the same `hoogte`)
+        h = (1 - (z / Ht) ** 1.25) ** (1 / 2.6)
+        for t in (8, 20, 32, 44, 56, 68, 80):
+            fx, fy = math.cos(math.radians(t)), math.sin(math.radians(t))
+            a, b0, b1 = (w / 2 + .1) * h * fx, cy - 5.1 * h * fy, min(yf - .05, cy + 9.0 * h * fy)
+            for u, v, s, t_ in ((-a, -bx, b0, b1), (bx, a, b0, b1), (-bx, bx, b0, yb)) if a > bx else ((-a, a, b0, yb),):
+                if v - u > .1 and t_ - s > .1:
+                    lagen.append((u, v, s, t_, 0, z))
             if z > hz + .25:
-                g.doos(-min(a, bx), min(a, bx), max(b0, yb), b1, z, hz + .12, True)
+                lagen.append((-min(a, bx), min(a, bx), max(b0, yb), b1, hz + .12, z))
+        z += .33
+    for i, (u, v, s, t, laag, z) in enumerate(lagen):          # what lies wholly inside another is not needed
+        if not any(j != i and c[0] <= u + 1e-6 and c[1] >= v - 1e-6 and c[2] <= s + 1e-6 and c[3] >= t - 1e-6 and c[4] <= laag and c[5] >= z - 1e-6 for j, c in enumerate(lagen)):
+            g.doos(u, v, s, t, z, laag, True)
     # a path of flat stones that winds up the left flank to the top
     pad, u, t = [], 1.02, 2.72                              # t: the angle round the middle of the hill
     plek = lambda u, t: ((w / 2 + .1) * u * math.cos(t), cy + (5.1 if math.sin(t) < 0 else 9.0) * u * math.sin(t))

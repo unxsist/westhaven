@@ -12,8 +12,8 @@
     {What::Still,"trunk_reus",-2710.1,-2663.3,2.47,-2.174,1.08,11},      // a giant that fell long ago, hollow, with a garden on its back
     {What::Still,"trunk_reus",-2691.8,-2853.4,1.56,-0.500,1.04,12},      // a giant that fell long ago, hollow, with a garden on its back
     {What::Still,"trunk_reus",-2401.7,-2685.3,2.82,1.239,1.08,13},      // a giant that fell long ago, hollow, with a garden on its back
-    {What::Still,"trunk_reus",2659.4,-2977.1,88.57,-0.973,0.98,14},      // a giant that fell long ago, hollow, with a garden on its back
-    {What::Still,"trunk_reus",-3163.2,-1873.9,188.37,-0.617,1.06,15},      // a giant that fell long ago, hollow, with a garden on its back
+    {What::Still,"trunk_reus",2659.4,-2977.1,82.42,-0.973,0.98,14},      // a giant that fell long ago, hollow, with a garden on its back
+    {What::Still,"trunk_reus",-3163.2,-1873.9,188.15,-0.617,1.06,15},      // a giant that fell long ago, hollow, with a garden on its back
     {What::Still,"stump_reus",-2995.2,-2603.3,2.57,0.618,0.90,16},      // what a storm left standing
     {What::Still,"stump_reus",-3550.2,-1879.2,34.57,0.743,0.95,17},      // what a storm left standing
     {What::Still,"stump_reus",-2401.9,-2734.2,3.05,-2.830,1.05,18},      // what a storm left standing
@@ -24,7 +24,7 @@
     {What::Still,"stump_reus",555.4,-3589.5,84.62,1.242,1.12,23},      // what a storm left standing
     {What::Still,"stump_reus",-3919.1,-1937.2,137.84,-1.595,0.89,24},      // what a storm left standing
     {What::Ring,"mushroom_kring",-2716.5,-2692.7,2.98,-2.164,1.05,25},      // toadstools that light up when he steps into their ring
-    {What::Ring,"mushroom_kring",-2335.2,-2752.3,3.63,0.500,1.06,26},      // toadstools that light up when he steps into their ring
+    {What::Ring,"mushroom_kring",-2335.2,-2752.3,3.41,0.500,1.06,26},      // toadstools that light up when he steps into their ring
     {What::Ring,"mushroom_kring",-3013.4,-2627.3,2.59,-1.880,1.11,27},      // toadstools that light up when he steps into their ring
     {What::Ring,"mushroom_kring",-1953.6,-1742.1,40.10,0.486,1.06,28},      // toadstools that light up when he steps into their ring
     {What::Ring,"mushroom_kring",-2702.1,-2876.3,1.45,2.378,1.09,29},      // toadstools that light up when he steps into their ring
@@ -44,7 +44,7 @@
     {What::Rocker,"stone_wiebel_kop",-486.5,-154.0,3.08,0.454,1.29,43},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",475.8,-138.7,3.01,2.380,1.48,44},      // a great stone that rocks when he pushes it
     {What::Still,"stone_spleet",-1930.0,-664.3,2.75,-1.032,1.08,45},      // a boulder as big as a house, split in two
-    {What::Still,"stone_spleet",2538.0,-310.6,20.99,-0.857,1.08,46},      // a boulder as big as a house, split in two
+    {What::Still,"stone_spleet",2538.0,-310.6,20.61,-0.857,1.08,46},      // a boulder as big as a house, split in two
     {What::Still,"stone_spleet",-2490.2,-426.9,3.05,0.656,1.10,47},      // a boulder as big as a house, split in two
     {What::Still,"tree_eik_oud_a",-1810.5,-693.1,2.65,1.765,1.24,48},      // the oldest oak of the wood
     {What::Still,"tree_eik_oud_a",-1446.7,-108.9,2.79,1.013,1.23,49},      // the oldest oak of the wood
@@ -55,10 +55,10 @@
     {What::Still,"stone_mieren",-2466.7,-2728.9,3.23,0.984,0.86,54},      // an ant hill as high as he is
     {What::Still,"stone_mieren",-2566.4,-2781.0,2.38,-1.715,1.09,55},      // an ant hill as high as he is
     {What::Still,"stone_mieren",-2981.0,-2638.3,2.91,-2.066,0.79,56},      // an ant hill as high as he is
-    {What::Still,"stone_mieren",666.8,-2485.9,110.28,3.041,1.00,57},      // an ant hill as high as he is
+    {What::Still,"stone_mieren",666.8,-2485.9,110.96,3.041,1.00,57},      // an ant hill as high as he is
     {What::Still,"stone_mieren",-2673.2,-2828.5,2.64,1.612,0.84,58},      // an ant hill as high as he is
     {What::Still,"stone_mieren",797.0,-2558.9,106.40,1.397,1.21,59},      // an ant hill as high as he is
-    {What::Still,"stone_mieren",-3451.7,-2082.6,70.49,2.024,1.12,60},      // an ant hill as high as he is
+    {What::Still,"stone_mieren",-3451.7,-2082.6,70.35,2.024,1.12,60},      // an ant hill as high as he is
     {What::Still,"stone_mieren",875.8,-2818.0,90.14,0.694,1.11,61},      // an ant hill as high as he is
     {What::Still,"stone_mieren",-2113.0,-1841.0,51.41,1.032,0.83,62},      // an ant hill as high as he is
     {What::Still,"stone_mieren",-1997.3,-1895.5,55.34,2.523,0.90,63},      // an ant hill as high as he is
@@ -68,16 +68,16 @@
     {What::Still,"stone_spleet",908.4,-2845.7,88.69,-1.544,0.94,67},      // a boulder as big as a house, split in two
     {What::Rocker,"stone_wiebel_kop",-2479.8,-2731.4,3.31,2.179,1.29,68},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",737.9,-2493.6,107.72,-0.747,1.47,69},      // a great stone that rocks when he pushes it
-    {What::Still,"trunk_dam",-2144.1,-382.8,1.17,7.069,1.00,70},      // the dam of the beavers
-    {What::Still,"trunk_burcht",-2134.9,-373.6,2.81,-2.514,1.00,70},      // and their lodge
-    {What::Still,"trunk_dam",2420.1,312.3,13.06,3.927,1.00,71},      // the dam of the beavers
-    {What::Still,"trunk_burcht",2410.9,303.1,12.63,1.527,1.00,71},      // and their lodge
-    {What::Still,"trunk_dam",-1827.2,-4019.9,2.38,8.116,1.00,72},      // the dam of the beavers
-    {What::Still,"trunk_burcht",-1830.5,-4007.3,2.45,0.422,1.00,72},      // and their lodge
-    {What::Bell,"ijs_val",-629.0,-2171.0,147.88,0.785,0.90,73},      // a frozen waterfall: through the icicles there is a hollow behind it
-    {What::Still,"ijs_val_rots",-629.0,-2171.0,147.88,0.785,0.90,73},      // the hollow
-    {What::Bell,"ijs_val",-3959.0,-2630.0,172.39,1.428,0.88,74},      // a frozen waterfall: through the icicles there is a hollow behind it
-    {What::Still,"ijs_val_rots",-3959.0,-2630.0,172.39,1.428,0.88,74},      // the hollow
+    {What::Still,"trunk_dam",-1781.5,-3542.6,60.28,0.847,1.20,70},      // the dam of the beavers
+    {What::Still,"trunk_burcht",-1775.0,-3535.2,60.77,-2.514,1.25,70},      // and their lodge
+    {What::Still,"trunk_burcht",-3002.0,-2537.0,-0.95,3.927,1.25,71},      // a lodge of the beavers
+    {What::Still,"trunk_burcht",-3010.5,-2537.0,-0.80,1.527,0.80,71},      // and their lodge
+    {What::Still,"trunk_dam",-1952.1,-3897.7,21.11,2.002,1.20,72},      // the dam of the beavers
+    {What::Still,"trunk_burcht",-1956.2,-3888.8,21.55,0.422,1.25,72},      // and their lodge
+    {What::Bell,"ijs_val",-629.0,-2171.0,146.94,0.785,0.90,73},      // a frozen waterfall: through the icicles there is a hollow behind it
+    {What::Still,"ijs_val_rots",-629.0,-2171.0,146.94,0.785,0.90,73},      // the hollow
+    {What::Bell,"ijs_val",-3500.0,-2522.0,117.34,2.618,1.25,74},      // a frozen waterfall: through the icicles there is a hollow behind it
+    {What::Still,"ijs_val_rots",-3500.0,-2522.0,117.34,2.618,1.25,74},      // the hollow
     {What::Bell,"ijs_val",-1214.0,-2063.0,181.86,2.854,0.84,75},      // a frozen waterfall: through the icicles there is a hollow behind it
     {What::Still,"ijs_val_rots",-1214.0,-2063.0,181.86,2.854,0.84,75},      // the hollow
     {What::Front,"ijs_muur_c",-2466.6,-4321.2,7.48,5.143,1.08,76},      // the front of the glacier
@@ -90,35 +90,35 @@
     {What::Front,"ijs_muur_a",-2335.5,-4280.9,0.94,5.132,1.02,76},      // the front of the glacier
     {What::Front,"ijs_muur_b",-2315.2,-4279.0,-1.04,5.121,1.03,76},      // the front of the glacier
     {What::Door,"ijs_grot",-920.3,-1864.9,177.62,-2.045,1.00,77},      // a tunnel through old ice, blue inside
-    {What::Door,"ijs_grot",-204.4,-2600.3,242.32,0.914,1.12,78},      // a tunnel through old ice, blue inside
+    {What::Door,"ijs_grot",-204.4,-2600.3,240.89,0.914,1.12,78},      // a tunnel through old ice, blue inside
     {What::Door,"ijs_grot",1012.5,-3574.1,203.23,2.820,1.09,79},      // a tunnel through old ice, blue inside
     {What::Still,"ijs_mammoet",-1233.3,-2027.9,180.63,1.560,1.10,80},      // somebody sleeps in the ice
-    {What::Still,"stone_moss_a2",-863.8,-1894.7,176.97,1.814,1.43,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-866.9,-1889.2,176.89,1.643,1.08,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-870.1,-1887.1,176.80,-2.506,1.22,81},      // round the hot spring
-    {What::Still,"stone_moss_a2",-876.3,-1887.9,175.97,-2.365,1.32,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-880.6,-1892.9,175.28,1.587,0.73,81},      // round the hot spring
+    {What::Still,"stone_moss_a2",-863.8,-1894.7,175.43,1.814,1.43,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-866.9,-1889.2,175.42,1.643,1.08,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-870.1,-1887.1,175.59,-2.506,1.22,81},      // round the hot spring
+    {What::Still,"stone_moss_a2",-876.3,-1887.9,175.33,-2.365,1.32,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-880.6,-1892.9,175.27,1.587,0.73,81},      // round the hot spring
     {What::Still,"stone_moss_b5",-880.7,-1897.8,175.25,0.268,1.38,81},      // round the hot spring
-    {What::Still,"stone_moss_a2",-875.6,-1903.7,176.15,-2.846,1.38,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-870.4,-1904.6,176.79,-0.083,1.37,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-865.7,-1902.2,177.11,-1.650,0.95,81},      // round the hot spring
+    {What::Still,"stone_moss_a2",-875.6,-1903.7,175.43,-2.846,1.38,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-870.4,-1904.6,175.66,-0.083,1.37,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-865.7,-1902.2,176.01,-1.650,0.95,81},      // round the hot spring
     {What::Ribs,"bot_walvis",4238.3,-2311.9,3.22,-1.475,1.00,82},      // a whale that lay down here long ago; every rib has its own tone
-    {What::Ribs,"bot_walvis",1371.6,-4345.4,4.38,-0.573,1.00,83},      // a whale that lay down here long ago; every rib has its own tone
+    {What::Ribs,"bot_walvis",1351.0,-4286.0,1.24,-0.573,1.00,83},      // a whale that lay down here long ago; every rib has its own tone
     {What::Still,"bot_gewei",-172.4,-2603.2,243.12,0.723,1.08,84},      // an arch of antlers
     {What::Still,"bot_gewei",1011.1,-2962.5,89.80,2.613,1.07,85},      // an arch of antlers
     {What::Still,"bot_gewei",-2539.1,-2478.9,184.14,-1.942,1.08,86},      // an arch of antlers
     {What::Rocker,"stone_wiebel_kop",-195.7,-2567.7,243.17,0.725,1.40,87},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",875.9,-3395.0,201.37,1.767,1.31,88},      // a great stone that rocks when he pushes it
-    {What::Still,"stone_man_a",-130.6,-2443.6,159.42,1.131,1.17,90},      // a man of stone that shows the way
-    {What::Still,"stone_man_a",-164.5,-2513.7,198.53,1.131,1.02,90},      // a man of stone that shows the way
+    {What::Still,"stone_man_a",10.0,-2396.0,142.13,1.131,1.17,90},      // a man of stone that shows the way
+    {What::Still,"stone_man_a",-164.5,-2513.7,199.49,1.131,1.02,90},      // a man of stone that shows the way
     {What::Still,"stone_man_b",784.0,-3480.1,165.71,2.747,1.09,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",823.8,-3492.6,172.23,2.747,1.21,91},      // a man of stone that shows the way
     {What::Still,"stone_man_b",854.2,-3508.4,182.20,2.747,1.03,91},      // a man of stone that shows the way
-    {What::Still,"stone_man_a",891.2,-3521.7,189.89,2.747,1.09,91},      // a man of stone that shows the way
-    {What::Still,"stone_man_b",930.6,-3537.5,195.63,2.747,1.18,91},      // a man of stone that shows the way
+    {What::Still,"stone_man_a",891.2,-3521.7,189.62,2.747,1.09,91},      // a man of stone that shows the way
+    {What::Still,"stone_man_b",865.0,-3386.0,201.76,2.747,1.18,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",965.8,-3553.8,199.48,2.747,1.24,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",-79.6,-2478.3,145.98,0.733,1.20,92},      // a man of stone that shows the way
-    {What::Still,"stone_man_a",-119.8,-2541.8,200.60,0.919,1.03,92},      // a man of stone that shows the way
+    {What::Still,"stone_man_a",-119.8,-2541.8,200.28,0.919,1.03,92},      // a man of stone that shows the way
     {What::Still,"stone_man_a",967.3,-2945.0,88.27,2.821,1.14,93},      // a man of stone that shows the way
     {What::Still,"stone_hunebed",-2651.5,-410.9,3.17,-1.589,1.28,96},      // a table of giants: he walks through it upright
     {What::Still,"stone_hunebed",-2887.5,-139.3,3.43,-2.947,1.34,97},      // a table of giants: he walks through it upright
@@ -209,16 +209,16 @@
     {What::Mole,"stone_mol",2512.3,-2197.7,60.93,1.084,1.24,111},      // a mole hill: who is in there?
     {What::Mole,"stone_mol",2511.2,-2196.6,60.94,-2.744,1.25,111},      // a mole hill: who is in there?
     {What::Mole,"stone_mol",2510.3,-2195.0,60.95,-0.994,0.86,111},      // a mole hill: who is in there?
-    {What::Still,"tree_eik_oud_a",-2652.6,843.3,91.31,0.126,1.30,112},      // the lonely oak on the hill
+    {What::Still,"tree_eik_oud_a",-2652.6,843.3,91.56,0.126,1.30,112},      // the lonely oak on the hill
     {What::Still,"tree_eik_oud_a",-2642.7,406.4,27.68,-0.352,1.32,113},      // the lonely oak on the hill
-    {What::Still,"tree_eik_oud_a",2487.9,-459.4,29.87,1.429,1.23,114},      // the lonely oak on the hill
-    {What::Still,"tree_eik_oud_a",2767.8,656.9,11.12,-1.002,1.18,115},      // the lonely oak on the hill
-    {What::Still,"tree_eik_oud_a",1459.3,-1988.3,89.06,-1.277,1.18,116},      // the lonely oak on the hill
+    {What::Still,"tree_eik_oud_a",2487.9,-459.4,13.05,1.429,1.23,114},      // the lonely oak on the hill
+    {What::Still,"tree_eik_oud_a",2767.8,656.9,9.44,-1.002,1.18,115},      // the lonely oak on the hill
+    {What::Still,"tree_eik_oud_a",1486.0,-2018.0,85.35,-1.277,1.18,116},      // the lonely oak on the hill
     {What::Still,"stone_hunebed",-1427.4,-109.3,2.91,-1.547,1.28,117},      // a table of giants: he walks through it upright
     {What::Still,"stone_hunebed",2765.8,702.1,6.34,-2.746,1.21,118},      // a table of giants: he walks through it upright
     {What::Rocker,"stone_wiebel_kop",-1244.4,-140.3,3.00,-1.132,1.30,119},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",2772.5,709.6,6.08,2.100,1.16,120},      // a great stone that rocks when he pushes it
-    {What::Rocker,"stone_wiebel_kop",2504.7,-514.4,9.83,1.405,1.13,121},      // a great stone that rocks when he pushes it
+    {What::Rocker,"stone_wiebel_kop",2504.7,-514.4,8.86,1.405,1.13,121},      // a great stone that rocks when he pushes it
     {What::Still,"tree_sakura_b",-2109.7,-237.7,3.10,2.402,1.65,122},      // a tunnel of blossom over the road
     {What::Still,"tree_sakura_b",-2111.9,-219.0,3.12,1.389,1.69,122},      // a tunnel of blossom over the road
     {What::Still,"tree_sakura_b",-2102.0,-234.4,3.19,-2.297,1.63,122},      // a tunnel of blossom over the road
@@ -395,8 +395,8 @@
     {What::Still,"stone_termiet_b",998.4,-2284.0,95.76,-0.264,1.09,190},      // a castle of termites
     {What::Still,"tree_nesten",200.3,-2387.8,138.36,-1.871,1.12,191},      // a tree full of nests
     {What::Still,"tree_nesten",810.8,-2986.0,81.18,-3.119,1.06,192},      // a tree full of nests
-    {What::Still,"tree_nesten",777.7,-2366.5,108.25,-0.261,1.23,193},      // a tree full of nests
-    {What::Still,"tree_nesten",481.3,-2275.4,123.66,0.404,1.06,194},      // a tree full of nests
+    {What::Still,"tree_nesten",777.7,-2366.5,108.37,-0.261,1.23,193},      // a tree full of nests
+    {What::Still,"tree_nesten",481.3,-2275.4,124.02,0.404,1.06,194},      // a tree full of nests
     {What::Rocker,"stone_wiebel_kop",175.2,-2404.6,139.30,-0.901,1.39,195},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",790.0,-2979.2,80.95,-1.313,1.38,196},      // a great stone that rocks when he pushes it
     {What::Still,"ijs_berg_a",1481.6,-4810.4,0.00,2.343,1.27,197},      // an iceberg like a gate: a boat can go under it
@@ -430,8 +430,8 @@
     {What::Still,"trunk_wrak",-1967.2,-1040.8,-0.58,0.265,1.06,225},      // the ribs of a ship on the mud
     {What::Still,"trunk_wrak",-2143.3,-790.9,-0.63,0.533,1.01,226},      // the ribs of a ship on the mud
     {What::Still,"trunk_wrak",-2415.6,-603.0,-0.59,0.023,1.19,227},      // the ribs of a ship on the mud
-    {What::Still,"ijs_kloof_c",-2407.9,-4177.8,93.32,3.902,1.07,228},      // a crevice of the glacier: he walks between walls of blue ice
-    {What::Still,"ijs_kloof_b",-2399.9,-4184.9,92.61,4.099,0.98,228},      // a crevice of the glacier: he walks between walls of blue ice
+    {What::Still,"ijs_kloof_c",-2407.9,-4177.8,91.40,3.902,1.07,228},      // a crevice of the glacier: he walks between walls of blue ice
+    {What::Still,"ijs_kloof_b",-2399.9,-4184.9,92.05,4.099,0.98,228},      // a crevice of the glacier: he walks between walls of blue ice
     {What::Still,"ijs_kloof_c",-2391.7,-4191.6,90.62,3.879,1.15,228},      // a crevice of the glacier: he walks between walls of blue ice
     {What::Still,"ijs_kloof_a",-2371.4,-4183.1,89.12,4.150,0.97,228},      // a crevice of the glacier: he walks between walls of blue ice
     {What::Still,"ijs_kloof_c",-2354.1,-4193.6,85.32,3.921,1.00,228},      // a crevice of the glacier: he walks between walls of blue ice

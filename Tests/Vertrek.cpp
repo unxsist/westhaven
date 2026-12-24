@@ -30,6 +30,7 @@ int main(int argc,char** argv)
         }
         const std::lock_guard<std::mutex> lock(one); all++;
         if(best<15.) { bad++; std::printf("  NOT AWAY %s at %.1f %.1f %.1f yaw %.2f: %.1f m at most (way %d)\n",m.id,at.x,at.y,at.z,at.yaw,best,how); }
+        else if(argc>1) std::printf("  %s at %.1f %.1f %.1f yaw %.2f: straight on %.1f m, best %.1f m (way %d)\n",m.id,at.x,at.y,at.z,at.yaw,ahead,best,how);
         else if(ahead<6.) { slow++; if(loud) std::printf("  not straight on: %s at %.1f %.1f %.1f yaw %.2f: %.1f m, but %.0f m with way %d\n",m.id,at.x,at.y,at.z,at.yaw,ahead,best,how); }
     } });
     for(auto& c:crew) c.join();

@@ -27,7 +27,7 @@ static const Cabin Rows[]={
 } }
 int main(int n,char** v)
 {
-    const bool all=n>1 && !std::strcmp(v[1],"all"),tell=n>1 && !std::strcmp(v[1],"eyes"); int bad=0,rides=0;
+    const bool all=n>1 && !std::strcmp(v[1],"all"),tell=n>1 && !std::strcmp(v[1],"eyes"); int bad=0,rides=0,sat=0;
     for(const island::seat::Cabin& c:island::seat::Rows) {
         const Row* r=nullptr; for(const Row& s:Seats) if(!std::strcmp(s.Id,c.id)) r=&s;
         if(!r || c.own) continue;                             // with a model of its inside he is put round his own eyes (IslandSeatShow.cpp)
@@ -41,9 +41,13 @@ int main(int n,char** v)
         const double x=s.X+.01*(ahead*std::cos(k)-up*std::sin(k)),y=s.Y-.01*double(e.X),z=s.Z+.01*(up*std::cos(k)+ahead*std::sin(k));
         if(tell) { std::printf("%s %.3f %.3f %.3f\n",c.id,x,y,z); continue; }
         const double dx=c.eye.x-x,dy=c.eye.y-y,dz=c.eye.z-z; ++rides;
-        const bool wrong=dx<-.10 || dx>.22 || std::abs(dy)>.10 || dz<-.16 || dz>.24; bad+=wrong;
+        const bool within=dx>=-.10 && dx<=.22 && std::abs(dy)<=.10 && dz>=-.16 && dz<=.24;
+        // Or he sits up and looks over it, because a wheel, a paddle or a rim stood in the middle of the picture: then his own neck (9 cm
+        // behind his eyes and 16 below them), which has no head on it for him, must be behind the lens or 60 degrees down: the picture ends at 45.
+        const double neck=-dx-.09,under=dz+.16; const bool over=dz>=.0 && dz<=.6 && dx>=-.42 && dx<=.10 && std::abs(dy)<=.32 && (neck<=0. || under>=neck*1.73);
+        const bool wrong=!within && !over; bad+=wrong; sat+=!within && over;
         if(wrong || all) std::printf("%-15s his head is at %5.2f %5.2f %5.2f, his eyes look from %+4.0f cm ahead, %+4.0f to the right, %+4.0f up of that%s\n",c.id,x,y,z,100.*dx,100.*dy,100.*dz,wrong?"  <<":"");
     }
     if(tell) return 0;
-    std::printf("%s: %d of %d rides, his eyes are not in his head\n",bad?"FAIL":"PASS",bad,rides); return bad!=0;
+    std::printf("%s: %d of %d rides, his eyes are not in his head; in %d he looks over it\n",bad?"FAIL":"PASS",bad,rides,sat); return bad!=0;
 }

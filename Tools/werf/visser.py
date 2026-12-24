@@ -565,12 +565,13 @@ def kraam():
         z = 2.95 - .55 * ((x + 1.25) / 2.8) ** 1.4
         g = np.array([np.column_stack([x, np.full(7, y), z + .0]) for y in (y0, (y0 + y1) / 2, y1)])
         c = [ROODH, WITH][k % 2]
-        p.sheet(g, "doek", c, None, True, False, False, False, True)
+        p.sheet(g, "fabric", c, None, True, flip=True)
+        p.sheet(g - [0, 0, .02], "fabric", c, None, True)
         a = np.linspace(0, PI, 7)
         o = np.column_stack([np.linspace(0, 1, 7) * (y1 - y0), -.18 - .10 * np.sin(a)])
         ov = np.vstack([[(0, 0), ], o, [((y1 - y0), 0)]])
-        opvlak(p, ov, (1.551, y1, 2.40), (0, -1, 0), (0, 0, 1), "doek", c, 0)
-        opvlak(p, ov, (1.549, y0, 2.40), (0, 1, 0), (0, 0, 1), "doek", c, 0)
+        opvlak(p, ov, (1.551, y1, 2.40), (0, -1, 0), (0, 0, 1), "fabric", c, 0)
+        opvlak(p, ov, (1.549, y0, 2.40), (0, 1, 0), (0, 0, 1), "fabric", c, 0)
     p.put(vis_(Part(), "#ffb01e", "#fff0c9", 5.2), [(-.2, 0, 3.55)], R=rotz(PI / 2))
     p.cyl((-.2, 0, 2.8), (-.2, 0, 3.3), .05, "laknieuw", WITH, 8)
     b = Part().box(-.03, .03, -.95, .95, -.17, .17, "laknieuw", TEAL, .02)

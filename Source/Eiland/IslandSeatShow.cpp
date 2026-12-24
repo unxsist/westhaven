@@ -46,6 +46,8 @@ FQuat Facing(const FVector& Normal)
     const FVector R=(FVector::YAxisVector-N*(N|FVector::YAxisVector)).GetSafeNormal();
     return FMatrix(R,N^R,N,FVector::ZeroVector).ToQuat();
 }
+// How far each hand has let go of the wheel because he looks that way, 0 the left one. One player, one seat: here and not in the header, that everybody reads.
+double Aside[2]={0.,0.};
 }
 using namespace seatshow;
 
@@ -380,6 +382,8 @@ void AIslandPilot::SeatDress(double Dt)
     S.Horn=FMath::Max(0.,S.Horn-Dt);
     const double Presses=S.Horn>0.?1.:0.;
     S.Press+=(Presses-S.Press)*Slack(Presses>0.?22.:9.,Dt);
+    // He turns his head to who sits beside him: the hand on that side lets go and lies on his knee, or his own arm stands right across the picture.
+    for(int e=0;e<2;e++) Aside[e]+=((OwnSeat.rides || OwnSeat.cabin.room==Room::Bars?0.:FMath::SmoothStep(.28,.6,(e?1.:-1.)*OwnSeat.headYaw))-Aside[e])*Slack(8.,Dt);
     if(!S.bBuilt) return;
 
     const bool bInside=OwnSeat.in>0.;
@@ -561,22 +565,31 @@ bool AIslandPilot::SeatHands(FVector (&At)[2],FVector (&Into)[2],FVector (&Thumb
     const USceneComponent* Frame=S.Frame.Get();
     if(!Frame || OwnSeat.in<=0. || OwnSeat.rides) return false;            // beside a friend there is nothing to hold on to
     const FTransform Ride=Frame->GetComponentTransform();
+    const auto Rests=[&] {
+        const FVector X=Ride.GetUnitAxis(EAxis::X),Y=Ride.GetUnitAxis(EAxis::Y),Z=Ride.GetUnitAxis(EAxis::Z);
+        for(int e=0;e<2;e++) if(const double W=Aside[e]; W>.002) {
+            const double Side=e?1.:-1., Big=FMath::Max(1.,S.Big);
+            At[e]=FMath::Lerp(At[e],Ride.TransformPosition(Cm(C.eye)+FVector(22.,Side*13.,-43.)*Big),W);
+            Into[e]=FMath::Lerp(Into[e],X*.92-Z*.36-Y*Side*.12,W).GetSafeNormal(); Thumb[e]=FMath::Lerp(Thumb[e],Z*.3-Y*Side*.9,W).GetSafeNormal();
+        }
+        return true;
+    };
     FTransform Hub; double Radius=0.;
-    if(HelmOf(Hub,Radius) && C.room!=Room::Bars) {
+    if(C.hands==0 && HelmOf(Hub,Radius) && C.room!=Room::Bars) {
         const FVector X=Hub.GetUnitAxis(EAxis::X),Y=-Hub.GetUnitAxis(EAxis::Y),Z=Hub.GetUnitAxis(EAxis::Z);      // out at him, to his right, up
         for(int e=0;e<2;e++) {
             const double Side=e?1.:-1.;
             const FVector Off=Y*Side*.84+Z*.54;                 // ten to two: he can see them
-            At[e]=Hub.GetLocation()+Off*Radius; Into[e]=(-X*.86-Off*.40+Z*.16).GetSafeNormal(); Thumb[e]=(Z*.94-Y*Side*.34).GetSafeNormal();
+            At[e]=Hub.GetLocation()+Off*Radius*(C.hold>0.?C.hold/C.rim:.91)+X*(C.hold>0.?(C.deep-C.plane)*Radius/C.rim:0.); Into[e]=(-X*.86-Off*.40+Z*.16).GetSafeNormal(); Thumb[e]=(Z*.94-Y*Side*.34).GetSafeNormal();
         }
-        if(S.Press>.01) {
+        if(const double Press=S.Press*(1.-Aside[1]); Press>.01) {
             // The middle of the wheel, with the flat of his right hand.
             const FTransform Level(Hub);
-            const FVector Up=Ride.GetUnitAxis(EAxis::Z), Middle=Hub.GetLocation()+X*(3.2-1.6*S.Press);
-            At[1]=FMath::Lerp(At[1],Middle,S.Press); Into[1]=FMath::Lerp(Into[1],(Up*.72-X*.62).GetSafeNormal(),S.Press).GetSafeNormal();
-            Thumb[1]=FMath::Lerp(Thumb[1],-Ride.GetUnitAxis(EAxis::Y),S.Press).GetSafeNormal();
+            const FVector Up=Ride.GetUnitAxis(EAxis::Z), Middle=Hub.GetLocation()+X*(3.2-1.6*Press);
+            At[1]=FMath::Lerp(At[1],Middle,Press); Into[1]=FMath::Lerp(Into[1],(Up*.72-X*.62).GetSafeNormal(),Press).GetSafeNormal();
+            Thumb[1]=FMath::Lerp(Thumb[1],-Ride.GetUnitAxis(EAxis::Y),Press).GetSafeNormal();
         }
-        return true;
+        return Rests();
     }
     const USceneComponent* Turns=S.Hub.Get();
     if(C.hands<=0) return false;
@@ -589,12 +602,12 @@ bool AIslandPilot::SeatHands(FVector (&At)[2],FVector (&Into)[2],FVector (&Thumb
             if(C.room==Room::Bars) { Into[e]=(X*.80-Z*.55).GetSafeNormal(); Thumb[e]=(-Y*Side-X*.15).GetSafeNormal(); At[e]-=Y*Side*4.; }
             else { Into[e]=(X*.9-Y*Side*.35).GetSafeNormal(); Thumb[e]=(Z-Y*Side*.2).GetSafeNormal(); }
         }
-        return true;
+        return Rests();
     }
     // A stick: his right hand holds it, the other one lies on the lever beside him.
     At[1]=Put(C.grip[0])-Z*3.; Into[1]=(X*.88-Y*.38-Z*.12).GetSafeNormal(); Thumb[1]=(Z*.9-X*.2-Y*.2).GetSafeNormal();
     At[0]=Ride.TransformPosition(Cm(C.eye)+FVector(30.+4.*FMath::Clamp(Chase.given.up+Chase.given.go,-1.,1.),-27.,-56.)); Into[0]=(X*.9-Z*.42).GetSafeNormal(); Thumb[0]=(Y*.9+Z*.3).GetSafeNormal();
-    return true;
+    return Rests();
 }
 
 // He sits behind his own eyes, as big as the seat is made for: then his arms reach the wheel of a grown-up.
@@ -613,6 +626,7 @@ bool AIslandPilot::SeatHero(FTransform& Place,bool& bWheel,bool& bStands,bool bO
     if(S.Big<=0.) {
         // As big as he has to be to hold it with bent elbows, and no smaller than fits the seat.
         FVector At[2],Into[2],Thumb[2]; double Big=1.32;
+        Aside[0]=Aside[1]=0.;                                    // measured with both hands on it
         if(SeatHands(At,Into,Thumb)) {
             const FTransform Ride=Frame->GetComponentTransform();
             for(Big=.62;Big<1.75;Big+=.02) {

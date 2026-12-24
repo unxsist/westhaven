@@ -155,7 +155,9 @@ def lobby(tekst=None, kleur="#2f3a42", b2=2.2, h1=4.4, slot="ruit13", licht="#ff
         q.box(-b2 / 2 - .8, b2 / 2 + .8, -.1, 1.7, 3.0, 3.16, "gloss", kleur, .03)
         q.box(-b2 / 2 - .7, b2 / 2 + .7, 0, 1.6, 2.97, 3.0, "glow", rgb(licht), 0)
         if tekst:
-            words(q, tekst, 0, 1.72, 3.38, .46, letter, .07, wide=b2 + 3)
+            lang = words(q, tekst, 0, 1.72, 3.40, .46, letter, .07, wide=b2 + 3)
+            q.box(-lang / 2 - .20, lang / 2 + .20, 1.63, 1.715, 3.14, 3.68, "gloss", kleur, .03)       # a board behind the letters: white ones against a light front could not be read
+            q.box(-lang / 2 - .23, lang / 2 + .23, 1.62, 1.725, 3.67, 3.71, "gloss", GOLD, .008)
     maak.deur = lambda w: (0., max(3., b2 + 1.6))
     return maak
 
@@ -543,7 +545,15 @@ def naald():
         ruit(q, -.58, .58, 0, 2.7, 0, "kantoor")
         q.box(-.62, -.55, -.05, .08, 0, 2.7, "gloss", wit, 0)
         zet(p, q, [(m[0] + 5.6 * math.cos(a), m[1] + 5.6 * math.sin(a), zc + .45)], a - PI / 2, 0., rng)
-    leuning(p, cirkel(*m, r - .1, 48), zc + .45, 1.1, wit, True, .22, "gloss")
+    # its railing, open where the bridge of the lift comes and at the two gates of the long zip line (IslandKabel): red and blue
+    leuning(p, [(m[0] + (r - .1) * math.cos(b), m[1] + (r - .1) * math.sin(b)) for b in np.linspace(PI / 2 + .57, PI * 2.5 - .57, 44)], zc + .45, 1.1, wit, False, .22, "gloss")
+    for e, c in ((1, "#e8362f"), (-1, "#2f7fd0")):
+        for d in (-.86, .86):
+            p.cyl((e * 2.9 + d, m[1] + 6.62, zc + .45), (e * 2.9 + d, m[1] + 6.62, zc + 3.0), .075, "gloss", c, 10), g.doos(e * 2.9 + d - .08, e * 2.9 + d + .08, m[1] + 6.54, m[1] + 6.70, zc + 3.0, zc + .45)
+        p.pipe([(e * 2.9 + .86 * math.cos(b), m[1] + 6.62, zc + 3.0 + .38 * math.sin(b)) for b in np.linspace(0, PI, 15)], .075, "gloss", c, 9)
+        for k in range(3):
+            y = m[1] + 5.55 + k * .42 - .25
+            p.plate(np.array([(e * 2.9 - .30, y - .16), (e * 2.9, y + .14), (e * 2.9 + .30, y - .16), (e * 2.9 + .30, y), (e * 2.9, y + .30), (e * 2.9 - .30, y)]), (), zc + .465, .01, "glow", rgb(c, .35))
     p.lathe([(5.4, 0), (6.6, .1), (6.7, .3), (4.8, 1.0), (2.6, 1.9), (2.3, 2.4), (2.3, 4.4), (0, 4.4)], "gloss", wit, 48, (*m, zc + 3.1), 50)
     looplicht(p, [(m[0] + 6.72 * math.cos(a), m[1] + 6.72 * math.sin(a), zc + 3.3) for a in np.linspace(0, 2 * PI, 61)[:-1]], .13, ("#ffd97a",), 6)
     mens(p, 0, m[1] + 6.4, zc + 1.0, rng, True)

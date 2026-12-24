@@ -146,13 +146,19 @@ void FIslandBuilder::HarbourBridge(double Half,double Reach,int Street_,double R
     constexpr int Steel=0xf1f3f3,Under=0xb9c1c6; constexpr int Pieces=20;
     const double Span=Reach+1.;
     const auto On=[&](double U,double V,double Up) { const FPlace P=Beside(S,Run+U,V); return FVector(P.At.X,P.At.Y,Ground+S.At(Run+U).z+Up); };
+    // Where the railway flies over (Stadsboog), the arches stay below its deck: the train came straight through them.
+    double Rise=9.6;
+    for(double E:{-1.,1.}) for(int k=1;k<40;k++) for(double Out:{0.,.6,1.3}) {
+        const double U=-Span+Span*k/20.; const FVector P=On(U,E*(Half+Out),0.); double Along=0.,Side=0.,Rails=0.;
+        if(island::RailNear(P.X,P.Y,4.6,Along,Side,Rails)) Rise=FMath::Min(Rise,FMath::Max(1.6,(Rails-3.-P.Z-.4)/(1.-FMath::Square(U/Span))));
+    }
     for(int k=0;k<Pieces;k++) {
         const double U0=-Span+2.*Span*k/Pieces,U1=-Span+2.*Span*(k+1)/Pieces,Thick=.62+.5*FMath::Square((U0+U1)*.5/Span);
         Beam(On(U0,0.,-.10-Thick*.5),On(U1,0.,-.10-Thick*.5),2.*Half-.5,Under,Thick);
         for(double E:{-1.,1.}) {
             Beam(On(U0,E*(Half-.12),-.28),On(U1,E*(Half-.12),-.28),.30,Steel,1.1);                                  // the white edge
             // The arch, and a cable from it to the deck.
-            const auto High=[&](double U) { return .4+9.6*(1.-FMath::Square(U/Span)); };
+            const auto High=[&](double U) { return .4+Rise*(1.-FMath::Square(U/Span)); };
             const auto Lean=[&](double U) { return Half+.05+.12*High(U); };
             Beam(On(U0,E*Lean(U0),High(U0)),On(U1,E*Lean(U1),High(U1)),.55,Steel,.7);
             if(k>1) Beam(On(U0,E*(Half-.05),.2),On(U0,E*Lean(U0),High(U0)),.055,0xcfd8dd);
@@ -288,5 +294,9 @@ void FIslandBuilder::Plaza(const island::wijk::Patch& F)
         else if(k%4==1 && R>18.) { const FVector2D Q=Mid+Dir(A)*(R-5.); if(Fits(Q,2.6)) Loose(*FString::Printf(TEXT("Terras%d"),1+k%3),Brittle::Parasol,Q.X,Q.Y,Top,Deg(A)+180.); }
         else if(Fits(P,1.)) Loose(TEXT("Bank"),Brittle::Bench,P.X,P.Y,Top,Deg(A)+180.,.4,.6);
     }
-    if(bWater || bPort || bChurch) { const FVector2D P=Mid+Dir(2.9)*FMath::Min(14.,Round-3.); if(Fits(P,2.)) Loose(bPort?TEXT("IJskiosk"):TEXT("Kiosk"),Brittle::Stall,P.X,P.Y,Top,Deg(2.9)+180.,1.6,2.6); }
+    // The ice stall has a cone of eleven metres on its roof: it goes where the deck of the high station leaves room for that, else it stands nowhere.
+    double Turn=2.9; const auto At=[&] { return Mid+Dir(Turn)*FMath::Min(14.,Round-3.); };
+    const auto Roomy=[&] { return !bPort || island::RailCeiling(At().X,At().Y,3.4)>Top+11.2; };
+    if(bPort) for(int k=0;k<24 && !(Roomy() && Fits(At(),2.));k++) Turn+=PI/12.;
+    if(bWater || bPort || bChurch) { const FVector2D P=At(); if(Roomy() && Fits(P,2.)) Loose(bPort?TEXT("IJskiosk"):TEXT("Kiosk"),Brittle::Stall,P.X,P.Y,Top,Deg(Turn)+180.,1.6,2.6); }
 }

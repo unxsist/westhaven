@@ -22,7 +22,7 @@ RECIPE = "8"
 # Raise this one to rebuild only the shared materials, in place: the vehicles keep what they have.
 LOOK = "6"
 # Models that are too big for the island at their true size. GenerateMods.py reads the same file.
-SCALES = json.loads((root / "Tools" / "ModScales.json").read_text(encoding="utf8"))
+SCALES = json.loads(next(f for f in (root / "Art" / "Mods" / "ModScales.json", root / "Tools" / "ModScales.json") if f.exists()).read_text(encoding="utf8"))
 
 
 def node(mat, kind, y=0, **props):
@@ -364,6 +364,8 @@ def texture(folder, file, bump=False):
     path = folder + "/" + name
     if lib.does_asset_exist(path):
         return lib.load_asset(path)
+    if file.stem == "black" and file.stat().st_size < 100 and (root / "Art" / "Cabin" / "black.png").exists():
+        file = root / "Art" / "Cabin" / "black.png"          # this one had come out white (Tools/ImportCabin.py)
     item = bring(folder, file)
     here = item.get_path_name().split(".")[0]
     if here != path:

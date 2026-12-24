@@ -6,6 +6,7 @@ from plan import *
 import shell as S
 import furniture as F
 import green
+import hinkel
 
 PI = math.pi
 N_, S_, W_, E_ = -PI / 2, PI / 2, PI, 0.
@@ -23,7 +24,7 @@ def build(P):
         k.plane(*q, z - .024, "Plain", "#2e231a")
     for r in ((HOLE2[0] - .06, HOLE2[0], HOLE2[2] - .06, HOLE2[3] + .06), (HOLE2[1], HOLE2[1] + .06, HOLE2[2] - .06, HOLE2[3] + .06), (HOLE2[0], HOLE2[1], HOLE2[3], HOLE2[3] + .06), (HOLE2[0], HOLE2[1], HOLE2[2] - .06, HOLE2[2])):
         k.box(*r, C1 - .02, z + .012, "Wood", WALNUT, .004)
-    heli(P, k, z); tub(P, k, z, low); lounge(P, k, h, z); golfcourse(P, k, z, golf)
+    heli(P, k, z); tub(P, k, z, low); lounge(P, k, h, z); golfcourse(P, k, z, golf); hinkel.build(P)
     # pavilion: bar with juice, chairs, plants
     for i, (n, w) in enumerate((("trip4", 1.7), ("trip12", 1.7), ("trip21", 1.7))):    # travel pictures along the stairs
         F.framed(k, n, 6.88, -.6 + i * 2.3, z + 2.0, W_, w, fw=.04, col=WALNUT, mount=.07)

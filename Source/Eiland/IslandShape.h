@@ -46,6 +46,8 @@ double Kept(double x,double y);           // 1 where the ground of the old islan
 double SiteGround(const Site& s,double x,double y);      // the ground a place brought along, where it stands now
 double Shore(double x,double y);          // metres from the water's edge: above zero on land
 double Rocky(double x,double y);          // 0 a beach, 1 a cliff
+bool Handmade(double x,double y);         // a shelf of rock or a headland that was set down by hand lies here
+double Shelved(double x,double y);        // 0 to 1: the bare rock of a shelf with pools at the edge of the sea
 double Stream(double x,double y);         // the rivers: metres from the middle, as a part of half the width there (9: far away)
 bool River(double x,double y,double& z,double& half,double& dx,double& dy);   // in the water of a river: how high it stands, half its width, which way it runs
 // One river from its spring to its mouth, in steps of four metres: how high the water, half its width, metres from the spring, how steeply it goes down here, and does it run underground?
@@ -69,6 +71,7 @@ struct Country { Biome first=Biome::Sea,second=Biome::Sea; double share=0.; };  
 Country CountryAt(double x,double y);
 enum class Seabed : uint8_t { Any, Reef, White, Kelp, Ice, Mud };          // what the bottom of the sea is made of (Ice: pack ice floats above it)
 Seabed SeabedAt(double x,double y);
+bool BedNear(Seabed bed,double x0,double y0,double x1,double y1);      // can this sort lie anywhere in this rectangle? No is certain, yes is perhaps: to skip what lies far away without asking spot by spot
 double Part(Biome what,double x,double y);                     // how much of one of them, 0..1
 double Open(double x,double y);           // how open the sea lies here: 0 a cove or a lake, 1 the ocean coast
 double Calm(double x,double y);           // still water without surf: lakes, coves, the lagoon, 0..1

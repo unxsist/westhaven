@@ -55,8 +55,9 @@ void AIslandPilot::AnimateTown(double Dt)
     // ---- The glass lift waits on his floor and goes along with him.
     for(auto& C:Town.Cages) if(C.Body && FVector::DistSquared2D(Eye,C.At)<900.*900.) {
         const bool bIn=Game.riding>=0 && C.Lift==FName(Game.chutes[Game.riding].id);
-        const double Goal=bIn?Me.Z-C.At.Z:FMath::Abs(Me.Z-C.At.Z)<FMath::Abs(Me.Z-C.At.Z-C.Up)?0.:C.Up;
-        C.Now=bIn?Goal:FMath::FInterpConstantTo(C.Now,Goal,Dt,30.);
+        double Above=0.; const bool bHim=!bIn && SamenLift(C.Lift,Above);          // or with a friend who is in it
+        const double Goal=bIn?Me.Z-C.At.Z:bHim?Me.Z+Above-C.At.Z:FMath::Abs(Me.Z-C.At.Z)<FMath::Abs(Me.Z-C.At.Z-C.Up)?0.:C.Up;
+        C.Now=bIn || (bHim && FMath::Abs(Goal-C.Now)<1.5)?Goal:FMath::FInterpConstantTo(C.Now,Goal,Dt,30.);
         C.Body->SetRelativeLocation((C.At+FVector(0.,0.,C.Now))*100.);
     }
     // ---- The market: flowers in the morning, fruit and balloons in the afternoon, lanterns in the evening, and nothing at night.
@@ -84,10 +85,12 @@ void AIslandPilot::AnimateTown(double Dt)
             Jet->SetRelativeLocation((S.Feet[k]+FVector(0.,0.,High*.5))*100.);
             Jet->SetRelativeScale3D(FVector(.085*(.6+.4*S.Tall),.085*(.6+.4*S.Tall),High));
             // Drops all the way up; at the top they spread and fall back.
-            for(int n=0;n<2;n++) if(Dt>0. && Dice.FRand()<Dt*30.) {
-                const double A=Dice.FRandRange(0.f,6.283f), Up=n?1.:FMath::Sqrt(Dice.FRand()), Go=n?Dice.FRandRange(.35f,1.f):.12;
-                Effects.Emit(S.Feet[k]+FVector(FMath::Cos(A)*.03,FMath::Sin(A)*.03,High*Up),{FMath::Cos(A)*Go,FMath::Sin(A)*Go,n?Dice.FRandRange(.5f,1.5f):.8},FLinearColor(.88f,.96f,1.f,.85f),EIslandMask::Spray,n?.75:.45,n?.13:.09,n?.22:.12,n?8.:3.);
+            for(int n=0;n<2;n++) if(Dt>0. && Dice.FRand()<Dt*(n?46.:24.)) {
+                const double A=Dice.FRandRange(0.f,6.283f), Up=n?1.:FMath::Sqrt(Dice.FRand()), Go=n?Dice.FRandRange(.25f,1.05f):.25;
+                Effects.Emit(S.Feet[k]+FVector(FMath::Cos(A)*.03,FMath::Sin(A)*.03,High*Up),{FMath::Cos(A)*Go,FMath::Sin(A)*Go,n?Dice.FRandRange(.4f,1.9f):.6},FLinearColor(.90f,.97f,1.f,.9f),EIslandMask::Drop,n?FMath::Min(1.2,.25+FMath::Sqrt(High*.21)):.5,n?Dice.FRandRange(.022f,.050f):.026,-.01,9.);
             }
+            // And a breath of mist round the top.
+            if(Dt>0. && Dice.FRand()<Dt*3.) Effects.Emit(S.Feet[k]+FVector(0.,0.,High*.92),{Dice.FRandRange(-.3f,.3f),Dice.FRandRange(-.3f,.3f),.1},FLinearColor(.92f,.97f,1.f,.16f),EIslandMask::Smoke2,1.1,.16,.42,.5);
         }
         if(bNear && !S.bSeen) Sounds.Play(ESound::surface_up,.45,0.,1.25);
         S.bSeen=bNear || (S.bSeen && Away<S.Reach+7.);

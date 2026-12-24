@@ -21,7 +21,7 @@
 
 namespace island
 {
-enum class Topic : uint8_t { None, Potlood, Gevel, Thuis, Dier, Voetbal, Spoor, Knal, Werf, Wijk, Wonder, Tocht, Dorp, Klein, Natuur, Vorm, Wagens, Spel, Samen, Schat, Brug, Count };       // a new one: at the end, before Count
+enum class Topic : uint8_t { None, Potlood, Gevel, Thuis, Dier, Voetbal, Spoor, Knal, Werf, Wijk, Wonder, Tocht, Dorp, Klein, Natuur, Vorm, Wagens, Spel, Samen, Schat, Brug, Verkeer, Rommel, Dino, Kudde, Count };       // a new one: at the end, before Count
 
 struct Words
 {

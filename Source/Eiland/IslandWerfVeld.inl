@@ -49,7 +49,7 @@ void FIslandBuilder::WerfField()
     KitPiece(nullptr,Kit,TEXT("Weegschaal"),{Sx,Sy,Z},0.);
     Show.Pointer=KitPiece(nullptr,Kit,TEXT("WeegWijzer"),{Sx,Sy-2.56,Z+4.},0.);
     Wall(Sx,Sy-2.8,1.2,.7,Z+2.2); Pawn->Game.walls.push_back({Sx,Sy-2.8,2.05,.26,Z+6.05,Z+1.95});
-    Lantern({Sx,Sy-1.6,Z+6.6},FLinearColor(1.f,.86f,.62f),420.,.3);
+    Lantern({Sx,Sy-2.8,Z+6.2},FLinearColor(1.f,.86f,.62f),420.,.3);
 
     // ---- What waits for its turn beside the hall: steps, empty carts, another tug.
     Tinted(TEXT("Trapwagen"),{377.7,-48.4,Z},90.,0x0f8f9c); Wall(377.7,-50.,1.5,5.,Z+1.5); Wall(377.7,-47.9,1.5,2.4,Z+3.4);
@@ -73,7 +73,7 @@ void FIslandBuilder::WerfField()
     if(auto* Row=KitRow(Kit,TEXT("Randlamp"),320.f)) {
         const auto Blue=[&](double X,double Y) { Row->AddInstance(FTransform(FVector(X,Y,Z+.012)*100.)); Lantern({X,Y,Z+.4},FLinearColor(.2f,.45f,1.f),0.,.22); };
         for(double X=344.;X<588.;X+=12.) if(FMath::Abs(X-Werf::StandX)>7.) Blue(X,-35.0);
-        for(double X=-292.;X<-80.;X+=12.) if(FMath::Abs(X-Zwaai::X)>7.) Blue(X,-35.9);
+        for(double X=-292.;X<-80.;X+=12.) if(FMath::Abs(X-Zwaai::X)>9.5) Blue(X,-35.9);
         Row->SetCastShadow(false);
     }
     const auto Board=[&](const TCHAR* Name,double X,double Y) { KitPiece(nullptr,Kit,Name,{X,Y,Z},0.); Wall(X,Y,2.4,.3,Z+1.); };

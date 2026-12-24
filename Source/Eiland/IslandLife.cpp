@@ -90,11 +90,13 @@ void AIslandPilot::AnimateIsland(double Dt)
     Roads.lookout=Game.run!=Free;
     const bool Foots=Game.active==Foot;
     Roads.rideLength=Foots?.6:FMath::Max(2.,Game.Ride().length); Roads.rideWidth=Foots?.6:FMath::Max(1.,Game.Ride().width);
+    Dieren::Schim Beast; const bool Mount=Game.dieren.Schaduw(Beast) && !Beast.flies;          // on the back of an animal: they wait for all of that
+    Pose Q=P; if(Mount) { Roads.rideLength=Beast.length; Roads.rideWidth=Beast.width; Q.x=Beast.x; Q.y=Beast.y; Q.z=Beast.z; Q.yaw=Beast.yaw; Q.speed=Beast.speed; }
     for(int i=0;i<int(Roads.gates.size()) && i<int(Crossings().size());i++) Roads.gates[i].shut=Game.rail.shut[i] || Game.rail.barrier[i]>.05;
-    if(Dt>0.) Roads.Step(Dt,P,Game.active==Foot,Game.sound==Cue::Horn || Game.siren);
+    if(Dt>0.) Roads.Step(Dt,Q,Game.active==Foot && !Mount,Game.sound==Cue::Horn || Game.siren);
     if(T>=NextBind || Dt<=0. || Game.sound==Cue::Reset) BindTraffic(P);
     for(auto& Junction:Intersections) {
-        const int Lamp=Wreck.Lies(Junction.Weak)?3:int(TrafficLight(Junction.X,Junction.Y,true,Roads.Clock()));
+        const int Lamp=Wreck.Lies(Junction.Weak)?3:int(TrafficLight(Junction.X,Junction.Y,true,Roads.Clock()+Roads.lamps));
         if(Lamp!=Junction.Last) {
             for(int i=0;i<3;i++) Junction.Lamp[i]->SetVisibility(i==Lamp);
             Junction.Last=Lamp;
@@ -128,7 +130,7 @@ void AIslandPilot::AnimateIsland(double Dt)
         if(Rig.Driver<0) continue;
         const Driver& D=Roads.Cars()[Rig.Driver];
         const FVector Was=Rig.Root->GetRelativeLocation();
-        Pose On=D.p;
+        Pose On=D.p; if(!D.loose) Game.klein.Wijk(Game,On.x,On.y,On.z,1.3,22.);          // round the feet of a giant
         if(FVector::DistSquared(Was,WorldPoint(P))<FMath::Square(12000.)) On.z+=FMath::Max(0.,RoadDeck.Rise(On.x,On.y,On.z)-.05);      // on the asphalt; the models stand five centimetres up
         Move(Rig.Root,On);
         // After a crash it comes back on the road somewhere else.
@@ -268,7 +270,7 @@ void AIslandPilot::AnimateIsland(double Dt)
         const double A=T*.163+(i%9)*.113, R=81.+14.*FMath::Sin(i*4.4);
         Pose V{Area[0]+R*FMath::Cos(A),Area[1]+R*FMath::Sin(A),Area[2]+3.*FMath::Sin(A*3.+i),
                A+PI*.5,.04,.18};
-        V.z+=14.*FMath::Clamp(1.-Distance(P,V)/29.,0.,1.);
+        V.z+=14.*FMath::Clamp(1.-Distance(P,V)/29.,0.,1.); Game.dieren.Ruimt(V.x,V.y,V.z);        // never between the lens and him (IslandDieren.h)
         const double Flap=FMath::Sin(T*12.+i)*26.*FMath::Max(0.,FMath::Cos(T*1.37+i*.72));
         for(int k=0;k<2;k++)
             Blades[i*2+k]->SetRelativeRotation(FRotator(0.,0.,(k?1.:-1.)*(Flap-4.)));

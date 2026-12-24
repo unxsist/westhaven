@@ -45,7 +45,7 @@ class RoadNetwork;
 enum class Brittle : uint8_t { Lamp, Signal, Sign, Barrier, Fence, Bollard, Tree, Stall, Parasol, Bench, Flag,
                               Oak, Hay, Glass, Scrapped, Chimney, Count };
 // What a piece of debris looks like.
-enum class Scrap : uint8_t { Panel, Bar, Wheel, Glass, Plank, Leaf, Count };
+enum class Scrap : uint8_t { Panel, Bar, Wheel, Glass, Plank, Leaf, Stone, Count };
 
 // Things on a map of squares, so that a look-up touches a handful instead of everything.
 class Squares
@@ -61,6 +61,9 @@ public:
         const int x0=Index(x-reach),x1=Index(x+reach),y0=Index(y-reach),y1=Index(y+reach);
         for(int j=y0;j<=y1;j++) for(int i=x0;i<=x1;i++) for(int id:cells[j*Side+i]) see(id);
     }
+    // Every square that has something in it, with its number; and one of them put back (IslandSolidKeep.cpp).
+    template<class See> void Each(See&& see) const { for(size_t i=0;i<cells.size();i++) if(!cells[i].empty()) see(i,cells[i]); }
+    bool Put(int square,const std::vector<int>& ids) { if(cells.empty()) cells.resize(size_t(Side)*Side); if(square<0 || square>=Side*Side) return false; cells[size_t(square)]=ids; return true; }
 private:
     static constexpr double Cell=20., Edge=7200.;
     static constexpr int Side=720;
@@ -157,6 +160,7 @@ public:
     std::array<Bit,MostBits> bits{};
     std::vector<Frail> frails;
     std::vector<Happening> events;
+    std::vector<Happening> later;                   // what broke or went off in the game of a friend: here it does so in the next step
     // Scripted cars outside the lanes: the two jumpers, the sprint rival and whoever joins.
     struct Extra { Pose p; double halfL=2.4,halfW=1.,mass=1.4; bool on=false, gone=false; };
     std::array<Extra,8> extras{};                   // the last four: the lorries of the sand yards
@@ -192,6 +196,7 @@ public:
     template<class See> void Posts(double x,double y,double reach,See&& see) const { spots.Near(x,y,reach,[&](int id) { see(id,frails[size_t(id)]); }); }
     // Wall look-ups by square. They follow Game::walls as it grows.
     const Squares& Walls(const std::vector<Block>& walls) const;
+    void Lie(Squares&& known,size_t walls) { blocks=std::move(known); counted=walls; }                  // all walls at once, as they lay before
     void Rebuilt(int id,const Block& b) { if(size_t(id)<counted) blocks.Add(id,b); }     // that wall is larger than it was
 
     void Begin(Game& g,double seconds);          // once per frame, before the player moves
@@ -232,6 +237,7 @@ public:
     bool Unseen(double x,double y,double far=150.) const;
     Pose GiveWay(const Game& g,Pose ship,double length) const;   // a ship steering clear of his boat
     static double Mass(const Model& m);
+    Body2 Shape(const Game& g,int ride) const;   // the box other things feel of a ride
 private:
     void Hurt(Game& g,double dv,bool blast=false);
     void Arrive(Game& g);
@@ -256,7 +262,6 @@ private:
     double Mow(Game& g,const Body2& me,bool mine);        // tonnes of scenery he went through
     static bool Climbs(const Model& m);          // the monster truck rolls over cars
     void Say(Happening::Type type,double x,double y,double z,double power,double nx=0.,double ny=0.,int id=-1,bool mine=false);
-    Body2 Shape(const Game& g,int ride) const;
     double Ground(const Game& g,double x,double y,double z) const;
     double Chance();
     mutable Squares blocks,spots;

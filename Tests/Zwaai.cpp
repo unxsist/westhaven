@@ -5,7 +5,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <memory>
+#include <sstream>
 using namespace island;
 namespace
 {
@@ -14,7 +16,13 @@ void Must(bool good,const char* what) { if(!good) { std::printf("FAIL %s\n",what
 void Loop(Game& g,double s,const Control& c={}) { for(int i=0;i<int(s/Dt);i++) g.Step(c,Dt); }
 Control E() { Control c; c.use=true; return c; }
 Control Arms(double go,double steer,bool up=false) { Control c; c.go=std::max(0.,go); c.brake=std::max(0.,-go); c.steer=steer; c.jump=up; return c; }
-std::unique_ptr<Game> There(double x,double y,double z=Z::Floor) { auto g=std::make_unique<Game>(); Z::Stand(*g); for(int r=0;r<4;r++) for(int k=0;k<=r;k++) g->AddProp(Toy::Pin,Z::PinX+r*1.5,Z::PinY+(k-r*.5)*1.5,0.,1.6,900,Z::Floor); g->AddProp(Toy::Ball,Z::BallX,Z::BallY,0.,1.2,901,Z::Floor);
+// What stands round it in the real world (hangars, houses): it flew right through a hangar for a day, because nothing stood here.
+const std::vector<Block>& Town()
+{
+    static const std::vector<Block> all=[] { std::vector<Block> t; std::ifstream in("Tests/World.txt"); std::string line; while(std::getline(in,line)) if(line.size()>2 && line[0]=='W') { std::istringstream s(line.substr(1)); Block b{}; int deck=0; s>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(double turn=0.;s>>turn) b.turn=turn; b.deck=deck!=0; if(std::abs(b.x-Z::X)<170. && std::abs(b.y-Z::Y)<170. && b.top>5.) t.push_back(b); } return t; }();
+    return all;
+}
+std::unique_ptr<Game> There(double x,double y,double z=Z::Floor) { auto g=std::make_unique<Game>(); Z::Stand(*g); for(const Block& b:Town()) g->walls.push_back(b); for(int r=0;r<4;r++) for(int k=0;k<=r;k++) g->AddProp(Toy::Pin,Z::PinX+r*1.5,Z::PinY+(k-r*.5)*1.5,0.,1.6,900,Z::Floor); g->AddProp(Toy::Ball,Z::BallX,Z::BallY,0.,1.2,901,Z::Floor);
     g->SetActiveForTest(Foot); g->fleet[size_t(Foot)]={x,y,z,0.}; g->airborne=false; g->Step({},Dt); return g; }
 }
 int main(int n,char** a)
@@ -38,6 +46,7 @@ int main(int n,char** a)
         std::printf("the ball rolled %.1f m\n",rolls); Must(rolls>2.,"the ball lies still");
     }
     if(Want("vlucht")) {
+        std::printf("%zu tall things stand round it\n",Town().size()); Must(Town().size()>8,"the town is not there");
         auto g=There(Z::SpotX,Z::SpotY); auto& z=g->werf.zwaai; g->Step(E(),Dt); int seen=0,hits=0; for(int k=0;k<4;k++) {
             Loop(*g,2.,Arms(k%2?1.:0.,k%2?0.:1.)); g->Step(Arms(0.,0.,true),Dt); Must(z.Flies(),"it does not fly"); seen|=1<<z.Which(); double t=0.,step=0.,top=0.,near=99.,calm=0.; Z::V was=z.plane.at,soft=z.Calm(0.); char where[120]="";
             for(;t<80. && z.Flies();t+=Dt) { g->Step({},Dt); const auto& q=z.plane.at; step=std::max(step,std::hypot(q.x-was.x,q.y-was.y,q.z-was.z)); was=q; top=std::max(top,q.z); if(t>20.) near=std::min(near,std::hypot(q.x-Z::SpotX,q.y-Z::SpotY)); const auto c=z.Calm(z.t); calm=std::max(calm,std::hypot(c.x-soft.x,c.y-soft.y,c.z-soft.z)); soft=c;
@@ -63,6 +72,27 @@ int main(int n,char** a)
             Must(along,"the dog falls out of it"); g->Step(E(),Dt); for(double q=0.;q<90. && g->airborne;q+=Dt) g->Step({},Dt); Loop(*g,8.);
             const auto& p=g->Player(); const double far_=std::hypot(d.x-p.x,d.y-p.y),high=d.z-g->Floor(d.x,d.y,d.z+.3); std::printf("out %s: the dog %.1f m from him, %.2f above the ground\n",out>0.?"in the air":"at home",far_,high); Must(!d.aloft && far_<12. && std::abs(high)<.3,"the dog is lost");
         }
+    }
+    if(Want("bouwdoos")) {
+        // The box of building blocks: every tile changes its own part, six times round is back where it began, he walks over them without being held, and what
+        // he keeps comes back. Then two at once, at the same tile too: both have the same plane in the end, and a third who comes in later has it as well.
+        auto g=There(Z::X+Z::TileX,Z::TileY(0)); auto& z=g->werf.zwaai;
+        for(double s:{-1.,1.}) for(int k=0;k<4;k++) {
+            auto& p=g->fleet[size_t(Foot)]; p.x=Z::X+s*Z::TileX; p.y=Z::TileY(k); p.z=Z::Floor; g->Step({},Dt); Must(g->werf.Near(*g)==Werf::Offer::Swap,"no tile"); const auto was=z.parts; g->Step(E(),Dt); Loop(*g,.3);
+            int other=0; for(int i=0;i<4;i++) if(i!=k && z.parts[size_t(i)]!=was[size_t(i)]) ++other; Must(z.parts[size_t(k)]==(was[size_t(k)]+1)%6 && !other && z.swapped[size_t(k)]<.5,"the wrong part"); Must(g->werf.on==Werf::None && g->active==Foot && std::hypot(p.x-(Z::X+s*Z::TileX),p.y-Z::TileY(k))<.3,"it holds him");
+        }
+        for(int i=0;i<4;i++) { auto& p=g->fleet[size_t(Foot)]; p.x=Z::X-Z::TileX; p.y=Z::TileY(2); p.z=Z::Floor; g->Step(E(),Dt); Loop(*g,.1); } Must(z.parts[2]==0,"six are not a round"); const int all=z.Built(); Zwaai again; again.Build(all); Must(again.parts==z.parts,"he does not find it as he left it"); again.Build(99999); Must(!again.Built(),"nonsense gets in"); again.Build(-3); Must(!again.Built(),"nonsense gets in");
+        z.Hear(Z::Builds,8*5+1,9.,0.,0.,0.,0.); z.Hear(Z::Builds,7,9.,0.,0.,0.,0.); z.Hear(Z::Builds,-4,9.,0.,0.,0.,0.); Must(z.Built()==all,"nonsense comes over the line");
+        // While it is in the air as well.
+        z.Start(g->werf.clock); Loop(*g,20.); { auto& p=g->fleet[size_t(Foot)]; p.x=Z::X+Z::TileX; p.y=Z::TileY(3); p.z=Z::Floor; const auto was=z.parts[3]; g->Step(E(),Dt); Must(z.Flies() && z.parts[3]!=was,"not in the air"); }
+        std::unique_ptr<Game> who[3]; for(int i=0;i<3;i++) { who[i]=There(Z::X+(i?1.:-1.)*Z::TileX,Z::TileY(0)); who[i]->words.me=i; who[i]->words.on=true; who[i]->words.who=3; who[i]->werf.outside=true; } who[0]->werf.zwaai.Build(1295); who[1]->werf.zwaai.Build(77);
+        std::vector<std::pair<int,std::pair<int,Werf::Note>>> post; int step=0; double now=50.; const auto All=[&](unsigned uses) {
+            now+=Dt; ++step; for(auto& m:post) if(m.first==step) for(int i=0;i<3;i++) if(i!=m.second.first && (who[i]->words.who>>i&1)) who[i]->werf.Hear(m.second.second);
+            for(int i=0;i<3;i++) { who[i]->werf.clock=now; Control c; c.use=uses>>i&1; who[i]->Step(c,Dt); for(const auto& m:who[i]->werf.told) post.push_back({step+5+3*i,{i,m}}); who[i]->werf.told.clear(); } };
+        for(int i=0;i<200;i++) All(0); Must(who[0]->werf.zwaai.parts==who[1]->werf.zwaai.parts,"they begin with two planes");
+        for(int k=0;k<400;k++) { const unsigned r=unsigned(k*2654435761u)>>13; for(int i=0;i<2;i++) if(r>>(8+i)&1) { auto& p=who[i]->fleet[size_t(Foot)]; p.y=Z::TileY(int(r>>(3+2*i))&3); } All(k%23==7?3:r%29==1?1:r%31==2?2:0); }
+        for(int i=0;i<30;i++) All(0); Must(who[0]->werf.zwaai.parts==who[1]->werf.zwaai.parts,"they build two planes"); for(auto& one:who) one->words.who=7; for(int i=0;i<200;i++) All(0); Must(who[0]->werf.zwaai.parts==who[2]->werf.zwaai.parts,"who comes in later sees another plane");
+        int changes=0; for(int s:who[0]->werf.zwaai.stamps) changes+=s; std::printf("three games, %d changes, one plane: %d %d %d %d\n",changes,who[2]->werf.zwaai.parts[0],who[2]->werf.zwaai.parts[1],who[2]->werf.zwaai.parts[2],who[2]->werf.zwaai.parts[3]); Must(changes>20,"nobody built");
     }
     if(Want("samen")) {
         // One waves, the other sits in it: both see the plane at the same place.

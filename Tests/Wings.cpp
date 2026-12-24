@@ -303,6 +303,6 @@ void backwards()
 
 int main()
 {
-    std::setvbuf(stdout,nullptr,_IOLBF,0);
+    std::setvbuf(stdout,nullptr,_IONBF,0);
     table(); letgo(); corners(); feel(); strips(); rollout(); backwards(); chute(); breeze(); cost();
 }

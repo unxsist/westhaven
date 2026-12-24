@@ -33,6 +33,7 @@ TABLE = {
     "flora": dict(kind="flora", tex="Flora"),
     "glow": dict(kind="light", day=1.6, dark=9.0),             # bright after dark; by day it is on as well, for the halls have no windows
     "lamp": dict(kind="light", day=3.0, dark=5.0),             # always on
+    "bak": dict(kind="light", day=1.15, dark=1.35),             # the water of the great aquarium, that gives light itself
     "cabin": dict(kind="window", tex="Cabin", power=3.2),      # pictures behind glass, lit at night
     "balcony": dict(kind="window", tex="Cabin", power=1.2, tint=(.62, .78, .86), lift=1.0),      # the glass in front of a balcony
     "shop": dict(kind="picture", tex="Cabin", day=1.0, dark=2.4),    # the same sheet, always lit

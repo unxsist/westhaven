@@ -137,7 +137,7 @@ void Sow(double x0,double y0,const std::function<bool(double,double,double)>& ta
             const double shore=z<0.?-shape::Shore(x,y):shape::Shore(x,y);
             if(p.shore>=0. || p.inland<1.e8) { may*=(p.shore>=0.?Smooth(p.shore*.9-1.,p.shore*1.1+1.,shore):1.)*(p.inland<1.e8?1.-Smooth(p.inland*.85,p.inland*1.1,shore):1.); if(luck>=may) continue; }
             if(p.damp!=0.) { may*=Likes(p.damp,Damp(x,y,shore,z,c)); if(luck>=may) continue; }
-            if(z>0. && (shape::Stream(x,y)<1.1 || (shape::Kept(x,y)>.5 && !zuid::Garden(x,y)) || zuid::Dunes(x,y)>.9)) continue;          // not in a river nor on a dune that wanders, and the places have gardens of their own
+            if(z>0. && (shape::Stream(x,y)<1.1 || shape::Shelved(x,y)>.25 || (shape::Kept(x,y)>.5 && !zuid::Garden(x,y)) || zuid::Dunes(x,y)>.9)) continue;          // not in a river nor on a dune that wanders, and the places have gardens of their own
             const double size=p.small+(p.big-p.small)*t; if(p.apart>0.) { bool free=true; for(const Stand& s:trees) free=free && std::hypot(s.x-x,s.y-y)>=.5*(s.r+p.apart); if(!free) continue; }
             if(taken(x,y,p.road+p.trunk*size)) continue;
             if(p.apart>0.) trees.push_back({float(x),float(y),float(p.apart)});
@@ -149,10 +149,11 @@ void Sow(double x0,double y0,const std::function<bool(double,double,double)>& ta
 int LowAt(double x,double y,double z,double slope,int turn,double shade,const double dice[3])
 {
     if(noord::Polar(x,y) || noord::Track(x,y)<.46) return -1;
+    const double brink=z>0.?shape::Stream(x,y):9.; if(brink<.93) return -1;          // nothing grows in running water; in its rim only what likes wet feet
     const auto rows=Lows(); static const std::vector<uint32_t> names=[&] { std::vector<uint32_t> n; for(const Low& p:rows) n.push_back(Name(p.model)^(uint32_t(p.biome)*2654435761u)); return n; }();
     const shape::Country c=shape::CountryAt(x,y); const Biome b=z<-.1?Biome::Sea:dice[0]<c.share?c.second:c.first; if(b!=Biome::Sea && zuid::Dunes(x,y)>.7) return -1; double sum=0.,shore=-1.e9,wet=-1.;
     for(size_t r=0;r<rows.size();r++) {
-        const Low& p=rows[r]; if(p.biome!=b || p.turn!=turn) continue;
+        const Low& p=rows[r]; if(p.biome!=b || p.turn!=turn || (brink<1.12 && p.damp<.8)) continue;
         double may=p.share; if(p.clump>0.) may*=1.-p.clump*(1.-Grove(x,y,p.wide,p.kin,names[r]));
         may*=p.high<0.?(z<0.?Between(z,p.low,p.high,.5):0.):Between(z,p.low,p.high,.3); may*=1.-Smooth(p.steep*.85,p.steep*1.1,slope); if(may<=0.) continue;
         if(p.shore>=0. || p.inland<1.e8 || p.damp!=0.) { if(shore<-1.e8) shore=std::abs(shape::Shore(x,y)); may*=(p.shore>=0.?Smooth(p.shore*.9-1.,p.shore*1.1+1.,shore):1.)*(p.inland<1.e8?1.-Smooth(p.inland*.85,p.inland*1.1,shore):1.); }

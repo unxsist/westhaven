@@ -240,6 +240,24 @@ void Special(int model,const wagen::Row& w)
         need(low>(w.sail>.9?.45:.8) && high>low+.1*w.sail,"feels the wind",low,high); need(wrong==0,"the boom is on the side away from the wind",wrong);
         std::printf("%-14s sail   from %.0f%% of its speed against the wind to %.0f%% across it\n",m.id,100.*low,100.*high);
     }
+    if(w.deed.blows>0.) {
+        // The wind behind it: a ball takes off, a duck slides away, a bale of straw does not care; and nothing at all in front of it.
+        Game g=Seat(model,0.,0.,0.); Control horn; horn.horn=true; for(int i=0;i<60;i++) g.Step(none,Dt);
+        const double x=g.Player().x,y=g.Player().y,back=m.length*.5+2.5; const Toy kinds[]{Toy::Ball,Toy::Duck,Toy::Cone,Toy::Bale}; int toys[5]; double way[5];
+        for(int k=0;k<4;k++) toys[k]=g.AddProp(kinds[k],x-back-(k%2)*1.6,y+(k-1.5)*1.1);
+        toys[4]=g.AddProp(Toy::Ball,x+back+1.,y);
+        g.Step(none,Dt); g.Step(horn,Dt); int most=0; for(int i=0;i<60*5;i++) { g.Step(none,Dt); most=std::max(most,g.wagens.blown); }
+        for(int k=0;k<5;k++) { const Prop& q=g.props[size_t(toys[k])]; way[k]=std::hypot(q.x-q.hx,q.y-q.hy); }
+        need(way[0]>8. && way[1]>1.5,"blows away what is light",way[0],way[1],way[2]); need(way[3]<.1,"not what is heavy",way[3]); need(way[4]<.1,"and nothing in front",way[4]); need(g.wagens.blown==0 && Sound(g),"and stops",g.wagens.blown);
+        std::printf("%-14s blows  ball %.1f m, duck %.1f, cone %.1f, bale %.1f; %d at once\n",m.id,way[0],way[1],way[2],way[3],most);
+    }
+    if(w.deed.tips!=0.) {
+        // On two wheels: well over, for a good while, and back again; what stays on the ground stays there.
+        Game g=Seat(model,0.,0.,0.); Control horn; horn.horn=true; for(int i=0;i<60*3;i++) { g.Step(gas,Dt); Keep(g); }
+        g.Step(horn,Dt); double most=0.,over=0.; for(int i=0;i<60*6;i++) { g.Step(gas,Dt); Keep(g); const auto t=g.wagens.Turned(w); most=std::max(most,std::abs(t.lean)); over+=std::abs(t.lean)>.3?Dt:0.; }
+        const auto t=g.wagens.Turned(w); need(most>.35 && most<.75 && over>1.2,"goes on two wheels",most,over); need(std::abs(t.lean)<.12 && std::abs(t.rear)<.02,"and comes down",t.lean,t.rear);
+        std::printf("%-14s tips   %.2f rad over, %.1f s on two wheels\n",m.id,most,over);
+    }
     if(w.deed.lays>=0) {
         // What comes off it is real: it falls, lies still, stays where it fell, and he can drive into it. And there is no end to it.
         Game g=Seat(model,0.,0.,0.); g.loads.Stock(g); Control horn; horn.horn=true; const size_t all=g.props.size();

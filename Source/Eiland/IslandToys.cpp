@@ -208,8 +208,8 @@ void Game::Toys(double dt)
         if(toy.kind==Toy::Football) {
             // Dribbling: what lies just in front of his nose is drawn back to the middle of it, softly.
             const double fx=std::cos(heading),fy=std::sin(heading),along=ox*fx+oy*fy,aside=oy*fx-ox*fy;
-            const double reach=active==Foot?1.6:Ride().length*.5+2.2;
-            if(b.touched && b.grounded && p.speed>2. && along>0. && along<reach+1.5 && std::abs(aside)<1.6) {
+            const double reach=dieren.Busy()?dieren.Neus()+2.:active==Foot?1.6:Ride().length*.5+2.2,pace=dieren.Busy()?dieren.Pace():p.speed;
+            if(b.touched && b.grounded && pace>2. && along>0. && along<reach+1.5 && std::abs(aside)<1.6) {
                 const double side=b.v.y*fx-b.v.x*fy,pull=std::clamp(-5.*aside-2.2*side,-9.,9.)*dt;
                 b.v.x-=fy*pull; b.v.y+=fx*pull;
             }

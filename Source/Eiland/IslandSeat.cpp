@@ -83,8 +83,33 @@ Mover MoverOf(const Game& g)
 // Where the one who rides along is drawn (IslandGuests.h, measured in the models), his eyes are too: 72 cm over what he sits on, 1.45 m
 // over where he stands. Behind a driver he looks past his head. Not in that table: beside the one at the wheel, as far to the other
 // side of the middle; is there no seat beside him, then behind him, a little higher.
-Point EyeOf(const Cabin& c,const Model& ride,int place)
+static Point Beside(const Cabin& c,const Model& ride,int place);
+// Where he would look into a headrest, a bulkhead, the neck of a duck or the back of a head from there: he sits up, or leans aside
+// (seen and measured in the models with everybody in them).
+static const struct { const char* id; int place; Point eye; } Freer[]={
+    {"Badeend",1,{.72,.36,3.2}},{"Dubbeldekker",1,{.52,0.,2.3}},{"Tandem",1,{-.53,0.,1.75}},{"Bobslee",1,{-.75,0.,1.12}},{"Dragster",1,{-1.4,.12,1.62}},{"Sleepboot",1,{.95,.62,3.62}},
+    {"Vikingschip",1,{-2.54,-.45,1.55}},{"Zweefvliegtuig",1,{.25,.14,1.38}},{"Stuntjet",1,{.45,.16,2.34}},{"SeaRay",1,{1.4,1.1,3.2}},
+    {"Badeend",2,{.72,-.36,3.2}},{"Vikingschip",2,{-2.54,.45,1.55}},{"Sleepboot",2,{.8,-.62,3.55}},{"Sleepboot",3,{1.1,-.45,3.62}},{"Bus",3,{2.8,.2,1.65}},{"Schoolbus",3,{1.4,-.3,2.15}},
+    {"MonsterTruck",2,{-.15,.21,2.78}},{"MonsterTruck",3,{-.25,-.23,2.78}},{"Dinojeep",2,{-1.04,.36,1.95}},{"Dinojeep",3,{-1.04,-.36,1.95}},{"Tractor",3,{-1.6,.3,2.75}},{"SeaRay",2,{-4.17,-1.13,5.1}},
+    {"Ferry",3,{6.6,-1.6,6.5}},{"Treintje",2,{-1.2,-.62,1.75}},{"Treintje",3,{-1.5,.75,1.75}},{"Luchtschip",3,{-.4,0.,2.76}},{"Stuntjet",2,{.75,-.1,2.34}},{"Stuntjet",3,{.45,-.2,2.38}},{"Dragster",2,{-1.5,.45,1.6}},{"Dragster",3,{-1.5,-.45,1.6}},
+    {"Hovercraft",3,{-.97,.34,1.95}},{"Pistenbully",3,{.3,-.3,2.3}},{"Gyrocopter",2,{-.4,-.17,1.5}},{"Tecnomar",3,{-1.49,0.,1.85}}
+};
+// On the back seat he would see two backrests: he leans forward between the two in front, as every child does. In a bus he has a window of
+// his own, and where there is no roof he looks over the heads of those two.
+static bool Forward(const Cabin& c,const Model& ride,int place,Point& e)
 {
+    if(place<2 || c.room==Room::Nose) return false;
+    if(c.room==Room::Car || c.room==Room::Truck || c.room==Room::Plane || c.room==Room::Heli) {
+        const Point one=Beside(c,ride,1);
+        if(one.x<c.eye.x-.5 || std::abs(one.y-c.eye.y)<.4) return false;
+        e={std::min(one.x,c.eye.x)-.22,(one.y+c.eye.y)*.5+(place==2?.07:-.07),c.eye.z}; return true;
+    }
+    return false;
+}
+static Point Beside(const Cabin& c,const Model& ride,int place)
+{
+    for(const auto& f:Freer) if(f.place==place && c.room!=Room::Nose && !std::strcmp(f.id,ride.id)) return f.eye;
+    if(Point e; Forward(c,ride,place,e)) return e;
     if(FGuestPlace at; place>0 && c.room!=Room::Nose && GuestPlaceOf(ride.id,ride.body?ride.body:c.id,nullptr,false,place,at)) {
         if(at.How==EGuest::Stands) return {at.X+.06,at.Y,at.Z+1.45};
         const double back=std::sin(at.Back*Degree)*.62;
@@ -97,7 +122,15 @@ Point EyeOf(const Cabin& c,const Model& ride,int place)
     if(place==1 && aside>.18) return {c.eye.x,-c.eye.y,c.eye.z};
     if(place==1) return {c.eye.x-(ride.length<3.6?.46:.9),aside>.05?0.:.12,c.eye.z+(ride.length<3.6?.14:.1)};
     const double wide=std::max(aside,.3);
-    return {c.eye.x-.95,place==2?(c.eye.y<0.?-wide:wide):(c.eye.y<0.?wide:-wide),c.eye.z+.03};
+    return {c.eye.x-.95,place==2?(c.eye.y<0.?-wide:wide):(c.eye.y<0.?wide:-wide),c.eye.z+(c.own?.03:.3)};
+}
+
+// On a skateboard two of them stand close together: never with his eyes in the back of the other one's head.
+Point EyeOf(const Cabin& c,const Model& ride,int place)
+{
+    const Point e=Beside(c,ride,place),d=e-c.eye; const double off=sight::Long(d);
+    if(place<=0 || c.room==Room::Nose || off>=.36) return e;
+    return off<.05?Point{c.eye.x-.36,c.eye.y,c.eye.z+.05}:c.eye+d*(.36/off);
 }
 
 bool Seat::Toggle(const Game& g)
@@ -173,6 +206,27 @@ double Seat::Been(double ago) const
     return trail[trails-1].z;
 }
 
+// He falls, and the ground is coming: his eyes brake all the way down to it, no harder than they must, instead of stopping dead with
+// the wheels. The ride he sits in is drawn round him, so all he sees of it is that the ground comes up more softly. Down a rock
+// at 29 m/s that was a stop within a single picture.
+double Seat::Brace(const Game& g,const Mover& p,double off,double low) const
+{
+    const double vx=p.speed*std::cos(p.yaw),vy=p.speed*std::sin(p.yaw);
+    const auto ground=[&](double s,double from) { return std::max(g.Floor(p.x+vx*s,p.y+vy*s,from),-1.); };
+    double t=0.,land=p.z;
+    if(p.airborne) {
+        double h=p.z,v=p.vz; bool hits=false;
+        if(v>-4.) return 0.;
+        while(t<.7 && !hits) { t+=.02; v-=15.*.02; h+=v*.02; land=ground(t,h-v*.02+.5); hits=land>=h; }
+        if(!hits) return 0.;
+    } else if(!braces) return 0.;
+    // How fast the ground runs up or down under him there, and what he falls more than that.
+    const double along=Keep((ground(t+.1,land+.8)-land)/.1,2.+.6*std::abs(p.speed)),down=z.vel-along;
+    if(down>-1.5) return 0.;
+    const double room=z.at-(land+off-along*t)+low,need=down*down/(2.*std::max(.25,room));
+    return braces?need<8.?0.:std::min(need,140.):room<=5.9 && need>=18.?need:0.;
+}
+
 Stand Seat::Step(const Game& g,const Stand& drawn,double pivot,const sight::Scene& scene,double dt)
 {
     const Mover p=Now(g);
@@ -212,7 +266,7 @@ Stand Seat::Step(const Game& g,const Stand& drawn,double pivot,const sight::Scen
     if(cut || in<=0.) {
         x.Set(drawn.x,vx); y.Set(drawn.y,vy); z.Set(drawn.z,p.vz); yaw.Set(drawn.yaw/Degree,turning/Degree); turned=drawn.yaw/Degree;
         pitch.Set(drawn.pitch/Degree); roll.Set(Wrap(drawn.roll)/Degree); nod.Set(0.); rock.Set(0.); bend.Set(0.);
-        pull=push=0.; lead=0.; rise=p.vz; sway={}; fov=cabin.fov+9.*Soft(1.9,1.2,shape);
+        braces=false; pull=push=0.; lead=0.; rise=p.vz; sway={}; fov=cabin.fov+9.*Soft(1.9,1.2,shape);
     } else {
         // A wall stops the ride in one step. He goes on for a hand's breadth, softly.
         x.Step(drawn.x,20.,dt); y.Step(drawn.y,20.,dt);
@@ -247,13 +301,15 @@ Stand Seat::Step(const Game& g,const Stand& drawn,double pivot,const sight::Scen
         const double over=air?std::max(0.,p.z-g.Floor(p.x,p.y,p.z)):0.,loft=Soft(5.,30.,over);
         const double far=std::abs(goal-z.at)/(air?1.:.32);
         const double firm=1.+.6*std::min(4.,far*far);
-        z.Step(goal,heads,boat?2.4*(1.+.35*std::min(3.,far*far)):air?Mix(6.,9.,loft):10.*(1.+.35*std::min(3.,far*far)),(boat?9.:air?Mix(26.,60.,loft):30.)*firm,dt);
+        const double brace=car?Brace(g,p,drawn.z-p.z,.36):0.; braces=brace>0.;
+        if(braces) { z.vel+=brace*dt; z.at+=z.vel*dt; }
+        else z.Step(goal,heads,boat?2.4*(1.+.35*std::min(3.,far*far)):air?Mix(6.,9.,loft):10.*(1.+.35*std::min(3.,far*far)),(boat?9.:air?Mix(26.,60.,loft):30.)*firm,dt);
         // Never far off: near the end of what there is he is taken along, more and more firmly.
         const double low=air?std::min(2.,.5+.8*over):.65,top=air?2.:1.6,off=z.at-drawn.z;
         const double ease=boat?.85:.6;                                           // a boat on the waves may rise and fall round him
-        if(off<-ease*low) z.vel+=std::max(0.,rise+(-ease*low-off)*6.-z.vel)*Part(10.,dt); else if(off>ease*top) z.vel+=std::min(0.,rise+(ease*top-off)*6.-z.vel)*Part(10.,dt);
+        if(braces) {} else if(off<-ease*low) z.vel+=std::max(0.,rise+(-ease*low-off)*6.-z.vel)*Part(10.,dt); else if(off>ease*top) z.vel+=std::min(0.,rise+(ease*top-off)*6.-z.vel)*Part(10.,dt);
         const double hard=std::clamp(eyes.z-.25,low,low+.5)+(air?Soft(1.,4.,over):0.);             // his eyes stay above the ground, whatever happens
-        if(off<-low) z.vel+=std::max(0.,rise+8.*(-low-off)+2.-z.vel)*Part(24.,dt);
+        if(!braces && off<-low) z.vel+=std::max(0.,rise+8.*(-low-off)+2.-z.vel)*Part(24.,dt);
         if(off<-hard) { z.at=drawn.z-hard; z.vel=std::max(z.vel,rise); } else if(off>top) { z.at=drawn.z+top; z.vel=std::min(z.vel,rise); }
         turned+=Wrap(drawn.yaw-turned*Degree)/Degree;
         yaw.Step(turned,Keep(turning,1.75)/Degree,car?9.:7.,TurnKick/Degree,dt); 
@@ -488,7 +544,7 @@ sight::Lens Perch::View(const Carrier& c,int kind,const sight::Lens& outside,dou
         const bool loose=c.loose>.5;
         const double lags=Wrap(heads-yaw.at*Degree),goal=yaw.at+(lags+(loose?0.:Keep(rate*.22,.26)))/Degree;
         yaw.Step(goal,loose?0.:rate/Degree,loose?3.4:6.5,(loose?.62:1.)*TurnKick/Degree,dt);
-        yaw.vel=Keep(yaw.vel,(loose?Mix(.5,.74,Soft(.7,1.6,std::abs(lags))):1.)*TurnMost/Degree);
+        yaw.vel=Keep(yaw.vel,(loose?Mix(.46,.60,Soft(.7,1.6,std::abs(lags))):1.)*TurnMost/Degree);
         nod.Step(dip,0.,4.4,2.*NodKick/Degree,dt); nod.vel=Keep(nod.vel,1.6*NodMost/Degree);
         roll.Step(lean/Degree,0.,4.,90.,dt); roll.vel=Keep(roll.vel,30.);
         fov+=std::clamp((lens-fov)*Part(2.,dt),-LensMost*dt,LensMost*dt);

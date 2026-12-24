@@ -391,7 +391,7 @@ class Beast:
         return k
 
     # ---- eyes
-    def eyes(self, A, x, s, z, R, look=55., up=6., iris=(.93, .60, .10), rim=(.30, .14, .03), lid=None, pupil=.50, slit=1., gap=22., roll=12.):
+    def eyes(self, A, x, s, z, R, look=55., up=6., iris=(.93, .60, .10), rim=(.30, .14, .03), lid=None, pupil=.50, slit=1., gap=22., roll=12., disc=.70):
         """Both eyes with an upper lid. look: how far to the side they look (degrees from straight ahead)."""
         H = self.head
         self.info["eye"] = [round(float(q) * self.S, 4) for q in H.world(x, s, z)]
@@ -414,6 +414,7 @@ class Beast:
             def ball_paint(P, N, o, c=c, d=d, side=side, top=top):
                 n = (P - c.astype(F)) / F(R)
                 a, b, f = n @ side.astype(F), n @ top.astype(F), n @ d.astype(F)
+                a, b = a * F(.70 / disc), b * F(.70 / disc)              # disc: how much of the ball the iris fills; animals with fur hardly show any white
                 r = np.hypot(a, b)
                 o["rgb"][:] = lin((.90, .88, .82))
                 mixc(o, (.80, .62, .50), ramp(r, .72, .98) * .5)

@@ -82,11 +82,13 @@ void FIslandBuilder::Presents(double X,double Y,double Z,double R,int Count,bool
 // A lit tree as tall as a house, with a star on top and presents at its foot.
 void FIslandBuilder::KerstTree(double X,double Y,double Z,double Big,bool bDress,FRandomStream& Luck,bool bPark)
 {
+    const int Gifts=int(5+5*Big);
+    Big=FMath::Min(Big,FMath::Max(.32,(island::RailCeiling(X,Y,5.5*Big)-.4-Z)/18.6));      // under the deck of a high station (Havenplein) it stays below the floor, star and all
     Hang(TEXT("Boom"),{X,Y,Z},Luck.FRandRange(0.f,360.f),Big,bDress);
     Hang(TEXT("Ster"),{X,Y,Z+17.*Big},0.,1.35*Big,bDress);
     const double Foot=2.6*Big;
     if(bDress) KerstWall(X,Y,Foot,Foot,Z+14.*Big); else Wall(X,Y,Foot,Foot,Z+14.*Big);
-    Presents(X,Y,Z,2.5*Big,int(5+5*Big),bDress,Luck);
+    Presents(X,Y,Z,2.5*Big,Gifts,bDress,Luck);
     if(bPark) for(int k=0;k<3;k++) Hang(TEXT("Berg"),{X+FMath::Cos(k*2.1+.4)*3.4*Big,Y+FMath::Sin(k*2.1+.4)*3.4*Big,Z},k*131.,1.1,bDress);
     auto& Glow=bDress?Pawn->Kerst.Glow:Pawn->Galas;
     Glow.Add({FVector(X+6.5*Big,Y+3.*Big,Z+5.*Big),FLinearColor(1.f,.72f,.42f),float(280.*Big),float(30.*FMath::Sqrt(Big)),0});
@@ -128,7 +130,7 @@ void FIslandBuilder::KerstMan(double X,double Y,double Z,double Yaw,double Tall,
 void FIslandBuilder::Festoon(double X,double Y,double Z,double Heading,double Tall)
 {
     struct FPlace { double X,Y,R; };
-    static const FPlace Places[]={{TownX,TownY,180.},{WinterX,WinterY,160.},{VillageX,VillageY,190.},{wijk::Of(wijk::NewTown).x,wijk::Of(wijk::NewTown).y,700.},{wijk::Of(wijk::OldTown).x,wijk::Of(wijk::OldTown).y,700.},{HomeX,HomeY,150.},{-560.,60.,200.},{660.,0.,170.}};
+    static const FPlace Places[]={{TownX,TownY,180.},{WinterX,WinterY,160.},{VillageX-13.,VillageY-14.,190.},{wijk::Of(wijk::NewTown).x,wijk::Of(wijk::NewTown).y,700.},{wijk::Of(wijk::OldTown).x,wijk::Of(wijk::OldTown).y,700.},{HomeX,HomeY,150.},{-560.,60.,200.},{660.,0.,170.}};
     for(const FPlace& P:Places) if(FMath::Square(X-P.X)+FMath::Square(Y-P.Y)<P.R*P.R) {
         Hang(TEXT("Lampster"),{X,Y,Z+FMath::Clamp(Tall*.66,2.9,5.3)},Heading,1.,!(P.X==WinterX));
         return;
@@ -258,12 +260,12 @@ void FIslandBuilder::KerstDress()
     {
         const double Z=Ground+.05;
         KerstTree(668.,-22.5,Z,.95,true,Luck,true);
-        for(double S:{-1.,1.}) { Hang(TEXT("Notenkraker"),{680.2,S*17.6,Z},180.,1.15,true); KerstWall(680.2,S*17.6,1.7,1.7,Z+4.); }
+        for(double S:{-1.,1.}) { Hang(TEXT("Notenkraker"),{680.2,S*19.8,Z},180.,1.15,true); KerstWall(680.2,S*19.8,1.7,1.7,Z+4.); }
         KerstStall(1,664.,22.5,Z,-90.,true); KerstMan(659.,-20.5,Z,2.6,1.1,true);
         Lights(TEXT("Snoer"),{681.9,-11.,Z+15.},{681.9,11.,Z+15.},6.,true);
     }
     // ---- The village in the east and the city.
-    KerstTree(VillageX,VillageY,Terrain(VillageX,VillageY)+.08,.8,true,Luck,true);
+    KerstTree(VillageX-13.,VillageY-14.,Terrain(VillageX,VillageY)+.08,.8,true,Luck,true);
     // Both cities: a tree and a snowman on a square, stars on the lamps, and bows of light over the main streets, along all their bends.
     {
         constexpr wijk::Stek Old=wijk::Place("kerst/oud"),New=wijk::Place("kerst/nieuw");

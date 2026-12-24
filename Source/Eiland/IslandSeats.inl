@@ -1,7 +1,7 @@
 // Where he sits in a ride: ahead, right, up to the seat in metres from its middle; behind a wheel; standing; degrees he leans back.
 // Read by SeatOf (IslandCast.cpp) and by Tests/Zit.cpp. Whoever is not here sits where the model has its seat (IslandFittings.inl).
 
-{"Buggy",-.15,-.36,.78,true,false,0.},{"Sail",-3.33,0.,.60,true,true,0.},{"Ferry",7.16,0.,4.97,true,true,0.},
+{"Buggy",-.15,-.36,.78,true,false,0.},{"Sail",-3.42,0.,.60,true,true,0.},{"Ferry",7.08,0.,5.09,true,true,0.},
 
 {"Duikboot",.36,-.40,.05,true,false,4.},{"Arrenslee",-3.22,-.14,1.17,true,false,2.},{"Dinojeep",-.17,-.40,.80,true,false,4.},
 // Behind glass, in the bodies that came without a place for a driver: the seat as it is modelled (cut through the left-hand side).

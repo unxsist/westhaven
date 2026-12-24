@@ -149,7 +149,9 @@ def main():
         if todo and not any(name.startswith(t) for t in todo): continue
         mark=hashlib.md5((core+text(f)).encode()).hexdigest()[:12]
         if stamps.get(name)==mark and "--all" not in todo: continue
-        p=Plant(100+int(hashlib.md5(name.encode()).hexdigest()[:4],16)); f(p,i); got=set(p.parts); tris=0; dump(p,name)
+        p=Plant(100+int(hashlib.md5(name.encode()).hexdigest()[:4],16)); f(p,i); got=set(p.parts); tris=0
+        try: dump(p,name)
+        except ImportError: pass      # the Blender on the Windows PC has no PIL
         if name.startswith(("tree_","bush_")):
             woods=[s for s in got if s.startswith("bark")]; leaf=[s for s in got if s not in woods and s!="blossom"]
             if woods: tris+=export(p,name,ART,woods,"_wood")
@@ -162,6 +164,6 @@ def main():
     print("GROWN total",total)
 if __name__=="__main__":
     sys.modules["zuid"]=sys.modules["__main__"]
-    for land in ("klein","blad","woestijn","savanne","jungle","moeras","palmen","lava","rif","strand"):
+    for land in ("klein","blad","woestijn","savanne","jungle","moeras","palmen","lava","rif","strand","vis","poel","duin"):
         if (HERE/("zuid_%s.py"%land)).exists(): __import__("zuid_"+land)
     main()

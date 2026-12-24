@@ -154,17 +154,20 @@ def band(p, r0, r1, z, mat, col, a0=0., a1=2 * PI, n=72):
     p.sheet(P, mat, col, None, False)
 
 
+RONDE = 18.4
+
+
 def veld():
-    """The round floor of 24 m, 6 cm high, its rays and rings, the way to the taxiway, the dot where he stands (north, -y)."""
+    """The round floor of 18.4 m (Zwaai::Round), 6 cm high, its rays and rings, the join with the taxiway, the dot where he stands (north, -y)."""
     p = Part()
-    p.lathe([(24.35, -.12), (24.0, .06), (.001, .06)], "concrete", "#c4bdae", 96)
-    p.box(-6, 6, 23.0, 31.2, -.2, .045, "concrete", "#b9b2a4", 0)
+    p.lathe([(RONDE + .35, -.12), (RONDE, .06), (.001, .06)], "concrete", "#c4bdae", 96)
+    p.box(-7.4, 7.4, 15.4, 17.75, -.2, .045, "concrete", "#b9b2a4", 0)
     z = .066
     # joints
     for k in range(24):
         a = 2 * PI * k / 24
-        lijn(p, [(6.2 * math.cos(a), 6.2 * math.sin(a)), (23.8 * math.cos(a), 23.8 * math.sin(a))], .035, z - .002, "lijnplaat", "#8f897c")
-    for r in (6.2, 12.0, 18.0):
+        lijn(p, [(6.2 * math.cos(a), 6.2 * math.sin(a)), ((RONDE - .2) * math.cos(a), (RONDE - .2) * math.sin(a))], .035, z - .002, "lijnplaat", "#8f897c")
+    for r in (6.2, 11.0):
         band(p, r - .018, r + .018, z - .002, "lijnplaat", "#8f897c")
     # the sun in the middle: twelve rays in turns yellow and orange, a white ring, and the wide ring where the plane may go
     flatten(p, cirkel(3.1), z, "lijnplaat", GEEL)
@@ -174,19 +177,15 @@ def veld():
     for s in (-1, 1):
         flatten(p, [(s * 1.05 + .30 * math.cos(b), -.75 + .42 * math.sin(b)) for b in np.linspace(0, 2 * PI, 19)[:-1]], z + .003, "lijnplaat", "#3a2a10")
     lijn(p, [(1.75 * math.cos(b), 1.75 * math.sin(b)) for b in np.radians(np.linspace(25, 155, 17))], .26, z + .003, "lijnplaat", "#3a2a10")
-    band(p, 19.55, 19.95, z, "lijnplaat", WIT)
+    band(p, 15.35, 15.70, z, "lijnplaat", WIT)
     for k in range(36):
         a0 = 2 * PI * k / 36
-        band(p, 20.25, 21.35, z, "lijnplaat", ROOD if k % 2 else WIT, a0, a0 + 2 * PI / 36, 3)
+        band(p, 16.05, 17.10, z, "lijnplaat", ROOD if k % 2 else WIT, a0, a0 + 2 * PI / 36, 3)
     # arrows all round: which way he can point
     for k in range(4):
         a = PI / 2 * k
         R = lambda u, v: (u * math.cos(a) - v * math.sin(a), u * math.sin(a) + v * math.cos(a))
-        flatten(p, [R(*q) for q in ((13.0, -.45), (15.6, -.45), (15.6, -1.25), (17.4, 0), (15.6, 1.25), (15.6, .45), (13.0, .45))], z, "lijnplaat", WIT)
-    # the lane to the runway
-    lijn(p, [(0, 24.4), (0, 31.0)], .18, .052, "lijnplaat", GEEL)
-    for s in (-1, 1):
-        lijn(p, [(s * 5.7, 24.0), (s * 5.7, 31.1)], .14, .052, "lijnplaat", WIT)
+        flatten(p, [R(*q) for q in ((10.6, -.45), (13.0, -.45), (13.0, -1.25), (14.7, 0), (13.0, 1.25), (13.0, .45), (10.6, .45))], z, "lijnplaat", WIT)
     # black streaks of tyres and a few drops of oil
     r = np.random.default_rng(5)
     for k in range(9):
@@ -199,7 +198,7 @@ def veld():
     for s in (-1, 1):
         flatten(q, [(s * .24 + .115 * math.cos(b), .12 + .20 * math.sin(b)) for b in np.linspace(0, 2 * PI, 17)[:-1]], .070, "lijnplaat", DONKER)
         flatten(q, [(s * .24 + .095 * math.cos(b), -.22 + .11 * math.sin(b)) for b in np.linspace(0, 2 * PI, 15)[:-1]], .070, "lijnplaat", DONKER)
-    p.put(q, [(0, -25.6, 0)])
+    p.put(q, [(0, -RONDE - 1.6, 0)])
     return p
 
 
@@ -273,14 +272,14 @@ def foto(obs, out, put):
     al("ZoefVeld", 0, 0, 0)
     al("Zoef", 0, 2, .06, -PI / 2)
     al("ZoefProp", 0, 2 - 2.44, .06 + MID, -PI / 2)
-    al("ZoefLoods", 29, -8, 0)
-    al("ZoefBank", 14, -25.5, 0, PI / 2)
+    al("ZoefLoods", 27, -6, 0)
+    al("ZoefBank", 13, -RONDE - 1.4, 0, PI / 2)
     z = Part()
     z.box(-200, 200, -200, 200, -.6, 0, "turf", "#7fae55", 0)
     to_blender(z.pack(), "gras", material)
     stage(-.6)
     setattr(bpy.context.scene.view_settings, "exposure", -1.0)
-    beeld(out / "z1.png", (0, -25.6, 1.9), (0, 0, 1.0), 26)
+    beeld(out / "z1.png", (0, -RONDE - 6.6, 2.45), (0, 0, 1.0), 26)
     beeld(out / "z2.png", (2.4, -5.0, 1.7), (0, 1.0, 1.35), 30)
     beeld(out / "z3.png", (6.5, 1.5, 2.6), (0, 2.6, 1.1), 28)
     beeld(out / "z4.png", (-30, -36, 24), (3, 0, 0), 26)

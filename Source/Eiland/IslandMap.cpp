@@ -4,6 +4,8 @@
 #include "IslandPaint.h"
 #include "IslandChartRoom.h"
 #include "ChartArt.inl"
+#include "IslandKabel.h"
+#include "IslandDorp.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -98,6 +100,15 @@ void AIslandPilot::PaintChart()
         const bool bRace=Each.closed && Each.width==TrackWidth && FMath::Abs(Each.line[0].x-Lap[0].x)+FMath::Abs(Each.line[0].y-Lap[0].y)<1.;
         All->Ways.push_back({Each.line,Each.width*.5,0.,0,Each.closed,bRace?chart::Sort::Track:Each.width<6.?chart::Sort::Path:chart::Sort::Road});
     }
+    // The sledge runs, the small trains and the cable car, as they lie.
+    const auto Run=[&](const dorp::Baan& Line,double Half,chart::Sort Kind) {
+        chart::Course One; One.half=Half; One.rank=9; One.sort=Kind; One.plain=true;
+        for(double S=0.;S<Line.Long();S+=6.) { const dorp::V At=Line.At(S); One.line.push_back({At.x,At.y,At.z}); }
+        const dorp::V End=Line.At(Line.Long()); One.line.push_back({End.x,End.y,End.z});
+        All->Runs.push_back(MoveTemp(One));
+    };
+    Run(dorp::Slee(0),2.4,chart::Sort::Snowrun); Run(dorp::Slee(1),2.4,chart::Sort::Ashrun); Run(dorp::Mijn(),1.4,chart::Sort::Rack); Run(dorp::Vuurspoor(),1.4,chart::Sort::Rack);
+    { chart::Course Rope_; Rope_.half=.6; Rope_.rank=9; Rope_.sort=chart::Sort::Rope; Rope_.plain=true; for(const dorp::Mast& Each:dorp::Rope()) Rope_.line.push_back({Each.foot.x,Each.foot.y,Each.rope}); All->Runs.push_back(MoveTemp(Rope_)); }
     // Where there is asphalt, as the builder marked it (Mark in IslandKit.inl).
     const uint8* Floors=Cover.GetData();
     All->Paved=[Floors](double X,double Y) { const int I=int(X/CoverCell+CoverW/2), J=int(Y/CoverCell+CoverH/2); return I>=0 && J>=0 && I<CoverW && J<CoverH && (Floors[J*CoverW+I]&4)!=0; };
@@ -242,7 +253,7 @@ void AIslandPilot::LeadTo(const FPlace& To)
     Lore.bPin=true; Lore.PinName=To.Name.ToUpper();
     Pose Road;
     const bool Street=Game.Driving() && Atlas->OnRoad(To.X,To.Y,160.,Road);
-    Lore.Pin=Street?FVector(Road.x,Road.y,FMath::Max(0.,Road.z)):FVector(To.X,To.Y,FMath::Max(0.,Surface(To.X,To.Y)));
+    Lore.Pin=Street?FVector(Road.x,Road.y,FMath::Max(0.,Road.z)):FVector(To.X,To.Y,FMath::Max(0.,Atlas::Footing(To.X,To.Y)));
     Sounds.Play(ESound::chime_win,.45);
     Voice.Say(TEXT("kaart_weg"),40.,3.);
 }
@@ -254,16 +265,16 @@ void AIslandPilot::JumpTo(const FPlace& To)
     if(To.Trip>=0) Game.Travel(To.Trip);
     else {
         double X=To.X, Y=To.Y, Yaw=Game.Player().yaw;
-        Pose Road;
+        double Below=-99.;
         if(To.Who!=Who::None) {
             // A few steps in front of his friend, face to face.
             const Friend& F=FriendOf(To.Who);
             X+=FMath::Cos(F.yaw)*(Game.Driving()?11.:5.5); Y+=FMath::Sin(F.yaw)*(Game.Driving()?11.:5.5); Yaw=F.yaw+PI;
-        } else if(Game.Driving() && Atlas->OnRoad(X,Y,220.,Road)) { X=Road.x; Y=Road.y; Yaw=Road.yaw; }
-        else if(To.Job>=0) X-=7.;
+        } else if(To.Job>=0 && !Game.Driving()) X-=7.;
+        if(To.Seen>=0) for(const Spot& S:island::Atlas::Spots()) if(S.mark==To.Seen) Below=S.floor;      // a cave has its floor under the mountain; there he stands on his own feet
         if(To.Name==TEXT("Dino-eiland")) Yaw=PI*.5;                 // he looks at the gate
-        else if(To.Yaw<8. && Game.active==Foot) Yaw=To.Yaw;       // and here at what there is to see
-        Game.Teleport(X,Y,Yaw);
+        else if(To.Yaw<8. && (Game.active==Foot || Below>-90.)) Yaw=To.Yaw;       // and here at what there is to see
+        if(To.Who!=Who::None) Game.Teleport(X,Y,Yaw); else Atlas->Bring(Game,X,Y,Yaw,Below);
     }
     Arrive();
 }
@@ -379,6 +390,21 @@ void FSketch::Chart()
     // What swims, sails, drifts and falls over it (IslandMapLife.cpp).
     const FOver Over1{On,Shown,Open,Pop,Night,M.Zoom,Px};
     if(Room && Room->Settled()) { MapSea(Over1); MapLanes(Over1); MapSky(Over1); }
+    // The zip lines of the giraffes over the two cities, red and blue beside each other, once he looks closer; and the giraffes that are no place to travel to.
+    if(const double In=Open>.999?FMath::SmoothStep(2.6,3.8,M.Zoom):0.;In>.01) {
+        for(const kabel::Line& Each:kabel::Lines()) {
+            const FVector2D Red0=On(Each.path[0].front().x,Each.path[0].front().y), Blue0=On(Each.path[1].front().x,Each.path[1].front().y), Red1=On(Each.path[0].back().x,Each.path[0].back().y), Blue1=On(Each.path[1].back().x,Each.path[1].back().y);
+            const FVector2D A=(Red0+Blue0)*.5, B=(Red1+Blue1)*.5, Along=(B-A).GetSafeNormal(), Aside(-Along.Y,Along.X);
+            if((!Shown(A,40.) && !Shown(B,40.)) || Along.IsNearlyZero()) continue;
+            const double Off=FMath::Max(2.6,FVector2D::Distance(Red0,Blue0)*.5)*(FVector2D::DotProduct(Blue0-Red0,Aside)<0.?-1.:1.);
+            Stroke({A,B},FMath::Abs(Off)*2.+5.4,Ink(0x102246,float(.55*In)));
+            Stroke({A-Aside*Off,B-Aside*Off},3.,Ink(0xff5031,float(In))); Stroke({A+Aside*Off,B+Aside*Off},3.,Ink(0x2f8bff,float(In)));
+        }
+        const auto Posts=kabel::Posts(); Dash::Part Neck=Dash::Kaart::Giraffe; Neck.X+=Dash::Other;
+        for(int i=0;i<int(Posts.size());i++) if(i!=0 && i!=7 && i!=11) {
+            const FVector2D At=On(Posts[i].x,Posts[i].y); if(Shown(At,30.)) Mark(Neck,At.X,At.Y-13.,40.,44.,2.5*FMath::Sin(Now*1.1+i*1.7),FLinearColor(1.f,1.f,1.f,float(In)));
+        }
+    }
     // The way he is being led.
     const auto Path=WayOn(Pawn->Scout,Me,On,3.);
     if(Open>.999) { Stroke(Path,13.,Ink(0x102246,.85f)); Stroke(Path,7.5,Lemon); }
@@ -608,9 +634,13 @@ void FSketch::Chart()
     if(!Pad) Mark(Dash::Play::MouseWheel,W-52.,H*.5+104.,44.,56.);
     if(M.Pick==-1 && M.Guest>=0) { MapInvite(); Finger(); return; }
     if(M.Pick==-1) {
-        Card(X0,H-48.,Pad?400.:380.,60.,Glass,30.);
-        if(Pad) Key(TEXT("LS"),X0-160.,H-49.,38.); else Mark(Dash::Play::MouseLeft,X0-156.,H-54.,50.,66.,4.*Beat);
-        Label(Pad?TEXT("Kies een plek"):TEXT("Klik waar je heen wilt"),X0+24.,H-48.,20.,White,false,290.);
+        // It says so once and then sinks out of the way: islands lie under it. Whoever sits still for a while gets it again.
+        const double Down=130.*glass::Slide(glass::Id(441,0),Pawn->ButtonAge>7. && Pawn->ButtonAge<30.?1.:0.,5.,0.);
+        if(Down<126.) {
+            Card(X0,H-48.+Down,Pad?400.:380.,60.,Glass,30.);
+            if(Pad) Key(TEXT("LS"),X0-160.,H-49.+Down,38.); else Mark(Dash::Play::MouseLeft,X0-156.,H-54.+Down,50.,66.,4.*Beat);
+            Label(Pad?TEXT("Kies een plek"):TEXT("Klik waar je heen wilt"),X0+24.,H-48.+Down,20.,White,false,290.);
+        }
         Finger();
         return;
     }

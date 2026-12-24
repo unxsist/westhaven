@@ -48,6 +48,7 @@ void AIslandPilot::Listen(double Dt)
     // Behind the wheel or at the window of a train: the world comes through the glass.
 #if __has_include("IslandSeat.h")
     H.inside=OwnSeat.Inside();
+    H.eyes=OwnEyes.in;
 #endif
 #if __has_include("IslandRailShow.h")
     H.inside=FMath::Max(H.inside,RailInside());
@@ -80,7 +81,8 @@ void AIslandPilot::UpdateSound()
             }
             if(ChimeAge<=0.) Sounds.Play(ESound::chime_win,.26);
             Sounds.Flush(Dt);
-        }
+        } else Sounds.Flush(Dt,true);                         // a menu: the motor in the garage hall
+        Sounds.Quiet();                                       // only now: the world (UpdateWorld) asks for its loops BEFORE this function, and they have to reach Flush
     }
     ButtonAge+=Dt; ChimeAge+=Dt;
     // In a menu the game holds its breath. The guide and the music play on.

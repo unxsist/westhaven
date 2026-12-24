@@ -41,7 +41,7 @@ def wilgenroos(p,i):
 @model("grass_pol_a","grass_pol_b")
 def pol(p,i):
     """The tall tussock of the steppe: a fountain higher than he is, with pale plumes that catch the light. b is an old low one."""
-    r=p.rng; n=(420,260)[i]; H=(1.05,.62)[i]; o=way(r,n); d=np.sqrt(r.random(n))*(.17,.15)[i]; p.blades(o*d[:,None]-UP*.04,unit(o+way(r,n)*.35),H*r.uniform(.55,1.12,n)*(1.1-.9*d),r.uniform(.007,.011,n),(["dune","meadow","straw"],["straw","dune","thatch"])[i],r.uniform(.35,1.05,n),4,lo=.15,hi=.95)
+    r=p.rng; n=(420,260)[i]; H=(1.05,.62)[i]; o=way(r,n); d=np.sqrt(r.random(n))*(.17,.15)[i]; p.blades(o*d[:,None]-UP*.04,unit(o+way(r,n)*.35),H*r.uniform(.55,1.12,n)*(1.1-.9*d),r.uniform(.007,.011,n),(["goudgras","dune","dune"],["straw","dune","thatch"])[i],r.uniform(.35,.95,n),4,lo=.08,hi=.70)
     k=(46,15)[i]; o=way(r,k); s=o*r.uniform(0,.13,k)[:,None]; h=(1.62,.95)[i]*r.uniform(.78,1.08,k); lean=r.uniform(.10,.46,k)*(1.,.7)[i]; E=[];G=[];Z=[]
     for a,b,w,z in zip(s,o,lean,h): c=bezier(a,a+UP*z*.72+b*w*.12,a+UP*z+b*w,8); p.tube(c,np.linspace(.0042,.0016,8),3,"grow",paint="straw",lo=.35,hi=.8,sway=.85); m=20; t=np.linspace(0,1,m); u,g=along(c,.80+.20*t); E.append(u);G.append(g);Z.append(t)
     E,G,Z=map(np.concatenate,(E,G,Z)); m=len(E); o=way(r,m); p.leaves(E,unit(G+o*(.42*(1-.6*Z))[:,None]),o,.088*(1.15-.6*Z),.017,["veer","veer","straw"],1.,unit(UP+o*.4),.4,.1,.18,.45,1.,.45,flutter=1.)
@@ -88,7 +88,7 @@ def sneeuwstruik(p,i):
     for c,g in out:      # a long white cushion on the upper side of every branch that is not too steep
         lie=1-abs(unit(c[-1]-c[0])[2])
         if lie<.30 or r.random()<.25: continue
-        f=r.uniform(.05,.20); q,gg=along(c,np.linspace(f,min(1.,f+r.uniform(.6,.9)),9)); w=r.uniform(.010,.019)*np.sin(np.linspace(.12,np.pi-.10,9))**.45*r.uniform(.75,1.2,9)+.001; p.tube(q+UP*w[:,None]*.85,w,6,"grow",paint="wol",lo=.82,hi=.97)
+        f=r.uniform(.05,.20); q,gg=along(c,np.linspace(f,min(1.,f+r.uniform(.6,.9)),7)); w=r.uniform(.011,.020)*np.sin(np.linspace(.12,np.pi-.10,7))**.45*r.uniform(.75,1.2,7)+.001; p.tube(q+UP*w[:,None]*.85,w,5,"grow",paint="wol",lo=.82,hi=.97)
 @model("stone_sneeuw_a","stone_sneeuw_b","stone_sneeuw_c")
 def sneeuwkei(p,i):
     """Boulders with a cap of snow, as thick as a cushion and leaning to the side where the wind does not come."""

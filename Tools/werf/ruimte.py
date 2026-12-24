@@ -495,13 +495,18 @@ def buiten():
     p = Part()
     C = {k: np.array(v[:3], float) for k, v in B.items()}
     wit, grijs = rgb("#eceeea"), rgb("#cfd4d5")
+    # Quilted blankets: every sheet almost white, each a breath warmer, cooler or darker than the next. (A chequer of white and grey looked like a missing texture.)
+    dek = np.random.default_rng(41)
+    lap = np.column_stack([dek.uniform(.93, 1., 600)] * 3) * (1 + np.outer(dek.uniform(-.012, .018, 600), [1., .2, -1.]))
     def huid(streep, vakken=20):
         S_ = rgb(streep)
+        van = int(dek.integers(0, 200))
         def f(D):
             a, t = np.arctan2(D[:, 1], D[:, 0]), np.arcsin(np.clip(D[:, 2], -1, 1))
             k = np.floor((a + PI) / (2 * PI) * vakken).astype(int)
             m = np.floor((t + PI / 2) / (PI / 10)).astype(int)
-            c = np.where(((k + m) % 2 == 0)[:, None], wit, grijs * [.97, .97, .97, 1.]).astype(F)
+            c = np.broadcast_to(wit, (len(D), 4)).astype(F).copy()
+            c[:, :3] *= lap[(van + k * 11 + m) % 600]
             c[(np.abs(t) < STAP * 2)] = S_
             return c
         return f
@@ -533,9 +538,10 @@ def buiten():
         o = [k for k in range(3) if k != as_]
         def kl(Q):
             ph = np.arctan2(Q[:, o[1]], Q[:, o[0]])
-            c = np.where((np.floor((ph + PI) / (PI / 8)).astype(int) % 2 == 0)[:, None], wit, grijs).astype(F)
+            c = np.broadcast_to(wit, (len(Q), 4)).astype(F).copy()
+            c[:, :3] *= lap[(np.floor((ph + PI) / (PI / 8)).astype(int) * 11 + np.floor((Q[:, as_] - x0) / 2.1).astype(int) * 7 + as_ * 90 + 300) % 600]
             return c
-        buis(p, as_, r + W, van, tot, True, "laknieuw", kl)
+        buis(p, as_, r + W, van, tot, True, "laknieuw", kl, 216)                 # fine enough that the edge of its own shadow is no saw
         phi = np.linspace(0, 2 * PI, 73)[:-1]
         for k, x in enumerate(np.arange(x0 + 1.4, x1 - 1.0, 2.1)):
             Q = np.zeros((72, 3))

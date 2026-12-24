@@ -240,7 +240,7 @@ return c;""",{"WP":p,"N":up,"UV":uv(0),"WZ":uv(1),"D":(d,"RGB"),"Broad":(broad,"
 
 @material("M_WijkStraal")
 def _():
-    """A spout of a big fountain: water that shoots up through itself, thinner towards the top, soft at its sides."""
+    """A spout of a big fountain (a cylinder): water that shoots up through itself, narrow at its foot, wider and torn into drops towards the top, soft at its sides."""
     mat.set_editor_property("blend_mode",u.BlendMode.BLEND_TRANSLUCENT)
     mat.set_editor_property("translucency_lighting_mode",u.TranslucencyLightingMode.TLM_SURFACE)
     p=node("WorldPosition")
@@ -251,11 +251,14 @@ float turn_=atan2(q.y,q.x)/6.2831853, own_=H1(floor(Mid.xy*.07));
 float z=q.z*.42-t*2.6+own_*7.;
 float a=Fine.r, k=frac(z*.37+a*.6+sin(turn_*18.85+own_*9.)*.09), drops=smoothstep(.10,.55,abs(k-.5)*2.);
 float strand=.5+.5*sin(turn_*43.98+z*1.7+a*5.), side=saturate(abs(dot(N,Eye)));
-Alpha=saturate(lerp(.72,.26,up)*lerp(.62,1.,drops)+strand*.16*(1.-up))*smoothstep(.06,.62,side)*smoothstep(1.,.80,up)*smoothstep(.0,.05,up);
+// The higher, the fewer threads of it are left: at the top only loose drops.
+float torn=saturate(.62*strand+.55*drops-.15+(a-.5)*.8), left_=smoothstep(up*.95-.22,up*.95+.16,torn);
+Alpha=saturate(lerp(.66,.40,up)*left_+.14*(1.-up))*smoothstep(.04,.60,side)*(1.-smoothstep(.25,.6,abs(N.z)))*smoothstep(1.,.72,up)*smoothstep(.0,.04,up);
 float3 c=lerp(float3(.42,.66,.74),float3(.90,.95,.98),saturate(.25+.55*drops+.30*strand));
 return lerp(c,c*float3(.55,.68,.9),Night*.5);""",{"WP":p,"Mid":node("ObjectPositionWS"),"L":node("LocalPosition"),"N":node("VertexNormalWS"),"Eye":node("CameraVectorWS"),"Fine":(fine,"RGB"),"Night":dial("Night")},3,{"Alpha":1})
     prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Alpha"),MP.MP_OPACITY); prop(number("Roughness",.4),MP.MP_ROUGHNESS)
     prop(code("return C*lerp(.16,.03,Night);",{"C":(s,"return"),"Night":dial("Night")}),MP.MP_EMISSIVE_COLOR)
+    prop(code("return float3((WP.xy-Mid.xy)*lerp(-.45,.65,saturate(.5+L.z*.01)),0.);",{"WP":p,"Mid":node("ObjectPositionWS"),"L":node("LocalPosition")}),MP.MP_WORLD_POSITION_OFFSET)
 
 for name in BOOK: make(name)
 _v=str(marks)

@@ -8,6 +8,8 @@
 #include "Child.cpp"
 #undef main
 #include <array>
+#include <cstdlib>
+#include <cstring>
 #include <thread>
 #include <unordered_map>
 
@@ -57,6 +59,15 @@ struct Field {
 }
 int main(int argc,char** argv)
 {
+    // REACH_AREA="..." and the like may also be given as words before the files.
+    for(;argc>1 && !std::strncmp(argv[1],"REACH_",6) && std::strchr(argv[1],'=');argc--,argv++) {
+        const std::string word=argv[1]; const size_t at=word.find('=');
+#ifdef _WIN32
+        _putenv_s(word.substr(0,at).c_str(),word.c_str()+at+1);
+#else
+        setenv(word.substr(0,at).c_str(),word.c_str()+at+1,1);
+#endif
+    }
     if(argc<3) { std::puts("REACH no worlds given, nothing compared"); return 0; }
     const auto was=World(argv[1]),now=World(argv[2]); const int lines=argc>3?std::atoi(argv[3]):40;
     double box[4]={-world::HalfX,-world::HalfY,world::HalfX,world::HalfY}; if(const char* a=std::getenv("REACH_AREA")) std::sscanf(a,"%lf %lf %lf %lf",box,box+1,box+2,box+3);
@@ -115,7 +126,7 @@ int main(int argc,char** argv)
                             if(near) shut.insert(w); }
                     }
                     const std::lock_guard<std::mutex> hold(gate);
-                    if(FILE* f=std::fopen(file,"ab")) { std::fprintf(f,"# %.0f m2 at %.1f %.1f %.1f\n",area,x+(heap[heap.size()/2]%n+.5)*step,y+(heap[heap.size()/2]/n+.5)*step,z); for(int w:shut) { const Block& q=now->walls[size_t(w)]; std::fprintf(f,"%.3f %.3f %.3f %.3f %.3f %.3f %.4f\n",q.x,q.y,q.halfX,q.halfY,q.top,q.low,q.turn.angle); } std::fclose(f); }
+                    if(FILE* f=std::fopen(file,"ab")) { std::fprintf(f,"# %.0f m2 at %.1f %.1f %.1f\n",area,x+(heap[heap.size()/2]%n+.5)*step,y+(heap[heap.size()/2]/n+.5)*step,z); for(int w:shut) { const Block& b=now->walls[size_t(w)]; std::fprintf(f,"%.3f %.3f %.3f %.3f %.3f %.3f %.4f\n",b.x,b.y,b.halfX,b.halfY,b.top,b.low,b.turn.angle); } std::fclose(f); }
                 }
                 out+=area; const int mid=heap[heap.size()/2]; own.push_back({area,x+(mid%n+.5)*step,y+(mid/n+.5)*step,z,car!=0});
             }

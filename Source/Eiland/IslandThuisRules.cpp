@@ -1,6 +1,7 @@
 // What his own house remembers and does (IslandThuisRules.h).
 #include "IslandThuisRules.h"
 #include "IslandSim.h"
+#include "IslandSolid.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -12,6 +13,16 @@ namespace
 {
 constexpr double Half=3.14159265358979323846;
 constexpr double DoorWest=-10.4,DoorEast=-8.,DoorInner=-7.7,DoorOuter=-7.04;       // the opening in the wall of books
+}
+
+// What is measured as a wall in his house and shuts him out. The house has a plan of its own (IslandHouse.inl); the measured walls only fill what that leaves open.
+// In the cinema that were the long curtain along the glass side and a lamp in the aisle: beside the chairs 67 and 75 centimetres were left, too narrow to get
+// to his chair without hooking. A curtain gives way, and behind it stands the real wall.
+void OwnHome(const std::string& mesh,std::vector<Cut>& cuts)
+{
+    const auto drop=[&](auto what) { cuts.erase(std::remove_if(cuts.begin(),cuts.end(),what),cuts.end()); };
+    if(mesh=="SM_Guest") drop([](const Cut& c) { return c.x>9.5f && c.y>-20.4f && c.y<-7.5f; });
+    if(mesh=="SM_GlassIn") drop([](const Cut& c) { return std::abs(c.x-2.88f)<.3f && std::abs(c.y+13.f)<.5f && c.low>4.5f; });
 }
 
 std::string Thuis::Save() const
@@ -64,7 +75,7 @@ void Thuis::Rail(double s,double& x,double& y,double& yaw)
 
 void Thuis::Roll(double dt,bool awake)
 {
-    hurry=std::max(0.,hurry-dt);
+    hurry=std::max(0.,hurry-dt); if(geleid) return;
     const double want=!awake?0.:hurry>0.?2.1:.8;
     pace+=(want-pace)*(1.-std::exp(-dt*1.6));
     train=std::fmod(train+pace*dt,Around());

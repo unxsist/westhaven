@@ -131,6 +131,10 @@ void FIslandBuilder::Vessel(AIslandPilot::FRig& R,const Model& M)
     const bool Sails=!FCStringAnsi::Strcmp(M.id,"Sail"),Ferries=!FCStringAnsi::Strcmp(M.id,"Ferry");
     if(auto* Coat=Keel(R.Body,Sails?TEXT("Sail"):Ferries?TEXT("Ferry"):TEXT("Sub"),M.paint)) R.Coat.Add(Coat);
     if(Ferries) if(auto* Glass=KitPiece(R.Body,TEXT("Ride"),TEXT("FerryPane"),FVector::ZeroVector,0.)) Glass->SetCastShadow(false);
+    if(Ferries) {                                    // a crate before the wheel of the big ship, to see over it (IslandSeats.inl)
+        Moving(R.Body,Box,0xb07a42,FVector(6.93,0.,5.03),{.56,.70,.12});
+        for(const double Side:{-.24,0.,.24}) Moving(R.Body,Box,0xc99257,FVector(6.93,Side,5.08),{.57,.20,.03});
+    }
     if(Sails || Ferries) return;
     if(auto* Dome=KitPiece(R.Body,TEXT("Ride"),TEXT("SubDome"),FVector::ZeroVector,0.)) Dome->SetCastShadow(false);
     auto* Hub=Part<USceneComponent>(R.Body);

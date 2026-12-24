@@ -21,7 +21,7 @@ constexpr FKindOf Kinds[]={
     {TEXT("KofferA"),8,9000.f},{TEXT("KofferB"),8,9000.f},{TEXT("KofferC"),8,9000.f},
     {TEXT("Trekwagen"),4,90000.f},{TEXT("Bak0"),16,160000.f},{TEXT("Bak1"),16,160000.f},{TEXT("Bak2"),16,160000.f},{TEXT("Bak3"),16,160000.f},{TEXT("Straddle"),2,120000.f},{TEXT("Heftruck"),2,45000.f},{TEXT("KraanKat"),3,160000.f},{TEXT("KraanGrijper"),3,160000.f},{TEXT("KraanKabel"),3,90000.f}};
 static_assert(UE_ARRAY_COUNT(Kinds)==FWerfShow::KindCount);
-constexpr int Paints[]={0xe4572e,0x2f7fd0,0xf3b61f,0x5b9a3c,0x8a4fbf,0xe8559a,0x17a2b8,0xf2711c,0xd9dfe2,0x2f9d8f};
+constexpr int Paints[]={0xe4572e,0x2f7fd0,0xf3b61f,0x5b9a3c,0x8a4fbf,0xe8559a,0x17a2b8,0xf2711c,0x74899a,0x2f9d8f};
 const FTransform Away(FQuat::Identity,FVector(0.,0.,-90000.),FVector(.0001));
 FTransform Stands(const Werf::At& A,double Up=0.) { return FTransform(FRotator(FMath::RadiansToDegrees(A.pitch),FMath::RadiansToDegrees(A.yaw),FMath::RadiansToDegrees(A.roll)),FVector(A.x,A.y,A.z+Up)*100.); }
 FLinearColor Pigment(int C) { return FLinearColor::FromSRGBColor(FColor((C>>16)&255,(C>>8)&255,C&255)); }
@@ -74,7 +74,7 @@ void AIslandPilot::AnimateWerf(double Dt)
 {
     using K=FWerfShow; using namespace werfshow;
     auto& S=WerfShow; auto& W=Game.werf;
-    AnimateSloop(Dt); AnimateVisser(Dt); AnimateRedding(Dt); AnimateJacht(Dt); AnimateZwaai(Dt); AnimateToren(Dt);
+    AnimateSloop(Dt); AnimateVisser(Dt); AnimateRedding(Dt); AnimateJacht(Dt); AnimateZwaai(Dt); AnimateToren(Dt); AnimateRoei(Dt); AnimateSchijn(Dt); AnimateAarde(Dt); AnimateWindhal(Dt);
     if(!W.ready || !DressWerf()) return;
     if(W.told.size()>64) W.told.clear();                                  // nobody plays along: nobody has to hear it
     const FVector Eye=Camera->GetComponentLocation()*.01;
@@ -286,19 +286,26 @@ const TCHAR* AIslandPilot::WerfWords() const
 {
     switch(Game.werf.Near(Game)) {
     case Werf::Offer::Board: return TEXT("Meevliegen!");
-    case Werf::Offer::Off: return Game.werf.on==Werf::Cannon || Game.werf.zwaai.mine?TEXT("Klaar"):(Game.werf.on==Werf::Zoef && Game.werf.zwaai.plane.at.z>Zwaai::Floor+1.2)?TEXT("Springen!"):Game.werf.on==Werf::Scooped || (Game.werf.on==Werf::Plons && Game.werf.redding.t>Redding::Waits) || (Game.werf.on==Werf::Eend && Game.werf.jachten.t>Jachten::Waits+2.4)?TEXT("Springen!"):TEXT("Uitstappen");
+    case Werf::Offer::Off: return Game.werf.on==Werf::Blown || Game.werf.on==Werf::Cannon || Game.werf.on==Werf::Beam || Game.werf.zwaai.mine?TEXT("Klaar"):(Game.werf.on==Werf::Zoef && Game.werf.zwaai.plane.at.z>Zwaai::Floor+1.2)?TEXT("Springen!"):Game.werf.on==Werf::Scooped || (Game.werf.on==Werf::Plons && Game.werf.redding.t>Redding::Waits) || (Game.werf.on==Werf::Eend && Game.werf.jachten.t>Jachten::Waits+2.4)?TEXT("Springen!"):TEXT("Uitstappen");
     case Werf::Offer::Jump: return TEXT("Springen!");
     case Werf::Offer::Crane: return TEXT("Hijskraan!");
     case Werf::Offer::Wand: return TEXT("Zwaaien!");
     case Werf::Offer::Lever: return TEXT("Hap!");
     case Werf::Offer::Flat: case Werf::Offer::Pipe: return TEXT("Boem!");
     case Werf::Offer::Cannon: return TEXT("Verfkanon!");
+    case Werf::Offer::Shine: return TEXT("Zoeklicht!");
+    case Werf::Offer::Drill: return Game.werf.aarde.Open()?TEXT("Hendel!"):TEXT("Boren!");
+    case Werf::Offer::Hole: return TEXT("Spring erin!");
     case Werf::Offer::Winch: case Werf::Offer::Valve: return TEXT("Draaien!");
     case Werf::Offer::Boat: return TEXT("Plons!");
     case Werf::Offer::Sail: return TEXT("Hijsen!");
     case Werf::Offer::Strike: { int k=0; Game.werf.jachten.Near(Game,&k); const auto& Q=Game.werf.jachten.sails[size_t(k)]; return Q.by>=0 && Game.werf.outside && Q.by!=int8_t(Game.words.me&7) && Q.since<6. && !Q.two?TEXT("Meetrekken!"):TEXT("Zeil neer"); }
     case Werf::Offer::Duck: return TEXT("Instappen!");
     case Werf::Offer::Zoef: return TEXT("Meevliegen!");
+    case Werf::Offer::Swap: return TEXT("Wissel!");
+    case Werf::Offer::Wheel: return Game.werf.wind.Fires()>=0.?TEXT(""):Game.werf.wind.power>=Windhal::Hardest?TEXT("Dak open!"):TEXT("Harder!");
+    case Werf::Offer::Float: return TEXT("Zweven!");
+    case Werf::Offer::Row: return Game.werf.roei.Mates()?TEXT("Meeroeien!"):TEXT("Roeien!");
     case Werf::Offer::Foam: return TEXT("Schuim!");
     default: return Game.werf.Busy()?TEXT(""):nullptr;
     }
@@ -310,6 +317,7 @@ bool AIslandPilot::WerfSeat(FTransform& At) const
     if(Game.space.Hidden() && Raket.Within()) { At=RaketSeat(0); return true; }          // in the rocket, beside the window
     if(Game.space.trip==Spaceport::Floating && Game.ruimte.rides && Ster.Sled) { At=RuimteSeat(0); return true; }      // on the sledge between the stars
     if(!Game.werf.Busy()) return false;
+    if(Game.werf.on==Werf::Draak) { At=DraakSeat(Game.werf.roei.place); return true; }
     const Werf::Seat Q=Game.werf.Sits();
     At=FTransform(FRotationMatrix::MakeFromXZ(FVector(Q.fx,Q.fy,Q.fz),FVector(Q.ux,Q.uy,Q.uz)).ToQuat(),FVector(Q.x,Q.y,Q.z)*100.);
     return true;
@@ -318,19 +326,22 @@ bool AIslandPilot::WerfSeat(FTransform& At) const
 void AIslandPilot::WerfCamera(double Dt,const FTransform& Before,double Angle)
 {
     auto& S=WerfShow; auto& W=Game.werf;
-    const int Seat=int(W.on)*4+(W.side>0?1:0);
+    const int Seat=int(W.on)*4+(W.on==Werf::Earth?W.aarde.out>=0.?2:W.aarde.Inside()?1:0:W.side>0?1:0);          // a new number is a new picture
     const bool Fresh=!S.bRiding || S.Seat!=Seat;
     if(Fresh) {
-        S.bRiding=true; S.Seat=Seat; S.In=0.; S.From=Before.GetLocation(); S.FromTurn=Before.GetRotation(); S.FromFov=Angle; S.LookX=S.LookY=0.; S.Still=9.; S.Ease=0.; if(W.on==Werf::Cannon) S.LookY=.06;
+        S.bRiding=true; S.Seat=Seat; S.In=0.; S.From=Before.GetLocation(); S.FromTurn=Before.GetRotation(); S.FromFov=Angle; S.LookX=S.LookY=0.; S.Still=9.; S.Ease=0.; if(W.on==Werf::Cannon) S.LookY=.06; if(W.on==Werf::Beam && W.schijn.mine>=0) { const auto& L=W.schijn.lamps[size_t(W.schijn.mine)]; S.LookX=L.yaw; S.LookY=FMath::Max(.42,L.pitch); }
         S.Eye=FVector::ZeroVector; DinoShow.HandX=Chase.handX; DinoShow.HandY=Chase.handY;
     }
     const double Dx=Chase.handX-DinoShow.HandX,Dy=Chase.handY-DinoShow.HandY; DinoShow.HandX=Chase.handX; DinoShow.HandY=Chase.handY;
     if(FMath::Abs(Dx)+FMath::Abs(Dy)>1e-6) S.Still=0.; else S.Still+=Dt;
-    const bool Gun=W.on==Werf::Cannon;
-    S.LookX=Gun?FMath::UnwindRadians(S.LookX+Dx+W.sloop.keys*Dt*1.25):FMath::Clamp(S.LookX+Dx,-2.7,2.7); S.LookY=FMath::Clamp(S.LookY+Dy,Gun?-.24:-1.,.9);
+    const bool Shines=W.on==Werf::Beam,Gun=W.on==Werf::Cannon || Shines;                     // where he looks is where it points
+    S.LookX=Gun?FMath::UnwindRadians(S.LookX+Dx+(Shines?W.schijn.keys:W.sloop.keys)*Dt*1.25):FMath::Clamp(S.LookX+Dx,-2.7,2.7); S.LookY=FMath::Clamp(S.LookY+Dy,Gun?-.24:-1.,Shines?1.22:.9);
     if(S.Still>4. && W.on!=Werf::Window && !Gun) { const double K=1.-FMath::Exp(-Dt*1.4); S.LookX-=S.LookX*K; S.LookY-=S.LookY*K; }
     FVector Eye; FQuat Turn; double Fov=78.;
-    if(Gun) {
+    if(Shines) SchijnCamera(Dt,Fresh,Eye,Turn,Fov);
+    else if(W.on==Werf::Earth) AardeCamera(Dt,Fresh,Eye,Turn,Fov);
+    else if(W.on==Werf::Blown) WindhalCamera(Dt,Fresh,Eye,Turn,Fov);
+    else if(Gun) {
         // Behind the cannon and a little to the right of it, over his own head: where he looks is where it shoots. Every shot pushes the lens a hair back.
         const auto& B=W.sloop; const int k=FMath::Max(0,B.gun); const FRotator Way(FMath::RadiansToDegrees(S.LookY),FMath::RadiansToDegrees(S.LookX),0.); const FVector Ahead=FRotator(FMath::RadiansToDegrees(S.LookY)*.55,Way.Yaw,0.).Vector(),Right=FRotationMatrix(FRotator(0.,Way.Yaw,0.)).GetUnitAxis(EAxis::Y);
         const FVector Mid(BoomX+Sloop::GunX,BoomY+Sloop::GunY[k],Ground+Sloop::GunZ+Sloop::GunHigh);
@@ -345,6 +356,7 @@ void AIslandPilot::WerfCamera(double Dt,const FTransform& Before,double Angle)
         Eye=S.Eye*100.; Turn=Way.Quaternion(); Fov=74.;
     } else if(W.on==Werf::Plons) ReddingCamera(Dt,Fresh,Eye,Turn,Fov);
     else if(W.on==Werf::Zoef || W.zwaai.mine) ZwaaiCamera(Dt,Fresh,Eye,Turn,Fov);
+    else if(W.on==Werf::Draak) RoeiCamera(Dt,Fresh,Eye,Turn,Fov);
     else if(W.on==Werf::Eend) JachtCamera(Dt,Fresh,Eye,Turn,Fov);
     else if(W.on==Werf::Scooped) {
         // In the net: from the side of the sea, a little above him, with the pier and whoever turns the winch behind him.

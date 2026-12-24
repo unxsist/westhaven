@@ -161,9 +161,9 @@ void Leven::Eilandjes(Game& game,double dt)
     if(p.zwaai>=0) { Los& q=los[size_t(p.zwaai)]; const double dicht=ver(q)<130.?1.:0.; stand.zwaai=Naar(stand.zwaai,dicht,dt*.9); if(toet && dicht>0.) stand.zwaaiSnel=1.;
         stand.zwaaiSnel=std::max(0.,stand.zwaaiSnel-dt*.4);
         stand.zwaaiHoek+=dt*(1.4+4.8*stand.zwaai+4.*stand.zwaaiSnel); q.roll=(3.+15.*Zacht(stand.zwaai))*std::sin(stand.zwaaiHoek)-4.*stand.zwaai; }
-    // ---- The balloon on its four ropes.
+    // ---- The great jellyfish floats and breathes.
     if(p.ballon>=0) {
-        Los& q=los[size_t(p.ballon)]; q.x=q.px+.55*std::sin(tijd*.41); q.y=q.py+.6*std::sin(tijd*.33+1.); q.z=q.pz+.45*std::sin(tijd*.57); q.pitch=3.*std::sin(tijd*.41+.6); q.roll=3.*std::sin(tijd*.33); q.gloed=toet && ver(q)<120.?1.f:float(Naar(q.gloed,0.,dt*.5));
+        Los& q=los[size_t(p.ballon)]; q.x=q.px+.55*std::sin(tijd*.41); q.y=q.py+.6*std::sin(tijd*.33+1.); q.maat=1.+.05*std::sin(tijd*1.15); q.z=q.pz+.45*std::sin(tijd*.57)+.30*std::sin(tijd*1.15-1.2); q.pitch=3.*std::sin(tijd*.41+.6); q.roll=3.*std::sin(tijd*.33); q.gloed=toet && ver(q)<120.?1.f:float(Naar(q.gloed,0.,dt*.5));
         const double c=std::cos(q.yaw/57.29578),s=std::sin(q.yaw/57.29578);
         for(size_t i=0;i<p.touwen.size();i++) { const Touwtje& t=p.touwen[i]; Los& r=los[size_t(p.touwlos[i])]; const Waypoint e{q.x+c*t.aan.x-s*t.aan.y,q.y+s*t.aan.x+c*t.aan.y,q.z+t.aan.z}; const double dx=e.x-t.vast.x,dy=e.y-t.vast.y,dz=e.z-t.vast.z,vlak=std::hypot(dx,dy);
             r.x=(e.x+t.vast.x)*.5; r.y=(e.y+t.vast.y)*.5; r.z=(e.z+t.vast.z)*.5; r.yaw=std::atan2(dy,dx)*57.29578; r.pitch=std::atan2(dz,vlak)*57.29578; r.lx=std::sqrt(vlak*vlak+dz*dz); }
@@ -249,7 +249,8 @@ void Leven::Palmen(Game& game,double dt)
     default: break;
     }
     // ---- What one sees of it, and what stops him there.
-    const double dek=m.z; for(int i=0;i<2;i++) {
+    const double dek=m.z; { const bool los_=std::min(t.hef[0],t.hef[1])>.3; for(int i=0;i<k.randen;i++) { const Block& r=p.muur[size_t(k.muurRand+i)]; muur(k.muurRand+i,los_?-1000.:r.low,los_?-999.:r.top); } }
+    for(int i=0;i<2;i++) {
         Los& q=los[size_t(k.klap[i])]; q.pitch=q.ppitch+76.*t.hef[i];
         muur(k.muurKlap[i],t.hef[i]>.02?dek-1.:-1000.,t.hef[i]>.02?dek+1.2+6.*t.hef[i]:-999.); muur(k.muurBoom[i],t.boom>.6?dek-1.5:-1000.,t.boom>.6?dek+1.25:-999.);
         Los& arm=los[size_t(k.arm[i])]; const double om=t.fase>0 && t.fase<4 && (t.hendel[i]<t.faseTijd+30.)?1.:0.; arm.pitch=Naar(arm.pitch,om>0.?32.:-32.,170.*dt); arm.gloed=t.fase==0 && k.schip>=0?float(.35+.35*std::sin(tijd*3.2)):om>0.?.8f:.1f;

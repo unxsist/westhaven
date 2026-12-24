@@ -3,6 +3,7 @@
 // breathes, gets out of breath, leans, puts his feet on the slope he stands on, and cannot stand still for long. The bones go to
 // the card as a small texture of two rows, this picture and the one before, as those of his dog do.
 #include "IslandGame.h"
+#include "IslandStadionShow.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -16,6 +17,7 @@
 #include "IslandZit.inl"
 #include "IslandWagensStand.inl"
 #include "IslandGrijp.inl"
+#include "IslandDierenHanden.inl"
 #include "IslandDuo.inl"
 
 using namespace island;
@@ -376,7 +378,7 @@ template<class TStance,class TBody> void AIslandPilot::HandsBusy(int Doing,const
     // ---- A throw: at the cans, and the melon for the T-rex.
     if(A.Throws>=0 && Q.throws!=A.Throws && Afoot) A.Hands.Throw(0);
     A.Throws=Q.throws;
-    if(Game.dinos.melon.flies && !A.bMelon && Afoot) A.Hands.Throw(1);
+    if(Game.dinos.melon.flies && Game.dinos.melon.his && !A.bMelon && Afoot) A.Hands.Throw(1);
     A.bMelon=Game.dinos.melon.flies;
     // The pillow comes over his head with both hands (IslandKussen.cpp).
     if(A.Swings>=0 && Game.kussen.swings!=A.Swings && Afoot) { A.Hands.Throw(1); A.Hands.Throws=1; }
@@ -388,6 +390,12 @@ template<class TStance,class TBody> void AIslandPilot::HandsBusy(int Doing,const
         A.Hands.Grab(FVector3f(Body.InverseTransformVectorNoScale(To)));
     }
     A.Stars=Game.stars;
+    // On the bench of the dragon boat both his hands hold the paddle (IslandRoeiShow.cpp).
+    if(FVector Grip[2],Axis[2]; bRides && !bDress && RoeiHands(Grip,Axis)) {
+        FSeated::All(S,Bones); W.bWands=W.bFree=true; W.Holds=EHolds::Nothing;
+        for(int e=0;e<2;e++) { W.Reach[e]=FVector3f(Body.InverseTransformPosition(Grip[e]))-Bones.P[e?B::UarmR:B::UarmL]; W.Tip[e]=FVector3f(Body.InverseTransformVectorNoScale(Axis[e])); }
+        A.Hands.Do(W,Dt,S,Bones); return;
+    }
     if(bRides || bDress) { A.Hands=FHands(); return; }
     // ---- What he carries.
     if(Afoot && !Game.airborne) switch(Q.holds) {
@@ -398,6 +406,7 @@ template<class TStance,class TBody> void AIslandPilot::HandsBusy(int Doing,const
     } else if(Afoot) W.Holds=A.Hands.Has;                       // he does not let go of it in a jump
     if(Q.holds==Treats::Nothing || Q.holds==Treats::Teddy) W.Holds=EHolds::Nothing;
     if(Game.kussen.holds && Afoot) W.Holds=EHolds::Stick;
+    if(KleinHoudt(-1)) { W.Holds=EHolds::Flat; W.bFree=true; }      // a giant: a friend or a car on his open hand (IslandKleinReusShow.cpp)
     if(Game.pan.holds && Afoot) { W.Holds=EHolds::Pan; W.Flick=Game.pan.flick; W.Plop=Game.pan.sides>0?Game.pan.plop:9.; }
     // Two wands of light: far out, as a plane has to see it, and with a beat in it. x is to his left, y ahead of him, z up; centimetres from his shoulder.
     if(Afoot && Game.werf.zwaai.mine) {
@@ -412,6 +421,11 @@ template<class TStance,class TBody> void AIslandPilot::HandsBusy(int Doing,const
             default: W.Reach[e]=FVector3f(Sg*13.f,11.f,-22.f+Slow); W.Tip[e]=FVector3f(Sg*.25f,.75f,.45f); break;
             }
         }
+    }
+    // The magic pencil writes where he points: his arm goes along with it, as a conductor's does (IslandPotlood.cpp).
+    else if(Afoot && !Game.airborne && Game.pencil.open && Game.pencil.tip && W.Holds==EHolds::Nothing) {
+        FVector3f To=FVector3f(Body.InverseTransformVectorNoScale(FVector(Game.pencil.tipX,Game.pencil.tipY,Game.pencil.tipZ)*100.-Body.TransformPosition(FVector(-14.,0.,78.)))); To.Normalize();
+        if(To.Y>.12f) { To.X=FMath::Clamp(To.X,-.85f,.55f); To.Normalize(); W.bWands=true; W.Reach[1]=To*31.f; W.Tip[1]=To*.45f+FVector3f(0.f,0.f,.85f); W.Reach[0]=FVector3f(9.f,5.f,-38.f); W.Tip[0]=FVector3f(.15f,.95f,.25f); }
     }
     W.Bite=Fair.Bite;
     if(W.Holds!=EHolds::Nothing && (Which==EClip::Wave || Which==EClip::Whistle)) Mirror(S);      // then he waves with the other one
@@ -437,7 +451,8 @@ template<class TStance,class TBody> void AIslandPilot::HandsBusy(int Doing,const
     // ---- His dog, or a dinosaur.
     if(Afoot && Real<.5) {
         FVector At=FVector::ZeroVector; bool bOn=false;
-        if(Game.pet.stroking>.12 && Game.pet.doing==Pet::Doing::Stroke && Game.pet.Visible()) { const paws::V3 H=Paws.World(paws::Bone::Head,{0.,-.36,.80}); At=FVector(H.x,H.y,H.z)*100.; bOn=true; }
+        if(SamenPats(At)) bOn=true;                 // the dog of a friend
+        else if(Game.pet.stroking>.12 && Game.pet.doing==Pet::Doing::Stroke && Game.pet.strokedBy<0 && Game.pet.Visible()) { const paws::V3 H=Paws.World(paws::Bone::Head,{0.,-.36,.80}); At=FVector(H.x,H.y,H.z)*100.; bOn=true; }
         else if(Game.dinos.petting>.12) {
             const auto& B=Game.dinos.all[size_t(FMath::Clamp(Game.dinos.pats,0,Dinos::Count-1))];
             if(B.breed!=dino::Breed::Baby && B.breed!=dino::Breed::Klein) { W.bPat=W.bFlank=true; W.Spot=FVector3f(-12.f,float(FMath::Clamp(Game.dinos.HeBeside(P.x,P.y)*100.,18.,44.)),84.f); }
@@ -445,6 +460,7 @@ template<class TStance,class TBody> void AIslandPilot::HandsBusy(int Doing,const
         }
         if(bOn) { const FVector To=Body.InverseTransformPosition(At); if(To.Y>12. && To.Y<78. && FMath::Abs(To.X)<40. && To.Z>12. && To.Z<120.) { W.bPat=true; W.bFlank=false; W.Spot=FVector3f(To); } }
     }
+    alive::DierHanden(Game,Body,W);
     A.Hands.Do(W,Dt,S,Bones);
 }
 
@@ -584,16 +600,37 @@ void AIslandPilot::Enliven(FPuppet& One,int Clip,double Frame,double Speed,doubl
         const bool bOffroad=bOwn && !Rig && Game.active==Trail && StoryHelm;
         const FGrasp* Grasp=!bWheel && Which!=EClip::Drive?nullptr:bOwn?GraspOf(Type.id,Type.body):GraspOf("Botsauto",nullptr);
         const FPost* Post=Rig && Grasp && !bOffroad?PostOf(*Grasp):nullptr;                       // the same angle as ShowWagens gives that piece
-        const double Round=Post?Post->Amount*(Type.kind==island::Kind::Car && Game.Driving()?Rig->Wheel.Steer:PostSteer*M.steering):bOffroad?StoryWheel[0].Steer*2.4:Rig?Rig->Helm?Rig->Wheel.Steer*2.4:Rig->Wheel.Steer:0.;
+        const double Round=Post?Post->Paddle()?Paddles(*Post,Game.time,Game.Player().speed):Post->Amount*(Type.kind==island::Kind::Car && Game.Driving()?Rig->Wheel.Steer:PostSteer*M.steering):bOffroad?StoryWheel[0].Steer*2.4:Rig?Rig->Helm?Rig->Wheel.Steer*2.4:Rig->Wheel.Steer:0.;
         if(bOffroad) StoryHelm->SetRelativeRotation(FQuat(FVector(-FMath::Sin(1.10),0.,FMath::Cos(1.10)),FMath::DegreesToRadians(Round)));      // as IslandPerks.cpp does it for the others
         const double Steers=bOwn?M.steering:Which==EClip::Drive && Game.fair.on==Park::Bumpers?FMath::Clamp(Game.fair.cars[size_t(FMath::Clamp(Game.fair.seat,0,Park::BumperCount-1))].wheel,-1.,1.):0.;
         if(!HeroGuest) A.Seat.Sit(Grasp,Saddle,Steers,bOwn?FMath::Clamp(M.throttle,0.,1.):0.,Dt,S,Bones,Post || bOffroad || (Rig && (Rig->Fork || Rig->Helm))?&Round:nullptr);
+        // Behind his own eyes he is as big as the seat is made for: then he does not bend over to the wheel, or he looks at the back of his own sweater instead of the dials
+        // (23 December, Aventador and Porsche). Riding along his arms stay as they are, only his back is straight.
+        if(SeatShow.Big>0. && OwnSeat.in>.05) {
+            const float W=float(FMath::SmoothStep(.05,.6,OwnSeat.in)); Read(EClip::Drive,0.,Extra);
+            if(!HeroGuest) Mix(S,Extra,W);
+            else for(const int K:{int(B::Pelvis),int(B::Spine),int(B::Chest),int(B::Neck),int(B::Head)}) {
+                const int i=Place(K); S.Turn[i]=Nlerp(S.Turn[i],Extra.Turn[i],W);
+                if(const int Of=B::Keep[i].Moves; Of>=0) S.Shift[Of]=FMath::Lerp(S.Shift[Of],Extra.Shift[Of],W);
+            }
+        }
         if(const EFeet On=Saddle.bUp?FeetOf(HeroGuest?HeroGuest->Ride:bOwn?Type.id:nullptr):EFeet::None; On!=EFeet::None)
             A.Feet.Stand(On,HeroGuest?Pace.Size():Game.Player().speed,Steers,bOwn && Game.airborne,bOwn && Type.wagen && Game.wagens.Busy()?Game.wagens.Part(*Type.wagen):-1.,island::wagen::BeatOf(Game.time),Rig?Rig->Wagen.Push:0.,Dt,S,Bones);
         A.Burner.To(bOwn && !FCStringAnsi::Strcmp(Type.id,"Balloon")?FMath::SmoothStep(.35,1.3,Game.Player().vz):0.,7.,Dt);
         if(A.Burner.At>.003) {
             const float Up=float(FMath::Clamp(A.Burner.At,0.,1.)); const FVector3f Hand=Bones.P[B::HandR],Cord=Bones.P[B::Chest]+FVector3f(-24.f,16.f+float(1.5*FMath::Sin(A.Clock*9.)),50.f);
             FSeated::Reach(S,Bones,B::UarmR,B::FarmR,B::HandR,FMath::Lerp(Hand,Cord,Up),FVector3f(-.8f,-.5f,-.2f)); FSeated::All(S,Bones);
+        }
+        // Arms in the air, seen through his own eyes: straight up they are above the picture. There he throws them out before him, over the nose of the train.
+        if(PerchSort==0 && OwnPerch.in>.2 && HeroArms>.001) {
+            const float Up=float(FMath::SmoothStep(0.,1.,HeroArms)*FMath::SmoothStep(.2,.9,OwnPerch.in)); FSeated::All(S,Bones);
+            for(int e=0;e<2;e++) {
+                const int Upper=e?B::UarmR:B::UarmL, Fore=e?B::FarmR:B::FarmL, Hand=e?B::HandR:B::HandL;
+                const float Side=e?-1.f:1.f, Long=FVector3f::Dist(Bones.P[Upper],Bones.P[Fore])+FVector3f::Dist(Bones.P[Fore],Bones.P[Hand]);
+                const FVector3f Out(Side*(.16f+.05f*float(FMath::Sin(A.Clock*8.3+e*1.1))),.74f,.64f+.06f*float(FMath::Sin(A.Clock*13.1+e*2.3)));
+                FSeated::Reach(S,Bones,Upper,Fore,Hand,FMath::Lerp(Bones.P[Hand],Bones.P[Upper]+Out.GetSafeNormal()*Long*.95f,Up),FVector3f(Side*.7f,-.2f,-.7f));
+            }
+            FSeated::All(S,Bones);
         }
     } else A.SitsIn=-1;
     if(Sat<1.) {
@@ -852,6 +889,7 @@ int AIslandPilot::MirrorPose(double Dt,double& Frame,double& Fade)
 // whims nothing: what he does is what he does over there.
 struct FMateAlive
 {
+    FHands Palm;                                               // a giant with somebody on his open hand (IslandKleinReusShow.cpp)
     FDuoHands Two; FVector3f Hips=FVector3f(0.f,0.f,0.f);
     FEase Gest;                                                // how far his arms do what his movement says, while he sits
     FGang Gang; FSeated Seat; FStands Feet; TArray<float> Was; FEase Yaw, Pitch;
@@ -877,8 +915,9 @@ void AIslandPilot::DuoStep(EDuo What,double T,bool bFirst,int Which,const duo::S
     duo::Spot Me=HeThen, You=OtherThen;
     if(bGoes) { if(bFirst) { Me=DuoHere(); You=Along(HeThen,Me,OtherThen); } else { You=OtherNow; Me=Along(OtherThen,You,HeThen); } }
     else if(What==EDuo::Swing) { if(bFirst) You=OtherNow; else Me=DuoHere(); }
+    Me.z+=RoadDeck.Rise(Me.x,Me.y,Me.z); You.z+=RoadDeck.Rise(You.x,You.y,You.z);      // both on the tiles as they are drawn, or in the towns their hands miss each other by a hand's breadth
     duo::Spot Mine=Me, Yours=You; if(bFirst) duo::Places(What,T,Me,You,Mine,Yours); else duo::Places(What,T,You,Me,Yours,Mine);
-    if(What==EDuo::Hands && bFirst) Yours.z=Game.Floor(Yours.x,Yours.y,Yours.z+.4);
+    if(What==EDuo::Hands && bFirst) Yours.z=FloorDrawn(Yours.x,Yours.y,Yours.z+.4);
     FTransform At=DuoAt(Mine); Theirs=DuoAt(Yours);
     if(What==EDuo::Piggyback) {
         FTransform Hung; if(bFirst?BackOf(-1,Cast2.Hero.Was,OtherThen.tall,Hung):BackOf(Which,Theirs,HeroTall,Hung)) { FTransform Part; Part.Blend(bFirst?Theirs:At,Hung,float(duo::Soft(.12,.45,T))); (bFirst?Theirs:At)=Part; }
@@ -936,7 +975,7 @@ void AIslandPilot::EnlivenMate(int Who,FPuppet& One,const FMateDoes& Does,double
         Turned(B::Chest,About(X,.9*Air)); Turned(B::Neck,About(X,-.6*Air));
         if(Does.Guest) GoesAlong(A.Seat,*Does.Guest,S,Bones);
         else {
-            const FGrasp* Grasp=Does.Ride?GraspOf(Does.Ride,Does.RideBody):nullptr; const FPost* Post=Grasp && Does.bFront?PostOf(*Grasp):nullptr; const double Round=Post?Post->Amount*Does.Front:0.;
+            const FGrasp* Grasp=Does.Ride?GraspOf(Does.Ride,Does.RideBody):nullptr; const FPost* Post=Grasp && Does.bFront?PostOf(*Grasp):nullptr; const double Round=Post?Post->Paddle()?Paddles(*Post,Game.time,A.Pace.Size()):Post->Amount*Does.Front:0.;
             A.Seat.Sit(Grasp,Saddle,FMath::Clamp(Does.Steers,-1.,1.),0.,Dt,S,Bones,Post?&Round:nullptr);
         }
         if(const EFeet On=Saddle.bUp?FeetOf(In):EFeet::None; On!=EFeet::None) A.Feet.Stand(On,A.Pace.Size(),FMath::Clamp(Does.Steers,-1.,1.),false,-1.,island::wagen::BeatOf(Game.time),island::wagen::PushOf(A.Pace.Size(),1.),Dt,S,Bones);
@@ -952,6 +991,7 @@ void AIslandPilot::EnlivenMate(int Who,FPuppet& One,const FMateDoes& Does,double
         const duo::Hold H=bTwo?duo::Touch(Does.Duo.What,Does.Duo.T,DuoSpot(Body),DuoSpot(Does.Duo.Other),Does.Duo.bFirst):Does.Grips?*Does.Grips:duo::Hold();
         A.Two.Lean(bTwo?Does.Duo.What:Does.Grips?EDuo::Hands:EDuo::None,H,Does.Duo.bFirst,[&](const duo::Dot& D) { return FVector3f(Body.InverseTransformPosition(FVector(D.x,D.y,D.z)*100.)); },[&](const duo::Dot& D) { return FVector3f(Body.InverseTransformVectorNoScale(FVector(D.x,D.y,D.z))); },Big,Dt,S,Bones);
     } else A.Two.Forget();
+    if(const bool bHoudt=KleinHoudt(Who); bHoudt || A.Palm.Carry.At>.002) { FHandsWant W; if(bHoudt) W.Holds=EHolds::Flat; A.Palm.Do(W,Dt,S,Bones); }
     for(int i=0;i<Kinds;i++) Joint(S,i,Bones);
     // He looks at whoever is there, or where he goes.
     {

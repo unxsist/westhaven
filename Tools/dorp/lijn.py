@@ -163,6 +163,31 @@ if __name__ == "__main__":
     o = (2380., -2080.)
     out.write("constexpr double MijnStap=%.6f,MijnKetting0=%.1f,MijnKetting1=%.1f; constexpr V2 MijnBegin{%.1f,%.1f};\n" % (t[1] - t[0], *lift, *o))
     rij(out, "MijnPunten", q, b, o)
+    # ---- the volcano: the ash run down from the rim, and the rack railway up to it (points of the floor of its cabin)
+    grond3 = lees(HIER / "tmp/vuur.bin")
+    A = json.loads((HIER / "Tools/dorp/vuur.json").read_text())
+    xy3, s3 = baan(A["punten"])
+    z3, g3 = hoogte(xy3, s3, grond3, A["z0"], A["z1"], steil=(A["steil"], -.03), bocht=.02)
+    if z3 is None:
+        sys.exit("no ash run")
+    k = straal(xy3, s3)
+    v = loop(s3, z3, (-1, -1), 2., .36, .0075, 2.4)
+    print("AS long %.0f  radius least %.0f at %.0f  above ground mean %.1f most %.1f  on trestles %.0f m  steepest %.2f  speed most %.1f mean %.1f  %.0f s  sideways %.1f g" % (s3[-1], 1 / k.max(), s3[k.argmax()], (z3 - g3).mean(), (z3 - g3).max(), ((z3 - g3) > 3).sum() * 2, (np.diff(z3) / 2).min(), v.max(), v.mean(), (2 / v).sum(), (v ** 2 * k).max() / 9.81))
+    o = (890., 2230.)
+    out.write("constexpr double AsStap=%.6f; constexpr V2 AsBegin{%.1f,%.1f};\n" % (s3[1] - s3[0], *o))
+    rij(out, "AsPunten", np.column_stack([xy3, z3]), np.zeros(len(z3)), o)
+    B = A["spoor"]
+    n = int(np.hypot(B["naar"][0] - B["van"][0], B["naar"][1] - B["van"][1]) / 2)
+    t4 = np.linspace(0, 1, n + 1)
+    xy4 = np.column_stack([B["van"][i] + (B["naar"][i] - B["van"][i]) * t4 for i in (0, 1)])
+    s4 = t4 * np.hypot(*(xy4[-1] - xy4[0]))
+    z4, g4 = hoogte(xy4[::-1], s4, grond3, B["z1"], B["z0"], vrij=1.7, steil=(-2.3, 0.), bocht=.035, breed=1.7)
+    if z4 is None:
+        sys.exit("no rack railway")
+    z4, g4 = z4[::-1], g4[::-1]
+    print("VUURSPOOR long %.0f  height %.0f to %.0f  steepest %.2f  above ground mean %.1f most %.1f" % (np.hypot(np.diff(s4), np.diff(z4)).sum(), z4[0], z4[-1], (np.diff(z4) / np.diff(s4)).max(), (z4 - g4).mean(), (z4 - g4).max()))
+    out.write("constexpr double VuurStap=%.6f; constexpr V2 VuurBegin{%.1f,%.1f};\n" % (s4[1] - s4[0], *o))
+    rij(out, "VuurPunten", np.column_stack([xy4, z4]), np.zeros(len(z4)), o)
     out.close()
     if len(sys.argv) > 1:
         teken(HIER / "tmp/slee.bin", sys.argv[1] + "/slee.png", [(p, g)])

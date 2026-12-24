@@ -15,6 +15,10 @@
 #include "IslandJachten.h"
 #include "IslandZwaai.h"
 #include "IslandToren.h"
+#include "IslandRoei.h"
+#include "IslandSchijn.h"
+#include "IslandAarde.h"
+#include "IslandWindhal.h"
 
 namespace island
 {
@@ -72,7 +76,7 @@ struct Werf
     struct Note { int kind=0,which=0; double a=0.,b=0.,c=0.,d=0.; };
     enum Kind_ : int { JetAway=1, Hoist=2, Wand=3 };
     std::vector<Note> told,heard; void Hear(const Note& n);               // `heard`: what is for the rocket and the station waits for the next step
-    static bool Newest(int kind) { return kind==Hoist || kind==Wand; }      // of these only the last one counts; every other must arrive, once and in order
+    static bool Newest(int kind) { return kind==Hoist || kind==Wand || kind==Roei::Sails || kind==Schijn::Aims; }      // of these only the last one counts; every other must arrive, once and in order
 
     double clock=0.;                                                    // seconds of the world outside; whoever draws sets it, the tests let it run
     bool outside=false;                                                 // `clock` is set from outside
@@ -100,12 +104,12 @@ struct Werf
     At Tug() const; At Loader() const; double Loads() const;            // what works beside it: the pushback, the belt loader and how far that is against the hull
 
     // ---- Riding along in the plane: at a window, or in front with the wheel in his hands.
-    enum Ride : uint8_t { None, Window, Cockpit, Crane, Cannon, Scooped, Plons, Eend, Zoef };      // Scooped: he hangs in the net above the sea; Plons: in the lifeboat of the oil rig; Eend: in the duck that goes through the wash; Zoef: in the little plane
+    enum Ride : uint8_t { None, Window, Cockpit, Crane, Cannon, Scooped, Plons, Eend, Zoef, Draak, Beam, Earth, Blown };      // Scooped: he hangs in the net above the sea; Plons: in the lifeboat of the oil rig; Eend: in the duck that goes through the wash; Zoef: in the little plane; Draak: on the bench of the dragon boat; Beam: behind one of the great lamps
     Ride on=None; int side=-1; double since=0.; int trips=0;
     bool Busy() const { return on!=None; }
     struct Seat { double x,y,z,fx,fy,fz,ux,uy,uz; };
     Seat Sits() const;
-    enum class Offer : uint8_t { Nothing, Board, Off, Jump, Crane, Wand, Lever, Flat, Pipe, Cannon, Winch, Boat, Valve, Sail, Strike, Duck, Foam, Zoef };
+    enum class Offer : uint8_t { Nothing, Board, Off, Jump, Crane, Wand, Lever, Flat, Pipe, Cannon, Winch, Boat, Valve, Sail, Strike, Duck, Foam, Zoef, Row, Shine, Drill, Hole, Swap, Wheel, Float };
     Offer Near(const Game& g) const;
     bool Use(Game& g);
     void Drop(Game& g);
@@ -138,6 +142,10 @@ struct Werf
     Redding redding;                                                     // the lifeboat and the flame of the oil rig
     Jachten jachten;                                                     // the marina: sails, the little boats, the duck and its wash
     Zwaai zwaai;                                                         // the little plane that does what his arms say
+    Roei roei;                                                           // the dragon boat at the pier, and the bells in the bay
+    Schijn schijn;                                                       // the great lamps and their pictures on the clouds
+    Windhal wind;                                                        // the hangar where he lies on the wind, and is blown out of the roof
+    Aarde aarde;                                                         // the drill on the oil rig, and the hole right through the earth
     Toren toren;                                                         // the control tower: the gate of water, and what flies past the glass
 
     // ---- What it means to him.

@@ -5,6 +5,7 @@
 #include "IslandNaamklank.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 
 using namespace island;
@@ -27,6 +28,8 @@ void AIslandPilot::AnimateVisser(double Dt)
         S.bTried=true; const auto Row=[&](FVisserShow::FRow& R,const TCHAR* Name,int Count) { R.Body=CastMesh(Name,Count,0.f); if(!R.Body) return; for(int i=0;i<Count;i++) { const float Data[7]={1.f,1.f,1.f,-1.f,-1.f,-1.f,0.f}; for(int d=0;d<7;d++) R.Body->SetCustomDataValue(i,d,Data[d],false); } R.Body->MarkRenderStateDirty(); R.Now.Init(Away,Count); R.Was=R.Now; R.Body->SetVisibility(false); };
         Row(S.Fish,TEXT("/Game/Werf/SM_WerfVangstVis.SM_WerfVangstVis"),Vangst::Fishes); Row(S.Links,TEXT("/Game/Werf/SM_WerfOctoStuk.SM_WerfOctoStuk"),Vangst::Arms*Links);
     }
+    // The boat house is deep and dark: its lamps burn by day as well, softer at night when the lanterns between them do the work.
+    { const bool bShed=!bGarage && !bDress && FVector::Dist(Eye,FVector(-439.,111.,Ground+3.))<38.; for(auto* L:S.Shed) if(L) { if(L->IsVisible()!=bShed) L->SetVisibility(bShed); if(bShed) L->SetIntensity(float(210.-150.*Game.weather.Night())); } }
     const auto Send=[&](FVisserShow::FRow& R,bool bOn) {
         if(!R.Body) return; if(R.bUp!=bOn) { R.bUp=bOn; R.Body->SetVisibility(bOn); R.Was=R.Now; } if(!bOn) return;
         for(int i=0;i<R.Now.Num();i++) if(FVector::DistSquared(R.Now[i].GetLocation(),R.Was[i].GetLocation())>90000.) R.Was[i]=R.Now[i];

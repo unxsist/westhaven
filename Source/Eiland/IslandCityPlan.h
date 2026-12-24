@@ -109,6 +109,7 @@ struct Dressing { double x,y,z,yaw; Hang what; double size; int pick,lot; };
 const std::vector<Dressing>& Walls(int town);
 bool Planned(double x,double y);       // the same question as InCityZone
 inline double Amid(double x,double y) { double n=0.; for(int k=0;k<5;k++) n+=Planned(x+(k==1?170.:k==2?-170.:0.),y+(k==3?170.:k==4?-170.:0.))?.2:0.; return n; }       // 0 out in the country, 1 in the middle of a town: for what is heard and lit
+double Lawn(double x,double y);          // 1 close to the streets and the houses, 0 where the wild wood begins: there CountryAt says Town
 double Built(double x,double y);         // how much town there is here, 0..1: it fades out over a hundred metres and more
 
 // The race through a city: a closed line from the start on (z above Ground), and how far beside it one can drive.

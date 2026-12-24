@@ -3,6 +3,8 @@
 // and the controller is read here, straight from Windows, which gives it to whoever asks.
 #include "IslandSamenBank.h"
 #include "IslandSamenHelft.h"
+#include "IslandSamenGreep.h"
+#include "Async/Async.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/IInputProcessor.h"
@@ -20,6 +22,7 @@
 #include "Misc/Paths.h"
 #include "Widgets/SWindow.h"
 
+#include <atomic>
 #if PLATFORM_WINDOWS
 #include "Windows/AllowWindowsPlatformTypes.h"
 #include <windows.h>
@@ -34,9 +37,10 @@ namespace
 int Side=-1;                                       // 0 left, 1 right
 Halves* Both=nullptr;
 bool bUnseen=false;                                // without a screen: tests
-int Holding=0;                                     // the sort of controller in his hands
+int Holding=0;                                     // the sort of controller in his hands: 1 Xbox, 2 PlayStation 4, 3 PlayStation 5
+std::atomic<int> Helps{0};                         // a program that does something with controllers as well: 1 Steam, 2 DS4Windows
 
-struct FGrip { int Sort=0; uint16 Buttons=0; double Axis[6]{}; };      // left x, y, right x, y: -1 to 1; triggers 0 to 1
+struct FGrip : island::samen::Greep { int Sort=0; };
 FGrip Before;
 
 class FDoorman : public IInputProcessor
@@ -69,42 +73,28 @@ bool XboxGrip(int Index,double Now,FGrip& Out)
     // To ask for one that is not there takes Windows a long time: only now and then, and never two at once.
     if(!PadHere[Index]) { PadAgain[Index]=Now+2.+Index*.37; return false; }
     const auto& G=Is.Gamepad;
-    Out.Sort=1; Out.Buttons=G.wButtons;
+    Out.Sort=1; Out.buttons=G.wButtons;
     const SHORT Sticks[]={G.sThumbLX,G.sThumbLY,G.sThumbRX,G.sThumbRY};
-    for(int i=0;i<4;i++) Out.Axis[i]=FMath::Max(-1.,Sticks[i]/32767.);
-    Out.Axis[4]=G.bLeftTrigger/255.; Out.Axis[5]=G.bRightTrigger/255.;
+    for(int i=0;i<4;i++) Out.axis[i]=FMath::Max(-1.,Sticks[i]/32767.);
+    Out.axis[4]=G.bLeftTrigger/255.; Out.axis[5]=G.bRightTrigger/255.;
     return true;
 }
 
 // ---------------------------------------------------------------- and of the PlayStation sort (4 and 5), by cable and without
 struct FSony
 {
-    FString Path; HANDLE File=INVALID_HANDLE_VALUE; OVERLAPPED Over{}; uint8 Box[256]{}; bool bWaits=false, bFive=false, bGone=false;
-    FGrip Now; double Heard=-9.;
+    FString Path; HANDLE File=INVALID_HANDLE_VALUE; OVERLAPPED Over{}; uint8 Box[1024]{}; bool bWaits=false, bFive=false, bGone=false, bHeard=false, bSteady=false;
+    FGrip Now; double Last=0.;
     ~FSony()
     {
         if(File!=INVALID_HANDLE_VALUE) { if(bWaits) { DWORD Got=0; CancelIoEx(File,&Over); GetOverlappedResult(File,&Over,&Got,1); } CloseHandle(File); }
         if(Over.hEvent) CloseHandle(Over.hEvent);
     }
-    void Read(int Size)
-    {
-        const uint8* R=Box; const uint8 *Lever=nullptr,*Face=nullptr,*Trigger=nullptr;
-        if(R[0]==0x01 && bFive && Size>=40) { Lever=R+1; Trigger=R+5; Face=R+8; }
-        else if(R[0]==0x01 && Size>=10) { Lever=R+1; Face=R+5; Trigger=R+8; }
-        else if(R[0]==0x31 && bFive && Size>=12) { Lever=R+2; Trigger=R+6; Face=R+9; }
-        else if(R[0]==0x11 && !bFive && Size>=12) { Lever=R+3; Face=R+7; Trigger=R+10; }
-        else return;
-        FGrip G; G.Sort=2;
-        for(int i=0;i<4;i++) { const double V=(Lever[i]-127.5)/127.5; G.Axis[i]=i%2?-V:V; }
-        G.Axis[4]=Trigger[0]/255.; G.Axis[5]=Trigger[1]/255.;
-        static const uint16 Hat[]={XINPUT_GAMEPAD_DPAD_UP,XINPUT_GAMEPAD_DPAD_UP|XINPUT_GAMEPAD_DPAD_RIGHT,XINPUT_GAMEPAD_DPAD_RIGHT,XINPUT_GAMEPAD_DPAD_RIGHT|XINPUT_GAMEPAD_DPAD_DOWN,
-            XINPUT_GAMEPAD_DPAD_DOWN,XINPUT_GAMEPAD_DPAD_DOWN|XINPUT_GAMEPAD_DPAD_LEFT,XINPUT_GAMEPAD_DPAD_LEFT,XINPUT_GAMEPAD_DPAD_LEFT|XINPUT_GAMEPAD_DPAD_UP};
-        if((Face[0]&15)<8) G.Buttons|=Hat[Face[0]&15];
-        static const struct { int Byte; uint8 Bit; uint16 Is; } Map[]={{0,0x20,XINPUT_GAMEPAD_A},{0,0x40,XINPUT_GAMEPAD_B},{0,0x10,XINPUT_GAMEPAD_X},{0,0x80,XINPUT_GAMEPAD_Y},
-            {1,0x01,XINPUT_GAMEPAD_LEFT_SHOULDER},{1,0x02,XINPUT_GAMEPAD_RIGHT_SHOULDER},{1,0x10,XINPUT_GAMEPAD_BACK},{1,0x20,XINPUT_GAMEPAD_START},{1,0x40,XINPUT_GAMEPAD_LEFT_THUMB},{1,0x80,XINPUT_GAMEPAD_RIGHT_THUMB}};
-        for(const auto& Each:Map) if(Face[Each.Byte]&Each.Bit) G.Buttons|=Each.Is;
-        Now=G;
-    }
+    // By cable it never stops speaking: half a second of silence, and he lets go of everything; three, and it has gone. Without a cable it only
+    // speaks when something changes: then silence says nothing, and it has gone when Windows says so (Listen, FindSony).
+    double Silent(double Time) const { return Time-Last; }
+    bool Here(double Time) const { return !bGone && bHeard && !(bSteady && Silent(Time)>3.); }
+    FGrip Hand(double Time) const { FGrip Out; if(!bSteady || Silent(Time)<.5) Out=Now; Out.Sort=Now.Sort; return Out; }
     void Listen(double Time)
     {
         // Whatever lies ready: it sends a few hundred times a second, and only the last one counts.
@@ -115,55 +105,83 @@ struct FSony
                 if(ReadFile(File,Box,sizeof(Box),nullptr,&Over) || GetLastError()==ERROR_IO_PENDING) bWaits=true; else { bGone=true; break; }
             }
             if(!GetOverlappedResult(File,&Over,&Got,0)) { if(GetLastError()!=ERROR_IO_INCOMPLETE) { bGone=true; bWaits=false; } break; }
-            bWaits=false; Read(int(Got)); Heard=Time;
+            bWaits=false; if(Now.Read(Box,int(Got),bFive)) { Now.Sort=bFive?3:2; bHeard=true; bSteady=Now.Steady(Box,int(Got)); Last=Time; }
         }
     }
 };
 TArray<TUniquePtr<FSony>> Sony; double SonyAgain=0.;
+int Shut=0;                                        // the sort of one that is there, but that another program keeps to itself: then that program gives us a copy
+
+// For the tests, where nobody has one: -SonyPijp=<name> is a pipe that says what a PlayStation 5 controller would say (Tools/samen/invoer.ps1).
+const FString& Pipe() { static const FString Name=[] { FString N; return FParse::Value(FCommandLine::Get(),TEXT("SonyPijp="),N)?TEXT("\\\\.\\pipe\\")+N:FString(); }(); return Name; }
+void AddSony(const TCHAR* Name,bool bFive)
+{
+    const FString Path(Name); const bool bPipe=Path==Pipe();
+    Sony.RemoveAll([&](const TUniquePtr<FSony>& Each) { return Each->bGone && Each->Path==Path; });      // it was away for a moment
+    if(Sony.ContainsByPredicate([&](const TUniquePtr<FSony>& Each) { return Each->Path==Path; })) return;
+    auto One=MakeUnique<FSony>(); One->Path=Path; One->bFive=bFive;
+    One->File=CreateFileW(Name,GENERIC_READ|(bPipe?FILE_WRITE_ATTRIBUTES:0),FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,FILE_FLAG_OVERLAPPED,nullptr);
+    if(One->File==INVALID_HANDLE_VALUE) {
+        static bool bTold=false; if(!bPipe) Shut=bFive?3:2;
+        if(!bPipe && !bTold) { bTold=true; UE_LOG(LogTemp,Display,TEXT("SAMEN_BANK a controller of the PlayStation sort, but another program keeps it to itself (%u)"),GetLastError()); }
+        return;
+    }
+    if(bPipe) { DWORD Mode=PIPE_READMODE_MESSAGE; SetNamedPipeHandleState(One->File,&Mode,nullptr,nullptr); }
+    One->Over.hEvent=CreateEventW(nullptr,1,0,nullptr); Sony.Add(MoveTemp(One));
+    UE_LOG(LogTemp,Display,TEXT("SAMEN_BANK a controller of the PlayStation sort (%d)"),bFive?5:4);
+}
+// Steam makes a mouse of a controller while its own window is not in front, and opens itself at the PS button. Nothing in here can stop that:
+// it is said to whoever holds the controller. Asked beside the game, for it takes a few milliseconds.
+void FindHelpers(double Now)
+{
+    static double Again=0.; if(Now<Again) return;
+    Again=Now+20.;
+    Async(EAsyncExecution::ThreadPool,[] { Helps=FPlatformProcess::IsApplicationRunning(TEXT("steam.exe"))?1:FPlatformProcess::IsApplicationRunning(TEXT("DS4Windows.exe"))?2:0; });
+}
 
 void FindSony(double Now)
 {
     if(Now<SonyAgain) return;
-    SonyAgain=Now+3.;
-    Sony.RemoveAll([](const TUniquePtr<FSony>& Each) { return Each->bGone; });
+    SonyAgain=Now+1.5; TSet<FString> There; Shut=0;
+    if(!Pipe().IsEmpty()) { There.Add(Pipe()); AddSony(*Pipe(),true); }
     UINT Count=0;
-    if(GetRawInputDeviceList(nullptr,&Count,sizeof(RAWINPUTDEVICELIST)) || !Count) return;
-    TArray<RAWINPUTDEVICELIST> List; List.SetNumZeroed(int(Count)+4); Count=UINT(List.Num());
-    const UINT Found=GetRawInputDeviceList(List.GetData(),&Count,sizeof(RAWINPUTDEVICELIST));
-    if(Found==UINT(-1)) return;
-    for(UINT i=0;i<Found;i++) {
-        if(List[int(i)].dwType!=RIM_TYPEHID) continue;
-        RID_DEVICE_INFO What{}; What.cbSize=sizeof(What); UINT Size=sizeof(What);
-        if(GetRawInputDeviceInfoW(List[int(i)].hDevice,RIDI_DEVICEINFO,&What,&Size)==UINT(-1) || What.hid.dwVendorId!=0x054c || What.hid.usUsagePage!=1 || What.hid.usUsage!=5) continue;
-        const DWORD Is=What.hid.dwProductId; const bool Five=Is==0x0ce6 || Is==0x0df2, Four=Is==0x05c4 || Is==0x09cc || Is==0x0ba0;
-        if(!Five && !Four) continue;
-        TCHAR Name[512]{}; Size=510;
-        if(GetRawInputDeviceInfoW(List[int(i)].hDevice,RIDI_DEVICENAME,Name,&Size)==UINT(-1)) continue;
-        const FString Path(Name);
-        if(Sony.ContainsByPredicate([&](const TUniquePtr<FSony>& Each) { return Each->Path==Path; })) continue;
-        auto One=MakeUnique<FSony>(); One->Path=Path; One->bFive=Five;
-        One->File=CreateFileW(Name,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,FILE_FLAG_OVERLAPPED,nullptr);
-        One->Over.hEvent=CreateEventW(nullptr,1,0,nullptr);
-        if(One->File==INVALID_HANDLE_VALUE) continue;
-        Sony.Add(MoveTemp(One));
-        UE_LOG(LogTemp,Display,TEXT("SAMEN_BANK a controller of the PlayStation sort"));
+    if(!GetRawInputDeviceList(nullptr,&Count,sizeof(RAWINPUTDEVICELIST))) {
+        TArray<RAWINPUTDEVICELIST> List; List.SetNumZeroed(int(Count)+4); Count=UINT(List.Num());
+        const UINT Found=GetRawInputDeviceList(List.GetData(),&Count,sizeof(RAWINPUTDEVICELIST));
+        if(Found==UINT(-1)) return;
+        for(UINT i=0;i<Found;i++) {
+            if(List[int(i)].dwType!=RIM_TYPEHID) continue;
+            RID_DEVICE_INFO What{}; What.cbSize=sizeof(What); UINT Size=sizeof(What);
+            if(GetRawInputDeviceInfoW(List[int(i)].hDevice,RIDI_DEVICEINFO,&What,&Size)==UINT(-1) || What.hid.dwVendorId!=0x054c || What.hid.usUsagePage!=1 || What.hid.usUsage!=5) continue;
+            const DWORD Is=What.hid.dwProductId; const bool Five=Is==0x0ce6 || Is==0x0df2, Four=Is==0x05c4 || Is==0x09cc || Is==0x0ba0;
+            if(!Five && !Four) continue;
+            TCHAR Name[512]{}; Size=510;
+            if(GetRawInputDeviceInfoW(List[int(i)].hDevice,RIDI_DEVICENAME,Name,&Size)==UINT(-1)) continue;
+            There.Add(FString(Name)); AddSony(Name,Five);
+        }
     }
+    Sony.RemoveAll([&](const TUniquePtr<FSony>& Each) { return Each->bGone || !There.Contains(Each->Path); });       // the cable is out, or it fell asleep
     Sony.Sort([](const TUniquePtr<FSony>& A,const TUniquePtr<FSony>& B) { return A->Path<B->Path; });
+    if(Sony.Num() || Shut) FindHelpers(Now); else Helps=0;
 }
 
-// The controller of this half. One: for whoever does not have the keyboard. Two: each his own.
+// The controller of this half (IslandSamenGreep.h, Verdeler): one is for whoever does not have the keyboard, two: each his own.
 FGrip Grip(double Now)
 {
-    FGrip Out;
-    if(Both && Both->robot.load()) {
+    FGrip Out; const uint32 Robot=Both?Both->robot.load():0u;
+    const auto Written=[](FGrip& G) { G.buttons=uint16(Both->buttons.load()); for(int i=0;i<6;i++) G.axis[i]=Both->stick[i].load()/(i<4?32767.:255.); };
+    if(Robot==1 || Robot==2) {
         // A robot plays with one controller.
-        if(!bank::Keys()) { Out.Sort=1; Out.Buttons=uint16(Both->buttons.load()); for(int i=0;i<6;i++) Out.Axis[i]=Both->stick[i].load()/(i<4?32767.:255.); }
+        if(!bank::Keys()) { Out.Sort=Robot==2?3:1; Written(Out); }
         return Out;
     }
     FindSony(Now);
-    int Nth=bank::Keys()?1:0;
-    for(int i=0;i<4;i++) { FGrip One; if(XboxGrip(i,Now,One) && Nth--==0) Out=One; }
-    for(const auto& Each:Sony) { Each->Listen(Now); if(!Each->bGone && Now-Each->Heard<4. && Nth--==0) Out=Each->Now; }
+    constexpr int Most=8; static island::samen::Verdeler Deals; island::samen::Greep All[Most]; bool Here[Most]{}; double Silent[Most]{}; int Sort[Most]{};
+    for(int i=0;i<Sony.Num() && i<4;i++) { auto& Each=*Sony[i]; Each.Listen(Now); if(Each.Here(Now)) { All[i]=Each.Hand(Now); Here[i]=true; Silent[i]=Each.Silent(Now); Sort[i]=Each.Now.Sort; } }
+    for(int i=0;i<4;i++) { FGrip One; if(XboxGrip(i,Now,One)) { All[4+i]=One; Here[4+i]=true; Sort[4+i]=Shut?Shut:1; } }
+    if(Robot==3 && Both->buttons.load()>>16) { FGrip One; Written(One); All[7]=One; Here[7]=true; Sort[7]=1; }        // and beside the pipe a copy of the Xbox sort, as DS4Windows makes
+    const int Which=Deals.Of(All,Here,Silent,Most,bank::Keys(),FApp::GetDeltaTime());
+    if(Which>=0) { static_cast<island::samen::Greep&>(Out)=All[Which]; Out.Sort=Sort[Which]; }
     return Out;
 }
 
@@ -216,11 +234,11 @@ void Tell(APlayerController* PC,const FGrip& Now)
         {XINPUT_GAMEPAD_DPAD_UP,EKeys::Gamepad_DPad_Up},{XINPUT_GAMEPAD_DPAD_DOWN,EKeys::Gamepad_DPad_Down},{XINPUT_GAMEPAD_DPAD_LEFT,EKeys::Gamepad_DPad_Left},{XINPUT_GAMEPAD_DPAD_RIGHT,EKeys::Gamepad_DPad_Right},
         {XINPUT_GAMEPAD_LEFT_SHOULDER,EKeys::Gamepad_LeftShoulder},{XINPUT_GAMEPAD_RIGHT_SHOULDER,EKeys::Gamepad_RightShoulder},{XINPUT_GAMEPAD_LEFT_THUMB,EKeys::Gamepad_LeftThumbstick},{XINPUT_GAMEPAD_RIGHT_THUMB,EKeys::Gamepad_RightThumbstick},
         {XINPUT_GAMEPAD_BACK,EKeys::Gamepad_Special_Left},{XINPUT_GAMEPAD_START,EKeys::Gamepad_Special_Right}};
-    for(const auto& Each:Buttons) if((Now.Buttons^Before.Buttons)&Each.Bit) Button(Each.Key,(Now.Buttons&Each.Bit)!=0);
+    for(const auto& Each:Buttons) if((Now.buttons^Before.buttons)&Each.Bit) Button(Each.Key,(Now.buttons&Each.Bit)!=0);
     static const FKey Axes[]={EKeys::Gamepad_LeftX,EKeys::Gamepad_LeftY,EKeys::Gamepad_RightX,EKeys::Gamepad_RightY,EKeys::Gamepad_LeftTriggerAxis,EKeys::Gamepad_RightTriggerAxis};
-    for(int i=0;i<6;i++) if(Now.Axis[i]!=Before.Axis[i] || Now.Axis[i]!=0.) PC->InputKey(FInputKeyEventArgs(Viewport,Device,Axes[i],float(Now.Axis[i]),float(FApp::GetDeltaTime()),1,FPlatformTime::Cycles64()));
+    for(int i=0;i<6;i++) if(Now.axis[i]!=Before.axis[i] || Now.axis[i]!=0.) PC->InputKey(FInputKeyEventArgs(Viewport,Device,Axes[i],float(Now.axis[i]),float(FApp::GetDeltaTime()),1,FPlatformTime::Cycles64()));
     static const FKey Pulls[]={EKeys::Gamepad_LeftTrigger,EKeys::Gamepad_RightTrigger};
-    for(int i=0;i<2;i++) if(const bool bNow=Now.Axis[4+i]>.12; bNow!=(Before.Axis[4+i]>.12)) Button(Pulls[i],bNow);
+    for(int i=0;i<2;i++) if(const bool bNow=Now.axis[4+i]>.12; bNow!=(Before.axis[4+i]>.12)) Button(Pulls[i],bNow);
 #endif
     Before=Now;
 }
@@ -257,10 +275,45 @@ void Frame()
 }
 }
 
+#if PLATFORM_WINDOWS
+// One game by itself: the engine knows a controller of the Xbox sort, and one of the PlayStation sort is read here (Kopie, when there is one of each).
+static void OneGame()
+{
+    const double Now=FPlatformTime::Seconds();
+    FindSony(Now);
+    if(!Sony.Num() && !Before.Sort) { Holding=Shut; return; }
+    APlayerController* PC=Player(); if(!PC) return;
+    static island::samen::Kopie Twin; FGrip Out; island::samen::Greep Others[4]; bool Here[4]{};
+    for(int i=0;i<4;i++) { FGrip One; Here[i]=XboxGrip(i,Now,One); Others[i]=One; }
+    // By cable and without at the same time it may stand in the list twice: the one that he moves.
+    using island::samen::Verdeler; double Quiet=0.;
+    for(const auto& Each:Sony) {
+        Each->Listen(Now); if(!Each->Here(Now)) continue;
+        const FGrip One=Each->Hand(Now); const double Since=Each->Silent(Now);
+        if(!Out.Sort || (Verdeler::Busy(One) && Since<4. && (!Verdeler::Busy(Out) || Quiet>4.))) { Out=One; Quiet=Since; }
+    }
+    Holding=Out.Sort;
+    if(Out.Sort && !Twin.Look(Out,Others,Here,4,FApp::GetDeltaTime())) { const int Is=Out.Sort; Out=FGrip(); Out.Sort=Is; }      // the engine hands on the copy
+    Tell(PC,Out);
+}
+#endif
+
 bool bank::On() { return Side>=0; }
 bool bank::Right() { return Side==1; }
 bool bank::Keys() { return Side<0 || (Both?int(Both->keys.load())==Side:Side==0); }
 bool bank::Pads() { return Holding>0; }
+void bank::Pretend(int Sort) { if(Side<0) { Holding=Sort%10; Helps=Sort/10; } }
+bool bank::Sony() { return Holding>=2; }
+bool bank::Five() { return Holding==3; }
+int bank::Helper() { return Helps.load(); }
+bool bank::Piped()
+{
+#if PLATFORM_WINDOWS
+    return !Pipe().IsEmpty();
+#else
+    return false;
+#endif
+}
 FString bank::Folder() { return Side==1?FPaths::ProjectSavedDir()/TEXT("Papa"):FPaths::ProjectSavedDir(); }
 Halves* bank::Shared() { return Both; }
 
@@ -281,14 +334,49 @@ FIntRect bank::Place()
 
 // Two pictures out of one card: they take turns, so each of them has half of the time and half of the memory. What costs the
 // most and shows the least in half a screen gives way first; the sharpness does the rest by itself.
+//
+// Whole numbers go in as whole numbers: the engine writes a float down with "%g" before the dial reads it, so 1048576 became "1.04858e+06" and the
+// dial took the 1 of it. Every house and tree was gone from both halves. That is why each of them is read back as well, and says so when it differs.
+static TArray<TPair<const TCHAR*,float>> Asked;
 static void Dials(const TArray<TPair<const TCHAR*,float>>& All)
 {
-    for(const auto& Each:All) if(auto* Var=IConsoleManager::Get().FindConsoleVariable(Each.Key)) Var->Set(Each.Value,ECVF_SetByCode);
+    for(const auto& Each:All) {
+        if(auto* Var=IConsoleManager::Get().FindConsoleVariable(Each.Key)) {
+            if(const int32 Whole=FMath::RoundToInt32(Each.Value); float(Whole)==Each.Value) Var->Set(Whole,ECVF_SetByCode); else Var->Set(Each.Value,ECVF_SetByCode);
+        }
+        Asked.RemoveAll([&](const auto& Had) { return FCString::Stricmp(Had.Key,Each.Key)==0; }); Asked.Add(Each);
+    }
+    // Also what was set before: nothing between the first dials and these may have turned them back.
+    FString Off;
+    for(const auto& Each:Asked) {
+        const auto* Var=IConsoleManager::Get().FindConsoleVariable(Each.Key); const float Got=Var?Var->GetFloat():0.f;
+        if(!Var) Off+=FString::Printf(TEXT(" %s=%g/unknown"),Each.Key,double(Each.Value));
+        else if(FMath::Abs(Got-Each.Value)>.001f*FMath::Max(1.f,FMath::Abs(Each.Value))) Off+=FString::Printf(TEXT(" %s=%.8g/%.8g"),Each.Key,double(Each.Value),double(Got));
+    }
+    if(Off.IsEmpty()) { UE_LOG(LogTemp,Display,TEXT("SAMEN_DIALS all %d as asked"),Asked.Num()); }
+    else { UE_LOG(LogTemp,Error,TEXT("SAMEN_DIALS NOT GOOD%s"),*Off); }
 }
 void bank::Begin()
 {
-    FString Which;
-    if(!FParse::Value(FCommandLine::Get(),TEXT("Bank="),Which)) return;
+    FString Which; const bool bHalf=FParse::Value(FCommandLine::Get(),TEXT("Bank="),Which);
+#if PLATFORM_WINDOWS
+    for(const TCHAR* Name:{TEXT("xinput1_4.dll"),TEXT("xinput1_3.dll"),TEXT("xinput9_1_0.dll")}) if(HMODULE Lib=LoadLibraryW(Name)) { AskPad=reinterpret_cast<FAskPad>(reinterpret_cast<void*>(GetProcAddress(Lib,"XInputGetState"))); if(AskPad) break; }
+    // Nobody holds a controller in a test, but for the test of the controller.
+    if(!bHalf && (!Pipe().IsEmpty() || !FParse::Param(FCommandLine::Get(),TEXT("unattended"))) && !IsRunningCommandlet()) FCoreDelegates::OnBeginFrame.AddStatic(&OneGame);
+#endif
+    if(!bHalf) {
+#if PLATFORM_WINDOWS && !WITH_EDITOR
+        // Two of them play here already ("Samen spelen" is on), and he pressed the other picture on the desktop as well: a third one does
+        // not fit. It goes before there is anything to see, and theirs come to the front.
+        if(HANDLE Two=FParse::Param(FCommandLine::Get(),TEXT("unattended"))?nullptr:OpenMutexW(SYNCHRONIZE,0,L"Local\\WesthavenSamenSpelen")) {
+            CloseHandle(Two);
+            if(HANDLE Room=OpenFileMappingW(FILE_MAP_READ,0,island::samen::HalvesName)) if(const auto* They=static_cast<const Halves*>(MapViewOfFile(Room,FILE_MAP_READ,0,0,sizeof(Halves))))
+                if(HWND W=reinterpret_cast<HWND>(UPTRINT(They->half[FMath::Min(1u,They->keys.load())].window.load())); W && IsWindow(W)) SetForegroundWindow(W);
+            FPlatformMisc::RequestExit(true);
+        }
+#endif
+        return;
+    }
     Side=Which==TEXT("rechts")?1:0;
     bUnseen=FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen"));
     // The engine looks these up when it makes the window, a moment from now. Nothing of it is written down.
@@ -302,11 +390,17 @@ void bank::Begin()
         if(Both && Both->known.load()!=Halves::Known) Both->known=Halves::Known;      // started by hand: new memory is all zeros
         if(Both) Both->half[Side].pid=GetCurrentProcessId();
     }
-    for(const TCHAR* Name:{TEXT("xinput1_4.dll"),TEXT("xinput1_3.dll"),TEXT("xinput9_1_0.dll")}) if(HMODULE Lib=LoadLibraryW(Name)) { AskPad=reinterpret_cast<FAskPad>(reinterpret_cast<void*>(GetProcAddress(Lib,"XInputGetState"))); if(AskPad) break; }
 #endif
-    // Half of the memory of the card, before anything takes its place in it.
-    Dials({{TEXT("r.Streaming.PoolSize"),2600.f},{TEXT("r.Nanite.Streaming.StreamingPoolSize"),Side?384.f:512.f},{TEXT("r.Shadow.Virtual.MaxPhysicalPages"),2048.f}});      // counted on 23 December: the last two alone lay on the card twice, 2 x 1.5 GB
+    // Half of the memory of the card, before anything takes its place in it. Counted in the package with Tools/samen/kaart.ps1 (its list: kaart.py), with
+    // photographs of the same places beside each other: together the halves hold 13 GB while they play.
+    Dials({{TEXT("r.Nanite.MaxCandidateClusters"),4194304.f},{TEXT("r.Nanite.MaxVisibleClusters"),2097152.f},{TEXT("r.Nanite.MaxNodes"),1048576.f},{TEXT("r.Nanite.MaxCandidatePatches"),262144.f},{TEXT("r.Nanite.MaxVisiblePatches"),262144.f},
+        {TEXT("r.Nanite.Streaming.StreamingPoolSize"),384.f},{TEXT("r.Shadow.Virtual.MaxPhysicalPages"),1536.f},{TEXT("r.LumenScene.SurfaceCache.AtlasSize"),3072.f},{TEXT("r.LumenScene.GlobalSDF.Resolution"),144.f},
+        {TEXT("r.Lumen.ScreenProbeGather.RadianceCache.ProbeAtlasResolutionInProbes"),96.f},{TEXT("r.Lumen.TranslucencyVolume.RadianceCache.ProbeAtlasResolutionInProbes"),96.f},
+        {TEXT("RHI.TransientAllocator.GarbageCollectLatency"),600.f},        // what only the first pictures needed is given back after ten seconds, not after thirty-three
+        {TEXT("r.Streaming.PoolSize"),2600.f},{TEXT("r.Streaming.MaxEffectiveScreenSize"),950.f}});      // the picture is drawn at 45 to 80 % of its height: 650 to 1150 lines
     FCoreDelegates::OnBeginFrame.AddStatic(&Frame);
+    // Whoever closes his half in the ordinary way says so: the starter then never takes it for one that fell over.
+    FCoreDelegates::OnEnginePreExit.AddLambda([] { if(Both && !Both->stop.load()) Both->stop=1u; });
     UE_LOG(LogTemp,Display,TEXT("SAMEN_BANK the %s half"),Side?TEXT("right"):TEXT("left"));
 }
 
@@ -326,8 +420,18 @@ void bank::Told(int Slot) { if(Both && Side>=0) Both->half[Side].slot=uint32(Slo
 void bank::Where(double X,double Y,double Look,bool bMenu) { if(Both && Side>=0) { auto& He=Both->seen[Side]; He.x=int32(X*100.); He.y=int32(Y*100.); He.look=int32(Look*1000.); He.menu=bMenu?1:0; } }
 int bank::Beside() { return Both && Side>=0 && Both->half[1-Side].pid.load()?int(Both->half[1-Side].slot.load())-1:-1; }
 void bank::Swap() { if(Both && Side>=0) { Both->keys=1u-FMath::Min(1u,Both->keys.load()); Both->swaps++; } }
-void bank::Stop() { if(Both && Side>=0) Both->stop=1u; }
-bool bank::Stopped() { return Both && Side>=0 && Both->stop.load()!=0; }
+void bank::Stop() { if(Both && Side>=0) Both->stop=Both->stop.load()+1u; }
+// The pause button and the button beside it are neighbours: on a controller he has to mean it, or the child's evening is over by one slip.
+static double Sure=0.;
+bool bank::Leave(bool bPress,bool bDown,double Dt)
+{
+    if(Side<0) return bPress;
+    if(!bDown) { Sure=0.; return false; }
+    if(!bPress && Sure<=0.) return false;
+    const bool bBefore=Sure>=1.; Sure+=FMath::Max(Dt,.001)/.8; return Sure>=1. && !bBefore;
+}
+double bank::Leaving() { return Side<0?0.:FMath::Min(1.,Sure); }
+int bank::Stopped() { return Both && Side>=0?int(Both->stop.load()):0; }
 
 bool bank::Starter(FString& Program)
 {

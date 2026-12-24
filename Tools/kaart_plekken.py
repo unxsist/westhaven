@@ -199,6 +199,30 @@ def drawbridge():
     line(s,[(54,74),(78,38)],4.6,'#e8a04b'); line(s,[(126,74),(102,38)],4.6,'#e8a04b'); line(s,[(46,36),(78,38)],1.4,'#ffffff'); line(s,[(134,36),(102,38)],1.4,'#ffffff')
     flat(s,[(76,86),(104,86),(98,98),(82,98)],'#ffffff'); line(s,[(90,86),(90,60)],1.8,'#9a6233'); flat(s,[(91,60),(108,80),(91,80)],'#ff5031'); return s.picture()
 
+def giraffe():
+    s=Sheet(150,172); gold,spot='#ffc93c','#b4682c'
+    line(s,[(6,30),(80,22),(146,44)],1.7,'#ff5031'); line(s,[(6,40),(80,33),(146,56)],1.7,'#2f8bff')      # the two cables he flies along
+    for x in(46,60,86,99): line(s,[(x,118),(x+1,140),(x,160)],6.,'#e9ad2f'); ball(s,x,162,8,4.5,'#6b4226')
+    line(s,[(36,104),(24,116),(24,130)],2.6,'#e9ad2f'); ball(s,24,134,5,7,'#6b4226')
+    ball(s,72,108,42,24,gold); trunk(s,[(98,104),(112,74),(104,38)],[17,13,11],gold)
+    for x,y,a,b in((52,102,9,7),(72,98,8,7),(64,116,8,6),(86,112,9,7),(104,92,7,8),(109,73,6,7),(106,55,5,6),(42,114,5,5)): ball(s,x,y,a,b,spot)
+    for x in(97,109): line(s,[(x,28),(x,18),(x-1,10)],2.4,'#e9ad2f'); ball(s,x-1,9,4.6,4.6,'#6b4226')
+    ball(s,88,28,10,5.5,gold,-.4); ball(s,106,34,19,15,gold); ball(s,124,42,14,10,'#ffe2a0'); ball(s,130,39,2.,2.4,'#6b4226')
+    line(s,[(118,47),(125,51),(132,47)],1.4,'#6b4226'); eye(s,108,30,7.); cheek(s,107,43,5.); return s.picture()
+def fishers():
+    s=Sheet(178,148); water(s,6,172,112,'#33a9dc')
+    for x in range(22,134,16): line(s,[(x,96),(x,122)],3.,'#8a5a34')
+    box(s,12,90,140,99,'#b57a45',2.)
+    for x,c,h in((18,'#ff5a4a',44),(56,'#ffce3a',52),(94,'#3fa9f0',42)):
+        flat(s,[(x,90),(x,90-h+14),(x+17,90-h-6),(x+34,90-h+14),(x+34,90)],c); line(s,[(x-3,90-h+17),(x+17,90-h-7),(x+37,90-h+17)],2.6,'#ffffff'); door(s,x+11,90,11,20,'#5b3a26'); window(s,x+25,76,8,10)
+    box(s,146,48,162,110,'#ffffff',2.); box(s,146,62,162,74,'#ff5031',1.); box(s,146,88,162,100,'#ff5031',1.); box(s,143,42,165,50,'#3a4560',2.); ball(s,154,36,8,8,'#ffe98a'); flat(s,[(142,32),(154,18),(166,32)],'#ff5031')
+    return s.picture()
+def domes():
+    s=Sheet(166,156); water(s,8,158,120,'#2fb4e6'); flat(s,[(10,120),(24,84),(60,52),(104,40),(142,64),(156,120)],'#d8b88a')
+    for x,y,w,h in((22,84,40,34),(98,82,44,36),(58,52,42,34)):
+        box(s,x,y,x+w,y+h,'#ffffff',4.); s.put(cover(np.maximum(egg(s,x+w/2,y+2,w*.36,w*.38),s.Y-y-2)),shade(s,rgb('#2f7fe0'),x+w/2-3,y-6,w*.4)); line(s,[(x+w/2,y-w*.36),(x+w/2,y-w*.36-8)],1.5,'#ffcf3a'); door(s,x+w*.32,y+h,11,20,'#2f7fe0'); window(s,x+w*.72,y+h*.45,8,9)
+    box(s,60,92,92,120,'#fff8ec',3.); door(s,76,120,13,20,'#2f7fe0'); ball(s,14,118,9,7,'#ff6fb1'); ball(s,150,116,10,8,'#ff6fb1'); return s.picture()
+
 names={'Igloo':igloo,'Yurt':yurt,'Stilt':stilt,'Clay':clay,'Pagoda':pagoda,'Candy':candy,'TreeHouse':treehouse,'HouseBoat':houseboat,'Turf':turf,'Market':market,'Church':church,'Fish':fish,'Fountain':fountain,'Sunny':sunny,'Park':park,
     'IceCave':icecave,'Mammoth':mammoth,'Bones':bones,'Dolmen':dolmen,'Toadstool':toadstool,'Blossom':blossom,'Temple':temple,'Geyser':geyser,'Rainbow':rainbow,'Dune':dune,'BlueHole':bluehole,'Lion':lion,'Baobab':baobab,'Organ':organ,
-    'SunHall':sunhall,'RockGate':rockgate,'Bridge':bridge,'Tunnel':tunnel,'DrawBridge':drawbridge,'Summit':summit}
+    'SunHall':sunhall,'RockGate':rockgate,'Bridge':bridge,'Tunnel':tunnel,'DrawBridge':drawbridge,'Summit':summit,'Giraffe':giraffe,'Fishers':fishers,'Domes':domes}

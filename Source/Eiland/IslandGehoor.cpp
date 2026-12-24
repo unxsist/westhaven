@@ -316,7 +316,7 @@ void Ears::Feet(const Game& g,const Scene& s,double dt)
     const auto sound=[&](Ground w,double gain,double rate,double pan,double delay) {
         if(w==Ground::None) return;
         const int i=int(w);
-        One(Under[i],Loud[i]*gain,{rate,pan,Bus::Near,20000.,.3,delay,0.});
+        One(Under[i],Loud[i]*gain*(1.+.3*s.eyes),{rate*(1.-.03*s.eyes),pan,Bus::Near,20000.,.3-.12*s.eyes,delay,0.});
     };
     const double pace=std::abs(m.gait);
     if(g.airborne) {
@@ -619,7 +619,7 @@ void Ears::Walls(const Game& g,const Scene& s,double dt)
     for(double d:ring) { closed+=d<25.?1.:0.; mean+=std::min(d,25.)/16.; if(d>0.) nearest=std::min(nearest,d); }
     closed/=16.;
     const bool covered=roof<24.;
-    const double aim=covered?Part(closed,.3,.75):0.;
+    const double aim=covered?Part(closed,.3,.75)*(p.z<7.?1.-.85*Stadion::Mouth(p.x,p.y):1.):0.;      // in the tunnel of the stadium the noise swells with every step
     shut+=(aim-shut)*(1.-std::exp(-dt*3.));
     hall+=(Part(roof,3.,14.)-hall)*(1.-std::exp(-dt*3.));
     shell=(own>=0 && g.rail.aboard<0?Ritten[own].roof:Closed(g))?1.:0.;
@@ -646,7 +646,8 @@ void Ears::Walls(const Game& g,const Scene& s,double dt)
     // The land round him: a few spots of ground a frame.
     if(!under && !cave) { rondom.ground=Surface; rondom.kinds=kinds; rondom.Feel(p.x,p.y,p.z,dt); }
     const Lie& lie=rondom.now;
-    if(s.under) { r.wet=.3f; r.seconds=1.6f; r.dull=700.f; r.nearCut=900.f; r.worldCut=420.f; r.worldGain=.8f; }
+    if(g.werf.aarde.Inside()) { r.wet=.5f; r.seconds=2.9f; r.dull=3000.f; r.slap=.3f; r.slapTime=.032f; r.worldCut=420.f; r.worldGain=.1f; }      // right through the earth: a deep warm shaft, and nothing of the sea
+    else if(s.under) { r.wet=.3f; r.seconds=1.6f; r.dull=700.f; r.nearCut=900.f; r.worldCut=420.f; r.worldGain=.8f; }
     else if(g.Submerged()) { r.wet=.24f; r.seconds=1.1f; r.dull=1200.f; r.worldCut=500.f; r.worldGain=.5f; }
     else if(tunnel) { r.wet=.62f; r.seconds=2.3f; r.dull=3400.f; r.slap=.4f; r.slapTime=.021f; r.worldCut=1500.f; r.worldGain=.4f; }
     else if(cave) { r.wet=.5f; r.seconds=2.7f; r.dull=2600.f; r.slap=.22f; r.slapTime=.034f; r.worldCut=700.f; r.worldGain=.3f; }
@@ -685,7 +686,7 @@ void Ears::Around(const Game& g,const Scene& s,double dt)
     (void)dt;
     const Pose& p=g.Player();
     const Weather& w=g.weather;
-    if(s.under || s.gone>.98) {
+    if(s.under || s.gone>.98 || g.werf.aarde.Inside()) {
         // Under water the sea has its own places: snapping shrimps on a reef, ice that groans overhead in the north.
         if(s.under) {
             double ice=0., reef=0.;

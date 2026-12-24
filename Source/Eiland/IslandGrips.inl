@@ -2,7 +2,7 @@
 static constexpr FGrasp Grasps[]={
     // Open, so he is seen from head to foot: his feet have a place too.
 
-    {"Buggy",EGrasp::Wheel,.150f,-.360f,1.100f,.170f,27.f},      // IslandCockpit.inl
+    {"Buggy",EGrasp::Wheel,.210f,-.360f,1.100f,.170f,27.f},      // IslandCockpit.inl
     {"Dinojeep",EGrasp::Wheel,.200f,-.400f,1.130f,.170f,27.f},
 
     // Boats

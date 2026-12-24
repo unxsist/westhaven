@@ -3,11 +3,11 @@
 // the dog. Who they are and how they answer him is in IslandTownsfolk.cpp.
 
 // The nearest place to (X,Y) with room for a circle of `R`: nothing solid, no road, nothing to fetch and no other group.
-bool FIslandBuilder::Room(double& X,double& Y,double R,double Far) const
+bool FIslandBuilder::Room(double& X,double& Y,double R,double Far,bool bSquare) const
 {
     const auto Fits=[&](double Px,double Py) {
         if(!Roomy(Px,Py,R)) return false;
-        for(int k=0;k<8;k++) if(OnRoad(Px+FMath::Cos(k*PI/4.)*(R+1.2),Py+FMath::Sin(k*PI/4.)*(R+1.2))) return false;
+        for(int k=0;k<8;k++) { const double Ex=Px+FMath::Cos(k*PI/4.)*(R+1.2),Ey=Py+FMath::Sin(k*PI/4.)*(R+1.2); if(bSquare?OnStreet(Ex,Ey):OnRoad(Ex,Ey)) return false; }
         for(const Pickup& Each:Pawn->Game.pickups) if(FMath::Square(Each.x-Px)+FMath::Square(Each.y-Py)<FMath::Square(R+2.)) return false;
         for(const Prop& Each:Pawn->Game.props) if(FMath::Square(Each.x-Px)+FMath::Square(Each.y-Py)<FMath::Square(R+.8)) return false;
         for(const FVector& Each:Taken2) if(FMath::Square(Each.X-Px)+FMath::Square(Each.Y-Py)<FMath::Square(R+Each.Z+.6)) return false;
@@ -138,12 +138,36 @@ void FIslandBuilder::Company()
     Ring(FairX-20.,FairY-14.,-100.,6,false,.7); Ring(FairX+10.,FairY-2.,-100.,5,true,.3); Picture(FairX-6.,FairY+2.,-100.,60.); Picture(FairX+26.,FairY+12.,-100.,200.);
     // Round his own house and along the street there.
     Ices(HomeX+26.,HomeY-26.,-100.,-90.); Swing(HomeX-24.,HomeY+18.,-100.,0.); Ring(HomeX+22.,HomeY-14.,-100.,4,false,.9); Ring(HomeX-30.,HomeY-24.,-100.,3,false,.4);
-    Football(HomeX-2.,HomeY-34.,90.); Football(FairX+30.,FairY+24.,200.); Football(BeachX-40.,BeachY+4.,0.); Football(WinterX+10.,WinterY+18.,180.);
+    Football(HomeX-2.,HomeY-34.,90.); Football(FairX+30.,FairY+24.,200.); Football(BeachX-34.,BeachY-14.,35.); Football(WinterX+10.,WinterY+18.,180.);
     // The beach, the winter village, the country and the space centre.
-    Ices(BeachX-18.,BeachY+6.,-100.,180.); Ices(BeachX-22.,BeachY-46.,-100.,180.); Ring(BeachX-34.,BeachY+20.,-100.,5,false,.7); Picture(BeachX-36.,BeachY-12.,-100.,180.); Terrace(BeachX-14.,BeachY+26.,-100.,4,180.);
+    Ices(BeachX+58.,BeachY+39.,-100.,180.); Ring(BeachX+20.,BeachY+26.,-100.,5,false,.7); Picture(BeachX-4.,BeachY-6.,-100.,127.); Terrace(BeachX+76.,BeachY+76.,-100.,4,180.);
     Terrace(WinterX-20.,WinterY+10.,WinterHigh+.05,3,0.); Ring(WinterX-14.,WinterY-16.,WinterHigh+.05,5,false,.6); Picture(WinterX+4.,WinterY-10.,WinterHigh+.05,120.);
     Ices(RocketX-176.,RocketY-8.,-100.,0.); Picture(RocketX-160.,RocketY-14.,-100.,180.); Ring(RocketX-184.,RocketY+16.,-100.,5,false,.7);
     Ring(CircuitX-50.,CircuitY+44.,-100.,5,true,.3); Ices(CircuitX-34.,CircuitY+46.,-100.,-90.);
+    // Before the hall of the airfield: whoever waits for a taxi, says goodbye or has just landed, all with their bags.
+    {
+        const double X=HalInside.x,Y=HalInside.y-18.;
+        Ring(X-14.,Y,-100.,4,false,.4); Picture(X+22.,Y,-100.,-90.); Ices(X-30.,Y,-100.,-90.);
+        const auto Bags=[&](double Px,double Py,double Heading,double Far) {
+            for(double S=0.;S<=Far;S+=1.) { const FVector2D P=At(Px,Py,Heading,S,0.); if(!Roomy(P.X,P.Y,.5) || OnRoad(P.X,P.Y)) return; }
+            Pawn->AddFolk(EFigure::Travel,Luck.RandRange(0,9999),Px,Py,Floor(Px,Py,-100.),Heading,Far,Far<=0. && Luck.FRand()<.6);
+        };
+        for(int i=0;i<4;i++) Bags(X-6.+i*1.3,Y-.6+.3*(i%2),-90.+Luck.FRandRange(-9.,9.),0.);      // one behind the other, for the taxi
+        Bags(X-26.,Y+2.6,0.,17.); Bags(X+4.,Y+3.2,0.,19.); Bags(X+27.,Y+1.4,180.,14.); Bags(X+12.,Y-1.6,200.,0.); Bags(X+13.2,Y-1.9,20.,0.); Bags(X-20.4,Y-2.,-70.,0.);
+    }
+    // On the pier: there his boat lies, so he comes there from the first day on.
+    {
+        const auto Board=[&](EFigure Set,double X,double Y,double Heading,int Do,int Hold=-1,double Reach=0.) {
+            const double Up=Pawn->Game.Floor(X,Y,8.); if(Up<.6) return -1;
+            for(double S=0.;S<=Reach;S+=1.) { const FVector2D P=At(X,Y,Heading,S,0.); for(const Block& W:Pawn->Game.walls) if(!W.deck && W.top>Up+.3 && W.low<Up+1.6 && W.Touches(P.X,P.Y,.45)) return -1; }
+            const int Id=Pawn->AddFolk(Set,Luck.RandRange(0,9999),X,Y,Up,Heading,Reach,Reach<=0.); Pawn->Folk[Id].bDeck=true; if(Do>=0) Pawn->Busy(Id,Do,Hold); return Id;
+        };
+        constexpr double X=PierX;
+        Board(EFigure::Town,X-2.3,74.,90.,-1,-1,70.); Board(EFigure::Town,X+2.4,152.,-90.,-1,-1,64.); Board(EFigure::Kids,X+1.5,151.,-90.,-1,-1,62.);
+        if(const int Boss=Board(EFigure::Town,X-1.2,140.,-90.,-1,-1,58.);Boss>=0) { const int Pet=Pawn->AddFolk(EFigure::Dog,3,X-1.2,140.,Pawn->Folk[Boss].Z,0.); Pawn->Folk[Pet].Leash=Boss; Pawn->Folk[Pet].bDeck=true; }
+        Board(EFigure::Town,X-3.7,106.,180.,int(EDo::Eat),int(EHold::Ice)); Board(EFigure::Kids,X-3.7,107.1,186.,int(EDo::Point)); Board(EFigure::Town,X+3.7,121.,0.,int(EDo::Hips)); Board(EFigure::Kids,X+3.7,122.,-8.,int(EDo::Hop)); Board(EFigure::Kids,X+3.6,123.2,6.,int(EDo::Point));
+        Board(EFigure::Town,X-3.6,134.,-172.,int(EDo::Phone),int(EHold::Phone)); Board(EFigure::Town,X-3.3,92.,20.,int(EDo::Talk)); Board(EFigure::Town,X-2.3,92.4,200.,int(EDo::Talk)); Parties+=3;
+    }
     // The new cities (IslandWest.inl, IslandEast.inl): on the squares, at the water and on top of the hills.
     {
         using namespace wijkplan;

@@ -5,13 +5,13 @@
 
 namespace IslandTown
 {
-enum class EDo : uint8 { Idle, Stand, Hips, Talk, Phone, Photo, Eat, Wave, Cheer, Clap, Dance, Point, Hop, Walk, Jog, Push, Sit, Sittalk, Scatter, Swing, Kick, Pedal, Skate, Seatdrive, Seatride, Brolly, Brollystand, Count };
+enum class EDo : uint8 { Idle, Stand, Hips, Talk, Phone, Photo, Eat, Wave, Cheer, Clap, Dance, Point, Hop, Walk, Jog, Push, Sit, Sittalk, Scatter, Swing, Kick, Pedal, Skate, Seatdrive, Seatride, Brolly, Brollystand, Juggle, Strum, Bow, Soap, Rug, Kite, Count };
 enum class ERole : uint8 { Town, Fan, Jog, Baker, Bike, Post, Build, Photo, West, Farm, Kerst };
 struct FRows { int16 First,Frames; bool Loop; float Speed; };                 // metres a second at size 1
 static const FRows Rows[3][int(EDo::Count)]={
-    {{0,180,true,0.0f},{181,170,true,0.0f},{352,150,true,0.0f},{503,150,true,0.0f},{654,160,true,0.0f},{815,150,true,0.0f},{966,130,true,0.0f},{1097,60,true,0.0f},{1158,44,true,0.0f},{1203,40,true,0.0f},{1244,108,true,0.0f},{1353,70,true,0.0f},{1424,66,true,0.0f},{1491,31,true,1.18f},{1523,21,true,2.55f},{1545,32,true,1.05f},{1578,160,true,0.0f},{1739,140,true,0.0f},{1880,100,true,0.0f},{1981,72,true,0.0f},{2054,22,false,0.0f},{2077,30,true,0.0f},{2108,48,true,0.0f},{2157,120,true,0.0f},{2278,170,true,0.0f},{2449,31,true,1.18f},{2481,170,true,0.0f}},
-    {{0,180,true,0.0f},{181,170,true,0.0f},{352,150,true,0.0f},{503,150,true,0.0f},{654,160,true,0.0f},{815,150,true,0.0f},{966,130,true,0.0f},{1097,60,true,0.0f},{1158,44,true,0.0f},{1203,40,true,0.0f},{1244,108,true,0.0f},{1353,70,true,0.0f},{1424,66,true,0.0f},{1491,31,true,1.18f},{1523,21,true,2.55f},{1545,32,true,1.05f},{1578,160,true,0.0f},{1739,140,true,0.0f},{1880,100,true,0.0f},{1981,72,true,0.0f},{2054,22,false,0.0f},{2077,30,true,0.0f},{2108,48,true,0.0f},{2157,120,true,0.0f},{2278,170,true,0.0f},{2449,31,true,1.18f},{2481,170,true,0.0f}},
-    {{0,180,true,0.0f},{181,170,true,0.0f},{352,150,true,0.0f},{503,150,true,0.0f},{654,160,true,0.0f},{815,150,true,0.0f},{966,130,true,0.0f},{1097,60,true,0.0f},{1158,44,true,0.0f},{1203,40,true,0.0f},{1244,108,true,0.0f},{1353,70,true,0.0f},{1424,66,true,0.0f},{1491,25,true,1.05f},{1517,21,true,2.04f},{1539,32,true,0.945f},{1572,160,true,0.0f},{1733,140,true,0.0f},{1874,100,true,0.0f},{1975,72,true,0.0f},{2048,22,false,0.0f},{2071,30,true,0.0f},{2102,48,true,0.0f},{2151,120,true,0.0f},{2272,170,true,0.0f},{2443,25,true,1.05f},{2469,170,true,0.0f}},
+    {{0,180,true,0.0f},{181,170,true,0.0f},{352,150,true,0.0f},{503,150,true,0.0f},{654,160,true,0.0f},{815,150,true,0.0f},{966,130,true,0.0f},{1097,60,true,0.0f},{1158,44,true,0.0f},{1203,40,true,0.0f},{1244,108,true,0.0f},{1353,70,true,0.0f},{1424,66,true,0.0f},{1491,31,true,1.18f},{1523,21,true,2.55f},{1545,32,true,1.05f},{1578,160,true,0.0f},{1739,140,true,0.0f},{1880,100,true,0.0f},{1981,72,true,0.0f},{2054,22,false,0.0f},{2077,30,true,0.0f},{2108,48,true,0.0f},{2157,120,true,0.0f},{2278,170,true,0.0f},{2449,31,true,1.18f},{2481,170,true,0.0f},{2652,180,true,0.0f},{2833,144,true,0.0f},{2978,66,false,0.0f},{3045,156,true,0.0f},{3202,168,true,0.0f},{3371,150,true,0.0f}},
+    {{0,180,true,0.0f},{181,170,true,0.0f},{352,150,true,0.0f},{503,150,true,0.0f},{654,160,true,0.0f},{815,150,true,0.0f},{966,130,true,0.0f},{1097,60,true,0.0f},{1158,44,true,0.0f},{1203,40,true,0.0f},{1244,108,true,0.0f},{1353,70,true,0.0f},{1424,66,true,0.0f},{1491,31,true,1.18f},{1523,21,true,2.55f},{1545,32,true,1.05f},{1578,160,true,0.0f},{1739,140,true,0.0f},{1880,100,true,0.0f},{1981,72,true,0.0f},{2054,22,false,0.0f},{2077,30,true,0.0f},{2108,48,true,0.0f},{2157,120,true,0.0f},{2278,170,true,0.0f},{2449,31,true,1.18f},{2481,170,true,0.0f},{2652,180,true,0.0f},{2833,144,true,0.0f},{2978,66,false,0.0f},{3045,156,true,0.0f},{3202,168,true,0.0f},{3371,150,true,0.0f}},
+    {{0,180,true,0.0f},{181,170,true,0.0f},{352,150,true,0.0f},{503,150,true,0.0f},{654,160,true,0.0f},{815,150,true,0.0f},{966,130,true,0.0f},{1097,60,true,0.0f},{1158,44,true,0.0f},{1203,40,true,0.0f},{1244,108,true,0.0f},{1353,70,true,0.0f},{1424,66,true,0.0f},{1491,25,true,1.05f},{1517,21,true,2.04f},{1539,32,true,0.945f},{1572,160,true,0.0f},{1733,140,true,0.0f},{1874,100,true,0.0f},{1975,72,true,0.0f},{2048,22,false,0.0f},{2071,30,true,0.0f},{2102,48,true,0.0f},{2151,120,true,0.0f},{2272,170,true,0.0f},{2443,25,true,1.05f},{2469,170,true,0.0f},{2640,180,true,0.0f},{2821,144,true,0.0f},{2966,66,false,0.0f},{3033,156,true,0.0f},{3190,168,true,0.0f},{3359,150,true,0.0f}},
 };
 struct FPerson { const TCHAR* Mesh; uint8 Rig; ERole Role; float Tall; };       // Rig: 0 man, 1 woman, 2 child
 static const FPerson People[]={
@@ -53,7 +53,7 @@ static const FPerson People[]={
     {TEXT("/Game/Generated/Hero/Meshes/SM_town_clown.SM_town_clown"),0,ERole::Kerst,1.76f},
     {TEXT("/Game/Generated/Hero/Meshes/SM_town_clownin.SM_town_clownin"),1,ERole::Kerst,1.68f},
 };
-enum class EHold : uint8 { Phone, Ice, Camera, Cup, Bag, Brolly, Count };
+enum class EHold : uint8 { Phone, Ice, Camera, Cup, Bag, Brolly, Wol, Das, Guitar, Hoop, Count };
 struct FHold { const TCHAR* Mesh; uint8 Rig; EHold What; };
 static const FHold Holds[]={
     {TEXT("/Game/Generated/Hero/Meshes/SM_hold_man_phone.SM_hold_man_phone"),0,EHold::Phone},
@@ -71,6 +71,14 @@ static const FHold Holds[]={
     {TEXT("/Game/Generated/Hero/Meshes/SM_hold_man_brolly.SM_hold_man_brolly"),0,EHold::Brolly},
     {TEXT("/Game/Generated/Hero/Meshes/SM_hold_woman_brolly.SM_hold_woman_brolly"),1,EHold::Brolly},
     {TEXT("/Game/Generated/Hero/Meshes/SM_hold_child_brolly.SM_hold_child_brolly"),2,EHold::Brolly},
+    {TEXT("/Game/Generated/Hero/Meshes/SM_hold_man_wol.SM_hold_man_wol"),0,EHold::Wol},
+    {TEXT("/Game/Generated/Hero/Meshes/SM_hold_man_das.SM_hold_man_das"),0,EHold::Das},
+    {TEXT("/Game/Generated/Hero/Meshes/SM_hold_woman_wol.SM_hold_woman_wol"),1,EHold::Wol},
+    {TEXT("/Game/Generated/Hero/Meshes/SM_hold_woman_das.SM_hold_woman_das"),1,EHold::Das},
+    {TEXT("/Game/Generated/Hero/Meshes/SM_hold_child_wol.SM_hold_child_wol"),2,EHold::Wol},
+    {TEXT("/Game/Generated/Hero/Meshes/SM_hold_child_das.SM_hold_child_das"),2,EHold::Das},
+    {TEXT("/Game/Generated/Hero/Meshes/SM_hold_man_guitar.SM_hold_man_guitar"),0,EHold::Guitar},
+    {TEXT("/Game/Generated/Hero/Meshes/SM_hold_woman_hoop.SM_hold_woman_hoop"),1,EHold::Hoop},
 };
 enum class EGear : uint8 { Pram, Bike, Bikered, Terrace, Icecart, Swing, Swingseat, Board, Stage, Postbag, Count };
 static const TCHAR* const Gear[]={

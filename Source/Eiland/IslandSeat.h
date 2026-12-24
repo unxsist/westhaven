@@ -35,6 +35,7 @@ struct Cabin
     int pod=0;                   // no dashboard: the dials have a little housing of their own; 1 on the ride, 2 on what he steers with
     // The mirrors: where the glass is, which way it faces, and how big. side: 0 the one in the middle, -1 on the left door, 1 on the right one.
     struct Glass { Point mid,normal; double wide=0.,tall=0.; int side=0; bool housing=false; } mirror[3]={};      // housing: the model has none, ours hangs there
+    double hold=0.,deep=0.;      // where his hands close round the rim, at ten to two: so far from the hub, and so far before it (Tools/Mods/greep.py); 0: just within the edge
 };
 // The place of this ride, or a nose view that fits any model.
 Cabin CabinOf(const Model& ride);
@@ -131,6 +132,8 @@ private:
     sight::Track x,y;
     Glide z,yaw,pitch,roll,nod,rock,bend,glanceYaw,glancePitch;
     double Been(double ago) const;
+    double Brace(const Game& g,const Mover& p,double off,double low) const;      // how hard his eyes brake before a landing, m/s2; 0: nothing to brace for
+    bool braces=false;
     static constexpr int Trail=48,Looks=7; static constexpr double Every=.055;
     Point trail[Trail]; int trails=0;          // x: how long ago, z: how high the ride was
     double high=0.,rise=0.;                    // how fast the ride goes up, smoothed
@@ -184,7 +187,7 @@ struct Carrier {
     double loose=0.;                     // it spins under him (a bumper car): 1. His head turns along calmly, and the nose swings before his eyes
 };
 // A bumper car spins faster than any young child wants to see from the inside: so much of his steering is left, from outside to inside.
-constexpr double BumperSteer(double in) { return 1.-.38*in; }
+constexpr double BumperSteer(double in) { return 1.-.46*in; }
 class Perch
 {
 public:

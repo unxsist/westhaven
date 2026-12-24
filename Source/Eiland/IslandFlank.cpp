@@ -37,7 +37,7 @@ std::vector<Piece> Dress(const std::vector<Wall>& walls,const std::function<bool
         if(seen*Cell*Cell<5.) continue;
         if(sum) { sum->bare+=seen*Cell*Cell; sum->walls++; }
         // The largest free rectangles of it, one after another.
-        for(int round=0;round<3;round++) {
+        for(int round=0;round<4;round++) {
             int best=0,i0=0,i1=0,j0=0,j1=0; std::vector<int> run(size_t(nz)+1,0);
             for(int i=0;i<nu;i++) {
                 for(int j=0;j<nz;j++) run[size_t(j)]=open[size_t(i*nz+j)]?run[size_t(j)]+1:0;
@@ -54,7 +54,8 @@ std::vector<Piece> Dress(const std::vector<Wall>& walls,const std::function<bool
             const auto put=[&](int what,double u,double z,double scale=1.) { all.push_back({what,w.x+rx*u,w.y+ry*u,z,w.yaw,scale}); };
             if(sum) sum->dressed+=best*Cell*Cell;
             // A painting where there is room for one, never the same one twice within sight.
-            if(wide>=3.2 && high>=4.4 && dice.Luck(wide>=5.?.42:.26)) {
+            double lonely=400.; for(const Piece& p:paintings) lonely=std::min(lonely,std::hypot(p.x-w.x,p.y-w.y));
+            if(wide>=3.2 && high>=4.4 && dice.Luck(wide>=6. && high>=8. && lonely>45.?.80:wide>=5.?.42:.26)) {
                 const Art* pick=nullptr; double score=.0,size=1.;
                 for(const Art& art:Arts) {
                     const double s=std::min({(wide-.5)/art.wide,(high-(foot?1.3:.7))/art.high,1.7}); if(s<.5) continue;
@@ -79,7 +80,7 @@ std::vector<Piece> Dress(const std::vector<Wall>& walls,const std::function<bool
                 }
             }
             else if(foot && high>=6.6 && wide>=3.4 && dice.Luck(.10)) { put(Katten,a+1.6,z0); from+=3.2; }
-            else if(foot && high>=3.4 && wide>=3.6 && dice.Luck(.16)) { put(Potten,mid,z0+.55); continue; }
+            else if(foot && high>=3.4 && wide>=3.6 && dice.Luck(.16)) { put(Potten,mid,z0+.55); if(high>6.4) for(int i=i0;i<i1;i++) for(int j=j0+7;j<j1;j++) open[size_t(i*nz+j)]=1; continue; }      // what is above them comes in the next round
             // A pipe down the corner, over a barrel.
             if(foot && high>4.2 && till-from>3.2 && dice.Luck(.6)) {
                 double top=z1-.05; for(;top-3.1>=z0+3.0;top-=3.1) put(Pijp,till-.30,top-3.1);

@@ -20,7 +20,7 @@ public:
     double Off(double x,double y) const;                                   // how far its edge is; 18 metres or more: far
     // Of the place under a line of this sort that wants to be at height z: the lowest heart it may have, and the highest.
     struct Room { double low=-1.e9,high=1.e9,ground=0.,built=-1.e9; bool under=false,through=false; };
-    Room Ask(const Game& g,const Spec& s,double x,double y,double z,bool grade,int side=0) const;       // grade: here it may lie on the road itself. side: over the road (1), under it (-1), or as z says
+    Room Ask(const Game& g,const Spec& s,double x,double y,double z,bool grade,int side=0,int slab=0) const;       // grade: here it may lie on the road itself. side: over the road (1), under it (-1), or as z says; slab: the same for what hangs in the air
 private:
     struct Leg { double ax,ay,az,bx,by,bz,half; };
     std::vector<Leg> legs;
@@ -126,6 +126,7 @@ struct Desk {
     struct Risen { int wall; double by,low; }; std::vector<Risen> risen;      // trunks and posts on a hill of his: their walls went up with the ground
     std::vector<Heaped> heaped; uint64_t laidOut=0;                // for which hills that was thought out, and beside which other lines
     std::vector<std::pair<int,int>> aside;                       // for which lines that was done (id and stamp)
+    std::vector<int> carried; double count=0.;                   // the rides that stand on a line or a hill of his, and how long ago that was looked up
 };
 void Yield(Game& g,const std::vector<Line>& lines,Desk& desk);
 

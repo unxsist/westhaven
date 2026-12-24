@@ -132,6 +132,15 @@ def make(name):
         A.build().write(OUT, lods, dict(kind="child", back=back, tints=[(.05, .05, .055), (.95, .95, .94), (.12, .13, .15), O.SKIN]))
         return
     import town
+    if name == "o_zebra":                                  # the mascot (zebra.py): its own colours, nothing is dyed
+        import hero
+        import zebra
+        r, _ = hero.rig()                                  # on the bones of the hero: then it can do all he can, also together with him (EnlivenMate, IslandDuo.h)
+        A = asset.Asset(name, r, 512 if DRAFT else 1024)
+        zebra.build(A, r, DRAFT)
+        A.build().write(OUT, lods, dict(kind="child", back=[6.6, -50.0, 1.0], tints=[(.05, .05, .055), (.95, .95, .94), (.5, .5, .5), (.9, .7, .6)]))
+        print(f"SPELER {name}: {A.tris()} triangles", flush=True)
+        return
     p = team()[name]
     r, B = town.rig("child")
     A = asset.Asset(name, r, 512 if DRAFT else 1024)
@@ -202,14 +211,14 @@ def tabel():
         J = json.load(f)
     M = np.load(os.path.join(OUT, "work", "speler_bones.npy"))
     parts = []
-    for n in list(team()) + ["o_shirt"]:
+    for n in list(team()) + ["o_shirt", "o_zebra"]:
         if not os.path.exists(os.path.join(OUT, n + ".json")):
             print("SPELER not there yet: " + n, flush=True)
             continue
         s = table.read(OUT, n)
         lo, hi = table.moving(OUT, n, M[::3])
         low, high = table.unreal(lo, hi)
-        parts.append(dict(id=n, bones="hero" if n == "o_shirt" else "speler", back=s["back"], tints=s["tints"], hairtint=s.get("hairtint"), keeper=bool(s.get("keeper")), neck=[round(float(x) * q, 3) for x, q in zip(s["neck"], (100, -100, 100))] if s.get("neck") else None,
+        parts.append(dict(id=n, bones="hero" if n.startswith("o_") else "speler", back=s["back"], tints=s["tints"], hairtint=s.get("hairtint"), keeper=bool(s.get("keeper")), neck=[round(float(x) * q, 3) for x, q in zip(s["neck"], (100, -100, 100))] if s.get("neck") else None,
                           lods=[x["mesh"] for x in s["lods"]], glass=s["glass"], strands=s.get("strands", False), low=low, high=high, tris=s["tris"]))
     with open(os.path.join(OUT, "spelers.json"), "w") as f:
         json.dump(dict(parts=parts, head_bone=R.BI["head"], neck_bone=R.BI["neck"], clips=J["clips"], rows=J["rows"]), f, indent=1)
@@ -303,12 +312,18 @@ def main():
         print("SPELER DONE", flush=True)
         return
     only = (arg("--only") or "").split(",") if arg("--only") else None
-    names = [n for n in list(team()) + ["o_shirt"] if not only or n in only]
+    names = [n for n in list(team()) + ["o_shirt", "o_zebra"] if not only or n in only]
     bad = run(names, int(arg("--jobs", 2))) if names else []
     if not only or "passen" in only:
         moves()
     if not only or "tabel" in only:
         tabel()
+    if only and "o_zebra" in only:
+        import numpy as np
+
+        import zebra
+        with open(os.path.join(OUT, "speler_clips.json")) as f:
+            zebra.look(OUT, np.load(os.path.join(OUT, "work", "held_bones.npy")).astype(float), json.load(f)["clips"])
     if arg("--look", flag=True):
         look([x for x in only or [] if x not in ("passen", "tabel", "look") and not x.startswith(("s_", "o_"))])
     print("SPELERS READY" if not bad else "SPELERS FAILED", flush=True)

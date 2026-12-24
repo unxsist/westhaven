@@ -79,6 +79,7 @@ void AIslandPilot::BrowseSamen(int Step,bool bYes,bool bBack,bool bClick)
         FPlatformMisc::RequestExit(false); return;
     }
     if(S.Book.bOpen) {
+        if(bClick && Target.Act==EAct::SamenPlak) { SamenPlak(Target.Value); return; }
         // Left and right turn a leaf, as far as there are any.
         const int To=S.Book.Leaf+(Step?Step:bClick && Target.Act==EAct::SamenBook?Target.Value:0);
         if(To!=S.Book.Leaf) { ButtonAge=0.; if(To>=0 && To<Gedaan::Leaves) { S.Book.Way=To>S.Book.Leaf?1:-1; S.Book.Leaf=To; S.Book.Turned=S.Clock; Sounds.Click(ESound::whoosh,.3,1.5); } else Sounds.Click(ESound::pop,.2,.8); return; }
@@ -137,10 +138,18 @@ void AIslandPilot::SamenGo(int Who)
     if(!bAlong) {
         if(bDeck) { Pose At; At.x=H.x; At.y=H.y; At.z=H.z; At.yaw=Yaw; Game.JoinAboard(At); } else Game.Teleport(X,Y,Yaw);      // aboard the ship that sails, beside him
         // Teleport looks for the ground: a friend on a bridge, in the house or on a ship stands higher than that.
-        if(Game.active==Foot) for(double Side:{1.,-1.}) {
-            Pose& Me=Game.fleet[Foot]; const double Xs=H.x-FMath::Sin(Yaw)*Off*Side, Ys=H.y+FMath::Cos(Yaw)*Off*Side, Z=Game.Floor(Xs,Ys,H.z+.8);
-            if(FMath::Abs(Z-H.z)>1.5 || Game.Obstructed(Xs,Ys,Z,.4)) continue;
-            Me.x=Xs; Me.y=Ys; Me.z=Z; Me.yaw=Yaw; break;
+        // Two steps beside him, or else before or behind him, or nearer; best where no wall stands between them. In a narrow room there is
+        // sometimes nowhere at all: then on the very spot, for that is better than one floor below.
+        if(Game.active==Foot && !bDeck) {
+            Pose& Me=Game.fleet[Foot]; bool bStands=false;
+            for(int Try=0;Try<32 && !bStands;Try++) {
+                static constexpr double Round[]={1.,-1.,2.,0.,1.5,-1.5,.5,-.5};      // quarter turns from where he looks
+                const double Far=(Try/8)%2?FMath::Max(Wide+.5,1.):Off, A=Yaw+Round[Try%8]*HALF_PI, Xs=H.x+FMath::Cos(A)*Far, Ys=H.y+FMath::Sin(A)*Far, Z=Game.Floor(Xs,Ys,H.z+.8);
+                if(FMath::Abs(Z-H.z)>1.5 || Game.Obstructed(Xs,Ys,Z,.4)) continue;
+                if(Try<16 && Game.Obstructed(FMath::Lerp(H.x,Xs,.65),FMath::Lerp(H.y,Ys,.65),Z,.1)) continue;
+                Me.x=Xs; Me.y=Ys; Me.z=Z; Me.yaw=Yaw; bStands=true;
+            }
+            if(!bStands && !bRides && !bDeep && FMath::Abs(Me.z-H.z)>1.5) { Me.x=H.x; Me.y=H.y; Me.z=H.z; Me.yaw=Yaw; }
         }
     } else {
         Pose& Me=Game.fleet[Foot]; Me=Pose(); Me.x=H.x; Me.y=H.y; Me.z=H.z+.5; Me.yaw=Yaw;
@@ -293,6 +302,11 @@ void AIslandPilot::SamenSwaps(const samen::Event& E)
 // Two halves of one screen: his father comes and stands beside him, and whoever gets the keyboard is told so.
 void AIslandPilot::SamenBank(double Dt)
 {
+    // The test of a controller (Tools/samen/invoer.ps1) reads here what came of it.
+    if(bank::Piped()) {
+        static FString Was; static double Next=0.; const FString Is=bTitle?TEXT("titel"):bMap?TEXT("kaart"):bGarage?TEXT("garage"):bDress?TEXT("kleren"):bSamen?TEXT("samen"):bHelp?TEXT("pauze"):bWaking || bFilm?TEXT("nog niet"):TEXT("spel");
+        Next-=Dt; if(Is!=Was || Next<=0.) { Was=Is; Next=.25; UE_LOG(LogTemp,Display,TEXT("SONY_IS %s %.2f %.2f %.3f ride %d sort %d pad %d helper %d"),*Is,Game.Player().x,Game.Player().y,ViewYaw,int(Game.active),bank::Sony()?bank::Five()?3:2:bank::Pads()?1:0,int(bPad),bank::Helper()); }
+    }
     if(!bank::On()) return;
     FSamen& S=*Samen;
     bank::Told(S.Link.In()?S.Link.slot:-1);
@@ -301,6 +315,8 @@ void AIslandPilot::SamenBank(double Dt)
     // klank's sounds know what a half is; without them both of them are heard whole.
     [He](auto& Set) { if constexpr(requires { Set.Half(1); }) Set.Half(bank::Right()?1:He>=0?-1:0); }(Sounds);
     S.Swapped+=Dt;
+    if(!bank::Keys()) bPad=true;                                  // the names of the buttons that he holds, before he has touched one
+    else if(S.Swapped<.1) bPad=false;
     if(const auto* Both=bank::Shared()) if(const int N=int(Both->swaps.load()); N!=S.Swaps) { if(S.Swaps>=0) { S.Swapped=0.; bHelp=bSamen=false; Sounds.Click(ESound::door_slide,.4,1.2); } S.Swaps=N; }
     if(S.bBeside || !bank::Right()) return;
     S.Waited+=Dt;
@@ -371,6 +387,7 @@ void AIslandPilot::SamenNews(double Dt)
         const FVector Nose=FQuat(M.q.x,M.q.y,M.q.z,M.q.w).GetForwardVector(); F.yaw=FMath::Atan2(Nose.Y,Nose.X);
         if(F.rides) { const Model& T=ModelAt(FMath::Clamp(F.model,0,ModelCount()-1)); F.length=T.length; F.width=T.width; F.high=FMath::Clamp(T.length*.34,1.2,4.); }
         else { F.length=F.width=.5; F.high=1.3; }
+        F.dog=M.dog.on && !(M.dog.doing&3u) && FMath::Abs(M.dog.speed)<1. && !F.rides && !F.guest; F.dogX=M.x+M.dog.x; F.dogY=M.y+M.dog.y; F.dogZ=M.z+M.dog.z;
     }
     S.Invite.Age+=Dt;
     if(S.Invite.Age>14. && S.Invite.Who>=0) { if(S.Invite.What==1) L.Tell(Word(Say::Out,samen::Everybody,L.meet.id)); if(S.Invite.What>=2) L.Tell(Word(Say::Yes,samen::Everybody,L.round.id,0)); S.Invite.Who=-1; }
@@ -609,7 +626,7 @@ bool AIslandPilot::SamenSeat(int Host,int Place,FTransform& Where) const
 }
 
 // What the friends of the film tests do besides. samenrijd=<ride>: the first one drives past in that, straight on (samenvaart metres a second)
-// or along the racetrack; samengast=1: he gets in with him; samenmee=1: he himself gets in with the friend; samenbouw=1: the friend builds
+// or along the racetrack; samengast=1: he gets in with him and helps (until samentot, in seconds); samenmee=1: he himself gets in with the friend; samenbouw=1: the friend builds
 // in front of him; samenspel, samenpaar: below; samenrace=1: they race; samenroep=1: he is called; samenvuur=1: a rocket; samenvijf=1: a high five.
 void AIslandPilot::SamenBot(int Slot,samen::State& M,double Dt)
 {
@@ -669,9 +686,15 @@ void AIslandPilot::SamenBot(int Slot,samen::State& M,double Dt)
     if(const int Pair1=int(Ask(TEXT("samenpaar"))); Slot==1 && Pair1>0 && T>1.2 && Once(22,1.2)) Game.twosome.Ask(Twosome::Does(Pair1),Bot.Link.slot,Game);
     if(Slot!=1) { if(Contest.Shared()==false && S.Link.meet.id && Once(9,0.)) Bot.Link.Tell(Word(Say::In,samen::Everybody,S.Link.meet.id)); return; }
     if(Ask(TEXT("samenrace"))>0. && Once(0,.6)) Bot.Link.Tell(Word(Say::Race,samen::Everybody,int(Ask(TEXT("samenrace")))-1,1));
+    if(const int Deed1=int(Ask(TEXT("samenplak"))); Deed1>0 && Once(6,.8)) SamenPlak(Deed1-1);      // one press in the picture book: Gedaan::Deed and one more
     if(Ask(TEXT("samenroep"))>0. && Once(1,.8)) Bot.Link.Tell(Word(Say::Fetch,S.Link.slot));
     if(Ask(TEXT("samenvijf"))>0. && Once(2,1.6)) Bot.Link.Tell(Word(Say::Five,S.Link.slot));
     if(Ask(TEXT("samengast"))>0. && Once(3,.6)) Bot.Link.Tell(Word(Say::Board,S.Link.slot,Company::Seats(Game.model[Game.active])));
+    if(Ask(TEXT("samengast"))>0. && T>1.1 && T<Ask(TEXT("samentot"),1.e9)) {
+        // And there he sits, on the first place beside him; after three seconds he works what there is to work (the hose, the drum), turning to and fro.
+        M.mode=Mode::Guest; M.host=uint8(S.Link.slot); M.seat=1; M.guise=0; M.flags&=uint16(~samen::Flag::Hides);
+        M.aim=Wrap(S.Heading+.9*FMath::Sin(T*.8)); M.lift=.3; M.does=uint8(T>3.?4:0);
+    }
     if(Ask(TEXT("samenmee"))>0. && Once(4,1.)) { S.Link.Tell(Word(Say::Board,Bot.Link.slot,Company::Seats(M.model))); S.Boards=S.Clock; }
     if(Ask(TEXT("samenvuur"))>0. && Once(5,.8)) { samen::Event E=Word(Say::Fire,samen::Everybody,0,55); E.n=12345u; E.x=M.x+14.*FMath::Cos(S.Heading); E.y=M.y+14.*FMath::Sin(S.Heading); E.z=M.z; E.a=34.; Bot.Link.Tell(E); }
     if(Ask(TEXT("samenbouw"))>0. && T>.8) {

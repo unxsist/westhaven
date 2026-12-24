@@ -1,10 +1,11 @@
 #pragma once
-// The play gardens on the open lawns between the streets of both cities (models: Tools/gevel/hof.py): a dragon to walk over, a whale to walk into, a maze, the
+// The play gardens on the open lawns between the streets of both cities (models: Tools/gevel/speeltuin.py): a dragon to walk over, a whale to walk into, a maze, the
 // table of a giant, a pirate ship. Where there is room for one, which one, and what stands in it to play with. No engine types: IslandHof.inl draws them,
 // Tests/Hof.cpp walks through them.
 #include <cstdint>
 #include <span>
 #include <vector>
+#include "IslandHamlets.h"
 
 namespace island::hamlet { struct Play; struct Hand; }
 namespace island::hof
@@ -12,9 +13,14 @@ namespace island::hof
 // (x, y): the middle of its edge on the side of the street, z: its lawn is .05 higher; yaw: towards the street; r: half as wide as it is; (mx, my): its heart.
 struct Garden { const char* model; double x,y,z,yaw,r,mx,my; int town; };
 std::span<const Garden> Gardens();
+std::vector<Garden> Places();                               // every spot where there is room for one (Tests/Kabel.cpp chooses from them)
+bool Reached(int town,double x,double y,double r,const double* yaw=nullptr);       // is there a way from the pavement to a garden so large, here? yaw: to one of its four openings, when it looks that way
 struct Visitor { bool child; double x,y,z,yaw; const char* does; };
 std::vector<Visitor> Visitors();                            // the parents and children who are always there
-bool Taken(double x,double y,double more=0.);               // one of them lies here
+bool Taken(double x,double y,double more=0.);               // one of them lies here, or the path to it
+// From the pavement to its steps: flat stones, and now and then a toadstool that glows in the dark.
+struct Way { std::vector<hamlet::Tread> stones; std::vector<hamlet::Lamp> lamps; int garden=-1; };
+const std::vector<Way>& Ways();
 void Toys(std::vector<hamlet::Play>& out,int group);        // group: the first number that is free
 
 // Every garden answers whoever comes down its slide: the whale spouts, the dragon blows a ring of smoke, the train whistles. At the top it greets him; every third

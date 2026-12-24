@@ -8,6 +8,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -88,6 +89,9 @@ bool AIslandPilot::RaketZit(int Friend,FTransform& Seat) const
     if(const auto& Zoef=Game.werf.zwaai; Friend<8 && Zoef.mates[size_t(Friend)]>=0) {                                // in the little plane
         Seat=ZoefSeat(Zoef.mates[size_t(Friend)]); Seat.AddToTranslation(-Seat.GetUnitAxis(EAxis::Z)*IslandHero::SeatHeight); Seat=FTransform(FRotator(0.,-90.,0.))*Seat; return true;
     }
+    if(const auto& Draak=Game.werf.roei; Friend<8 && Draak.mates[size_t(Friend)]>=0) {                                // on the bench of the dragon boat
+        Seat=DraakSeat(Draak.mates[size_t(Friend)]); Seat.AddToTranslation(-Seat.GetUnitAxis(EAxis::Z)*IslandHero::SeatHeight); Seat=FTransform(FRotator(0.,-90.,0.))*Seat; return true;
+    }
     if(const auto& Duck=Game.werf.jachten; Friend<8 && Duck.mates[size_t(Friend)]>=0 && Duck.Away()) {                // in the duck
         const Jachten::Body B=Duck.Duck(); const Jachten::V Q=Duck.Sits(Duck.mates[size_t(Friend)],Duck.t); const FTransform In(FRotator(FMath::RadiansToDegrees(B.pitch),FMath::RadiansToDegrees(B.yaw),FMath::RadiansToDegrees(B.roll)),FVector(Q.x,Q.y,Q.z)*100.);
         Seat=In; Seat.AddToTranslation(-Seat.GetUnitAxis(EAxis::Z)*IslandHero::SeatHeight); Seat=FTransform(FRotator(0.,-90.,0.))*Seat; return true;
@@ -147,26 +151,35 @@ void AIslandPilot::RaketColumn(double Dt)
     const auto Where=[&](const FRaketShow::FPuff& One,double Age) { const double H=One.P.Z; return One.P+Blows*Age*(.5+H/1600.)+FVector(FMath::Sin(H*.011+1.),FMath::Cos(H*.0083),0.)*Age*(.22+.10*FMath::Sin(H*.031)); };
     const auto Tint=[&](const FRaketShow::FPuff& One,double Age) {
         // High up the sun still shines when it is evening down here: the column glows pink above a dark island.
-        const double High=FMath::SmoothStep(300.,2300.,One.P.Z),Bright=FMath::Lerp(.94-.72*Night,.95,High*Dusk);
+        const double High=FMath::SmoothStep(300.,2300.,One.P.Z); constexpr double Bright=.95;      // the night makes it dark by itself (M_Damp)
         FLinearColor C=FMath::Lerp(FLinearColor(1.f,.985f,.965f),Dye,R.smoke?.78f:0.f); C=FMath::Lerp(C,FLinearColor(1.f,.60f,.46f),float(.55*High*Dusk))*float(Bright);
         const double Hot=FMath::Exp(-Age*1.3); C=FMath::Lerp(C,FLinearColor(1.f,.66f,.30f),float(Hot*.85));
         if(Burns) { const double Near1=FMath::Exp(-FVector::Dist(One.P,Tail)/(90.+160.*Night)); C+=FLinearColor(.55f,.27f,.09f,0.f)*float(Near1*(.35+.9*Night)); }
         C.A=float(.84*(1.-FMath::SmoothStep(.30*Life,Life,Age))*FMath::SmoothStep(0.,.5,Age+.2)); return C;
     };
     const auto Wide=[&](const FRaketShow::FPuff& One,double Age,double Far) { return FMath::Max(5.+20.*(1.-FMath::Exp(-Age/7.))+Age*.34+3.*FMath::Sin(One.P.Z*.047+One.Time)*FMath::Min(1.,Age*.2),Far*.0021); };
-    FVector A=Tail,LeftA,RightA; FLinearColor Before(0.f,0.f,0.f,0.f); bool bFirst=true; int Row=0;
+    FVector A=Tail,LeftA,RightA; FLinearColor Before(0.f,0.f,0.f,0.f),GlowWas=Before; bool bFirst=true; int Row=0;
     for(int k=S.Column.Num()-1;k>=0;k--,Row++) {
         const auto& One=S.Column[k]; const double Age=T-One.Time; const FVector B=Where(One,Age); const double Far=FVector::Dist(Eye,B),W=Wide(One,Age,Far);
         const FVector Along=(k>0?Where(S.Column[k-1],T-S.Column[k-1].Time):B-(A-B))-(bFirst?(Burns?Tail:B):A); const FVector Across=FVector::CrossProduct(Along,Eye-B).GetSafeNormal()*W;
         FLinearColor C=Tint(One,Age); C.A*=float(FMath::SmoothStep(1.2,3.,Far/W));                 // never a wall before his eyes
         const FVector L=B-Across,Q=B+Across;
-        if(!bFirst) Effects.Cloud.Quad(LeftA,RightA,Q,L,Before,C,Mask::Trail);
+        // Where it is far wider than one step is long, the picture of the ribbon is pressed flat and looks combed from the side: there the billows do it alone.
+        const double Step=bFirst?W:FMath::Max(1.,FVector::Dist(A,B)),Flat=FMath::SmoothStep(.55,1.45,W/Step); const FLinearColor Lint(C.R,C.G,C.B,C.A*float(1.-Flat));
+        if(!bFirst && (Lint.A>.01f || Before.A>.01f)) Effects.Cloud.Quad(LeftA,RightA,Q,L,Before,Lint,Mask::Trail);
+        // By night the flame shines through it from below, and at dusk the last sun stands on its top: light of its own, for the smoke itself is as dark as the sky.
+        const double Up1=FMath::SmoothStep(300.,2300.,B.Z)*Dusk,Fire1=Burns?FMath::Exp(-FVector::Dist(B,Tail)/(120.+220.*Night))*Night:0.,Glow1=FMath::Min(.8,.62*Fire1+.30*Up1+.05*Night);
+        FLinearColor G=FMath::Lerp(FMath::Lerp(FLinearColor(.45f,.58f,1.f),FLinearColor(1.f,.50f,.36f),float(FMath::Min(1.,Up1*3.))),FLinearColor(1.f,.60f,.24f),float(FMath::Min(1.,Fire1*3.))); const float Glow2=C.A*float(Glow1); G.A=Glow2*float(1.-Flat);
+        if(!bFirst && (G.A>.01f || GlowWas.A>.01f)) Effects.Light.Quad(LeftA,RightA,Q,L,GlowWas,G,Mask::Trail);
+        GlowWas=G;
         // Billows on it, each with a turn of its own: it is a cloud and not a ribbon.
         if(C.A>.02f && (Row%2==0 || Far<2600.)) {
             const double Turn=One.Time*7.+One.P.Z*.13+Age*.05,R1=W*(1.25+.35*FMath::Sin(One.P.Z*.71)); const FVector X=(Right*FMath::Cos(Turn)+Up*FMath::Sin(Turn))*R1,Y=(Up*FMath::Cos(Turn)-Right*FMath::Sin(Turn))*R1,Mid=B+Across*(.35*FMath::Sin(One.P.Z*.39));
-            FLinearColor D=C*float(1.+.10*FMath::Sin(One.P.Z*.9)); D.A=C.A*.62f; static const Mask Any[]={Mask::Smoke,Mask::Smoke2,Mask::Smoke3}; Effects.Cloud.Quad(Mid-X-Y,Mid-X+Y,Mid+X+Y,Mid+X-Y,D,D,Any[(int(One.P.Z)%3+3)%3]);
+            FLinearColor D=C*float(1.+.10*FMath::Sin(One.P.Z*.9)); D.A=C.A*float(.62+.16*Flat); static const Mask Any[]={Mask::Smoke,Mask::Smoke2,Mask::Smoke3}; const Mask Pluk=Any[(int(One.P.Z)%3+3)%3]; Effects.Cloud.Quad(Mid-X-Y,Mid-X+Y,Mid+X+Y,Mid+X-Y,D,D,Pluk);
+            // They lie many over each other: each gets its share of the light.
+            FLinearColor H=G; H.A=Glow2*float(Flat*FMath::Min(1.,Step/(1.1*R1))); if(H.A>.004f) Effects.Light.Quad(Mid-X-Y,Mid-X+Y,Mid+X+Y,Mid+X-Y,H,H,Pluk);
         }
-        A=B; LeftA=L; RightA=Q; Before=C; bFirst=false;
+        A=B; LeftA=L; RightA=Q; Before=Lint; bFirst=false;
     }
 }
 
@@ -196,14 +209,14 @@ void AIslandPilot::AnimateRaket(double Dt)
 {
     using namespace raketshow; using Mask=EIslandMask; using P_=Spaceport;
     if(!DressRaket()) return;
-    RaketColumn(Dt);
+    RaketColumn(Dt); RaketBeams(Dt);
     auto& S=Raket; const Spaceport& R=Game.space; const double T=Game.time; const Pose& Me=Game.Player();
     const FVector Eye=Camera->GetComponentLocation()*.01,Pad(RocketX,RocketY,P_::Table);
     const bool Near=FVector::Dist2D(Eye,Pad)<4200.,Close=FVector::Dist2D(Eye,Pad)<900.;
     const double Thrust=R.Thrust();
     auto& Dice=Effects.Random; const auto Any=[&](double A,double B) { return A+(B-A)*Dice.FRand(); };
     const FLinearColor Shade_=Pigment(Smokes[FMath::Clamp(R.smoke,0,5)]);
-    const double Night=Game.weather.Night(),Pale=.88-.5*Night;
+    constexpr double Pale=.90;       // the night makes smoke dark by itself
     const auto Cloud=[&](float A,double Much=1.) { FLinearColor C=FMath::Lerp(FLinearColor(1.f,.98f,.95f),Shade_,float(R.smoke?Much*.82:0.))*float(Pale); C.A=A; return C; };
 
     // ---- The parts.
@@ -217,8 +230,8 @@ void AIslandPilot::AnimateRaket(double Dt)
         FTransform Now=At(L,i?PI:0.);
         if(R.stage==P_::Counting && Thrust>0.) Now.AddToTranslation(BodyAt.GetTranslation()-FVector(B.x,B.y,B.z)*100.);
         S.Side[i]->SetRelativeTransform(Now);
-        // The legs fold out with a spring at the end.
-        const double Out=L.legs<=0.?0.:FMath::DegreesToRadians(103.7)*(L.legs+.06*FMath::Sin(L.legs*PI*3.)*(1.-L.legs));
+        // The legs fold out with a spring at the end (Spaceport::Stands knows how they lie then, vlucht.py how long they are).
+        const double Out=L.legs<=0.?0.:FMath::DegreesToRadians(100.4)*(L.legs+.06*FMath::Sin(L.legs*PI*3.)*(1.-L.legs));
         for(int k=0;k<4;k++) if(auto* Leg=S.Leg[i][k]) {
             const double A=PI*.25+k*PI*.5;
             Leg->SetRelativeLocationAndRotation(FVector(2.5*FMath::Cos(A),2.5*FMath::Sin(A),1.6)*100.,FQuat(FVector::UpVector,A)*FQuat(FVector::RightVector,Out));
@@ -245,11 +258,11 @@ void AIslandPilot::AnimateRaket(double Dt)
     // ---- The capsule and its parachutes: at the station, on the way home, and on the cushion for as long as he is near.
     if(S.Capsule) {
         int Mate=-1; if(R.trip==P_::Grounded) for(int i=0;i<int(R.mates.size());i++) if(R.Homing(i,Game.werf.clock)>=0.) { Mate=i; break; }      // a friend comes home: then that one is his
-        const double Falls=Mate>=0?R.Homing(Mate,Game.werf.clock):R.tripClock;
         const bool Coming=R.trip==P_::Returning || Mate>=0,Up=SpaceSky>0. || R.trip==P_::Floating;
-        const bool Stays=S.bCapsule && R.trip==P_::Grounded && !Up && FVector::Dist2D(FVector(Me.x,Me.y,0.),FVector(P_::LandX,P_::LandY,0.))<140. && R.stage!=P_::Rising;
+        const bool Stays=R.rest>=0. && R.trip==P_::Grounded && Mate<0 && !Up;
         const bool On=(Coming && !S.Within()) || Up || Stays;
-        if(Mate>=0 && S.MateCabin==Mate && S.FallWas<P_::Bounce && Falls>=P_::Bounce) { S.SagV=-9.; Sounds.Play(ESound::boing,.8*FMath::Clamp(1.2-FVector::Dist2D(Eye,FVector(P_::LandX,P_::LandY,0.))/260.,0.,1.),0.,.6); }
+        const double Falls=Mate>=0?R.Homing(Mate,Game.werf.clock):R.rest>=0.?R.rest:R.tripClock;
+        if(((Mate>=0 && S.MateCabin==Mate) || (Mate<0 && R.rest>=0. && S.MateCabin<0)) && S.FallWas<P_::Bounce && Falls>=P_::Bounce) { S.SagV=-9.; Sounds.Play(ESound::boing,.8*FMath::Clamp(1.2-FVector::Dist2D(Eye,FVector(P_::LandX,P_::LandY,0.))/260.,0.,1.),0.,.6); }
         S.MateCabin=Mate; S.FallWas=Falls;
         S.bCapsule=Coming || Stays; Show(S.Capsule,On);
         double Open=0.;
@@ -257,7 +270,11 @@ void AIslandPilot::AnimateRaket(double Dt)
             const FTransform Room=Mate>=0?RaketCabinOf(true,Falls,R.mates[size_t(Mate)].x,R.mates[size_t(Mate)].y):RaketCabin(); FTransform Now(Room.GetRotation(),Room.GetTranslation()+FVector(0.,0.,62.)); S.Capsule->SetRelativeTransform(Now);
             Open=FMath::SmoothStep(P_::Glow,P_::Glow+2.6,Falls); S.Fold=0.;
         } else if(Up) S.Capsule->SetRelativeLocationAndRotation(FVector(P_::StationX,P_::StationY,P_::StationZ-P_::Dock)*100.,FRotator(0.,180.,0.));
-        else if(Stays) { S.Fold+=Dt; Open=1.; }
+        else if(Stays) {
+            // He may be out of it before it is down: then it comes after him under its parachutes, and bounces.
+            const FTransform Room=RaketCabinOf(true,R.rest,R.driftX,R.driftY); S.Capsule->SetRelativeTransform(FTransform(Room.GetRotation(),Room.GetTranslation()+FVector(0.,0.,62.)));
+            Open=FMath::SmoothStep(P_::Glow,P_::Glow+2.6,R.rest); if(R.rest>P_::Bounce+3.7) S.Fold+=Dt; else S.Fold=0.;
+        }
         const double Lies=FMath::SmoothStep(0.,2.6,S.Fold);                                        // home again: the cloth sinks down beside it
         const FTransform Craft=S.Capsule->GetRelativeTransform();
         for(int k=0;k<3;k++) if(auto* One=S.Chute[k]) {
@@ -361,6 +378,50 @@ void AIslandPilot::AnimateRaket(double Dt)
     }
     RaketSounds(Dt);
     if(Close || FVector::Dist2D(Eye,Pad)<1300.) RaketYard(Dt);
+}
+
+// Six searchlights round the platform. By night they lean against the rocket and sway. When the board counts down they swing round it, faster and faster, until in the last two
+// seconds all of them stand on its nose; they climb along with it, three of them bring each booster home, and whoever floats down under his parachutes comes down in all six.
+void AIslandPilot::RaketBeams(double Dt)
+{
+    using namespace raketshow; using P_=Spaceport; auto& S=Raket; const Spaceport& R=Game.space;
+    const double T=Game.time,Night=Game.weather.Night(); const FVector Eye=Camera->GetComponentLocation()*.01,Pad(RocketX,RocketY,P_::Table); const double Far=FVector::Dist2D(Eye,Pad);
+    const bool bHome=R.trip==P_::Returning,bBusy=bHome || R.stage==P_::Counting || R.stage==P_::Rising || R.stage==P_::Away || R.stage==P_::Landing;
+    const bool bNight=Night>.2 && !bGarage && !bDress,bOn=bNight && (Far<2800. || (bBusy && Far<14000.));
+    // The drums stand there by day as well: folded, their glass to the sky.
+    if(!bOn && !S.bRays && !S.bRayFresh) return;
+    if(S.bRays!=bOn) { S.bRays=bOn; for(auto* Ray:S.Ray) Show(Ray,bOn); S.bRayFresh=true; }
+    const auto B=R.Body(); const FVector Nose(B.x+P_::NoseFoot*FMath::Sin(B.tilt)*FMath::Cos(B.way),B.y+P_::NoseFoot*FMath::Sin(B.tilt)*FMath::Sin(B.way),B.z+P_::NoseFoot*FMath::Cos(B.tilt)*.8);
+    const double Left=R.stage==P_::Counting?R.clock:0.,Hurry=R.stage==P_::Counting?FMath::Clamp(1.-Left/14.,0.,1.):0.; S.RayTurn=FMath::Fmod(S.RayTurn+Dt*(.32+2.6*Hurry),2.*PI);
+    const auto Cap=bHome?R.Capsule():Pose(); double Long=230.,Power=.13;          // the light is gone at its top end (M_StadionStraal), so a beam goes on well past what it points at
+    for(int i=0;i<FRaketShow::Rays;i++) {
+        const FVector Foot(RocketX+FRaketShow::RayAt[i][0],RocketY+FRaketShow::RayAt[i][1],Ground+1.35); FVector Aim=Pad+FVector(9.*FMath::Sin(T*.23+i*2.1),9.*FMath::Cos(T*.19+i*1.3),34.+14.*FMath::Sin(T*.17+i*1.7)); double Quick=1.6;
+        if(bOn) {
+            if(bHome && Cap.z<2600.) { Aim=FVector(Cap.x,Cap.y,Cap.z+3.); Quick=3.; Power=.22; }
+            else if(R.stage==P_::Counting) {
+                // Round and round, like a crown that closes.
+                const double A=S.RayTurn+i*PI/3.,Wide=46.*FMath::SmoothStep(1.6,7.,Left); Aim=Pad+FVector(Wide*FMath::Cos(A),Wide*FMath::Sin(A),FMath::Lerp(38.,64.,FMath::SmoothStep(9.,2.,Left))); Quick=2.5+4.*Hurry; Power=.13+.10*Hurry;
+            } else if(R.apart>1.5 && R.apart<P_::SideDown+4. && R.stage!=P_::Waiting) { const auto L=R.Side(i<3?1:0); Aim=FVector(L.x,L.y,L.z+10.); Quick=5.; Power=.23; }
+            else if(R.stage==P_::Rising && R.height<P_::TopHeight) { Aim=Nose; Quick=6.; Power=.23; }
+            Long=FMath::Max(Long,FMath::Min(900.,FVector::Dist(Aim,Foot)*1.9));
+        } else { const double A=i*PI/3.; Aim=Foot+FVector(.3*FMath::Cos(A),.3*FMath::Sin(A),1.); }
+        const FVector Goal=(Aim-Foot).GetSafeNormal(); FVector& Way=S.RayWay[i]; Way=S.bRayFresh || Dt<=0.?Goal:(Way+(Goal-Way)*(1.-FMath::Exp(-Dt*Quick))).GetSafeNormal(); if(Way.Z<.03) Way=FVector(Way.X,Way.Y,.03).GetSafeNormal();
+        const double Turn=FMath::Atan2(Way.Y,Way.X)+PI*.5; const FQuat Fork(FVector::UpVector,Turn),Drum=FRotationMatrix::MakeFromZX(Way,Fork.GetAxisX()).ToQuat();
+        if(S.Fork[i]) S.Fork[i]->SetRelativeRotation(Fork); if(S.Drum[i]) S.Drum[i]->SetRelativeRotation(Drum);
+        if(bOn && S.Ray[i]) S.Ray[i]->SetRelativeTransform(FTransform(Drum,(Foot+Way*.6)*100.,FVector(38.,38.,S.RayLong)));
+    }
+    S.RayLong+=(Long-S.RayLong)*(1.-FMath::Exp(-Dt*2.)); S.RayPower+=(Power-S.RayPower)*(1.-FMath::Exp(-Dt*3.));
+    if(bOn) for(int i=0;i<FRaketShow::Rays;i++) if(auto* Skin=S.RaySkin[i]) {
+        Skin->SetScalarParameterValue(TEXT("Power"),float(S.RayPower)); Skin->SetScalarParameterValue(TEXT("High"),float(S.RayLong*.96));
+        const FLinearColor White(1.f,.96f,.86f); Skin->SetVectorParameterValue(TEXT("Tint"),FMath::Lerp(White,R.smoke?Pigment(Smokes[FMath::Clamp(R.smoke,0,5)]):White,.7f));       // in the colour of the smoke he chose
+    }
+    // Two real lights on the rocket while it stands there.
+    const bool bFlood=bOn && Far<1500. && (R.stage==P_::Waiting || R.stage==P_::Counting || (R.stage==P_::Rising && R.height<90.));
+    for(int k=0;k<2;k++) if(auto* L=S.Flood[k]) {
+        if(L->IsVisible()!=bFlood) L->SetVisibility(bFlood); if(!bFlood) continue;
+        const FVector From(RocketX+FRaketShow::RayAt[k?4:1][0],RocketY+FRaketShow::RayAt[k?4:1][1],Ground+2.4); L->SetWorldRotation((Pad+FVector(0.,0.,25.+R.height)-From).Rotation()); L->SetIntensity(float(42000.*Night));
+    }
+    S.bRayFresh=false;
 }
 
 // Round about the pad: what sags, follows, spouts and rolls.

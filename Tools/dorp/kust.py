@@ -8,7 +8,7 @@ from bergtop import staaf
 
 TURK, KORAAL, GEEL_, WIT, ROOD_, NAVY, TEAK, ZAND, GRIJS = "#1fb5b0", "#ff7f6a", "#ffd23a", "#f6f3ea", "#d8322b", "#1d4f7a", "#b98a5a", "#e6d2a0", "#8f989e"
 # the middle of the boardwalk, eight metres wide, just behind the edge of the sand (tmp/strand.bin)
-LOOP = ((-139, -88), (-114, -81), (-92, -72), (-73, -63), (-55, -52), (-39, -42), (-24, -31), (-10, -21), (5, -11), (17, -1), (29, 10), (41, 22), (54, 35), (65, 47), (76, 60), (87, 76), (96, 95), (102, 117), (107, 142))
+LOOP = ((-92, -72), (-73, -63), (-55, -52), (-39, -42), (-24, -31), (-10, -21), (5, -11), (17, -1), (29, 10), (41, 22), (54, 35), (65, 47), (76, 60), (87, 76), (96, 95), (102, 117), (107, 142))
 PLEIN = (65., 47., 13.)                                    # where the road ends: a round square with a sun in it
 PY, PIER0, PIER1, PH = 115., 98., -10., .06                 # the pier runs due west along y=PY
 KOP = (-42., -10., 97., 133.)                               # its head: x0, x1, y0, y1
@@ -79,7 +79,7 @@ def boulevard():
         for k in range(m):
             t = np.linspace(2 * PI * k / m, 2 * PI * (k + 1) / m, 5)
             K = np.array([[(PLEIN[0] + r * math.cos(a), PLEIN[1] + r * math.sin(a), .07) for a in t] for r in np.linspace(max(r0, .01), r1 - .02, 3)])
-            vel(p, "stone", K, rgb(tone(kl[k % len(kl)], rng.uniform(.93, 1.05))), None, om=False)
+            vel(p, "stone", K, rgb(tone(kl[k % len(kl)], rng.uniform(.93, 1.05))), None, om=True)
     p.lathe([(R + .25, -.2), (R + .25, .05), (R + .1, .09), (R - .03, .07)], "stone", "#d8d2c4", 96, (*PLEIN[:2], 0))
     (UIT / "ruw").mkdir(parents=True, exist_ok=True)
     (UIT / "ruw/boulevard.json").write_text(json.dumps(dict(muur=muur, midden=[[round(float(v), 2) for v in q] for q in c2[::6]])))
@@ -169,6 +169,17 @@ def pier():
             p.cyl((x, y, -4.2), (x, y, PH + 1.1), .06, "gloss", GEEL_, 9)
         for z in np.arange(-3.9, PH, .34):
             p.cyl((-18.4, y, z), (-16., y, z), .035, "gloss", GEEL_, 7)
+    # where the slides end: a wall of fender boards with a wide ladder in the middle, so whoever swims back sees where to go
+    xw = x0 - .12
+    for k, y in enumerate(np.arange(122.7, 131.5, .36)):
+        p.box(xw - .09, xw + .09, y - .165, y + .165, -4.3, -.06, "gloss" if 124.4 < y < 129.6 else "wood", (KORAAL, WIT)[(k // 2) % 2] if 124.4 < y < 129.6 else tone(TEAK, rng.uniform(.86, 1.08)), .02)
+        p.box(xw - .1, xw + .1, y - .17, y + .17, -3.6, -2.75, "wood", "#41603a", .02)
+    for z in (-.35, -1.9):
+        p.box(xw - .16, xw + .16, 122.5, 131.6, z - .12, z + .12, "wood", "#7a5a3c", .02)
+    for y in (125.2, 127., 128.8):
+        p.cyl((xw - .34, y, -4.2), (xw - .34, y, PH + .95), .06, "gloss", GEEL_, 9), p.pipe([(xw - .34, y, PH + .95), (xw - .1, y, PH + 1.12), (xw + .35, y, PH + .95), (xw + .42, y, PH)], .06, "gloss", GEEL_, 9)
+    for z in np.arange(-3.9, PH, .34):
+        p.cyl((xw - .34, 125.2, z), (xw - .34, 128.8, z), .035, "gloss", GEEL_, 7)
     (UIT / "ruw/pier.json").write_text(json.dumps(dict(hek=[[list(map(float, q)) for q in l] for l in HEK])))
     return {"Pier": p}
 
@@ -284,7 +295,7 @@ def kiepemmer():
     for r0, r1, kl in ((0, 1.6, "#ffffff"), (1.6, 2.9, "#8fd6ee"), (2.9, 4.3, "#4ab4dc"), (4.3, 5.6, "#2f8fc8"), (5.6, 6.6, WIT)):
         n = 44
         K = np.array([[(c[0] + (r + (.22 * math.sin(6 * a) if 0 < r < 6.5 else 0)) * math.cos(a), c[1] + (r + (.22 * math.sin(6 * a) if 0 < r < 6.5 else 0)) * math.sin(a), .045) for a in np.linspace(0, 2 * PI, n + 1)] for r in (max(r0, .01), (r0 + r1) / 2, r1)])
-        vel(p, "gloss", K, rgb(kl), None, om=False)
+        vel(p, "gloss", K, rgb(kl), None, om=True)
     p.lathe([(6.85, -.1), (6.85, .05), (6.7, .08), (6.55, .045)], "stone", "#d8d2c4", 64, (*c, 0))
     # two arches of pipe that carry the axle at 6.4 m
     for s in (-1, 1):
@@ -315,7 +326,7 @@ def kiepemmer():
     for a in np.linspace(.3, 2 * PI - .3, 9):
         p.lathe([(.11, .045), (.09, .10), (.03, .12)], "steel", GRIJS, 12, (c[0] + 5. * math.cos(a), c[1] + 5. * math.sin(a), 0))
     g.plek.update(Emmer=(2.3, c[1] + 5.2, .05), As=(0., c[1], 6.4))
-    g.lamp(0., c[1] + 1., 5.6, 700, "#e4f2ff", .4)
+    g.lamp(0., c[1] - .1, 7.92, 700, "#e4f2ff", .4)      # in the mouth of the tap
     return g.klaar()
 
 
@@ -333,7 +344,7 @@ def emmer():
     p.put(q, [(0, R * .93, -.20)], 0)
     for s in (-1, 1):
         p.cyl((s * R * .8, 0, 0), (s * 2.05, 0, 0), .10, "steel", GRIJS, 14), p.lathe([(0, 0), (.24, 0), (.24, .08), (0, .08)], "steel", GRIJS, 18, (0, 0, 0)) if False else None
-    p.lathe([(0, .72), (R * .92, .72)], "ijs", "#5ac4ea", 36)       # the water in it
+    p.lathe([(R * .92, .72), (0, .72)], "ijs", "#5ac4ea", 36)       # the water in it
     return {"Emmer": p}
 
 
@@ -402,7 +413,7 @@ def strandbar():
     # the steel drums on their stands
     for s in (-1, 1):
         x, y = s * .95, -.55
-        p.lathe([(.46, .62), (.46, .98), (.48, 1.0), (.46, 1.0)], "steel", (KORAAL, TURK)[s > 0], 28, (x, y, 0)), p.lathe([(.0, .84), (.2, .86), (.38, .93), (.455, .995)], "steel", "#d2dade", 28, (x, y, 0))
+        p.lathe([(.46, .62), (.46, .98), (.48, 1.0), (.46, 1.0)], "steel", (KORAAL, TURK)[s > 0], 28, (x, y, 0)), p.lathe([(.0, .84), (.2, .86), (.38, .93), (.455, .995)][::-1], "steel", "#d2dade", 28, (x, y, 0))
         for i in range(7):
             t = 2 * PI * i / 7
             p.lathe([(.0, .012), (.07, .008), (.075, 0)][::-1], "steel", "#eef4f6", 12, (x + .30 * math.cos(t), y + .30 * math.sin(t), .892))
@@ -413,11 +424,13 @@ def strandbar():
             p.cyl((x + e * .08, y + .16, 1.02), (x + e * .16, y - .22, 1.03), .012, "wood", "#d8b46a", 6), p.ball((x + e * .16, y - .22, 1.03), .03, "rubber", ROOD_, 8, 6)
         g.doos(x - .42, x + .42, y - .42, y + .42, 1.0)
     schrijf_ = Part()
-    p.box(-1.9, 1.9, c[1] + 5.02, c[1] + 5.10, 2.95, 3.65, "wood", "#8a5a34", .03)
+    p.box(-1.9, 1.9, c[1] + 5.80, c[1] + 5.88, 2.62, 3.32, "wood", "#8a5a34", .03)
+    for e in (-1.5, 1.5):
+        p.cyl((e, c[1] + 5.2, 3.15), (e, c[1] + 5.82, 3.2), .035, "bark", "#9a7a54", 7)
     schrijf(schrijf_, "ZONNEBAR", 3.2, .42, GEEL_)
-    p.put(schrijf_, [(0, c[1] + 5.10, 3.30)], 0)
+    p.put(schrijf_, [(-1.6, c[1] + 5.88, 2.76)], 0)
     g.plek.update(Trom=(0., .55, .02), Bar=(0., c[1] + 3.4, .12))
-    g.lamp(0., c[1], 2.6, 900, "#ffcf8a", .4), g.lamp(0., .6, 2.4, 300, "#ffb27a", .3)
+    g.lamp(0., c[1], 2.6, 900, "#ffcf8a", .4), g.lamp(0., c[1] + 5.84, 2.36, 300, "#ffb27a", .3), hanglamp(p, 0., c[1] + 5.84, 2.36, 2.64, KORAAL)
     return g.klaar()
 
 

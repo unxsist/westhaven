@@ -111,12 +111,12 @@ int main()
         std::printf("bumper cars: %d bangs in three minutes, the others drove %.0f m each\n",g->fair.bangs,moved);
         Check(moved>120. && g->fair.bangs>40,"a dull floor","bumper cars",moved,g->fair.bangs);
     }
-    // While he stands beside it, no bump is his: he would hear it as loud as his own, all over the fair.
+    // While he walks somewhere else on the fair they drive and bump by themselves, and none of those bumps is his: he would hear it as loud as his own.
     {
-        auto g=Fresh(); Control c; Put(*g,Park::Bumpers); int bangs=0,his=0;
-        for(int i=0;i<60*120;i++) { const int was=g->fair.bangs; g->Step(c,dt); if(g->fair.on==Park::None && g->fair.bangs!=was) { ++bangs; his+=g->fair.bangHis; } }
-        std::printf("bumper cars without him: %d bangs in two minutes, %d of them called his\n",bangs,his);
-        Check(his==0,"a bump that is not his","bumper cars",his,bangs);
+        auto g=Fresh(); Control c; g->Teleport(Park::RinkX+60.,Park::RinkY+40.,0.); int bangs=0,his=0;
+        for(int i=0;i<60*180;i++) { const int was=g->fair.bangs; g->Step(c,dt); if(g->fair.bangs!=was) { ++bangs; his+=g->fair.bangHis; } }
+        std::printf("bumper cars without him: %d bangs in three minutes, %d of them called his\n",bangs,his);
+        Check(g->fair.on==Park::None && bangs>5 && his==0,"a bump that is not his","bumper cars",bangs,his);
     }
     // The counters: he is given what is there, it is eaten or stays with him, and the cans always end in a bear.
     {

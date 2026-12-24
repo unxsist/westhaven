@@ -654,7 +654,10 @@ void FWeideShow::Hears(AIslandPilot& Me,const W& G,double Dt)
                 if(bHis) Wet=1.;                               // a few drops on the glass
             }
             if(!H.bPail && Since>=3.15) { H.bPail=true; Play(S::spel_emmer,S::splash_big,.7,Mid,bHis); Kids(.45,Mid,bHis,1.1); }
-            if(Since>3.15 && Since<4.3 && Dt>0.) for(int p=-1;p<2;p+=2) for(int i=0;i<3;i++) Emit(F.In(p*(1.35-.42),Any(-.3,.3),3.25),F.Way(-p*Any(.2,.9),Any(-.4,.4),-Any(.5,2.)),FLinearColor(.72f,.92f,1.f,.95f),i?Mask::Drop:Mask::Splash,.75,i?.055:.26,i?0.:.4,9.);
+            if(Since>3.15 && Since<4.3 && Dt>0.) for(int p=-1;p<2;p+=2) {
+                for(const double Y:{-.16,.15}) Me.Effects.Ropes.Add({F.In(p*(1.35-.42),Y,3.25),F.Way(-p*.55,Y*.8,-.7),18.,.42});       // what pours out of the pail hangs together
+                for(int i=0;i<3;i++) Emit(F.In(p*(1.35-.42),Any(-.3,.3),3.25),F.Way(-p*Any(.2,.9),Any(-.4,.4),-Any(.5,2.)),FLinearColor(.72f,.92f,1.f,.95f),Mask::Drop,.75,Any(.02,.055),0.,9.);
+            }
         }
     }
 }

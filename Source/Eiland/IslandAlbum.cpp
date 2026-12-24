@@ -96,11 +96,13 @@ void AIslandPilot::AlbumAsk(FName Why,int With,int Place,double Wait)
 // Where the photographer stands: before his face when that is possible, with the place behind him, and never with a wall in between.
 bool AIslandPilot::AlbumStand(int With,int Place,FVector& From,FVector& To) const
 {
+    if(Album->Why==TEXT("wonder") && RegieStand(From,To)) return true;                 // with what he met beside him (IslandRegieShow.cpp)
     const bool bWalks=Game.active==Foot;
     const Pose& P=Game.Player();
     const double Long=bWalks?0.:Game.Ride().length;
     FVector At(P.x,P.y,P.z+(bWalks?.86:FMath::Min(1.6,.35+Long*.12)));
     double Face=P.yaw, Off=bWalks?2.55:1.6+Long*1.05, Up=bWalks?.35:.5+Long*.10;
+    if(Album->Why==TEXT("taart")) Face+=1.35;                                       // from the side: before him stands the oven
     if(HomeOthers.IsValidIndex(With)) {                                             // both of them, side by side in the picture
         const FVector Him=HomeOthers[With].At;
         const double Apart=FVector::Dist2D(Him,At);
@@ -194,7 +196,7 @@ void AIslandPilot::AlbumDevelop(double Dt)
         int Bright=0; const TArray<uint8>& Seen=A.Raw->Pixels; for(int k=0;k+2<Seen.Num();k+=4*997) Bright=FMath::Max(Bright,int(Seen[k])+int(Seen[k+1])+int(Seen[k+2]));
         if(Bright<24) {
             A.Back.Reset(); A.Raw.Reset(); A.Stage=0;
-            if(++A.Again<4) { A.Stage=1; A.Wait=-.3; AlbumShoot(); } else A.Again=0;
+            if(++A.Again<4) { A.Stage=1; A.Wait=-.3; A.Age=FMath::Min(A.Age,.5); AlbumShoot(); } else A.Again=0;
             return;
         }
         A.Again=0;
@@ -377,8 +379,9 @@ void AIslandPilot::DrawAlbum(UCanvas* Canvas)
     Layer({Pw+Edge*2.+10.*S,Ph+Edge+Foot_+10.*S},{3.*S,(Foot_-Edge)*.5+5.*S},GWhiteTexture,FLinearColor(0.f,0.f,0.f,.28f),false);
     Layer({Pw+Edge*2.,Ph+Edge+Foot_},{0.,(Foot_-Edge)*.5},GWhiteTexture,FLinearColor(.96f,.95f,.91f,1.f),false);
     if(auto* Film=Cast<UTextureRenderTarget2D>(A.Lens->TextureTarget)) if(Film->GetResource()) {
-        // It develops: dark first, then all its colours.
-        const float Comes=float(FMath::SmoothStep(.55,1.5,A.Age));
-        Layer({Pw,Ph},{0.,0.},Film->GetResource(),FLinearColor(Comes,Comes,Comes,1.f),true);
+        // It develops as such a photograph does: milky first, then all its colours. Never black.
+        const float Comes=float(FMath::SmoothStep(.5,1.35,A.Age));
+        Layer({Pw,Ph},{0.,0.},Film->GetResource(),FLinearColor::White,true);
+        if(Comes<1.f) Layer({Pw,Ph},{0.,0.},GWhiteTexture,FLinearColor(.70f,.72f,.66f,1.f-Comes),false);
     }
 }

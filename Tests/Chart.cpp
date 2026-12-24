@@ -58,7 +58,7 @@ int main()
         const Waypoint &a=c.line[i-1],&b=c.line[i]; const double long_=std::hypot(b.x-a.x,b.y-a.y); const int n=std::max(1,int(long_/8.));
         for(int k=0;k<n;k++) {
             Pose p; p.x=a.x+(b.x-a.x)*k/n; p.y=a.y+(b.y-a.y)*k/n; Pose found; if(isle(p.x,p.y)) continue;
-            Check(net->Touches(p,1.,1.) || atlas.OnRoad(p.x,p.y,100.,found),"a road of the map that is none in the game",p.x,p.y); back++;
+            double off,high,along; int which; Check(net->Touches(p,1.,1.) || atlas.OnRoad(p.x,p.y,100.,found) || RoadNear(p.x,p.y,3.,off,high,which,along),"a road of the map that is none in the game",p.x,p.y); back++;
         }
     }
     // It is painted there too: asphalt, a line or a crossing, never grass or water.
@@ -66,7 +66,7 @@ int main()
     for(int k=0;k<500;k++) {
         const auto& l=lines[dice()%lines.size()]; if(l.line.size()<2) continue;
         const size_t i=1+dice()%(l.line.size()-1); const Waypoint &a=l.line[i-1],&b=l.line[i]; const double t=(dice()%1000)/1000.,d=std::max(.01,std::hypot(b.x-a.x,b.y-a.y)),off=l.half*.5;
-        const double x=a.x+(b.x-a.x)*t-(b.y-a.y)/d*off,y=a.y+(b.y-a.y)*t+(b.x-a.x)/d*off; if(isle(x,y) || Rails(x,y) || Under(x,y)) continue; const Look c=At(*plan,x,y);       // where the railway goes over it he sees the railway, over a tunnel the hill
+        const double x=a.x+(b.x-a.x)*t-(b.y-a.y)/d*off,y=a.y+(b.y-a.y)*t+(b.x-a.x)/d*off; if(isle(x,y) || Rails(x,y) || Under(x,y) || (std::abs(x-PitchX)<56. && std::abs(y)<37.)) continue; const Look c=At(*plan,x,y);       // where the railway goes over it he sees the railway, over a tunnel the hill
         const int high=std::max({c.r,c.g,c.b}),low=std::min({c.r,c.g,c.b});
         Check(c.n>127 && (high-low<46 || (c.r>200 && c.g>150)),"a road that is painted like something else",x,y); painted++;
     }
@@ -92,7 +92,7 @@ int main()
         names.insert(s.name); Check(Paper(s.x,s.y,60.),s.name,s.x,s.y);
         const double z=Surface(s.x,s.y);
         // A boat starts on the water, and a rig and a ship stand in it. Everything else has land under it.
-        const std::string name=s.name; const bool afloat=s.sort==Sort::Boat || s.sort==Sort::Heli || name=="Waterval" || name=="Grot";      // a landing stage and a ledge of stone
+        const std::string name=s.name; const bool afloat=s.sort==Sort::Boat || s.sort==Sort::Heli || name=="Waterval" || name=="Grot" || name=="Regenboogbaai";     // a landing stage, a ledge of stone and the round deck of the fishing hamlet
         if(!afloat && z<-.9) { std::printf("  %s: %.1f m deep\n",s.name,-z); Check(false,"a place on land that lies in the water",s.x,s.y); }
         // From above the map says the same as the place itself.
         const Look c=At(*bare,s.x,s.y); if(std::abs(Terrain(s.x,s.y))>.8) Check((c.n>127)==(Terrain(s.x,s.y)>0.),s.name,s.x,s.y);

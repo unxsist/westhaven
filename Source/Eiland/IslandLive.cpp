@@ -36,44 +36,12 @@ void AIslandPilot::AnimatePlaces(double Dt)
 void AIslandPilot::AnimateTrain(double Dt)
 {
     if(!Wagons.Num()) return;
-    constexpr int Parts=720;
-    static double Sum[Parts+1]; static bool bReady=false;
-    if(!bReady) {
-        bReady=true;
-        for(int i=1;i<=Parts;i++) {
-            const double A=(i-1)*2.*PI/Parts, B=i*2.*PI/Parts;
-            Sum[i]=Sum[i-1]+FVector2D((FMath::Cos(B)-FMath::Cos(A))*RailX,(FMath::Sin(B)-FMath::Sin(A))*RailY).Size();
-        }
-    }
-    const double Round=Sum[Parts];
-    const auto Rail=[&](double At) {
-        // The place on the oval that many metres along, counted from the station in the south.
-        At=FMath::Fmod(At+Round*.75,Round); if(At<0.) At+=Round;
-        int Lo=0,Hi=Parts;
-        while(Hi-Lo>1) { const int Mid=(Lo+Hi)/2; (Sum[Mid]<=At?Lo:Hi)=Mid; }
-        const double A=(Lo+(At-Sum[Lo])/(Sum[Hi]-Sum[Lo]))*2.*PI/Parts;
-        return FVector2D(VillageX+FMath::Cos(A)*RailX,VillageY+FMath::Sin(A)*RailY);
-    };
-    // A timetable: pull away, run, brake, and stand at the platform.
-    constexpr double Top=11., Pull=.8, Stand=15.;
-    const double Ramp=Top/Pull, Short=Top*Ramp*.5, Cruise=(Round-2.*Short)/Top, Whole=Stand+2.*Ramp+Cruise;
-    const double T=FMath::Fmod(Game.time,Whole);
-    double Gone, Speed;
-    if(T<Stand) { Gone=0.; Speed=0.; }
-    else if(T<Stand+Ramp) { const double U=T-Stand; Speed=Pull*U; Gone=.5*Pull*U*U; }
-    else if(T<Stand+Ramp+Cruise) { Speed=Top; Gone=Short+(T-Stand-Ramp)*Top; }
-    else { const double U=Whole-T; Speed=Pull*U; Gone=Round-.5*Pull*U*U; }
-    const double Lead=Gone+27.;
-    static const double Back[]={0.,13.4,27.2,41.};
-    FVector Chimney=FVector::ZeroVector;
+    // Where it is follows from the clock of Game.dorp (IslandDorp.cpp), because he can ride along and two who play together see the same train.
+    const dorp::Stoomtijd Steam=dorp::Stoom(Game.dorp.stoomklok); const double Speed=Steam.v,Rolled=Steam.om; FVector Chimney=FVector::ZeroVector;
     for(int i=0;i<Wagons.Num();i++) {
-        const double Mid=Lead-Back[FMath::Min(i,3)];
-        const FVector2D A=Rail(Mid+4.2), B=Rail(Mid-4.2);
-        const FVector2D Way=(A-B).GetSafeNormal();
-        Wagons[i]->SetRelativeLocationAndRotation(FVector((A.X+B.X)*.5,(A.Y+B.Y)*.5,Ground+.28)*100.,FRotator(0.,FMath::RadiansToDegrees(FMath::Atan2(Way.Y,Way.X)),0.));
-        if(i==0) Chimney=FVector((A.X+B.X)*.5+Way.X*4.2,(A.Y+B.Y)*.5+Way.Y*4.2,Ground+4.5);
+        const dorp::Punt P=dorp::Rijtuig(i,Game.dorp.stoomklok); Wagons[i]->SetRelativeLocationAndRotation(FVector(P.at.x,P.at.y,P.at.z)*100.,FRotator(0.,FMath::RadiansToDegrees(FMath::Atan2(P.ahead.y,P.ahead.x)),0.));
+        if(i==0) Chimney=FVector(P.at.x+P.ahead.x*4.2,P.at.y+P.ahead.y*4.2,Ground+4.5);
     }
-    const double Rolled=Gone+Round*FMath::FloorToDouble(Game.time/Whole);
     for(const FAxle& Axle:Axles) Axle.Wheel->SetRelativeRotation(FQuat(FVector::XAxisVector,-FMath::Fmod(Rolled/Axle.Radius,2.*PI)));
     constexpr double Crank=.33, Wheel=.915, Long=2.95;
     const double Turn=FMath::Fmod(Rolled/Wheel,2.*PI);
@@ -88,8 +56,8 @@ void AIslandPilot::AnimateTrain(double Dt)
     // A puff for every stroke, thick when it pulls away, and a wisp while it waits.
     if(Dt>0. && Game.time>=NextChuff && FVector2D::DistSquared(FVector2D(Chimney.X,Chimney.Y),FVector2D(Game.Player().x,Game.Player().y))<600.*600.) {
         const auto Sample=[&](double A,double B){ return A+(B-A)*Effects.Random.FRand(); };
-        const bool Works=Speed>.2 && !(T>Stand+Ramp+Cruise);
-        NextChuff=Game.time+(Works?FMath::Clamp(1.4/FMath::Max(1.,Speed),.1,.6):.5);
+        const bool Works=Speed>.2 && Speed>=PuffWas-1.e-6;
+        PuffWas=Speed; NextChuff=Game.time+(Works?FMath::Clamp(1.4/FMath::Max(1.,Speed),.1,.6):.5);
         const float Pale=float((Works?.82:.95)-.45*Game.weather.Night());
         Effects.Emit(Chimney,FVector(Sample(-.5,.5),Sample(-.5,.5),Works?Sample(3.4,5.4):1.4),FLinearColor(Pale,Pale,Pale,Works?.6f:.25f),EIslandMask::Smoke,Sample(2.2,3.6),Works?Sample(.8,1.3):.5,Sample(1.1,1.9),-.3,Sample(-.5,.5));
     }
@@ -161,7 +129,8 @@ void AIslandPilot::LaunchCamera(double Dt)
         bLaunchArmed=false;
         if(InMissionControl() && !S.Busy()) { LaunchCam=0.; Cut(); }
     }
-    if(S.stage!=Spaceport::Counting) bLaunchArmed=false;
+    // Pressed while it was still being put together: it counts as soon as it is whole, and that launch is his too.
+    if(S.stage!=Spaceport::Counting && !(S.stage==Spaceport::Waiting && S.pressed)) bLaunchArmed=false;
     if(LaunchCam>=0. && (S.Busy() || Game.active!=Foot || LaunchCam>LaunchLength || S.stage==Spaceport::Waiting || S.stage==Spaceport::Away)) { LaunchCam=-1.; bLaunchBack=true; }
     if(bLaunchBack) { bLaunchBack=false; Cut(); }
     if(LaunchCam<0.) return;

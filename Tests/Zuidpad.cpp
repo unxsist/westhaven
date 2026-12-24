@@ -9,7 +9,7 @@
 using namespace island; using namespace island::zuid;
 int main()
 {
-    std::setvbuf(stdout,nullptr,_IOLBF,0); int bad=0; const double dt=1./120.;
+    std::setvbuf(stdout,nullptr,_IONBF,0); int bad=0; const double dt=1./120.;
     auto world=std::make_unique<Game>(); RockWalls(world->walls); int palms=0,out=0,back=0;
     for(const Wonder& w:Wonders()) if(!std::strcmp(w.name,"tree_kokos_e")) {
         palms++; auto g=std::make_unique<Game>(*world); Pose& p=g->fleet[Foot]; p=Pose{}; const double c=std::cos(w.yaw),s=std::sin(w.yaw); p.x=w.x-1.6*c; p.y=w.y-1.6*s; p.yaw=w.yaw; p.z=g->Floor(p.x,p.y,w.z+2.); double far=0.,high=-9.,t=0.; bool wet=false;

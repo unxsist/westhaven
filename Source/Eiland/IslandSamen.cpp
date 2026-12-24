@@ -22,6 +22,7 @@ int32_t After(uint32_t a,uint32_t b) { return int32_t(a-b); }             // of 
 uint64_t Stir(uint64_t v) { v+=0x9e3779b97f4a7c15ull; v=(v^(v>>30))*0xbf58476d1ce4e5b9ull; v=(v^(v>>27))*0x94d049bb133111ebull; return v^(v>>31); }
 
 }
+static_assert(Version==6,"the number stands in Mark as well"); const char* Mark() { return "westhaven-samen-packets-6"; }
 uint32_t Sum(const uint8_t* data,int size) { uint32_t h=2166136261u; for(int i=0;i<size;i++) { h^=data[i]; h*=16777619u; } h^=h>>15; h*=0x2c1b3c6du; return h^h>>13; }
 void Seal(Pen& pen) { if(!pen.ok) return; pen.room+=4; pen.Four(Sum(pen.at,pen.used)); }
 bool Whole(const uint8_t* data,int& size) { if(size<9) return false; size-=4; const uint32_t s=Sum(data,size); for(int i=0;i<4;i++) if(data[size+i]!=uint8_t(s>>(8*i))) return false; return true; }
@@ -137,7 +138,7 @@ void Write(Pen& pen,const State& s)
     if(s.mode==Mode::Ride) {
         pen.Byte(s.model); pen.Three(s.paint); pen.Byte(s.form);
         pen.Fix(s.steer,1./120.,1); pen.Byte(uint32_t(std::lround(std::clamp(s.gas,0.,1.)*255.))); pen.Byte(uint32_t(std::lround(std::clamp(s.revs,0.,1.)*255.)));
-        pen.Byte(s.sits&1u?s.sits&7u:0u);
+        pen.Byte((s.sits&1u?s.sits&7u:0u)|uint32_t(std::min<int>(s.wear,31))<<3);
         if(s.sits&1u) { for(double v:{s.sx,s.sy,s.sz}) pen.Fix(v,.0025,2); pen.Fix(s.back,.01,1); }
         if(s.flags&Work) { pen.Fix(std::remainder(s.aim,Tau),Way,2); pen.Fix(s.lift,Way,2); }
     }
@@ -174,8 +175,8 @@ bool Read(Reader& in,State& s)
     if(s.mode==Mode::Ride) {
         s.model=uint8_t(in.Byte()); s.paint=in.Three(); s.form=uint8_t(in.Byte());
         s.steer=std::clamp(in.Fix(1./120.,1),-1.,1.); s.gas=in.Byte()/255.; s.revs=in.Byte()/255.;
-        s.sits=uint8_t(in.Byte());
-        if(s.sits>7u || (s.sits && !(s.sits&1u))) return false;
+        const uint32_t how=in.Byte(); s.sits=uint8_t(how&7u); s.wear=uint8_t(how>>3);
+        if(s.sits && !(s.sits&1u)) return false;
         if(s.sits) { for(double* v:{&s.sx,&s.sy,&s.sz}) *v=in.Fix(.0025,2); s.back=in.Fix(.01,1); }
         if(s.flags&Work) { s.aim=in.Fix(Way,2); s.lift=std::clamp(in.Fix(Way,2),-1.5,1.5); }
     }

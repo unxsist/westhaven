@@ -309,12 +309,17 @@ void Game::Deepen(int which)
     const auto shift=[&](int side,double by) {
         // Her own parts begin inside her hull; the wings of the bridge and the bar over the water stick out, high up.
         const auto hers=[&](double from,double low) { return (from<LinerX+23.9 || low>19.)==(side==1); };
-        const double sunk=by>0.?Far:0.;      // heights as they are when nothing is out of the way
-        for(int i=berth.wall[0];i<berth.wall[1];i++) { Block& b=walls[size_t(i)]; if(hers(b.x-b.halfX,b.low+sunk)) { b.low+=by; b.top+=by; } }
-        for(int i=berth.stair[0];i<berth.stair[1];i++) { Stair& s=stairs[size_t(i)]; if(hers(std::min(s.x0,s.x1),std::min(s.z0,s.z1)+sunk)) { s.z0+=by; s.z1+=by; } }
-        for(int i=berth.basin[0];i<berth.basin[1];i++) { Basin& b=basins[size_t(i)]; if(hers(b.x-b.halfX,b.level+sunk)) b.level+=by; }
-        for(int i=berth.chute[0];i<berth.chute[1];i++) { Chute& c=chutes[size_t(i)]; if(side==1) for(Waypoint& w:c.line) w.z+=by; }
-        for(int i=berth.spot[0];i<berth.spot[1];i++) { Spot3& s=spots[size_t(i)]; if(hers(s.x,s.z+sunk)) s.z+=by; }
+        // Heights as they are when nothing is out of the way: only what lies down there is lifted. (Every piece was, and the gangway hung three kilometres up after a voyage.)
+        const auto own=[](double z) { return z<-DeepDown*.5?z+DeepDown:z; };
+        for(int i=berth.wall[0];i<berth.wall[1];i++) { Block& b=walls[size_t(i)]; if(hers(b.x-b.halfX,own(b.low))) { b.low+=by; b.top+=by; } }
+        for(int i=berth.stair[0];i<berth.stair[1];i++) { Stair& s=stairs[size_t(i)]; if(hers(std::min(s.x0,s.x1),own(std::min(s.z0,s.z1)))) { s.z0+=by; s.z1+=by; } }
+        for(int i=berth.basin[0];i<berth.basin[1];i++) { Basin& b=basins[size_t(i)]; if(hers(b.x-b.halfX,own(b.level))) b.level+=by; }
+        for(int i=berth.chute[0];i<berth.chute[1];i++) {
+            // The dragon's tongue and the lift to the roof of the terminal stand on the quay (Tools/ship/layout.py, dak()).
+            Chute& c=chutes[size_t(i)]; double from=1e9,low=1e9; for(const Waypoint& w:c.line) { from=std::min(from,w.x); low=std::min(low,w.z); }
+            if(hers(from,own(low))) for(Waypoint& w:c.line) w.z+=by;
+        }
+        for(int i=berth.spot[0];i<berth.spot[1];i++) { Spot3& s=spots[size_t(i)]; if(hers(s.x,own(s.z))) s.z+=by; }
     };
     if(berth.deep) shift(berth.deep,Far);
     if(which) shift(which,-Far);

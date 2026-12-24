@@ -34,7 +34,7 @@
             Then(TEXT("hallo"),2.,[=,this](double,bool F) { if(F) Aside1(-300.,-30.,0.); }); Tel(TEXT("tel"));
             Then(TEXT("avond hallo"),7.,[=,this](double T,bool) { if(Part==1 && At(T,.6)) Game.twosome.Ask(Twosome::Does::Five,Samen->Link.slot==0?1:0,Game); if(T>6.8) Did(TEXT("hallo"),true); });
             // Onto the fire engine. The child drives, his father sprays; then they change places.
-            Then(TEXT("wagen"),1.2,[=,this](double,bool F) { if(!F) return; Loose1(); Aside1(-300.,-30.,0.); if(Part==1) { Game.Summon(Engine1); if(Game.active!=Foot) { Pose P=Game.Player(); P.x=-300.; P.y=-2.; P.yaw=0.; P.speed=0.; Game.fleet[Game.active]=P; UpdateWorld(0.); } } });
+            Then(TEXT("wagen"),1.2,[=,this](double,bool F) { if(!F) return; Loose1(); if(Part==1) Aside1(-300.,-30.,0.); else Put(-304.,2.2,FMath::Max(0.,double(Terrain(-304.,2.2))),0.);      /* on the side of the engine: a low fence runs along the yard */ if(Part==1) { Game.Summon(Engine1); if(Game.active!=Foot) { Pose P=Game.Player(); P.x=-300.; P.y=-2.; P.yaw=0.; P.speed=0.; Game.fleet[Game.active]=P; UpdateWorld(0.); } } });
             Then(TEXT("avond instappen"),16.,[=,this](double T,bool F) { if(F) bMark=false; if(!Samen) return; if(Part==2) bMark=Boards1(T); else bMark|=He().Now.mode==samen::Mode::Guest; if(T>15.8) { Did(TEXT("instappen"),bMark); Loose1(); } });
             Then(TEXT("avond stad"),46.,[=,this](double T,bool) {
                 if(!Samen) return; if(Part==1) { if(Game.active!=Foot) Steers1(City1.x,City1.y,19.); if(At(T,3.)) Tap(EKeys::H); }
@@ -46,7 +46,7 @@
             // The chest comes down where they stand.
             Then(TEXT("stil"),2.,[=,this](double,bool F) { if(F) { Loose1(); if(Game.company.Busy()) Game.company.Out(Game); Aside1(-300.,-30.,0.); } }); Tel(TEXT("tel"));
             Then(TEXT("avond schat"),34.,[=,this](double T,bool F) {
-                if(!Samen) return; auto& C=Game.schat; if(F) { bMark=false; if(Game.words.Leads()) C.asks=1; }
+                if(!Samen) return; auto& C=Game.schat; if(F) { bMark=false; if(Game.words.Leads()) { if(C.phase==Schat::Phase::Stands) C.since-=1000.; C.asks=1; } }      /* one that fell along the way, a kilometre back, goes first */
                 if(C.phase==Schat::Phase::Stands) { const double A=Samen->Kist.Yaw+(Part==1?.5:-.5); const bool bThere=Walks(C.x+1.9*FMath::Cos(A),C.y+1.9*FMath::Sin(A),.35); if(bThere) ViewYaw=A+PI; if(bThere && C.Age(Game)>(Part==1?7.:8.5) && Every(T,.8)) Tap(EKeys::E); }
                 else if(C.phase==Schat::Phase::Gift) { bMark=true; const double A=T*.5+Part*PI; Walks(-300.+13.*FMath::Cos(A),-42.+9.*FMath::Sin(A),1.,false); } else Loose1();
                 if(T>33.8) { Loose1(); Did(TEXT("schat"),bMark); C.since-=200.; }

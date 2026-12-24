@@ -3,6 +3,9 @@
 #include "IslandHavens.h"
 #include "IslandHamlets.h"
 #include "IslandLagune.h"
+#include "IslandRegenboog.h"
+#include "IslandKoepel.h"
+#include "IslandTochtKern.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -69,7 +72,9 @@ struct Foothold
     bool swim=false, wade=false;
     bool trap=false;          // a slide or a lift would take him along
     bool lure=false;          // and here one step aside would
+    bool ledge=false;         // too high to step onto from where he came; from another side it may be fine
     bool rope=false;          // between the posts of the path to the beach: nothing stops him there, but it looks shut
+    bool roomy=false;         // he starts or ends here with room around him (Feeler::Anchor)
 };
 
 // The same rules the game moves him by (Game::Move), asked for one spot at a time.
@@ -107,6 +112,11 @@ public:
             const Block& b=game->walls[i];
             if(Bars(b,at.z) && b.Touches(at.x,at.y,bare*.95)) held.push_back(i);
         });
+        // Nothing beside him there: then he need not scrape along a post or a corner either.
+        if(kind==Kind::Walk && !RailSolid(at.x,at.y,at.z,room)) {
+            bool free=true; game->crash.Walls(game->walls).Near(at.x,at.y,room,[&](int i) { const Block& b=game->walls[i]; free&=!(Bars(b,at.z) && b.Touches(at.x,at.y,room)); });
+            anchors.back().roomy=free;
+        }
     }
     // The spot at x,y when he comes from `from`, `stride` metres away.
     Foothold Feel(const Foothold& from,double x,double y,double stride) const
@@ -139,6 +149,7 @@ public:
             to.z=f;
             if(to.swim || from.swim) { if(abs(f-from.z)>5.4) return to; }
             else if(!Runs(from,to,stride)) return to;
+            else if(kind==Kind::Walk && !rough && abs(f-from.z)>.1 && !Steps(from,to,stride,from.z>f && Squeezed(from.x,from.y))) { to.ledge=true; return to; }
             to.open=true;
             if(game) Around(to);
             // Off an edge or up onto one: a railing that stands along it is in the way up there, not down here.
@@ -255,12 +266,31 @@ private:
         for(const Foothold& a:anchors) if(abs(x-a.x)<bare*2.+2. && abs(y-a.y)<bare*2.+2.) return true;
         return false;
     }
+    // Only beside places where he stands free.
+    bool Loose(double x,double y) const
+    {
+        for(const Foothold& a:anchors) if(!a.roomy && abs(x-a.x)<bare*2.+2. && abs(y-a.y)<bare*2.+2.) return false;
+        return true;
+    }
     bool Held(int wall,double x,double y) const { return !held.empty() && Squeezed(x,y) && std::find(held.begin(),held.end(),wall)!=held.end(); }
     static bool Deep(double x,double y)
     {
         // Under a high bridge the water runs on; under a pier or a ramp it does not.
         const double top=Surface(x,y);
         return top<-1. || (top>4.5 && Terrain(x,y)<-1.);
+    }
+    // On foot from the lower to the higher, every few centimetres: nowhere a ledge that is higher than he can step (Game::Move). The side of a stair that runs down
+    // the way he goes is high where he comes to it, and low again at the next point that is looked at; and so is a stair he comes out from under.
+    // `hop`: here he may jump off something, so the way back up does not count.
+    bool Steps(const Foothold& a,const Foothold& b,double stride,bool hop) const
+    {
+        if(!game || a.swim || b.swim) return true;
+        const Foothold &low=a.z<b.z?a:b,&high=a.z<b.z?b:a; if(high.z<Surface(high.x,high.y)+.06) return true;      // only what is built has ledges, the land itself runs on
+        const int parts=clamp(int(stride/.05)+1,4,24);
+        if(!hop) { double z=low.z; for(int k=1;k<=parts;k++) { const double f=game->Floor(low.x+(high.x-low.x)*k/parts,low.y+(high.y-low.y)*k/parts,z); if(f>z+.55) return false; z=f; } }
+        // And the way he goes it has to end on that floor: from the second tread of a stair he walks on up, and not in under it.
+        double z=a.z; for(int k=1;k<=parts;k++) z=game->Floor(a.x+(b.x-a.x)*k/parts,a.y+(b.y-a.y)*k/parts,z);
+        return abs(z-b.z)<.3;
     }
     // A slope or a step he manages, up as well as down, so that the same way also leads back.
     bool Runs(const Foothold& a,const Foothold& b,double stride) const
@@ -279,7 +309,7 @@ private:
     }
     void Around(Foothold& to) const
     {
-        const double about=Squeezed(to.x,to.y)?tight:room, reach=rough || brisk?room:wide;
+        const double about=!Squeezed(to.x,to.y)?room:Loose(to.x,to.y)?min(room,bare+.05):tight, reach=rough || brisk?room:wide;
         game->crash.Walls(game->walls).Near(to.x,to.y,reach,[&](int i) {
             const Block& b=game->walls[i];
             const double away=b.Away(to.x,to.y);
@@ -484,7 +514,7 @@ private:
             Foothold spot;
             if(to>=0 && !stones[to].at.open) continue;
             if(to>=0 && (stones[to].at.swim || abs(stones[to].at.z-at.z)<=.5)) spot=stones[to].at;
-            else { spot=feel.Feel(at,x,y,stride); to=Lay(spot,i,j,at.swim?spot.z:at.z); }
+            else { spot=feel.Feel(at,x,y,stride); if(spot.ledge) continue; to=Lay(spot,i,j,at.swim?spot.z:at.z); }
             if(!spot.open) continue;
             if(k<4) side[k]=true;
             Lead(s,to,paid+feel.Toll(at,spot,stride),false);
@@ -559,8 +589,22 @@ struct Atlas::Sketch
     size_t gate=0, round=0;
     // Looking round for the shore from the open sea, one direction after the other.
     struct Coast { double x=1.e18, y=0., goalX=0., goalY=0., least=1.e18; int k=0; Foothold best; } coast;
+    // The shores a boat can go to, from where it lies: how far each is over the water, and how far he has come with looking at them.
+    struct Shores
+    {
+        double x=1.e18,y=0.,goalX=0.,goalY=0.,best=1.e18;
+        std::vector<float> cost;
+        using Entry=std::pair<float,int>;
+        std::priority_queue<Entry,std::vector<Entry>,std::greater<Entry>> open;
+        std::vector<std::pair<double,int>> list;
+        std::vector<uint8_t> bare;
+        std::vector<int> tried;
+        int net=-1,round=0,refused=0;
+        size_t next=0;
+        bool alone=true,laid=false,asked=false;
+    } shores;
     void Begin(int looks) { turn=gate=round=0; allowed=looks; paused=false; }
-    void Done() { tasks.clear(); gates.clear(); shut.clear(); }
+    void Done() { tasks.clear(); gates.clear(); shut.clear(); shores={}; }
 };
 
 bool Feeler::Tired() const
@@ -743,6 +787,11 @@ void Atlas::Link()
         part[size_t(s)]=s;
         for(size_t k=0;k<all.size();k++) for(const Way& w:nodes[size_t(all[k])].ways) if(!w.cut && part[size_t(w.first)]<0) { part[size_t(w.first)]=s; all.push_back(w.first); }
         if(all.size()>=60) continue;
+        // On a rock or an island of its own such a path is all there is: the one up the cliffs from the jetty of the Giants' Rock.
+        bool only=all.size()>=4;
+        const Node &head=nodes[size_t(all.front())],&tail=nodes[size_t(all.back())];
+        for(size_t o=0;o<nodes.size() && only;o++) if(part[o]!=s && min(std::hypot(nodes[o].x-head.x,nodes[o].y-head.y),std::hypot(nodes[o].x-tail.x,nodes[o].y-tail.y))<900.) only=false;
+        if(only) continue;
         for(int n:all) {
             nodes[size_t(n)].ways.clear();
             auto& here=cells[size_t(cell(nodes[size_t(n)].y))*Side+cell(nodes[size_t(n)].x)];
@@ -784,6 +833,61 @@ bool Atlas::OnRoad(double x,double y,double within,Pose& out) const
     return true;
 }
 
+double Atlas::Aslant(double x,double y,double radius)
+{
+    double high=-1.e9,low=1.e9;
+    for(int k=0;k<8;k++) { const double z=Surface(x+radius*std::cos(k*.7853981634),y+radius*std::sin(k*.7853981634)); high=max(high,z); low=min(low,z); }
+    return (high-low)/(2.*radius);
+}
+
+void Atlas::Bring(Game& game,double x,double y,double yaw,double under) const
+{
+    const bool drives=game.Driving(),walks=game.active==Foot; bool found=false; const double x0=x,y0=y,yaw0=yaw;
+    constexpr double Shore=2.45;      // lower than this the game looks for a place by itself (Refuge::Stands in IslandSim.cpp)
+    if(drives) {
+        // The nearest first; not in a tunnel, because he comes down from above, and not where the road hangs aslant on the hill.
+        std::vector<std::pair<double,int>> course; const auto cell=[](double v) { return clamp(int((v+Edge)/Cell),0,Side-1); };
+        for(int j=cell(y-220.);j<=cell(y+220.);j++) for(int i=cell(x-220.);i<=cell(x+220.);i++) for(int n:cells[size_t(j)*Side+i])
+            if(const double d=std::hypot(nodes[n].x-x,nodes[n].y-y);d<220.) course.push_back({d,n});
+        std::sort(course.begin(),course.end());
+        std::vector<int> looked;
+        for(const auto& at:course) {
+            const Node& a=nodes[at.second]; bool same=false; for(int n:looked) same=same || std::hypot(nodes[n].x-a.x,nodes[n].y-a.y)<5.;
+            if(same) continue;
+            looked.push_back(at.second); if(looked.size()>90) break;
+            if(a.z<Shore || abs(Surface(a.x,a.y)-a.z)>1. || Aslant(a.x,a.y,2.2)>.16) continue;
+            double least=1.e9; for(const auto& w:a.ways) if(w.second<least && w.second>1.5) { least=w.second; yaw=std::atan2(nodes[w.first].y-a.y,nodes[w.first].x-a.x); }
+            x=a.x; y=a.y; found=true; break;
+        }
+    }
+    if((drives && !found) || (walks && under<-90.)) {
+        const double radius=walks?.8:2.2,most=walks?.34:.2,wide=walks?26.:130.,level=Surface(x,y);
+        const bool wet=drives && level<Shore;
+        double calm=wet?1.e9:Aslant(x,y,radius)-.05,calmX=x,calmY=y;             // nothing level anywhere: then where it is least aslant
+        if(wet || calm+.05>most) for(double r=2.;r<=wide && !found;r+=r<20.?2.:5.) {
+            double least=most; const int around=clamp(int(r*1.2),8,48); const double cx=x,cy=y; double bx=x,by=y;
+            for(int k=0;k<around;k++) {
+                const double a=k*Tau/around,px=cx+r*std::cos(a),py=cy+r*std::sin(a),z=Surface(px,py); if(z<Shore || abs(z-level)>3.+r*.35) continue;
+                const double steep=Aslant(px,py,radius); if(steep<least) { least=steep; bx=px; by=py; found=true; }
+                if(const double cost=steep+r*(walks?.01:.001);cost<calm) { calm=cost; calmX=px; calmY=py; }
+            }
+            if(found) { x=bx; y=by; }
+        }
+        if(!found) { x=calmX; y=calmY; }
+    }
+    game.Teleport(x,y,yaw);
+    // In a cave: not on top of the mountain, but on the floor under it; on a ledge: not on the slope beside it. No car gets in there: it waits nearby, and he stands there himself.
+    if(under>-90. && (walks || drives) && !game.airborne) if(const double z=game.Floor(x0,y0,under+.3);abs(z-under)<.6) {
+        if(drives) game.SetActiveForTest(Foot);
+        // The nearest bit of that floor where nothing stands: the game measures its walls only when it has built everything, and a root or a stone may be one of them.
+        Pose& me=game.fleet[Foot]; me.x=x0; me.y=y0; me.z=z; me.yaw=yaw0; me.speed=me.vz=0.;
+        if(game.Obstructed(x0,y0,z,.35)) for(double r=.4,room=0.;r<=4. && room<.5;r+=.4) for(int k=0;k<16 && room<.5;k++) {
+            const double px=x0+r*std::cos(k*Tau/16.),py=y0+r*std::sin(k*Tau/16.),pz=game.Floor(px,py,under+.3);
+            if(abs(pz-under)<.6 && !game.Obstructed(px,py,pz,.35)) { me.x=px; me.y=py; me.z=pz; room=1.; }
+        }
+    }
+}
+
 std::shared_ptr<Atlas::Sketch> Atlas::Blank() { return std::make_shared<Sketch>(); }
 void Atlas::Allow(Sketch& sketch,int looks,bool sameGoal)
 {
@@ -803,9 +907,16 @@ std::vector<Atlas::Join> Atlas::Joins(const Feeler& feel,const Foothold& at,doub
     // The road of a bridge over his head is near, but it begins somewhere else: he looks further round then.
     const auto above=[&](double z,double d) { return max(0.,abs(z-at.z)-2.5-.25*d); };
     const double nearest=std::hypot(nodes[close].x-at.x,nodes[close].y-at.y);
-    const double about=nearest*1.25+18.+(above(nodes[close].z,nearest)>0.?110.:0.);
-    std::vector<std::pair<double,Join>> sides;
     const auto cell=[](double v) { return clamp(int((v+Edge)/Cell),0,Side-1); };
+    double about=nearest*1.25+18.;
+    if(above(nodes[close].z,nearest)>0.) {
+        // Under a long bridge everything near him is that bridge, and at the foot of a cliff the road on top: as far as the nearest road at his own height then.
+        double level=within;
+        for(int j=cell(at.y-within);j<=cell(at.y+within);j++) for(int i=cell(at.x-within);i<=cell(at.x+within);i++) for(int n:cells[size_t(j)*Side+i])
+            if(const double d=std::hypot(nodes[size_t(n)].x-at.x,nodes[size_t(n)].y-at.y);d<level && !nodes[size_t(n)].ways.empty() && above(nodes[size_t(n)].z,d)<=0.) level=d;
+        about=level<within?max(about+110.,level*1.25+18.):about+110.;
+    }
+    std::vector<std::pair<double,Join>> sides;
     for(int j=cell(at.y-about);j<=cell(at.y+about);j++) for(int i=cell(at.x-about);i<=cell(at.x+about);i++)
         for(int n:cells[size_t(j)*Side+i]) for(const Way& w:nodes[n].ways) {
             if(w.cut || w.first<n) continue;
@@ -819,8 +930,11 @@ std::vector<Atlas::Join> Atlas::Joins(const Feeler& feel,const Foothold& at,doub
     std::sort(sides.begin(),sides.end(),[](const auto& p,const auto& q) { return p.first<q.first; });
     std::vector<Mark> marks;
     std::vector<Join> kept;
+    int high=0; double first=1.e9;           // how far the nearest road is that he can hope to walk onto
     for(auto& [order,side]:sides) {
         const double d=std::hypot(side.x-at.x,side.y-at.y);
+        const bool over=above(side.z,d)>0.;
+        if(over && high>=8) continue;           // a bridge has a hundred pieces, and he needs only its nearest
         bool twice=false;
         for(const Join& k:kept) twice|=std::hypot(k.x-side.x,k.y-side.y)<2.;
         if(twice) continue;
@@ -836,17 +950,18 @@ std::vector<Atlas::Join> Atlas::Joins(const Feeler& feel,const Foothold& at,doub
             if(found.size()>=4) break;
         }
         kept.push_back(side); marks.push_back({on});
+        if(over) high++; else first=min(first,d);
         if(kept.size()>=16) break;
     }
     if(!found.empty() || kept.empty()) return found;
-    const double first=std::hypot(kept[0].x-at.x,kept[0].y-at.y);
+    if(first>1.e8) first=std::hypot(kept[0].x-at.x,kept[0].y-at.y);
     Found way;
     const bool fine=first<110. || most>9000;
     if(fine) way=Seek(feel,at,marks,feel.pace,most);
     if(way.mark<0 && first>40.) {
         Feeler far=feel;
         far.rough=true; far.step=3.; far.room=feel.bare+.6;
-        way=Seek(far,at,marks,12.,6000);
+        way=Seek(far,at,marks,12.,first>150.?16000:6000);
         feel.looks+=far.looks-feel.looks;
         if(way.mark>=0) {
             std::vector<Knot> leg;
@@ -862,6 +977,43 @@ std::vector<Atlas::Join> Atlas::Joins(const Feeler& feel,const Foothold& at,doub
         }
         // A yard or a quay is too narrow for those strides.
         if(!fine && first<320.) way=Seek(feel,at,marks,feel.pace,9000);
+    }
+    if(way.mark<0 && feel.kind==Kind::Walk && !at.roof) {
+        // A road on a dam, or with a wall along it: beside him there is no getting onto it, a hundred metres on there is. Pieces far apart now,
+        // and squares of three metres that still know a ledge from a slope.
+        const double round=min(within,max(320.,first*1.25+60.));
+        std::vector<std::pair<double,int>> spread;
+        for(int j=cell(at.y-round);j<=cell(at.y+round);j++) for(int i=cell(at.x-round);i<=cell(at.x+round);i++) for(int n:cells[size_t(j)*Side+i])
+            if(const double d=std::hypot(nodes[size_t(n)].x-at.x,nodes[size_t(n)].y-at.y);d<round && !nodes[size_t(n)].ways.empty() && !nodes[size_t(n)].ways[0].cut && above(nodes[size_t(n)].z,d)<=0.) spread.push_back({d,n});
+        std::sort(spread.begin(),spread.end());
+        marks.clear(); kept.clear();
+        for(const auto& [d,n]:spread) {
+            const Node& q=nodes[size_t(n)];
+            bool twice=false;
+            for(const Join& k:kept) twice|=std::hypot(k.x-q.x,k.y-q.y)<18.;
+            if(twice) continue;
+            Join side; side.a=n; side.b=q.ways[0].first; side.x=q.x; side.y=q.y; side.z=q.z;
+            Foothold on; on.x=q.x; on.y=q.y; on.z=feel.game?feel.game->Floor(q.x,q.y,q.z+.5):q.z; on.open=true;
+            kept.push_back(side); marks.push_back({on});
+            if(kept.size()>=40) break;
+        }
+        if(!kept.empty()) {
+            Feeler fair=feel;
+            fair.step=1.; fair.room=feel.bare+.3;
+            way=Seek(fair,at,marks,3.,40000);
+            feel.looks+=fair.looks-feel.looks;
+            // With strides of a metre he looks over a thin wall: once more, closely.
+            if(way.mark>=0) {
+                std::vector<Knot> leg;
+                for(const Foothold& f:way.line) leg.push_back({f.x,f.y,f.z,Unseen});
+                std::pair<int,int> block;
+                if(!Mend(feel,at,leg,block)) return found;
+                found.push_back(kept[way.mark]);
+                found.back().toll=way.toll;
+                for(const Knot& k:leg) found.back().leg.push_back({k.x,k.y,k.z});
+                return found;
+            }
+        }
     }
     if(way.mark<0) return found;
     found.push_back(kept[way.mark]);
@@ -1091,7 +1243,7 @@ bool Atlas::Afloat(double x,double y) const
 bool Atlas::Clear(double ax,double ay,double bx,double by) const
 {
     const double d=std::hypot(bx-ax,by-ay);
-    const int n=max(1,int(d/(Pool*.45)));
+    const int n=max(1,int(std::ceil(d/(Pool*.2))));
     for(int i=0;i<=n;i++) if(!Afloat(ax+(bx-ax)*i/n,ay+(by-ay)*i/n)) return false;
     return true;
 }
@@ -1138,46 +1290,148 @@ bool Atlas::ByWater(const Feeler& feel,const Foothold& at,double x,double y,std:
     const auto berths=feel.Perch(x,y,0.,60.);
     for(size_t k=0;k<berths.size() && k<3 && end<0;k++) end=reach(berths[k],arrive);
     if(end>=0 && lake[end]!=lake[start]) end=-1;
+    // A search that is not done yet has found nothing yet: then the next step goes on with this same shore, and not with another.
+    const auto waits=[&] { return feel.sketch && feel.sketch->paused; };
     if(end>=0 && Sail(feel,at,depart,arrive,start,end,out)) return true;
+    if(waits()) return false;
     // The goal lies on land. He goes ashore where the rest is short, but he does not sail round the world for that.
     const int total=Pools*Pools;
     constexpr double Ashore=2.5;             // a metre on land counts for this many on the water
-    std::vector<float> cost(total,std::numeric_limits<float>::max());
-    using Entry=std::pair<float,int>;
-    std::priority_queue<Entry,std::vector<Entry>,std::greater<Entry>> open;
-    std::vector<std::pair<double,int>> shores;
+    // In the game this takes several steps: what was found in the step before is still true.
+    Sketch::Shores own;
+    Sketch::Shores& c=feel.sketch?feel.sketch->shores:own;
+    const bool fresh=c.x!=at.x || c.y!=at.y || c.goalX!=x || c.goalY!=y || !c.laid;
+    if(fresh) { c={}; c.x=at.x; c.y=at.y; c.goalX=x; c.goalY=y; c.laid=true; c.cost.assign(size_t(total),std::numeric_limits<float>::max()); c.bare.assign(size_t(total),0); c.cost[size_t(start)]=0.f; c.open.push({0.f,start}); }
     // A beach under a mountain is no place to land: he has to get on a road there. Close to the goal it is.
     const auto wild=[&](int n) {
         const double far=std::hypot(middle(n).x-x,middle(n).y-y);
         const int road=Nearest(middle(n).x,middle(n).y,420.);
         // The road of a bridge overhead is of no use to him.
-        const double off=road<0 || nodes[road].z>Surface(nodes[road].x,nodes[road].y)+2.?420.:std::hypot(nodes[road].x-middle(n).x,nodes[road].y-middle(n).y);
+        const double off=road<0 || nodes[road].z>Terrain(nodes[road].x,nodes[road].y)+2.?420.:std::hypot(nodes[road].x-middle(n).x,nodes[road].y-middle(n).y);
         return min(2.*far,9.*max(0.,off-70.));
     };
-    double best=1.e18;
-    cost[start]=0.f; open.push({0.f,start});
-    while(!open.empty()) {
-        const auto [sum,n]=open.top(); open.pop();
-        if(sum>cost[n]+.001f) continue;
-        if(sum*Pool>best+Ashore*400.) break;
-        double worth=sum*Pool+Ashore*std::hypot(middle(n).x-x,middle(n).y-y);
-        if(worth<best) worth+=wild(n);
-        best=min(best,worth); shores.push_back({worth,n});
-        for(int dj=-1;dj<=1;dj++) for(int di=-1;di<=1;di++) {
-            const int i=n%Pools+di,j=n/Pools+dj,o=j*Pools+i;
-            if((!di && !dj) || i<0 || j<0 || i>=Pools || j>=Pools || !water[o]) continue;
-            if(const float c=sum+(di && dj?1.4142f:1.f);c<cost[o]) { cost[o]=c; open.push({c,o}); }
+    // As far over the water as a shore can still be worth it: `more` metres of walking worse than the best.
+    const auto spread=[&](double more) {
+        int laid=0;
+        while(!c.open.empty()) {
+            // The whole sea at once takes a few hundredths of a second, and that he feels: so many squares in a step.
+            if(feel.sketch && ++laid>6000) { feel.sketch->paused=true; return; }
+            const auto [sum,n]=c.open.top();
+            if(sum*Pool>c.best+Ashore*more) break;
+            c.open.pop();
+            if(sum>c.cost[size_t(n)]+.001f) continue;
+            double worth=sum*Pool+Ashore*std::hypot(middle(n).x-x,middle(n).y-y);
+            if(worth<c.best) worth+=wild(n);
+            c.best=min(c.best,worth); c.list.push_back({worth,n});
+            for(int dj=-1;dj<=1;dj++) for(int di=-1;di<=1;di++) {
+                const int i=n%Pools+di,j=n/Pools+dj,o=j*Pools+i;
+                if((!di && !dj) || i<0 || j<0 || i>=Pools || j>=Pools || !water[o]) continue;
+                if(const float far=sum+(di && dj?1.4142f:1.f);far<c.cost[size_t(o)]) { c.cost[size_t(o)]=far; c.open.push({far,o}); }
+            }
+        }
+    };
+    // Can he walk on from there? In a straight line up the beach to the goal, or to a road on the ground that belongs to the same net as the goal.
+    // Below a cliff, or on another island, he would stand still in front of an arrow that points at the rock.
+    const auto climbs=[&](double ax,double ay,double bx,double by1) {
+        const double d=std::hypot(bx-ax,by1-ay); const int parts=max(1,int(std::ceil(d/3.)));
+        double last=-1.2,wet=0.;
+        for(int i=1;i<=parts;i++) {
+            const double z=max(-1.2,Terrain(ax+(bx-ax)*i/parts,ay+(by1-ay)*i/parts));
+            if(z<=-1.2 && (wet+=d/parts)>120.) return false;
+            if(abs(z-last)>max(.5,.6*d/parts)) return false;
+            last=z;
+        }
+        return true;
+    };
+    const auto ways=[&](double px,double py,double within) {
+        std::vector<std::pair<double,int>> close;
+        const int ci=int((px+Edge)/Cell),cj=int((py+Edge)/Cell),wide=int(std::ceil(within/Cell));
+        for(int j=max(0,cj-wide);j<=min(Side-1,cj+wide);j++) for(int i=max(0,ci-wide);i<=min(Side-1,ci+wide);i++) for(int o:cells[size_t(j)*Side+i])
+            if(const double d=std::hypot(nodes[size_t(o)].x-px,nodes[size_t(o)].y-py);d<within) close.push_back({d,o});
+        std::sort(close.begin(),close.end());
+        return close;
+    };
+    // Which roads lead to the goal: one that runs past it, or one he can walk to it from. An island or a rock without one he can only sail to.
+    if(fresh) { int looked=0; for(const auto& [d,o]:ways(x,y,900.)) { if(d<40. || climbs(nodes[size_t(o)].x,nodes[size_t(o)].y,x,y)) { c.net=drive[size_t(o)]; c.alone=false; break; } if(++looked>=60) break; } }
+    // A town on a terrace, a street behind a wall: only a walk from the goal itself tells which roads he can really take.
+    if(!c.asked) {
+        if(feel.game) {
+            Feeler foot(feel.game,Kind::Walk); foot.sketch=feel.sketch; foot.swimX=x; foot.swimY=y; foot.swims=1.e9;
+            const auto spots=foot.Perch(x,y,Surface(x,y),14.);
+            std::vector<Join> onto;
+            if(!spots.empty()) { foot.Anchor(spots[0]); onto=Joins(foot,spots[0],900.,9000); }
+            feel.looks+=foot.looks;
+            if(feel.sketch && feel.sketch->paused) return false;
+            for(const Join& j:onto) if(j.a>=0) { c.net=drive[size_t(j.a)]; c.alone=false; break; }
+        }
+        c.asked=true;
+    }
+    const int net=c.net; const bool alone=c.alone;
+    const auto lands=[&](int n) {
+        const Foothold f=middle(n);
+        if(std::hypot(f.x-x,f.y-y)<(alone?1500.:700.) && climbs(f.x,f.y,x,y)) return true;
+        if(alone) return false;
+        int looked=0;
+        for(const auto& [d,o]:ways(f.x,f.y,420.)) {
+            const Node& q=nodes[size_t(o)];
+            if(drive[size_t(o)]!=net || q.z>Terrain(q.x,q.y)+2.) continue;
+            if(climbs(f.x,f.y,q.x,q.y)) return true;
+            if(++looked>=30) break;
+        }
+        return false;
+    };
+    // The land between does not tell everything: rocks, walls, a dam he does not get onto. So he really tries it before the boat goes there:
+    // out of the water, and by a road of the goal or straight up to it. 1 yes, 0 no, -1 not known yet.
+    const auto walks=[&](int n) {
+        if(!feel.game) return 1;
+        Feeler foot(feel.game,Kind::Walk); foot.sketch=feel.sketch; foot.swimX=x; foot.swimY=y; foot.swims=1.e9;
+        Foothold f=middle(n); f.z=feel.game->tide-1.; f.swim=true;
+        foot.Anchor(f);
+        const Foothold land=Landfall(foot,f,x,y);
+        bool good=false;
+        if(!foot.Tired()) {
+            if(land.open) { f=land; foot.Anchor(f); }
+            if(alone) {
+                std::vector<Mark> marks;
+                for(const Foothold& to:foot.Perch(x,y,Surface(x,y),14.)) marks.push_back({to});
+                if(!marks.empty()) {
+                    Feeler wide=foot; wide.rough=true; wide.step=3.; wide.room=foot.bare+.6;
+                    const Found way=Seek(wide,f,marks,12.,16000); foot.looks+=wide.looks-foot.looks;
+                    good=way.mark>=0;
+                    if(!good) good=Seek(foot,f,marks,foot.pace,16000).mark>=0;
+                }
+            } else for(const Join& j:Joins(foot,f,700.,9000)) good|=j.a>=0 && drive[size_t(j.a)]==net;
+        }
+        feel.looks+=foot.looks;
+        return feel.sketch && feel.sketch->paused?-1:good?1:0;
+    };
+    // First only such shores: near by, and only when there is none, farther and farther. In the end the nearest one as it comes.
+    const auto near=[&](const std::vector<int>& those,int n,double within) { for(int o:those) if(std::hypot(middle(o).x-middle(n).x,middle(o).y-middle(n).y)<within) return true; return false; };
+    const double Tiers[]={400.,alone?1500.:1000.,alone?5000.:2000.};
+    for(;c.round<3;c.round++,c.next=0) {
+        if(c.next==0) { spread(Tiers[c.round]); if(feel.sketch && feel.sketch->paused) return false; std::sort(c.list.begin(),c.list.end()); }
+        for(;c.next<c.list.size();c.next++) {
+            const auto [worth,n]=c.list[c.next];
+            if(worth>c.best+Ashore*Tiers[c.round] || c.refused>=16) break;
+            // Open sea is no shore: there has to be land beside it.
+            bool land=std::hypot(middle(n).x-x,middle(n).y-y)<300.;
+            for(int dj=-2;dj<=2 && !land;dj++) for(int di=-2;di<=2 && !land;di++) { const int i=n%Pools+di,j=n/Pools+dj; land=i>=0 && j>=0 && i<Pools && j<Pools && !water[j*Pools+i]; }
+            if(!land || c.bare[size_t(n)]) continue;
+            const bool may=lands(n);
+            const int does=may?walks(n):0;
+            if(does<0) return false;                            // the next step goes on from here
+            if(does>0 && Sail(feel,at,depart,{},start,n,out)) return true;
+            if(waits()) return false;
+            c.refused+=may;
+            for(int dj=-1;dj<=1;dj++) for(int di=-1;di<=1;di++) if(const int i=n%Pools+di,j=n/Pools+dj;i>=0 && j>=0 && i<Pools && j<Pools) c.bare[size_t(j*Pools+i)]=1;
         }
     }
-    std::sort(shores.begin(),shores.end());
-    std::vector<int> tried;
-    for(const auto& [worth,n]:shores) {
-        if(worth>best+Ashore*400. || tried.size()>=5) break;
-        bool near=false;
-        for(int o:tried) near|=std::hypot(middle(o).x-middle(n).x,middle(o).y-middle(n).y)<70.;
-        if(near) continue;
-        tried.push_back(n);
+    for(const auto& [worth,n]:c.list) {
+        if(worth>c.best+Ashore*400. || c.tried.size()>=5) break;
+        if(near(c.tried,n,70.)) continue;
         if(Sail(feel,at,depart,{},start,n,out)) return true;
+        if(waits()) return false;
+        c.tried.push_back(n);
     }
     return false;
 }
@@ -1197,10 +1451,11 @@ bool Atlas::Sail(const Feeler& feel,const Foothold& at,const std::vector<Foothol
     std::vector<int> back(total,-1);
     using Entry=std::pair<float,int>;
     std::priority_queue<Entry,std::vector<Entry>,std::greater<Entry>> open;
-    const auto guess=[&](int n) { return float(std::hypot(n%Pools-ei,n/Pools-ej)); };
+    // The shortest it can be from square to square, and a hair more, so that over open sea he looks along one line and not over the whole of it.
+    const auto guess=[&](int n) { const int a=abs(n%Pools-ei),b=abs(n/Pools-ej); return 1.02f*(float(max(a,b))+.4142f*float(min(a,b))); };
     cost[start]=0.f; open.push({guess(start),start});
     int tip=start,seen=0;
-    while(!open.empty() && ++seen<40000) {
+    while(!open.empty() && ++seen<total) {
         const int n=open.top().second; const float sum=open.top().first; open.pop();
         if(guess(n)<guess(tip)) tip=n;
         if(n==end) break;
@@ -1213,6 +1468,8 @@ bool Atlas::Sail(const Feeler& feel,const Foothold& at,const std::vector<Foothol
             // A little room from the shore when there is some.
             float extra=0.f;
             if(i>0 && j>0 && i<Pools-1 && j<Pools-1 && !(water[o-1] && water[o+1] && water[o-Pools] && water[o+Pools])) extra=.8f;
+            // Between two squares that only touch at a corner he goes when there is nothing else: the shore sticks out there.
+            if(di && dj) extra+=2.5f*float(!water[n+di])+2.5f*float(!water[n+dj*Pools]);
             const float c=cost[n]+(di && dj?1.4142f:1.f)+extra;
             if(c<cost[o]) { cost[o]=c; back[o]=n; open.push({c+guess(o),o}); }
         }
@@ -1225,7 +1482,10 @@ bool Atlas::Sail(const Feeler& feel,const Foothold& at,const std::vector<Foothol
     const auto empty=[&](const Knot& a,const Foothold& b) {
         const double d=std::hypot(b.x-a.x,b.y-a.y);
         const int n=max(1,int(d/4.));
-        for(int i=1;i<=n;i++) if(feel.Walled(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,.13,feel.room)) return false;
+        for(int i=1;i<=n;i++) {
+            const double px=a.x+(b.x-a.x)*i/n,py=a.y+(b.y-a.y)*i/n;
+            if(Terrain(px,py)>-1. || feel.Walled(px,py,.13,feel.room)) return false;       // (a rock smaller than a square of water)
+        }
         return true;
     };
     size_t k=0;
@@ -1276,10 +1536,108 @@ bool Atlas::Open(const Game& game,const Waypoint& from,const Waypoint& to,Kind h
     return feel.Line(at,to.x,to.y,end,toll) && (at.swim || end.swim || how==Kind::Boat || abs(end.z-to.z)<1.1);
 }
 
+// ---- The stations up in the air (IslandRailLucht.cpp)
+// Only their own stairs lead there, and those begin where nobody would look for them who comes straight from the street. So the way is made of three
+// pieces: over the land to the foot of the stairs, up the flights, and across the deck.
+namespace
+{
+struct Loft
+{
+    const RailDeck* deck=nullptr;
+    double on=-1.;                                  // he is on the stairs already: so far from their head, metres
+    Waypoint Foot(double out=1.6) const { return deck->At(deck->foot.x+deck->du*out,deck->foot.y+deck->dv*out,deck->foot.z); }
+    Waypoint Head() const { const auto& f=deck->flights.front(); return deck->At(f.u-deck->du*.2,f.v-deck->dv*.2,deck->top); }
+    double Run() const { return double(deck->flights.size())*(RailDeck::Run+RailDeck::Rest)-RailDeck::Rest; }
+    // The stairs from the head down, between two places on them.
+    std::vector<Waypoint> Steps(double a0,double a1) const
+    {
+        std::vector<Waypoint> line; const int n=max(1,int(std::ceil((a1-a0)/1.5)));
+        for(int i=0;i<=n;i++) {
+            const double a=a0+(a1-a0)*i/n; const auto& f=deck->flights.front();
+            const int k=clamp(int(a/(RailDeck::Run+RailDeck::Rest)),0,int(deck->flights.size())-1);
+            const double down=a<=0.?0.:deck->flights[size_t(k)].fall*(k+min(1.,(a-k*(RailDeck::Run+RailDeck::Rest))/RailDeck::Run));
+            line.push_back(deck->At(f.u+deck->du*a,f.v+deck->dv*a,deck->top-down));
+        }
+        return line;
+    }
+};
+// The one this spot belongs to: on its platform or its deck, or (for somebody who stands there now) on its stairs.
+Loft LoftAt(double x,double y,double z,bool stairs)
+{
+    for(int k=0;k<StationCount;k++) if(const RailDeck* d=RailDeckAt(k);d && !d->flights.empty() && std::hypot(x-d->x,y-d->y)<90.) {
+        const double c=std::cos(d->yaw),s=std::sin(d->yaw),u=(x-d->x)*c+(y-d->y)*s,v=(y-d->y)*c-(x-d->x)*s;
+        if(z>d->top-1.2 && z<d->top+2.6 && ((abs(u)<Rail::Halfway && v>Rail::Edge-.4 && v<Rail::Edge+Rail::Width+.6) || (abs(u)<d->half+.6 && v>0. && v<d->out+.3))) return {d,-1.};
+        if(!stairs) continue;
+        const auto& f=d->flights.front(); Loft l{d,-1.};
+        const double a=(u-f.u)*d->du+(v-f.v)*d->dv,b=abs((u-f.u)*d->dv-(v-f.v)*d->du);
+        if(a>0. && a<l.Run() && b<RailDeck::Half+.2 && z>d->foot.z+.5 && z<d->top+.5 && abs(l.Steps(a,a).front().z-z)<1.5) { l.on=a; return l; }
+    }
+    return {};
+}
+}
+
+double Atlas::Footing(double x,double y)
+{
+    for(int k=0;k<StationCount;k++) if(const RailDeck* d=RailDeckAt(k);d && LoftAt(x,y,d->top,false).deck==d) return d->top;
+    return Surface(x,y);
+}
+
 Route Atlas::Find(const Pose& from,double x,double y,double z,Kind how,const Game* game,double reach,Sketch* sketch) const
 {
     Route out;
     out.kind=how; out.goalX=x; out.goalY=y; out.goalZ=z;
+    // To the platform of a station in the air, or down from there.
+    if(how==Kind::Walk && game) {
+        const Loft there=LoftAt(x,y,z,false),here=LoftAt(from.x,from.y,game->Floor(from.x,from.y,from.z+.1),true);
+        if((there.deck || here.deck) && !(there.deck==here.deck && here.on<0.)) {
+            // Across the deck: a small search on a flat floor.
+            const auto across=[&](const Waypoint& a,double bx,double by1,double bz,std::vector<Waypoint>& line) {
+                Feeler deck(game,Kind::Walk); deck.shelter=.2;
+                Foothold f; f.x=a.x; f.y=a.y; f.z=game->Floor(a.x,a.y,a.z+.3); f.open=true; deck.Anchor(f);
+                std::vector<Mark> marks; for(const Foothold& q:deck.Perch(bx,by1,bz+.3,8.)) if(abs(q.z-f.z)<2.) marks.push_back({q,std::hypot(q.x-bx,q.y-by1)*2.});
+                if(marks.empty()) return false;
+                std::vector<Foothold> legs; double toll=0.;
+                if(deck.Line(f,marks[0].at,toll)) legs={f,marks[0].at};
+                else { const Found way=Seek(deck,f,marks,deck.pace,9000); if(way.mark<0) return false; legs=way.line; }
+                line.push_back({f.x,f.y,f.z});
+                for(size_t k=1;k<legs.size();k++) {
+                    const int n=max(1,int(std::ceil(std::hypot(legs[k].x-legs[k-1].x,legs[k].y-legs[k-1].y)/2.)));
+                    for(int i=1;i<=n;i++) { Waypoint p{legs[k-1].x+(legs[k].x-legs[k-1].x)*i/n,legs[k-1].y+(legs[k].y-legs[k-1].y)*i/n,0.}; p.z=game->Floor(p.x,p.y,legs[k].z+.5); line.push_back(p); }
+                }
+                return true;
+            };
+            const Loft& l=there.deck && there.deck!=here.deck && !here.deck?there:here.deck?here:there;
+            const bool climbs=there.deck==l.deck;           // up these stairs; otherwise down them, and on from their foot
+            std::vector<Waypoint> above; const Waypoint head=l.Head(),foot=l.Foot();
+            if(climbs?across(head,x,y,z,above):l.on>=0. || across({from.x,from.y,from.z},head.x,head.y,head.z,above)) {
+                Route rest;
+                if(climbs && l.on<0.) {
+                    rest=Find(from,foot.x,foot.y,foot.z,how,game,reach,sketch);
+                    if(rest.pending || !rest.possible) { rest.goalX=x; rest.goalY=y; rest.goalZ=z; if(!rest.line.empty()) rest.gap=std::hypot(rest.line.back().x-x,rest.line.back().y-y); return rest; }
+                } else if(!climbs) {
+                    Pose low=from; low.x=foot.x; low.y=foot.y; low.z=foot.z; low.vz=0.;
+                    rest=Find(low,x,y,z,how,game,reach,sketch);
+                    if(rest.pending) return rest;
+                }
+                std::vector<Waypoint> steps=climbs?l.Steps(0.,l.on>=0.?l.on:l.Run()):l.Steps(max(0.,l.on),l.Run());
+                if(climbs) {
+                    std::reverse(steps.begin(),steps.end());
+                    out.line=rest.line; out.line.insert(out.line.end(),steps.begin(),steps.end()); out.line.insert(out.line.end(),above.begin(),above.end());
+                    out.gap=std::hypot(above.back().x-x,above.back().y-y); out.possible=out.gap<=max(reach,4.);
+                } else {
+                    out.line=above; out.line.insert(out.line.end(),steps.begin(),steps.end()); out.line.insert(out.line.end(),rest.line.begin(),rest.line.end());
+                    out.gap=rest.gap; out.possible=rest.possible;
+                }
+                if(out.gap<.05) out.gap=0.;
+                out.roads=rest.roads; out.looks=rest.looks;
+                for(size_t i=1;i<out.line.size();i++) out.length+=std::hypot(out.line[i].x-out.line[i-1].x,out.line[i].y-out.line[i-1].y);
+                if(sketch) sketch->Done();
+                return out;
+            }
+        }
+    }
+    // A pin on a station has the height of the ground there, inside the platform, and then the rails beside it lie nearer: he wants to be on top.
+    if(double s=0.,side=0.,rail=0.;how==Kind::Walk && RailNear(x,y,Rail::Edge+Rail::Width,s,side,rail) && z>rail-3. && z<rail+Rail::Floor && StationNear(x,y,rail+Rail::Floor,0.)>=0) z=rail+Rail::Floor;
     const double straight=std::hypot(x-from.x,y-from.y);
     const auto measure=[&] {
         for(size_t i=1;i<out.line.size();i++) out.length+=std::hypot(out.line[i].x-out.line[i-1].x,out.line[i].y-out.line[i-1].y);
@@ -1392,11 +1750,12 @@ Route Atlas::Find(const Pose& from,double x,double y,double z,Kind how,const Gam
             if(!done && !waits() && good && !tried && straight<260.) { tried=true; done=local(toll); }
             if(!done && !waits() && detour<1.e17) done=out.roads=ByRoad(feel,from,at,on,off,1.e17,way);
         }
-        if(!done && !waits() && good && straight>60. && straight<1600.) {
-            // No road anywhere near: over the hills.
+        if(!done && !waits() && good && straight<1600.) {
+            // No road anywhere near: over the hills, or round the end of a long fence with the goal right behind it.
             Feeler wide=feel;
-            wide.rough=true; wide.step=3.; wide.room=feel.bare+.6;
-            const Found found=Seek(wide,at,{{to}},12.,9000);
+            const bool hop=straight<=60.;           // short strides then, that cannot step over the fence itself
+            wide.rough=true; wide.step=hop?1.3:3.; wide.room=feel.bare+(hop?.4:.6);
+            const Found found=Seek(wide,at,{{to}},hop?4.:12.,hop?45000:9000);
             feel.looks+=wide.looks-feel.looks;
             if(found.mark>=0) {
                 std::pair<int,int> block;
@@ -1518,7 +1877,7 @@ const std::vector<Spot>& Atlas::Spots()
         s.push_back({"Brandweer",StationX,StationY,Sort::Rescue,-1});
         s.push_back({"Ziekenhuis",HospitalX,HospitalY,Sort::Rescue,-1});
         s.push_back({"Dino-eiland",dino::Gate.X(),dino::Gate.Y()-26.,Sort::Nature,-1});          // on the beach, the big gate in front of him
-        s.push_back({"Grot",FallX-11.4,FallY-7.,Sort::Nature,-1});          // behind the waterfall, where the crystals are
+        { Spot p{"Grot",FallX-11.4,FallY-7.,Sort::Nature,-1}; p.floor=Ground; s.push_back(p); }          // behind the waterfall, where the crystals are
         // The places to find on the new land. The map's own "Grot" (behind the waterfall) comes before these: the places he found are stored by number.
         s.push_back({"Drakenhol",3050.,2250.,Sort::Nature,-1});                                 // the hidden beach before the cave with the lake
         s.push_back({"Warme bronnen",-205.,-2601.,Sort::Nature,-1});
@@ -1527,12 +1886,37 @@ const std::vector<Spot>& Atlas::Spots()
         s.push_back({"Touwbrug",2134.,-2197.,Sort::Nature,-1});
         s.push_back({"Zandbank",-492.,3362.,Sort::Beach,-1});
         for(const Haven& h:Havens) s.push_back({h.name,h.Along(-8.,0.),h.Across(-8.,0.),Sort::Boat,-1});       // on the beach at the small harbours
-        for(const hamlet::Place& P:hamlet::Places()) s.push_back({P.name,P.x+3.,P.y+3.,Sort::Person,-1});                       // the hamlets (IslandHamlets.h)
         for(size_t i=0;i<s.size();i++) s[i].mark=int(i);        // these are kept by their number in the row, up to 63
         FarSpots(s);
         { Spot p{"Speelwei",-686.5,62.,Sort::Fun,-1}; p.mark=178; p.lookX=-704.; p.lookY=75.; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }      // opposite the fair, before the gate of two giant pins (IslandSpelWeide.h)
         // The places of wijk that are no hamlet of gevel: marks 174 to 177 are theirs.
-        { Spot p{"Paaldorp",lagune::PlazaX,lagune::PlazaY-3.,Sort::Person,-1}; p.rank=1; p.mark=174; p.lookX=lagune::TowerX; p.lookY=lagune::TowerY; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }      // the village on piles (IslandLagune.h)
+        {   // The village on piles (IslandLagune.h): he arrives on the dry beach at the head of its jetty, and the whole village lies before him.
+            const Waypoint head=lagune::Jetties().front().line.front();
+            const double out=std::atan2(head.y-lagune::PlazaY,head.x-lagune::PlazaX); Spot p{"Paaldorp",head.x,head.y,Sort::Person,-1}; p.rank=1; p.mark=174;
+            for(double r=2.;r<60.;r+=1.) { p.x=head.x+r*std::cos(out); p.y=head.y+r*std::sin(out); if(Terrain(p.x,p.y)>2.6) break; }
+            p.lookX=lagune::PlazaX; p.lookY=lagune::PlazaY; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p);
+        }
+        {   // The fishing hamlet (IslandRegenboog.h) stands over the water: he arrives on the beach beside it, with the round deck and the light in front of him.
+            const double out=std::atan2(-46.,29.); Spot p{"Regenboogbaai",regenboog::PleinX,regenboog::PleinY,Sort::Person,-1}; p.rank=1; p.mark=175;
+            for(double r=24.;r<90.;r+=1.) { p.x=regenboog::PleinX+r*std::cos(out); p.y=regenboog::PleinY+r*std::sin(out); if(Terrain(p.x,p.y)>2.4) break; }
+            p.lookX=regenboog::LichtX; p.lookY=regenboog::LichtY; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p);
+        }
+        if(koepel::Open) { const Waypoint q=koepel::At(99.,.03); Spot p{"Koepeldorp",q.x,q.y,Sort::Person,-1}; p.rank=1; p.mark=176; p.lookX=koepel::X; p.lookY=koepel::Y; p.yaw=0.; s.push_back(p); }      // the white village, on the square on its rim (IslandKoepel.h)
+        // The long adventure (tocht), marks 182 to 184 (179 to 181 are the giraffes, IslandSpots.cpp): before the dragon's head that is the door of the volcano, at the raft, under the climbing trees.
+        { const auto q=tocht::hol::Voor(tocht::hol::PoortR+34.,0.); Spot p{"Draak",q.x,q.y,Sort::Star,-1}; p.rank=1; p.mark=182; p.lookX=tocht::hol::Cx; p.lookY=tocht::hol::Cy; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }
+        { const auto q=tocht::Vlot::Steiger(); const auto w=tocht::Vlot::Rivier().loop.Op(tocht::Vlot::Begin).at; const double r=std::max(.1,std::hypot(q.x-w.x,q.y-w.y)); Spot p{"Wildwater",q.x+(q.x-w.x)/r*7.,q.y+(q.y-w.y)/r*7.,Sort::Fun,-1}; p.rank=1; p.mark=183; p.lookX=w.x; p.lookY=w.y; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }
+        {   // On the ledge of rock at the foot of one of these trees (TochtBoom), as near as he can stand to where the handholds begin. Round it the hill is far too steep.
+            Spot p{"Klimbomen",0.,0.,Sort::Nature,-1}; p.rank=1; p.mark=184; double least=1.e9,side=0.;
+            for(int t=0;t<tocht::Boom::Stammen;t++) for(int k=0;k<48;k++) {
+                const auto& tree=tocht::Boom::Klimt(t); const auto& ledge=tocht::Boom::Rots_(t); const double top=ledge.voet.z+tocht::Boom::RichelZ,a=tree.yaw+k*Tau/48.,c=std::cos(a),n=std::sin(a);
+                double high=-1.e9; for(double r:{2.8,3.6,4.4}) high=max(high,Terrain(ledge.voet.x+c*r,ledge.voet.y+n*r));
+                const double x=ledge.voet.x+c*3.6,y=ledge.voet.y+n*3.6,cost=(high>top+.1?100.+high-top:0.)+max(0.,top-1.-Terrain(x,y))+(1.-std::cos(a-tree.yaw));      // not in the hill, and where the hill comes up to the ledge
+                if(cost<least) { least=cost; p.x=x; p.y=y; p.lookX=ledge.voet.x; p.lookY=ledge.voet.y; p.floor=top; side=std::remainder(a-tree.yaw,Tau); }
+            }
+            // A little further round, away from where he climbs: straight before him one of the great roots comes down, and between two of them there is room.
+            { const double a=std::atan2(p.y-p.lookY,p.x-p.lookX),b=a+(side<0.?-.44:.44),x=p.lookX+std::cos(b)*3.6,y=p.lookY+std::sin(b)*3.6; if(Terrain(x,y)<p.floor+.1) { p.x=x; p.y=y; } }
+            p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p);
+        }
         return s;
     }();
     return spots;

@@ -89,7 +89,7 @@ void AIslandPilot::Firmament(double Dt,const FVector& ToSun,const FVector& ToMoo
     Four(TEXT("Violet"),FLinearColor(.16f,.1f,.5f)*float(Late*IslandTune(TEXT("violet"),.35)));
     const double Round=FMath::Lerp(.0105,.026,Late);
     Four(TEXT("Orb"),Mix(FLinearColor(1.f,.97f,.9f),FLinearColor(1.f,.62f,.3f),Late).CopyWithNewOpacity(float(Round))*FLinearColor(float(Clear),float(Clear),float(Clear),1.f));
-    Four(TEXT("Ice"),FLinearColor(float(.85*(1.-Grey)),float(.34*(1.-Grey)),float(-H.Sail.X*.5),float(-H.Sail.Y*.5)));
+    Four(TEXT("Ice"),FLinearColor(float(.85*(1.-Grey)*(1.-SpaceSky)),float(.34*(1.-Grey)*(1.-SpaceSky)),float(-H.Sail.X*.5),float(-H.Sail.Y*.5)));
     Four(TEXT("IceTone"),Mix(FLinearColor(1.f,1.f,1.f),FLinearColor(1.5f,.8f,.75f),Late));
     // Two airliners, far too high to hear, each with a white line behind it.
     const auto Jet=[&](double Phase,double Turn,double Side) {
@@ -100,9 +100,11 @@ void AIslandPilot::Firmament(double Dt,const FVector& ToSun,const FVector& ToMoo
     D.SetScalarParameterValue(TEXT("Turn"),float(W.hour*.09));
     D.SetScalarParameterValue(TEXT("MoonSize"),float(IslandTune(TEXT("moonsize"),.046)));
     // The winter lights: over the white mountains, and only just above the horizon from anywhere else.
-    const double White=FMath::Max(Snowfield(Eye.X,Eye.Y,FMath::Max(Terrain(Eye.X,Eye.Y),0.)),Rise(1500.,500.,FVector2D::Distance(FVector2D(Eye.X,Eye.Y),FVector2D(WinterX,WinterY))));
+    // In the far north they stand twice as bright on every clear night, over tundra and pack ice as well; in the south there is hardly a breath of them.
+    const double North=Rise(-1500.,-3000.,Eye.Y);
+    const double White=FMath::Max3(Snowfield(Eye.X,Eye.Y,FMath::Max(Terrain(Eye.X,Eye.Y),0.))*Rise(-600.,-1500.,Eye.Y),Rise(1500.,500.,FVector2D::Distance(FVector2D(Eye.X,Eye.Y),FVector2D(WinterX,WinterY))),North);
     H.Glory=Dt<=0.?White:FMath::FInterpTo(H.Glory,White,Dt,.4);
-    D.SetScalarParameterValue(TEXT("Aurora"),float(Dark*Clear*(1.-SpaceSky)*IslandTune(TEXT("aurora"),1.)*(.22+.78*H.Glory)));
+    D.SetScalarParameterValue(TEXT("Aurora"),float(Dark*Clear*(1.-SpaceSky)*IslandTune(TEXT("aurora"),1.)*(.05+.95*H.Glory)*(1.+North)));
     Four(TEXT("Home"),FLinearColor(float(WinterX*.001),float(WinterY*.001-IslandTune(TEXT("north"),5.)),0.f,0.f));
     for(const TCHAR* Key:{TEXT("StarPower"),TEXT("Milk"),TEXT("MoonBright"),TEXT("MoonHalo")}) if(const double V=IslandTune(Key,-1.); V>=0.) D.SetScalarParameterValue(Key,float(V));
 }
@@ -177,6 +179,7 @@ void AIslandPilot::NightWonders(double Dt,double Starry)
         H.Shine.Quad(Tail-Across*.15,Tail+Across*.15,Head+Across,Head-Across,FLinearColor(.45f,.7f,1.f,0.f),FLinearColor(.95f,.97f,1.f,float(Bright)),Mask::Trail);
         Spark(Head,Wide*3.4,FLinearColor(.8f,.9f,1.f,float(Bright)),Mask::Halo);
     };
+    const auto SkyAbove=[&] { return !Game.werf.aarde.Falls() && Game.Roof(P.x,P.y,P.z+.2)>P.z+40.; };          // the sky above him: not in a room, a tunnel or the middle of the earth
     if(Starry>.5) {
         const double Slot=FMath::FloorToDouble(T/7.5), Age=T-Slot*7.5-1.-double(FMath::Frac(Slot*.618034))*5.;
         if(Age>0. && Age<.8) {
@@ -185,7 +188,7 @@ void AIslandPilot::NightWonders(double Dt,double Starry)
             Streak(Eye+FVector(FMath::Cos(A)*FMath::Cos(E),FMath::Sin(A)*FMath::Cos(E),FMath::Sin(E))*21000.+Along*(Age*9000.),Along,2600.*FMath::Min(1.,Age*4.),30.,.8*Starry*FMath::Sin(Age/.8*UE_PI));
         }
         if(IslandTune(TEXT("wish"),0.)>0. && N.Star<-1.) N.Next=0.;
-        if(N.Star<0. && T>N.Next && Dt>0. && !InMenu()) {
+        if(N.Star<0. && T>N.Next && Dt>0. && !InMenu() && SkyAbove()) {
             N.Star=0.; N.Next=T+Dice.FRandRange(48.f,80.f); N.bWished=false;
             const double A=FMath::Atan2(Camera->GetForwardVector().Y,Camera->GetForwardVector().X)-.55, E=.5;
             N.From=FVector(FMath::Cos(A)*FMath::Cos(E),FMath::Sin(A)*FMath::Cos(E),FMath::Sin(E))*15000.; N.Way=(FVector(-FMath::Sin(A),FMath::Cos(A),0.)+FVector(0.,0.,-.3)).GetSafeNormal();
@@ -202,7 +205,7 @@ void AIslandPilot::NightWonders(double Dt,double Starry)
                 const FVector At=Eye+N.From+N.Way*(Then*5600.)+FVector(FMath::Sin(i*3.1),FMath::Cos(i*5.3),FMath::Sin(i*1.7)-Back*2.)*110.*Back*2.; Spark(At,28.*(1.-Back/1.2),FLinearColor(1.f,.86f,.5f,float(Bright*(1.-Back/1.2)*(.5+.5*FMath::Sin(T*30.+i*2.)))),Mask::Halo); }
         }
         // A jump makes the wish, as long as it is in the air or only just gone.
-        if(!N.bWished && N.Star<Long+3.5 && Afoot && Aloft) {
+        if(!N.bWished && N.Star<Long+3.5 && Afoot && Aloft && SkyAbove()) {
             N.bWished=true; N.Gold=4.5; Sounds.Play(ESound::magic_sparkle,.7); Sounds.Play(ESound::chime_win,.3);
             Banner(3,TEXT("Wens gedaan!"),TEXT("Een vallende ster"),0,3.);
         }

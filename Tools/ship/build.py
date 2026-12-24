@@ -1,9 +1,12 @@
 """Builds the ship. usage: blender -b --python build.py -- [mass] [only=Hull,Side] [fbx] [blend]
-mass: boxes of the layout where there is no model yet. fbx: write Art/Ship/*.fbx. blend: write out/ship.blend for shoot.py."""
+mass: boxes of the layout where there is no model yet. fbx: write Art/Ship/*.fbx. blend: write out/ship.blend for shoot.py.
+mods=quay,zee: only what these scripts make; a mesh that several scripts fill comes out HALF then, so only= may name nothing else (18:40, 23 Dec: the glass of the terminal and the gang board).
+known: write only what differs from stats.json, also where the other FBX files are not on this machine."""
 import collections
 import hashlib
 import importlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -19,7 +22,7 @@ ROOT = HERE.parents[1]
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 only = next((a[5:].split(",") for a in argv if a.startswith("only=")), None)
 OUT = ROOT / "out"
-ART = ROOT / "Art" / "Ship"
+ART = Path(os.environ.get("SHIP_OUT", ROOT / "Art" / "Ship"))     # SHIP_OUT: the models and stats.json somewhere else
 
 
 class Parts(dict):
@@ -29,7 +32,7 @@ class Parts(dict):
 
 
 parts, origins = Parts(), {}
-MODULES = ["hull", "super", "deck", "slides", "sport", "dome", "bridge", "prom", "toneel", "speel", "park", "quay", "zee", "small", "machine", "guests"]
+MODULES = ["hull", "super", "deck", "slides", "sport", "dome", "bridge", "prom", "toneel", "speel", "park", "quay", "dak", "koffer", "bak", "wereld", "zee", "small", "machine", "guests"]
 
 
 def mass(parts, done):
@@ -81,13 +84,14 @@ def run():
                         h.update(np.ascontiguousarray(a).tobytes())
         stats[name] = dict(tris=n, slots=sorted(p.mats), inside=inside.get(name), box=[round(float(v), 3) for v in (*P.min(0), *P.max(0))], digest=h.hexdigest())
         total[1 if inside.get(name) else 0] += n
-        same = old.get(name, {}).get("digest") == stats[name]["digest"] and (ART / ("SM_Ship%s.fbx" % name)).exists()
+        same = old.get(name, {}).get("digest") == stats[name]["digest"] and ("known" in argv or (ART / ("SM_Ship%s.fbx" % name)).exists())
         if "fbx" in argv and name != "Mass" and not same:
             print("FBX", name, flush=True)
             ART.mkdir(parents=True, exist_ok=True)
             bpy.ops.object.select_all(action="DESELECT")
             ob.select_set(True)
             bpy.context.view_layer.objects.active = ob
+            (ART / (ob.name + ".fbx")).unlink(missing_ok=True)       # the old one can be shared with another copy of the project
             bpy.ops.export_scene.fbx(filepath=str(ART / (ob.name + ".fbx")), use_selection=True, add_leaf_bones=False, object_types={"MESH"}, bake_anim=False,
                                      path_mode="STRIP", mesh_smooth_type="OFF", colors_type="SRGB", use_custom_props=False)
         print("PART %-16s %8d tris  %s" % (name, n, " ".join(sorted(p.mats))), flush=True)

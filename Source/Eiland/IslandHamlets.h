@@ -21,5 +21,9 @@ struct Tread { double x,y,z,yaw,size,east,south; int look; };
 struct Lamp { double x,y,z,yaw; int look; };
 const std::vector<Tread>& Treads();
 const std::vector<Lamp>& Lamps();
+// Somebody who lives there: round the fire, beside what sounds, before a door. does: as IslandTown::EDo calls it; holds: 0 nothing, 1 a cup, 2 an ice cream, 3 a camera.
+struct Guest { double x,y,z,yaw; bool child; const char* does; int holds; };
+const std::vector<Guest>& Guests();
+double Rug(double x,double y,double z);               // how much higher the grass on the back of a hill house or a grass roof is drawn than the step at z that carries him: for his shoes (IslandRoadDeck.h)
 bool Taken(double x,double y,double within);          // a house, a path or the middle of a hamlet, or within so many metres of one: nothing grows there
 }

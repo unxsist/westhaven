@@ -64,6 +64,7 @@ bool AIslandPilot::SamenGathered() const
 void AIslandPilot::HeroGrows(double Dt)
 {
     const double Goal=SamenTall(Game.words.me,Saga.look.grown?1.28:1.);      // out of the chest for two: a giant, or as small as his dog
+    if(Game.klein.on) { HeroTall=KleinTall(); HeroGrow=0.; return; }             // a mouse or a tower: IslandKlein.h
     if(Dt<=0. || !bDress) { HeroTall=Goal; HeroGrow=0.; return; }
     const double Step=FMath::Min(Dt,.05); HeroGrow+=((Goal-HeroTall)*170.-HeroGrow*13.)*Step; HeroTall=FMath::Clamp(HeroTall+HeroGrow*Step,.35,2.4);     // in the dressing room he shoots up before his eyes
 }
@@ -155,6 +156,15 @@ void AIslandPilot::SamenRomp(double Dt)
     }
     if(!R.Busy() || Dt<=0. || InMenu()) return;
     auto& D=Effects.Random;
+    // Nobody of the town walks through their snowballs: whoever comes in there trots out of it, and stands and looks from the side.
+    if(Now.sort==Fun::Fight && Now.phase!=Phase::Over && R.Built() && S.Clock>S.Fun.Next) {
+        S.Fun.Next=S.Clock+.3; constexpr double Field=13.;
+        for(FFolk& One:Folk) {
+            if(One.bHeld || One.bAway || One.bStays || One.Beast>=0 || One.RunLeft>0. || One.Set==uint8(EFigure::Washing) || One.Set==uint8(EFigure::Seated) || (One.Person>=0 && TownSits(One)) || FMath::Abs(One.Height-Now.z)>2.) continue;
+            const FVector2D Off(One.Spot.X-Now.x,One.Spot.Y-Now.y); const double D=Off.Size(); if(D>Field || D<.01) continue;
+            One.Run=Off/D; One.RunLeft=Field+1.5-D; One.RunSpeed=2.2+1.2*One.Luck; One.Calm=5.+4.*One.Luck; One.bFaces=true;
+        }
+    }
     // Who is it: light round his feet. And stars round the head of somebody who was tagged just now.
     if(Now.sort==Fun::Tag && Now.phase!=Phase::Over) {
         const FVector At=Wherever(Now.lead); const FLinearColor Tint=Coloured(Now.lead);

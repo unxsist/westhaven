@@ -19,6 +19,7 @@ struct Spot
     int mark=-1;                      // the number under which it is kept that he found it: it stays the same for ever, whatever is put in between (0..191)
     int rank=0;                       // 0: on the map from any distance; 1: from closer by (hamlets, squares); 2: from near (bridges, wonders)
     double yaw=9.,lookX=0.,lookY=0.;  // which way he looks when he comes there, and at what; yaw above 8: as he was looking
+    double floor=-99.;                // the floor he stands on, when that is not the ground or the deck on top of it: a cave, a ledge
 };
 void FarSpots(std::vector<Spot>& out);        // IslandSpots.cpp: everything there is to find on the archipelago, with marks from 64 on
 
@@ -46,6 +47,10 @@ public:
     static const std::vector<Spot>& Spots();
     // The nearest bit of road: where, and which way it runs. False when there is none within reach.
     bool OnRoad(double x,double y,double within,Pose& out) const;
+    // Puts him down at a place of the map, with whatever he rides: a car on the nearest road that lies level, and where there is none on level ground, never aslant on a slope.
+    void Bring(Game& game,double x,double y,double yaw,double under=-99.) const;
+    // How steep the ground is there, over a circle of that radius.
+    static double Aslant(double x,double y,double radius);
     // Holds a long search between two steps. `Allow` sets what the next step may cost.
     struct Sketch;
     static std::shared_ptr<Sketch> Blank();
@@ -58,6 +63,7 @@ public:
     // how much room he keeps beside him; without it he only just fits.
     static bool Open(const Game& game,const Waypoint& from,const Waypoint& to,Kind how,double spare=0.);
     bool Afloat(double x,double y) const;    // room for a boat
+    static double Footing(double x,double y);        // where he stands who is sent here: the land, or the deck of a station up in the air
 private:
     struct Way { int first; float second; bool cut; };      // to which point, how far, and whether a ramp or a ledge lies across it
     struct Node { double x,y,z; std::vector<Way> ways; };

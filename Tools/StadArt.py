@@ -97,7 +97,9 @@ def colour(name,r,g,b): return node("VectorParameter",parameter_name=name,defaul
 def dial(name): return node("CollectionParameter",collection=SKY,parameter_name=name)
 def frost():
     """Snow here: what fell from the sky, and what always lies in the snow country and high up (IslandSim's Snowline, as a picture: Tools/gevel/sneeuwgrens.cpp)."""
-    line=node("TextureObject",texture=lib.load_asset("/Game/Island/Stad/T_StadSneeuwgrens"),sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
+    where=lib.load_asset("/Game/Island/Stad/T_StadSneeuwgrens")
+    if not where: raise RuntimeError("STAD_FAILED missing T_StadSneeuwgrens")          # without it every street and front turns into the engine's grey squares
+    line=node("TextureObject",texture=where,sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
     return code("""float line_=Line.SampleLevel(LineSampler,(WP.xy*.01+float2(6400,4900))/float2(12800,9800),0).r*900.-100.;
 return max(Fallen,smoothstep(0.,1.,(WP.z*.01-line_)/62.));""",{"WP":node("WorldPosition"),"Line":line,"Fallen":dial("Snow")},1)
 def custom(index,default):

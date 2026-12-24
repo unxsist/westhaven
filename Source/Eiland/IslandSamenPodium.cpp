@@ -73,13 +73,16 @@ bool AIslandPilot::SamenCheers(double Dt)
     Stand(C.Hero,Place,true); C.bAway=false;
     return true;
 }
-void AIslandPilot::SamenCheer(FPuppet& One,int Nth,int Many,const FTransform& Place,double Dt)
+void AIslandPilot::SamenCheer(FPuppet& One,int Nth,int Many,const FTransform& Place,double Dt,int Friend)
 {
     // He claps for the others until it is his turn; from then on his arms are up.
     const double T=Contest.Podium(), Mine=T-CupAt(Nth,Many);
     const EClip Which=Mine>=-.12?EClip::Cheer:EClip::Clap;
     const double Frame=(Mine>=-.12?Mine+.12:T+Nth*.21)*30.;
-    Perform(One,&Clips[int(Which)],Frame,Dt,.14); Enliven(One,int(Which),Frame,-1.,Dt,.14,Place,false);
+    Perform(One,&Clips[int(Which)],Frame,Dt,.14);
+    // Each from his own bones: a friend who plays from those of the hero does what the hero does, and the hero what he does.
+    if(Friend<0) { Enliven(One,int(Which),Frame,-1.,Dt,.14,Place,false); return; }
+    FMateDoes Does; Does.Clip=int(Which); Does.Frame=Frame; Does.Fade=.14; Does.bGround=false; Does.Tall=Place.GetScale3D().X; EnlivenMate(Friend,One,Does,Dt,Place);
 }
 
 bool AIslandPilot::SamenAgain() const { return Samen && Samen->Link.In() && !Samen->Duet.On() && Contest.Podium()>1.8; }
@@ -217,7 +220,8 @@ void FSketch::SamenCups()
         if(FVector::DotProduct(At-Eye,Ahead)<30.) continue;
         const FVector Flat=Canvas->Project(At); const double X=Flat.X/S,Y=Flat.Y/S, K=FMath::Clamp(700./FMath::Max(1.,FVector::Dist(At,Eye)),.5,1.3);
         if(Nth<3) Label(FString::FromInt(Nth+1),X,Y,62.*K*FMath::Min(1.,Step.High+.25),Navy,true);
-        Card(X,Y+66.*K,132.*K,38.*K,Is==Pawn->Samen->Link.slot?Coral:Ink(0x173780,.92f),17.*K); Label(Time(Each<0?R.finishTime:R.racers[size_t(Each)].finish),X,Y+66.*K,22.*K,White,true,120.*K);
+        const double Under=FMath::Min(Y+66.*K,H-112.-19.*K);      // never behind the buttons
+        Card(X,Under,132.*K,38.*K,Is==Pawn->Samen->Link.slot?Coral:Ink(0x173780,.92f),17.*K); Label(Time(Each<0?R.finishTime:R.racers[size_t(Each)].finish),X,Under,22.*K,White,true,120.*K);
     }
     Shout(TEXT("HOERA!"),X0,92.,84.*(1.+.06*Beat)*samenpodium::Pop(T),Lemon,W-120.);
     static bool bThrown=false; if(T<.3) bThrown=false;

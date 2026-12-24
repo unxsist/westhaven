@@ -1,5 +1,5 @@
 #pragma once
-// The village on piles in the lagoon south of Zonnedorp (wijk): jetties that wind over the water, houses on legs beside them, a round deck, and a diving tower
+// The village on piles in the bay south of Zonnedorp, behind the dunes (wijk): jetties that wind over the water, houses on legs beside them, a round deck, and a diving tower
 // where three pelicans hold up how good it was. No engine types: the same on every computer. IslandLagune.inl draws it, IslandLaguneShow.cpp lets the jury
 // live, Tests/Lagune.cpp walks to every door and dives. Metres; x east, y south, z above the sea; angles in radians.
 #include "IslandSim.h"
@@ -9,8 +9,8 @@
 
 namespace island::lagune
 {
-constexpr double Deck=1.45,PlazaX=VillageX+2.,PlazaY=VillageY+300.,Round=9.,Half=1.5;
-constexpr double TowerX=VillageX+8.,TowerY=VillageY+350.6;                       // the diving tower: its stairs begin in the north, its boards look south and west
+constexpr double Deck=1.45,PlazaX=VillageX+96.,PlazaY=VillageY+445.,Round=9.,Half=1.5;
+constexpr double TowerX=PlazaX+6.,TowerY=PlazaY+50.6;                       // the diving tower: its stairs begin in the north, its boards look south and west
 struct Jetty { std::vector<Waypoint> line; };                                       // a place every half metre; z: the boards
 const std::vector<Jetty>& Jetties();
 struct Board { double x,y,z,yaw,pitch; int look; };                                 // one board, right across

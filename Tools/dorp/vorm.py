@@ -4,7 +4,7 @@ import json, math, re, sys
 from pathlib import Path
 HIER = Path(__file__).resolve().parent
 ROOT = HIER.parents[1]
-KINDS = ["Kerkklok", "Deur", "Piano", "Bar", "Aambeeld", "Douche", "Goudpan", "Pomp", "Jodel", "Loket", "Vuur", "Melk", "Ei", "Big", "Wiel", "Vlag", "Bokaal", "Friet", "Hijs", "Ster"]
+KINDS = ["Kerkklok", "Deur", "Piano", "Bar", "Aambeeld", "Douche", "Goudpan", "Pomp", "Jodel", "Loket", "Vuur", "Melk", "Ei", "Big", "Wiel", "Vlag", "Bokaal", "Friet", "Hijs", "Ster", "Emmer", "Trom", "Slinger", "Reus", "Perronbel", "Fluit", "Kist", "Kruis", "Beving", "Geiser", "Tank"]
 f = lambda v: ("%.3f" % float(v)).rstrip("0").rstrip(".") if "." in "%.3f" % float(v) else "%.3f" % float(v)
 F = lambda v: (lambda t: t + ("." if "." not in t else "") + "f")(f(v))
 
@@ -56,6 +56,17 @@ def main():
     ro = json.loads(ro.read_text()) if ro.exists() else []
     uit.append("struct Klomp { float x,y,hx,hy,top; };")
     uit.append("constexpr Klomp Rots[]={%s};" % (",".join("{%s}" % ",".join(F(v) for v in b) for b in ro) or "{0.f,0.f,0.f,0.f,-99.f}"))
+    # seat walls and rails along the sea (kust.py): from, to, half as thick, foot and top above Ground
+    hk = []
+    for f_, half, laag, hoog, sleutel in (("boulevard", .24, -.5, .48, "muur"), ("pier", .08, -.1, 1.08, "hek")):
+        r_ = ROOT / "Art/Dorp/ruw" / (f_ + ".json")
+        for l in (json.loads(r_.read_text())[sleutel] if r_.exists() else []):
+            for (x0, y0), (x1, y1) in zip(l[:-1], l[1:]):
+                hk.append("{BeachX+%s,BeachY+%s,BeachX+%s,BeachY+%s,%s,%s,%s}" % (F(x0), F(y0), F(x1), F(y1), F(half), F(laag), F(hoog)))
+    uit.append("const Hekje HekkenRij[]={\n    %s};" % ",\n    ".join(hk or ["{0.,0.,1.,0.,.1f,-99.f,-98.f}"]))
+    # the winding path between the sunflowers, from the middle of the village
+    bp = ["{%s,%s,%s,%s}" % (F(q[0]), F(q[1]), F(r_[0]), F(r_[1])) for br, l in plan["zon"]["paden"] if br == 2.2 for q, r_ in zip(l[:-1], l[1:])]
+    uit.append("constexpr float BloemPad[][4]={%s};" % ",".join(bp))
     # lamp posts along the paths of the winter village: in turn on both sides, never in a house or on another path
     pp = []
     for g in ("winter",):

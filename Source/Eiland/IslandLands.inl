@@ -98,9 +98,8 @@ void FIslandBuilder::Lands()
         RaceScreen(Cx+90.,Cy+Bend-19.,Ground,118.);
         for(int i=0;i<12;i++) Pennant(Cx-132.+i*24.,Cy+Bend+13.,Ground,i%2?0xe13b3a:0xf2c230);
         Board(TEXT("CIRCUIT"),Cx-86.,Cy+66.,90.,0x1c2f6b,2.4);
-        // The infield: a pond, palms, a helicopter pad and cones to slalom through.
-        Put(Cylinder,0x2f7fb5,{Cx+70.,Cy-8.,3.04},{92.,54.,.06});
-        Put(Cylinder,KSand,{Cx+70.,Cy-8.,3.02},{100.,62.,.05});
+        // The infield: a pond (Pond() in IslandGrowth.inl lays the water when the land is drawn), palms, a helicopter pad and cones to slalom through.
+        Mark(Cx+70.,Cy-8.,28.5,16.5,0.,3); for(int i=0;i<5;i++) Pawn->AddFolk(EFigure::Duck,0,Cx+58.+(i%3)*9.,Cy-12.+(i/3)*8.,Ground+.06,i*71.,4.,true);
         auto* Landing=Piece(nullptr,TEXT("SM_Helipad"));
         if(Landing) Landing->SetRelativeLocation(Point(Cx-70.,Cy-20.,Ground+.03));
         Mark(Cx-70.,Cy-20.,11.,11.,0.,3);
@@ -119,31 +118,13 @@ void FIslandBuilder::Lands()
     // ---- The volcano: lava in the crater, palms round the foot, a pad and a jetty.
     {
         const double Vx=VolcanoX, Vy=VolcanoY;
-        Put(Cylinder,0xff4a0b,{Vx,Vy,LavaHeight+.3},{88.,86.,.6});
+        TochtBerg(); TochtReis();        // the lake in the crater, the cone in it, and everything inside the mountain: IslandTochtPlek.inl
         for(int i=0;i<34;i++) {
             const double A=i*2.*PI/34.+Random.FRandRange(-.06,.06), D=Random.FRandRange(44.,58.);
             const double X=Vx+FMath::Cos(A)*D, Y=Vy+FMath::Sin(A)*D;
             Put(Boulder,0,{X,Y,Terrain(X,Y)-.6},FVector(Random.FRandRange(2.4,5.5)),FRotator(0.,i*47.,0.));
         }
-        // Lava comes out of the flank under the lowest side of the rim and finds its own way down, the longest one all the way into the sea; glowing at night.
-        // No road comes there (Tools/land/plan.txt: the road climbs round the other side).
-        for(int k=0;k<3;k++) {
-            const double A=(k==0?266.:k==1?28.:152.)*PI/180.; FVector2D At(Vx+FMath::Cos(A)*(k?142.:132.),Vy+FMath::Sin(A)*(k?142.:132.)),Way(FMath::Cos(A),FMath::Sin(A));
-            const int Most=k==0?150:26;
-            for(int i=0;i<Most;i++) {
-                // Downhill, with some slowness in its bends.
-                const FVector2D Down=FVector2D(Terrain(At.X-5.,At.Y)-Terrain(At.X+5.,At.Y),Terrain(At.X,At.Y-5.)-Terrain(At.X,At.Y+5.)).GetSafeNormal();
-                const FVector2D Off=(At-FVector2D(Vx,Vy)).GetSafeNormal(); Way=(Way*.5+Down*.6+Off*.35).GetSafeNormal();
-                const FVector2D Next=At+Way*5.; const double Z=Terrain(At.X,At.Y),Z2=Terrain(Next.X,Next.Y); if(Z<.1 || GroundUsed(Next.X,Next.Y)) break;
-                const double Wide=k==0?3.4+1.3*FMath::Sin(i*.37)+.015*i:FMath::Max(1.2,4.2-i*.11);
-                Put(Box,0xff4a0a,{(At.X+Next.X)*.5,(At.Y+Next.Y)*.5,(Z+Z2)*.5+.05},{FVector2D::Distance(At,Next)*1.12+FMath::Abs(Z2-Z)*.4,Wide,.5},FVector(Next.X-At.X,Next.Y-At.Y,Z2-Z).Rotation());
-                if(i%3==1) Pawn->Vuur.Berg.Stream.Add(FVector4(At.X,At.Y,Z,Wide));
-                if(k==0) { Pawn->Vuur.Berg.Sea=FVector(Next.X,Next.Y,0.); Pawn->Vuur.Berg.bSea=Z2<2.5; }
-                Mark(At.X,At.Y,4.,Wide*.5+1.,FMath::RadiansToDegrees(FMath::Atan2(Way.Y,Way.X)),2);
-                if(i%9==4) Pawn->Galas.Add({FVector(At.X,At.Y,Z+3.),FLinearColor(1.f,.32f,.06f),1300.f,22.f,0});
-                At=Next;
-            }
-        }
+        LavaWeg();       // the streams that run down from it (IslandLavaStroom.inl)
         // Where the boat lands: the black beach in the north-west, with the helipad beside it.
         const double Px=at::vulkaanstrand.X(2964.),Py=at::vulkaanstrand.Y(2332.);
         auto* Landing=Piece(nullptr,TEXT("SM_Helipad"));
@@ -157,6 +138,7 @@ void FIslandBuilder::Lands()
             if(Terrain(X,Y)<2.5 || Terrain(X,Y)>8. || D<17. || i>60) continue;
             Palm(X,Y,Random.FRandRange(.9,1.8));
         }
+        DorpVuur();                                    // the railway up to the rim, the deck over the crater, the run of ash, the geyser (IslandDorpPlek.inl)
         Gem(Vx+56.,Vy,2.); Gem(Vx,Vy-56.,2.); Gem(Px+16.,Py-22.,1.4);
         G.AddPickup(Item::Star,Vx,Vy,LavaHeight+46.);
         G.AddPickup(Item::Ring,Vx,Vy,LavaHeight+70.,0.);
@@ -178,13 +160,14 @@ void FIslandBuilder::Lands()
         for(int i=0;i<16;i++) Put(Sphere,KGold,{Hx+Random.FRandRange(-1.1,1.1),Hy+Random.FRandRange(-.6,.6),Hz+1.55+Random.FRandRange(0.,.3)},FVector(.42),FRotator::ZeroRotator,false);
         for(int i=0;i<9;i++) Put(Boulder,0,{Hx+FMath::Cos(i*.7)*7.,Hy+FMath::Sin(i*.7)*7.,Height(Hx+FMath::Cos(i*.7)*7.,Hy+FMath::Sin(i*.7)*7.)-.4},FVector(Random.FRandRange(1.2,2.6)),FRotator(0.,i*61.,0.));
         Board(TEXT("SCHATEILAND"),Tx+10.,Ty-118.,-90.,0x6b4423,1.8);
+        DorpSchat();                                   // the laughing skull and all round it (IslandDorpPlek.inl)
         Jetty({Tx,Ty-142.},{Tx,Ty-178.});
         for(int i=0;i<120;i++) {
             const double A=Random.FRandRange(0.,2.*PI), D=Random.FRandRange(.1,.84);
             const double X=Tx+FMath::Cos(A)*190.*D, Y=Ty+FMath::Sin(A)*150.*D;
             if(Terrain(X,Y)<2.5 || FVector2D(X-Tx-44.,Y-Ty+62.).Size()<12. || FVector2D(X-Hx,Y-Hy).Size()<9. ||
                FVector2D(X-Tx-30.,Y-Ty+40.).Size()<9. || FVector2D(X-Wreck.X,Y-Wreck.Y).Size()<33. || FMath::Abs(X-Tx)<5.) continue;
-            Palm(X,Y,Random.FRandRange(.9,1.9));
+            const double Tall=Random.FRandRange(.9,1.9); if(!dorp::Schatvrij(X,Y)) Palm(X,Y,Tall);
         }
         Gem(Tx+44.,Ty-62.,1.4); Gem(Hx,Hy,4.2); Gem(Tx-120.,Ty-30.,1.4);
         for(int i=0;i<5;i++) G.AddBarrel(Tx+88.+(i%3)*1.1,Ty-6.+(i/3)*1.1);
@@ -214,55 +197,7 @@ void FIslandBuilder::Lands()
 
     Platform();                        // at sea: IslandPlekRig.inl
 
-    // ---- The beach on the west coast, at the end of a road out of the west city.
-    {
-        const double Bx=BeachX, By=BeachY;
-        // From the square of the beach station down to the huts, and on to the car park where the road from the west
-        // city ends. (It used to run on for 600 m in one flat plane: through the platform and deep under the hills.)
-        Street({{Bx+90.,0.},{Bx+22.,0.}},10.,Road,false);
-        for(double X=Bx+26.;X<Bx+74.;X+=12.) Put(Box,White,{X,0.,Ground+.125},{4.,.2,.02});
-        Put(Box,Road,{Bx+36.,19.,Ground-.02},{9.,31.,.18}); Mark(Bx+36.,19.,6.,17.,0.,3);
-        Put(Box,Road,{Bx+39.,By+22.,2.565},{24.,16.,.6},FRotator(1.07,0.,1.15));       // the car park lies on the slope of the dune
-        for(int i=0;i<12;i++) {
-            const double Y=By-88.+i*9.;
-            if(FMath::Abs(Y)<10. || (Y>By+10. && Y<By+38.)) continue;
-            BeachHut(i,Bx+12.,Y);
-        }
-        for(int i=0;i<34;i++) {
-            const double X=Bx+Random.FRandRange(-78.,-6.), Y=By+Random.FRandRange(-96.,112.);
-            const double Z=Terrain(X,Y);
-            if(Z<1.1 || Z>3.4 || FMath::Abs(Y)<7. || (X>Bx-50. && X<Bx-24. && Y>By-72. && Y<By-38.)) continue;
-            BeachShade(i,X,Y,Z);
-        }
-        // Sandcastles as big as he is. They may be driven through.
-        const FVector2D Castles[]={{-22.,-18.},{-34.,6.},{-18.,58.},{-40.,-84.},{-26.,86.},{-56.,-30.},{-16.,-70.}};
-        for(int i=0;i<UE_ARRAY_COUNT(Castles);i++) {
-            const double X=Bx+Castles[i].X, Y=By+Castles[i].Y, Z=Terrain(X,Y), W=1.5+.25*(i%3);
-            if(Z<1.2) continue;
-            Wall(X,Y,W*2.3,W*2.3,Z+W);
-            Weak(Brittle::Hay,[&]{ Stad(*FString::Printf(TEXT("Zandkasteel%d"),i%4),X,Y,Z,180.+i*13.-39.,-1,-1,1.,W); },LastWall());
-        }
-        // The lifeguard's tower, a kiosk with a giant ice cream, and a net.
-        const double Lx=Bx-34., Ly=By+34., Lz=Height(Lx,Ly);
-        Stad(TEXT("Reddertoren"),Lx,Ly,Lz,180.);
-        Wall(Lx,Ly,3.4,3.4,Lz+4.2);
-        // It stood 20 m further on, two metres up in the air over the lower sand.
-        const double Ky=By+24., Kz=Terrain(Bx+12.,Ky);
-        Wall(Bx+12.,Ky,4.2,4.2,Kz+3.2); Stad(TEXT("IJskiosk"),Bx+12.,Ky,Kz+.02,180.); Lantern({Bx+8.6,Ky,Kz+2.6},FLinearColor(1.f,.80f,.55f),520.,.4);
-        Stad(TEXT("Strandnet"),Bx-52.,By-52.,Height(Bx-52.,By-52.),0.);
-        ParkEdge({Bx+39.,By+22.,2.565},{24.,16.,.6},FRotator(1.07,0.,1.15));
-        for(int i=0;i<9;i++) G.AddProp(Toy::Ball,Bx-30.-(i%3)*7.,By-64.+(i/3)*9.,i*.7,1.3+.4*(i%3));
-        Board(TEXT("STRAND"),Bx+52.,By-34.,0.,0x1fb5c9,2.);
-        for(int i=0;i<44;i++) {
-            const double X=Bx+Random.FRandRange(18.,70.), Y=By+Random.FRandRange(-110.,125.);
-            if(FMath::Abs(Y)<9. || (Y>By+8. && Y<By+40. && X<Bx+56.) || (Y>0. && Y<40. && FMath::Abs(X-Bx-36.)<7.)) continue;
-            Palm(X,Y,Random.FRandRange(1.,1.9));
-        }
-        Gem(Bx-40.,By-20.,1.4); Gem(Bx-60.,By+84.,1.4);
-        G.AddPickup(Item::Star,Bx-220.,By+40.,1.6);
-        G.AddPickup(Item::Ring,Bx-190.,By-30.,2.4,PI*.5);
-    }
-
+    DorpStrand();           // the beach with its boardwalk and pier: IslandDorpPlek.inl
     DorpTop();              // the summit: IslandDorpPlek.inl
 
     // ---- The waterfall: a stream over the cliff across the water from the circuit.

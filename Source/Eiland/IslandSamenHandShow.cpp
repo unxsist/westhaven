@@ -85,7 +85,7 @@ void AIslandPilot::SamenHands(double Dt)
 // He presses while there is nothing here to do, and a friend is over there: he waves, and the other one sees it wherever he looks.
 void AIslandPilot::SamenGreets()
 {
-    if(!Samen || !Samen->Link.In() || Samen->Waving>2. || Game.active!=Foot || Game.twosome.Busy() || Game.twosome.Near(Game)>=0 || Game.romp.Busy() || !Prompt().IsEmpty()) return;
+    if(!Samen || !Samen->Link.In() || Samen->Waving>2. || Game.active!=Foot || Game.Hauled() || Game.twosome.Busy() || Game.twosome.Near(Game)>=0 || Game.romp.Busy() || !Prompt().IsEmpty()) return;
     FSamen& S=*Samen; const Pose& P=Game.Player(); const FVector2D Ahead(FMath::Cos(ViewYaw),FMath::Sin(ViewYaw)); int Who=-1; double Best=.72;
     for(int i=0;i<samen::Most;i++) if(const auto& B=S.Buddies[i]; B.bHere && B.bKnown) {
         const FVector2D Way(B.Now.x-P.x,B.Now.y-P.y); const double Far=Way.Size(); if(Far<2. || Far>140.) continue;

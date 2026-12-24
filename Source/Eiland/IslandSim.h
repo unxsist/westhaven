@@ -58,7 +58,7 @@ constexpr double LightX=-247., LightY=382.;                     // the lighthous
 constexpr double CastleX=at::kasteel.X(1200.), CastleY=at::kasteel.Y(2400.), CastleZ=at::kasteel.Z(6.2);     // the castle, and how high its yard lies
 constexpr double RigX=at::booreiland.X(-4150.), RigY=at::booreiland.Y(-900.), RigDeck=at::booreiland.Z(27.);
 constexpr double FarmX=at::boerderij.X(-1150.), FarmY=at::boerderij.Y(-470.);
-constexpr double BeachX=at::strand.X(-3700.), BeachY=at::strand.Y(20.);
+constexpr double BeachX=at::strand.X(-3680.), BeachY=at::strand.Y(20.);      // the middle of its site (it was 20 m west of that): Tools/dorp/kust.py measures from here
 constexpr double SummitX=at::top.X(-260.), SummitY=at::top.Y(-2400.), SummitTop=at::top.Z(470.);
 // A village with a church, east of the east city. A little train runs around it.
 constexpr double VillageX=at::dorp.X(3040.), VillageY=at::dorp.Y(-300.), RailX=128., RailY=104.;
@@ -111,7 +111,7 @@ inline constexpr Ramp Ramps[]={
     {-1310.,62.,1.,32.,13.,7.},
     {-1290.,88.,1.,44.,22.,8.5},
     // Floating ramps beside the three boat courses.
-    {436.,PierX+12.,1.,15.,4.4,4.6,true,Afloat},
+    {436.,PierX+15.5,1.,15.,4.4,4.6,true,Afloat},      // clear of whoever goes straight on from the berth (PierX+7)
     {at::meerhaven.Y(-1290.),Lakes[0].x+19.,-1.,15.,4.4,4.6,true,Afloat},
     {at::lagunehaven.Y(1230.),Lakes[1].x+19.,1.,15.,4.4,4.6,true,Afloat},
     // High up: the jump from the summit, and the level deck of the platform at sea.
@@ -122,9 +122,17 @@ inline constexpr Ramp Ramps[]={
     // Before the jump from the summit (Tools/dorp/bergtop.py): the run-in, the way up beside it, and the platform where both begin.
     {SummitX-12.,SummitY,-1.,44.,14.,6.5,false,SummitTop},
     {SummitX-12.,SummitY+18.5,-1.,44.,14.,5.,false,SummitTop},
-    {SummitX-70.,SummitY+8.5,1.,14.,0.,15.5,false,SummitTop+14.}
+    {SummitX-70.,SummitY+8.5,1.,14.,0.,15.5,false,SummitTop+14.},
+    // On the head of the pier at the beach (Tools/dorp/kust.py, SPRONG).
+    {BeachX-26.,BeachY+115.,-1.,18.,3.4,4.,false,Ground+.06}
 };
-constexpr int LandRamps=8, HighRamps=6, SummitRamp=11;      // SummitRamp: the great jump from the top of the mountain
+// Is this in the run-up of a floating ramp, on it or right behind it? No buoy stands there.
+constexpr bool RampWater(double x,double y)
+{
+    for(const Ramp& r:Ramps) if(r.north && r.base<=Afloat && x>r.y-r.half-.9 && x<r.y+r.half+.9 && (y-r.start)*r.dir>-45. && (y-r.start)*r.dir<r.run+12.) return true;
+    return false;
+}
+constexpr int LandRamps=8, HighRamps=7, SummitRamp=11;      // SummitRamp: the great jump from the top of the mountain
 enum Run { Free, Jump, CrossingRun, HarbourRun, NorthRun, SouthRun, RunCount };
 struct Course { Run id; double x,y,dx,dy,length,width; };
 inline constexpr Course Courses[]={
@@ -237,7 +245,9 @@ struct Block
     bool deck=false;          // a floor of a place he can walk around in, made to be stepped onto
     Askew turn{};             // halfX lies along this direction. Zero: along the axes, and then its corners are square for whoever
                               // comes close; a turned one is round at the corners, so that a row of them makes a smooth bend.
-    bool firm=false;          // a small thing that got its wall at the very end (IslandSolid.cpp): the lens and the map pass over it
+    bool firm=false;          // got its wall at the very end (IslandSolid.cpp): the map passes over it, and so does the lens, unless
+    bool stays=false;         // it is a part of something too large to go out of the picture (Stays there): a rock face, a market hall
+    bool goes=false;          // and a part of something that does go out of the picture as a whole when it stands before him: a boulder, a stall
     bool At(double z,double tall=1.6) const { return z<top && z+tall>low; }
     // A place in its own directions, from its middle: u along halfX, v along halfY. And back.
     void Own(double x_,double y_,double& u,double& v) const { const double dx=x_-x,dy=y_-y; u=dx*turn.c+dy*turn.s; v=dy*turn.c-dx*turn.s; }
@@ -469,6 +479,7 @@ double Approach(double value, double target, double delta);
 #include "IslandWork.h"
 #include "IslandPet.h"
 #include "IslandDino.h"
+#include "IslandDieren.h"
 #include "IslandWerf.h"
 #include "IslandHerd.h"
 #include "IslandKeeper.h"
@@ -483,8 +494,11 @@ double Approach(double value, double target, double delta);
 #include "IslandSamenHand.h"
 #include "IslandSamenWoord.h"
 #include "IslandSamenSchat.h"
+#include "IslandRegie.h"
 #include "IslandDorp.h"
 #include "IslandSpel.h"
+#include "IslandTocht.h"
+#include "IslandKlein.h"
 namespace island
 {
 class Game
@@ -515,6 +529,7 @@ public:
     double tide=0.;                      // the surface of the water he is in: the sea, or a pool
     double crest=0.,surge=0.;            // and the wave that he is on, and how fast that rises
     int riding=-1;                       // the slide or lift that carries him
+    int belled=0;                        // how often he pressed something on the belt of the suitcases (IslandKoffer.cpp)
     double ridden=0., rideSpeed=0.;      // how far along it, and how fast
     bool rideBack=false;                 // a lift on its way down
     void RoundTrip(const char* id);      // step into a round trip
@@ -533,6 +548,7 @@ public:
     // Soft things he bounces on: trampoline, beds, sofas. Holding the jump key takes him higher every time.
     struct Bouncy { double x,y,halfX,halfY,top,keep,lift,most; int kind; };      // kind: 0 trampoline, 1 bed, 2 sofa, 3 pouf
     std::vector<Bouncy> bouncies;
+    double meetBest[2]={0.,0.};                                                 // how high he and a friend reached at the giraffe by the stairs (IslandMeet.h); is saved
     int bounced=0, bouncedOn=0, bouncesInRow=0;                                  // how often, on what kind, how often one after the other
     double bouncedHard=0., jumpAsked=0., salto=0., saltoTime=0.; int saltoWay=1; // how fast up; the key pressed just before he lands; a somersault, 1 down to 0
     int bounceMates=0;                                                           // how many friends bounce along on it: two go higher
@@ -553,6 +569,8 @@ public:
     Lekker lekker;                       // a tower of ice, a bunch of balloons, juice (IslandLekker.cpp)
     // Busy at a table, the wheel, a wall, a wave, on stage: the keys do something else than walk, and E ends it.
     bool Playing() const { return hockey.mine>=0 || reading.on || helming || dek.does!=Dek::Nothing || golf.state!=0 || toneel.On() || speel.On() || kast.On() || drijf.mine>=0 || slaap.On(); }
+    void LetGo();                        // he is somewhere else all at once (the map, a friend, a story): no table, wheel, stage or chair holds him any more
+    double feetX=0.,feetY=0.;            // where he stood at the last step, to notice that
     bool aboard=false;                   // on board of her while she is away
     bool helming=false;                  // he stands at her wheel
     double helmAt=0.;                    // since when
@@ -743,7 +761,7 @@ public:
     Railway rail;        // the railway round the island: IslandRail.h
     Park fair;           // the fair and its rides: IslandPark.h
     // Something carries him that is not his own ride: the train, or a ride of the fair.
-    bool Hauled() const { return rail.aboard>=0 || fair.Busy() || dinos.Busy() || werf.Busy() || dorp.Busy() || company.Busy() || pencil.Busy() || spel.busy; }
+    bool Hauled() const { return rail.aboard>=0 || fair.Busy() || dinos.Busy() || dieren.Busy() || werf.Busy() || dorp.Busy() || tocht.Busy() || company.Busy() || pencil.Busy() || spel.busy || regie.Busy() || klein.Busy(); }
     pen::Pencil pencil;  // the magic pencil and what he drew: IslandPotlood.h
     Work yards;          // the work machines and their jobs: IslandWork.h
     Herds herds;                     // the beasts in the fields (IslandHerd.cpp)
@@ -753,20 +771,25 @@ public:
     Gulls gulls;                     // on the beach and the quays (IslandGull.cpp)
     Pet pet;             // his dog: IslandPet.h
     Dinos dinos;         // Dino-eiland and who lives there: IslandDino.h
+    Dieren dieren;       // the animals he rides on and lives with: IslandDieren.h
     Werf werf;           // airfield, ports, launch centre: what drives, lifts and flies there: IslandWerf.h
     Helper helper;       // whoever rides along, and what he does: IslandMaat.h
     Company company;     // his friends on the other PCs: IslandSamenSpel.h
     Romp romp;           // the game that they play together: IslandSamenPret.h
     Twosome twosome;     // something with a friend on foot: IslandSamenHand.h
     Schat schat;         // a chest with two locks, for two: IslandSamenSchat.h
+    Regie regie;         // the hidden director and his stories: IslandRegie.h
     Dorp dorp;           // the villages: cable car, sledge run, mine train, bells and doors: IslandDorp.h
     Spel spel;           // the fair and the sports for two: IslandSpel.h
+    Tocht tocht;         // the long adventure: the volcano from inside, the raft, wings, under water, climbing: IslandTocht.h
+    Klein klein;         // one sip and he is as small as a mouse or as big as a tower: IslandKlein.h
     Words words;                               // what everybody's own things tell the other islands (IslandSamenWoord.h)
     void Tailwind(double seconds) { padBoost=std::max(padBoost,seconds); }      // a push in the back, as from a boost pad
 private:
     friend struct Spaceport;
     friend struct wagen::Show;
     friend struct Helper;
+    friend struct Klein;
     void Interact();
     void Move(const Control& input, double dt);
     void Drive(const Control& input, double dt);

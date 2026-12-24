@@ -64,8 +64,28 @@
     X(raket_druk) X(raket_start) X(raket_vuur) X(raket_trap) X(raket_landt) X(ruimte_stil) X(ruimte_adem) X(ruimte_vlies) X(maan_stap) X(maan_piep) \
     X(dier_toekan) X(dier_vleugelklap) X(wagen_brandbel) X(wagen_harmonica) X(haven_lier) X(haven_net) X(haven_krab) X(haven_octopus) X(haven_fietsbel) X(raket_ver) \
     X(dorp_bel) X(dorp_glas) X(dorp_jodel) X(dorp_kabel) X(dorp_slee) X(dorp_stamp) X(dorp_piano) X(dorp_zwengel) X(speeldoos) X(kussen) X(ballenbak) X(boeggolf) \
+    X(straat_snaar) \
     X(spel_kegels) X(spel_kegel_tik) X(spel_reuskegel) X(spel_rol) X(spel_elastiek) X(spel_twang) X(spel_wip) X(spel_raak) X(spel_mis) X(spel_spuit) X(spel_touw) X(spel_modder) X(spel_emmer) X(spel_scheet) X(spel_hooi) \
-    X(dorp_knor) X(dorp_melk) X(dorp_kip) X(dorp_wieken) X(zoef_brabbel) X(zoef_motor) X(zoef_joepie) X(haven_giraf) X(glas_tik) X(blik_tik)
+    X(dorp_knor) X(dorp_melk) X(dorp_kip) X(dorp_wieken) X(zoef_brabbel) X(zoef_motor) X(zoef_joepie) X(haven_giraf) X(glas_tik) X(blik_tik) \
+    X(dorp_steeldrum) X(dorp_kiep) X(dorp_kiepbel) X(dorp_pier) X(roei_trommel) X(roei_hup) X(sputter_brul) X(sputter_snuif) X(sputter_oef) X(boei_bel) \
+    X(aarde_boer) X(aarde_hart) X(aarde_hart_wakker) X(aarde_val) X(dorp_asplank) X(dorp_bloemlach) X(dorp_fakkel) X(dorp_kist) \
+    X(dorp_klokspel) X(dorp_lach) X(dorp_munten) X(dorp_rommel) X(dorp_schep) X(dorp_tandrad) X(dorp_tank) X(klein_auto) \
+    X(klein_baan) X(klein_boot) X(klein_dauw) X(klein_groei) X(klein_hik) X(klein_hond) X(klein_klop) X(klein_krimp) \
+    X(klein_lus) X(klein_paraplu) X(klein_piep) X(klein_pluis) X(klein_slak) X(klein_slok) X(klein_terug) X(klein_tik) \
+    X(klein_trein) X(klein_zoem) X(reus_juich) X(reus_klap) X(reus_lach) X(reus_plons) X(reus_schip) X(reus_stap) \
+    X(reus_til) X(ruimte_puf) X(schijn_aan) X(schijn_dans) X(schijn_glas) \
+    X(aquarium) X(band_start) X(dorp_koepel) X(draak_giechel) X(kwal) X(rontgen) X(ruit_tik) X(schildpad_hallo) X(stempel) \
+    X(tocht_bel) X(tocht_blub) X(tocht_fluit) X(tocht_gans) X(tocht_giechel) X(tocht_haa) X(tocht_hatsjoe) X(tocht_hup) \
+    X(tocht_kar) X(tocht_kolk) X(tocht_kristal) X(tocht_lach) X(tocht_lont) X(tocht_meer) X(tocht_munt) X(tocht_otter) \
+    X(tocht_peddel) X(tocht_piep) X(tocht_plof) X(tocht_plop) X(tocht_poort) X(tocht_rivier) X(tocht_rol) X(tocht_rolbal) \
+    X(tocht_scherm) X(tocht_sneeuw) X(tocht_snurk) X(tocht_vogel) X(wonder_bel) X(wonder_bellen) X(wonder_blaas) X(wonder_blad) \
+    X(wonder_boer) X(wonder_brabbel) X(wonder_fanfare) X(wonder_gak) X(wonder_glans) X(wonder_grom) X(wonder_hallo) \
+    X(wonder_klop) X(wonder_knijp) X(wonder_koor) X(wonder_kuiken) X(wonder_kwaak) X(wonder_kwast) X(wonder_mee) X(wonder_oehoe) \
+    X(wonder_piep) X(wonder_poef) X(wonder_poets) X(wonder_reuzenkwaak) X(wonder_schep) X(wonder_smak) X(wonder_ster) \
+    X(wonder_val) X(zuid_knabbel) X(zuid_visjes) X(zwaai_brabbel) \
+    X(giraf_kus) X(koor_boek) X(koor_brood) X(koor_doos) X(koor_pizza) X(koor_snoep) X(koor_sok) X(paddo) X(treintje_fluit) \
+    X(treintje_rijdt) X(vogeltje) X(wind_dak) X(wind_knal) X(wind_tunnel) X(wind_wiel) X(zoef_bij) X(zoef_draak) X(zoef_haai) \
+    X(zoef_ijs) X(zoef_robot)
 
 enum class ESound : uint16 {                          // more than 255 of them since round six
 #define X(Name) Name,
@@ -85,10 +105,12 @@ struct FIslandSounds
     void Load(const FString& Folder);
     void Shuffle(uint32 By) { Seed^=By*2654435761u; Ears.Shuffle(By); }     // not twice the same afternoon
     bool Has(ESound Which) const { return Waves[int(Which)].Num()>0; }
-    // A loop plays for as long as something asks for it every frame: Quiet() before all the asking, Flush() after it.
+    // A loop plays for as long as something asks for it every frame: Flush() after all the asking, Quiet() right behind it. NOT at the start of
+    // PlaySounds: UpdateWorld has asked by then, and everything it asked for was lost that way until 24 December.
     void Quiet();
     void Hold(ESound Which,double Gain,double Rate=1.);
-    void Flush(double Dt=0.);
+    // bScreen: in a menu, where the game itself stands still. Only what is asked for now (the motor in the garage hall), the loops of the game stay as they are.
+    void Flush(double Dt=0.,bool bScreen=false);
     // Something that goes on for a moment after it was last heard of: a scrape, a stream of sand.
     void Linger(ESound Which,double Gain,double Seconds,double Rate=1.);
     // A sound of its own when there is one, else what stood in for it before.
@@ -106,6 +128,8 @@ struct FIslandSounds
     bool bAboard=false;                                  // he sits in a train
     // What both must hear at the same moment (a count-down, a high five, a finale): only the left half lets it be heard.
     void Shared(ESound Which,double Gain=1.,double Pan=0.,double Rate=1.,double Late=0.) { if(HalfNow<=0) Play(Which,Gain,Pan,Rate,Late); }
+    // What the world has asked for before PlaySounds begins: no loop of it louder than -21 LUFS by itself (the island lies at -18 to -25).
+    void Temper();
     // Every loop asked for so far this frame, softer by K (up in space).
     void Hush(double K);
     // For the tape: every loop that plays now, and what was played since the last time it was asked.
@@ -113,7 +137,7 @@ struct FIslandSounds
     // Nobody reads our memory any more after this.
     void Close();
 private:
-    struct FAsk { double Aim=0., Rate=1., Told=0., ToldRate=1., Left=0., Stay=0., StayRate=1.; bool bOn=false; };
+    struct FAsk { double Aim=0., Rate=1., Told=0., ToldRate=1., Left=0., Stay=0., StayRate=1.; bool bOn=false, bScreen=false; };
     FAsk Asks[int(ESound::Count)];
     TArray<int> Bank[int(ESound::Count)];                // its variations in the mixer
     int Last[int(ESound::Count)]={};
