@@ -53,6 +53,7 @@ struct Ganger
             zat=zat || Hoort(deel,k.on); vast=0.; if(k.on==Rit::Klim) c.go=1.;
             if(k.on==Rit::Trein && k.berg.trein.halte==1 && !k.berg.trein.rijdt && k.since>2.5 && rust<=0.) { c.use=true; rust=1.5; }      // before her nose he gets off
             return; }
+        if(g.airborne && deel==DSteen && hol::InLava(p.x,p.y) && p.z<hol::Lava0+8. && std::hypot(p.x-hol::Cx,p.y-hol::Cy)<hol::Oever(std::atan2(p.y-hol::Cy,p.x-hol::Cx))) { opBrug=false; c.go=1.; c.viewYaw=std::atan2(hol::Cy-p.y,hol::Cx-p.x); return; }      // bouncing on the lava he keeps his key down, towards the arrow
         if(g.airborne) { opBrug=false; return; }      // under his parachute, or in a hop
         if(deel==DVlot && g.Swimming() && rust<=0. && k.Wat(g)==Aanbod::Vlot) { c.use=true; rust=1.5; return; }      // slipped into the river: the button is on the screen, he presses it
         const auto Verder=[&] { ++deel; t=0.; rust=1.2; punt=0; zat=false; vast=om=0.; };

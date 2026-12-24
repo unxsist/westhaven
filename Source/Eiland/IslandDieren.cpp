@@ -235,8 +235,8 @@ bool Dieren::Omweg(Game& g,Dier& b,double d,double dt)
     if(b.omweg>0.) {
         b.omweg=std::max(0.,b.omweg-dt);
         if(b.achter>0.) {
-            // With its nose against it there is no room to turn.
-            b.speed=Naar(b.speed,-1.4*a.walk,a.push*dt); b.spin=Naar(b.spin,0.,a.turn*4.*dt); b.achter-=std::abs(b.speed)*dt; if(!Schuif(g,b,Rond(b.yaw+b.spin*dt),dt,nullptr)) b.achter=0.;
+            // With its nose against it there is no room to turn. It stood still there, whatever pace it still wanted: else the first step back is one forwards, and shut.
+            b.speed=Naar(std::min(b.speed,0.),-1.4*a.walk,a.push*dt); b.spin=Naar(b.spin,0.,a.turn*4.*dt); b.achter-=std::abs(b.speed)*dt; if(!Schuif(g,b,Rond(b.yaw+b.spin*dt),dt,nullptr)) b.achter=0.;
             b.stuck=0.; Zak(g,b,dt); if(b.achter>0.) return true;
             b.gx=b.x; b.gy=b.y;
         }
