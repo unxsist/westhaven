@@ -21,12 +21,13 @@ struct FHands
     FEase Push, Carry, Pat, Near[2], High, Spot[3], Gives; bool bFlank=false; FSway Bob; double Toss=9., Rub=0.; int How=0, Strokes=1, Throws=1; EHolds Has=EHolds::Nothing; bool bNew=true;
     FEase Wands, Way2[12];                                    // both sticks: how much, and where (IslandZwaaiShow.cpp)
     FVector3f Grip=FVector3f(0.f,0.f,0.f), Axis=FVector3f(0.f,0.f,1.f);     // where what he carries is held, and which way it stands: from the hand that is drawn
+    static constexpr double Handle=48.;                        // that of a pan lies more aslant in his fist, nearly along his arm
     double Off=0.;                                             // how far his palms are from the crate (for the test)
 
     static FVector3f Unit(FVector3f V) { V.Normalize(); return V; }
     // The open hand as it is made, arms half down: where the fingers point and what the palm looks at.
-    static FVector3f Fingers(int e) { return FVector3f(e?-.7071f:.7071f,0.f,-.7071f); }
-    static FVector3f Palm(int e) { return FVector3f(e?.7071f:-.7071f,0.f,-.7071f); }
+    static FVector3f Fingers(int e) { return FSeated::Fingers(e); }
+    static FVector3f Palm(int e) { return FSeated::Palm(e); }
     static bool Finger(int K,int e) { return e?K>=B::Th1R && K<=B::Pi2R:K>=B::Th1L && K<=B::Pi2L; }
     static void Hang(FStance& S,FBody& Bones,int e,const FQuat4f& Hand)
     {
@@ -153,13 +154,11 @@ struct FHands
                 const FVector3f F=Unit(FVector3f(.35f,1.f,.1f)); FVector3f N(.1f,-.1f,1.f); N=Unit((N-F*(N|F)));
                 Hand=FSeated::Aim(Fingers(1),Palm(1),F,N); Wrist=To-F*6.f-N*2.f;
             } else {
-                static FStance Plain; static FBody Straight; Read(EClip::Drive,0.,Plain); FSeated::All(Plain,Straight);
-                const auto G0=FSeated::Made(1);
+                static FStance Plain; Read(EClip::Drive,0.,Plain);
                 const FVector3f Up=Has==EHolds::Pan?Unit(FVector3f(.33f,1.f,.05f+.45f*Flicks)):Unit((FVector3f(-.10f,.14f,1.f)*float(1.-Eats)+FVector3f(.23f,-.26f,1.f)*float(Eats)));
                 FVector3f Him=Has==EHolds::Pan?FVector3f(-1.f,-.30f,-.15f):FVector3f(.35f,-1.f,.1f); Him=Unit((Him-Up*(Him|Up)));
-                const FQuat4f R=FSeated::Aim(G0.Thumb,Unit((G0.Him-G0.Thumb*(G0.Him|G0.Thumb))),Up,Him);
-                Hand=R*Straight.G[B::HandR]; Wrist=To+R.RotateVector(Straight.P[B::HandR]-G0.At);
-                for(int i=0;i<Kinds;i++) if(Finger(B::Keep[i].Bone,1)) S.Turn[i]=Plain.Turn[i];
+                const auto Shut=FSeated::Fist(1,{To,Up,Him},Tmp.P[B::UarmR]+FVector3f(-9.f,-2.f,-15.f),false,Has==EHolds::Pan?&Handle:&FSeated::Slant); Hand=Shut.Hand; Wrist=Shut.Wrist;
+                FSeated::Shuts(S,1,&Plain);
             }
             FSeated::Reach(S,Tmp,B::UarmR,B::FarmR,B::HandR,Wrist,FVector3f(-.55f,-.5f,-.8f)); Hang(S,Tmp,1,Hand);
             for(int i=0;i<Kinds;i++) if(const int K=B::Keep[i].Bone; K>=B::ClavR && K<=B::Pi2R) S.Turn[i]=Nlerp(Old.Turn[i],S.Turn[i],C);
@@ -170,13 +169,13 @@ struct FHands
         Wands.To(W.bWands && W.bFree?1.:0.,11.,Dt);
         if(W.bWands) for(int e=0;e<2;e++) for(int i=0;i<3;i++) { FEase &P=Way2[e*6+i],&Q=Way2[e*6+3+i]; if(Wands.At<.02) { P=Q=FEase(); P.At=W.Reach[e][i]; Q.At=W.Tip[e][i]; } else { P.To(W.Reach[e][i],13.,Dt); Q.To(W.Tip[e][i],13.,Dt); } }
         if(Wands.At>.002) {
-            const float C=float(FMath::Clamp(Wands.At,0.,1.)); Old=S; FSeated::All(S,Bones); Tmp=Bones; static FStance Plain; static FBody Straight; static bool bMade=false; if(!bMade) { bMade=true; Read(EClip::Drive,0.,Plain); FSeated::All(Plain,Straight); }
+            const float C=float(FMath::Clamp(Wands.At,0.,1.)); Old=S; FSeated::All(S,Bones); Tmp=Bones; static FStance Plain; static bool bMade=false; if(!bMade) { bMade=true; Read(EClip::Drive,0.,Plain); }
             for(int e=0;e<2;e++) {
-                const float Sg=e?-1.f:1.f; const int A=e?B::UarmR:B::UarmL,M=e?B::FarmR:B::FarmL,E=e?B::HandR:B::HandL; const auto G0=FSeated::Made(e);
+                const float Sg=e?-1.f:1.f; const int A=e?B::UarmR:B::UarmL,M=e?B::FarmR:B::FarmL,E=e?B::HandR:B::HandL;
                 const FVector3f To(float(Way2[e*6].At),float(Way2[e*6+1].At),float(Way2[e*6+2].At)),Up=Unit(FVector3f(float(Way2[e*6+3].At),float(Way2[e*6+4].At),float(Way2[e*6+5].At))); FVector3f Him=-To; Him=Him-Up*(Him|Up); if(Him.Size()<4.f) Him=FVector3f(0.f,-1.f,.2f)-Up*(FVector3f(0.f,-1.f,.2f)|Up); Him=Unit(Him);
-                const FQuat4f R=FSeated::Aim(G0.Thumb,Unit((G0.Him-G0.Thumb*(G0.Him|G0.Thumb))),Up,Him);
-                FSeated::Reach(S,Tmp,A,M,E,Tmp.P[A]+To+R.RotateVector(Straight.P[E]-G0.At),FVector3f(Sg*.75f,-.45f,-.6f)); Hang(S,Tmp,e,R*Straight.G[E]);
-                for(int i=0;i<Kinds;i++) if(Finger(B::Keep[i].Bone,e)) S.Turn[i]=Plain.Turn[i];
+                const auto Shut=FSeated::Fist(e,{Tmp.P[A]+To,Up,Him},Tmp.P[A]+To*.5f+FVector3f(Sg*6.f,-4.f,-5.f),false,&FSeated::Slant);
+                FSeated::Reach(S,Tmp,A,M,E,Shut.Wrist,FVector3f(Sg*.75f,-.45f,-.6f)); Hang(S,Tmp,e,Shut.Hand);
+                FSeated::Shuts(S,e,&Plain);
             }
             for(int i=0;i<Kinds;i++) if(const int K=B::Keep[i].Bone; (K>=B::ClavL && K<=B::Pi2L) || (K>=B::ClavR && K<=B::Pi2R)) S.Turn[i]=Nlerp(Old.Turn[i],S.Turn[i],C);
         }
@@ -230,19 +229,13 @@ struct FHands
         for(int i=0;i<Kinds;i++) if(const int K=B::Keep[i].Bone; (K>=B::ClavL && K<=B::Pi2L) || (K>=B::ClavR && K<=B::Pi2R)) S.Turn[i]=Nlerp(Old.Turn[i],S.Turn[i],W);
     }
     // A stick in this hand, as the hand is drawn in the end.
-    static void Stick(const FBody& Bones,int e,FVector3f& At,FVector3f& Up)
-    {
-        const int H=e?B::HandR:B::HandL; static FStance Plain; static FBody Straight; static bool bMade=false; if(!bMade) { bMade=true; Read(EClip::Drive,0.,Plain); FSeated::All(Plain,Straight); }
-        const auto G0=FSeated::Made(e); const FQuat4f R=Bones.G[H]*Straight.G[H].Inverse(); Up=R.RotateVector(G0.Thumb); At=Bones.P[H]+R.RotateVector(G0.At-Straight.P[H]);
-    }
+    static void Stick(const FBody& Bones,int e,FVector3f& At,FVector3f& Up) { FSeated::Held(Bones,e,At,Up); }
     // From the hand as it is drawn in the end.
     void Held(const FBody& Bones)
     {
         const FQuat4f& G=Bones.G[B::HandR]; const FVector3f& P=Bones.P[B::HandR];
         if(Has==EHolds::Flat) { Axis=G.RotateVector(Palm(1)); Grip=P+G.RotateVector(Fingers(1))*6.f+Axis*2.f; return; }
-        static FStance Plain; static FBody Straight; static bool bMade=false; if(!bMade) { bMade=true; Read(EClip::Drive,0.,Plain); FSeated::All(Plain,Straight); }
-        const auto G0=FSeated::Made(1); const FQuat4f R=G*Straight.G[B::HandR].Inverse();
-        Axis=R.RotateVector(G0.Thumb); Grip=P+R.RotateVector(G0.At-Straight.P[B::HandR]);
+        FSeated::Held(Bones,1,Grip,Axis,Has==EHolds::Pan?Handle:FSeated::Slant);
     }
     FVector3f Ball(const FBody& Bones) const { const int H=Throws?B::HandR:B::HandL; return Bones.P[H]+Bones.G[H].RotateVector(Fingers(Throws)*7.f+Palm(Throws)*5.f); }
 };

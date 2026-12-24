@@ -16,7 +16,7 @@ def sneeuwrol(p, x0, x1, y, z, r, h, seed, n=14):
     w = 1 + .28 * np.sin((x - x0) / (x1 - x0) * 2 * PI + 1.) * np.sin((x - x0) / (x1 - x0) * PI) + np.r_[0, rng.uniform(-.12, .12, n - 1), 0]
     a = np.linspace(0, PI, 9)
     P = np.stack([np.stack([np.full(9, x[i]), y + np.cos(a) * r * w[i], z + np.sin(a) * h * w[i]], 1) for i in range(n + 1)])
-    p.sheet(P, "sneeuw", SNEEUW, None, True)
+    p.sheet(P, "sneeuw", SNEEUW, None, True, flip=True)
     return p
 
 
@@ -56,7 +56,7 @@ def ijspegels(p, pts, seed, lo=.35, hi=1.5, r=.075):
     l = lo + (hi - lo) * rng.random(len(pts)) ** 2.2
     for q, h in zip(pts, l):
         d = r * (.6 + .5 * h / hi) * rng.uniform(.8, 1.2)
-        p.lathe([(d, .04), (d * .8, -h * .3), (d * .42, -h * .72), (.001, -h)], "ijs", IJS, 7, tuple(q))
+        p.lathe([(.001, -h), (d * .42, -h * .72), (d * .8, -h * .3), (d, .04)], "ijs", IJS, 7, tuple(q))
     return p
 
 
