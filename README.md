@@ -33,8 +33,8 @@ This repository is new (December 2026) and is filled step by step. Please read t
 | Part | State |
 |---|---|
 | Source code, tools and tests | Here. Updated regularly from the working copy. |
-| Our own art (models, textures, sounds) | **Not here yet.** It will come as downloads under [Releases](https://github.com/unxsist/westhaven/releases). Without it you can read the code and run part of the tests, but you cannot build a playable game. |
-| The importer for your own cars | Here. The last step, into the game, waits for the art. See [Bring your own cars](#bring-your-own-cars). |
+| Our own art (models, textures, sounds) | Under [Releases](https://github.com/unxsist/westhaven/releases), 7.4 GB. One script fetches it. Voices, music, many effects and the pictures in the garage are not in it: see [Art/README.md](Art/README.md). |
+| The importer for your own cars | Here. The last step, into the game, was only tried with a stand-in. See [Bring your own cars](#bring-your-own-cars). |
 | The game without any imported cars | Written, not seen yet. Many rides in our own game wear a body from a vehicle mod. Those are not in this repository, so their tables here are emptied or hold plain guesses. Where a body is missing, one of our own rides takes its place, or the ride stays out of the garage. Checked by test programs, not yet in a real build. |
 | A ready-to-play download | There is none, and none is promised. |
 | Building from a fresh clone | Compiling works: tried on 24 December 2026 with a new copy of this repository and the one command below, 4 minutes on the PC the game is made on. The rest (importing the art, making the whole game from nothing) has not been tried yet, and nothing was tried on another PC. |
@@ -63,7 +63,11 @@ Choose a short path such as `C:\westhaven`. Unreal does not like long ones.
 
 ### 2. Get the art
 
-Not possible yet. See [Art/README.md](Art/README.md) for what will come, where it goes and what each part is.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Tools\GetArt.ps1
+```
+
+This fetches 7.4 GB from the [releases](https://github.com/unxsist/westhaven/releases) of this repository, checks it, and puts it in `Art` (8.6 GB on disk). Stop whenever you like: the next time it goes on where it was. What is in it, and what is not, is in [Art/README.md](Art/README.md).
 
 ### 3. Build
 
@@ -127,7 +131,7 @@ Double-click `Import cars.bat`. An album opens.
 
 It speaks English and Dutch. It finds Unreal, Visual Studio and Blender by itself and tells you when one is missing. A ride that is not in the album works too: then it asks for a name, a kind and a colour. Nothing in a download is ever started, nothing leaves your PC, and you can take a ride out again with one click. How it works, and what it cannot do, is in [Tools/Importer](Tools/Importer/README.md).
 
-**How far it is:** opening, recognising and converting were tried with real downloads on one Windows PC. Putting them in the game needs the art of the game, which is not here yet, so the last step has only been tried with a stand-in.
+**How far it is:** opening, recognising and converting were tried with real downloads on one Windows PC. The last step, putting them in the game, has only been tried with a stand-in.
 
 `Tools/Mods/vehicles.json` names the vehicles the game knows, their makers and their pages.
 
@@ -147,7 +151,8 @@ Many names in the code are Dutch, because the first player is.
 
 ## What is unfinished
 
-- Everything in the table above: the art, the last step of the importer, a look at the game without imported cars.
+- Everything in the table above.
+- Without the voices and most of the music the public game is a good deal quieter than ours, and a child who cannot read misses the voice that helps.
 - The game is only in Dutch, and its voices as well.
 - It was tested by scripts, by robots that play like a child, and by one family. Not by others, and not on other PCs. In the newest test a robot travelled the whole archipelago from beginning to end: 84 of 84 stops, without a crash. The game is still in the making.
 - Physics are kind, not correct. No car tips over and no plane stalls.
