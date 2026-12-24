@@ -71,6 +71,7 @@ struct Country { Biome first=Biome::Sea,second=Biome::Sea; double share=0.; };  
 Country CountryAt(double x,double y);
 enum class Seabed : uint8_t { Any, Reef, White, Kelp, Ice, Mud };          // what the bottom of the sea is made of (Ice: pack ice floats above it)
 Seabed SeabedAt(double x,double y);
+bool BedNear(Seabed bed,double x0,double y0,double x1,double y1);      // can this sort lie anywhere in this rectangle? No is certain, yes is perhaps: to skip what lies far away without asking spot by spot
 double Part(Biome what,double x,double y);                     // how much of one of them, 0..1
 double Open(double x,double y);           // how open the sea lies here: 0 a cove or a lake, 1 the ocean coast
 double Calm(double x,double y);           // still water without surf: lakes, coves, the lagoon, 0..1

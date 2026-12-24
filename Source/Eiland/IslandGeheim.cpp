@@ -247,7 +247,7 @@ void Geheim::Lead(const Game& g,Regie& r,double dt)
             a.look=5; const double z0=g.Floor(me.x,me.y,me.z+.6); const V n=on(a.along+1.); double z1=z0; a.open=Passes(g,me.x,me.y,z1,n.x,n.y) && std::abs(z1-n.z)<1.2;
         }
         if(foot && !a.open) { if(away>3.2) go=0.; else go=std::min(go,5.); }
-        a.shut=foot && !a.open && away>3.2 && r.pace<1.5?a.shut+dt:foot && !a.open && away>12.?a.shut+dt*.6:std::max(0.,a.shut-dt*2.);
+        a.shut=foot && !a.open && away>3.2?a.shut+(r.pace>.3 || away>12.?dt:0.):std::max(0.,a.shut-dt*2.); if(a.along>12.) a.asked=std::min(a.asked,2);      // he tries and does not get there: it looks once more, from where he is
         a.along=std::min(last,a.along+go*dt/2.2); const V p=on(a.along+1.); const double ex=p.x-a.x,ey=p.y-a.y,e=std::hypot(ex,ey),v=std::min(e,(std::max(go,3.)+e*2.)*dt); if(e>.02) { a.x+=ex/e*v; a.y+=ey/e*v; } if(e>.3) a.yaw=std::atan2(ey,ex);
         want=p.z+2.1+bob; a.z+=(want-a.z)*ease;
         if(a.along>=last-.01 && far<End+1.5) { a.led=false; a.asked=99; a.way.clear(); }                                    // there: the last few metres it flies

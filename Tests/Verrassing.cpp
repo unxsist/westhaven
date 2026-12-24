@@ -105,6 +105,18 @@ static void Plays(int only)
     SAY("played: %d stories\n",count);
 }
 
+// Every story at many places in the real world, for whoever wants to know (Verrassing veel): can he always do it?
+static void Often(int only,int rounds)
+{
+    for(int k=1;k<regie::Stories;k++) {
+        if(k%6!=only || !Told(k) || (One && k!=One)) continue; Dice d(uint64_t(k)*991u+17u); int good=0,none=0; double longest=0.; std::string bad;
+        for(int round=0;round<rounds;round++) {
+            auto g=std::make_unique<Game>(); wonderwereld::Lay(*g); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale(k),d)) { none++; continue; }
+            const regie::Act a=g->regie.mine; const Pose p=g->Player(); const Result r=Tell(*g,d,0); longest=std::max(longest,r.span); if(r.gift) good++; else bad+=" "+std::to_string(int(p.x))+","+std::to_string(int(p.y))+">"+std::to_string(int(a.x))+","+std::to_string(int(a.y))+" (ended at "+std::to_string(int(g->Player().x))+","+std::to_string(int(g->Player().y))+", pressed "+std::to_string(r.pressed)+";"+r.trail+")"; }
+        std::scoped_lock l(Mouth); SAY("often: %-13s %2d of %2d good, %d without a place, at most %3.0f s;%s\n",Name(Tale(k)),good,rounds-none,none,longest,bad.c_str()); Check(good>=(rounds-none)*.85,std::string("nearly always he can do it: ")+Name(Tale(k)));
+    }
+}
+
 // ---------------------------------------------------------------- the fish in the sky swim round him, never before his lens; and they do not come along to somewhere else
 static void Fishes()
 {
@@ -256,6 +268,7 @@ int main(int words,char** word)      // vis: only the fish
 {
     const char* h=std::getenv("VERRASSING_UREN"); const char* z=std::getenv("VERRASSING_ZAAD"); (void)h; (void)z; (void)words; (void)word;
     const auto side=[](const std::function<void(int)>& f,int n) { std::vector<std::thread> all; for(int k=0;k<n;k++) all.emplace_back(f,k); for(auto& t:all) t.join(); };
+    if(DEEL==1 && words>1 && !std::strcmp(word[1],"veel")) { const int n=words>2?std::atoi(word[2]):12; side([n](int k) { Often(k,n); },6); return Bad?1:0; }
     if(DEEL==1) { const bool only=words>1 && !std::strcmp(word[1],"vis"); Rules(); side([only](int k) { if(k==3) Fishes(); else if(!only) Plays(k); },4); }
     if(DEEL==2) side([](int k) { Two(k); },3);
     // Six children, an hour each, every one at another place with other dice: together six hours. (VERRASSING_UREN: longer.)

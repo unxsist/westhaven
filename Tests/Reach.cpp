@@ -8,6 +8,8 @@
 #include "Child.cpp"
 #undef main
 #include <array>
+#include <cstdlib>
+#include <cstring>
 #include <thread>
 #include <unordered_map>
 
@@ -57,6 +59,15 @@ struct Field {
 }
 int main(int argc,char** argv)
 {
+    // REACH_AREA="..." and the like may also be given as words before the files.
+    for(;argc>1 && !std::strncmp(argv[1],"REACH_",6) && std::strchr(argv[1],'=');argc--,argv++) {
+        const std::string word=argv[1]; const size_t at=word.find('=');
+#ifdef _WIN32
+        _putenv_s(word.substr(0,at).c_str(),word.c_str()+at+1);
+#else
+        setenv(word.substr(0,at).c_str(),word.c_str()+at+1,1);
+#endif
+    }
     if(argc<3) { std::puts("REACH no worlds given, nothing compared"); return 0; }
     const auto was=World(argv[1]),now=World(argv[2]); const int lines=argc>3?std::atoi(argv[3]):40;
     double box[4]={-world::HalfX,-world::HalfY,world::HalfX,world::HalfY}; if(const char* a=std::getenv("REACH_AREA")) std::sscanf(a,"%lf %lf %lf %lf",box,box+1,box+2,box+3);

@@ -219,7 +219,8 @@ namespace soap
 {
 enum : int { Waits, Floats, Rides, Goes }; constexpr double Long=42.; constexpr int Pumps=4;
 double Full(const Act& a) { return a.v[1]<.5?.62:a.v[1]<1.5?.80:1.45; }
-bool Fits(const Game& g,Regie& r,Act& a) { return Fair(g) && g.weather.wind<.8 && g.Player().z<80. && Spot(g,r,a,3.4,.6,.85) && Open(g,a.x,a.y,8.); }
+V Drift(const Act& a,double t);
+bool Fits(const Game& g,Regie& r,Act& a) { return Fair(g) && g.weather.wind<.8 && g.Player().z<80. && Spot(g,r,a,3.4,.6,.85) && Open(g,a.x,a.y,8.) && Clear(g,a,Long,Drift); }
 V Mouth(const Act& a) { V p=From(a,1.55); p.z=a.z+1.25; return p; }
 void Run(Game& g,Regie& r,Act& a,double)
 {
@@ -237,7 +238,7 @@ V Drift(const Act& a,double t) { const V m=Mouth(a); const double e=Soft((t-.5)/
 bool Sits(const Game& g,const Act& a,int k,double clock,Seat& q)
 {
     if(k>1 || !(a.phase==Rides || (a.phase==Waits && a.v[1]>1.5 && a.v[0]>=Pumps))) return false;
-    const double t=a.phase==Rides?clock-a.since:0.; const V p=Drift(a,t); const double yaw=a.yaw+.5*t*.35,floor=std::max({Terrain(p.x,p.y),0.,g.Floor(p.x,p.y,p.z+4.)}); const V o=Off(p.x,p.y,yaw,0.,k?.42:-.42); q.at={o.x,o.y,std::max(p.z,floor+1.4)-.35}; q.ahead={std::cos(yaw),std::sin(yaw),0.}; q.up={.12*std::sin(clock*1.1),.12*std::cos(clock*.9),1.}; q.back=8.; q.rise=2.; return true;
+    const double t=a.phase==Rides?clock-a.since:0.; const V p=Drift(a,t); const double yaw=a.yaw+.5*t*.35,floor=std::max({Terrain(p.x,p.y),0.,g.Floor(p.x,p.y,p.z+.6)}); const V o=Off(p.x,p.y,yaw,0.,k?.42:-.42); q.at={o.x,o.y,std::max(p.z,floor+1.4)-.35}; q.ahead={std::cos(yaw),std::sin(yaw),0.}; q.up={.12*std::sin(clock*1.1),.12*std::cos(clock*.9),1.}; q.back=8.; q.rise=2.; return true;
 }
 Can Offer(const Game& g,const Regie& r,const Act& a)
 {
