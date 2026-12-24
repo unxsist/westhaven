@@ -33,6 +33,18 @@ Redding::Redding()
     deck={RigX,RigY,RigDeck};
 }
 
+void Redding::Stand(Game& g)
+{
+    const double x=RigX+HatchX,y=RigY+LieY,high=RigDeck+Platform,foot=y+1.75+33.*.262,mid=x-.03;
+    const auto Rail=[&](double cx,double cy,double hx,double hy) { g.walls.push_back({cx,cy,hx,hy,high+1.1,high-.2}); };
+    g.walls.push_back({x,y,1.25,1.75,high,high-.25,true}); g.stairs.push_back({mid,foot,RigDeck,mid,y+1.75,high,.72});
+    // The rails as they are drawn: open over the whole width of the stairs, and towards the boat.
+    Rail(x,y-1.72,1.25,.05); Rail(x-1.025,y+1.72,.175,.05); Rail(x+1.,y+1.72,.2,.05); Rail(x-1.22,y,.05,1.75); for(double s:{-1.,1.}) Rail(x+1.23,y+s*1.25,.05,.45);
+    // The handrails of the stairs, that go up with them; and low down, where he cannot stand under the steps, they are closed to the deck.
+    constexpr int Parts=9; const double part=(foot-y-1.75)/Parts; for(int k=0;k<Parts;k++) { const double z=RigDeck+Platform*(k+.5)/Parts; for(double s:{-1.,1.}) g.walls.push_back({mid+s*.80,foot-part*(k+.5),.05,part*.5,z+1.2,k<4?RigDeck-.1:z-.8}); }
+    g.stairs.push_back({RigX+LieX-3.93,RigY+LieY,RigDeck+LieZ+1.10,RigX+LieX+7.97,RigY+LieY,RigDeck+LieZ-6.63,1.25});              // without the boat it is a slide for whoever dares
+}
+
 Redding::Body Redding::Where(double at) const
 {
     const Line& l=L(); Body b; double x=0.,y=0.,z=LieZ; b.pitch=-Slope;

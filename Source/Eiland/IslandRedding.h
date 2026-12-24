@@ -57,6 +57,7 @@ struct Redding
     void Leave(Pose& p) const;                                                        // out of it: where he comes to stand, or which way he jumps
     int place=0; std::array<int8_t,8> mates{-1,-1,-1,-1,-1,-1,-1,-1};                 // his chair, and those of his friends (-1: not in it)
     bool Other(int which) const { for(int8_t m:mates) if(m==which) return true; return false; }
+    static void Stand(Game& g);                                                       // the landing at the hatch with its rails and its stairs, and the slide: once, with the world
     Redding();
 private:
     void Turn(int which); V deck;

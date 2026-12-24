@@ -1,7 +1,8 @@
 // The lifeboat of the oil rig: its whole way is smooth and touches neither the deck nor the slide's end, he gets in and always gets out onto his feet or into the
-// water, a friend sits beside him in the same boat, and the flame answers one and two. Cases: baan mee springen samen vlam.
+// water, a friend sits beside him in the same boat, and the flame answers one and two; with the keys he comes up the steps to it. Cases: baan mee springen samen vlam trap.
 #undef NDEBUG
 #include "IslandSim.h"
+#include "Vingers.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -17,7 +18,7 @@ using R=Redding;
 std::unique_ptr<Game> Yard()
 {
     auto g=std::make_unique<Game>();
-    g->walls.push_back({RigX+R::HatchX,RigY+R::LieY,1.3,1.75,RigDeck+R::Platform,RigDeck+R::Platform-.3,true}); g->Settle(); return g;
+    g->walls.push_back({RigX,RigY,33.,24.,RigDeck,RigDeck-2.,true}); R::Stand(*g); g->Settle(); return g;
 }
 void Hatch(Game& g) { g.SetActiveForTest(Foot); Pose& p=g.fleet[size_t(Foot)]; p={}; p.x=RigX+R::HatchX-.2; p.y=RigY+R::LieY; p.z=RigDeck+R::Platform; g.airborne=false; }
 void Loop(Game& g,double s,const Control& c={}) { for(int i=0;i<int(s/Dt);i++) g.Step(c,Dt); }
@@ -84,6 +85,18 @@ int main(int argc,char** argv)
         auto g=Yard(); Control e; e.use=true; auto& r=g->werf.redding; const auto Stand=[&](int k) { g->SetActiveForTest(Foot); Pose& p=g->fleet[size_t(Foot)]; p={}; p.x=RigX+R::ValveX[k]+1.; p.y=RigY+R::ValveY[k]; p.z=RigDeck; g->airborne=false; Loop(*g,.2); };
         Stand(0); Must(g->werf.Near(*g)==Werf::Offer::Valve,"no valve"); g->Step(e,Dt); Must(r.colour==1,"no colour"); double top=0.; for(int i=0;i<300;i++) { g->Step({},Dt); top=std::max(top,r.Flame()); } std::printf("one valve: %.1f times as high\n",top); Must(top>2. && top<3.,"one");
         Stand(0); g->Step(e,Dt); Loop(*g,.5); g->werf.Hear({R::Burns,1,2.,0.,0.,0.}); top=0.; for(int i=0;i<500;i++) { g->Step({},Dt); top=std::max(top,r.Flame()); } std::printf("two valves: %.1f times as high\n",top); Must(top>4.5,"two"); Must(std::abs(r.Flame()-1.)<.05,"it stays high");
+    }
+    // Twelve children on keys from all over the deck, up the steps to the hatch. On 24 December two of six came there: a rail stood across the middle of the steps and nothing held them at the sides.
+    if(Want("trap")) {
+        const double x=RigX+R::HatchX-.03,top=RigY+R::LieY+1.75,foot=top+33.*.262; int there=0,falls=0; double most=0.;
+        for(int k=0;k<12;k++) {
+            auto g=Yard(); g->SetActiveForTest(Foot); Pose& me=g->fleet[size_t(Foot)]; me={}; const double a=.2+k*.24; me.x=x+std::cos(a)*(3.+k%4)*(k%2?1.:-1.); me.y=foot+std::sin(a)*(3.+k%3)+.8; me.z=RigDeck+.05; me.yaw=k*.9; g->airborne=false; Loop(*g,.2);
+            Vingers keys; const double dt=k%3?Dt:1./30.; int goal=0; double t=0.,high=me.z; bool up=false; const double way[3][2]={{x,foot+.9},{x,top-.3},{RigX+R::HatchX,RigY+R::LieY}};
+            for(;t<40. && !up;t+=dt) { while(goal<2 && std::hypot(me.x-way[goal][0],me.y-way[goal][1])<(goal?.8:1.)) ++goal; Control c; c.go=1.; const double far=std::hypot(way[goal][0]-me.x,way[goal][1]-me.y),near=goal==1?std::min(1.,1.6/std::max(far,.01)):1.; const double tx=goal==1?x:me.x+(way[goal][0]-me.x)*near,ty=me.y+(way[goal][1]-me.y)*near; c.viewYaw=std::atan2(ty-me.y,tx-me.x); keys.Press(*g,c,dt); g->Step(c,dt);
+                high=std::max(high,me.z); if(high-me.z>1.) { ++falls; high=me.z; goal=0; } up=g->werf.redding.Near(*g)==R::Offer::In; }
+            there+=up; most=std::max(most,t); if(!up) std::printf("  child %d ends at %.1f %.1f %.1f from the foot of the steps\n",k,me.x-x,me.y-foot,me.z-RigDeck);
+        }
+        std::printf("up the steps with keys: %d of 12 there, %d falls, %.0f s at most\n",there,falls,most); Must(there==12 && falls==0 && most<20.,"the steps to the lifeboat are too hard with keys");
     }
     std::puts(poor?"REDDING FAILED":"Redding: all good"); return poor?1:0;
 }

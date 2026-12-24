@@ -252,7 +252,7 @@ def export(parts, fbx=True):
 
 
 def kaart():
-    """Cycles on the card of the PC; here on the processor."""
+    """Cycles on the graphics card where there is one, or else on the processor."""
     pr = bpy.context.preferences.addons["cycles"].preferences
     try:
         pr.compute_device_type = "HIP"

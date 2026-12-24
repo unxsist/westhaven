@@ -78,6 +78,7 @@ def plan():
         z = FL + (DECK - FL) * k / n
         s(a, b, RAMP[2], RAMP[3], -1, z - .05)
         s(a, b, RAMP[2] - .06, RAMP[2] + .02, z, z + 1.2)
+        s(a, b, RAMP[3] - .02, RAMP[3] + .06, z, z + 1.2)                                  # the rail on the far side is drawn as well: it holds him
     for k in range(1, 8):                                                                 # and so is it below the steps
         a, b = STEPS[0] + (STEPS[1] - STEPS[0]) * k / 8, STEPS[0] + (STEPS[1] - STEPS[0]) * (k + 1) / 8
         s(a, b, STEPS[2], STEPS[3], -1, FL + (DECK - FL) * k / 8 - .05)

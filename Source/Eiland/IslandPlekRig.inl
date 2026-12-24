@@ -37,11 +37,7 @@ void FIslandBuilder::Platform()
         const auto Loose=[&](const TCHAR* Name,const FVector& At,double Turn=0.) { auto* One=KitPiece(nullptr,Yard,Name,At,Turn); if(One) { One->SetMobility(EComponentMobility::Movable); One->ComponentTags.Add(TEXT("Zacht")); One->SetCustomPrimitiveDataFloat(7,0.f); } return One; };
         const auto Hidden=[&](const TCHAR* Name) { auto* One=Loose(Name,FVector::ZeroVector); if(One) One->SetVisibility(false); return One; };
         KitPiece(nullptr,Yard,TEXT("BoorHelling"),{Lx,Ly,Top},0.);
-        G.walls.push_back({Lx-5.25,Ly,1.25,1.75,Top+R::Platform,Top+R::Platform-.25,true});
-        G.stairs.push_back({Lx-5.28,Ly+1.75+33.*.262,Top,Lx-5.28,Ly+1.75,Top+R::Platform,.72});
-        G.stairs.push_back({Lx-3.93,Ly,Top+R::LieZ+1.10,Lx+7.97,Ly,Top+R::LieZ-6.63,1.25});                       // without the boat it is a slide for whoever dares
-        for(double S:{-1.,1.}) { G.walls.push_back({Lx-5.25,Ly+S*1.72,S>0.?.35:1.25,.05,Top+R::Platform+1.1,Top+R::Platform-.2}); G.walls.push_back({Lx-4.02,Ly+S*1.25,.05,.45,Top+R::Platform+1.1,Top+R::Platform-.2}); for(double X:{-3.4,2.9}) Wall(Lx+X,Ly+S*3.55,.5,.5,Top+4.); }
-        G.walls.push_back({Lx-6.47,Ly,.05,1.75,Top+R::Platform+1.1,Top+R::Platform-.2});
+        R::Stand(G); for(double S:{-1.,1.}) for(double X:{-3.4,2.9}) Wall(Lx+X,Ly+S*3.55,.5,.5,Top+4.);
         Boat.Boat=Loose(TEXT("BoorBoot"),{Lx,Ly,Top+R::LieZ}); Boat.Cat=Loose(TEXT("BoorKat"),{Lx,Ly,Top+R::Beam}); Boat.Hook=Hidden(TEXT("BoorHaak")); Boat.Rope=Hidden(TEXT("KraanKabel"));
         for(int k=0;k<3;k++) { const FVector At(Lx-.22,Ly-2.37,Top+4.2+.7*k); KitPiece(nullptr,Yard,TEXT("BoorLamp"),At,0.); if((Boat.Glow[k]=Loose(k==2?TEXT("BoorGloei1"):TEXT("BoorGloei0"),At))) { Boat.Glow[k]->SetVisibility(false); Boat.Glow[k]->SetCastShadow(false); } }
         for(int k=0;k<2;k++) { const FVector At(Rx+R::ValveX[k],Ry+R::ValveY[k],Top); KitPiece(nullptr,Yard,TEXT("BoorKraan"),At,0.); Boat.Wheel[k]=Loose(TEXT("BoorWiel"),At+FVector(.35,0.,1.45)); Wall(At.X,At.Y,.8,.8,Top+1.5); Lantern(At+FVector(0.,0.,1.52),FLinearColor(1.f,.80f,.50f),700.,.24); }
