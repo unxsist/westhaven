@@ -9,7 +9,7 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parent/"ship")]
 import numpy as np, bpy
 from kit import Part, rgb, unit, rotx, roty, rotz, along, to_blender, F, PI
-ROOT=HERE.parents[1]; ART=ROOT/"Art"/"Wonder"
+ROOT=HERE.parents[1]; ART=ROOT/(sys.argv[sys.argv.index("--uit")+1] if "--uit" in sys.argv else "Art/Wonder")
 def TINT(shade=1.): return rgb((shade,shade,shade),1.)
 WIT,ZWART,ROOD,GEEL,BLAUW,GROEN,ROZE,PAARS,ORANJE,GOUD="#fbfaf5","#15161a","#ee3b45","#ffc92e","#2f8fe8","#58c24a","#ff86b8","#8a5ad8","#ff8a2a","#f7b62c"
 
@@ -75,7 +75,9 @@ def material(slot):
 def export(parts,fbx=True):
     (ART/"stats").mkdir(parents=True,exist_ok=True); obs={}
     for name in parts:
-        p=parts[name]; p=(p() if callable(p) else p).pack(); ob=to_blender(p,"SM_"+name,material); obs[name]=ob
+        p=parts[name]; p=(p() if callable(p) else p).pack()
+        if "--zonderkant" not in sys.argv: from kant import kant; kant(p,name)      # what he would only see from behind is turned round (notes/kant.md)
+        ob=to_blender(p,"SM_"+name,material); obs[name]=ob
         P=np.concatenate([c[0][np.unique(c[1])] for l in p.mats.values() for c in l]); h=hashlib.sha1()
         for m in sorted(p.mats):
             for c in p.mats[m]:

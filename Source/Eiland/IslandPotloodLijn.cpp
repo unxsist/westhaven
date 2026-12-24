@@ -593,7 +593,11 @@ void Weaver::Weave(const Game& g,const Pencil& all,Line& l,bool tip)
     for(int k=0;k<m;k++) if(plan[size_t(k)].loop>=0) level(k,9,5);
     if(!tip && s.cars>1 && m>40) level(m-1,8,0);
     if(first && s.cars>1 && m>30) level(0,0,12);
-    if(first) { from.z=std::max(wish[0],bounds.low[0]); from.pitch=from.arch=0.; }
+    if(first) {
+        from.z=std::max(wish[0],bounds.low[0]); from.pitch=from.arch=0.;
+        // Another line of his close ahead: the station stands a little higher, or it could not get over that in time. A road begins on the ground.
+        if(!deck) { double lift=0.; for(int k=1;k<std::min(m,30);k++) if(bounds.low[size_t(k)]>bounds.bareLow[size_t(k)]+.05) lift=std::max(lift,bounds.low[size_t(k)]-s.up*.6*std::max(0,k-7)-from.z); from.z+=std::min({lift,6.,std::max(0.,Surface(plan[0].x,plan[0].y)+9.-from.z)}); }        // never so high that he cannot step in from below
+    }
     if(kind==Sort::Rainbow && first && !tip) {               // a bow, from the one end to the other
         const double a=from.z,b=std::max(wish[size_t(m-1)],bounds.low[size_t(m-1)]),high=Held(m*.17,2.,46.);
         for(int k=0;k<m;k++) { const double t=double(k)/(m-1); wish[size_t(k)]=std::max(wish[size_t(k)],a+(b-a)*t+high*4.*t*(1.-t)); }

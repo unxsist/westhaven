@@ -165,7 +165,7 @@ void AIslandPilot::AnimateRiders(double Dt)
             One.Was=One.At; One.Row=Row; One.bShown=true;
         }
         Body->BatchUpdateInstancesTransforms(0,Now,Was,true,false,false);
-        Body->SetCustomData(0,Room-1,Rows,true);
+        Body->SetCustomData(0,Room-1,Rows,false);
     }
     R.Dirty=0;
 }

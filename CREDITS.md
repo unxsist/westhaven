@@ -4,7 +4,7 @@ Westhaven is made by one father, with the help of an AI assistant (Claude) for m
 
 ## Made for this project
 
-The landscape, plants, animals, people, buildings, trains, ships, the fair, the castle, the stadium and most other things are made by scripts in `Tools`, most of them with [Blender](https://www.blender.org). Many sounds are calculated by scripts as well. The logo, the icons and some pictures on walls and billboards were drawn with an AI image generator, for this project.
+The landscape, plants, animals, people, buildings, trains, ships, the fair, the castle, the stadium and most other things are made by scripts in `Tools`, most of them with [Blender](https://www.blender.org). Many sounds are calculated by scripts as well. The logo and its title, the icons, the pages and pictures of the story book, and some pictures on walls, shop windows and billboards were drawn with an AI image generator, for this project. Some of these files still carry the generator's own mark that says so.
 
 ## Vehicles in the pictures
 
