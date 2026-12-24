@@ -48,13 +48,17 @@ void Wild::School(Game& g,Dieren& d,double dt)
     if((s.zingt-=dt)<0.) { s.zingt=21.+14.*Rand(); if(dh<270.) d.Tell(Zeg::Stem,school[0].x,school[0].y,0.,1.1,Walvis); }
     for(int i=0;i<Scholen;i++) {
         Dier& b=school[size_t(i)]; const double k=b.scale,c=std::cos(s.way),q=std::sin(s.way),along=Naast[i][0]*(stil?.6:1.),side=Naast[i][1]*(samen?s.kant:1.);
-        const double tx=s.x+along*c-side*q,ty=s.y+along*q+side*c,far=std::hypot(tx-b.x,ty-b.y),ver=std::hypot(h.x-b.x,h.y-b.y); b.clock+=dt; b.luck=std::fmod(b.luck+dt*.01,1.);
+        double tx=s.x+along*c-side*q,ty=s.y+along*q+side*c; const double far=std::hypot(tx-b.x,ty-b.y),ver=std::hypot(h.x-b.x,h.y-b.y); b.clock+=dt; b.luck=std::fmod(b.luck+dt*.01,1.);
+        // He is in her way: round him, never through his boat. And who is close beside him goes down, and drifts off a little.
+        const double ruim=3.5+4.5*k,cb=std::cos(b.yaw),sb=std::sin(b.yaw),hx=h.x-b.x,hy=h.y-b.y,voor=hx*cb+hy*sb,opzij=hy*cb-hx*sb; const bool tegen=water && voor>-8.*k-3. && voor<14.+8.*k && std::abs(opzij)<ruim;
+        if(water && far>1. && ver<90.) { const double ux=(tx-b.x)/far,uy=(ty-b.y)/far,op2=hx*ux+hy*uy,naast=hy*ux-hx*uy,m=ruim+5.; if(op2>0. && op2<far && std::abs(naast)<m) { const double kant=naast>0.?-1.:1.; tx=h.x-uy*kant*1.3*m; ty=h.y+ux*kant*1.3*m; } }
         // Up for air, a plume, a while along the top, and down again with a bent back. Beside him they stay up longer.
-        const double ronde=i==2?12.5:19.,op=samen?.74:.46,u=std::fmod(b.clock+1000.*ronde,ronde)/ronde; const bool boven=u<op || b.air; const double want=boven?0.:(samen?3.2:7.5)*std::sqrt(k);
+        const double ronde=i==2?12.5:19.,op=samen?.74:.46,u=std::fmod(b.clock+1000.*ronde,ronde)/ronde; const bool boven=(u<op && !tegen) || b.air; const double want=boven?0.:(samen?3.2:7.5)*std::sqrt(k);
         b.deep=Toe(b.deep,want,(boven?1.9:1.25)*dt); if(!b.air && b.deep<.25*k && b.wait<=0.) { b.wait=ronde*.55; ++s.pluimen; d.Tell(Zeg::Spuit,b.x+3.6*k*std::cos(b.yaw),b.y+3.6*k*std::sin(b.yaw),d.Water(g,b.x,b.y,0.),1.9*k,Walvis); } b.wait-=dt;
-        if((nu>>i&1u) && !b.air) { b.leap=.01+.35*i*(nu==7u); } if(b.leap>0. && (b.leap-=dt)<=0. && Terrain(b.x,b.y)<-8.) { b.leap=0.; b.deep=0.; b.vz=a.jump*(i==2?.92:1.16+.06*(s.nr%3)); b.air=true; b.speed=std::max(b.speed,a.run*(i==2?.75:.9)); ++s.sprongen; d.Tell(Zeg::Sprong,b.x,b.y,0.,2.6*k,Walvis); d.Tell(Zeg::Spuit,b.x,b.y,0.,2.*k,Walvis); }
+        if((nu>>i&1u) && !b.air) { b.leap=.01+.35*i*(nu==7u); } if(b.leap>0. && (b.leap-=dt)<=0. && Terrain(b.x,b.y)<-8.) if(b.leap=.3;ver>3.+4.*k) { b.leap=0.; b.deep=0.; b.vz=a.jump*(i==2?.92:1.16+.06*(s.nr%3)); b.air=true; b.speed=std::max(b.speed,a.run*(i==2?.75:.9)); ++s.sprongen; d.Tell(Zeg::Sprong,b.x,b.y,0.,2.6*k,Walvis); d.Tell(Zeg::Spuit,b.x,b.y,0.,2.*k,Walvis); }
         const double most=samen?a.fast*1.3:4.6,v=std::clamp(pace*(.55+.09*far)+(i==2?.4:0.),.7,most); const double ax=far<9.?tx+14.*c:tx,ay=far<9.?ty+14.*q:ty;
         if(b.air) { b.speed=std::max(b.speed,2.); d.Loop(g,b,b.x+40.*std::cos(b.yaw),b.y+40.*std::sin(b.yaw),b.speed,.5,dt); } else d.Loop(g,b,ax,ay,far<9.?std::max(.7,std::min(v,pace*(1.+.05*((tx-b.x)*c+(ty-b.y)*q)))):v,.5,dt);
+        if(tegen && !b.air) { const double weg=(opzij>0.?-1.:1.)*std::min(3.5*dt,ruim-std::abs(opzij)),nx=b.x-sb*weg,ny=b.y+cb*weg; if(Terrain(nx,ny)<-6.) { b.x=nx; b.y=ny; } }
         b.at.watching=ver<40.; b.joy=std::max(0.,b.joy-dt); if(ver<16. && h.swims && b.met<=0.) { b.met=30.; d.Tell(Zeg::Zacht,b.x,b.y,0.,k,Walvis); } b.met=std::max(0.,b.met-dt);
     }
 }

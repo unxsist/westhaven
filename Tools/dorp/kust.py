@@ -326,7 +326,7 @@ def kiepemmer():
     for a in np.linspace(.3, 2 * PI - .3, 9):
         p.lathe([(.11, .045), (.09, .10), (.03, .12)], "steel", GRIJS, 12, (c[0] + 5. * math.cos(a), c[1] + 5. * math.sin(a), 0))
     g.plek.update(Emmer=(2.3, c[1] + 5.2, .05), As=(0., c[1], 6.4))
-    g.lamp(0., c[1] + 1., 5.6, 700, "#e4f2ff", .4)
+    g.lamp(0., c[1] - .1, 7.92, 700, "#e4f2ff", .4)      # in the mouth of the tap
     return g.klaar()
 
 
@@ -344,7 +344,7 @@ def emmer():
     p.put(q, [(0, R * .93, -.20)], 0)
     for s in (-1, 1):
         p.cyl((s * R * .8, 0, 0), (s * 2.05, 0, 0), .10, "steel", GRIJS, 14), p.lathe([(0, 0), (.24, 0), (.24, .08), (0, .08)], "steel", GRIJS, 18, (0, 0, 0)) if False else None
-    p.lathe([(0, .72), (R * .92, .72)], "ijs", "#5ac4ea", 36)       # the water in it
+    p.lathe([(R * .92, .72), (0, .72)], "ijs", "#5ac4ea", 36)       # the water in it
     return {"Emmer": p}
 
 
@@ -413,7 +413,7 @@ def strandbar():
     # the steel drums on their stands
     for s in (-1, 1):
         x, y = s * .95, -.55
-        p.lathe([(.46, .62), (.46, .98), (.48, 1.0), (.46, 1.0)], "steel", (KORAAL, TURK)[s > 0], 28, (x, y, 0)), p.lathe([(.0, .84), (.2, .86), (.38, .93), (.455, .995)], "steel", "#d2dade", 28, (x, y, 0))
+        p.lathe([(.46, .62), (.46, .98), (.48, 1.0), (.46, 1.0)], "steel", (KORAAL, TURK)[s > 0], 28, (x, y, 0)), p.lathe([(.0, .84), (.2, .86), (.38, .93), (.455, .995)][::-1], "steel", "#d2dade", 28, (x, y, 0))
         for i in range(7):
             t = 2 * PI * i / 7
             p.lathe([(.0, .012), (.07, .008), (.075, 0)][::-1], "steel", "#eef4f6", 12, (x + .30 * math.cos(t), y + .30 * math.sin(t), .892))
@@ -430,7 +430,7 @@ def strandbar():
     schrijf(schrijf_, "ZONNEBAR", 3.2, .42, GEEL_)
     p.put(schrijf_, [(-1.6, c[1] + 5.88, 2.76)], 0)
     g.plek.update(Trom=(0., .55, .02), Bar=(0., c[1] + 3.4, .12))
-    g.lamp(0., c[1], 2.6, 900, "#ffcf8a", .4), g.lamp(0., .6, 2.4, 300, "#ffb27a", .3)
+    g.lamp(0., c[1], 2.6, 900, "#ffcf8a", .4), g.lamp(0., c[1] + 5.84, 2.36, 300, "#ffb27a", .3), hanglamp(p, 0., c[1] + 5.84, 2.36, 2.64, KORAAL)
     return g.klaar()
 
 

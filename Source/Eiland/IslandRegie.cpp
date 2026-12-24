@@ -88,6 +88,13 @@ bool Walks(const Game& g,double x0,double y0,double x1,double y1)
     for(double d=0.;d<=far;d+=.8) { const double u=far>0.?d/far:0.,x=x0+(x1-x0)*u,y=y0+(y1-y0)*u,h=g.Floor(x,y,z+.8); if(!Dry(x,y) || std::abs(h-z)>.55 || g.Obstructed(x,y,h+.06,.4) || g.crash.Post(away,x,y,h+.06,.4)) return false; z=h; }
     return true;
 }
+bool Comes(const Game& g,double x0,double y0,double x1,double y1,double close,V* by)
+{
+    const double far=std::hypot(x1-x0,y1-y0),u=far>close?(far-close)/far:0.,way=std::atan2(y1-y0,x1-x0); const V e{x0+(x1-x0)*u,y0+(y1-y0)*u,0.}; if(by) *by=e;
+    if(Walks(g,x0,y0,e.x,e.y)) return true;
+    for(double d:{.5,.3,.75}) for(double b:{.45,-.45,.85,-.85,1.25,-1.25}) { const V p{x0+far*d*std::cos(way+b),y0+far*d*std::sin(way+b),0.}; if(Walks(g,x0,y0,p.x,p.y) && Walks(g,p.x,p.y,e.x,e.y)) { if(by) *by=p; return true; } }
+    return false;
+}
 V Hands(const Game& g,int who,double bob)
 {
     const Body b=Who(g,who); return {b.x+.12*std::cos(b.yaw),b.y+.12*std::sin(b.yaw),b.z+b.high+(b.rides?.35:.42)+.05*std::sin(bob)};
@@ -383,6 +390,8 @@ bool Regie::Begin(Game& g,Story s)
     const Script* q=ScriptOf(s); if(!q || !q->fits) return false;
     Act a; a.what=s; a.seed=uint32_t(1.+Luck()*4.e9)|1u; a.owner=self;
     if(!q->fits(g,*this,a)) return false;
+    // In a town a house or a fence may stand between: whoever is on foot has to be able to come there. (What happens at the water's edge found its own beach.)
+    if(g.active==Foot && !g.Swimming() && s!=Story::Duck && s!=Story::Whale && s!=Story::Geese) { const Pose& p=g.Player(); regie::Goal to{a.x,a.y,8.}; if(q->goal && !q->goal(g,*this,a,self,to)) to={a.x,a.y,8.}; if(!regie::Comes(g,p.x,p.y,to.x,to.y,std::max(to.close,2.))) return false; }
     if(mine.On()) Ends(mine);
     Start(g,std::move(a)); return true;
 }

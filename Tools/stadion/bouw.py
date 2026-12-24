@@ -276,7 +276,7 @@ def kast(cell, his=False):
     q.box(-w + .05, w - .05, .03, d + .12, .44, .50, "wood", "#c98d4f", .018)
     q.boxes([[-w + .1, -w + .16, .05, d + .05, 0, .44], [w - .16, w - .1, .05, d + .05, 0, .44]], "steel", "#8d9499", 0)
     q.cyl((-w + .05, .30, 1.98), (w - .05, .30, 1.98), .014, "steel", "#d5d9db", 8)
-    s = shirt(Part(), cell, 0, "hem" if his else "rug")
+    s = shirt(Part(), 0 if his else cell, 0, "hem" if his else "rug")       # without a cell there was no patch on his shirt at all, so his name never showed (24 Dec)
     q.put(s, [(0, .30, 1.965)], scale=1.48 if his else 1.28)
     schoenen(q, -.25, .36, .50, SNOWY if his else (BLACK, SNOWY, ROOD, "#1f6fd0")[(cell or 0) % 4])
     k = (cell or 0) % 5                     # what else is on the shelf and the seat

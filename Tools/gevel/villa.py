@@ -343,7 +343,7 @@ def huis2():
     p.box(-w / 2 + .75, -w / 2 + 4.45, y0 - 1.2, y0 + .1, H + S - .35, H + S - .02, "paint", wit, .02)
     rookschoorsteen(p, 1.2, -d / 2 - 2.4, H + S + 1.2, H + S + 4.0, "baksteen", BRICKS["donker"])
     # the porch
-    X = np.linspace(-w / 2 + .1, w / 2 - 4.3, 5)
+    X = np.array([-w / 2 + .1, -4.1, -2.6, -.75, w / 2 - 4.3])          # the step lies right before the door (x -1.70), the seat hangs beside it
     p.box(-w / 2, w / 2 - 1.2, y0, .0, -.02, .16, "wood", "#b8895a", .02)
     for u in np.arange(-w / 2 + .1, w / 2 - 1.3, .16):
         p.box(u, u + .145, y0 + .02, .02, .16, .175, "wood", tone("#c89a68", 1. + .06 * math.sin(u * 9)), 0)
@@ -358,10 +358,10 @@ def huis2():
     p.box(X[0], X[-1], -.19, -.15, 2.48, 2.52, "paint", wit, 0)
     leien(p, (-w / 2 - .2, .28, 2.92), (-w / 2 - .2, y0 + .02, 3.55), (w / 2 - 3.6, .28, 2.92), np.array([0, y0, 1.]), dak, rng, 6, 8)
     p.box(-w / 2 - .18, w / 2 - 3.62, y0 + .02, .24, 2.84, 2.92, "wood", "#e8e0d0", 0)
-    leuning(p, [(X[0], -.17), (X[1] - .1, -.17)], .16, .85, wit, stap=.14)
-    leuning(p, [(X[2] + .1, -.17), (X[-1], -.17)], .16, .85, wit, stap=.14)
+    leuning(p, [(X[0], -.17), (X[2] - .1, -.17)], .16, .85, wit, stap=.14)
+    leuning(p, [(X[3] + .1, -.17), (X[-1], -.17)], .16, .85, wit, stap=.14)
     leuning(p, [(X[0], -.17), (X[0], y0 + .1)], .16, .85, wit, stap=.14)
-    treden(p, X[1], X[2], 1, .16, .32, .0, "#c9c0ae", False)
+    treden(p, X[2], X[3], 1, .16, .32, .0, "#c9c0ae", False)
     # a seat that hangs from the roof, a lamp, plants
     q = Part()
     for k in range(4):
@@ -374,20 +374,25 @@ def huis2():
         q.box(s * .78 - .03, s * .78 + .03, -.28, .24, .62, .66, "wood", "#c87f34", .01)
     ell(q, (.4, -.12, .58), (.2, .1, .17), "#e8573a", "fabric", 12, 7)
     ell(q, (-.45, -.12, .58), (.2, .1, .17), "#ffd23f", "fabric", 12, 7)
-    p.put(q, [((X[2] + X[3]) / 2 + .8, -1.15, .14)])
+    p.put(q, [(.42, -1.15, .14)])
     dorpje(p, X[0] + .5, -.55, .17, rng, "#3a6ea5", .2, .9)
     dorpje(p, X[1] - .2, y0 + .5, .17, rng, "#ffd23f", .17, .8)
     kat(p, X[-1] + .3, -.9, .17, "#5a5a62", 1.15)
-    laarzen(p, X[1] + .1, y0 + .35, .17, "#ffc52e")
-    g.lamp((X[1] + X[2]) / 2, -1.0, 2.3, 170.)
+    laarzen(p, X[2] - .1, y0 + .35, .17, "#ffc52e")
+    g.lamp((X[2] + X[3]) / 2, -1.0, 2.3, 170.)
     bougain(p, w / 2 - 3.9, .0, 3.0, rng, 1.2, -1, COLS[0]) if False else None
-    g.deuren = [((X[1] + X[2]) / 2, .0, X[2] - X[1] - .2, 0.)]
+    g.deuren = [((X[2] + X[3]) / 2, .0, X[3] - X[2] - .2, 0.)]
     g.grond = [np.array([(-w / 2, 0), (w / 2 - 1.2, 0), (w / 2, y0 + .2), (w / 2, y0 - 1.4), (w / 2 - 1.4, -d), (-w / 2, -d)])]
     g.doos(-w / 2, w / 2 - 1.6, -d, y0, H + S + 1.2)
     g.doos(-w / 2, w / 2 - 1.6, (-d + y0) / 2 - 1.3, (-d + y0) / 2 + 1.3, H + S + 3.1)
     g.doos(m[0] - R * .8, m[0] + R * .8, m[1] - R * .8, m[1] + R * .8, top)
     g.doos(-w / 2, w / 2 - 3.8, y0, 0., .17, -.5, True)
     g.doos(-w / 2, w / 2 - 3.8, y0, 0., 3.2, 2.85)
+    # its railing and the seat: this house keeps to its own plan (IslandGevelVrij.cpp)
+    g.doos(X[0] - .06, X[2] + .07, -.24, -.10, 1.05)
+    g.doos(X[3] - .07, X[-1] + .07, -.24, -.10, 1.05)
+    g.doos(X[0] - .06, X[0] + .06, y0, -.24, 1.05)
+    g.doos(-.40, 1.24, -1.42, -.88, .62)
     return g.klaar()
 
 

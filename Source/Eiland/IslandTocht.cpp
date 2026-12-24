@@ -77,7 +77,7 @@ double Tocht::Floor(double x,double y,double z,double f) const
         const Punt q=Vlot::Rivier().loop.Op(Vlot::Begin); const double rx=x-q.at.x,ry=y-q.at.y,dek=q.at.z+.40; if(std::abs(rx*q.ahead.x+ry*q.ahead.y)<2.4 && std::abs(ry*q.ahead.x-rx*q.ahead.y)<1.6 && dek>f && dek<=z+.8) f=dek;
     }
     const double dx=x-hol::Cx,dy=y-hol::Cy; if(dx*dx+dy*dy>7200.) return f;
-    if(const double r=std::hypot(dx,dy);z>hol::KraterZ-3. && r<62.) {      // in the crater: the lake, the cone, and the stone when it lies on top of the chimney
+    if(const double r=std::hypot(dx,dy);r<hol::TongR && z>hol::KraterZ-(r<hol::MeerR?3.:13.)) {      // in the crater: the lake, the cone, and the stone when it lies on top of the chimney
         if(const double k=hol::KraterVloer(r);k>f && k<=z+(r<hol::KegelR?.7:3.)) f=k;
         if(const double t=hol::SchijfZ+.55+kern->berg.steenZ;r<hol::PijpR && kern->berg.steenZ>1. && t>f && t<=z+.6) f=t;
         return f;

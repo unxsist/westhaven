@@ -146,6 +146,8 @@ void FIslandBuilder::StadiumSquare()
     // Something nice from the counter: it goes into his hand like at the fair (IslandStadionHuis.cpp).
     Pawn->Game.spots.push_back({"stadion_friet",662.5,-66.9,G+.05,UE_DOUBLE_PI,1.5}); Pawn->Game.spots.push_back({"stadion_ijs",662.5,37.6,G+.05,UE_DOUBLE_PI,1.5});
     for(double Py:{-36.,-54.,62.}) { Plek(TEXT("Kassa"),{660.,Py,G+.05},-90.); Walls.push_back({660.,Py,2.1,2.5,G+3.2}); }
+    // The tubs with flowers between the doors (Tools/plek/stadion.py, voorkant): he stood in the middle of them. Low enough to step onto.
+    for(double S:{-1.,1.}) for(int i=0;i<4;i++) Walls.push_back({681.15,S>0.?14.105+i*8.427:-16.905-i*8.427,.35,.90,G+.55});
     Stands(TEXT("Sokkel"),669.,-48.,0.,3.8,3.8,1.82);
     Huis.StatueAt=FVector(669.,-48.,G+.05+1.82);
     for(double S:{-1.,1.}) {
@@ -192,7 +194,7 @@ void FIslandBuilder::StadiumSquare()
     for(const FVector& At:Huis.Stones) Plek6(TEXT("Tegel"),At,-90.,200.f,false);
     Huis.Stars=KitRow(Kit,TEXT("TegelSter"),240.f); if(Huis.Stars) Huis.Stars->SetCastShadow(false);
     // The lamps of the square, in the evening.
-    for(double Py:{-62.,-36.,-20.,24.,44.,64.}) Pawn->Galas.Add({FVector(668.,Py,G+5.2),FLinearColor(1.f,.86f,.62f),1900.f,24.f,0});
+    for(double Py:{-62.,-36.,-20.,24.,44.,64.}) Pawn->Galas.Add({FVector(668.,Py,G+5.2),FLinearColor(1.f,.86f,.62f),1400.f,24.f,0});
     Huis.bReady=true;
     Pawn->Grounds->RaiseAvond();
 }
