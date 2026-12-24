@@ -223,7 +223,7 @@ int main()
     // ---- He sits still on its back: it knows the way, goes by itself to something worth seeing, and stays where it is when he pulls it in.
     if(!deel || deel==13) {
         struct Van2 { int who; double x,y; }; const Waypoint huis=New(-700.,690.); Waypoint stad{wijk::Place("oud/Markt").x,wijk::Place("oud/Markt").y}; for(int k=0;k<400 && (g.Obstructed(stad.x,stad.y,Surface(stad.x,stad.y)+.4,3.,2.) || Surface(stad.x,stad.y)<1.);k++) { stad.x=wijk::Place("oud/Markt").x+2.*std::sqrt(double(k))*std::cos(k*2.4); stad.y=wijk::Place("oud/Markt").y+2.*std::sqrt(double(k))*std::sin(k*2.4); } const Van2 Wie[]={{Dieren::Paard,huis.x,huis.y},{Dieren::Drie,huis.x,huis.y},{Dieren::Lang,huis.x,huis.y},{Dieren::Paard,stad.x,stad.y},{Dieren::Lama,0.,0.},{Dieren::Olifant,0.,0.},{Dieren::Beer,0.,0.},{Dieren::Ren,300.,60.}};
-        int gaan=0,n=0; const char* welke=std::getenv("VAL_WIE"); for(const auto& w:Wie) {                 // VAL_WIE=03: only the first and the fourth of these
+        int gaan=0,weer=0,n=0; const char* welke=std::getenv("VAL_WIE"); for(const auto& w:Wie) {                 // VAL_WIE=03: only the first and the fourth of these
             if(welke && !std::strchr(welke,char('0'+(&w-Wie)))) continue;
             if(d.Busy()) d.Drop(g); d.kent=1u<<w.who; g.weather.hour=11.; Pose& p=g.fleet[Foot]; g.SetActiveForTest(Foot); g.swim=g.airborne=false; auto& b=d.all[size_t(w.who)]; d.Settle(g); if(w.x!=0. || w.y!=0.) d.PutForTest(w.who,w.x,w.y,.7*n,g); ++n;
             const double side=Dieren::Van(w.who).half*b.scale+1.; p.x=b.x-side*std::sin(b.yaw); p.y=b.y+side*std::cos(b.yaw); p.z=g.Floor(p.x,p.y,b.z+1.5); p.yaw=b.yaw-1.57; p.speed=p.vz=0.; b.wait=20.; b.what=Dieren::Doet::Staat;
@@ -241,9 +241,9 @@ int main()
             // Once more, and then he pulls it in.
             Control go; go.go=.6; for(int k=0;k<60;k++) { g.Step(go,F); d.Show(g,F); } for(double t=0.;t<16. && !d.pad.gaat;t+=F) { g.Step(none,F); d.Show(g,F); } for(int k=0;k<200;k++) { g.Step(none,F); d.Show(g,F); } const bool again=d.pad.gaat; Control stop; stop.brake=1.; for(int k=0;k<90;k++) { g.Step(stop,F); d.Show(g,F); } const double bx=b.x,by=b.y; for(int k=0;k<1500;k++) { g.Step(none,F); d.Show(g,F); } const double bleef=std::hypot(b.x-bx,b.y-by);
             std::printf("  way %d from %.0f %.0f: goes after %.1f s, walks %.0f m (%.0f away), shows him %d things, %.1f m/s at most, stands stuck %.1f s, wet %.0f, in a wall %.1f s, the picture turns %.0f a second; again %d, pulled in: moves %.1f m\n",w.who,x0,y0,van,len,far,d.pad.getoond-seen,snel,vast,nat,muur,whip,again,bleef);
-            gaan+=van>0. && len>60.; Goed(!weg,"he stays on it"); Goed(nat<.5,"it does not walk into the water with him"); Goed(muur<.5,"nor into a wall"); Goed(whip<75.,"in a calm picture"); Goed(bleef<(w.who==Dieren::Lama?7.:2.),"pulled in it stays where it is"); Goed(vast<12.,"it does not stand against something");
+            gaan+=van>0. && len>60.; Goed(!weg,"he stays on it"); Goed(nat<.5,"it does not walk into the water with him"); Goed(muur<.5,"nor into a wall"); Goed(whip<75.,"in a calm picture"); weer+=again; Goed(!again || bleef<(w.who==Dieren::Lama?7.:2.),"pulled in it stays where it is");       /* when it was not going yet there was nothing to pull in, and after a while it goes */ Goed(vast<12.,"it does not stand against something");
         }
-        std::printf("goes by itself: %d of %d\n",gaan,n); Goed(gaan>=n-1,"it knows the way");
+        std::printf("goes by itself: %d of %d, and a second time %d\n",gaan,n,weer); Goed(gaan>=n-1,"it knows the way"); Goed(weer>=n-2,"and goes on after he rode a little");
     }
     // ---- The whales off the coast: from the beach he sees them blow; they answer; beside his boat they swim along.
     if(!deel || deel==14) {

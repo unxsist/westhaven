@@ -52,8 +52,8 @@ void OwnPlan(const std::string& mesh,std::vector<Cut>& cuts)
 {
     if(mesh.compare(0,8,"SM_Gevel")) return;
     for(const gevel::FShape& s:gevel::Shapes) if(Same(s.Id,mesh.c_str()+8) && s.NumBoxes>0) {
-        // Where the small ones together make a corner he does not walk out of (three gardens, a house of peat, the barges): those keep to their own plan.
-        for(const char* only:{"HofDraak","HofSlak","HofWalvis","Turf1","Schuit"}) if(Begins(s.Id,only)) { cuts.clear(); return; }
+        // Where the small ones together make a corner he does not walk out of (three gardens, a house of peat, the barges), and the house with the porch that changed after it was measured: those keep to their own plan.
+        for(const char* only:{"HofDraak","HofSlak","HofWalvis","Turf1","Schuit","Huis2"}) if(Begins(s.Id,only)) { cuts.clear(); return; }
         // The house itself, and whatever would stand in one of its ways.
         cuts.erase(std::remove_if(cuts.begin(),cuts.end(),[&](const Cut& c) { return (c.high-c.low>2.2f && std::max(c.halfX,c.halfY)>1.25f) || Closes(c,s); }),cuts.end());
         return;
