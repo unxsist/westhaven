@@ -47,7 +47,7 @@ struct Lucht
     struct Bel { double x,y,r,top,kracht; }; static const std::vector<Bel>& Warmte();     // columns of warm air
     static constexpr int Routes=3; static const Baan& Route(int nr);                       // 0 from the summit to the volcano, 1 from the crater to the trees, 2 with the great bird back to the summit
     static constexpr int Ganzen=7;
-    Doek doek=Doek::Pak; int route=0; double x=0.,y=0.,z=0.,v=0.,vz=0.,koers=0.,rol=0.,neus=0.,in=0.,warm=0.,wind=0.,zucht=0.;
+    Doek doek=Doek::Pak; int route=0; double x=0.,y=0.,z=0.,v=0.,vz=0.,koers=0.,rol=0.,neus=0.,in=0.,warm=0.,wind=0.,zucht=0.,klonk=0.;      // klonk: this column has been heard
     struct Gans { double x=0.,y=0.,z=0.,koers=0.,rol=0.,slag=0.; }; std::array<Gans,size_t(Ganzen)> gans; double gs=0.; bool vliegen=false;      // gs: how far along the route the first one is
     static V Start(int doek);
     void Op(Kern& k,Game& g,Doek d,int nr,V at,double yaw,double vaart,double stijgt);

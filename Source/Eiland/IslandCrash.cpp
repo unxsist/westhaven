@@ -2171,10 +2171,13 @@ void Crash::Step(Game& g,double dt)
                 const Pose& deck=g.fleet[boarding];
                 // The wind carries him there: no faster than he can see it, and round what stands in between instead of through it.
                 const double dx=deck.x-me.x,dy=deck.y-me.y,far=std::hypot(dx,dy),step=std::min(far*(1.-std::exp(-2.4*dt)),18.*dt);
+                bool nears=false;
                 if(far>1e-6) for(double aside:{0.,.6,-.6,1.2,-1.2}) {
                     const double c=std::cos(aside),n=std::sin(aside),x=me.x+(dx*c-dy*n)/far*step,y=me.y+(dx*n+dy*c)/far*step;
-                    if(!g.Hits(me,x,y,me.z,.28,true)) { me.x=x; me.y=y; break; }
+                    if(!g.Hits(me,x,y,me.z,.28,true)) { me.x=x; me.y=y; nears=true; break; }
                 }
+                // Low over the water already and not there yet: he skims on. Every step brings him nearer, so this ends.
+                if(me.z<1.5 && nears && far>4.) { me.z=1.5; me.vz=-.01; }
                 if(me.z<1.5) {
                     const int ride=boarding;
                     g.SetActive(Vehicle(ride));

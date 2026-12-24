@@ -51,7 +51,7 @@ struct FSamen
         AIslandPilot::FPuppet Body;
         island::samen::Face Face, Worn; bool bDressed=false;
         AIslandPilot::FRig Rig; int Model=-1; uint32 Paint=0xffffffffu;
-        float Said[shine::Count]{}; bool bFresh=false;
+        float Said[shine::Count]{}; bool bFresh=false; double Free=1.;      // of snow (IslandShine.h)
         FTransform Place=FTransform::Identity, Ride=FTransform::Identity;      // of his figure, and of what he sits in
         FVector Was=FVector::ZeroVector;
         double Phase=0., Pace=0., Yaw=0., Beat=0., Shine=0., Emitted=0., Soot=0., Climb=0., Up[6]{};

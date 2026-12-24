@@ -136,7 +136,7 @@ class Shop:
                 o = own.get((d.get("rides") or [[""]])[0][0])
                 if o: d["own"] = {"en": o["title"], "nl": o["title"], "look": o.get("look", "car"), "paint": o["paint"], "paint2": o.get("paint2"), "group": "own"}
             busy = any(d["state"] in ("waiting", "opening", "ready", "making") for d in self.drops)
-            left = max(0, round(REST - (time.time() - self.last))) if waiting and not busy and not self.hold and time.time() > self.away and self.round["state"] == "rest" and not self.failed_round else None
+            left = max(0, round(REST - (time.time() - self.last))) if waiting and not busy and not any(d["state"] == "ask" for d in self.drops) and not self.hold and time.time() > self.away and self.round["state"] == "rest" and not self.failed_round else None
             return {"turn": self.turn, "rides": rides, "drops": drops, "waiting": waiting, "busy": busy, "left": left, "hold": self.hold, "away": time.time() < self.away, "round": self.round, "failed": self.failed_round,
                     "pc": self.pc, "fetching": self.fetching, "ready": (GAME / "Eiland.exe").exists() and self.round["state"] == "rest", "kinds": list(known.KINDS)}
 
@@ -205,7 +205,7 @@ class Shop:
                 new = what["new"]
                 kind = new.get("kind") if new.get("kind") in known.KINDS else "car"
                 name = re.sub(r"[^\w .,'&+-]", "", str(new.get("name") or ""), flags=re.ASCII).strip()[:32] or "My ride"
-                paint = new.get("paint") if re.fullmatch(r"#[0-9A-Fa-f]{6}", str(new.get("paint"))) else "#E2261C"
+                paint = new.get("paint") if re.fullmatch(r"#[0-9A-Fa-f]{6}", str(new.get("paint"))) else d.get("paint_guess") or "#C8CDD0"          # as it came
                 own = read(OWN, [])
                 ident = base = ("".join(w[:1].upper() + w[1:] for w in re.findall(r"[A-Za-z0-9]+", name)) or "Ride")[:20]
                 if not ident[0].isalpha(): ident = base = "R" + ident
@@ -384,7 +384,7 @@ class Shop:
             return
         big = max(index["models"], key=lambda m: m.get("bytes", 0))
         name, kind = known.guess(index, big["name"], raw, files)
-        d.update(state="ask", ask="which", model=big["name"], maybe=maybe, name_guess=name, kind_guess=kind, part=0.)
+        d.update(state="ask", ask="which", model=big["name"], maybe=maybe, name_guess=name, kind_guess=kind, paint_guess=known.colour(big["name"], raw), part=0.)
 
     def run(self, command, timeout=3600, line=None, cwd=None):
         """A helper program without a window. Its words go to the log; `line` sees each of them."""

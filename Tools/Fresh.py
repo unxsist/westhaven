@@ -1,5 +1,5 @@
 """For a project that begins with nothing. On the PC where Westhaven is made some pictures were brought in long ago, by scripts that have changed since, and from
-a library of another project that is not public. Whoever builds from the public code has neither: this puts in their place what stands in Art.
+another project of the same maker. Whoever builds from the public code has neither: this puts in their place what stands in Art.
 What is in the project already is never touched. Runs inside the editor, called by GenerateAssets.py between Surfaces.py and Nature.py. Log: FRESH."""
 import ast
 import re
@@ -35,7 +35,7 @@ def bring(file, folder, name, kind="D"):
 
 # The stars of the sky dome.
 bring(ART / "Ready" / "Sky" / "Stars.png", "/Game/Island/Scenery", "Stars")
-# Grounds, bricks, roofs and wood (LibraryArt.py). Nature.py says under which names it wears the bricks and roofs.
+# Bricks, roofs and wood, and grounds if there are any. Nature.py says under which names it wears the bricks and roofs.
 files = ast.literal_eval(re.search(r"^FILES=(\{.*?^\})", HERE.with_name("Nature.py").read_text(encoding="utf8"), re.S | re.M)[1])
 skins = {}
 for name, row in files.items():

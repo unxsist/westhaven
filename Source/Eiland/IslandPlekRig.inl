@@ -30,8 +30,7 @@ void FIslandBuilder::Platform()
     Centre(TEXT("building/container_stack_1975_a"),Rx+14.,Ry-18.5,Top,0.,.8); Centre(TEXT("building/container_stack_1975_b"),Rx+24.,Ry-18.5,Top,0.,.8);
     Centre(TEXT("prop/load_tank_a"),Rx+3.,Ry+18.,Top,0.); Centre(TEXT("prop/load_drums_a"),Rx+8.,Ry+18.,Top,0.); Centre(TEXT("prop/prop_quay_crates_a"),Rx+13.,Ry+19.,Top,0.);
     for(int i=0;i<6;i++) Pawn->Folk[Pawn->AddFolk(EFigure::Crew,i,Rx-(i?4.:7.6)+i*5.,Ry+(i%2?13.:-12.),Top+.04,i*70.,0.,i%2==0)].bDeck=true;
-    auto* Landing=Piece(nullptr,TEXT("SM_Helipad"));
-    if(Landing) Landing->SetRelativeLocation(Point(Rx+8.,Ry,Top+.03));
+    if(!KitPiece(nullptr,TEXT("Werf"),TEXT("BoorHeli"),{Rx+8.,Ry,Top},0.)) if(auto* Landing=Piece(nullptr,TEXT("SM_Helipad"))) Landing->SetRelativeLocation(Point(Rx+8.,Ry,Top+.03));
     // Plons, the lifeboat on its slide over the edge, the gantry that fetches it back, and the two valves of the flame (Tools/werf/boor.py, IslandRedding.h).
     {
         using R=Redding; const TCHAR* const Yard=TEXT("Werf"); auto& Boat=Pawn->WerfShow.Plons; const double Lx=Rx+R::LieX,Ly=Ry+R::LieY;

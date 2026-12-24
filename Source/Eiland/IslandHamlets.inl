@@ -37,11 +37,13 @@ void FIslandBuilder::Hamlets()
         Lay(Wear[Look][Nth%3],FTransform(FQuat::FindBetweenNormals(FVector::UpVector,Up)*FQuat(FVector::UpVector,Each.yaw),FVector(Each.x,Each.y,Drawn(Each.x,Each.y)-(Look==3?.02:.01))*100.,FVector(Big,Big,1.)),130.f,false);
     }
     // ---- Their lanterns, each kind with a light of its own.
-    static const struct { double Side,Out,Up; FLinearColor Tint; double Power,Size; } Light[5]={{0.,0.,1.05,{1.f,.72f,.40f},300.,.3},{0.,.42,1.55,{1.f,.80f,.52f},300.,.35},{0.,0.,1.85,{1.f,.58f,.24f},330.,.3},{0.,.15,.35,{1.f,.74f,.44f},260.,.4},{0.,0.,1.25,{1.f,.84f,.44f},280.,.4}};
+    static const struct { double Out,Up,Glow; FLinearColor Tint; double Power,Size; } Light[5]={{0.,1.05,.78,{1.f,.72f,.40f},300.,.3},{.28,1.55,1.02,{1.f,.80f,.52f},300.,.35},{0.,1.85,1.60,{1.f,.58f,.24f},330.,.3},{0.,.35,.26,{1.f,.74f,.44f},260.,.4},{0.,1.25,.78,{1.f,.84f,.44f},280.,.4}};
     for(const hm::Lamp& Each:hm::Lamps()) {
         const int Look=FMath::Clamp(Each.look,0,4); const auto& L=Light[Look]; const double Z=Drawn(Each.x,Each.y);
         Lay(*FString::Printf(TEXT("gevel/Licht%d"),Look),FTransform(FRotator(0.,FMath::RadiansToDegrees(Each.yaw)-90.,0.),FVector(Each.x,Each.y,Z)*100.),260.f,true);
-        Lantern({Each.x+FMath::Cos(Each.yaw)*L.Out,Each.y+FMath::Sin(Each.yaw)*L.Out,Z+L.Up+.9},L.Tint,L.Power,L.Size);
+        // The light itself hangs higher, or it would burn a white spot on the ground; what glows is the lamp he sees. (One ball for both hung in the air over a metre above every toadstool.)
+        const FVector Spot(Each.x+FMath::Cos(Each.yaw)*L.Out,Each.y+FMath::Sin(Each.yaw)*L.Out,Z);
+        Lantern(Spot+FVector(0.,0.,L.Up+.9),L.Tint,L.Power,-1.); Lantern(Spot+FVector(0.,0.,L.Glow),L.Tint,0.,L.Size);
     }
     // ---- What stands on the squares. What does not move is one copy in a batch, what does is another one that the game lifts, turns and squeezes.
     auto& Life=Pawn->Hamlets; const auto All=hm::Plays(); Life.Toys.SetNum(int32(All.size()));
@@ -71,7 +73,7 @@ void FIslandBuilder::Hamlets()
         case hm::Toy::Wheel: Stand(TEXT("gevel/Molenrek")); Hang(TEXT("gevel/Molen"),{0.,0.,1.05}); break;
         case hm::Toy::Seesaw: Stand(TEXT("gevel/Wipvoet")); Hang(TEXT("gevel/Wip"),{0.,0.,.66}); break;
         case hm::Toy::Pump: Stand(TEXT("gevel/Pomp")); Hang(TEXT("gevel/Zwengel"),{0.,-.16,1.20}); break;
-        case hm::Toy::Fire: Stand(TEXT("gevel/Vuurkuil")); Lantern({P.x,P.y,P.z+3.2},FLinearColor(1.f,.52f,.20f),620.,.5); break;
+        case hm::Toy::Fire: Stand(TEXT("gevel/Vuurkuil")); Lantern({P.x,P.y,P.z+3.2},FLinearColor(1.f,.52f,.20f),620.,-1.); Lantern({P.x,P.y,P.z+.62},FLinearColor(1.f,.52f,.20f),0.,.6); break;
         case hm::Toy::Jar: Hang(TEXT("gevel/Kruikje"),FVector::ZeroVector); break;
         case hm::Toy::Swing: {
             // The seats belong to the swings of the city: he sits down on them in the same way, and so does a friend.
