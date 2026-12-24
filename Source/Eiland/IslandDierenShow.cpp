@@ -96,7 +96,8 @@ void AIslandPilot::AnimateDieren(double Dt)
     if(!DierenBones || !DierenBones->GetResource()) return;
     const bool New=S.bNew || !S.bSeen; S.bNew=false;
     const FVector Eye=Camera->GetComponentLocation()*.01;
-    if(Dt>0. || New) {
+    // In the pause everything is written once more, as it stands: a row keeps its last movement until it is told that it lies still, and would stay smeared.
+    if(Dt>0. || New || !S.bStil) { S.bStil=Dt<=0.;
         bool Any=false;
         for(int i=0;i<Dieren::Count;i++) {
             auto* Body=S.Body[i]; if(!Body) continue;
@@ -112,7 +113,7 @@ void AIslandPilot::AnimateDieren(double Dt)
             if(B.what==Dieren::Doet::Mee) Now.AddToTranslation(DierOpDak());
             // One that turned up somewhere else does not smear over the picture.
             if(New || !S.bWas[i] || FVector::DistSquared(Now.GetLocation(),S.Was[i].GetLocation())>90000.) { FMemory::Memcpy(Row+dierenshow::Each,Row,dierenshow::Each*sizeof(float)); S.Was[i]=Now; }
-            Body->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{S.Was[i]},true,true,true);
+            Body->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{S.Was[i]},true,false,true);
             S.Was[i]=Now; S.bWas[i]=true;
         }
         if(Any) {
@@ -188,7 +189,7 @@ void AIslandPilot::DierenEgg(bool bNew)
         const bool Seen=Now[k].GetScale3D().X>.01; if(Body->IsVisible()!=Seen) Body->SetVisibility(Seen);
         if(!Seen) { S.EggWas[k]=Now[k]; continue; }
         if(bNew || FVector::DistSquared(S.EggWas[k].GetLocation(),Now[k].GetLocation())>90000.) S.EggWas[k]=Now[k];
-        Body->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now[k]},TArray<FTransform>{S.EggWas[k]},true,true,true); S.EggWas[k]=Now[k];
+        Body->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now[k]},TArray<FTransform>{S.EggWas[k]},true,false,true); S.EggWas[k]=Now[k];
     }
 }
 

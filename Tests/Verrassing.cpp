@@ -155,6 +155,21 @@ static void Fishes()
     }
 }
 
+// Vader Jakob: thirty-two notes, four voices, each of them once. Slow pictures and fast ones, and while somebody claps along.
+static void Canon()
+{
+    Dice d(41u);
+    for(const double hz:{20.,30.,60.,144.}) for(int claps=0;claps<2;claps++) {
+        auto g=std::make_unique<Game>(); wonderwereld::Lay(*g); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale::Choir,d)) { Check(false,"a place for the choir"); continue; }
+        for(int k=0;k<4;k++) g->regie.Deed(*g,g->regie.mine,k); int notes=0,sings=0; g->regie.moments.clear();
+        for(int n=0;n<int(40.*hz) && g->regie.mine.On();n++) {
+            if(claps && n%int(hz*.7)==0) g->regie.Tap(*g,g->regie.mine); g->Step({},1./hz); if(g->regie.mine.phase==1) sings++;
+            for(const auto& m:g->regie.moments) notes+=m.what==regie::Hear::Note; g->regie.moments.clear();
+        }
+        SAY("choir: %3.0f pictures a second%s: %d notes in %.1f s\n",hz,claps?", with claps":"",notes,sings/hz); Check(sings>20.*hz,"the choir sings"); Check(notes==128,"every note of the canon once: "+std::to_string(notes));
+    }
+}
+
 // ---------------------------------------------------------------- two of them, over a line that is late and loses
 static void Two(int only)
 {
@@ -269,7 +284,7 @@ int main(int words,char** word)      // vis: only the fish
     const char* h=std::getenv("VERRASSING_UREN"); const char* z=std::getenv("VERRASSING_ZAAD"); (void)h; (void)z; (void)words; (void)word;
     const auto side=[](const std::function<void(int)>& f,int n) { std::vector<std::thread> all; for(int k=0;k<n;k++) all.emplace_back(f,k); for(auto& t:all) t.join(); };
     if(DEEL==1 && words>1 && !std::strcmp(word[1],"veel")) { const int n=words>2?std::atoi(word[2]):12; side([n](int k) { Often(k,n); },6); return Bad?1:0; }
-    if(DEEL==1) { const bool only=words>1 && !std::strcmp(word[1],"vis"); Rules(); side([only](int k) { if(k==3) Fishes(); else if(!only) Plays(k); },4); }
+    if(DEEL==1) { const bool only=words>1 && !std::strcmp(word[1],"vis"); Rules(); side([only](int k) { if(k==3) { Fishes(); Canon(); } else if(!only) Plays(k); },4); }
     if(DEEL==2) side([](int k) { Two(k); },3);
     // Six children, an hour each, every one at another place with other dice: together six hours. (VERRASSING_UREN: longer.)
     if(DEEL==3) { const double u=h?std::atof(h):1.; const uint64_t first=z?std::strtoull(z,nullptr,10):1u; side([&](int k) { Hours(u,first+uint64_t(k)); },6); Total(); }
