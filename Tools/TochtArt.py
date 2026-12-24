@@ -204,7 +204,7 @@ def _():
 KORST_=(Path(_real).with_name("tocht")/"lava.hlsl").read_text(encoding="utf8")
 @material("M_TochtLava",nanite=False,tangent_space_normal=False)
 def _():
-    """The lake (Tools/tocht/lava.hlsl): dark crust in pieces that drift, fire in the cracks between them, a little more along the shore; it tears wide open when she sneezes. The crust is the lava rock of the land (24)."""
+    """The lake (Tools/tocht/lava.hlsl): dark crust in pieces that drift, fire in the cracks between them, a little more along the shore; it tears wide open when she sneezes. The crust is the lava rock of the land (24), blacker and cooler: under the orange lamps it turned brown in build 9."""
     c=painted()
     s=code("""
 float Px=(WP.x-Mid.x)*.01, Py=(WP.y-Mid.y)*.01, Klok=T, Ver=length(Cam-WP)*.01, Oever=G, Nies=saturate(Heet); float2 rots=WP.xy*.01+T*float2(.126,.084);
@@ -214,7 +214,7 @@ float Ruw=saturate((a2.a-.5)*1.6+.5), Hoog=saturate(a2.a*.6+a.a*.4), Schil=satur
 Glow=Gloed*Power*(1.+.7*Heet);
 float2 lean=(b.rg*2.-1.)*.5+(b2.gr*2.-1.)*.9; Lean=normalize(float3(lean*Korst*1.2,1.));
 Rough=lerp(.6,lerp(b.b,b2.b,.5),Korst);
-return lerp(a.rgb,a2.rgb,.6)*Korst*lerp(.35,1.15,Hoog)*lerp(.45,1.,Rand);""",{"WP":node("WorldPosition"),"Mid":node("ObjectPositionWS"),"Cam":node("CameraPositionWS"),"G":(c,"Gloed"),"T":node("Time"),"TA":beeld(GROND),"TB":beeld(GROND+"N"),"Heet":knop("Heet"),"Power":number("Power",1.15)},3,{"Glow":3,"Lean":3,"Rough":1})
+return lerp(a.rgb,a2.rgb,.6)*float3(.46,.52,.60)*Korst*lerp(.35,1.15,Hoog)*lerp(.45,1.,Rand);""",{"WP":node("WorldPosition"),"Mid":node("ObjectPositionWS"),"Cam":node("CameraPositionWS"),"G":(c,"Gloed"),"T":node("Time"),"TA":beeld(GROND),"TB":beeld(GROND+"N"),"Heet":knop("Heet"),"Power":number("Power",1.15)},3,{"Glow":3,"Lean":3,"Rough":1})
     prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Glow"),MP.MP_EMISSIVE_COLOR); prop((s,"Lean"),MP.MP_NORMAL); prop((s,"Rough"),MP.MP_ROUGHNESS)
 
 

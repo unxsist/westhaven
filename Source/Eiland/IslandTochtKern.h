@@ -118,7 +118,7 @@ struct Kern
 // The picture while something here carries him.
 struct TochtBeeld
 {
-    double x=0.,y=0.,z=0.,yaw=0.,pitch=0.,fov=70.;
+    double x=0.,y=0.,z=0.,yaw=0.,pitch=0.,fov=70.; bool rots=true;      // rots: stops before drawn rock (Tests/Reis.cpp switches it off to compare)
     void Step(const Game& g,const Kern& k,double dx,double dy,double dt,bool fresh);
 private:
     double kijkX=0.,kijkY=0.,stil=9.,koers=0.,helling=0.,ver=5.,hoog=.6,korter=1.; int was=-1; V punt;

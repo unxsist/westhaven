@@ -11,6 +11,18 @@ const Baan& Bal::Pad()
         std::vector<V> v; for(const auto& q:k) v.push_back({q[0],q[1],0.}); Baan p; p.Trek(v,9.); for(V& q:p.p) q.z=Terrain(q.x,q.y); return p; }();
     return b;
 }
+bool NaarBal(double x,double y)
+{
+    // From where the cannon and the great bird set him down, straight to the ball. The guard rail of the summit road ran right across it.
+    if(std::abs(x-SummitX)>60. || std::abs(y-SummitY)>80.) return false;
+    const V b=Bal::Start(); const double ax=SummitX-18.,ay=SummitY-22.,dx=b.x-ax,dy=b.y-ay,t=std::clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy),0.,1.); return std::hypot(x-ax-dx*t,y-ay-dy*t)<4.;
+}
+const std::vector<Vrijbaan>& Vrij()
+{
+    static const std::vector<Vrijbaan> all=[] { std::vector<Vrijbaan> v; const auto Langs=[&](const Baan& b,double van,double half,double laag,double hoog) { for(double s=van;s<b.lang;s+=1.5) { const Punt q=b.Op(s); v.push_back({q.at.x,q.at.y,q.at.z,std::atan2(q.ahead.y,q.ahead.x),half,laag,hoog}); } };
+        Langs(Bal::Pad(),3.,4.8,1.4,7.5); Langs(Vlot::Rivier().loop,Vlot::Begin,3.6,.8,4.2); return v; }();
+    return all;
+}
 V Bal::Start() { const V q=Pad().Op(3.).at; return {q.x,q.y,Terrain(q.x,q.y)}; }
 const std::vector<Bal::Pop>& Bal::Poppen()
 {
