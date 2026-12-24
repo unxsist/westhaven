@@ -280,16 +280,34 @@ void Lijst(bool film)
 // As IslandFilmTest.cpp and as he does it: the key that points there on the screen, and another one when that goes wrong. The picture follows behind him.
 struct Toetsen
 {
-    double view=0.,way=0.,ged=-1.,t=0.; bool eerst=true;
-    void Druk(const Game& g,Control& c,double dt) { const Pose& q=g.Player(); if(eerst) { view=q.yaw; eerst=false; } t+=dt; if(c.go>0. && !g.tocht.Busy()) { const double aim=c.viewYaw; if(ged<0. || (std::abs(Rond(aim-q.yaw))>.3 && t-ged>.35)) { ged=t; way=std::round(Rond(aim-view)/(Pi_*.25))*Pi_*.25; } const double pace=c.go; c.go=pace*std::max(0.,std::cos(way)); c.brake=pace*std::max(0.,-std::cos(way)); c.steer=pace*std::sin(way); c.viewYaw=view; } view+=Rond(q.yaw-view)*(1.-std::exp(-1.6*dt)); }
+    double view=0.,way=0.,ged=-1.,t=0.,denkt=.35,scheef=.3; bool eerst=true;      // so long before he presses another key, and so far askew before he sees that he must
+    void Druk(const Game& g,Control& c,double dt) { const Pose& q=g.Player(); if(eerst) { view=q.yaw; eerst=false; } t+=dt; if(c.go>0. && !g.tocht.Busy()) { const double aim=c.viewYaw; if(ged<0. || (std::abs(Rond(aim-q.yaw))>scheef && t-ged>denkt)) { ged=t; way=std::round(Rond(aim-view)/(Pi_*.25))*Pi_*.25; } const double pace=c.go; c.go=pace*std::max(0.,std::cos(way)); c.brake=pace*std::max(0.,-std::cos(way)); c.steer=pace*std::sin(way); c.viewYaw=view; } view+=Rond(q.yaw-view)*(1.-std::exp(-1.6*dt)); }
 };
+// Twelve children who steer with keys, each a little different, from the train over the bridge to the stone in the lava: how long, and how often into the lava?
+void Steen()
+{
+    const bool was=Gemeten; Gemeten=true; std::vector<double> duur; double worst=-1.; std::deque<std::string> langst;
+    for(int k=0;k<12;k++) {
+        auto g=World(); Put(*g,732.+(k%3)*.7,2191.+(k/3%2)*.8,15.2,k*.55); Run(*g,.4); Ganger kind; kind.deel=Ganger::DSteen; kind.rust=.2*k; Toetsen vingers; std::deque<std::string> weg; double t=0.,vorig=0.; int plons=0; bool nat=false; const double stap=k%2?1./30.:Dt;
+        while(t<240. && g->tocht->on==Rit::Geen && g->tocht->berg.nies<=0.) { Control c; kind.Play(*g,c,stap); vingers.Druk(*g,c,stap); g->Step(c,stap); t+=stap; const Pose& p=g->Player(); const bool in=hol::InLava(p.x,p.y); plons+=in && !nat; nat=in; if(g->airborne && in) nat=true;
+            if(t-vorig>=1.) { vorig=t; const double r=std::hypot(p.x-hol::Cx,p.y-hol::Cy),h=Rond(std::atan2(p.y-hol::Cy,p.x-hol::Cx)-hol::Poort); char q[180]; std::snprintf(q,sizeof q,"%4.0f s  %5.1f m from the middle, %6.1f m beside the bridge, height %5.1f, %4.1f m/s, go %.1f back %.1f side %.1f%s%s",t,r,h*r,p.z,p.speed,c.go,c.brake,c.steer,in?"  LAVA":"",kind.opBrug?"  bridge":""); weg.push_back(q); } }
+        duur.push_back(t); std::printf("  child %2d: %3.0f s, %d times in the lava\n",k,t,plons); if(t>worst) { worst=t; langst=weg; } }
+    if(worst>70.) { std::puts("  the slowest:"); int i=0; for(const std::string& r:langst) if(i++<140) std::printf("    %s\n",r.c_str()); }
+    std::sort(duur.begin(),duur.end()); std::printf("from the train to the stone with keys: %.0f s in the middle, %.0f s at most\n",duur[6],duur.back()); Must(duur[6]<60. && duur.back()<150.,"the bridge over the lava is easy, with keys as well");
+    // The edge of the bridge stops whoever walks against it, all along it and on both sides; with a jump he is over it.
+    int af=0,over=0,many=0; double breed=0.; for(int k=0;k<16;k++) for(const double zij:{-1.,1.}) for(int hup=0;hup<2;hup++) {
+        auto g=World(); const auto q=hol::Voor(17.+k*2.1,0.); Put(*g,q.x,q.y,hol::Vloer(q.x,q.y)+.1,hol::Poort+Pi_); Run(*g,.3); bool nat=false; for(double t=0.;t<2.5 && !nat;t+=Dt) { Control c; c.go=1.; c.boost=k%2; c.viewYaw=hol::Poort+zij*Pi_*.5; c.jump=hup && t>.25 && t<.3; g->Step(c,Dt); const Pose& p=g->Player(); nat=hol::InLava(p.x,p.y); if(!hup) breed=std::max(breed,std::abs((p.x-hol::Cx)*std::sin(hol::Poort)-(p.y-hol::Cy)*std::cos(hol::Poort))); }
+        ++many; if(hup) over+=nat; else af+=nat; }
+    std::printf("against the edge of the bridge: %d of %d walk off it, %.2f m from the middle at most; %d of %d are over it with a jump\n",af,many/2,breed,over,many/2); Must(af==0 && breed<2.3,"nobody walks off the bridge"); Must(over>many/4,"with a jump he may still go in"); Gemeten=was;
+}
 // The child of IslandTochtSpeler.h does it all by himself, in steps of the film (30 a second) and of the game: the same one that walks through the film.
 void Gang(int van,int tot)
 {
-    for(int hoe=van;hoe<tot;hoe++) {      // 0 and 1: straight; 2 and 3: with the walls the game measures; 3: with keys as well
-        Toetsen vingers; std::deque<std::string> spoor;      // where he was, twice a second, for when he gives up
-        auto g=World(); const V a=Bal::Start(); Put(*g,a.x,a.y,a.z+.1); Run(*g,.5); if(hoe>1) Muren(*g); Ganger kind; const double stap=hoe%2?1./30.:Dt; double t=0.,begin=0.; int was=-1; std::printf("he goes round by himself, %.0f steps a second%s%s\n",1./stap,hoe>1?", with the measured walls":"",hoe==3?", with keys":"");
-        while(t<1800. && kind.deel<Ganger::DKlaar && kind.t<(hoe==3?900.:420.)) { Control c; kind.Play(*g,c,stap); if(hoe==3) vingers.Druk(*g,c,stap); g->Step(c,stap); t+=stap; if(int(t*2.)!=int((t-stap)*2.)) { const Pose& p=g->Player(); char r[160]; std::snprintf(r,sizeof r,"(%.1f,%.1f,%.1f) heading %.2f view %.2f go %.1f back %.1f side %.1f",p.x,p.y,p.z,p.yaw,vingers.view,c.go,c.brake,c.steer); spoor.push_back(r); if(spoor.size()>40u) spoor.pop_front(); } if(kind.deel!=was) { const Pose& p=g->Player(); if(was>=0) std::printf("  %-22s %4.0f s, now at (%.0f,%.0f,%.0f), %.0f s in all\n",Ganger::Naam(was),t-begin,p.x,p.y,p.z,t); was=kind.deel; begin=t; } }
+    for(int hoe=van;hoe<tot;hoe++) {      // 0 and 1: straight; 2 and 3: with the walls the game measures; 3: with keys as well; from 4 on: children with other fingers
+        Toetsen vingers; if(hoe>3) { vingers.denkt=.35+.12*(hoe-3); vingers.scheef=.3+.05*((hoe-4)%3); } std::deque<std::string> spoor;      // where he was, twice a second, for when he gives up
+        auto g=World(); const V a=Bal::Start(); Put(*g,a.x,a.y,a.z+.1); Run(*g,.5); if(hoe>1) Muren(*g); Ganger kind; if(hoe>3) kind.rust+=.37*hoe; const double stap=hoe%2?1./30.:Dt; double t=0.,begin=0.; int was=-1; std::printf("he goes round by himself, %.0f steps a second%s%s\n",1./stap,hoe>1?", with the measured walls":"",hoe>=3?", with keys":"");
+        while(t<1800. && kind.deel<Ganger::DKlaar && kind.t<(hoe>=3?900.:420.)) { Control c; kind.Play(*g,c,stap); if(hoe>=3) vingers.Druk(*g,c,stap); g->Step(c,stap); t+=stap; if(int(t*2.)!=int((t-stap)*2.)) { const Pose& p=g->Player(); char r[160]; std::snprintf(r,sizeof r,"(%.1f,%.1f,%.1f) heading %.2f view %.2f go %.1f back %.1f side %.1f",p.x,p.y,p.z,p.yaw,vingers.view,c.go,c.brake,c.steer); spoor.push_back(r); if(spoor.size()>40u) spoor.pop_front(); } if(kind.deel!=was) { const Pose& p=g->Player(); if(was>=0) std::printf("  %-22s %4.0f s, now at (%.0f,%.0f,%.0f), %.0f s in all\n",Ganger::Naam(was),t-begin,p.x,p.y,p.z,t);
+            static constexpr double gewoon[]={49.,194.,19.,160.,116.,100.,14.,14.,17.,15.,53.,6.,133.,7.}; if(was>=0 && was<14 && t-begin>gewoon[was]*1.4+30.) { std::printf("  %s: %.0f s, a child who steers exactly needs %.0f\n",Ganger::Naam(was),t-begin,gewoon[was]); Must(false,"no part of the ring is much harder with keys"); } was=kind.deel; begin=t; } }
         if(kind.deel<Ganger::DKlaar) for(const std::string& r:spoor) std::printf("    %s\n",r.c_str());
         const Pose& p=g->Player(); if(kind.deel<Ganger::DKlaar) std::printf("  gives up at: %s, at (%.1f,%.1f,%.1f), rides %d, offered %d\n",Ganger::Naam(kind.deel),p.x,p.y,p.z,int(g->tocht->on),int(g->tocht->Wat(*g)));
         std::printf("  the whole ring: %.1f minutes, fell out of a tree %d times, done: %x\n",t/60.,kind.gevallen,g->tocht->gedaan); Must(kind.deel==Ganger::DKlaar,"the child goes all the way round by himself"); Must(kind.gevallen==0,"and does not fall out of the trees"); Must((g->tocht->gedaan&32768u)!=0u,"and gets his feast");
@@ -303,6 +321,7 @@ int main(int n,char** a)
     if(n>1 && (!std::strcmp(a[1],"foto") || !std::strcmp(a[1],"film"))) { Lijst(a[1][1]=='i'); return 0; }
     const auto on=[&](const char* s) { if(n<2) return true; for(int i=1;i<n;i++) if(!std::strcmp(a[i],s)) return true; return false; };
     if(n>1 && !std::strcmp(a[1],"kaal")) { Kaal=true; Lava(); Gang(2,4); std::printf(poor?"%d faults\n":"journey: ALL PASS\n",poor); return poor?1:0; }      // MEE=tmp/World.txt ../beest.sh tocht Reis kaal
+    for(int i=1;i<n;i++) { static const char* const Delen[]={"ball","cost","deep","gang","lava","ledge","lens","muren","raft","ring","rock","shot","splash","steen","toetsen","trees","two","wild","wings","vingers1","vingers2","vingers3","vingers4"}; bool ken=false; for(const char* d:Delen) ken|=!std::strcmp(a[i],d); if(!ken) { std::printf("FAIL no part is called %s\n",a[i]); return 1; } }      // a wrong word runs nothing, and nothing is always green
     if(on("raft")) Raft();
     if(on("splash") || on("raft")) Splash();
     if(on("ball")) Ball();
@@ -310,6 +329,7 @@ int main(int n,char** a)
     // The same rides with the walls the game measures at the end: no rock in the way, and no lens in the rock. (24 Dec 2026: a lens that stops before those walls was tried two ways and thrown out; it jumped on the raft. The cliffs in the way had to go.)
     if(on("lens")) { Gemeten=true; Ball(); Raft(); Wings(); Shot(); Gemeten=false; }
     if(on("lava")) Lava();
+    if(on("steen") || n<2) Steen();
     if(on("shot")) Shot();
     if(on("trees")) Trees();
     if(on("ledge") || on("trees")) Ledge();
@@ -319,6 +339,7 @@ int main(int n,char** a)
     if(on("gang") && !dicht(Deur::Trein && Deur::Zeekanon && Deur::Schat && Deur::Rotstouw,"the child who goes round by himself")) Gang(0,2);
     if(on("muren") || n<2) Gang(2,3);
     if(on("toetsen") || n<2) Gang(3,4);
+    for(int i=4;i<8;i++) if(n>1 && on(("vingers"+std::to_string(i-3)).c_str())) Gang(i,i+1);      // vingers1 to vingers4: the whole ring, children with other fingers
     if(on("two")) Two();
     if(on("wild")) Wild();
     if(on("cost")) Cost();
