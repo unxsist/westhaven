@@ -70,7 +70,13 @@ const std::vector<Floe>& Floes()
         std::vector<Floe> out; struct Sheet { double x,y,r; }; std::vector<Sheet> sheets; std::vector<std::vector<int>> at; constexpr double Big=38.,Small=9.;
         const int W=int(2*world::HalfX/Big)+1,H=int(2*world::HalfY/Big)+1; at.resize(size_t(W)*size_t(H)); const Where frozen(shape::Seabed::Ice,Small);
         // How closed the ice is: 1 packed, 0 open water. A lane follows the line where a slow wave passes its middle.
-        const auto closed=[](double x,double y) { const double lane=std::abs(Wave(x/210.+3.,y/150.,11)-.5)+.35*std::abs(Wave(x/74.,y/74.+9.,12)-.5); const double c=Wave(x/520.+7.,y/520.,13)*1.25-.18; return std::clamp((lane-.045)*14.,0.,1.)*std::clamp(c*1.6,0.,1.); };
+        // The waves lie askew and bend, and towards the edge of a field the ice thins out until nothing is left before the border of the map is reached: from the summit the fields used to be squares with corners,
+        // and in the north they all ended on one straight line, the end of the world. Land counts as ice: against a shore it stays packed.
+        const auto edge=[](double x,double y) { int in=0; for(int r=0;r<3;r++) { const double far=r==0?60.:r==1?120.:185.; for(int k=0;k<8;k++) { const double turn=k*.7854+far,X=x+std::cos(turn)*far,Y=y+std::sin(turn)*far; in+=Y>-world::HalfY+60. && std::abs(X)<world::HalfX-66. && (shape::SeabedAt(X,Y)==shape::Seabed::Ice || Terrain(X,Y)>0.); } } return in/24.; };
+        const auto closed=[&](double x,double y) {
+            const double u=x*.83+y*.56,v=y*.83-x*.56,p=u+130.*(Wave(u/190.,v/190.,14)-.5)+44.*(Wave(u/61.,v/61.,15)-.5),q=v+130.*(Wave(u/190.+7.,v/190.,14)-.5)+44.*(Wave(u/61.+7.,v/61.,15)-.5);
+            const double lane=std::abs(Wave(p/230.+3.,q/160.,11)-.5)+.35*std::abs(Wave(p/74.,q/74.+9.,12)-.5),field=Wave(p/520.+7.,q/520.,13)*.75+Wave(p/210.,q/210.+4.,16)*.5-.02,much=std::clamp((lane-.045)*14.,0.,1.)*std::clamp(field*1.6,0.,1.); if(much<=0.) return 0.;
+            const double t=std::clamp((edge(x,y)+.55*(Wave(p/120.,q/120.+2.,17)-.5)+.25*(Wave(p/43.,q/43.,18)-.5)-.42)/.38,0.,1.); return much*t*t*(3.-2.*t); };
         const auto free=[](double x,double y,double r) {
             if(shape::SeabedAt(x,y)!=shape::Seabed::Ice) return false;
             for(int k=0;k<8;k++) { const double a=k*.7854,X=x+std::cos(a)*r,Y=y+std::sin(a)*r; if(Terrain(X,Y)>-.35) return false; if(k%2==0 && shape::SeabedAt(X,Y)!=shape::Seabed::Ice) return false; }

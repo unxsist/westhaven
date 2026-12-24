@@ -402,6 +402,52 @@ void knocked()
     }
     std::puts("PASS  the tower gets built, also when something drives into it");
 }
+// What the crane needs next fell over and is gone, while he stands beside the place where the new one comes, or right on it: it comes all the same, and he gets the job done.
+struct Wait { double came=-1.,done=-1.; bool aside=false; };
+Wait Waiting(int piece,int where,int look)
+{
+    Wait r;
+    auto g=World(); auto& w=g->yards;
+    w.turn.fill(piece==3?4:1);                          // the three pieces of the tower, and the pipes, that lie closest to him
+    const Vehicle lot=Vehicle(Lot("Hijskraan",look%2));
+    g->SetActiveForTest(lot);
+    Kid kid; kid.dice=uint32_t(40+piece*13+where*5+look);
+    g->Step(Control(),1./60.);                          // he gets in, and the job is chosen
+    double t=0.;
+    for(;t<300. && !(w.task.done==piece%3 && w.arm.held<0 && !w.Busy());t+=1./60.) { g->Step(kid.Hands(*g,1./60.),1./60.); Sound(*g); }
+    const auto& s=w.sites[size_t(w.task.site)];
+    const auto tell=[&](const char* what) {
+        const Pose& p=g->Player(); std::printf("   piece %d, place %d, look %d: %s, %d of %d, at %.1f %.1f yaw %.2f, holds %d, legs %.2f\n",piece,where,look,what,w.task.done,w.task.need,p.x-s.pit.x,p.y-s.pit.y,p.yaw,w.arm.held,w.arm.legs);
+        for(const auto& c:w.cargo) if(c.site==w.task.site) std::printf("      thing %d state %d at %.1f %.1f %.2f\n",c.kind,c.state,c.x.x-s.pit.x,c.x.y-s.pit.y,c.x.z);
+    };
+    const int next=w.Wanted();
+    if(t>=300. || next<0) { tell("does not get as far as that"); return r; }
+    auto& c=w.cargo[size_t(next)];
+    if(c.body>=0) g->bodies.Drop(c.body);
+    c.body=-1; c.state=Work::Cargo::Away; c.lost=1.;
+    const double sx=s.pit.x-3.5,sy=s.pit.y+14.,part=where==0?0.:where==1?.55:1.;      // where the arrow sends him, on the way to it, and on the place itself
+    Pose& p=g->fleet[lot]; p={sx+(c.home.x-sx)*part,sy+(c.home.y-sy)*part,Ground,look*Pi*.5+.3}; p.speed=0.;
+    // Standing on it he may have knocked the tower over: then it is another load that he waits for.
+    const auto there=[&] { const int k=w.Wanted(); return k>=0 && w.cargo[size_t(k)].state!=Work::Cargo::Away; };
+    for(t=0.;t<60. && (t<2. || !there());t+=1./60.) { g->Step(Control(),1./60.); Sound(*g); }
+    if(!there()) { tell("nothing comes"); return r; }
+    r.came=t; r.aside=c.state!=Work::Cargo::Away && std::hypot(c.x.x-c.home.x,c.x.y-c.home.y)>1.;
+    if(loud) tell("there it is");
+    const Outcome o=Do(*g,kid,400.);
+    if(o.seconds>=400.) { tell("NOT DONE"); return r; }
+    r.done=o.seconds; return r;
+}
+void waits()
+{
+    double longest=0.,all=0.; int count=0,aside=0,bad=0;
+    for(int piece=0;piece<4;piece++) for(int where=0;where<3;where++) for(int look=0;look<4;look++) {
+        const Wait r=Waiting(piece,where,look);
+        ++count; aside+=r.aside; bad+=r.came<0. || r.done<0.;
+        longest=std::max(longest,r.came); all=std::max(all,r.done);
+    }
+    std::printf("%s  a new load comes, wherever he waits for it: %d times, %d beside its place, after %.1f s at most, and the job done within %.0f s; %d wrong\n",bad?"WRONG":"PASS",count,aside,longest,all,bad);
+    assert(!bad);
+}
 // The bales are rolling off the cart when it goes wrong: a bang, the button that puts him back, or he steps out and walks away.
 void halfway()
 {
@@ -468,11 +514,11 @@ int main(int argc,char**)
 {
     std::setvbuf(stdout,nullptr,_IONBF,0);
     loud=argc>1;
-    if(std::getenv("ONLY")) { knocked(); return 0; }
+    if(std::getenv("ONLY")) { knocked(); waits(); return 0; }
     sums();
     jobs(60.);
     button(); starts(); between();
     std::puts("PASS  with the button alone, after a bang, and after another ride");
-    trouble(); away(); holes(); rates(); carts(); halfway(); knocked(); kept();
+    trouble(); away(); holes(); rates(); carts(); halfway(); knocked(); waits(); kept();
     std::puts("ALL PASS");
 }

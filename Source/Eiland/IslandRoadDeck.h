@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "IslandCityFloor.h"
+namespace island::dorp { double Voet(double x,double y,double z,bool zacht); }      // the squares and paths of the villages (IslandDorp.cpp)
 
 // The road meshes stand slightly proud of the terrain. Use the actual top of
 // each strip at the tyres, including the slope through a banked join. Keep
@@ -36,6 +37,7 @@ struct FIslandRoadDeck
             const double Above=island::Ground+island::wijk::Level(X,Y)+Laid-GroundZ;
             if(Above>0. && Above<1.25) Result=Above;
         }
+        if(const double Laid=island::dorp::Voet(X,Y,GroundZ,false);Laid>Result) Result=Laid;
         if(const auto* Near=Grid.Find(Cell(X,Y))) for(int32 Index:*Near) {
             const FStrip& S=Strips[Index];
             FVector D(X-S.Top.X,Y-S.Top.Y,0.);

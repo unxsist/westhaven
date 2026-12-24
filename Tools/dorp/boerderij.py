@@ -25,15 +25,15 @@ def rietdak(p, x0, x1, y0, y1, z, h, rng, uit=.55, kop=.35, dik=.30, langs_="y",
             C[i, j] = rgb(hexa(col, k))
             U[i, j] = (x, y * math.hypot(1, s))
     q = Part()
-    vel(q, "riet", P, C, U, om=False)
+    vel(q, "riet", P, C, U, om=True)
     O = P.copy()
     O[:, :, 2] = h - s * np.abs(P[:, :, 1]) - .02
-    vel(q, "riet", O[:, [0, ny // 2, -1]], rgb(hexa(col, .55)), None, om=True)
+    vel(q, "riet", O[:, [0, ny // 2, -1]], rgb(hexa(col, .55)), None, om=False)
     for e in (-1, 1):                                       # the cut edges: eaves and gable ends
         a, b = (P[:, -1], O[:, -1]) if e > 0 else (P[:, 0], O[:, 0])
-        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .62)), None, om=e < 0)
+        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .62)), None, om=e > 0)
         a, b = (P[-1], O[-1]) if e > 0 else (P[0], O[0])
-        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .68)), None, om=e > 0)
+        vel(q, "riet", np.stack([a, b], 1), rgb(hexa(col, .68)), None, om=e < 0)
     n = int(2 * X / .42)
     for k in range(n):
         x = -X + 2 * X * (k + .5) / n
@@ -306,7 +306,7 @@ def hooischuur():
     baal(p, 0, 1.42, 3.75, rng, .2)
     for e in (-1, 1):
         p.pipe([(e * .24, 1.42, 4.18), (0, 1.42, 4.45)], .010, "fabric", "#d9c59a", 5)
-    g.lamp(0, -3.6, 4.0, 420, "#ffd39a", .4), g.lamp(1.5, -12, 5.6, 260), g.lamp(0, .8, 4.3, 200)
+    g.lamp(0, -3.6, 4.0, 420, "#ffd39a", .4), g.lamp(0, -12, 5.6, 260), hanglamp(p, 0, -12, 5.6, h + top - .3), g.lamp(0, .8, 4.3, 200)
     p.lathe([(0, 0), (.05, 0), (.16, -.12), (.17, -.15), (0, -.15)][::-1], "steel", "#4a5a50", 16, (0, -3.6, 4.32)), p.ball((0, -3.6, 4.16), .06, "lamp", rgb("#ffe2a0"), 8, 6), p.cyl((0, -3.6, 4.3), (0, -3.6, h + top - .3), .01, "steel", "#3a332c", 5)
     for x0, x1, y0, y1 in ((-w / 2 - .05, -w / 2 + .12, -d, 0), (w / 2 - .12, w / 2 + .05, -d, 0), (-w / 2, -2.38, -.12, .12), (2.38, w / 2, -.12, .12), (-w / 2, -2.38, -d - .12, -d + .12), (2.38, w / 2, -d - .12, -d + .12)):
         g.doos(x0, x1, y0, y1, h)
@@ -352,12 +352,13 @@ def koestal():
     p.box(-w / 2 + .1, w / 2 - .1, -d + .1, -.1, -.05, .03, "concrete", "#a8a296", 0)
     for s in (-1, 1):
         p.box(min(s * 2.45, s * 7.3), max(s * 2.45, s * 7.3), -d + .3, -.3, .028, .10, "grond", "#c8a860", .02)                # straw to lie on
+        g.doos(min(s * 2.45, s * 7.3), max(s * 2.45, s * 7.3), -d + .3, -.3, .09, 0, True)
         K = np.zeros((40, 6, 3))                            # a long roll of hay in front of their noses
         for i, y in enumerate(np.linspace(-d + .8, -.8, 40)):
             for j, t in enumerate(np.linspace(0, PI, 6)):
                 r = (.42 + .06 * math.sin(i * 1.7) + .04 * math.sin(i * 3.3 + j)) * min(1., min(i, 39 - i) / 2 + .1)
                 K[i, j] = (s * 1.75 + r * math.cos(t), y, .02 + .8 * r * math.sin(t))
-        vel(p, "riet", K, rgb(HOOI), None, om=False)
+        vel(p, "riet", K, rgb(HOOI), None, om=True)
         for zz in (.55, 1.05, 1.35):
             p.pipe([(s * 2.3, -d + .3, zz), (s * 2.3, -.3, zz)], .035, "steel", "#8a9aa0", 8)
         for k in range(12):                                 # bars, each with room for a neck
@@ -416,7 +417,7 @@ def molen():
     # the white foot with two doors
     o = acht(4.35, 0)[:, :2]
     for k in range(8):
-        a, b = o[k], o[(k + 1) % 8]
+        a, b = o[(k + 1) % 8], o[k]                         # a wall is seen from outside from a (left) to b (right): the other way round its rooms stand outside
         m = (a + b) / 2 - np.array(c)
         voor = abs(m[0]) < .5
         g.wand(a[::1], b, 0, 2.3, [muurvak("stuc", "#f4efe2", [] if voor else [(0, .8, 1.0, 1.8)], roe="kruis", deur=(0, 1.3, 2.05, GROENH, True, 0.) if voor else None)], 0, 1)
