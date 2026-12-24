@@ -479,7 +479,7 @@ void FSketch::Playing()
     };
     // On foot in the snow: the first throws, and whenever a snowman stands close by.
     const auto OnSnow=[&] {
-        if(G.active!=Foot || G.toybox.open || !G.kerst.Snowy(G)) return false;
+        if(G.active!=Foot || G.toybox.open || G.fair.Busy() || G.spel.busy || !G.kerst.Snowy(G)) return false;      // on a toy his hands are full
         if(G.kerst.thrown<3) return true;
         for(const auto& M:G.kerst.men) if(G.kerst.Stands(M) && std::hypot(M.x-G.Player().x,M.y-G.Player().y)<16.) return true;
         return false;

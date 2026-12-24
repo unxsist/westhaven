@@ -5,6 +5,7 @@
 #include "IslandWeet.h"
 #include "IslandGeheim.h"
 #include "IslandRegieSpeler.h"
+#include "WonderWereld.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -23,18 +24,18 @@ static std::shared_ptr<Geheim> Laid; static std::shared_ptr<Weet> Set; using Sor
 static std::string Name(int k) { const auto& q=Set->things[size_t(k)]; return std::string(Weet::KindName(q.kind))+" "+std::to_string(q.nth); }
 static void Places(bool say)
 {
-    auto g=std::make_unique<Game>(); Laid=std::make_shared<Geheim>(); for(size_t k=0;k<Laid->spots.size();k++) Laid->Place(*g,int(k)); Laid->placed=Laid->spots.size();
+    auto g=std::make_unique<Game>(); wonderwereld::Lay(*g); Laid=std::make_shared<Geheim>(); for(size_t k=0;k<Laid->spots.size();k++) Laid->Place(*g,int(k)); Laid->placed=Laid->spots.size();
     g->regie.geheim=Laid; Set=std::make_shared<Weet>(); double most=0.; for(size_t k=0;k<Set->things.size();k++) { const auto a=std::chrono::steady_clock::now(); Set->Place(*g,g->regie,int(k)); most=std::max(most,std::chrono::duration<double>(std::chrono::steady_clock::now()-a).count()); } Set->placed=Set->things.size();
     if(!say) return;
     SAY("the slowest place took %.0f ms\n",most*1000.);
     for(int k=0;k<int(Set->things.size());k++) { const auto& q=Set->things[size_t(k)]; if(!q.here) { Check(false,"no place for "+Name(k)); continue; } double away=0.,z=0.,along=0.; int which=0; const bool road=RoadNear(q.x,q.y,60.,away,z,which,along); SAY("%2d %-9s %7.0f %7.0f z %5.1f yaw %4.0f, road at %3.0f m, home at %4.0f m\n",k,Name(k).c_str(),q.x,q.y,q.z,q.yaw*360./Turn,road?away:999.,std::hypot(q.x-HomeX,q.y-HomeY));
         Check(!g->Obstructed(q.x,q.y,q.z+.1,.5),"free: "+Name(k)); for(int j=0;j<k;j++) if(Set->things[size_t(j)].here) Check(std::hypot(q.x-Set->things[size_t(j)].x,q.y-Set->things[size_t(j)].y)>2.2,"not in each other: "+Name(k)+" and "+Name(j)); }
-    { Weet o; auto h=std::make_unique<Game>(); h->regie.geheim=Laid; bool same=true; for(size_t k=0;k<o.things.size();k++) { o.Place(*h,h->regie,int(k)); same&=o.things[k].x==Set->things[k].x && o.things[k].y==Set->things[k].y; } Check(same,"the same on every machine"); }
+    { Weet o; auto h=std::make_unique<Game>(); wonderwereld::Lay(*h); h->regie.geheim=Laid; bool same=true; for(size_t k=0;k<o.things.size();k++) { o.Place(*h,h->regie,int(k)); same&=o.things[k].x==Set->things[k].x && o.things[k].y==Set->things[k].y; } Check(same,"the same on every machine"); }
 }
 // Before one of them, on his feet, on an island where he already did a few things.
 static std::unique_ptr<Game> Before(int k,int deeds,double back=9.)
 {
-    auto g=std::make_unique<Game>(); g->weather.Set(Climate::Sunny,11.); g->regie.leads=true; g->regie.rest=1.e9; g->regie.geheim=std::make_shared<Geheim>(*Laid); g->regie.weet=std::make_shared<Weet>(*Set); g->SetActiveForTest(Foot); g->regie.gifts=(uint64_t(1)<<int(Regie::Gift::Count))-1u; g->regie.weet->deeds=deeds; g->regie.weet->party=1.e9;
+    auto g=std::make_unique<Game>(); wonderwereld::Lay(*g,Set->things[size_t(k)].x,Set->things[size_t(k)].y,90.); g->weather.Set(Climate::Sunny,11.); g->regie.leads=true; g->regie.rest=1.e9; g->regie.geheim=std::make_shared<Geheim>(*Laid); g->regie.weet=std::make_shared<Weet>(*Set); g->SetActiveForTest(Foot); g->regie.gifts=(uint64_t(1)<<int(Regie::Gift::Count))-1u; g->regie.weet->deeds=deeds; g->regie.weet->party=1.e9;
     const auto& q=Set->things[size_t(k)]; for(int n=0;n<24;n++) { const double a=q.yaw+(n%2?-1.:1.)*.26*((n+1)/2),x=q.x+back*std::cos(a),y=q.y+back*std::sin(a),z=Surface(x,y); if(z<.6 || g->Obstructed(x,y,z+.1,.5)) continue; g->Teleport(x,y,a+Turn/2.); return g; }
     g->Teleport(q.x+4.*std::cos(q.yaw),q.y+4.*std::sin(q.yaw),q.yaw+Turn/2.); return g;
 }
@@ -99,9 +100,9 @@ static void Rest()
     { auto g=Before(0,3); g->regie.rest=1.e9; Weet& w=*g->regie.weet; w.fan.due=2; double t=0.; for(;t<90. && !w.balloons;t+=1./60.) { g->Step({},1./60.); g->regie.moments.clear(); } SAY("a child with a balloon after %.0f s: %d\n",t,w.balloons); Check(w.balloons>0,"it reaches him"); }
     { auto g=Before(0,20); for(int n=0;n<240;n++) g->Step({},1./60.); double best=1.e9; for(int m=0;m<5;m++) { const auto a=std::chrono::steady_clock::now(); for(int n=0;n<200;n++) { g->regie.scene.Clear(); g->regie.weet->Step(*g,g->regie,1./60.); g->regie.weet->Draw(*g,g->regie,g->regie.scene); } best=std::min(best,std::chrono::duration<double>(std::chrono::steady_clock::now()-a).count()/200.); } SAY("in the full garden: %zu things, %zu people, %.3f ms a step\n",g->regie.scene.props.size(),g->regie.scene.actors.size(),best*1000.); }
 }
-int main()
+int main(int argc,char** argv)
 {
-    const char* e=std::getenv("WEET_DEEL"); const int only=e?std::atoi(e):0; const auto t0=std::chrono::steady_clock::now(); Places(!only || only==1);
+    const char* e=argc>1?argv[1]:std::getenv("WEET_DEEL"); const int only=e?std::atoi(e):0; const auto t0=std::chrono::steady_clock::now(); Places(!only || only==1);
     if(!only || only==2) Played();
     if(!only || only==3) Two();
     if(!only || only==4) Rest();

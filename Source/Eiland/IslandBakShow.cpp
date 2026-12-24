@@ -89,7 +89,7 @@ void AIslandPilot::AnimateBak(double Dt)
     }
     // ---- Strings of bubbles from between the stones.
     if((T.NextBubble-=Dt)<=0.) { T.NextBubble=.13; const int K=int(Now/2.7)%7; static constexpr double Vents[7]={3.1,11.6,17.1,20.6,26.0,29.9,7.0}; if(FMath::Fmod(Now,2.7)<1.7) Bubble(Where(Vents[K]+.05*FMath::Sin(Now*9.),1.9,.5),Luck.FRandRange(.02f,.045f)); }
-    if(!B.watchers.empty() && B.watchers[0].who==0) Sounds.Hold(Klank(TEXT("aquarium"),ESound::bubbles),.10,.8);
+    if(!Sounds.Ears.Has(gehoor::aquarium) && !B.watchers.empty() && B.watchers[0].who==0) Sounds.Hold(Klank(TEXT("aquarium"),ESound::bubbles),.10,.8);
     // ---- Every fish: it swims with its tail and turns about a spot behind its head.
     for(int K=0;K<Bak::Sorts;K++) if(auto* Row=T.Fish[K]) {
         const FVector Ahead(5.,0.,0.); const double Big=T.Size[K];

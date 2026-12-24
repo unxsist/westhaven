@@ -22,7 +22,7 @@ void FIslandBuilder::LavaMeer()
     const auto Wet=[&](int K,int J) { return Lake.Wet(K,J,Land[J*Lake.nx+K]); };
     const auto At=[&](int K,int J) {
         int32& C=Corner[J*Lake.nx+K]; if(C>=0) return C; const double X=Lake.x0+K*Lake.step,Y=Lake.y0+J*Lake.step;
-        C=P.Add(Point(X,Y,Lake.Top(K,J,Land[J*Lake.nx+K]))); N.Add(FVector(0.,0.,1.)); UV.Add({X-VolcanoX,Y-VolcanoY}); return C;
+        C=P.Add(Point(X,Y,Lake.Top(K,J)>-1.e8?Lake.Top(K,J):Land[J*Lake.nx+K]-3.)); N.Add(FVector(0.,0.,1.)); UV.Add({X-VolcanoX,Y-VolcanoY}); return C;
     };
     for(int J=0;J+1<Lake.ny;J++) for(int K=0;K+1<Lake.nx;K++) if(Wet(K,J) || Wet(K+1,J) || Wet(K,J+1) || Wet(K+1,J+1)) {
         const int32 A=At(K,J),B=At(K+1,J),C=At(K,J+1),D=At(K+1,J+1); for(const int32 T:{A,B,C,B,D,C}) I.Add(T);
