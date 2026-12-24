@@ -291,16 +291,15 @@ def huis():
     for k in range(4):
         a, b = (78.2, 83.0) if k % 2 == 0 else (83.0, 78.2)
         n = math.ceil((UPZ[k + 1] - UPZ[k]) / .185)
-        trap(p, 0, UPZ[k], UPZ[k + 1], S.SW * 2 - .1, abs(b - a) / n, rail=SUN, col=WIT, at=(S.SX, a, 0), yaw=PI / 2 if b > a else -PI / 2)
+        trap(p, 0, UPZ[k], UPZ[k + 1], S.SW * 2 - .08, abs(b - a) / n, rail=SUN, col=WIT, at=(S.LANES[k % 2], a, 0), yaw=PI / 2 if b > a else -PI / 2)
         if k < 3:
             c, d = (83.0, 84.7) if k % 2 == 0 else (76.5, 78.2)
-            p.box(w, S.SX + S.SW, c, d, UPZ[k + 1] - .10, UPZ[k + 1], "traanplaat", "#ffffff", .01)
-            e = [(S.SX + S.SW, c, UPZ[k + 1]), (S.SX + S.SW, d, UPZ[k + 1]), (w, d, UPZ[k + 1])] if k % 2 == 0 else [(S.SX + S.SW, d, UPZ[k + 1]), (S.SX + S.SW, c, UPZ[k + 1]), (w, c, UPZ[k + 1])]
+            p.box(w, S.SOUT, c, d, UPZ[k + 1] - .10, UPZ[k + 1], "traanplaat", "#ffffff", .01)
+            e = [(S.SOUT, c, UPZ[k + 1]), (S.SOUT, d, UPZ[k + 1]), (w, d, UPZ[k + 1])] if k % 2 == 0 else [(S.SOUT, d, UPZ[k + 1]), (S.SOUT, c, UPZ[k + 1]), (w, c, UPZ[k + 1])]
             reling(p, e, 1.05, 1.2, "lak", SUN)
-            p.box(w - .02, S.SX + S.SW, c + .1, c + .2, UPZ[k + 1] - .24, UPZ[k + 1] - .1, "lak", WIT, .01)
-            p.cyl((S.SX + S.SW - .1, (c + d) / 2, UPZ[k + 1] - .1), (w, (c + d) / 2, UPZ[k + 1] - 1.2), .05, "lak", WIT, 8)
-    reling(p, [(S.SX + S.SW + .03, 78.05, z4), (11.4, 78.05, z4)], 1.05, 1.2, "lak", SUN)
-    reling(p, [(S.SX + S.SW + .03, 78.4, z4 - .1), (S.SX + S.SW + .03, 84.6, z4 - .1), (w, 84.6, z4 - .1)], 1.05, 1.5, "lak", SUN)
+            p.box(w - .02, S.SOUT, c + .1, c + .2, UPZ[k + 1] - .24, UPZ[k + 1] - .1, "lak", WIT, .01)
+            p.cyl((S.SOUT - .1, (c + d) / 2, UPZ[k + 1] - .1), (w, (c + d) / 2, UPZ[k + 1] - 1.2), .05, "lak", WIT, 8)
+    reling(p, [(sum(S.LANES) / 2, 78.0, z4), (11.4, 78.0, z4)], 1.05, 1.2, "lak", SUN)
     # the bridge itself: frame, roof
     a, b, r = S.ROOM
     sill, lint = z4 + .95, z4 + 2.15
