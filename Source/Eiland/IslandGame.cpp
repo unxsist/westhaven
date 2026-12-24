@@ -800,7 +800,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     { PACE(AnimateLines); FZeeView Zee(*this); AnimateLines(Dt); }
     { PACE(AnimateBruggen); FZeeView Zee(*this); AnimateBruggen(Dt); }
     { PACE(AnimateWerf); FZeeView Zee(*this); AnimateWerf(Dt); AnimateRuimte(Dt); }
-    { PACE(AnimateFolk); AnimateFolk(Dt); }
+    { PACE(AnimateFolk); AnimateHelms(); AnimateFolk(Dt); }
     { PACE(Samen); SamenShow(Dt); }                                          // friends aboard are drawn as he is: at the quay, and then along with her
     { PACE(SeatDress); FZeeView Zee(*this); SeatDress(Dt); MaatShow(Dt); }
     { PACE(AnimateHero); FDekView Aan1(*this,Game.aboard); AnimateHero(Dt,Walking && !Gone && !(Game.space.trip==Spaceport::Floating && Ster.bRiding && Ster.Reach<.95)); }
