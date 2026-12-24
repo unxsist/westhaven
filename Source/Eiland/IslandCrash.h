@@ -242,7 +242,7 @@ public:
     Body2 Shape(const Game& g,int ride) const;   // the box other things feel of a ride
 private:
     void Hurt(Game& g,double dv,bool blast=false);
-    void Arrive(Game& g);
+    void Arrive(Game& g,double dt);
     void Steer(Game& g,double vx,double vy);     // gives the player's ride this velocity
     void Knock(Game& g,double x,double y,double z,double dvx,double dvy,double spin);   // how his car turns and rocks under a blow
     void Players(Game& g,double dt);
@@ -287,6 +287,7 @@ private:
     // And when that was a corner of the bumper: the wall, which way is out of it, which way it runs, and how far the whole
     // ride would have to go along it, back or forth, to be past its end.
     struct { int wall=-1; double nx=0.,ny=0.,tx=0.,ty=0.,deep=0.,was=0.,past[2]={}; } struck;
+    struct Quest { int at=-1,ride=-1; double due=0.,nearest=1e9; Pose me,best; std::vector<Waypoint> dead; } quest;     // the search for the place of his new ride, one look in a picture
     double pressed=0.; int pushed=-1;           // how long he pushes slowly against a post, and which: then it gives way
     double leaned=0.;          // how long he has been pushing against something with his nose (or, backwards, with his tail)
     double sheer=0.;            // how fast he turns away from what sticks out ahead
@@ -294,7 +295,7 @@ private:
     double slipX=0.,slipY=0.;   // and the way to the nearest place beside it, once he does not get off by himself
     double wriggle=0.,given=0.,yielded=0.; // how long he has been steering in a spot he does not get out of, and how much the sides give there
     bool squeezed=false;        // something on both sides of him
-    double easing=0.,easeLook=0.,easeX=0.,easeY=0.; // how long he goes on sliding out of what he was in, when he looks again, and which way
+    double easing=0.,easeLook=0.,easeX=0.,easeY=0.,easeDeep=0.; // how long he goes on sliding out of what he was in, when he looks again, which way, and how deep it was
     double recent=0.;                            // damage of the last two seconds: one pile-up is one crash
     double leanX=0.,leanY=0.,propped=0.,corner=0.; // the last wall he leaned on, and how long he still sits in a corner of two
     double trodX=0.,trodY=0.,lastX=0.,lastY=0.,ridge=0.,ridgeX=0.,ridgeY=0.;

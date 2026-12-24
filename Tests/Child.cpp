@@ -27,6 +27,7 @@
 #include "PetWatch.h"
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -825,6 +826,54 @@ void Spots(const Game& world)
         std::snprintf(text,sizeof text,"%d landings, the nose at most %.1f degrees down when the wheels touch",landed,-lowest);
         Check(landed>=6 && lowest>-8.,"landing with the flying car",text);
     }
+    // After a bang his new ride stands in nothing, by its own outline: on 24 December 2026 a helicopter came back with its tail in a hedge and a boat with its bow in a ship.
+    {
+        struct At { double x,y; bool sea; };
+        int tries=0,in=0,none=0; double most=0.,slowest=0.; std::string where;
+        for(const At& at:{At{2143.,17.,false},{-698.,534.,false},{-699.,580.,false},{-584.,100.,false},{2185.,598.,false},{-274.,538.,true},{-415.,128.,true},{-397.,593.,true},{2123.,377.,true},{-243.,650.,true}})
+            for(const char* id:at.sea?std::vector<const char*>{"SeaRay","Ferry","Vikingschip"}:std::vector<const char*>{"AW139","Boeing747","Luchtschip","Schoolbus"}) for(const double yaw:{.4,2.2}) {
+                Game g(world);
+                Put(g,id,at.x,at.y,at.sea?0.:g.Floor(at.x,at.y,Surface(at.x,at.y)+.3),yaw); g.Step(Control{},dt);
+                if(g.active!=Garage) continue;
+                const auto began=std::chrono::steady_clock::now();
+                g.crash.Boom(g); ++tries;
+                slowest=std::max(slowest,std::chrono::duration<double>(std::chrono::steady_clock::now()-began).count());
+                bool back=false; for(double t=0.;t<60. && !back;t+=dt) { const auto step=std::chrono::steady_clock::now(); g.Step(Control{},dt); slowest=std::max(slowest,std::chrono::duration<double>(std::chrono::steady_clock::now()-step).count()); back=g.crash.lost<0 && g.present[Garage]; }
+                if(!back) { ++none; continue; }
+                const double deep=Buried(g,Garage,g.fleet[Garage]); in+=deep>.05;
+                if(deep>most) { most=deep; std::snprintf(text,sizeof text," (%s at %.1f %.1f)",id,g.fleet[Garage].x,g.fleet[Garage].y); where=text; }
+            }
+        std::snprintf(text,sizeof text,"%d of %d stand in something, the deepest %.2f m%s; %d did not come back; the slowest step %.0f ms",in,tries,most,where.c_str(),none,slowest*1000.);
+        Check(!in && !none && tries>40,"a new ride after a bang",text);
+    }
+    // A hop in the flying car below the gangway of the cruise ship: he bumps against it, and can still get away.
+    {
+        double least=1e9;
+        for(int k=0;k<8;k++) {
+            Game g(world); Put(g,"Vliegauto",-243.15,735.81,g.Floor(-243.15,735.81,3.5),k*Turn/8.); const Pose start=g.Player();
+            Control up; up.jump=true; g.Step(up,dt); up.jump=false; up.up=1.; for(double t=0.;t<1.5;t+=dt) g.Step(up,dt);
+            // (Ahead there is the wall of the terminal at some of them: then he goes back, as a child does.)
+            double far=0.; for(double t=0.;t<10. && far<5.;t+=dt) { Control c; (t<4.?c.go:c.brake)=1.; g.Step(c,dt); far=std::max(far,Distance(start,g.Player())); }
+            least=std::min(least,far);
+        }
+        std::snprintf(text,sizeof text,"at least %.1f m away within ten seconds, ahead or back, eight ways round",least);
+        Check(least>4.,"a flying car below a gangway",text);
+    }
+    // In the hall of his house the flying car stays below the ceiling, however long he holds the key; and it comes down and drives on.
+    {
+        double high=0.,far=0.;
+        for(int k=0;k<8;k++) {
+            Game g(world); Put(g,"Vliegauto",-698.5,528.2,g.Floor(-698.5,528.2,5.4),k*Turn/8.); const double floor=g.Player().z;
+            Control up; up.jump=true; g.Step(up,dt); up.jump=false;
+            for(double t=0.;t<3.;t+=dt) { g.Step(Control{},dt); high=std::max(high,g.Player().z-floor); }
+            up.up=1.; for(double t=0.;t<6.;t+=dt) { g.Step(up,dt); high=std::max(high,g.Player().z-floor); }
+            Control down; down.up=-1.; for(double t=0.;t<4.;t+=dt) g.Step(down,dt);
+            const Pose start=g.Player(); Control go; go.go=1.; double gone=0.; for(double t=0.;t<5.;t+=dt) { g.Step(go,dt); gone=std::max(gone,Distance(start,g.Player())); }
+            far=k?std::min(far,gone):gone;
+        }
+        std::snprintf(text,sizeof text,"at most %.2f m above the floor, and at least %.1f m on after it",high,far);
+        Check(high<3.2 && far>1.,"a flying car below the ceiling of his house",text);
+    }
     // Big rides at the fountain and round the house: full throttle, and how long nothing happens.
     {
         int tries=0,slow=0; double longest=0.,sum=0.;
@@ -863,6 +912,7 @@ int main()
     const auto number=[](const char* name,double otherwise) { const char* s=std::getenv(name); return s?std::atof(s):otherwise; };
     const std::unique_ptr<Game> world=Build();
     trace=std::getenv("CHILD_TRACE")!=nullptr;
+    if(std::getenv("CHILD_SPOTS")) { Spots(*world); std::puts(wrong?"CHILD SPOTS WRONG":"CHILD SPOTS PASS"); return wrong!=0; }      // only the single places
     builds=number("CHILD_BUILD",1.)>0.;
     withPet|=std::getenv("CHILD_PET")!=nullptr;
     fine=number("CHILD_AT",-1.);

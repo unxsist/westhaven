@@ -12,8 +12,6 @@ int main()
 {
     auto fresh=std::make_unique<Game>();
     Railings(fresh->walls,false); Railings(fresh->walls,true);
-    // What the island works out at its very first step (roads, traffic, animals) it works out once, not again for each of the 4400 runs: .8 s each.
-    { Control still; fresh->Step(still,1./60.); }
     // RAIL_PART=k/n: only that share of the rides, to run side by side.
     int part=0,parts=1; if(const char* p=std::getenv("RAIL_PART")) std::sscanf(p,"%d/%d",&part,&parts);
     int runs=0,slow=0; double worst=0.; int worstRide=0;

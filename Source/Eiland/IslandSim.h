@@ -703,7 +703,7 @@ public:
     void Teleport(double x,double y,double yaw);
     void Restart();
     // `size` is the length of the ride that has to fit there.
-    Pose Place(Kind kind,const Pose& around,double size=0.,int mover=-1) const;         // mover: the ride it is for, so that its real outline has to fit
+    Pose Place(Kind kind,const Pose& around,double size=0.,int mover=-1,std::vector<Waypoint>* dead=nullptr) const;         // mover: the ride it is for, so that its real outline has to fit; dead: rooms without a way out, for whoever searches more than once
     // Call once the scenery exists: moves any parked ride that ended up inside it.
     void Settle();
     double Radius(Vehicle v) const;

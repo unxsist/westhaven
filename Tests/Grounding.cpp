@@ -2,6 +2,7 @@
 // His own rides wait in their own bays. Ramps throw a car up only at the tall end.
 #include "IslandGrounding.h"
 #include "IslandInside.h"
+#include "IslandOutline.h"
 #include "IslandHouse.inl"
 #include "IslandShip.inl"
 #include "IslandSpace.inl"
@@ -352,7 +353,7 @@ static void check_everywhere()
     }
     uint32_t seed=77123u;
     const auto chance=[&]() { seed=seed*1664525u+1013904223u; return (seed>>8)/16777216.; };
-    int count=0,deck=0,across=0;
+    int count=0,deck=0,across=0,inside=0,restless=0;
     for(int n=0;n<2100;n++) {
         double x,y,near_=1000.;
         if(n%3) {
@@ -367,6 +368,8 @@ static void check_everywhere()
         const Pose put=p;
         wait(g,.8);
         if(Distance(put,p)>2.) wait(g,.8);      // it stood in a river and was lifted onto the bank: from there on nothing may creep
+        // Put down in the middle of a wall or a sofa (only this test does that): it slides out by itself, and after that nothing creeps any more.
+        if(g.active==Garage && Buried(g,Garage,put)>.04) { double quiet=0.; for(double t=0.;t<10. && quiet<1.2;t+=1./60.) { const Pose was=p; g.Step(Control{},1./60.); quiet=g.crash.Sliding()>0. || g.airborne || Distance(was,p)>.002 || std::abs(was.z-p.z)>.0005?0.:quiet+1./60.; } ++inside; if(quiet<1.2) { ++restless; std::printf("      RESTLESS: %s put at %.2f %.2f %.2f, after ten seconds at %.2f %.2f %.2f\n",Rides[n%int(std::size(Rides))],put.x,put.y,put.z,p.x,p.y,p.z); } }
         if(!g.airborne && g.motion.chassis.astride) { wait(g,5.2); ++across; }      // over an edge with its middle: it is put down inside the edge, comes up on its springs and rocks on two wheels until the third carries; after that it stands like every other car
         const Pose still=p;
         const bool flies=g.airborne;
@@ -378,11 +381,12 @@ static void check_everywhere()
         const WheelStance s=StandOnWheels(g,p,g.Ride());
         double low=1e9,high=-1e9; bool all=true;
         for(int k=0;k<4;k++) { all&=s.held[k]; low=std::min(low,s.ground[k]); high=std::max(high,s.ground[k]); }
-        if(all && high-low<1e-6) need(std::abs(p.pitch)+std::abs(p.bank)<.01*Degree,"level ground under four wheels, so a level car",x,y);
+        if(all && high-low<1e-6) { if(std::abs(p.pitch)+std::abs(p.bank)>=.01*Degree) std::printf("      tilted: %s put at %.2f %.2f %.2f, now %.2f %.2f %.3f pitch %.4f bank %.4f deep %.3f, ground %.3f\n",Rides[n%int(std::size(Rides))],put.x,put.y,put.z,p.x,p.y,p.z,p.pitch,p.bank,Buried(g,Garage,p),low); need(std::abs(p.pitch)+std::abs(p.bank)<.01*Degree,"level ground under four wheels, so a level car",x,y); }
         need(std::abs(p.pitch)<=std::atan(grounding::Steep)+1e-6 && std::abs(p.bank)<=std::atan(grounding::Aslant)+1e-6,"never steeper than a car can stand",p.pitch/Degree,p.bank/Degree);
     }
     need(count>1500 && deck>800,"enough places",count,deck);
-    std::printf("      %d places, %d on a floor, %d over an edge\n",count,deck,across);
+    need(!restless,"what slides out of a wall comes to rest",restless,inside);
+    std::printf("      %d places, %d on a floor, %d over an edge, %d put down in something\n",count,deck,across,inside);
     passed("cars put down all over the island and on every floor");
 }
 

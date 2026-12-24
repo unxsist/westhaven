@@ -533,6 +533,13 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
     // way. And where there is none he does go through after a while, all the way and not a finger's breadth at a time.
     constexpr double Lying=2.2;
     bool rests=false;
+    // What stands no higher above the ground than his axles is for his wheels, like a kerb: nothing to lie on. (A quad stayed lying on a garden wall of 35 cm, its wheels five centimetres above the ground.)
+    const auto kerb=[&](const Block& b) {
+        double qx=0.,qy=0.; b.Nearest(p.x,p.y,qx,qy);
+        double floor=g.Floor(qx,qy,p.z+.3);
+        if(std::abs(floor-b.top)<1e-6) floor=Surface(qx,qy);
+        return b.top-floor<.42;
+    };
     // He comes down on something too small to stand on: a hedge, a garden wall, a parked lorry's railing. He lies on top of it and slides
     // off, to the side where most of him is. It used to be that he sank straight into it.
     if(falls) {
@@ -541,7 +548,7 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
             const Block& b=near[k];
             double qx=0.,qy=0.; b.Nearest(p.x,p.y,qx,qy);
             const double low=std::max(.3,o.rims[r].low)-.005,foot=low+Tilt(p,qx-p.x,qy-p.y,o.reach),then=low+Tilt(was,qx-p.x,qy-p.y,o.reach); Dent d;
-            if(b.top-foot<=rest || was.z+then<b.top-.05 || !Meets(o.rims[r],p,o.reach,b) || !Dented(o.rims[r],p,p,b,d) || d.deep<.1) continue;
+            if(b.top-foot<=rest || was.z+then<b.top-.05 || !Meets(o.rims[r],p,o.reach,b) || !Dented(o.rims[r],p,p,b,d) || d.deep<.1 || kerb(b)) continue;
             rest=b.top-foot;
             ox=p.x-qx; oy=p.y-qy;
             if(std::hypot(ox,oy)<.05) { const bool wide=b.halfX>b.halfY; ox=wide?-b.turn.s:b.turn.c; oy=wide?b.turn.c:b.turn.s; if(ox*(p.x-b.x)+oy*(p.y-b.y)<0.) { ox=-ox; oy=-oy; } }
@@ -566,7 +573,8 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
             double qx=0.,qy=0.; b.Nearest(p.x,p.y,qx,qy);
             // (A low car as well at the height of a man, as `Hits` counts it: nearer to it everything round him would be shut, and he hung there below a gangway.)
             const double top=o.rims[r].low>1.?o.rims[r].high:1.6,head=top+Tilt(p,qx-p.x,qy-p.y,o.reach)+.005; Dent d;
-            if(b.low-head>=most || was.z+top+Tilt(was,qx-p.x,qy-p.y,o.reach)>b.low+.05 || !Meets(o.rims[r],p,o.reach,b) || !Dented(o.rims[r],p,p,b,d) || d.deep<.1) continue;
+            Pose tall=p; if(o.rims[r].low<=1.) tall.z+=1.6-std::min(1.6,o.rims[r].high);        // and it meets it at that height too: a lower car went on up to its own roof, lay against the ceiling, and was let through it after two seconds
+            if(b.low-head>=most || was.z+top+Tilt(was,qx-p.x,qy-p.y,o.reach)>b.low+.05 || !Meets(o.rims[r],tall,o.reach,b) || !Dented(o.rims[r],p,p,b,d) || d.deep<.1) continue;
             most=std::max(was.z-.3,b.low-head);
         }
         if(most<p.z) { p.z=most; p.vz=std::min(0.,p.vz); p.pitch*=1.-std::min(1.,5.*dt); }
@@ -598,7 +606,7 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
         over=under=false;
         for(int k=0;k<many;k++) for(int r=0;r<o.count;r++) {
             Dent d;
-            if(!Meets(o.rims[r],p,o.reach,near[k]) || Meets(o.rims[r],was,o.reach,near[k]) || !Dented(o.rims[r],p,was,near[k],d) || std::min(d.was,d.deep)<.1) continue;
+            if(!Meets(o.rims[r],p,o.reach,near[k]) || Meets(o.rims[r],was,o.reach,near[k]) || !Dented(o.rims[r],p,was,near[k],d) || std::min(d.was,d.deep)<.1 || kerb(near[k])) continue;
             (Underside(o.rims[r],was,o.reach,near[k])>(near[k].top+std::max(near[k].low,near[k].top-6.))*.5?over:under)=true;
         }
         return over || under;
@@ -617,7 +625,7 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
         bool over=false,under=false;
         for(int k=0;k<many;k++) for(int r=0;r<o.count;r++) {
             Dent d;
-            if(!Meets(o.rims[r],p,o.reach,near[k]) || Meets(o.rims[r],was,o.reach,near[k]) || !Dented(o.rims[r],p,was,near[k],d) || std::min(d.was,d.deep)<.1) continue;
+            if(!Meets(o.rims[r],p,o.reach,near[k]) || Meets(o.rims[r],was,o.reach,near[k]) || !Dented(o.rims[r],p,was,near[k],d) || std::min(d.was,d.deep)<.1 || kerb(near[k])) continue;
             lies=true;
             // (What he can drive onto counts as a wall only half a metre below its top: so which half of it he was nearest to tells.)
             const double foot=Underside(o.rims[r],was,o.reach,near[k]);
@@ -827,15 +835,20 @@ void Crash::Loosen(Game& g,double dt)
     if(ride==Foot || g.hoist>0. || lost==ride) { easing=0.; return; }
     easeLook-=dt;
     if(easing<=0. && easeLook>0.) return;                                 // he is clear nearly always: thirty times a second is soon enough to see that he is not
-    easeLook=.03;
     Pose& p=g.fleet[ride];
     const double deep=Buried(g,ride,p);
-    if(deep<=std::max(.04,yielded+.02)) { easing=0.; return; }
+    // Over a stone or a wall no higher than his axles he can drive on or back by himself: sliding him off it only takes the gas out of his hand.
+    bool low=false;
+    if(deep>.04 && deep<.2) { Pose q=p; q.z+=.2; low=Buried(g,ride,q)<=.04; }
+    if(low || deep<=std::max(.04,yielded+.02)) { easing=0.; easeLook=.03; return; }
+    if(easing>0. && deep>easeDeep+.04) easing=0.;                         // he rises or falls past something else meanwhile, and there it is the wrong way: look again
     if(easing<=0.) {
+        if(easeLook>0.) return;
         double gone=0.;
         if(!Aside(g,ride,p,4.,easeX,easeY,gone)) { easeLook=.4; return; }
-        easing=.35;
+        easing=.35; easeLook=.1; easeDeep=deep;
     }
+    easeDeep=std::min(easeDeep,deep);
     easing-=dt;
     const double step=std::min(9.,.8+8.*deep)*dt;
     p.x+=easeX*step; p.y+=easeY*step;

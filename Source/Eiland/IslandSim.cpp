@@ -728,9 +728,10 @@ struct Refuge
         return far;
     }
     // Can he get well away from here? Straight on in some direction, or else round the corners.
+    bool Dead(double x,double y,double z) const { for(const Waypoint& d:dead) if(abs(d.x-x)<1. && abs(d.y-y)<1. && abs(d.z-z)<1.) return true; return false; }
     bool Leads(double x,double y,double z)
     {
-        for(const Waypoint& d:dead) if(abs(d.x-x)<1. && abs(d.y-y)<1. && abs(d.z-z)<1.) return false;
+        if(Dead(x,y,z)) return false;
         const double far=foot?30.:60.,room=12.;
         for(int k=0;k<16;k++) {
             const double a=Tau*(k*7%16)/16.;
@@ -848,6 +849,7 @@ struct Refuge
     {
         // Above the beach, or on a jetty.
         if(z<=(mud?.3:here && !foot?.9:dry) && !(foot && z>=1. && z>Surface(x,y)+.5)) return false;      // who waits on the beach already is fine there
+        if(reach>6. && !here && g.Obstructed(x,y,z+.2,3.)) return false;       // something right at its middle: no need to feel for its wings
         if(Wet(x,y,z) || !Head(x,y,z) || (foot && Carries(x,y,z,2.3))) return false;
         // Level enough, and no corner over an edge.
         const double e=foot?.5:2.,drop=foot?.5:1.1;
@@ -929,6 +931,7 @@ struct Refuge
         if(!Stands(x,y,z,here)) return false;
         if(open && !Sky(x,y,z,here)) return false;
         if(foot) return Leads(x,y,z);
+        if(kind==Kind::Car && !wings && Dead(x,y,z)) return false;          // that room was looked at before and has no way out: no need to try sixteen headings there
         if((kind==Kind::Heli || kind==Kind::Plane) && !Sky(x,y,z,here)) return false;
         // Not with its nose against a wall or over the water, when it can just as well stand the other way.
         // Anything with wings also needs room to get off the ground. Whoever only asks for a place keeps his heading.
@@ -987,7 +990,7 @@ struct Refuge
     {
         Pose spot;
         if(Nearest(around,spot)) return spot;
-        if(kind==Kind::Plane || kind==Kind::Heli) { lanes=false; if(Nearest(around,spot)) return spot; }
+        if(lanes && (kind==Kind::Plane || kind==Kind::Heli)) { lanes=false; if(Nearest(around,spot)) return spot; }
         run=0.;      // no room for a take-off anywhere near: then just a spot to stand
         return kind==Kind::Plane && Nearest(around,spot)?spot:Game::Home(foot?Foot:boat?Launch:Rally);
     }
@@ -1030,8 +1033,9 @@ bool Game::Obstructed(double x,double y,double z,double radius,double tall) cons
 {
     bool found=rail.Solid(x,y,z,radius) || rail.hef.Solid(x,y,z,radius) || toybox.Solid(x,y,z,radius,tall) || dinos.Solid(x,y,z,radius,tall) || dieren.Solid(x,y,z,radius,tall) || schat.Solid(*this,x,y,z,radius,tall) || stadion.Solid(x,y,z,radius) || werf.Solid(x,y,z,radius,tall) || dorp.Solid(x,y,z,radius,tall) || tocht.Solid(x,y,z,radius,tall) || space.Solid(x,y,z,radius,tall) || pencil.Solid(x,y,z,radius,tall) || regie.Solid(x,y,z,radius,tall);
     crash.Walls(walls).Near(x,y,radius,[&](int i) {
+        if(found) return;
         const Block& b=walls[i];
-        found|=b.At(z,tall) && !(tall>1. && b.deck && b.top<=z+.55) && b.Touches(x,y,radius);
+        found=b.At(z,tall) && !(tall>1. && b.deck && b.top<=z+.55) && b.Touches(x,y,radius);
     });
     return found;
 }
@@ -1191,11 +1195,15 @@ double Game::Stand(double x,double y,double z) const
 // Search outwards for a spot that suits the ride: open water for boats, firm ground clear of scenery
 // for everything else, and always with a way on from there. He never comes back in a closed room,
 // behind a wall or at the bottom of a pool.
-Pose Game::Place(Kind kind,const Pose& around,double size,int mover) const
+Pose Game::Place(Kind kind,const Pose& around,double size,int mover,std::vector<Waypoint>* dead) const
 {
     Refuge way(*this,kind,size);
     way.mover=mover;
-    return way.Find(around);
+    if(dead) way.dead.swap(*dead);         // what a search close by found shut a moment ago
+    if(mover>=0) way.lanes=false;          // where all of it fits, and near him: a plane still gets its fifty metres, not a whole lane as wide as its wings
+    const Pose found=way.Find(around);
+    if(dead) way.dead.swap(*dead);
+    return found;
 }
 
 // Swap into any ride on the spot. Staying in the same family keeps the motion,
@@ -1724,6 +1732,12 @@ void Game::Step(const Control& asked,double seconds)
         if (splashTimer>0.) {
             splashTimer-=dt;
             if (splashTimer<=0.) {
+                // Not back into something that stands there by now, or that it was in before: from there it would only slide into the water again.
+                if(active!=Foot && KindOf(active)!=Kind::Boat && Buried(*this,active,safe)>.1) {
+                    Refuge way(*this,Shifter()?Kind::Car:KindOf(active),Ride().length);
+                    way.wings=Shifter(); way.mover=active; way.mud=Wades(Ride());
+                    safe=way.Find(safe);
+                }
                 fleet[active]=safe;
                 SetActive(active);
             }
@@ -2039,7 +2053,9 @@ void Game::Move(const Control& c,double dt)
             p.x=prev.x; p.y=prev.y;
             const bool byX=!shut(x,prev.y),byY=!byX && !shut(prev.x,y); bool round=false;
             // A pole of a jetty right in front of him: he swims round it. (Straight at it the way that is left along it is no way at all: there he hung.)
-            if((byX?abs(x-prev.x):byY?abs(y-prev.y):0.)<.4*std::hypot(x-prev.x,y-prev.y)) if(const double fx=std::cos(p.yaw),fy=std::sin(p.yaw);Slim(prev.x+fx*.45,prev.y+fy*.45,prev.z,.35)) {
+            // Also when he leans on the jetty itself: its poles stand out a hand's breadth, and he stuck behind every one.
+            const auto pole=[&](double at,double to) { bool one=false; crash.Walls(walls).Near(at,to,.35,[&](int i) { const Block& b=walls[size_t(i)]; one|=b.top>=prev.z+.5 && b.low<=prev.z+1.4 && b.halfX<.62 && b.halfY<.62 && b.Away(at,to)<=.35; }); return one; };
+            if((byX?abs(x-prev.x):byY?abs(y-prev.y):0.)<.4*std::hypot(x-prev.x,y-prev.y)) if(const double fx=std::cos(p.yaw),fy=std::sin(p.yaw);Slim(prev.x+fx*.45,prev.y+fy*.45,prev.z,.35) || pole(prev.x+fx*.45,prev.y+fy*.45)) {
                 for(int k=1;k<=10;k++) { const double off=(k%2?.18:-.18)*((k+1)/2); if(shut(prev.x-fy*off,prev.y+fx*off) || shut(prev.x-fy*off+fx*.3,prev.y+fx*off+fy*.3)) continue; const double pace=clamp(off,-1.2*dt,1.2*dt); if(!shut(prev.x-fy*pace,prev.y+fx*pace)) { p.x-=fy*pace; p.y+=fx*pace; round=true; } break; }
             }
             if(!round) { if(byX) p.x=x; else if(byY) p.y=y; }
