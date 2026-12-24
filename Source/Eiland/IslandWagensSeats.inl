@@ -1,8 +1,8 @@
 // Written by Tools/wagens/stoelen.py out of the models of round six: where he sits. Included at the end of IslandSeats.inl.
 {"Motor",-.195,0.,.785,true,false,4.},
 {"Skateboard",0.,0.,.117,false,true,0.},
-{"Badkuip",-.18,0.,.4,true,false,14.},
-{"Bed",-.1,0.,.665,true,false,6.},
+{"Badkuip",-.11,0.,.4,true,false,14.},
+{"Bed",-.03,0.,.665,true,false,6.},
 {"Sneeuwscooter",-.42,0.,.655,true,false,3.},
 {"Slee",-.22,0.,.35,true,false,6.},
 {"Hovercraft",-.36,-.34,.965,true,false,8.},

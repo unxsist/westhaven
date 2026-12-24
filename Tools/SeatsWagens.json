@@ -1,8 +1,8 @@
 {
  "Motor": {"own": false, "room": "Bars", "eye": [0.18, 0.0, 1.29], "tilt": -14, "dials": [0.538, 0.0, 1.052, -0.8, 0.0, 0.6, 0.186, 0.078], "pod": 1, "beside": [-0.64, 0.0, 1.615]},
  "Skateboard": {"own": false, "room": "Open", "eye": [0.11, 0.04, 1.12], "tilt": -13, "beside": [-0.3, 0.0, 1.337]},
- "Badkuip": {"own": false, "room": "Open", "eye": [0.05, 0.0, 1.16], "tilt": -10, "beside": [-0.74, 0.0, 1.24]},
- "Bed": {"own": false, "room": "Open", "eye": [0.26, 0.0, 1.19], "tilt": -10, "beside": [-0.74, -0.28, 1.44]},
+ "Badkuip": {"own": false, "room": "Open", "eye": [0.12, 0.0, 1.16], "tilt": -10, "beside": [-0.74, 0.0, 1.24]},
+ "Bed": {"own": false, "room": "Open", "eye": [0.33, 0.0, 1.19], "tilt": -10, "beside": [-0.74, -0.28, 1.44]},
  "Sneeuwscooter": {"own": false, "room": "Bars", "eye": [-0.1, 0.0, 1.32], "tilt": -14, "dials": [0.37, 0, 0.895, -0.9, 0, 0.43, 0.18, 0.076], "pod": 1, "beside": [-0.84, 0.0, 1.388]},
  "Slee": {"own": false, "room": "Open", "eye": [-0.15, 0.0, 0.99], "tilt": -16, "beside": [-0.5, 0.0, 1.07], "fov": 82},
  "Hovercraft": {"own": false, "room": "Open", "eye": [-0.02, -0.34, 1.5], "tilt": -10, "dials": [0.68, -0.32, 1.135, -0.9, 0, 0.43, 0.2, 0.084], "pod": 1, "beside": [-0.44, 0.34, 1.685]},

@@ -47,6 +47,7 @@ const std::vector<std::vector<Dot>>& Slides();
 // How well a plant likes this spot besides what its own row says, 0..1: nothing on the ice; on a narrow ledge in a cliff trees stand in clumps with gaps, never as a hedge. tall: metres, 0 for a stone.
 double Fits(double tall,bool rock,double x,double y,double z);
 double Tide(double hours);                                      // how high the sea stands on the mud flats, metres above its usual level (0 .. .34); twice a day, as on the Wadden
+std::vector<double> TideNet(int a0,int b0,int cols,int rows,double step);      // the same for a whole net at once, row after row: (a0+i)*step, (b0+j)*step
 double TideShare(double x,double y);                            // how much of that this spot gets: 1 on the flats, less and less towards the open sea, so that the sheet of water has no edge
 }
 }

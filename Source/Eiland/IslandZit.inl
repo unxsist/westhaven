@@ -27,12 +27,14 @@ const FGrasp* GraspOf(const char* Id,const char* Body)
 }
 
 // What he holds goes round with a piece of the model: of the rides of round six the axis stands in the table of their pieces (IslandWagensParts.inl).
-struct FPost { const char *Id,*Name,*Goes; double X,Y,Z,Bx,By,Bz,Amount; };                // a place on the axis and its way (ahead, right, up); how many times the angle of the front wheels it turns
+struct FPost { const char *Id,*Name,*Goes; double X,Y,Z,Bx,By,Bz,Amount,Rate,Phase; bool Paddle() const { return *Goes=='S' && Goes[1]=='w'; } };                // a place on the axis and its way (ahead, right, up); how many times the angle of the front wheels it turns
 static constexpr FPost Posts[]={
-#define WAGEN_PART(Ride,Piece,How,Ax,Ay,Az,Bx,By,Bz,Amount,Rate,Phase,On,Coat,Clear) {Ride,Piece,#How,Ax,Ay,Az,Bx,By,Bz,Amount},
+#define WAGEN_PART(Ride,Piece,How,Ax,Ay,Az,Bx,By,Bz,Amount,Rate,Phase,On,Coat,Clear) {Ride,Piece,#How,Ax,Ay,Az,Bx,By,Bz,Amount,Rate,Phase},
 #include "IslandWagensParts.inl"
 };
 constexpr double PostSteer=28.65;                                                          // degrees of the front wheels with the steering all the way over (.5 in IslandWagensShow.cpp)
+// The paddle of the kayak does not turn with the steering but goes to and fro by itself: as far as MovedBy (IslandWagens.cpp) has it at this moment, degrees.
+double Paddles(const FPost& P,double Time,double Speed) { return FMath::RadiansToDegrees(P.Amount*FMath::Sin(Time*P.Rate+P.Phase)*(.18+.82*FMath::Min(1.,FMath::Abs(Speed)/9.))); }
 const FPost* PostOf(const FGrasp& H)
 {
     constexpr int Many=int(sizeof(Grasps)/sizeof(Grasps[0]));
@@ -41,8 +43,8 @@ const FPost* PostOf(const FGrasp& H)
         FList L;
         for(int i=0;i<Many;i++) {
             double Near=.62;
-            for(const FPost& P:Posts) if(!std::strcmp(P.Goes,"Steer") && !std::strcmp(P.Id,Grasps[i].Id)) {
-                bool bHeld=false; for(const char* Name:{"Stuur","Stang","Vork","Knuppel","Oren","Helm"}) bHeld|=!std::strcmp(P.Name,Name);
+            for(const FPost& P:Posts) if((!std::strcmp(P.Goes,"Steer") || !std::strcmp(P.Name,"Peddel")) && !std::strcmp(P.Id,Grasps[i].Id)) {
+                bool bHeld=false; for(const char* Name:{"Stuur","Stang","Vork","Knuppel","Oren","Helm","Peddel"}) bHeld|=!std::strcmp(P.Name,Name);
                 const double Dx=P.X-Grasps[i].X,Dy=P.Y-Grasps[i].Y,Dz=P.Z-Grasps[i].Z,Off=FMath::Sqrt(Dx*Dx+Dy*Dy+Dz*Dz);
                 if(bHeld && Off<Near) { Near=Off; L.Of[i]=&P; }
             }
@@ -71,6 +73,7 @@ struct FSeated
 {
     const FGrasp* Known=nullptr; double Slips[2]={0.,0.},Given=1.; double Bend=0.,Slide=0.,Hinge=0.;       // how far he bends over, moves up and leans from his hips to reach it: worked out once for a ride
     FEase Turn; FSway Fore,Side,Up,Nod,Tip;                    // his body on the seat: ahead, to the side, up and down; and his head after it
+    double Went=0.;                                            // how far what he holds is turned, degrees (for the test)
     double Far=0.;                                             // how far his hands are from where they should be, centimetres (for the test)
     double Rocks=0.;                                           // 0 to 1: he is too small for the lowest pedal, and rocks his hips from side to side to get there
     double Rolled=0.,Loses=0.;                                 // how many metres the ride has rolled (IslandWagensShow.cpp), for his feet on the pedals; and how far those are off them at most
@@ -117,6 +120,13 @@ struct FSeated
         if(Like) for(int i=0;i<Kinds;i++) if(const int K=B::Keep[i].Bone; e?K>B::HandR && K<=B::Pi2R:K>B::HandL && K<=B::Pi2L) St.Turn[i]=Like->Turn[i];
         const float Sg=e?-1.f:1.f; const FVector3f Y(0.f,1.f,0.f); auto &T1=St.Turn[Place(e?B::Th1R:B::Th1L)],&T2=St.Turn[Place(e?B::Th2R:B::Th2L)]; T1=About(Y,Sg*38.f)*T1; T2=About(Y,Sg*22.f)*T2;
     }
+    // A stick is for one hand: the one it stands on the side of, or his right one. And a wheel that stands beside him and not ahead of him (the
+    // swan, for two) he holds with the hand on that side, by the piece of the rim that is nearest to him. The other lies on his knee. -1: both.
+    static int One(const FGrasp& H,const FSaddle& S)
+    {
+        if(H.Kind==EGrasp::Stick) return H.Y<S.Y-.10?0:1;
+        return H.Kind==EGrasp::Wheel && FMath::Abs(double(H.Y)-S.Y)>.16?H.Y>S.Y?1:0:-1;
+    }
     // Turned: degrees, + = to the right.
     static FGrip Real(const FGrasp& H,const FSaddle& S,int e,double Turned)
     {
@@ -133,6 +143,10 @@ struct FSeated
         const FVector3f Top=Along(S,FMath::Sin(T),0.,FMath::Cos(T)), Him=Along(S,-FMath::Cos(T),0.,FMath::Sin(T)), Mid=Into(S,H.X,H.Y,H.Z);
         if(H.Kind==EGrasp::Stick) return {Mid,Top,Him};
         if(H.Kind==EGrasp::Levers) return {Mid+L*float(Sg*H.R*100./S.Big),Top,Him};
+        if(One(H,S)==e) {      // like a bar that lies: his palm on it, his thumb to the middle of him
+            const double Goes2=30.*(1.-2./(1.+FMath::Exp(Turned/15.))),A=FMath::DegreesToRadians(180.+Goes2),Sa=FMath::Sin(A),Ca=FMath::Cos(A);
+            return {Mid-(L*float(Sa)-Top*float(Ca))*(H.R*100.f/float(S.Big)),(L*float(Ca)+Top*float(Sa))*float(Sg),Along(S,-.94,0.,.34)};
+        }
         // The flatter the wheel, the nearer to him he takes it, a little. And his hands do not go all the way round with it: the one that comes
         // towards him would have to break its wrist, so there the rim slips through his fist, on a flat wheel sooner than on one that stands.
         const double Goes1=-Sg*Turned,Most=Goes1>0.?FMath::Max(10.,44.-.5*H.Tilt):90.-.9*FMath::Min(double(H.Tilt),75.),Gone=Most*(1.-2./(1.+FMath::Exp(2.*Goes1/Most)));
@@ -231,9 +245,8 @@ struct FSeated
         }
         const double Steer=FMath::Clamp(Turn.At,-1.,1.);
         const FPost* Post=H?PostOf(*H):nullptr;
-        const double Most2=!H?0.:H->Kind==EGrasp::Wheel?S.bUp?16.:46.:Post?Post->Amount*PostSteer*island::LockOf(H->Id):!std::strcmp(H->Id,"Crossmotor")?29.:0.;       // the bars of the motorbike turn; those of the others are cast in one piece
-        // A stick is for one hand: the one it stands on the side of, or his right one. The other lies on his knee.
-        const int Alone=H && H->Kind==EGrasp::Stick?(H->Y<S.Y-.10?0:1):-1;
+        const double Most2=!H?0.:H->Kind==EGrasp::Wheel?S.bUp?16.:46.:Post?Post->Paddle()?FMath::RadiansToDegrees(Post->Amount):Post->Amount*PostSteer*island::LockOf(H->Id):!std::strcmp(H->Id,"Crossmotor")?29.:0.;       // the bars of the motorbike turn; those of the others are cast in one piece
+        const int Alone=H?One(*H,S):-1; const bool bRim=H && H->Kind==EGrasp::Wheel && Alone<0;
         if(Alone>=0) { const double To=Alone?-11.:11.; By(B::Spine,About(Z,To*.4)*About(Y,To*.5)); By(B::Chest,About(Z,To*.6)*About(Y,To*.3)); By(B::Neck,About(Z,-To*.5)*About(Y,-To*.4)); By(B::Head,About(Z,-To*.5)*About(Y,-To*.4)); }      // that shoulder ahead and down
         const bool bFirst=H!=Known;
         if(H && H!=Known) {
@@ -245,7 +258,7 @@ struct FSeated
                 for(int e=0;e<2;e++) for(const double Part:{0.,H->Kind!=EGrasp::Bars?.6:bHips?.35:0.,H->Kind!=EGrasp::Bars?-.6:bHips?-.35:0.}) {
                     if(Alone>=0 && e!=Alone) continue;
                     const int A=e?B::UarmR:B::UarmL,M=e?B::FarmR:B::FarmL,E=e?B::HandR:B::HandL;
-                    const FGrip On=Real(*H,S,e,Part*Most2); const FVector3f Wrist=Fist(e,On,Elbow(Him,e,On.At,OutWay(*H,e)),H->Kind==EGrasp::Wheel).Wrist;
+                    const FGrip On=Real(*H,S,e,Part*Most2); const FVector3f Wrist=Fist(e,On,Elbow(Him,e,On.At,OutWay(*H,e)),bRim).Wrist;
                     if(bHips) { FQuat4f Shrugs; const double Arm=double((Him.P[M]-Him.P[A]).Size()+(Him.P[E]-Him.P[M]).Size()); Most=FMath::Max(Most,(Shoulder(Him,e,Wrist,Shrugs)-.945)*Arm); continue; }
                     Most=FMath::Max(Most,double((Wrist-Him.P[A]).Size()-((Him.P[M]-Him.P[A]).Size()+(Him.P[E]-Him.P[M]).Size())*.925f));
                 }
@@ -262,10 +275,12 @@ struct FSeated
             }
         }
         const double Wish=Round?*Round:Most2*Steer;
-        const double Far2=H && H->Kind==EGrasp::Bars?FMath::Sqrt(Wish*Wish+16.)-4.:0.;                 // the outer grip goes away from him
+        const bool bPaddle=Post && Post->Paddle(); Went=Wish;
+        const double Far2=H && H->Kind==EGrasp::Bars && !bPaddle?FMath::Sqrt(Wish*Wish+16.)-4.:0.;                 // the outer grip goes away from him
         if(H) { FromHips(St,Hinge); Bow(St,Bend+Far2*.3,Slide+Far2*.35); }
         // His shoulders go round with the bars of a motorbike.
-        if(H && H->Kind==EGrasp::Bars) { By(B::Spine,About(Z,Wish*.42)); By(B::Chest,About(Z,Wish*.42)); By(B::Neck,About(Z,-Wish*.34)); By(B::Head,About(Z,-Wish*.34)); }
+        if(bPaddle) { By(B::Spine,About(Y,Wish*.10)*About(Z,-Wish*.16)); By(B::Chest,About(Y,Wish*.14)*About(Z,-Wish*.20)); By(B::Neck,About(Y,-Wish*.10)*About(Z,Wish*.16)); By(B::Head,About(Y,-Wish*.12)*About(Z,Wish*.18)); }      // the shoulder over the blade that is in the water goes down and ahead
+        else if(H && H->Kind==EGrasp::Bars) { By(B::Spine,About(Z,Wish*.42)); By(B::Chest,About(Z,Wish*.42)); By(B::Neck,About(Z,-Wish*.34)); By(B::Head,About(Z,-Wish*.34)); }
         if(const FPedals* P=H && Rocks>0.?PedalsOf(H->Id,0):nullptr) {
             const double A=P->Geared*Rolled-P->Phase,Low=FMath::Sin(A)*Rocks; auto& Hips=St.Shift[B::Keep[Place(B::Pelvis)].Moves];      // 1: his right foot is down
             By(B::Pelvis,About(Y,-10.*Low)); By(B::Spine,About(Y,7.*Low)); By(B::Chest,About(Y,4.*Low)); Hips.X-=float(2.6*Low); Hips.Z-=float(2.2*FMath::Abs(Low));
@@ -289,7 +304,7 @@ struct FSeated
         // ---- His hands.
         static FStance Plain; static FBody Straight; Read(EClip::Drive,0.,Plain); All(Plain,Straight);
         struct FHold { FQuat4f Hand; FVector3f Goal; } Holds[2];
-        const auto Hold=[&](int e,double Turned) { const FGrip On=Real(*H,S,e,Turned); const FFist F=Fist(e,On,Elbow(Bones,e,On.At,OutWay(*H,e)),H->Kind==EGrasp::Wheel); Holds[e]={F.Hand,F.Wrist}; };
+        const auto Hold=[&](int e,double Turned) { const FGrip On=Real(*H,S,e,Turned); const FFist F=Fist(e,On,Elbow(Bones,e,On.At,OutWay(*H,e)),bRim); Holds[e]={F.Hand,F.Wrist}; };
         const auto Short=[&](int e,double Part) {
             const int A=e?B::UarmR:B::UarmL,M=e?B::FarmR:B::FarmL,E=e?B::HandR:B::HandL;
             return double((Holds[e].Goal-Bones.P[A]).Size()-((Bones.P[M]-Bones.P[A]).Size()+(Bones.P[E]-Bones.P[M]).Size())*float(Part));
@@ -301,7 +316,7 @@ struct FSeated
             // Where he cannot reach the wheel any more it slips through his hand: he holds it at the first place on the way to his own
             // side of it that he can reach, or else at the place that is nearest to him. Of a wheel that lies flat that is not its side.
             constexpr double Easy=Soft; constexpr int Tries=16;
-            const double Mine=e?34.:-34.,Goes=(Mine-Wish)/Tries; double From=Wish,Best=Wish,Least=Short(e,Easy); bool bFound=Least<=0.;
+            const double Mine=Alone>=0?0.:e?34.:-34.,Goes=(Mine-Wish)/Tries; double From=Wish,Best=Wish,Least=Short(e,Easy); bool bFound=Least<=0.;
             for(int k=1;k<=Tries && !bFound;k++) {
                 const double T=Wish+Goes*k; Hold(e,T); const double Off=Short(e,Easy);
                 if(Off<=0.) { double Lo=T,Hi=From; for(int i=0;i<9;i++) { const double Half=(Lo+Hi)*.5; Hold(e,Half); (Short(e,Easy)>0.?Hi:Lo)=Half; } Best=Lo; bFound=true; }
@@ -330,6 +345,16 @@ struct FSeated
         }
         // Not from one picture to the next: his arms can be at their end for one picture only.
         Given=bFirst || Dt<=0.?Gives:FMath::Clamp(Gives,Given-14.*Dt,Given+6.*Dt); Sways(Given);
+        // ---- His feet, before his hands: one of them may lie on his knee.
+        const FPedals* Turns=PedalsOf(H->Id,0); Loses=0.;
+        if(H->Fy>0.f) for(int e=0;e<2;e++) {
+            const int A=e?B::ThighR:B::ThighL,M=e?B::ShinR:B::ShinL,E=e?B::FootR:B::FootL; const float Sg=e?-1.f:1.f;
+            FVector3f Ball=Into(S,H->Fx,S.Y-Sg*H->Fy,H->Fz); double Toes=4.+(e?7.*Gas:0.); if(Turns) Pedal(*Turns,S,e,Ball,Toes);
+            const FQuat4f Lies=About(Z,-Sg*(5.+9.*H->Out))*About(X,-Toes)*About(X,-S.Back);
+            const FVector3f Goal=Ball-Lies.RotateVector(FVector3f(0.f,7.4f,-B::Rest[E].Z+1.2f));
+            const double Hangs=double(Reach(St,Bones,A,M,E,Goal,FVector3f(Sg*(.15f+.9f*H->Out),.75f,.65f))); if(Turns) Loses=FMath::Max(Loses,Hangs);
+            Bones.G[E]=Lies; Keep(St,Bones,E,Lies);
+        }
         for(int e=0;e<2;e++) {
             const int A=e?B::UarmR:B::UarmL,M=e?B::FarmR:B::FarmL,E=e?B::HandR:B::HandL;
             const bool bHolds=Alone<0 || e==Alone; FQuat4f R,Hand=Holds[e].Hand; FVector3f Goal=Holds[e].Goal;
@@ -343,16 +368,8 @@ struct FSeated
             Bones.G[M]=FQuat4f(Arm,FMath::Clamp(Twist*.55f,-1.2f,1.2f))*Bones.G[M]; Keep(St,Bones,M,Bones.G[M]);
             Bones.G[E]=Hand; Keep(St,Bones,E,Hand);
         }
-        // ---- His feet.
-        const FPedals* Turns=PedalsOf(H->Id,0); Loses=0.;
-        if(H->Fy>0.f) for(int e=0;e<2;e++) {
-            const int A=e?B::ThighR:B::ThighL,M=e?B::ShinR:B::ShinL,E=e?B::FootR:B::FootL; const float Sg=e?-1.f:1.f;
-            FVector3f Ball=Into(S,H->Fx,S.Y-Sg*H->Fy,H->Fz); double Toes=4.+(e?7.*Gas:0.); if(Turns) Pedal(*Turns,S,e,Ball,Toes);
-            const FQuat4f Lies=About(Z,-Sg*(5.+9.*H->Out))*About(X,-Toes)*About(X,-S.Back);
-            const FVector3f Goal=Ball-Lies.RotateVector(FVector3f(0.f,7.4f,-B::Rest[E].Z+1.2f));
-            const double Hangs=double(Reach(St,Bones,A,M,E,Goal,FVector3f(Sg*(.15f+.9f*H->Out),.75f,.65f))); if(Turns) Loses=FMath::Max(Loses,Hangs);
-            Bones.G[E]=Lies; Keep(St,Bones,E,Lies);
-        } else if(S.bUp) Plant(St,Bones,Stood);
+        if(H->Fy>0.f) {}
+        else if(S.bUp) Plant(St,Bones,Stood);
         else By(B::FootR,About(X,-7.*Gas));
         All(St,Bones);
     }
