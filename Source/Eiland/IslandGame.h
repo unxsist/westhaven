@@ -1686,7 +1686,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     // The animals he rides on (IslandDierenShow.cpp, IslandDierenGast.inl): Game.dieren moves them.
     struct FDierShow {
         UInstancedStaticMeshComponent *Body[island::Dieren::Count]{},*Egg[4]{}; TArray<float> Bent; FTransform Was[island::Dieren::Count],EggWas[4]; bool bWas[island::Dieren::Count]{};
-        bool bTried=false,bAny=false,bSeen=false,bNew=true; int Heard=0,Bent0=0,Beats=0,Breath=0,Snuffelt=-1; double Love=0.,Arms=0.,NextWake=0.,HandX=0.,HandY=0.,Groet=0.,Wei=0.,Vlinder[2]={0.,0.},VlinderBij[2]={0.,0.},VlinderRust[2]={25.,70.},VlinderKijk[2]={0.,0.},VlinderDaar[2]={9.,9.}; float HisRow=-1.f; uint32 Told=0; TArray<FVector4> Flits; int Nep=-1; double NepOpzij=7.;
+        bool bTried=false,bAny=false,bSeen=false,bNew=true,bStil=false; int Heard=0,Bent0=0,Beats=0,Breath=0,Snuffelt=-1; double Love=0.,Arms=0.,NextWake=0.,HandX=0.,HandY=0.,Groet=0.,Wei=0.,Vlinder[2]={0.,0.},VlinderBij[2]={0.,0.},VlinderRust[2]={25.,70.},VlinderKijk[2]={0.,0.},VlinderDaar[2]={9.,9.}; float HisRow=-1.f; uint32 Told=0; TArray<FVector4> Flits; int Nep=-1; double NepOpzij=7.;
         island::DierenView View;
     } DierShow;
     bool DressDieren();

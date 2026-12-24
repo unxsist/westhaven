@@ -30,6 +30,7 @@ struct Dieren::Wild
         Doet doet=Doet::Rust; double clock=0.,wait=1.,luck=0.,stroke=0.,joy=0.,call=0.,val=0.,hop=-1.; int maat=-1,voices=0; bool tikker=false;
         double helX=0.,helY=0.,lag=0.; int beurt=0;
         bool jong=false,mee=false,vliegt=false,weg=false; double duik=0.,pitch=0.,bank=0.,flap=0.; int gat=0;      // mee: it rides on the roof of his car; duik: down its hole; vliegt: on its wings
+        bool inBeek=false;                                           // it is in a stream or a tarn on the land (looked at when it thinks)
         double kwijt=0.; bool waadt=false;                           // how long it has been far behind the one of its family that he rides; and then it follows through water too
         double kauwt=0.,zat=0.; int hapjes=0;                        // it chews; it has had enough for now; how many bites it had (IslandDierenVoer.cpp)
         dino::Body body; dino::Feel feel; dino::Place at;
@@ -92,7 +93,7 @@ struct Dieren::Wild
     double vijverX=0.,vijverY=0.,vijverZ=0.;
     bool Vijver(double x,double y,double more=0.) const { return gebouwd && std::abs(x-vijverX)<VijverHalfX+more && std::abs(y-vijverY)<VijverHalfY+more; }
     static constexpr int Scholen=Walvissen;
-    struct Pod { bool is=false,mee=false,gehoord=false; double x=0.,y=0.,way=0.,wil=0.,kijkt=1.,draait=0.,sprong=20.,roept=-1.,lag=0.,zingt=9.,ronde=0.,kant=1.,sinds=0.; int zoekt=0,nr=0,sprongen=0,pluimen=0; } zwemt;
+    struct Pod { bool is=false,mee=false,gehoord=false; double x=0.,y=0.,way=0.,wil=0.,kijkt=1.,draait=0.,sprong=20.,roept=-1.,lag=0.,zingt=9.,ronde=0.,kant=1.,sinds=0.; int zoekt=0,nr=0,sprongen=0,pluimen=0,antwoorden=0; } zwemt;
     std::array<Dier,Scholen> school;
     std::vector<char> kratGoed;                                            // which of the crates along the roads stand free (Dieren::Kratten)
     double kistX=0.,kistY=0.,kistZ=-1.;                                    // the crate with apples beside the stable
