@@ -1,5 +1,6 @@
 // See IslandBruggen.h. The measures of the parts are those of Tools/bruggen/*.py.
 #include "IslandBruggen.h"
+#include "IslandSolid.h"
 #include "IslandRail.h"
 #include <algorithm>
 #include <array>
@@ -207,5 +208,16 @@ void Zet(Game& game)
     const Plan& p=Overgangen();
     game.walls.insert(game.walls.end(),p.muur.begin(),p.muur.end()); game.stairs.insert(game.stairs.end(),p.trap.begin(),p.trap.end()); game.windings.insert(game.windings.end(),p.wentel.begin(),p.wentel.end());
     game.chutes.insert(game.chutes.end(),p.lift.begin(),p.lift.end()); game.spots.insert(game.spots.end(),p.doe.begin(),p.doe.end()); game.basins.insert(game.basins.end(),p.bekken.begin(),p.bekken.end());
+}
+}
+
+// What he walks into, climbs or floats through has every wall and stair in the plan above, and Tests/Bruggen goes all of those ways. The measured walls (IslandCuts.inl) fill the opening
+// in the railing and under the crane where he steps into the basket, the opening in the kerb and the stairs of the huts and of the great arch, the sand castle, and the river under the animals.
+namespace island
+{
+void OwnBridge(const std::string& mesh,std::vector<Cut>& cuts)
+{
+    for(const char* own:{"SM_BruggenKraan","SM_BruggenSteiger","SM_BruggenVlot","SM_BruggenFjordDek","SM_BruggenWadDek","SM_BruggenWadHut","SM_BruggenBoogRib","SM_BruggenBoogTrap","SM_BruggenBoogBordes","SM_BruggenBoogKroon","SM_BruggenZandkasteel","SM_BruggenRiv"})
+        if(mesh.rfind(own,0)==0) cuts.clear();
 }
 }
