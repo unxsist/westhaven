@@ -240,6 +240,15 @@ void FStadionShow::FeastFire()
     Pawn.StartShow(island::vuur::Stage::Stadium,FVector(PitchX+96.,0.,Ground+4.),FVector2D(PitchX,0.),true,false,.5);
 }
 
+// What is painted once waits for the real letters: while an uncooked game still makes the picture, a grey one stands in for it (24 Dec: a grey patch on his back for a whole film).
+bool FStadionShow::Sharp(UTexture2D* Picture)
+{
+#if WITH_EDITOR
+    if(Picture && Picture->IsDefaultTexture()) return false;   // only the editor makes pictures while the game runs; the packaged game does not know this question
+#endif
+    return Picture && Picture->GetResource() && Picture->IsFullyStreamedIn();
+}
+
 bool FStadionShow::Paint(UTextureRenderTarget2D*& Into,const FString& Name,int Number)
 {
     if(!Into) {
@@ -248,7 +257,7 @@ bool FStadionShow::Paint(UTextureRenderTarget2D*& Into,const FString& Name,int N
         Into->InitAutoFormat(256,256); Into->UpdateResourceImmediate(true); Into->AddToRoot();
     }
     if(!Letters) { Letters=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Plek/T_PlekLetters.T_PlekLetters")); if(Letters) { Letters->AddToRoot(); Letters->SetForceMipLevelsToBeResident(1.e7f); } }
-    if(!Into->GetResource() || !Letters || !Letters->GetResource() || !Letters->IsFullyStreamedIn()) return false;
+    if(!Into->GetResource() || !Sharp(Letters)) return false;
     FCanvas Canvas(Into->GameThread_GetRenderTargetResource(),nullptr,Pawn.GetWorld(),GMaxRHIFeatureLevel);
     Canvas.Clear(FLinearColor::Black);
     if(!Name.IsEmpty()) plekshow::Write(Canvas,Letters,Name,128.,42.,92.,FLinearColor::White,236.);
@@ -519,7 +528,7 @@ void FStadionShow::Words(double Dt)
         case voetbal::Says::Kick: Play(ESound::ball_kick,.55+.02*W.hard,P,1.04-.004*W.hard); break;
         case voetbal::Says::Pass: Play(ESound::ball_kick,.42,P,1.16+.1*FMath::Frac(W.x*.37)); break;
         case voetbal::Says::Shot: {
-            if(Sounds.Has(ESound::stadion_schot)) Play(ESound::stadion_schot,1.15,P); else Play(ESound::ball_kick,1.1,P,.92);
+            if(Sounds.Has(ESound::stadion_schot)) Play(ESound::stadion_schot,.85,P); else Play(ESound::ball_kick,1.1,P,.92);
             Play(ESound::whoosh,.35,P,1.3);
             for(int i=0;i<12;i++) Pawn.Effects.Emit(P+FVector(0.,0.,.06),FVector(Pawn.Effects.Random.FRandRange(-1.6,1.6),Pawn.Effects.Random.FRandRange(-1.6,1.6),Pawn.Effects.Random.FRandRange(.6,2.4)),FLinearColor(.20f,.36f,.07f,.8f),EIslandMask::Leaf,.6,.032,-.01,6.2,7.);
             break; }

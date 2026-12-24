@@ -28,7 +28,7 @@ void FIslandBuilder::Regenboog()
     // ---- The houses, with a warm light at every door.
     for(const auto& H:W.houses) {
         Stad(ANSI_TO_TCHAR(H.model),H.x,H.y,H.z,Deg(H.yaw));
-        Lantern({H.x+FMath::Cos(H.yaw)*.7,H.y+FMath::Sin(H.yaw)*.7,H.z+2.2},FLinearColor(1.f,.74f,.42f),240.,.3);
+        if(FVector Lamp;DoorLamp(H.model,{H.x,H.y,H.z},H.yaw,Lamp)) Lantern(Lamp,FLinearColor(1.f,.74f,.42f),240.,.2);
     }
     // ---- The round deck: racks with fish, a stall, people.
     const double X=vs::PleinX,Y=vs::PleinY,Z=vs::Deck;

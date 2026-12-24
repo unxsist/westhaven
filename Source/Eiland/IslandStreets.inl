@@ -25,6 +25,20 @@ void FIslandBuilder::Loose(const TCHAR* Name,Brittle Kind,double X,double Y,doub
     BurgerSeat(Name,X,Y,Z,Heading);
 }
 
+// Where the little lamp beside the door of a village house hangs, so that its light comes out of it (Tools/stad/koepel.py and visser.py, `lampje`). False: that house has none.
+static bool DoorLamp(const char* Model,const island::Waypoint& Front,double Yaw,FVector& Out)
+{
+    static const struct { const char* Id; double Side,Up; } Lamps[]={
+        {"Wit1",.85,1.95},{"Wit3",1.05,2.40},{"Wit4",-.85,2.05},{"Wit5",-.40,2.0},{"Wit7",.95,2.10},
+        {"Vishuis1",-.50,2.0},{"Vishuis2",.85,2.0},{"Vishuis3",0.,2.0},{"Vishuis4",-.10,2.0},{"Vishuis5",0.,3.50},{"Vishuis6",-.50,2.0},{"Vishuis7",0.,2.0},{"Vishuis8",-.10,2.0}};
+    for(const auto& L:Lamps) if(!FCStringAnsi::Strcmp(Model,L.Id)) {
+        const double C=FMath::Cos(Yaw),S=FMath::Sin(Yaw);
+        Out=FVector(Front.x+C*.22+S*L.Side,Front.y+S*.22-C*L.Side,Front.z+L.Up);
+        return true;
+    }
+    return false;
+}
+
 // A tree in a grate in the pavement: a round crown on a bare trunk, often in blossom.
 void FIslandBuilder::StreetTree(double X,double Y,double Z,double Tall,FRandomStream& Dice,bool bGrate)
 {

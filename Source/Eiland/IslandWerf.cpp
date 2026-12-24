@@ -654,6 +654,8 @@ bool Werf::Solid(double x,double y,double z,double radius,double tall,const Pose
 double Werf::Floor(double x,double y,double z,double f) const
 {
     Each(x,y,0.,[&](const Slab& b,int,int) { const double top=b.a.z+b.high; if(b.deck && top>f && top<=z+.6 && Within(b.a,x,y,b.front,b.back,b.half,0.)) f=top; });
+    // Below the edge of the container quay the ground already goes down to the harbour: the concrete carries him, right up to the edge.
+    if(x>PortEdge-.75 && x<PortEdge+5. && std::abs(y-PortY)<215. && f<3.09 && z>2.49) f=3.09;
     return f;
 }
 

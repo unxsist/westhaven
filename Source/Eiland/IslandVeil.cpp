@@ -435,9 +435,17 @@ void AIslandPilot::Glaze(FShroud::FBody& B,bool bGlass)
         if(B.bAway) { B.bAway=false; for(UStaticMeshComponent* Part:B.Parts) if(Part) Part->SetRenderInMainPass(true); }
         for(int i=0;i<B.Parts.Num();i++) if(B.Parts[i] && B.Wore.IsValidIndex(i)) {
             const auto& Wore=B.Wore[i];
-            for(int m=0;m<B.Parts[i]->GetNumMaterials();m++) if(B.Parts[i]->GetMaterial(m)==RideGlass) B.Parts[i]->SetMaterial(m,Wore.IsValidIndex(m)?Wore[m]:nullptr);
-            // Only now: the engine looks at all materials of a part each time one is set, and glass is not for Nanite.
-            if(B.Coarse.IsValidIndex(i) && B.Coarse[i]) { B.Parts[i]->bDisallowNanite=false; B.Parts[i]->MarkRenderStateDirty(); }
+            // Nanite comes back together with the last pane, not before and not after. The engine looks at all materials of a part each time one is set,
+            // and glass is not for Nanite; and whatever it asks of the card at the last one it waits for. Allowed only afterwards, it waited for a way of
+            // drawing that nobody needs, and the first time a body that had been glass was not there at all for a while (a train he had just got into).
+            const bool bNanite=B.Coarse.IsValidIndex(i) && B.Coarse[i];
+            int Last=-1; for(int m=0;m<B.Parts[i]->GetNumMaterials();m++) if(B.Parts[i]->GetMaterial(m)==RideGlass) Last=m;
+            if(bNanite && Last<0) B.Parts[i]->bDisallowNanite=false;
+            for(int m=0;m<=Last;m++) if(B.Parts[i]->GetMaterial(m)==RideGlass) {
+                if(bNanite && m==Last) B.Parts[i]->bDisallowNanite=false;
+                B.Parts[i]->SetMaterial(m,Wore.IsValidIndex(m)?Wore[m]:nullptr);
+            }
+            if(bNanite) B.Parts[i]->MarkRenderStateDirty();
         }
         B.Wore.Reset(); B.Coarse.Reset();
         return;

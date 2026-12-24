@@ -881,25 +881,18 @@ void FIslandBuilder::Services()
     // cross painted on the street.
     {
         constexpr wijk::Stek Bay=wijk::Place("ziekenhuis"); const wijkplan::FTurned F=wijkplan::Named(Bay,.012);
-        Put(Box,0xf4f4f0,F(0.,0.),{9.6,4.4,.02},F.Turn());
-        Put(Box,0xe02020,F(0.,0.,.008),{3.4,1.,.02},F.Turn(),false);
-        Put(Box,0xe02020,F(0.,0.,.008),{1.,3.4,.02},F.Turn(),false);
+        // The street slopes there: the paint lies along it, or one end hangs in the air.
+        const auto Rise=[&](double U,double V) { const FVector A=F(U,V),B=F(-U,-V); return FVector(A.X-B.X,A.Y-B.Y,FMath::Clamp(Surface(A.X,A.Y)-Surface(B.X,B.Y),-1.2,1.2)); };
+        const FRotator Lies=FRotationMatrix::MakeFromXY(Rise(4.6,0.),Rise(0.,2.)).Rotator();
+        Put(Box,0xf4f4f0,F(0.,0.),{9.6,4.4,.02},Lies);
+        Put(Box,0xe02020,F(0.,0.,.008),{3.4,1.,.02},Lies,false);
+        Put(Box,0xe02020,F(0.,0.,.008),{1.,3.4,.02},Lies,false);
     }
 
     auto& C=Pawn->Callout;
     const auto Hidden=[](USceneComponent* Obj) { Obj->SetVisibility(false,true); return Obj; };
-    // Somebody to find, to help or to bring home.
-    {
-        auto* Root=Part<USceneComponent>();
-        auto* Figure=Part<USkeletalMeshComponent>(Root);
-        Figure->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Figure->SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple")));
-        Figure->SetRelativeRotation(FRotator(0,-90,0));
-        for(int m=0;m<Figure->GetNumMaterials();m++) Figure->SetMaterial(m,Color(m==0?0xff7a1a:0x2a3b55));
-        if(auto* Idle=LoadObject<UAnimationAsset>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle.MM_Idle")))
-            Figure->PlayAnimation(Idle,true);
-        C.Person=Hidden(Root);
-    }
+    // Somebody to find, to help or to bring home: his place here, he himself comes with the people of the town (CrewCalls).
+    C.Person=Hidden(Part<USceneComponent>());
     C.Duck=Hidden(Piece(nullptr,TEXT("SM_Duck")));
     C.Football=Hidden(Piece(nullptr,TEXT("SM_Football")));
     C.BeachBall=Hidden(Piece(nullptr,TEXT("SM_BeachBall")));

@@ -93,15 +93,15 @@
     {What::Door,"ijs_grot",-204.4,-2600.3,240.89,0.914,1.12,78},      // a tunnel through old ice, blue inside
     {What::Door,"ijs_grot",1012.5,-3574.1,203.23,2.820,1.09,79},      // a tunnel through old ice, blue inside
     {What::Still,"ijs_mammoet",-1233.3,-2027.9,180.63,1.560,1.10,80},      // somebody sleeps in the ice
-    {What::Still,"stone_moss_a2",-863.8,-1894.7,176.97,1.814,1.43,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-866.9,-1889.2,176.89,1.643,1.08,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-870.1,-1887.1,176.80,-2.506,1.22,81},      // round the hot spring
-    {What::Still,"stone_moss_a2",-876.3,-1887.9,175.97,-2.365,1.32,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-880.6,-1892.9,175.28,1.587,0.73,81},      // round the hot spring
+    {What::Still,"stone_moss_a2",-863.8,-1894.7,175.43,1.814,1.43,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-866.9,-1889.2,175.42,1.643,1.08,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-870.1,-1887.1,175.59,-2.506,1.22,81},      // round the hot spring
+    {What::Still,"stone_moss_a2",-876.3,-1887.9,175.33,-2.365,1.32,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-880.6,-1892.9,175.27,1.587,0.73,81},      // round the hot spring
     {What::Still,"stone_moss_b5",-880.7,-1897.8,175.25,0.268,1.38,81},      // round the hot spring
-    {What::Still,"stone_moss_a2",-875.6,-1903.7,176.15,-2.846,1.38,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-870.4,-1904.6,176.79,-0.083,1.37,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-865.7,-1902.2,177.11,-1.650,0.95,81},      // round the hot spring
+    {What::Still,"stone_moss_a2",-875.6,-1903.7,175.43,-2.846,1.38,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-870.4,-1904.6,175.66,-0.083,1.37,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-865.7,-1902.2,176.01,-1.650,0.95,81},      // round the hot spring
     {What::Ribs,"bot_walvis",4238.3,-2311.9,3.22,-1.475,1.00,82},      // a whale that lay down here long ago; every rib has its own tone
     {What::Ribs,"bot_walvis",1351.0,-4286.0,1.24,-0.573,1.00,83},      // a whale that lay down here long ago; every rib has its own tone
     {What::Still,"bot_gewei",-172.4,-2603.2,243.12,0.723,1.08,84},      // an arch of antlers
@@ -109,13 +109,13 @@
     {What::Still,"bot_gewei",-2539.1,-2478.9,184.14,-1.942,1.08,86},      // an arch of antlers
     {What::Rocker,"stone_wiebel_kop",-195.7,-2567.7,243.17,0.725,1.40,87},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",875.9,-3395.0,201.37,1.767,1.31,88},      // a great stone that rocks when he pushes it
-    {What::Still,"stone_man_a",-130.6,-2443.6,159.42,1.131,1.17,90},      // a man of stone that shows the way
+    {What::Still,"stone_man_a",10.0,-2396.0,142.13,1.131,1.17,90},      // a man of stone that shows the way
     {What::Still,"stone_man_a",-164.5,-2513.7,199.49,1.131,1.02,90},      // a man of stone that shows the way
     {What::Still,"stone_man_b",784.0,-3480.1,165.71,2.747,1.09,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",823.8,-3492.6,172.23,2.747,1.21,91},      // a man of stone that shows the way
     {What::Still,"stone_man_b",854.2,-3508.4,182.20,2.747,1.03,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",891.2,-3521.7,189.62,2.747,1.09,91},      // a man of stone that shows the way
-    {What::Still,"stone_man_b",930.6,-3537.5,195.63,2.747,1.18,91},      // a man of stone that shows the way
+    {What::Still,"stone_man_b",865.0,-3386.0,201.76,2.747,1.18,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",965.8,-3553.8,199.48,2.747,1.24,91},      // a man of stone that shows the way
     {What::Still,"stone_man_a",-79.6,-2478.3,145.98,0.733,1.20,92},      // a man of stone that shows the way
     {What::Still,"stone_man_a",-119.8,-2541.8,200.28,0.919,1.03,92},      // a man of stone that shows the way

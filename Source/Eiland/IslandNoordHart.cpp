@@ -3,8 +3,10 @@
 #include "IslandShape.h"
 #include "IslandHavens.h"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstring>
+#include <thread>
 
 namespace island::noord
 {
@@ -25,6 +27,23 @@ double Wave(double x,double y,uint32_t k)
     const double fx=std::floor(x),fy=std::floor(y); const int i=int(fx),j=int(fy); double u=x-fx,v=y-fy; u=u*u*(3.-2.*u); v=v*v*(3.-2.*v);
     return (Dice(i,j,k)*(1.-u)+Dice(i+1,j,k)*u)*(1.-v)+(Dice(i,j+1,k)*(1.-u)+Dice(i+1,j+1,k)*u)*v;
 }
+// He waits for all this when the game starts: several hands do it at once. part(k,mine) for k = 0..n-1, each with a list of its own; they are joined in order, so it comes out as if one hand had done it.
+template<class T,class F> std::vector<T> Crew(int n,F part)
+{
+    std::vector<std::vector<T>> got(static_cast<size_t>(n)); std::atomic<int> next{0};
+    const auto hand=[&] { for(int k=next++;k<n;k=next++) part(k,got[size_t(k)]); };
+    std::vector<std::thread> crew; for(int k=std::clamp(int(std::thread::hardware_concurrency()),1,8);k>1;k--) crew.emplace_back(hand);
+    hand(); for(std::thread& t:crew) t.join();
+    size_t many=0; for(const auto& g:got) many+=g.size(); std::vector<T> all; all.reserve(many); for(auto& g:got) all.insert(all.end(),std::make_move_iterator(g.begin()),std::make_move_iterator(g.end())); return all;
+}
+// Where in the world one sort of sea bed can lie, in squares of 32 metres. What is far from it needs no question.
+struct Where
+{
+    static constexpr double Sq=32.; const int w=int(2*world::HalfX/Sq)+2,h=int(2*world::HalfY/Sq)+2; std::vector<uint8_t> may;
+    Where(shape::Seabed bed,double round):may(size_t(w)*size_t(h),0) { for(int j=0;j<h;j++) for(int i=0;i<w;i++) may[size_t(j)*size_t(w)+size_t(i)]=shape::BedNear(bed,-world::HalfX+i*Sq-round,-world::HalfY+j*Sq-round,-world::HalfX+(i+1)*Sq+round,-world::HalfY+(j+1)*Sq+round); }
+    // Every i of row j, in steps of so many metres from the west and north edge, whose cell can have it: do_(i). One cell at the edge of a square belongs to it with all its width (round is at least a step).
+    template<class F> void Row(int j,int n,double step,F do_) const { const uint8_t* m=&may[size_t(std::min(h-1,int(j*step/Sq)))*size_t(w)]; for(int i=0;i<n;i++) { const int s=std::min(w-1,int(i*step/Sq)); if(m[s]) do_(i); else i=std::max(i,int((s+1)*Sq/step)-1); } }
+};
 }
 bool Bare=false;
 const std::vector<Wonder>& Wonders()
@@ -49,7 +68,7 @@ const std::vector<Floe>& Floes()
 {
     static const std::vector<Floe> all=[] {
         std::vector<Floe> out; struct Sheet { double x,y,r; }; std::vector<Sheet> sheets; std::vector<std::vector<int>> at; constexpr double Big=38.,Small=9.;
-        const int W=int(2*world::HalfX/Big)+1,H=int(2*world::HalfY/Big)+1; at.resize(size_t(W)*size_t(H));
+        const int W=int(2*world::HalfX/Big)+1,H=int(2*world::HalfY/Big)+1; at.resize(size_t(W)*size_t(H)); const Where frozen(shape::Seabed::Ice,Small);
         // How closed the ice is: 1 packed, 0 open water. A lane follows the line where a slow wave passes its middle.
         const auto closed=[](double x,double y) { const double lane=std::abs(Wave(x/210.+3.,y/150.,11)-.5)+.35*std::abs(Wave(x/74.,y/74.+9.,12)-.5); const double c=Wave(x/520.+7.,y/520.,13)*1.25-.18; return std::clamp((lane-.045)*14.,0.,1.)*std::clamp(c*1.6,0.,1.); };
         const auto free=[](double x,double y,double r) {
@@ -67,14 +86,18 @@ const std::vector<Floe>& Floes()
         }
         // What broke off: small ones in the cracks.
         const int w=int(2*world::HalfX/Small)+1,h=int(2*world::HalfY/Small)+1;
-        for(int j=0;j<h;j++) for(int i=0;i<w;i++) {
-            const double x=-world::HalfX+(i+.5+.30*(Dice(i,j,21)*2.-1.))*Small,y=-world::HalfY+(j+.5+.30*(Dice(i,j,22)*2.-1.))*Small; if(shape::SeabedAt(x,y)!=shape::Seabed::Ice) continue;
-            const double c=closed(x,y); if(Dice(i,j,23)>c*.72-.02) continue;
-            const double d=Dice(i,j,24); const int kind=d<.42?1:d<.85?0:2; const double size=(kind==2?.62:.72)+.42*Dice(i,j,25),r=FloeWide[kind]*size*1.08; if(!free(x,y,r)) continue;
+        struct Loose { double x,y,r; Floe f; };         // whether there is room for it depends on those before it: that is asked afterwards, in order
+        const std::vector<Loose> loose=Crew<Loose>(h,[&](int j,std::vector<Loose>& mine) { frozen.Row(j,w,Small,[&](int i) {
+            const double x=-world::HalfX+(i+.5+.30*(Dice(i,j,21)*2.-1.))*Small,y=-world::HalfY+(j+.5+.30*(Dice(i,j,22)*2.-1.))*Small; if(shape::SeabedAt(x,y)!=shape::Seabed::Ice) return;
+            const double c=closed(x,y); if(Dice(i,j,23)>c*.72-.02) return;
+            const double d=Dice(i,j,24); const int kind=d<.42?1:d<.85?0:2; const double size=(kind==2?.62:.72)+.42*Dice(i,j,25),r=FloeWide[kind]*size*1.08; if(!free(x,y,r)) return;
+            mine.push_back({x,y,r,{float(x),float(y),float(Dice(i,j,26)*6.2832),float(size),float(.7+.45*Dice(i,j,27)),int8_t(kind)}}); }); });
+        for(const Loose& q:loose) {
+            const double x=q.x,y=q.y,r=q.r;
             const int I=int((x+world::HalfX)/Big),J=int((y+world::HalfY)/Big); bool room=true;
             for(int b=std::max(0,J-1);b<=std::min(H-1,J+1) && room;b++) for(int a=std::max(0,I-1);a<=std::min(W-1,I+1) && room;a++) for(const int k:at[size_t(b)*size_t(W)+size_t(a)]) if(std::hypot(sheets[size_t(k)].x-x,sheets[size_t(k)].y-y)<sheets[size_t(k)].r+r+.15) { room=false; break; }
             if(!room) continue;
-            at[size_t(J)*size_t(W)+size_t(I)].push_back(int(sheets.size())); sheets.push_back({x,y,r}); out.push_back({float(x),float(y),float(Dice(i,j,26)*6.2832),float(size),float(.7+.45*Dice(i,j,27)),int8_t(kind)});
+            at[size_t(J)*size_t(W)+size_t(I)].push_back(int(sheets.size())); sheets.push_back({x,y,r}); out.push_back(q.f);
         }
         // Nothing floats through a wonder that stands in the sea.
         std::erase_if(out,[](const Floe& f) { for(const Wonder& q:Wonders()) if(q.z<.5 && std::hypot(q.x-f.x,q.y-f.y)<Wide(q.name)*q.size+FloeWide[f.kind]*f.size*.8) return true; return false; });
@@ -129,29 +152,35 @@ double Relief(double x,double y,double h)
     h=h-std::max({creek(230.,11.,50)*1.35*plain,creek(120.,3.+4.5*std::max(sea,.35*plain),51)*(.35+.55*std::max(sea,.4*plain)),creek(47.,1.6+1.2*sea,52)*(.20+.22*sea),creek(19.,.75,53)*.12})+.05*(Wave(x/5.,y/5.,54)-.5);
     const double way=smooth((34.-Fairway(x,y))/19.); return h-(h+2.2>0.?(h+2.2)*way:0.);
 }
-const char* const ShellName[ShellKinds]={"mossel_a","wad_hoop_a","wad_prik_a","wad_prik_b","flowers_zeekraal_a","flowers_zeekraal_b","grass_slijk_a","grass_slijk_b","flowers_lamsoor_a","flowers_lamsoor_b"};
-const float ShellFar[ShellKinds]={85.f,34.f,600.f,600.f,70.f,70.f,150.f,150.f,75.f,75.f};
+const char* const ShellName[ShellKinds]={"mossel_a","wad_hoop_a","wad_prik_a","wad_prik_b","flowers_zeekraal_a","flowers_zeekraal_b","grass_slijk_a","grass_slijk_b","flowers_lamsoor_a","flowers_lamsoor_b","wad_schelp_a","wad_schelp_b","wad_vloed_a","wad_vloed_b"};
+const float ShellFar[ShellKinds]={85.f,34.f,600.f,600.f,70.f,70.f,150.f,150.f,75.f,75.f,32.f,32.f,90.f,90.f};
 const std::vector<Shell>& Shells()
 {
     static const std::vector<Shell> all=[] {
-        std::vector<Shell> out; const auto each=[&](double step,uint32_t k,auto what) { const int W=int(2*world::HalfX/step),H=int(2*world::HalfY/step); for(int j=0;j<H;j++) for(int i=0;i<W;i++) { const double x=-world::HalfX+(i+Dice(i,j,k))*step,y=-world::HalfY+(j+Dice(i,j,k+1))*step; if(shape::SeabedAt(x,y)==shape::Seabed::Mud) what(i,j,x,y); } };
+        // The world has sixty million of these cells and mud lies in one corner of it: only what can be mud is asked, eight rows at a time by whoever has nothing to do.
+        std::vector<Shell> all_; const Where muddy(shape::Seabed::Mud,3.); constexpr int Rows=8;
+        const auto each=[&](double step,uint32_t k,auto what) { const int W=int(2*world::HalfX/step),H=int(2*world::HalfY/step); const std::vector<Shell> more=Crew<Shell>((H+Rows-1)/Rows,[&](int part,std::vector<Shell>& out) { for(int j=part*Rows;j<std::min(H,(part+1)*Rows);j++) muddy.Row(j,W,step,[&](int i) { const double x=-world::HalfX+(i+Dice(i,j,k))*step,y=-world::HalfY+(j+Dice(i,j,k+1))*step; if(shape::SeabedAt(x,y)==shape::Seabed::Mud) what(out,i,j,x,y); }); }); all_.insert(all_.end(),more.begin(),more.end()); };
         // Banks: where two slow waves are both nearly zero, so that they are long, bent, and broken here and there.
-        each(1.5,61,[&](int i,int j,double x,double y) {
+        each(1.5,61,[&](std::vector<Shell>& out,int i,int j,double x,double y) {
             const double line=std::abs(Wave(x/62.,y/62.,63)-.5)*62.*1.7,gap=Wave(x/27.,y/27.,64); if(line>3.0*(gap-.34) || gap<.52) return;
             const double z=Terrain(x,y); if(z<-.75 || z>.30) return;
             out.push_back({float(x),float(y),float(z-.02),float(Dice(i,j,65)*6.2832),float(.8+.7*Dice(i,j,66)),0}); });
-        each(2.6,71,[&](int i,int j,double x,double y) {
-            if(Dice(i,j,73)>std::clamp((Wave(x/21.,y/21.,74)-.50)*3.,0.,.8)) return;
-            const double z=Terrain(x,y); if(z<-.35 || z>.55) return;
+        each(2.6,71,[&](std::vector<Shell>& out,int i,int j,double x,double y) {
+            const bool worm=Dice(i,j,73)<=std::clamp((Wave(x/21.,y/21.,74)-.46)*3.,0.,.85),shell=!worm && Dice(i,j,77)<std::clamp((Wave(x/15.,y/15.,78)-.42)*1.6,.03,.42); if(!worm && !shell) return;      // worms where they like it, and between them what the water left lying
+            const double z=Terrain(x,y); if(z<-.35 || z>(worm?.55:.95)) return;
+            if(shell) { out.push_back({float(x),float(y),float(z-.002),float(Dice(i,j,75)*6.2832),float(.85+.5*Dice(i,j,76)),int8_t(10+(Dice(i,j,79)<.4))}); return; }
             out.push_back({float(x),float(y),float(z-.004),float(Dice(i,j,75)*6.2832),float(.8+.9*Dice(i,j,76)),1}); });
         // The branches: every 46 metres along the way, by turns on this side and that, where the mud beside the deep water begins.
         constexpr int N=int(sizeof(Way)/sizeof(Way[0])); double left=20.; int n=0; for(int k=0;k+1<N;k++) { const double bx=Way[k+1][0]-Way[k][0],by=Way[k+1][1]-Way[k][1],l=std::hypot(bx,by); for(;left<l;left+=46.) { const double side=n++%2?1.:-1.,mx=Way[k][0]+bx*left/l,my=Way[k][1]+by*left/l;
-            for(double d=0.;d<60.;d+=1.) { const double x=mx-by/l*d*side,y=my+bx/l*d*side; if(Fairway(x,y)<24.) continue; const double z=Terrain(x,y); if(z>-2.6 && z<.5 && Fairway(x,y)<40.) out.push_back({float(x),float(y),float(z),float(Dice(n,k,81)*.7-.35),float(.9+.35*Dice(n,k,82)-std::min(0.,z)*.12),int8_t(Dice(n,k,83)<.35?3:2)}); break; } } left-=l; }
+            for(double d=0.;d<60.;d+=1.) { const double x=mx-by/l*d*side,y=my+bx/l*d*side; if(Fairway(x,y)<24.) continue; const double z=Terrain(x,y); if(z>-2.6 && z<.5 && Fairway(x,y)<40.) all_.push_back({float(x),float(y),float(z),float(Dice(n,k,81)*.7-.35),float(.9+.35*Dice(n,k,82)-std::min(0.,z)*.12),int8_t(Dice(n,k,83)<.35?3:2)}); break; } } left-=l; }
         // What grows: each sort at its own height above the sea, in fields with crooked edges, thinning out where the next begins.
-        each(1.7,91,[&](int i,int j,double x,double y) {
-            const double z=Terrain(x,y); if(z<.22 || z>1.15 || Fairway(x,y)<30.) return; const double f=Wave(x/38.,y/38.,92)*.7+Wave(x/9.,y/9.,93)*.3,d=Dice(i,j,94); const auto put=[&](int kind) { out.push_back({float(x),float(y),float(z-.01),float(Dice(i,j,95)*6.2832),float(.75+.55*Dice(i,j,96)),int8_t(kind+(Dice(i,j,97)<.4))}); };
-            if(z>.50+.1*(d-.5)) { if(f>.44 && d<.62) put(8); else if(f<.40 && d<.30) put(6); } else if(z>.30+.08*(d-.5)) { if(f>.50 && d<.60) put(4); else if(f<.41 && d<.34) put(6); } });
-        return out; }();
+        each(1.7,91,[&](std::vector<Shell>& out,int i,int j,double x,double y) {
+            const double z=Terrain(x,y); if(z<.22 || z>1.15) return;
+            // The line where the last tide turned: weed, straw and shells in long bent strings just above the highest water, with holes in them. Every piece lies along the line.
+            if(std::abs(z-.38)<.12) { const double gx=(Terrain(x+1.5,y)-Terrain(x-1.5,y))/3.,gy=(Terrain(x,y+1.5)-Terrain(x,y-1.5))/3.,s=std::hypot(gx,gy),off=std::abs(z-.375-.03*(Wave(x/33.,y/33.,98)-.5))/std::max(s,.006); if(off<.75 && Wave(x/12.,y/12.,99)>.40) { out.push_back({float(x),float(y),float(z-.006),float(std::atan2(gx,-gy)),float(.85+.4*Dice(i,j,96)),int8_t(12+(Dice(i,j,97)<.45))}); return; } }
+            if(Fairway(x,y)<30.) return; const double f=Wave(x/38.,y/38.,92)*.7+Wave(x/9.,y/9.,93)*.3,d=Dice(i,j,94); const auto put=[&](int kind) { out.push_back({float(x),float(y),float(z-.01),float(Dice(i,j,95)*6.2832),float(.75+.55*Dice(i,j,96)),int8_t(kind+(Dice(i,j,97)<.4))}); };
+            if(z>.50+.1*(d-.5)) { if(f>.44 && d<.66) put(8); else if(f<.42 && d<.38) put(6); } else if(z>.28+.08*(d-.5)) { if(f>.46 && d<.72) put(4); else if(f<.42 && d<.42) put(6); } });
+        return all_; }();
     return all;
 }
 bool Polar(double x,double y) { return y<-3890. && x>1010. && !(y>-4140. && x<2200.); }
@@ -200,9 +229,9 @@ double Track(double x,double y,double* way)
 const std::vector<std::vector<Dot>>& Slides()
 {
     static const std::vector<std::vector<Dot>> all=[] {
-        constexpr double Leg=2.5; struct Run { double worth; bool ice; std::vector<Dot> line; }; std::vector<Run> runs;
+        constexpr double Leg=2.5; struct Run { double worth; bool ice; std::vector<Dot> line; };
         // One slide from here: every step where the ground falls, looked at over twelve metres so that no stone turns it, and never a sharp bend.
-        const auto trace=[&](double x,double y,bool ice) {
+        const auto trace=[](std::vector<Run>& runs,double x,double y,bool ice) {
             Run r{0.,ice,{}}; double way=0.,steep=0.; for(int k=0;k<29;k++) {
                 const double gx=(Terrain(x+6.,y)-Terrain(x-6.,y))/12.,gy=(Terrain(x,y+6.)-Terrain(x,y-6.))/12.,fall=std::hypot(gx,gy); if(fall>.72) return; const bool flat=fall<.13; if(flat && k<14) return;
                 double turn=std::remainder(std::atan2(-gy,-gx)-way,6.28318530718); if(!k) { way+=turn; turn=0.; } if(std::abs(turn)>1.3 && !flat) return; way+=flat?0.:std::clamp(turn,-.24,.24);
@@ -213,9 +242,9 @@ const std::vector<std::vector<Dot>>& Slides()
             const double drop=r.line.front().z-r.line.back().z; if(drop<7.) return; double away,q,along; int which; for(size_t k=0;k<n;k+=2) { const Dot& p=r.line[k]; if(shape::Kept(p.x,p.y)>.05 || Near(p.x,p.y,5.) || RoadNear(p.x,p.y,16.,away,q,which,along)) return; }
             // The best one is long, not too steep, and people come near it.
             const double mean=steep/n; r.worth=n*Leg*.5+drop-60.*std::abs(mean-.34)+(!ice && RoadNear(r.line.back().x,r.line.back().y,170.,away,q,which,along)?45.:0.)+(ice?200.:0.); runs.push_back(std::move(r)); };
-        for(double y=-world::HalfY-800.;y<0.;y+=19.) for(double x=-world::HalfX;x<world::HalfX;x+=19.) {
-            const bool ice=Polar(x,y); if(!ice) { const shape::Country c=shape::CountryAt(x,y); if(c.first!=shape::Biome::Snow || c.share>.2) continue; } const double z=Terrain(x,y); if(z<(ice?6.:9.)) continue; trace(x,y,ice);
-            if(ice) for(int k=1;k<9;k++) trace(x+(k%3-1)*6.3,y+(k/3-1)*6.3,true); }          // the ice island is small and low: looked at three times as closely
+        std::vector<Run> runs=Crew<Run>(int(std::ceil((world::HalfY+800.)/19.)),[&](int part,std::vector<Run>& mine) { const double y=-world::HalfY-800.+part*19.; for(double x=-world::HalfX;x<world::HalfX;x+=19.) {
+            const bool ice=Polar(x,y); if(!ice) { const shape::Country c=shape::CountryAt(x,y); if(c.first!=shape::Biome::Snow || c.share>.2) continue; } const double z=Terrain(x,y); if(z<(ice?6.:9.)) continue; trace(mine,x,y,ice);
+            if(ice) for(int k=1;k<9;k++) trace(mine,x+(k%3-1)*6.3,y+(k/3-1)*6.3,true); } });          // the ice island is small and low: looked at three times as closely
         std::stable_sort(runs.begin(),runs.end(),[](const Run& a,const Run& b) { return a.worth>b.worth; });
         std::vector<std::vector<Dot>> out; int ices=0,snows=0; for(Run& r:runs) { int& n=r.ice?ices:snows; if(n>=(r.ice?4:8)) continue; bool free=true; for(const auto& o:out) if(std::hypot(o[0].x-r.line[0].x,o[0].y-r.line[0].y)<(r.ice?170.:420.)) { free=false; break; } if(free) { n++; out.push_back(std::move(r.line)); } }
         return out; }();
@@ -232,8 +261,13 @@ double Fits(double tall,bool rock,double x,double y,double z)
 double Tide(double hours) { const double w=std::cos((hours-1.5)/12.*6.28318530718); return .17+.17*w; }      // high at half past one, at night and by day; low at half past seven
 double TideShare(double x,double y)
 {
+    if(!shape::BedNear(shape::Seabed::Mud,x-52.1,y-52.1,x+52.1,y+52.1)) return 0.;
     const double g=Terrain(x,y); if(g>1.2 || g<-2.4) return 0.;
     int mud=0; for(int k=0;k<8;k++) for(int r=1;r<=2;r++) mud+=shape::SeabedAt(x+std::cos(k*.7854)*r*26.,y+std::sin(k*.7854)*r*26.)==shape::Seabed::Mud;
     const double t=std::clamp((mud-3)/9.,0.,1.); return t*t*(3.-2.*t)*std::clamp((g+2.4)/1.,0.,1.);
+}
+std::vector<double> TideNet(int a0,int b0,int cols,int rows,double step)
+{
+    return Crew<double>(rows,[&](int j,std::vector<double>& out) { out.reserve(size_t(cols)); for(int i=0;i<cols;i++) out.push_back(TideShare((a0+i)*step,(b0+j)*step)); });
 }
 }
