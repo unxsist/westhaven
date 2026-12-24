@@ -260,7 +260,7 @@ void FIslandBuilder::KerstDress()
     {
         const double Z=Ground+.05;
         KerstTree(668.,-22.5,Z,.95,true,Luck,true);
-        for(double S:{-1.,1.}) { Hang(TEXT("Notenkraker"),{680.2,S*17.6,Z},180.,1.15,true); KerstWall(680.2,S*17.6,1.7,1.7,Z+4.); }
+        for(double S:{-1.,1.}) { Hang(TEXT("Notenkraker"),{680.2,S*19.8,Z},180.,1.15,true); KerstWall(680.2,S*19.8,1.7,1.7,Z+4.); }
         KerstStall(1,664.,22.5,Z,-90.,true); KerstMan(659.,-20.5,Z,2.6,1.1,true);
         Lights(TEXT("Snoer"),{681.9,-11.,Z+15.},{681.9,11.,Z+15.},6.,true);
     }

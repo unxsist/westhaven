@@ -279,7 +279,7 @@ struct FSeated
         const double Far2=H && H->Kind==EGrasp::Bars && !bPaddle?FMath::Sqrt(Wish*Wish+16.)-4.:0.;                 // the outer grip goes away from him
         if(H) { FromHips(St,Hinge); Bow(St,Bend+Far2*.3,Slide+Far2*.35); }
         // His shoulders go round with the bars of a motorbike.
-        if(bPaddle) { By(B::Spine,About(Y,Wish*.10)*About(Z,-Wish*.16)); By(B::Chest,About(Y,Wish*.14)*About(Z,-Wish*.20)); By(B::Neck,About(Y,-Wish*.10)*About(Z,Wish*.16)); By(B::Head,About(Y,-Wish*.12)*About(Z,Wish*.18)); }      // the shoulder over the blade that is in the water goes down and ahead
+        if(bPaddle) { By(B::Spine,About(Y,Wish*.10)*About(Z,-Wish*.05)); By(B::Chest,About(Y,Wish*.14)*About(Z,-Wish*.07)); By(B::Neck,About(Y,-Wish*.10)*About(Z,Wish*.05)); By(B::Head,About(Y,-Wish*.12)*About(Z,Wish*.07)); }      // the shoulder over the blade that is in the water goes down and ahead
         else if(H && H->Kind==EGrasp::Bars) { By(B::Spine,About(Z,Wish*.42)); By(B::Chest,About(Z,Wish*.42)); By(B::Neck,About(Z,-Wish*.34)); By(B::Head,About(Z,-Wish*.34)); }
         if(const FPedals* P=H && Rocks>0.?PedalsOf(H->Id,0):nullptr) {
             const double A=P->Geared*Rolled-P->Phase,Low=FMath::Sin(A)*Rocks; auto& Hips=St.Shift[B::Keep[Place(B::Pelvis)].Moves];      // 1: his right foot is down
