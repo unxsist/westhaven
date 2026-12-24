@@ -200,6 +200,6 @@ void AIslandPilot::StepGolden(FArtiest& One,double Dt,double Dist,bool bSeen)
     const float Rows[7]={.4f,1.f,Old,FMath::Abs(Old-One.Rows[0])<4.f?One.Rows[0]:Old,New,FMath::Abs(New-One.Rows[1])<4.f?One.Rows[1]:New,Mix}; One.Rows[0]=Old; One.Rows[1]=New;
     // Where it stood goes along: UpdateInstanceTransform leaves that where CastMesh parked it, 900 m down, and then it is one smear for ever (le-goud, build 6).
     const FTransform Now(FRotator(0.,One.Face-90.,0.),(One.At+FVector(0.,0.,.30*FMath::Sin(PI*One.Hop)))*100.); const bool bFar=!One.bStood || FMath::Abs(FMath::FindDeltaAngleDegrees(One.Stood.Rotator().Yaw,Now.Rotator().Yaw))>14.;
-    One.Body->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{bFar?Now:One.Stood},true,true,true); One.Stood=Now; One.bStood=true;
-    One.Body->SetCustomData(0,TConstArrayView<float>(Rows,7),true);
+    One.Body->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{bFar?Now:One.Stood},true,false,true); One.Stood=Now; One.bStood=true;
+    One.Body->SetCustomData(0,TConstArrayView<float>(Rows,7),false);
 }

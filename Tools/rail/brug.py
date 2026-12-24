@@ -86,8 +86,8 @@ def bow(x):
 
 
 def strip(p, x0, y0, y1, h0, h1, mat, col, n=6):
-    """A face that follows the rib over 8 m: across it from (y0, h0) to (y1, h1), h measured square to the rib."""
-    X = np.linspace(x0, x0 + 8, n + 1); z, a, b = bow(X)
+    """A face that follows the rib over 8 m: across it from (y0, h0) to (y1, h1), h measured square to the rib. A hand longer at both ends: in a curve the sky came through the joints."""
+    X = np.linspace(x0 - .10, x0 + 8.10, n + 1); z, a, b = bow(X)
     P = np.array([[(x - x0 + a_ * h, y, z_ + b_ * h) for (y, h) in ((y0, h0), (y1, h1))] for x, z_, a_, b_ in zip(X, z, a, b)])
     p.sheet(P, mat, col, None, True, flip=True)
 
