@@ -76,7 +76,7 @@ void Burgers::Place(Group& g,double dt,const See& see)
         One& o=plan->all[size_t(g.first+m)]; const Seat& sit=l.seat[m];
         const double wasX=o.px,wasY=o.py; const bool was=o.seen;
         if(l.does!=Does::Walk) {
-            o.does=l.does; o.runs=false; o.side=0.; o.stairs=false; o.seen=l.does!=Does::In;
+            o.does=l.does; o.runs=false; o.side=o.drift=0.; o.file=0.; o.brake=1.; o.on=sit.yaw; o.stairs=false; o.seen=l.does!=Does::In;
             const double k=dt>0. && was?1.-std::exp(-dt*7.):1.;
             o.x+=(sit.x-o.x)*k; o.y+=(sit.y-o.y)*k; o.z+=(sit.z-o.z)*k; o.yaw=sit.yaw; o.pace=0.; o.px=o.x; o.py=o.y;
             continue;
@@ -86,27 +86,57 @@ void Burgers::Place(Group& g,double dt,const See& see)
         const double s=Along(l,g.at);
         // Beside each other, and one behind the other through a door.
         const double doors=std::min(before==Does::In?Soft((s-1.6)/2.6):1.,after==Does::In?Soft((l.length-s-1.6)/2.6):1.);
-        const double file=(1.-doors)*.95*m,own=std::clamp(s-file,0.,l.length);
-        double x,y,z,yaw=o.yaw,left,right; const double straight=On(l,own,x,y,z,yaw,left,right);
+        double x,y,z,yaw=o.yaw,left,right;
+        // And where there is no room for them beside each other, on time for it; not on the last steps to their chairs.
+        const double close_=see.rain>.2 && g.shelter?.56:.74;                    // two under one umbrella
+        if(g.count>1) {
+            double tight=0.;
+            if(s>1.5 && l.length-s>4.5) for(double on:{0.,2.}) { double at=o.yaw; On(l,s+on,x,y,z,at,left,right); tight=std::max(tight,std::clamp(((g.count-1)*close_-left-right-.1)/.35,0.,1.)); }
+            o.file=dt>0. && was?o.file+std::clamp(tight-o.file,-.5*dt,.5*dt):tight;
+        }
+        const double file=std::max(1.-doors,o.file)*.95*m,own=std::clamp(s-file,0.,l.length);
+        const double straight=On(l,own,x,y,z,yaw,left,right);
         const double c=std::cos(yaw),n=std::sin(yaw);
         // He keeps to the right, and goes aside for whoever comes.
-        const double close_=see.rain>.2 && g.shelter?.56:.74;                    // two under one umbrella
-        double lane=(g.count>1?(m-(g.count-1)*.5)*close_:0.)+(g.count>1?.12:.34);
-        if(g.kin==Kin::Child && m==1) lane=.12+close_-.14;
-        double want=lane; bool shut=false;
+        const double beside_=1.-o.file; double lane=g.count>1?(m-(g.count-1)*.5)*close_*beside_+.12+.22*o.file:.34;
+        if(g.kin==Kin::Child && m==1) lane=(.12+close_-.14)*beside_+.34*o.file;
+        double want=lane,low=-left-.05,high=right+.05; bool shut=false; o.brake=1.;
         if(dt>0. && std::abs(x-see.X())<75. && std::abs(y-see.Y())<75.) {
-            const auto meet=[&](double qx,double qy,double qz,double wide) {
-                if(std::abs(qz-z)>1.6) return;
+            // Everybody close by who can come in his way: how far ahead, how far beside the middle of his own way by the time he is there, and how much that matters by now.
+            struct Body { double a,b,wide,now; }; Body round[14]; int many=0; double thin=0.; const bool single=left+right<.7 || o.file>.5;      // only room for one at a time
+            const double mine=was?std::clamp(o.pace,.4,2.8):1.2,nominal=std::max(.3,l.length/std::max(.1,l.to-l.from));
+            const auto meet=[&](double qx,double qy,double qz,double wide,const One* p) {
+                if(std::abs(qz-z)>1.6 || many>=12) return;
                 const double dx=qx-x,dy=qy-y,a=dx*c+dy*n,b=dy*c-dx*n;
-                if(a<-.1 || a>3.2 || std::abs(b-want)>=wide) return;
-                want+=(b>want?-1.:1.)*(wide-std::abs(b-want))*Soft((3.2-a)/1.7);
-                shut|=a<.75 && std::abs(b-o.side)<wide*.55;
+                if(a<-1.3 || a>3.2 || std::abs(b)>2.8) return;
+                const bool goes=p && p->does==Does::Walk && p->pace>.2,over=std::abs(b-o.side)<wide*.55; const double with=goes?std::cos(p->on-yaw):0.;
+                if(with>.5 && a<1.7 && (single?std::abs(b-o.side)<1.3:over && a>-.45 && a<1.1)) {
+                    // The same way: whoever is behind stays behind, as fast as the one ahead; where only one fits, all of a group go first. By the first of each group, or two couples wait for each other.
+                    const One &first=plan->all[size_t(plan->groups[size_t(p->group)].first)],&own1=plan->all[size_t(g.first)]; const double lead=(first.x-own1.x)*(std::cos(first.on)+std::cos(own1.on))+(first.y-own1.y)*(std::sin(first.on)+std::sin(own1.on));      // for both the same, in a bend too
+                    if(lead>.05 || (lead>-.05 && p->group<o.group)) o.brake=std::min(o.brake,std::max(.25,first.pace*(a<.7?.4:.95)/nominal));
+                }
+                if(a<-.45) return;
+                double there=b;
+                if(goes && std::abs(with)<.75) there+=std::clamp(std::min(p->pace,3.)*std::sin(p->on-yaw)*std::clamp(a/std::max(.3,mine-p->pace*with),0.,1.5),-1.,1.);
+                round[many++]={a,there,wide,Soft((3.2-a)/1.7)*std::min(1.,1.+a/.45)};
+                if(with<=.5) thin=std::max(thin,Soft((2.8-a)/1.2));
+                if(!goes) shut|=over && a>-.1 && a<.75;
+                else if(with<=.5) shut|=over && a>.45 && a<1.3 && p->group<o.group;              // one of the two lets the other go first
             };
-            for(auto q=std::lower_bound(close.begin(),close.end(),x-3.3,[](const Near& a,double b) { return a.x<b; });q!=close.end() && q->x<x+3.3;++q) if(q->group!=o.group && std::abs(q->y-y)<3.3) meet(q->x,q->y,q->z,see.rain>.2?.96:.66);
-            if(see.foot) meet(see.him.x,see.him.y,see.him.z,.85);
+            for(auto q=std::lower_bound(close.begin(),close.end(),x-3.3,[](const Near& a,double b) { return a.x<b; });q!=close.end() && q->x<x+3.3;++q) if(q->group!=o.group && std::abs(q->y-y)<3.3) meet(q->x,q->y,q->z,see.rain>.2?.96:.66,&plan->all[size_t(q->one)]);
+            if(see.foot) meet(see.him.x,see.him.y,see.him.z,.85,nullptr);
+            // Past each other in a narrow place he makes himself thin.
+            if(left<.3) low-=.2*thin;
+            if(right<.3) high+=.2*thin;
+            if(many) {
+                for(int k=0;k<g.count && many<14;k++) if(k!=m) { const One& mate=plan->all[size_t(g.first+k)]; const double dx=mate.x-x,dy=mate.y-y,a=std::abs(dx*c+dy*n); if(a<.8) round[many++]={a,dy*c-dx*n,.52,1.-a/.8}; }
+                const auto costs=[&](double to) { double sum=.35*std::abs(to-lane)+.25*std::abs(to-o.side); for(int k=0;k<many;k++) if(const double in=1.-std::abs(round[k].b-to)/round[k].wide;in>0.) sum+=4.*round[k].now*in*in; return sum; };
+                want=std::clamp(lane,low,high); double least=costs(want); const int steps=1+int((high-low)/.1);
+                for(int k=0;k<=steps;k++) { const double to=low+(high-low)*k/steps,sum=costs(to); if(sum<least-1e-6) { least=sum; want=to; } }
+            }
         }
-        want=std::clamp(want,-left-.05,right+.05)*doors;
-        o.side=dt>0. && was?o.side+std::clamp(want-o.side,-1.15*dt,1.15*dt):want;
+        want=std::clamp(want,low,high)*doors;
+        if(dt>0. && was) { o.drift+=std::clamp(std::clamp((want-o.side)*4.,-1.15,1.15)-o.drift,-5.*dt,5.*dt); o.side+=o.drift*dt; } else { o.side=want; o.drift=0.; }
         o.stuck=shut?o.stuck+dt:std::max(0.,o.stuck-dt*2.);
         // The last steps are to his own place, by where he sits down from; the way itself stays the way, only its end moves over to him.
         double beside=straight;
@@ -118,9 +148,12 @@ void Burgers::Place(Group& g,double dt,const See& see)
         if(after!=Does::In) to(sit,l.length-s,plan->tracks[size_t(l.last)]);
         if(before!=Does::In && g.leg>0) to(from,s,plan->tracks[size_t(l.first)]);
         x-=n*o.side*beside; y+=c*o.side*beside;
+        // On the outside of a corner he does not fly: he catches up.
+        if(dt>0. && was) { const double far=std::hypot(x-wasX,y-wasY),most=std::max(2.9,1.7*std::max(1.,g.rate)*l.length/std::max(.1,l.to-l.from))*dt; if(far>most && far<2.5) { x=wasX+(x-wasX)*most/far; y=wasY+(y-wasY)*most/far; } }
         o.x=o.px=x; o.y=o.py=y; o.z=z; o.does=Does::Walk; o.seen=(before!=Does::In || own>.45) && (after!=Does::In || own<l.length-.45);
         o.pace=dt>0. && was?std::hypot(x-wasX,y-wasY)/dt:l.length/std::max(.1,l.to-l.from);
-        o.yaw=dt>0. && was && o.pace>.35 && o.pace<6.?std::atan2(y-wasY,x-wasX):yaw;
+        // He looks where he goes; who only shuffles aside goes on looking ahead.
+        o.on=yaw; o.yaw=dt>0. && was && o.pace>.35 && o.pace<6.?yaw+std::clamp(std::remainder(std::atan2(y-wasY,x-wasX)-yaw,2.*Pi),-.8,.8):yaw;
         o.runs=o.pace>1.95; o.stairs=false;
         if(g.rate<.12 && g.wait>0.) o.does=Does::Wait;
     }
@@ -146,7 +179,7 @@ void Burgers::Step(double dt,const See& see)
     beat++;
     close.clear(); walked.clear();
     for(Leaf& f:leaves) f.wanted=false;
-    for(size_t i=0;i<plan->groups.size();i++) if(const Group& g=plan->groups[i];g.near) for(int m=0;m<g.count;m++) if(const One& o=plan->all[size_t(g.first+m)];o.seen && o.does!=Does::Sit && o.does!=Does::Chat) close.push_back({float(o.x),float(o.y),float(o.z),o.group});
+    for(size_t i=0;i<plan->groups.size();i++) if(const Group& g=plan->groups[i];g.near) for(int m=0;m<g.count;m++) if(const One& o=plan->all[size_t(g.first+m)];o.seen && o.does!=Does::Sit && o.does!=Does::Chat) close.push_back({float(o.x),float(o.y),float(o.z),o.group,g.first+m});
     std::sort(close.begin(),close.end(),[](const Near& a,const Near& b) { return a.x<b.x; });
     const auto phase=[&](const Group& g) { double at=std::fmod(global-g.shift,Day); return at<0.?at+Day:at; };
     for(size_t i=0;i<plan->groups.size();i++) {
@@ -173,7 +206,7 @@ void Burgers::Step(double dt,const See& see)
             for(int m=0;m<g.count;m++) if(One& o=mine[m];o.seen && !o.held && o.does==Does::Walk && o.pace<3.2) { o.x+=std::cos(o.yaw)*o.pace*dt; o.y+=std::sin(o.yaw)*o.pace*dt; }      // straight on
             g.owed+=dt; if(g.crossing>=0) walked.push_back(g.crossing); if(g.door>=0) open(g.door); continue; }
         const double step=dt+g.owed; g.owed=0.; g.door=-1;
-        bool held=false; double stuck=0.; for(int m=0;m<g.count;m++) { held|=mine[m].held; stuck=std::max(stuck,mine[m].stuck); }
+        bool held=false; double stuck=0.,brake=1.; for(int m=0;m<g.count;m++) { held|=mine[m].held; stuck=std::max(stuck,mine[m].stuck); brake=std::min(brake,mine[m].brake); }
         const double late=Round(due-g.at); const bool out=Wants(g,see),wet=see.rain>.32 && (!g.shelter || (l->spot>=0 && plan->spots[size_t(l->spot)].sort==Sort::Bench && (l->does==Does::Sit || l->does==Does::Chat)));
         // Far from where the day that everybody shares has him (a friend came in): behind his back he goes there.
         if(std::abs(late)>20. && !held && step>0. && (beat+int(i))%12==0 && Hidden(g,see)) {
@@ -215,7 +248,9 @@ void Burgers::Step(double dt,const See& see)
                     const Zebra& zb=plan->zebras[size_t(v.zebra)]; bool safe=true;
                     for(int c=0;c<see.many && safe;c++) {
                         const Pose& p=see.cars[c]; const double dx=zb.x-p.x,dy=zb.y-p.y,far=std::hypot(dx,dy),speed=std::abs(p.speed);
-                        if(speed<.7 || far>60. || std::abs(p.z-zb.z)>5.) continue;
+                        if(far>60. || std::abs(p.z-zb.z)>5.) continue;
+                        // Somebody who stands still ON the stripes is in the way: wait until he has gone (but not for ever).
+                        if(speed<.7) { const double along=std::abs(dx*std::cos(zb.yaw)+dy*std::sin(zb.yaw)),across=std::abs(dy*std::cos(zb.yaw)-dx*std::sin(zb.yaw)); if(along<3.6 && across<zb.half+1. && g.wait<9.) safe=false; continue; }
                         const double cs=std::cos(p.yaw),sn=std::sin(p.yaw),ahead=dx*cs+dy*sn,beside=std::abs(dy*cs-dx*sn);
                         safe=far>11. && !(ahead>0. && ahead<7.+speed*.6+speed*speed/6. && beside<zb.half+3.);
                     }
@@ -225,6 +260,7 @@ void Burgers::Step(double dt,const See& see)
             }
             if(on) { walked.push_back(g.crossing); if(!held) to=std::max(to,1.12); } else if(g.crossing>=0) g.crossing=-1;
             if(!waits && !on && s>0.) { bool any=false; for(int k=0;k<l->overs;k++) { const Over& v=plan->crossings[size_t(l->over+k)]; any|=s>v.from-1.2 && s<v.from+.3; } if(!any) g.wait=0.; }
+            if(brake<1.) to=std::min(to,brake);
             g.rate+=std::clamp(to-g.rate,-(waits || held?5.:2.6)*step,1.7*step);
             g.at+=g.rate*step; g.stayed=0.;
             const Leg& before=plan->legs[size_t(g.legs+std::max(0,g.leg-1))];
