@@ -462,16 +462,16 @@ void AIslandPilot::UpdateLights(double Dt,double Lit)
         if(Near.Num()>Want) Near.SetNum(Want,EAllowShrinking::No);
     };
     double Edge=0.;
-    if(Lit>.02) for(int i=0;i<Lanterns.Num();i++) {
-        if(Lanterns[i].Power<=0.f || Wreck.Unlit(i)) continue;
+    for(int i=0;i<Lanterns.Num();i++) {
+        if((Lit<=.02 && !Lanterns[i].bDay) || Lanterns[i].Power<=0.f || Wreck.Unlit(i)) continue;
         const double Range=Weight(Lanterns[i].At);
-        if(Range<420.) Near.Add({Range,i});
+        if(Range<(Lit>.02?420.:130.)) Near.Add({Range,i});
     }
     // In a railway tunnel hang lamps of its own, day and night (IslandLight.cpp). They have an index below zero.
     const TArray<FRay>& Under=TunnelLamps();
     if(H.Bore>.01) for(int i=0;i<Under.Num();i++) if(const double Range=Weight(Under[i].Origin); Range<130.) Near.Add({Range,-1-i});
     // The first few throw shadows. Not in a tunnel: there the train would throw its own over the vault, a new one at every lamp.
-    const int Skip=H.Bore>.01?H.Shadowed:0;
+    const int Skip=H.Bore>.01 || Lit<=.02?H.Shadowed:0;       // nor by day, when only the lamps in the road tunnels burn
     Pick(H.StreetLights-Skip,Edge);
     Edge=FMath::Min(Edge,420.);
     for(int k=0;k<H.StreetLights;k++) {
@@ -480,8 +480,8 @@ void AIslandPilot::UpdateLights(double Dt,double Lit)
         if(!On) continue;
         const int Who=Near[k-Skip].Index; const double Range=Near[k-Skip].Range;
         const FLantern Post=Who<0?FLantern{Under[-1-Who].Origin+FVector(0.,0.,.5),FLinearColor(1.f,.72f,.42f),float(Tune(TEXT("bore"),420.)),.4f}:Lanterns[Who];
-        const double Burn=Who<0?H.Bore*Ease(130.,95.,Range):Lit;
-        H.Street[k]->SetWorldLocationAndRotation((Post.At-FVector(0.,0.,.5))*100.,Who<0?Under[-1-Who].Direction.Rotation():FRotator(-90.,0.,0.));
+        const double Burn=Who<0?H.Bore*Ease(130.,95.,Range):Post.bDay?FMath::Max(Lit,Ease(130.,95.,Range)):Lit;
+        H.Street[k]->SetWorldLocationAndRotation((Post.At-FVector(0.,0.,.5))*100.,Who<0?Under[-1-Who].Direction.Rotation():Post.Way.IsZero()?FRotator(-90.,0.,0.):Post.Way.Rotation());
         // White street lamps give warm pools of light: that is what makes the blue of the night around them.
         H.Street[k]->SetLightColor(Post.Tint.B>.72f && Post.Tint.R>.8f?Post.Tint*FLinearColor(1.f,.8f,.54f):Post.Tint);
         H.Street[k]->SetIntensity(float(Tune(TEXT("lamp"),1.)*Post.Power*Burn*Soft*Ease(Edge,Edge*.8,Range)));

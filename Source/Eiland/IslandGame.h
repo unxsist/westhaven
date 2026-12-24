@@ -842,7 +842,9 @@ private:
     TArray<USceneComponent*> Hearths;
     // Emergency calls: whoever or whatever waits at the scene, and the marker over where to go.
     struct FCallout {
-        USceneComponent* Person=nullptr;
+        USceneComponent* Person=nullptr;              // only the place where he stands: he himself is one of Helped
+        TArray<int> Helped;                           // in Folk: who waits, one for each story with a person in it (CrewCalls)
+        struct FHelm { USceneComponent* Seat; int Who; }; TArray<FHelm> Helms;      // who stands at the wheel of the motorboats, also in Folk
         USceneComponent* Duck=nullptr;
         USceneComponent* Toycar=nullptr;
         USceneComponent* Football=nullptr;
@@ -859,6 +861,8 @@ private:
         double Wheel=0.;
     } Callout;
     void UpdateCalls(double Dt);
+    void CrewCalls();
+    void AnimateHelms();
     int32 SavedCalls=0;
     // The sky: sun and moon, the air and the clouds between them, the stars behind,
     // and what the weather adds: rain, lightning, a rainbow, and lights after dark.
@@ -911,7 +915,7 @@ private:
         int Launched=0, PopKind=0, Bursts=0;
     } Heavens;
     // Every lamp in the world: the nearest ones are lit for real, all of them glow.
-    struct FLantern { FVector At; FLinearColor Tint; float Power, Size; };
+    struct FLantern { FVector At; FLinearColor Tint; float Power, Size; bool bDay=false; FVector Way=FVector::ZeroVector; };        // bDay: burns by day too, in a road tunnel; Way: where it shines, zero: straight down (IslandBruggen.inl)
     TArray<FLantern> Lanterns;
     // What lies on the ground, per two metres: 1 keeps trees away, 2 keeps grass away.
     static constexpr int CoverW=6784, CoverH=5248;
@@ -1402,6 +1406,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     struct FFolk {
         uint8 Kind=0, Set=0, Clip=0, Last=0;
         bool bAct=false, bBack=false, bDeck=false, bHeld=false;      // held: somebody else says where he is and how he stands (IslandWonders.cpp)
+        bool bStays=false;                        // waits for the ambulance or stands at a wheel: does not run from what comes driving (CrewCalls)
         FVector2D Home, Spot=FVector2D::ZeroVector, Off=FVector2D::ZeroVector, Run=FVector2D::ZeroVector;
         double Z=0., ZEnd=0., Height=0., Heading=0., Face=0., Reach=0., Along=0., Pause=0., Luck=0., Size=1.;
         double Shy=0.;                            // too close to the lens: not drawn for a moment

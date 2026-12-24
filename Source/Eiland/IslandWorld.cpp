@@ -2165,17 +2165,18 @@ void FIslandBuilder::Vehicles()
         const auto Route=SeaTraffic(Race?0:j,0.);
         const int Tint=Race?(j==SeaCount?0xec4313:0x017db6):Livery[Route.colour];
         const bool Canal=!Race && j>=CanalBoat;
+        const auto Helm=[&](const FVector& At) { auto* Seat=Part<USceneComponent>(Boat); Seat->SetRelativeLocation(At); Pawn->Callout.Helms.Add({Seat,-1}); };
         if(Canal) {
             const FVector2D Size=Footprint(TEXT("ship/ship_waterbus_1998_a"));
             UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_WIJK canal boat %.1f by %.1f"),Size.X,Size.Y);
             if(auto* Hull=Solo(Boat,TEXT("ship/ship_waterbus_1998_a"),FVector::ZeroVector,0.)) Hull->SetCullDistance(90000.f);
         } else if(Route.model==Vessel::Runabout && Borrow(Boat,"Boat",Tint,90000.f)) {
-            Coxswain(Boat,j%3?0xe6c47b:0x819ab6)->SetRelativeLocation(Point(-.62,-.144,.12));
+            Helm(Point(-.62,-.144,.12));
         } else if(Route.model==Vessel::Runabout) {
             auto* LaunchHull=Craft(Boat,false);
             LaunchHull->SetMaterial(0,Color(Tint));
             LaunchHull->SetMaterial(5,Color(White));
-            Coxswain(Boat,j%3?0xe6c47b:0x819ab6);
+            Helm(Point(-.58,-.59,.48));
         } else if(Route.model==Vessel::Ferry || Route.model==Vessel::Sailing) {
             Keel(Boat,Route.model==Vessel::Ferry?TEXT("Ferry"):TEXT("Sail"),Tint,160000.f);
         } else if(!Borrow(Boat,"Yacht",Tint,160000.f)) {
