@@ -568,7 +568,7 @@ def karts():
     for s in (-1, 1): n.ball((.09, s * .062, .20), .026, "gloss", WHITE_, 10, 8); n.ball((.10, s * .080, .203), .013, "gloss", INK, 8, 6)
     r = parts["Rocket"]                       # lies under the seat, its nose towards +x
     q = Part(); q.lathe([(1e-4, -.02), (.10, -.02), (.135, .06), (.15, .24), (.145, .46), (.115, .60), (.06, .72), (1e-4, .78)], "gloss", "#f4f6f8", 22, hard=80); q.lathe([(.1465, .455), (.1175, .60), (.0625, .722), (1e-4, .785)], "gloss", RED, 22, hard=80); q.lathe([(.152, .20), (.1545, .23), (.1535, .28), (.150, .30)], "gloss", BLUE, 22)
-    q.lathe([(.06, -.02), (.085, -.10), (.070, -.10), (.05, -.02)], "steel", "#8b929a", 16)
+    q.lathe([(.05, -.02), (.070, -.10), (.085, -.10), (.06, -.02)], "steel", "#8b929a", 16)
     for k in range(3):
         an = k * 2 * PI / 3 + PI / 2; c, d = math.cos(an), math.sin(an); cut(q, np.array([(.10, .02), (.28, -.10), (.28, .02), (.13, .26)]), (-d * -.014, c * -.014, 0), (-d * .014, c * .014, 0), (c, d, 0), (0, 0, 1), "gloss", RED)
     q.ball((.0, -.128, .40), .052, "gloss", "#49b8ff", 12, 8); q.lathe([(.056, -.012), (.070, 0), (.056, .012)], "gloss", GOLD, 14) if False else None
@@ -709,7 +709,7 @@ def cow():
     s.patch(f, .08, 1.25, .19, SPOT, 1); s.patch(f, -.10, -.95, .16, SPOT, 4); s.patch(f, .22, -1.9, .10, SPOT, 2); s.patch(f, -.12, 2.35, .10, SPOT, 8)
     frill(f, 0, 0, .89, .185, .20, RED); f.sweep(smooth(np.array([(.26, 0, .70), (.40, 0, .84), (.47, 0, .97)]), 9), circle(0, 0, .115, 16), "fabric", HIDE, up=(0, 1, 0), scale=np.linspace(1.15, .85, 9))
     q = np.arange(30) / 30 * 2 * PI; f.sweep(np.column_stack([.405 + np.cos(q) * .115, np.sin(q) * .135, .835 - np.cos(q) * .085]), rrect(-.02, .02, -.03, .03, .01, 3), "gloss", RED, loop=True, up=(0, 0, 1))      # a strap with a bell
-    b = Part(); b.lathe([(1e-4, .13), (.045, .13), (.06, .09), (.075, .02), (.10, -.01), (.10, -.03), (1e-4, -.02)], "gloss", GOLD, 22, hard=60); b.ball((0, 0, -.035), .032, "gloss", "#c98a1a", 10, 8); f.put(b, [(.555, 0, .655)])
+    b = Part(); b.lathe([(1e-4, -.02), (.10, -.03), (.10, -.01), (.075, .02), (.06, .09), (.045, .13), (1e-4, .13)], "gloss", GOLD, 22, hard=60); b.ball((0, 0, -.035), .032, "gloss", "#c98a1a", 10, 8); f.put(b, [(.555, 0, .655)])
     for y in (-1, 1): f.sweep(smooth(np.array([(.17, y * .20, .86), (.25, y * .17, 1.00), (.30, y * .07, 1.03), (.31, 0, 1.03)]), 10), circle(0, 0, .018, 8), "gloss", GOLD, up=(1, 0, 0))                                     # the handle that he holds on to
     wear = np.diag([1., 1., .87]); parts["CowFront"].put(f, [(0, 0, -.008)], R=wear)         # as low as a child of the town is: his face stays free
     h = parts["CowHead"]                      # from the end of its neck: it nods and it moos

@@ -265,11 +265,19 @@ void Berg::Step(Kern& k,Game& g,const Control& c,double dt)
     if(k.Vliegt) { k.Vliegt=false; const double w=liftKoers; k.lucht.Op(k,g,Doek::Pak,1,{liftX,liftY,liftZ},w,16.,-1.); g.sound=Cue::Lift; }      // the wings unfold by themselves, and the geese show him the way to the trees
     Pose& p=g.fleet[size_t(Foot)];
     if(k.blaasHem) { k.blaasHem=false; if(k.on==Rit::Geen && g.active==Foot) { const double w=DraakH0-Pi_*.5-.16; p.yaw=Rond(w); p.speed=13.; p.vz=10.5; g.airborne=true; g.airTime=0.; k.Tell(Zeg::Blaas,Snuit()); k.juich=2.; } }
+    // The bridge holds him: its low edge of stone stops whoever walks askew, and whoever walks towards it close beside its mouth is led onto it. A jump takes him over the edge: the lava is fun, but only when he wants it.
+    if(k.on==Rit::Geen && g.active==Foot && inZaal && !g.airborne && !g.Hauled()) {
+        const double c0=std::cos(Poort),s0=std::sin(Poort),dx=p.x-Cx,dy=p.y-Cy,u=dx*c0+dy*s0,w=-dx*s0+dy*c0,kant=w<0.?-1.:1.; double z=0.,nieuw=w;
+        if(u<52. && OpBrug(u,w,z) && std::abs(p.z-z)<.8) nieuw=kant*std::min(std::abs(w),1.8);
+        else if(u>50. && u<59. && std::abs(w)>1.4 && std::abs(w)<6. && p.speed>.5 && std::cos(p.yaw-Poort)<-.3) nieuw=w-kant*std::min(std::abs(w)-1.4,5.*dt);
+        p.x=Cx+u*c0-nieuw*s0; p.y=Cy+u*s0+nieuw*c0; }
     const auto OpKrater=[&](const Pose& q) { if(!InKrater(q.x,q.y)) return false; const double top=KraterVloer(std::hypot(q.x-Cx,q.y-Cy)); return top<KraterZ+.4 && q.z>top-3. && q.z<top+.25 && Terrain(q.x,q.y)<top-.25; };
     // The lava is warm and as springy as a pudding: up he goes again, higher when he wants to.
-    if(k.on==Rit::Geen && g.active==Foot && !g.Hauled() && !g.airborne && ((inZaal && p.z<Lava0+.3 && InLava(p.x,p.y)) || OpKrater(p))) { const bool hoger=c.up>.5 || c.jump; p.vz=hoger?12.5:8.6; g.airborne=true; g.airTime=0.; g.chute=g.skydive=false; if(p.speed<4.) p.speed=4.; k.Tell(Zeg::Boing,{p.x,p.y,p.z},hoger?1.4:1.); k.juich=std::max(k.juich,.8); }
-    // Hands off the keys: every bounce brings him nearer to the nearest shore. (With a key he goes where he likes.)
+    if(k.on==Rit::Geen && g.active==Foot && !g.Hauled() && !g.airborne && ((inZaal && p.z<Lava0+.3 && InLava(p.x,p.y)) || OpKrater(p))) { const bool hoger=c.up>.5 || c.jump; p.vz=hoger?12.5:8.6; g.airborne=true; g.airTime=0.; g.chute=g.skydive=false; p.speed=std::max(p.speed,8.); k.Tell(Zeg::Boing,{p.x,p.y,p.z},hoger?1.4:1.); k.juich=std::max(k.juich,.8); }
+    // Hands off the keys: every bounce brings him nearer to the nearest shore. (With a key he goes where he likes.) Does something stand in his way, then the next bounce goes past it, on one side and then on the other.
     if(k.on==Rit::Geen && g.active==Foot && inZaal && g.airborne && g.airTime==0. && InLava(p.x,p.y) && p.z<Lava0+1.5 && std::abs(c.go-c.brake)+std::abs(c.steer)<.1) {
-        const double r=std::hypot(p.x-Cx,p.y-Cy),h=std::atan2(p.y-Cy,p.x-Cx); const Plat q=Pool(r-Eiland(h)<Oever(h)-r?0.:Oever(h)+6.,h); p.yaw=std::atan2(q.y-p.y,q.x-p.x); p.speed=std::max(p.speed,10.); }
+        const double r=std::hypot(p.x-Cx,p.y-Cy),h=std::atan2(p.y-Cy,p.x-Cx); const Plat q=Pool(r-Eiland(h)<Oever(h)-r?0.:Oever(h)+6.,h); 
+        if(std::hypot(p.x-botsX,p.y-botsY)>2.) botsNee=0; else if(++botsNee>3) { botsNee=1; botsZij=-botsZij; }
+        botsX=p.x; botsY=p.y; p.yaw=Rond(std::atan2(q.y-p.y,q.x-p.x)+botsZij*botsNee*.9); p.speed=std::max(p.speed,10.); }
 }
 }
