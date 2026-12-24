@@ -664,19 +664,20 @@ void Werf::Treads(Game& g,double dt)
 {
     if(steps!=g.stairs.size()) {
         steps=g.stairs.size(); narrow.clear();
-        for(const Stair& s:g.stairs) if((s.half<.61?std::abs(s.z1-s.z0)>1.2:s.half<.9 && std::abs(s.x0-PortEdge)<2. && std::abs(s.z1-s.z0)>.4) && s.x0>PortEdge-26. && s.x0<PortEdge+92. && std::abs(s.y0-PortY)<170.) narrow.push_back({s.x0,s.y0,s.z0,s.x1,s.y1,s.z1,s.half});
+        for(const Stair& s:g.stairs) if(s.x0>PortEdge-26. && s.x0<PortEdge+92. && std::abs(s.y0-PortY)<170.) {
+            const double high=std::abs(s.z1-s.z0); const bool bridge=s.half<.9 && high>.4 && std::abs(s.x0-PortEdge)<2.;         // the gangway: already from the middle of the quay road
+            if(bridge) narrow.push_back({s.x0,s.y0,s.z0,s.x1,s.y1,s.z1,s.half,3.4,.6}); else if(s.half<.61 && high>1.2) narrow.push_back({s.x0,s.y0,s.z0,s.x1,s.y1,s.z1,s.half}); }
     }
     if((risen-=dt)<0.) rising=0;
-    if(g.active!=Foot || g.airborne || g.Swimming()) return;
+    if(g.active!=Foot || g.airborne || g.Swimming() || g.klein.on) return;            // as small as a mouse or as big as a tower he walks by other rules
     Pose& p=g.fleet[size_t(Foot)]; if(p.speed<.6) return;
     // Of two flights side by side the nearest one counts; but whoever comes up is not taken down again by the flight he came from.
     const Tread* best=nullptr; double at=0.,off=0.,least=1e9; int way=0;
     for(const Tread& s:narrow) {
         const double lx=s.x1-s.x0,ly=s.y1-s.y0,l=std::hypot(lx,ly),ux=lx/l,uy=ly/l,rx=p.x-s.x0,ry=p.y-s.y0,along=rx*ux+ry*uy,across=ry*ux-rx*uy;
-        const double reach=s.half<.61?2.2:3.4;                 // the gangway already from the middle of the quay road
-        if(along<-reach || along>l+reach || std::abs(p.z-s.z0-(s.z1-s.z0)*std::clamp(along/l,0.,1.))>.7) continue;
+        if(along<-s.reach || along>l+s.reach || std::abs(p.z-s.z0-(s.z1-s.z0)*std::clamp(along/l,0.,1.))>.7) continue;
         const double ahead=std::cos(p.yaw)*ux+std::sin(p.yaw)*uy,before=ahead>0.?-along:along-l; const int goes=ahead*(s.z1-s.z0)>0.?1:-1; const bool same=rising==goes;
-        if(std::abs(ahead)<(same?.45:s.half<.61?.8:.6) || before<-l+.3) continue;       // past it, or he only crosses it; on his way up from landing to landing he turns in a small circle, then half is enough
+        if(std::abs(ahead)<(same?.45:s.eye) || before<-l+.3) continue;       // past it, or he only crosses it; on his way up from landing to landing he turns in a small circle, then half is enough
         const bool on_=std::abs(across)<s.half && before<(rising && !same?-.7:-.2);
         if(std::abs(across)>s.half+(same?1.1:.75)) continue;
         const double cost=on_?0.:std::abs(across)+(rising && !same?1.6:0.); if(cost<least) { least=cost; best=&s; at=before; off=across; way=goes; }
@@ -685,7 +686,7 @@ void Werf::Treads(Game& g,double dt)
     if(at<-.4) { rising=way; risen=2.; }
     const double lx=best->x1-best->x0,ly=best->y1-best->y0,l=std::hypot(lx,ly),ux=lx/l,uy=ly/l,room=std::max(0.,best->half-.40),want=off-std::clamp(off,-room,room);      // on a wider one only away from its edge
     if(want==0. && std::abs(off)<room*.8) return;
-    const double drift=p.speed*(std::sin(p.yaw)*ux-std::cos(p.yaw)*uy),weight=std::clamp(((best->half<.61?2.2:3.4)-at)/.7,0.,1.),shift=(std::clamp(-want*6.,-3.,3.)-(drift*off>0.?drift:0.))*weight*dt;
+    const double drift=p.speed*(std::sin(p.yaw)*ux-std::cos(p.yaw)*uy),weight=std::clamp((best->reach-at)/.7,0.,1.),shift=(std::clamp(-want*6.,-3.,3.)-(drift*off>0.?drift:0.))*weight*dt;
     // On a landing he slides along the post between the two flights to the one he is going to: he is held back a little until he stands before it.
     const double hold=rising==way && at>-.1 && at<1.1?std::clamp((std::abs(off)-.30)/.25,0.,1.)*p.speed*dt:0.,back=(std::cos(p.yaw)*ux+std::sin(p.yaw)*uy>0.?-1.:1.)*hold;
     const double nx=p.x-uy*shift*(hold>0.?1.5:1.)+ux*back,ny=p.y+ux*shift*(hold>0.?1.5:1.)+uy*back; if(!g.Obstructed(nx,ny,p.z+.05,.3)) { p.x=nx; p.y=ny; } else if(hold>0. && !g.Obstructed(p.x+ux*back,p.y+uy*back,p.z+.05,.3)) { p.x+=ux*back; p.y+=uy*back; }
