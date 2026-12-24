@@ -398,7 +398,9 @@ void FSketch::Playing()
         Coin(Left,Y,82.,White); Coin(Left,Y,74.,Tone);
         if(Job.service==Service::Medic) Stamp(Dash::Plus,Left,Y,70.+3.*Beat,70.+3.*Beat,White);
         else Mark(Job.service==Service::Fire?Dash::Play::Flame:Dash::Play::Siren,Left,Y-2.,68.,68.,Beat*5.);
-        const bool Mine=Duty==Job.service;
+        // Beside a friend at the wheel of that ride he is in it already, and reads what his friend reads.
+        const auto& Driver=G.company.all[size_t(FMath::Clamp(G.company.host,0,Company::Most-1))];
+        const bool Mine=Duty==Job.service || (G.company.Busy() && Driver.model>0 && Game::ServiceOf(ModelAt(Driver.model))==Job.service);
         const bool Working=Job.stage==2 && Tell.task!=Task::Catch;
         FString Line;
         if(!Mine) Line=TEXT("Stap weer in!");

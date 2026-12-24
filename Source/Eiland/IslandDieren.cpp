@@ -805,7 +805,7 @@ void Dieren::Leeft(Game& g,Dier& b,int i,double dt)
             }
             if(b.going) { if(Loop(g,b,b.gx,b.gy,1.6*a.walk,1.,dt)) b.going=false; return; }
         }
-        if(d>keep+2.5 && him.foot) { if(!Omweg(g,b,d,dt)) Loop(g,b,him.x,him.y,std::clamp((d-keep)*.8,.8*a.walk,a.run*.8),keep,dt); } else { Halt(g,b,dt); if(d<14. && b.straal==0.) turned(him.x,him.y,.5); }
+        if(d>keep+2.5 && him.foot) { if(!Omweg(g,b,d,dt)) Loop(g,b,him.x,him.y,std::clamp((d-keep)*.8,.8*a.walk,a.run*.8),keep,dt); } else { b.omweg=b.achter=0.; b.benen=0; Halt(g,b,dt); if(d<14. && b.straal==0.) turned(him.x,him.y,.5); }
         if(b.wait<0. || d>65. || b.stuck>3. || (!him.foot && !him.swims)) { b.what=Doet::Staat; b.wait=2.+4.*b.luck; b.stuck=0.; }
         return;
     }
@@ -931,18 +931,37 @@ bool Dieren::Meerijden(Game& g,Dier& b,double dt)
     if(b.nr>=0) {
         const bool ver=std::hypot(b.x-p.x,b.y-p.y)>13.;             // a yacht is long: from the back of it to him is still one leap
         const double px=ver?b.x:p.x,py=ver?b.y:p.y,pz=ver?g.Floor(b.x,b.y,b.z+.3):p.z;
-        b.nr=-1; b.clock=0.; b.van={b.x,b.y,b.z}; b.gx=px; b.gy=py; b.leapX=pz; for(double r:{1.4,2.,2.8,3.8}) { bool free=false; for(int n=0;n<10 && !free;n++) { const double w=p.yaw+Pi+(n&1?-1.:1.)*.63*((n+1)/2),x=px+r*std::cos(w),y=py+r*std::sin(w),f=g.Floor(x,y,pz+.8); if(std::abs(f-pz)<(ver?2.4:1.2) && !g.Obstructed(x,y,f+.1,.4,.8)) { b.gx=x; b.gy=y; free=true; } } if(free) break; }
+        b.nr=-1; b.clock=0.; b.van={b.x,b.y,b.z}; b.gx=px; b.gy=py; b.leapX=pz; b.leapY=0.; for(double r:{1.4,2.,2.8,3.8}) { bool free=false; for(int n=0;n<10 && !free;n++) { const double w=p.yaw+Pi+(n&1?-1.:1.)*.63*((n+1)/2),x=px+r*std::cos(w),y=py+r*std::sin(w),f=g.Floor(x,y,pz+.8); if(std::abs(f-pz)<(ver?2.4:1.2) && !g.Obstructed(x,y,f+.1,.4,.8)) { b.gx=x; b.gy=y; free=true; } } if(free) break; }
         Tell(Zeg::Sprong,b.x,b.y,b.z,.4,Klein); b.air=true;
     }
-    const double weg=std::hypot(b.gx-b.van.x,b.gy-b.van.y),u=std::min(1.,b.clock/std::clamp(weg/8.,.7,1.7)),f=std::max(g.Floor(b.gx,b.gy,b.leapX+.8),g.Water(b.gx,b.gy,0.)-.3*b.scale); b.x=b.van.x+(b.gx-b.van.x)*u; b.y=b.van.y+(b.gy-b.van.y)*u; b.z=b.van.z+(f-b.van.z)*u*u+(.9+.12*std::max(0.,weg-5.))*std::sin(Pi*u)*(1.-.4*u); b.gz=b.z; b.bank=Ga(b.bank,0.,6.,dt); b.pitch=Ga(b.pitch,0.,6.,dt);
+    const double weg=std::hypot(b.gx-b.van.x,b.gy-b.van.y),u=std::min(1.,b.clock/std::clamp(weg/8.,.7,1.7)),f=std::max(g.Floor(b.gx,b.gy,b.leapX+.8),g.Water(b.gx,b.gy,0.)-.3*b.scale); b.x=b.van.x+(b.gx-b.van.x)*u; b.y=b.van.y+(b.gy-b.van.y)*u; b.z=b.van.z+(f-b.van.z)*u*u+(.9+b.leapY+.12*std::max(0.,weg-5.))*std::sin(Pi*u)*(1.-.4*u); b.gz=b.z; b.bank=Ga(b.bank,0.,6.,dt); b.pitch=Ga(b.pitch,0.,6.,dt);
     if(const double e=Rond(std::atan2(b.gy-b.van.y,b.gx-b.van.x)-b.yaw); std::hypot(b.gx-b.van.x,b.gy-b.van.y)>.3) b.yaw=Rond(b.yaw+std::clamp(e*6.,-7.,7.)*dt);
     b.at.look={p.x,p.y,p.z+1.2}; b.feel.happy=1.; b.feel.open=.4;
     if(u>=1.) { b.air=false; b.vz=b.gv=0.; b.gz=b.z=f; b.what=Doet::Volgt; b.clock=0.; b.joy=2.; b.pitch=b.bank=0.; Tell(Zeg::Land,b.x,b.y,b.z,.3,Klein); if(groei<.3 && !g.Swimming() && (++b.jumps%3)!=0) { b.trip=1.3; Tell(Zeg::Bonk,b.x,b.y,b.z+.2,.25,Klein); } }
     return true;
 }
+// Within what he sees, with some room beside it. Without a lens: the way he looks himself.
+bool Dieren::Gezien(const Dier& b) const
+{
+    if(std::hypot(b.x-him.x,b.y-him.y)>120.) return false;
+    double x=him.x,y=him.y,way=him.yaw; if(const V3& lens=wild->lens; wild->lensOud<=.5 && std::hypot(him.x-lens.x,him.y-lens.y)>.5) { x=lens.x; y=lens.y; way=std::atan2(him.y-y,him.x-x); }
+    return std::abs(Rond(std::atan2(b.y-y,b.x-x)-way))<1.15;
+}
+// A hop towards him, over a car, a fence or a bench: never through a wall that is higher than the hop.
+bool Dieren::Hopt(Game& g,Dier& b,double d)
+{
+    const double way=std::atan2(him.y-b.y,him.x-b.x),c=std::cos(way),s=std::sin(way),most=std::min(d-1.8,7.); Pose from; from.x=b.x+300.; from.y=b.y; from.z=b.z; from.yaw=way; Dier t=b; t.x+=300.;      // from elsewhere: what it leans on already counts as well
+    for(double r=.4;r<=most;r+=.4) {
+        const double x=b.x+r*c,y=b.y+r*s,z=g.Floor(x,y,b.z+1.2); zelf=Klein; const bool hoog=g.Hits(from,x,y,b.z+1.6,.3); zelf=-1; if(hoog || z>b.z+1.5) return false;
+        for(const Kar& w:karren) { const double dx=x-w.x,dy=y-w.y; if(w.z+w.high>b.z+1.75 && w.z<b.z+2.5 && std::abs(dx*w.cs+dy*w.sn)<w.halfL+.3 && std::abs(dy*w.cs-dx*w.sn)<w.halfW+.3) return false; }      // a bus is too high
+        if(r<2.4 || z<.4 || std::abs(z-b.z)>1.5 || OpKar(b,x,y,way) || Vol(g,t,x,y,way,z)) continue;
+        b.what=Doet::Mee; b.nr=-1; b.clock=0.; b.van={b.x,b.y,b.z}; b.gx=x; b.gy=y; b.leapX=z; b.leapY=.9; b.speed=b.spin=b.vz=b.stuck=b.omweg=b.achter=0.; b.benen=0; b.air=true; b.swims=false; b.stroke=0.; ++b.jumps; Tell(Zeg::Sprong,b.x,b.y,b.z,.4,Klein); return true;
+    }
+    return false;
+}
 void Dieren::Kleine(Game& g,Dier& b,double dt)
 {
-    const Pose& p=g.fleet[Foot]; const double d=std::hypot(b.x-him.x,b.y-him.y); rust=std::max(0.,rust-dt); b.shake=std::max(0.,b.shake-dt);
+    const Pose& p=g.fleet[Foot]; const double d=std::hypot(b.x-him.x,b.y-him.y); rust=std::max(0.,rust-dt); b.shake=std::max(0.,b.shake-dt); if(d<5.) { b.omweg=b.achter=0.; b.benen=0; }
     if(b.what==Doet::Ei) {
         // It rocks when he comes near, more and more.
         const double near=std::clamp((9.-d)/7.,0.,1.); b.shake=near>0.?std::max(b.shake,.0):0.; b.clock+=dt*(near>0.?1.:0.); if(near>0. && b.clock>2.6-1.9*near) { b.clock=0.; b.shake=.7; Tell(Zeg::Tik,b.x,b.y,b.z+.2,.4+.6*near,Klein); }
@@ -984,10 +1003,16 @@ void Dieren::Kleine(Game& g,Dier& b,double dt)
     else if(d<keep+(std::abs(b.speed)<.05?1.2:.25) && him.speed<.7) { Halt(g,b,dt); b.feel.happy=std::sin(clock*.7)>.1?1.:0.; if(b.call==0. && Rand()<dt*.16) { b.call=2.; b.feel.open=1.; Tell(Zeg::Zacht,b.x,b.y,b.z+.4,b.scale,Klein); } return; }
     else if(him.speed>4.) { b.met+=dt; if(b.met>14.) { b.met=0.; Groeit(.03); } }
     if(b.swims) pace=std::min(pace,4.);
+    if(d>5. && !b.swims && !b.air && Omweg(g,b,d,dt)) return;
     Loop(g,b,x,y,pace,.5,dt);
     // It falls over its own feet when it goes too fast. Later no more.
     if(b.speed>3.2 && !b.air && !b.swims && small>.05 && Rand()<dt*.16*small) { b.trip=1.5; b.speed*=.5; Tell(Zeg::Bonk,b.x,b.y,b.z+.2,.25,Klein); }
-    if(b.stuck>1.5 && d>5.) { b.stuck=0.; b.x+=(him.x-b.x)*.35; b.y+=(him.y-b.y)*.35; b.z=Hoog(g,b,b.x,b.y,him.z+.6); b.gz=b.z; b.body.Forget(); }
+    // Held up, and no way round: over it. Put somewhere else only when he looks the other way, or when nothing else has helped for a long time.
+    if(d<5.) b.opzij=0.;
+    if(b.stuck>1.5 && d>5.) {
+        b.stuck=.7; b.opzij+=.8; if(!b.swims && !b.air && Hopt(g,b,d)) return;
+        if(!Gezien(b) || b.opzij>8.) { b.opzij=0.; b.stuck=0.; b.x+=(him.x-b.x)*.35; b.y+=(him.y-b.y)*.35; b.z=Hoog(g,b,b.x,b.y,him.z+.6); b.gz=b.z; b.body.Forget(); }
+    }
 }
 
 double Dieren::Rijk() const { if(mount<0) return 3.2; const Aard& a=Van(mount); return std::clamp(.5*(a.front-a.rear)*Onder().scale+1.6,3.2,9.); }

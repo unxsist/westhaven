@@ -46,7 +46,7 @@
             // The chest comes down where they stand.
             Then(TEXT("stil"),2.,[=,this](double,bool F) { if(F) { Loose1(); if(Game.company.Busy()) Game.company.Out(Game); Aside1(-300.,-30.,0.); } }); Tel(TEXT("tel"));
             Then(TEXT("avond schat"),34.,[=,this](double T,bool F) {
-                if(!Samen) return; auto& C=Game.schat; if(F) { bMark=false; if(Game.words.Leads()) C.asks=1; }
+                if(!Samen) return; auto& C=Game.schat; if(F) { bMark=false; if(Game.words.Leads()) { if(C.phase==Schat::Phase::Stands) C.since-=1000.; C.asks=1; } }      /* one that fell along the way, a kilometre back, goes first */
                 if(C.phase==Schat::Phase::Stands) { const double A=Samen->Kist.Yaw+(Part==1?.5:-.5); const bool bThere=Walks(C.x+1.9*FMath::Cos(A),C.y+1.9*FMath::Sin(A),.35); if(bThere) ViewYaw=A+PI; if(bThere && C.Age(Game)>(Part==1?7.:8.5) && Every(T,.8)) Tap(EKeys::E); }
                 else if(C.phase==Schat::Phase::Gift) { bMark=true; const double A=T*.5+Part*PI; Walks(-300.+13.*FMath::Cos(A),-42.+9.*FMath::Sin(A),1.,false); } else Loose1();
                 if(T>33.8) { Loose1(); Did(TEXT("schat"),bMark); C.since-=200.; }
