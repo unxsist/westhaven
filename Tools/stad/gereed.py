@@ -64,7 +64,13 @@ def words(part, text, x, y, z, size, col, depth=.06, mat="glowpaint", glow=.75, 
     V[:, 0] -= (V[:, 0].max() + V[:, 0].min()) / 2
     V[:, 1] -= .345 * size * s
     P = np.array([x, y, z]) + V[:, :1] * right + V[:, 1:2] * up + V[:, 2:] * np.cross(up, right)
-    part.add(mat, P, T[:, ::-1], None, None, rgb(col, glow))
+    # the sides of the letters dark: as white as their front they ran together into one white block from the pavement (24 December)
+    n = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    zij = np.abs(n[:, 2]) < .5 * np.linalg.norm(n, axis=1)
+    kleur = np.tile(np.asarray(rgb(col, glow), float), (len(T), 1))
+    kleur[zij, :3] *= (.24, .24, .28)
+    kleur[zij, 3] = 1.                                         # and without light of their own
+    part.add(mat, P, T[:, ::-1], None, None, kleur)
     return w * s
 
 

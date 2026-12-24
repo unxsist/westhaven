@@ -74,6 +74,7 @@ struct Berg
     // Little sparks: they live by the lake, hop about, follow him in a row, hop when he hops, and jump in with a plop.
     struct Vonk { double x=0.,y=0.,z=0.,yaw=0.,vz=0.,doelX=0.,doelY=0.,wacht=0.,blij=0.,bad=0.,schrik=0.; int volgt=-1; };
     static constexpr int Vonken=12; std::array<Vonk,size_t(Vonken)> vonk; bool gelegd=false; int achterHem=0;
+    double botsX=0.,botsY=0.,botsZij=1.; int botsNee=0;      // hands off in the lava: where he bounced last, and how many bounces brought him nowhere
     bool hier=false,inZaal=false;                            // somebody is near the mountain; he himself is in the hall
     void Step(Kern& k,Game& g,const Control& c,double dt);
     void Spoor(Kern& k,Game& g,const Control& c,double dt); void Draak(Kern& k,double dt); void Lift(Kern& k,Game& g,double dt); void Daal(Kern& k,Game& g,double dt); void Vonkjes(Kern& k,Game& g,const Control& c,double dt); void Zang(Kern& k,double dt);
