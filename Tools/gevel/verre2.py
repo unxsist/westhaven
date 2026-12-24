@@ -1244,19 +1244,30 @@ def heuvel1():
         p.cyl((x, y, r * 1.3), (x + .04, y, r * 1.75), .03, "bark", "#5f8f3a", 6)
     # boxes: the hill in layers with the room left hollow
     gang = 1.0
-    lagen = []
+    # A ring every 27 cm, each an oval of seven blocks laid over one another, nowhere above the grass; his shoes get the height of the grass itself
+    # (hamlet::Rug in IslandHamlets.cpp). Every ring keeps 29 cm from the second one below it: he steps over two at once, over three he does not,
+    # and where three stood closer together than he is wide he was shut in.
+    lagen, ringen = [], []
     z = .18
-    while z < Ht - .08:                                    # a ring every 33 cm, each an oval of seven blocks laid over one another, nowhere above the grass; his shoes get the height of the grass itself (hamlet::Rug in IslandHamlets.cpp: the same `hoogte`)
+    while z < Ht - .08:
         h = (1 - (z / Ht) ** 1.25) ** (1 / 2.6)
-        for t in (8, 20, 32, 44, 56, 68, 80):
-            fx, fy = math.cos(math.radians(t)), math.sin(math.radians(t))
-            a, b0, b1 = (w / 2 + .1) * h * fx, cy - 5.1 * h * fy, min(yf - .05, cy + 9.0 * h * fy)
+        ring = []
+        for n, t in enumerate((8, 20, 32, 44, 56, 68, 80)):
+            fx, fy = h * math.cos(math.radians(t)), h * math.sin(math.radians(t))
+            a, diep, voor_ = (w / 2 + .1) * fx, 5.1 * fy, 9.0 * fy
+            if len(ringen) > 1:
+                a, diep, voor_ = (min(q, o - .29) for q, o in zip((a, diep, voor_), ringen[-2][n]))
+            ring.append((a, diep, voor_))
+            if a < .15 or diep < .1:
+                continue
+            b0, b1 = cy - diep, min(yf - .05, cy + voor_)
             for u, v, s, t_ in ((-a, -bx, b0, b1), (bx, a, b0, b1), (-bx, bx, b0, yb)) if a > bx else ((-a, a, b0, yb),):
                 if v - u > .1 and t_ - s > .1:
                     lagen.append((u, v, s, t_, 0, z))
-            if z > hz + .25:
+            if z > hz + .25 and b1 - max(b0, yb) > .1:
                 lagen.append((-min(a, bx), min(a, bx), max(b0, yb), b1, hz + .12, z))
-        z += .33
+        ringen.append(ring)
+        z += .27
     for i, (u, v, s, t, laag, z) in enumerate(lagen):          # what lies wholly inside another is not needed
         if not any(j != i and c[0] <= u + 1e-6 and c[1] >= v - 1e-6 and c[2] <= s + 1e-6 and c[3] >= t - 1e-6 and c[4] <= laag and c[5] >= z - 1e-6 for j, c in enumerate(lagen)):
             g.doos(u, v, s, t, z, laag, True)
