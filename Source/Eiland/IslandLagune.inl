@@ -27,7 +27,7 @@ void FIslandBuilder::Lagune()
         Stad(TEXT("Paallicht"),L.x,L.y,L.z,Deg(L.yaw));
         Lantern({L.x+.53*FMath::Cos(L.yaw),L.y+.53*FMath::Sin(L.yaw),L.z+1.92},FLinearColor(1.f,.68f,.34f),280.,.3);
     }
-    // ---- The round deck: a market of the sea, a fire bowl in the middle where they sit in the evening, flowers, and people.
+    // ---- The round deck: a market of the sea, flowers, lanterns on four piles of its rim, and people.
     const double X=lg::PlazaX,Y=lg::PlazaY,Z=lg::Deck;
     Stad(TEXT("Paalplein"),X,Y,Z,0.);
     for(int k=0;k<3;k++) {
@@ -35,7 +35,6 @@ void FIslandBuilder::Lagune()
         Loose(*FString::Printf(TEXT("Kraam%d"),k+1),Brittle::Stall,P.X,P.Y,Z,Deg(A)+180.,1.,2.4);
     }
     { const double A=-PI*.25; for(double E:{-.32,0.,.32}) Loose(TEXT("Bloemkuip"),Brittle::Bollard,X+FMath::Cos(A+E)*7.1,Y+FMath::Sin(A+E)*7.1,Z,Deg(A)+180.,.85,1.); }
-    Lantern({X,Y,Z+3.4},FLinearColor(1.f,.62f,.28f),420.,.5);
     Mill(X,Y,6.4,6.4,9,.45,EFigure::Town,Dice,Z);
     // Who lives here walks to and fro over the jetties, in the middle of a straight piece.
     int Nth=0;
@@ -44,7 +43,9 @@ void FIslandBuilder::Lagune()
         Stroll({A.x+Sx,A.y+Sy},{B.x+Sx,B.y+Sy},Z,Nth%3==1?EFigure::Kids:EFigure::Town,Dice.RandRange(0,999),true); Nth++; } }
     // ---- The tower, and the three who judge.
     Stad(TEXT("Duiktoren"),lg::TowerX,lg::TowerY,Z,-90.);
-    Lantern({lg::TowerX,lg::TowerY+1.,Z+5.4},FLinearColor(1.f,.90f,.74f),700.,.4); Lantern({lg::TowerX,lg::TowerY+9.,Z+7.5},FLinearColor(.82f,.93f,1.f),900.,.5);
+    // Its lamps are the yellow balls on the masts: two beside the boards, over the water he dives into, and one at the very top.
+    for(double S:{-1.,1.}) Lantern({lg::TowerX+S*3.25,lg::TowerY+4.35,Z+4.18},FLinearColor(1.f,.90f,.70f),800.,.34);
+    Lantern({lg::TowerX+3.25,lg::TowerY-5.05,Z+8.68},FLinearColor(1.f,.90f,.70f),700.,.34);
     auto& Life=Pawn->Lagune; int k=0;
     for(const lg::Judge& J:lg::Judges()) {
         Stad(TEXT("Steigerpaal"),J.x,J.y,J.z-.81,37.*k);

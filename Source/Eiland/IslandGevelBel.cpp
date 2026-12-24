@@ -209,7 +209,8 @@ void AIslandPilot::AnimateBells(double Dt)
         case Penguin: {
             Glow=FLinearColor(.62f,.86f,1.f);
             const double In=Span(S,.2,2.1),Slide=Span(S,6.4,7.3);
-            const double Y=FMath::Lerp(-1.3,.35,In)-2.*Slide,Waddle=S<2.1?1.:S>5.2 && S<6.?.6:0.,Hop=.16*FMath::Abs(FMath::Sin((S-2.9)*6.3))*Stay(S,2.9,4.9,.15);
+            V.Zs[0]=FMath::FInterpTo(V.Zs[0],FMath::Clamp(My-.85,-.20,.35),Dt,5.);      // in front of him, not in him
+            const double Y=FMath::Lerp(-1.3,V.Zs[0],In)-2.*Slide,Waddle=S<2.1?1.:S>5.2 && S<6.?.6:0.,Hop=.16*FMath::Abs(FMath::Sin((S-2.9)*6.3))*Stay(S,2.9,4.9,.15);
             const double Turn=(S>5.2?180.*Span(S,5.2,6.):Look*In)+8.*Waddle*FMath::Sin(S*9.);
             const double Belly=Span(S,6.05,6.4);
             const FQuat Tilt=FQuat(FVector::RightVector,.22*Waddle*FMath::Sin(S*9.))*FQuat(FVector::ForwardVector,-1.45*Belly);
@@ -236,9 +237,10 @@ void AIslandPilot::AnimateBells(double Dt)
             if(bEnd) Hide({TEXT("Schuim"),TEXT("Eend")});
             break; }
         case Ghost: {
+            V.Zs[0]=FMath::FInterpTo(V.Zs[0],FMath::Clamp(My-.80,-.25,.12),Dt,5.);
             const double In=Span(S,.45,.8),Back=Span(S,5.3,6.2),Hop=.12*FMath::Abs(FMath::Sin(S*7.5))*Stay(S,.8,6.2,.2),Turn=S>5.2?180.*Span(S,5.1,5.5):Look*In+360.*Span(S,3.,3.9);
             const double Tall=1.+.14*FMath::Exp(-FMath::Max(0.,S-.8)*4.)*FMath::Sin((S-.8)*22.);
-            Put(TEXT("Spook"),On(0.,FMath::Lerp(-1.3,.12,In)-1.4*Back,Hop),Turn,FVector(1./FMath::Sqrt(Tall),1./FMath::Sqrt(Tall),Tall),FQuat(FVector::RightVector,.10*FMath::Sin(S*7.5)));
+            Put(TEXT("Spook"),On(0.,FMath::Lerp(-1.3,V.Zs[0],In)-1.4*Back,Hop),Turn,FVector(1./FMath::Sqrt(Tall),1./FMath::Sqrt(Tall),Tall),FQuat(FVector::RightVector,.10*FMath::Sin(S*7.5)));
             Hear(Rung+.5,ESound::poof_new,.5,.9); Hear(Rung+.75,ESound::boing,.45,.7); Hear(Rung+1.7,ESound::kids_yay,.30,1.35); Hear(Rung+3.1,ESound::whoosh,.25,1.5);
             Glow=FLinearColor(.80f,.72f,1.f);
             if(bEnd) Hide({TEXT("Spook")});
