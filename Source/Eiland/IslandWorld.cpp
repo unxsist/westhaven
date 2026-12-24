@@ -85,7 +85,11 @@ UMaterialInterface* MaterialNamed(const FString& Name)
 UStaticMesh* VehiclePart(const FString& Id,const TCHAR* Suffix)
 {
     static const TSet<FString> Parts={
+#if __has_include("Mine/IslandParts.inl")
+#include "Mine/IslandParts.inl"
+#else
 #include "IslandParts.inl"
+#endif
     };
     const FString Name=TEXT("SM_")+Id+Suffix;
     if(*Suffix && !Parts.Contains(Name)) return nullptr;
@@ -132,7 +136,7 @@ class FIslandBuilder
     void LavaWeg(); void LavaStroom(); void LavaMeer();                   // the streams of lava on the volcano (IslandLavaStroom.inl)
     void Waterkraag(const FVector& Brim,double R,double Down);      // water that falls from the brim of a bowl (there too)
     // The library models in use, one instanced component each.
-    struct FStock { UInstancedStaticMeshComponent* Group=nullptr; FVector Lo=FVector::ZeroVector,Hi=FVector::ZeroVector; const struct FRoof* Shape=nullptr; };
+    struct FStock { UInstancedStaticMeshComponent* Group=nullptr; FVector Lo=FVector::ZeroVector,Hi=FVector::ZeroVector; const struct FRoof* Shape=nullptr; FTransform Own; };       // Own: how a stand-in stands in for it (StandIn)
     // The highest standing place of every large building: a flat deck, or the top of its last block.
     struct FTop { FVector At; double Half; bool bFlat; };
     TArray<FTop> Tops;
@@ -606,9 +610,11 @@ public:
     void Signs();
     void Finds();
     void Palm(double X,double Y,double H=1.) {
-        // The draw comes first, so every other palm keeps its place. None of them stands in the sea.
-        const double Turn=Random.FRandRange(0,360);
-        if(Terrain(X,Y)<1.5) return;
+        // The draw comes first, so every other palm keeps its place. None of them stands in the sea, or on a country road (the ring round the kart track is older than the road through it).
+        const double Turn=Random.FRandRange(0,360),Land=Terrain(X,Y);
+        if(Land<1.5) return;
+        double Away=0.,Level=0.,Along=0.; int Which=0;
+        if(RoadNear(X,Y,10.,Away,Level,Which,Along) && Away<CountryRoads()[size_t(Which)].half+1.6 && FMath::Abs(Land-Level)<3.) return;
         Weak(Brittle::Tree,[&]{ Put(PalmTree,0,{X,Y,Terrain(X,Y)-.1},FVector(H),FRotator(0,Turn,0)); });
     }
     void Beam(FVector A,FVector B,double Width,int Tint,double Depth=-1.) {
@@ -770,7 +776,7 @@ public:
             S(Paddock),S(Airfield),S(SunVillage),S(Farm),S(OldTown),S(Harbour),S(Frontier),S(OilField),S(WinterVillage),S(RocketBase),S(Wreckers),S(Playground),S(Raceway),S(Residences),S(Storyland),
             S(Railroad),S(SpaceCentre),S(Toybox),S(Yards),S(KerstVillage),S(KerstDress),S(WonderParts),S(Dinoland),
             // The land last but for what grows on it: it has to stay under every road and floor.
-            S(GroundMesh),S(Hamlets),S(Lagune),S(Regenboog),S(Koepel),S(Quays),S(Gardens),S(Kabels),S(Lines),S(Flanks),S(Sandpits),S(People),S(KeepLanes),S(Canopy),S(NoordVoor),S(ZuidVoor),S(Nature),S(Noord),S(Zuid),S(Undergrowth),S(DinoGreen),S(Meadow),S(Wrecks),
+            S(GroundMesh),S(RiverWater),S(Hamlets),S(Lagune),S(Regenboog),S(Koepel),S(Quays),S(Gardens),S(Kabels),S(Lines),S(Flanks),S(Sandpits),S(People),S(KeepLanes),S(Canopy),S(NoordVoor),S(ZuidVoor),S(Nature),S(Noord),S(Zuid),S(Undergrowth),S(DinoGreen),S(Meadow),S(Wrecks),
             // The newest stars after all others: the save counts them in this order. Last of all, so that every plant knows what stands where.
             S(LateStars),S(RoofLife),S(RailCrew),
             // And when everything stands: a wall for whatever looks solid and has none.
@@ -778,7 +784,17 @@ public:
         #undef S
         FString Long; const double Began=FPlatformTime::Seconds();
         island::wijk::Warm();
-        for(const FStep& Each:Steps) { const double At=FPlatformTime::Seconds(); (this->*Each.Do)(); const double Took=FPlatformTime::Seconds()-At; if(Took>.15) Long+=FString::Printf(TEXT(" %s %.2f"),Each.Name,Took); }
+        // The bar on the picture he looks at moves along with every step, by how long each one takes (seconds, measured in the package of 24 Dec); what is not named is short.
+        const auto Weight=[](const TCHAR* Name) {
+            const TPair<const TCHAR*,double> Slow[]={{TEXT("Region"),1.3},{TEXT("Vehicles"),.6},{TEXT("Garage"),.8},{TEXT("Railroad"),1.9},{TEXT("GroundMesh"),1.4},{TEXT("People"),.9},{TEXT("Nature"),.95},{TEXT("Noord"),.6},{TEXT("Solids"),2.}};
+            for(const auto& Each:Slow) if(!FCString::Strcmp(Each.Key,Name)) return Each.Value;
+            return .1;
+        };
+        double All=0.,Done=0.,Drawn=Began; for(const FStep& Each:Steps) All+=Weight(Each.Name);
+        for(const FStep& Each:Steps) {
+            const double At=FPlatformTime::Seconds(); (this->*Each.Do)(); const double Now=FPlatformTime::Seconds(),Took=Now-At; if(Took>.15) Long+=FString::Printf(TEXT(" %s %.2f"),Each.Name,Took);
+            Done+=Weight(Each.Name); if(Now-Drawn>.3) { Pawn->ShowLoading(.12+.5*Done/All); Drawn=FPlatformTime::Seconds(); }
+        }
         UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_CLOCK built in %.2f s:%s"),FPlatformTime::Seconds()-Began,*Long);
     }
 };
@@ -1102,14 +1118,15 @@ void FIslandBuilder::Roadbed()
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_LAND %d floors, %d points pressed down, %d road banks"),Laid.Num(),Pressed,Banks);
 }
 
+namespace island::shape { bool Sill(double x,double y,double& z); }      // IslandShape.cpp
 void FIslandBuilder::GroundMesh()
 {
-    Pawn->ShowLoading(.36);
     // Match the simulation's coast and passes, in individually culled tiles.
     constexpr int Span=LandSpan,NX=LandNX,NY=LandNY;
     const auto Coordinate=[](int I) { return LandAt(I); };
     const auto Height=[](double Wx,double Wy) {
         double H=TownLand(Wx,Wy,Sunken(Wx,Wy,Terrain(Wx,Wy)));
+        if(double Road=0.;shape::Sill(Wx,Wy,Road)) H=FMath::Min(H,Road-.06);      // (bruggen: points of rock stood on the road in the mouth of the Dassentunnel)
         // Recess the coarse meadow grid under the driveways, including the
         // vertices just outside the edges of the asphalt on a cross slope.
         if(Wx>-790. && Wx<-130. && Wy>230. && Wy<566.) {
@@ -1287,7 +1304,7 @@ void FIslandBuilder::GroundMesh()
     TArray<float> Sunk; Sunk.SetNumUninitialized(Z.Num());
     for(int k=0;k<Z.Num();k++) {
         Sunk[k]=float(FMath::Max(-2.,-Z[k]));
-        const double X=Coordinate(k%Stride-NX/2),Y=Coordinate(k/Stride-NY/2),Calm=dino::Near(X,Y)?dino::Calm(X,Y):Z[k]<.5?shape::Calm(X,Y):0.;      // and the rivers of the big island
+        const double X=Coordinate(k%Stride-NX/2),Y=Coordinate(k/Stride-NY/2),Calm=FMath::Max(shape::Shelved(X,Y),dino::Near(X,Y)?dino::Calm(X,Y):Z[k]<.5?shape::Calm(X,Y):0.);      // and the rivers of the big island, and the pools in the rocks at the edge of the sea: white slabs of surf lay in them
         // So are the canals of the city, and their banks are walls: no beach, no foam.
         if(wijk::Planned(X,Y) && wijk::Canalside(wijk::Of(wijk::TownAt(X,Y)),X,Y,40.)<36.) { Sunk[k]=float(FMath::Max(2.2,-Z[k])); Shore[k]=FMath::Max(90.f,Shore[k]); }
         if(Calm>0.) { Sunk[k]=float(FMath::Lerp(double(Sunk[k]),FMath::Max(1.25,-Z[k]),Calm)); Shore[k]=float(FMath::Lerp(double(Shore[k]),FMath::Max(60.,double(Shore[k])),Calm)); }
@@ -1364,8 +1381,10 @@ void FIslandBuilder::GroundMesh()
     Swelling.Moving->SetMaterial(0,Ocean);
     Swelling.Moving->SetVisibility(false);
     // Beyond the bottom that was drawn lies one more, in the dark.
-    auto* Abyss=Moving(nullptr,Box,0x24424a,{0.,0.,-41.},{34000.,34000.,1.});
-    Abyss->SetCastShadow(false);
+    // In four pieces, with a hole where the treasure hall lies deeper still (IslandTochtHol.h: Droog): in one piece it ran right through that hall, a flat green ceiling over the gold.
+    constexpr double West=tocht::hol::SchatX-34.,East=tocht::hol::SchatX+34.,North=tocht::hol::SchatZ_-44.,South=tocht::hol::SchatN+24.,Far=17000.;
+    for(const auto& P:{FVector4(-Far,West,-Far,Far),FVector4(East,Far,-Far,Far),FVector4(West,East,-Far,North),FVector4(West,East,South,Far)})
+        Moving(nullptr,Box,0x24424a,{(P.X+P.Y)*.5,(P.Z+P.W)*.5,-41.},{P.Y-P.X,P.W-P.Z,1.})->SetCastShadow(false);
 }
 
 void FIslandBuilder::Tree(double X,double Y,double H,bool Collider)
@@ -1486,6 +1505,7 @@ void FIslandBuilder::Roadway()
         // The asphalt and its paint: WerfField (IslandWerfVeld.inl). No posts where the taxiways come onto the runways.
         for(double dx=-Span*.5;dx<=Span*.5;dx+=12.) for(double S:{-1.,1.}) {
             if(S<0. && (X>0.?FMath::Abs(X+dx-Werf::TurnX)<17.:FMath::Abs(FMath::Abs(dx)-92.)<13.)) continue;
+            if(S<0. && FMath::Abs(X+dx-Windhal::X)<11.) continue;      // the way in to the wind hall
             Weak(Brittle::Bollard,[&]{
                 Put(Cylinder,Ink,{X+dx,S*19.,3.35},{.32,.32,.7});
                 Put(Sphere,Yellow,{X+dx,S*19.,3.74},{.46,.46,.36},FRotator::ZeroRotator,false);
@@ -1501,6 +1521,7 @@ void FIslandBuilder::Roadway()
     for (double S:{-1.,1.}) {
         for(int i=0;i<40;i++) {
             double X=-309.+i*6.12;
+            if(S<0. && FMath::Abs(X-Windhal::X)<13.) continue;         // wide open before the wind hall: from the runway he sees the door and walks straight in
             Weak(Brittle::Fence,[&]{
                 Put(Cylinder,0x44484a,{X,23.5*S,3.8},{.092,.092,1.57});
                 for (double V:{3.49,4.14,4.56}) Put(Box,Grey,{X,23.5*S,V},{6.13,.037,.039});
@@ -1571,7 +1592,7 @@ void FIslandBuilder::Village()
         const double Length=X<0?218.:248.;
         for(int i=0;i<12 && X<0.;i++) {                                  // the asphalt and its paint: WerfField
             const double M=X-Length*.5+(i+.5)*Length/12.;
-            if(i%3==0) Weak(Brittle::Sign,[&]{
+            if(i%3==0 && FMath::Abs(M-Windhal::X)>14. && FMath::Abs(M-Zwaai::X)>9.) Weak(Brittle::Sign,[&]{      // none in the door of the wind hall, none on the field of ZOEF
                 Put(Box,0x3e4547,{M,-34.8,3.62},{2.54,.43,1.15});
                 Put(Box,0xd99627,{M,-34.56,3.62},{2.3,.07,.85});
             });
@@ -1637,6 +1658,7 @@ void FIslandBuilder::Water()
         Pawn->Game.walls.push_back({PierX+(L.Left+L.Right)*.5,374.5,(L.Right-L.Left)*.5,20.,L.Top,L.Low});
     for (int i=0;i<13;i++) for(double S:{-1.,1.}) {
         const double X=PierX+S*13.,Y=201.+i*20.;
+        if(RampWater(X,Y)) continue;
         Put(Cylinder,White,{X,Y,.61},{1.15,1.15,1.4});
         Put(Cone,S<0?Red:Teal,{X,Y,1.54},{1.36,1.36,1.37});
     }
@@ -1899,8 +1921,10 @@ void FIslandBuilder::Vehicles()
     // local finishes. Keep the tyres and panels on separate suspension pivots.
     using AutoRig=AIslandPilot::FAuto;
     auto RioModel=[&](USceneComponent* Parent,int Tint,AutoRig* Rig) {
-        auto* Shell=FleetModel(Parent,TEXT("Rio"),Tint,Ink,Rig);
-        Shell->SetRelativeLocation(FVector(0,0,5.));
+        // Not everybody has that model: then our own small jeep does it.
+        static const bool bThere=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Island/Scenery/SM_Rio.SM_Rio"),nullptr,LOAD_NoWarn|LOAD_Quiet)!=nullptr;
+        auto* Shell=bThere?FleetModel(Parent,TEXT("Rio"),Tint,Ink,Rig):FleetModel(Parent,TEXT("Uplander"),Tint,0x293f58,Rig);
+        Shell->SetRelativeLocation(FVector(0,0,bThere?5.:6.));
         if(Rig) Rig->Shell=Shell;
         else {
             const auto Slots=Shell->GetMaterialSlotNames();
@@ -1914,8 +1938,8 @@ void FIslandBuilder::Vehicles()
         }
         for(int j=0;j<4;j++) {
             auto* Hub=Part<USceneComponent>(Parent);
-            Hub->SetRelativeLocation(FVector(j<2?139.1:-127.,j%2?77.5:-77.5,36.26));
-            auto* Wheel=FleetModel(Hub,TEXT("RioWheel"),Tint);
+            Hub->SetRelativeLocation(bThere?FVector(j<2?139.1:-127.,j%2?77.5:-77.5,36.26):FVector(j<2?149.:-149.,j%2?93.:-93.,41.8));
+            auto* Wheel=FleetModel(Hub,bThere?TEXT("RioWheel"):TEXT("RoadWheel"),bThere?Tint:Ink);
             Wheel->SetRelativeRotation(FRotator(0,j%2?180.:0.,0.));
             if(Rig) { Wheel->SetCullDistance(48000.f); Rig->Axle[j]=Hub; }
             else Pawn->Wheels[3][j]=Hub;
@@ -2147,17 +2171,18 @@ void FIslandBuilder::Vehicles()
         const auto Route=SeaTraffic(Race?0:j,0.);
         const int Tint=Race?(j==SeaCount?0xec4313:0x017db6):Livery[Route.colour];
         const bool Canal=!Race && j>=CanalBoat;
+        const auto Helm=[&](const FVector& At) { auto* Seat=Part<USceneComponent>(Boat); Seat->SetRelativeLocation(At); Pawn->Callout.Helms.Add({Seat,-1}); };
         if(Canal) {
             const FVector2D Size=Footprint(TEXT("ship/ship_waterbus_1998_a"));
             UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_WIJK canal boat %.1f by %.1f"),Size.X,Size.Y);
             if(auto* Hull=Solo(Boat,TEXT("ship/ship_waterbus_1998_a"),FVector::ZeroVector,0.)) Hull->SetCullDistance(90000.f);
         } else if(Route.model==Vessel::Runabout && Borrow(Boat,"Boat",Tint,90000.f)) {
-            Coxswain(Boat,j%3?0xe6c47b:0x819ab6)->SetRelativeLocation(Point(-.62,-.144,.12));
+            Helm(Point(-.62,-.144,.12));
         } else if(Route.model==Vessel::Runabout) {
             auto* LaunchHull=Craft(Boat,false);
             LaunchHull->SetMaterial(0,Color(Tint));
             LaunchHull->SetMaterial(5,Color(White));
-            Coxswain(Boat,j%3?0xe6c47b:0x819ab6);
+            Helm(Point(-.58,-.59,.48));
         } else if(Route.model==Vessel::Ferry || Route.model==Vessel::Sailing) {
             Keel(Boat,Route.model==Vessel::Ferry?TEXT("Ferry"):TEXT("Sail"),Tint,160000.f);
         } else if(!Borrow(Boat,"Yacht",Tint,160000.f)) {
@@ -2325,6 +2350,7 @@ void FIslandBuilder::Region()
                 Put(Box,(j+k)%2?White:Ink,{X+k*.69,Y+(j-13.5)*.69,Z+.15},{.69,.693,.027});
         } else for(int k=1;k<7 && !Finish;k++) for(double S:{-1.,1.}) {
             const double YB=Y+C.dy*k*C.length/7.;
+            if(RampWater(X+Width*S,YB)) continue;
             Put(Cylinder,S>0?Red:Teal,{X+Width*S,YB,.41},{1.34,1.34,1.32});
             Put(Cylinder,White,{X+Width*S,YB,.93},{1.37,1.37,.19});
         }

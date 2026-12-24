@@ -18,6 +18,7 @@ struct Vlot
     struct Water { Baan loop; std::vector<float> half,vaart; double zee=0.; };              // zee: where the river ends; from there it drifts to the beach
     static const Water& Rivier();
     struct Steen { double s,w,r; }; static const std::vector<Steen>& Stenen(); static const std::vector<double>& Kolken();      // rocks to bump off softly, and where the water goes round
+    static double Drijft(const V& me);                          // who swims in the first part of the river: how far along it he is (else -1); the raft comes to him there
     static V Steiger();                                         // where he gets on
     double s=Begin,w=0.,v=0.,vw=0.,z=0.,vz=0.,draai=0.,vd=0.,rol=0.,neus=0.; bool lucht=false; double inLucht=0.,kolk=0.,bots=0.,nat=0.;
     int plaats=0,baas=-1,kolkNr=-1; double vertrek=0.; double slag=0.,rust=0.,samen=0.,hop=0.; int kant=1; double anderSlag=-9.;
@@ -46,7 +47,7 @@ struct Lucht
     struct Bel { double x,y,r,top,kracht; }; static const std::vector<Bel>& Warmte();     // columns of warm air
     static constexpr int Routes=3; static const Baan& Route(int nr);                       // 0 from the summit to the volcano, 1 from the crater to the trees, 2 with the great bird back to the summit
     static constexpr int Ganzen=7;
-    Doek doek=Doek::Pak; int route=0; double x=0.,y=0.,z=0.,v=0.,vz=0.,koers=0.,rol=0.,neus=0.,in=0.,warm=0.,wind=0.,zucht=0.;
+    Doek doek=Doek::Pak; int route=0; double x=0.,y=0.,z=0.,v=0.,vz=0.,koers=0.,rol=0.,neus=0.,in=0.,warm=0.,wind=0.,zucht=0.,klonk=0.;      // klonk: this column has been heard
     struct Gans { double x=0.,y=0.,z=0.,koers=0.,rol=0.,slag=0.; }; std::array<Gans,size_t(Ganzen)> gans; double gs=0.; bool vliegen=false;      // gs: how far along the route the first one is
     static V Start(int doek);
     void Op(Kern& k,Game& g,Doek d,int nr,V at,double yaw,double vaart,double stijgt);
@@ -81,8 +82,12 @@ struct Boom
     int zwaai=-1; double hoek=0.,vhoek=0.,zwier=0.; std::array<double,size_t(Zwaaien)> vrij{},vvrij{};      // how the empty ones hang
     struct Open_ { double hoek,half; }; static const std::vector<Open_>& Open(int i);      // where the rail of a floor is open (Tools/tocht/boom.py draws the same)
     struct Hut { int huis; double hoek,ver,diep,wijd; }; static constexpr int Hutten=2; static constexpr Hut Hut_[]={{0,.10,4.05,1.50,1.65},{2,.55,3.55,1.20,1.45}};      // on which floor, which way from the trunk, how far, half as deep and half as wide
+    // The ledge of rock each tree stands on: v.z is where the foot of the tree is set, the stone goes on over it to RichelZ; koers looks out over the edge. Steen: the land with those ledges on it.
+    struct Richel { V voet; double r,koers; }; static constexpr double RichelZ=1.08; static const Richel& Rots_(int i); static double Steen(double x,double y); static bool AanRichel(double x,double y,double z);      // at its side: rock like any other, he may climb it
     static double Vloer(double x,double y,double z,double f); static bool Vast(double x,double y,double z,double radius);
     Zit Zitten(const Kern& k) const;
+    void Pakt(Kern& k,Game& g,int nr,double begin,double vaart);      // takes hold of a rope
+    bool Rent(Kern& k,Game& g);                                       // runs off the floor at the rope: he has it in his hands
     void Step(Kern& k,Game& g,const Control& c,double dt); void Rots(Kern& k,Game& g,const Control& c,double dt);
 };
 

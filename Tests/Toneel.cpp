@@ -66,7 +66,8 @@ int main()
     for(const bool ship:{true,false}) for(const bool map:{true,false}) {
         Game g; g.Furnish(ship?ShipInside:HouseInside); g.SetActiveForTest(Foot); Pose& me=g.fleet[Foot]; int held=0; const auto spots=g.spots;
         for(const Spot3& n:spots) {
-            Pose p{}; p.x=n.x; p.y=n.y; p.z=n.z; p.yaw=n.yaw; me=p; g.airborne=g.swim=false; g.hoist=0.; for(int i=0;i<20;i++) g.Step({},Dt);
+            if(!std::strcmp(n.id,"entree")) continue;          // there she casts off, and the rest of the places with her: Los and Varen look at that
+            Pose p{}; p.x=n.x; p.y=n.y; p.z=n.z; p.yaw=n.yaw; me=p; g.airborne=g.swim=false; g.hoist=0.; g.riding=-1; for(int i=0;i<20;i++) g.Step({},Dt);
             if(std::hypot(me.x-n.x,me.y-n.y)>1.2) continue;
             Control c; c.use=true; g.Step(c,Dt); for(int i=0;i<100;i++) g.Step({},Dt);
             const bool sits=g.throne>0.; if(!g.Playing() && !sits) continue;

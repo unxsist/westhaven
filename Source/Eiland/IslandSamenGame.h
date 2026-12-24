@@ -51,10 +51,10 @@ struct FSamen
         AIslandPilot::FPuppet Body;
         island::samen::Face Face, Worn; bool bDressed=false;
         AIslandPilot::FRig Rig; int Model=-1; uint32 Paint=0xffffffffu;
-        float Said[shine::Count]{}; bool bFresh=false;
+        float Said[shine::Count]{}; bool bFresh=false; double Free=1.;      // of snow (IslandShine.h)
         FTransform Place=FTransform::Identity, Ride=FTransform::Identity;      // of his figure, and of what he sits in
         FVector Was=FVector::ZeroVector;
-        double Phase=0., Pace=0., Yaw=0., Beat=0., Shine=0., Emitted=0., Climb=0., Up[6]{};
+        double Phase=0., Pace=0., Yaw=0., Beat=0., Shine=0., Emitted=0., Soot=0., Climb=0., Up[6]{};
         bool bRides=false, bDrawn=false;
         double Far=1.e9;                                      // from the lens, in metres
         struct { double Power=0.,Until=0.,Next=0.; bool bLeft=false; UProceduralMeshComponent* Mesh=nullptr; UMaterialInstanceDynamic* Skin=nullptr; } Ray;      // the light over him when he is far away or calls (IslandSamenStraal.cpp)

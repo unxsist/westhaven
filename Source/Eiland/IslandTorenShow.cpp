@@ -31,26 +31,28 @@ void AIslandPilot::AnimateToren(double Dt)
     const double Force=R.Force(); const int Kind=FMath::Max(0,R.count-1)%3; const double Night=Game.weather.Night();
     if(Force>.02 && Far<1100. && !bGarage && !bDress) {
         const double Tall=(T::High-T::Nozzle)*Force,Time=FMath::Sqrt(2.*Tall/Falls),Reach=(T::GateY-2.4)*(.25+.75*Force),Thick=FMath::Clamp(Far/190.,1.,3.6);
-        const FLinearColor Water(.78f,.93f,1.f);
-        const double Many=(Far<320.?52.:20.)*FMath::Max(.5,Effects.Thrift);
+        const FLinearColor Water(.93f,.985f,1.f);
+        const double Many=(Far<320.?95.:26.)*FMath::Max(.5,Effects.Thrift);
         for(int k=0;k<2;k++) {
             const double Side=k?1.:-1.; const FVector From=Mouth(Side),Goes(0.,-Side*Reach/Time,Falls*Time);
             const auto At=[&](double Late) { return From+Goes*Late-FVector(0.,0.,.5*Falls*Late*Late); };
             const auto Tone=[&](double U) { if(Kind!=1) return Water; const double H=Now*3.5+k*3.+20.-U*8.; const int c=int(H)%7; return FMath::Lerp(FMath::Lerp(Pigment(Bow[c]),Pigment(Bow[(c+1)%7]),float(FMath::SmoothStep(.55,1.,FMath::Frac(H)))),Water,.12f); };
             // A rope of water, thin and hard at the mouth, that swells and tears on its way over the top; at night the lamps of the engines shine through it from below.
-            constexpr int Steps=24; const double Whole=Time*1.42; FVector L=From,R=From,GlowL=From,GlowR=From; FLinearColor Was=Tone(0.),Lit=Was; Was.A=.95f; Lit.A=float(.42*Night);
+            constexpr int Steps=24; const double Whole=Time*1.42; const double Gloss=.13+.31*Night; FVector L=From,R=From,GlowL=From,GlowR=From,VeilL=From,VeilR=From; FLinearColor Was=Tone(0.),Lit=Was,Thin=Was; Was.A=1.f; Lit.A=float(Gloss); Thin.A=.1f;
             for(int i=1;i<=Steps;i++) {
                 const double U=double(i)/Steps,Late=U*Whole; FVector Mid=At(Late); const FVector Way=Goes-FVector(0.,0.,Falls*Late),Out=FVector::CrossProduct(Way,Mid-Eye).GetSafeNormal();
-                Mid+=Out*(.34*U*U*FMath::Sin(Now*17.-i*1.35+k)); const double Wide=(.085+.62*U*U+.05*U*FMath::Sin(Now*39.-i*2.3))*Thick;
-                FLinearColor C=Tone(U); C.A=float(.95*FMath::Pow(1.-U,.62)); Effects.Cloud.Quad(L,R,Mid+Out*Wide,Mid-Out*Wide,Was,C,Mask::Trail); L=Mid-Out*Wide; R=Mid+Out*Wide; Was=C;
-                if(Night>.05) { C.A=float(.42*Night*FMath::Pow(1.-U,.8)); const double Broad=Wide*1.7; Effects.Light.Quad(GlowL,GlowR,Mid+Out*Broad,Mid-Out*Broad,Lit,C,Mask::Trail); GlowL=Mid-Out*Broad; GlowR=Mid+Out*Broad; Lit=C; }
+                Mid+=Out*(.34*U*U*FMath::Sin(Now*17.-i*1.35+k)); const double Wide=(.13+.98*FMath::Pow(U,1.5)+.09*U*FMath::Sin(Now*39.-i*2.3))*Thick;
+                // By day it has to be seen against a blue sky and white clouds: under the rope hangs a veil of what falls out of it, and sun in all of it.
+                FLinearColor C=Tone(U); C.A=float(.40*FMath::Sin(PI*FMath::Pow(U,.8))); { const FVector Low=Mid-FVector(0.,0.,1.25*U*U*Thick); const double Loose=Wide*2.5; Effects.Cloud.Quad(VeilL,VeilR,Low+Out*Loose,Low-Out*Loose,Thin,C,Mask::Trail); VeilL=Low-Out*Loose; VeilR=Low+Out*Loose; Thin=C; }
+                C.A=float(FMath::Pow(1.-U,.45)); Effects.Cloud.Quad(L,R,Mid+Out*Wide,Mid-Out*Wide,Was,C,Mask::Trail); L=Mid-Out*Wide; R=Mid+Out*Wide; Was=C;
+                { C.A=float(Gloss*FMath::Pow(1.-U,.8)); const double Broad=Wide*1.7; Effects.Light.Quad(GlowL,GlowR,Mid+Out*Broad,Mid-Out*Broad,Lit,C,Mask::Trail); GlowL=Mid-Out*Broad; GlowR=Mid+Out*Broad; Lit=C; }
             }
             // What tears loose from it: drops all the way, and thin veils from the top down.
             S.Owes[k]+=Dt*Many;
             for(;S.Owes[k]>=1.;S.Owes[k]-=1.) {
                 const double Late=Time*Any(.15,1.25); const FVector Way=Goes-FVector(0.,0.,Falls*Late); FLinearColor C=Tone(Late/Whole); C.A=.9f;
-                auto& One=Effects.Emit(At(Late)+FVector(Any(-.25,.25),Any(-.2,.2),Any(-.2,.2)),Way*Any(.90,1.03)+FVector(Any(-.8,.8),Any(-.6,.6),Any(-.6,.5)),C,Mask::Drop,Time*Any(.7,1.2),.05*Thick,0.,Falls); One.Pose=FIslandEffects::FMote::Flying;
-                if(Any(0.,1.)<.34) { C.A=.26f; Effects.Emit(At(Time*Any(.8,1.3)),Way*.55+FVector(Any(-.4,.4),0.,-Any(.6,1.6)),C,Mask::Spray,Any(.8,1.3),.35*Thick,.75,Falls*.5,Any(-.5,.5)); }
+                auto& One=Effects.Emit(At(Late)+FVector(Any(-.25,.25),Any(-.2,.2),Any(-.2,.2)),Way*Any(.90,1.03)+FVector(Any(-.8,.8),Any(-.6,.6),Any(-.6,.5)),C,Mask::Drop,Time*Any(.7,1.2),Any(.05,.10)*Thick,0.,Falls); One.Pose=FIslandEffects::FMote::Flying;
+                if(Any(0.,1.)<.34) { C.A=.42f; Effects.Emit(At(Time*Any(.7,1.3)),Way*.55+FVector(Any(-.4,.4),0.,-Any(.6,1.6)),C,Mask::Spray,Any(.8,1.3),.55*Thick,.75,Falls*.5,Any(-.5,.5)); }
                 if(Night>.3 && Any(0.,1.)<.22) Effects.Emit(At(Late),Way*.9,FLinearColor(.75f,.90f,1.f,.8f),Mask::Glint,Time*Any(.5,.9),.10*Thick,0.,Falls);
             }
             if(Far<140. && Effects.Random.FRand()<Dt*9.) Effects.Emit(From,Goes*.12,FLinearColor(.86f,.95f,1.f,.26f),Mask::Smoke,.8,.3,1.2,-.1,Any(-1.,1.));

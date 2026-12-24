@@ -334,9 +334,27 @@ FIntRect bank::Place()
 
 // Two pictures out of one card: they take turns, so each of them has half of the time and half of the memory. What costs the
 // most and shows the least in half a screen gives way first; the sharpness does the rest by itself.
+//
+// Whole numbers go in as whole numbers: the engine writes a float down with "%g" before the dial reads it, so 1048576 became "1.04858e+06" and the
+// dial took the 1 of it. Every house and tree was gone from both halves. That is why each of them is read back as well, and says so when it differs.
+static TArray<TPair<const TCHAR*,float>> Asked;
 static void Dials(const TArray<TPair<const TCHAR*,float>>& All)
 {
-    for(const auto& Each:All) if(auto* Var=IConsoleManager::Get().FindConsoleVariable(Each.Key)) Var->Set(Each.Value,ECVF_SetByCode);
+    for(const auto& Each:All) {
+        if(auto* Var=IConsoleManager::Get().FindConsoleVariable(Each.Key)) {
+            if(const int32 Whole=FMath::RoundToInt32(Each.Value); float(Whole)==Each.Value) Var->Set(Whole,ECVF_SetByCode); else Var->Set(Each.Value,ECVF_SetByCode);
+        }
+        Asked.RemoveAll([&](const auto& Had) { return FCString::Stricmp(Had.Key,Each.Key)==0; }); Asked.Add(Each);
+    }
+    // Also what was set before: nothing between the first dials and these may have turned them back.
+    FString Off;
+    for(const auto& Each:Asked) {
+        const auto* Var=IConsoleManager::Get().FindConsoleVariable(Each.Key); const float Got=Var?Var->GetFloat():0.f;
+        if(!Var) Off+=FString::Printf(TEXT(" %s=%g/unknown"),Each.Key,double(Each.Value));
+        else if(FMath::Abs(Got-Each.Value)>.001f*FMath::Max(1.f,FMath::Abs(Each.Value))) Off+=FString::Printf(TEXT(" %s=%.8g/%.8g"),Each.Key,double(Each.Value),double(Got));
+    }
+    if(Off.IsEmpty()) { UE_LOG(LogTemp,Display,TEXT("SAMEN_DIALS all %d as asked"),Asked.Num()); }
+    else { UE_LOG(LogTemp,Error,TEXT("SAMEN_DIALS NOT GOOD%s"),*Off); }
 }
 void bank::Begin()
 {
@@ -373,9 +391,16 @@ void bank::Begin()
         if(Both) Both->half[Side].pid=GetCurrentProcessId();
     }
 #endif
-    // Half of the memory of the card, before anything takes its place in it.
-    Dials({{TEXT("r.Streaming.PoolSize"),2600.f},{TEXT("r.Nanite.Streaming.StreamingPoolSize"),Side?384.f:512.f},{TEXT("r.Shadow.Virtual.MaxPhysicalPages"),2048.f}});      // counted on 23 December: the last two alone lay on the card twice, 2 x 1.5 GB
+    // Half of the memory of the card, before anything takes its place in it. Counted in the package with Tools/samen/kaart.ps1 (its list: kaart.py), with
+    // photographs of the same places beside each other: together the halves hold 13 GB while they play.
+    Dials({{TEXT("r.Nanite.MaxCandidateClusters"),4194304.f},{TEXT("r.Nanite.MaxVisibleClusters"),2097152.f},{TEXT("r.Nanite.MaxNodes"),1048576.f},{TEXT("r.Nanite.MaxCandidatePatches"),262144.f},{TEXT("r.Nanite.MaxVisiblePatches"),262144.f},
+        {TEXT("r.Nanite.Streaming.StreamingPoolSize"),384.f},{TEXT("r.Shadow.Virtual.MaxPhysicalPages"),1536.f},{TEXT("r.LumenScene.SurfaceCache.AtlasSize"),3072.f},{TEXT("r.LumenScene.GlobalSDF.Resolution"),144.f},
+        {TEXT("r.Lumen.ScreenProbeGather.RadianceCache.ProbeAtlasResolutionInProbes"),96.f},{TEXT("r.Lumen.TranslucencyVolume.RadianceCache.ProbeAtlasResolutionInProbes"),96.f},
+        {TEXT("RHI.TransientAllocator.GarbageCollectLatency"),600.f},        // what only the first pictures needed is given back after ten seconds, not after thirty-three
+        {TEXT("r.Streaming.PoolSize"),2600.f},{TEXT("r.Streaming.MaxEffectiveScreenSize"),950.f}});      // the picture is drawn at 45 to 80 % of its height: 650 to 1150 lines
     FCoreDelegates::OnBeginFrame.AddStatic(&Frame);
+    // Whoever closes his half in the ordinary way says so: the starter then never takes it for one that fell over.
+    FCoreDelegates::OnEnginePreExit.AddLambda([] { if(Both && !Both->stop.load()) Both->stop=1u; });
     UE_LOG(LogTemp,Display,TEXT("SAMEN_BANK the %s half"),Side?TEXT("right"):TEXT("left"));
 }
 

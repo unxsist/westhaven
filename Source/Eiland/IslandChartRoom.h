@@ -29,6 +29,7 @@ struct FChartHarvest
     std::vector<island::chart::Course> Roads,Ways;
     std::vector<island::chart::Corner> Corners;
     std::vector<std::vector<island::Waypoint>> Turns;
+    std::vector<island::chart::Course> Runs;             // the sledge runs, the small trains and the cable car
     std::function<bool(double,double)> Paved;
 };
 

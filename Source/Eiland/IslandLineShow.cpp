@@ -2,7 +2,7 @@
 // sail down through the air and hangs the big spotted underpants over the nose of whatever flew through them. IslandLines.inl hangs all of it up.
 #include "IslandGame.h"
 #include "Camera/CameraComponent.h"
-#include "Components/InstancedStaticMeshComponent.h"
+#include "IslandStir.h"
 #include "Components/StaticMeshComponent.h"
 
 using namespace island;
@@ -68,7 +68,7 @@ void AIslandPilot::AnimateLines(double Dt)
         B.Left-=Dt; if(B.Left<=0.) { B.Body->SetVisibility(false); continue; }
         if(!B.bLies) {
             B.Phase+=Dt*3.1; B.Go.Z=FMath::Max(-1.5,B.Go.Z-6.*Dt); B.Go.X-=B.Go.X*FMath::Min(1.,1.3*Dt); B.Go.Y-=B.Go.Y*FMath::Min(1.,1.3*Dt); B.Turn+=70.*Dt;
-            B.At+=(B.Go+FVector(FMath::Cos(B.Phase),FMath::Sin(B.Phase*.8),0.)*1.1)*Dt; const double Floor=Game.Floor(B.At.X,B.At.Y,B.At.Z+.6);
+            B.At+=(B.Go+FVector(FMath::Cos(B.Phase),FMath::Sin(B.Phase*.8),0.)*1.1)*Dt; const double Floor=FloorDrawn(B.At.X,B.At.Y,B.At.Z+.6);
             if(B.At.Z<Floor+.06) { B.At.Z=Floor+.05; B.bLies=true; B.Left=FMath::Min(B.Left,4.); }
         }
         const double Big=FMath::Min(1.,B.Left*1.8); const FQuat Q=B.bLies?FQuat(FRotator(0.,B.Turn,86.)):FQuat(FRotator(FMath::Sin(B.Phase)*38.,B.Turn,FMath::Cos(B.Phase*1.3)*46.));
@@ -78,12 +78,12 @@ void AIslandPilot::AnimateLines(double Dt)
     for(int32 K=0;K<L.Drawn.Num();K++) {
         auto& D=L.Drawn[K]; const lines::State& S=L.Ropes.states[size_t(K)]; const bool bAwake=L.Ropes.Awake(K),bBare=S.bare>L.Ropes.now; const double Back=S.bare<0.?1.:FMath::Clamp((L.Ropes.now-S.bare)*2.2,0.,1.);
         if(!bAwake && !D.bMoved && D.bBare==bBare) continue;
-        D.bMoved=bAwake || (!bBare && Back<1.); D.bBare=bBare;
+        const bool bJumps=D.bBare!=bBare; D.bMoved=bAwake || (!bBare && Back<1.); D.bBare=bBare;
         FTransform At=D.Rest; At.AddToTranslation(FVector(0.,0.,-S.dip*62.)); const FVector Big=D.Rest.GetScale3D()*FVector(1.,1.,FMath::Clamp(1.+S.dip*.8,.5,1.8));
         FTransform Gone=At; Gone.SetScale3D(FVector(.001));
         if(D.Body && D.Index>=0) {
             FTransform Now=At; const double Pop=Back>=1.?1.:Back*(1.+.25*FMath::Sin(Back*PI)); Now.SetScale3D(FVector(Big.X,Big.Y*FMath::Max(.05,Pop),Big.Z*FMath::Max(.05,Pop)));
-            D.Body->SetCustomDataValue(D.Index,0,float(S.kick)); D.Body->UpdateInstanceTransform(D.Index,bBare?Gone:Now,true,true,false); }
-        if(D.Rope && D.RopeIndex>=0) { FTransform Now=At; Now.SetScale3D(Big); D.Rope->UpdateInstanceTransform(D.RopeIndex,bBare?Now:Gone,true,true,false); }
+            D.Body->SetCustomDataValue(D.Index,0,float(S.kick)); stir::Put(D.Body,D.Index,bBare?Gone:Now,bJumps || !D.bMoved); }
+        if(D.Rope && D.RopeIndex>=0) { FTransform Now=At; Now.SetScale3D(Big); stir::Put(D.Rope,D.RopeIndex,bBare?Now:Gone,bJumps || !D.bMoved); }
     }
 }

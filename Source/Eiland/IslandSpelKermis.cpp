@@ -234,7 +234,7 @@ void Park::Follow(Game& g,double dt)
     local+=dt; const double off=w.clock-local; if(std::abs(off)>.3) { local=w.clock; past.clear(); } else local+=std::clamp(off,-dt*.25,dt*.25);
     if(leads || !follows) { past.clear(); gap.fill(0.); given.fill(0.); return; }
     if(local-lastSaid>1.6) { follows=false; return; }
-    Moment now=Now(local);
+    Moment now=Now(local); bool knows=false;
     // What the other one said of a moment ago, against what it was here at that moment and what has been set right since.
     if(!told.empty() || said.at>0.) {
         // Older than what he remembers himself: the next one will do.
@@ -242,11 +242,13 @@ void Park::Follow(Game& g,double dt)
             size_t i=past.size(); while(i-->1 && past[i-1].m.at>said.at) {}
             const Then &a=past[i>0?i-1:0],&b=past[std::min(i,past.size()-1)]; const double k=b.m.at>a.m.at?std::clamp((said.at-a.m.at)/(b.m.at-a.m.at),0.,1.):0.;
             // What a ride is doing: twice another answer, and what the one who decides says is so.
-            const auto differs=[&](size_t n) { const bool is=now.d[n]!=said.d[n] && b.m.d[n]!=said.d[n]; apart[n]=is?apart[n]+1:0; return is && apart[n]>=2; };
-            bool set=false; const double age=std::max(0.,local-said.at);
-            if(differs(0)) { now.d[0]=said.d[0]; now.v[13]=said.v[13]+age; now.v[12]=said.v[12]; set=true; }
-            for(size_t t=0;t<2;t++) if(differs(1+t)) { now.d[1+t]=said.d[1+t]; now.v[16+4*t]=said.v[16+4*t]+age; now.v[15+4*t]=said.v[15+4*t]; now.v[17+4*t]=said.v[17+4*t]; set=true; }
-            if(differs(3)) { now.d[3]=said.d[3]; for(size_t l=0;l<size_t(Flume::Logs);l++) { now.v[24+3*l]=said.v[24+3*l]+age; now.v[23+3*l]=said.v[23+3*l]; } set=true; }
+            // Back from a menu (learns) he takes over everything at once: soon he decides again, and what he does not know by then the one who stayed would have to jump to.
+            const auto differs=[&](size_t n) { const bool is=now.d[n]!=said.d[n] && b.m.d[n]!=said.d[n]; apart[n]=is?apart[n]+1:0; return is && apart[n]>=(learns?1:2); };
+            // What is taken over as it was said counts as given, or the next answer would set it right a second time.
+            bool set=false; const double age=std::max(0.,local-said.at); std::array<bool,size_t(Runs)> taken{}; const auto take=[&](size_t n,double v) { given[n]+=v-now.v[n]; now.v[n]=v; taken[n]=true; set=true; };
+            if(differs(0)) { now.d[0]=said.d[0]; take(13,said.v[13]+age); take(12,said.v[12]); }
+            for(size_t t=0;t<2;t++) if(differs(1+t)) { now.d[1+t]=said.d[1+t]; take(16+4*t,said.v[16+4*t]+age); take(15+4*t,said.v[15+4*t]); take(17+4*t,said.v[17+4*t]); }
+            if(differs(3)) { now.d[3]=said.d[3]; for(size_t l=0;l<size_t(Flume::Logs);l++) { take(24+3*l,said.v[24+3*l]+age); take(23+3*l,said.v[23+3*l]); } set=true; }
             if(set) Set(now,true);
             for(size_t n=0;n<berths.size();n++) if(berths[n].waited>.3 || berths[n].away) { const bool is=said.d[4+n/8]>>(n%8)&1u; if(is && !berths[n].away) { berths[n].away=true; berths[n].runs=0.; } }
             for(size_t n=0;n<size_t(Runs);n++) {
@@ -254,19 +256,22 @@ void Park::Follow(Game& g,double dt)
                 if(row.sort==Sort::Clock) e=said.v[n]+age-now.v[n];
                 else { const double then=a.m.v[n]+Between(row.sort,b.m.v[n]-a.m.v[n])*k; e=Between(row.sort,said.v[n]-then)-(given[n]-(a.given[n]+(b.given[n]-a.given[n])*k)); }
                 // A clock that stands still over there (somebody waits) stands still here as well.
-                if(row.sort==Sort::Clock && std::abs(e)>1.2 && n!=31) e=0.;
-                gap[n]=e;
+                if(row.sort==Sort::Clock && std::abs(e)>1.2 && n!=31 && !learns) e=0.;
+                gap[n]=taken[n]?0.:e;
             }
+            knows=true;
         }
         said.at=0.; told.clear();
     }
     bool any=false;
     for(size_t n=0;n<size_t(Runs);n++) if(gap[n]!=0.) {
-        const Dial& row=Table[n]; const double give=std::abs(gap[n])>row.jump?gap[n]:std::clamp(gap[n]*(1.-std::exp(-dt*7.)),-row.most*dt,row.most*dt);
+        const Dial& row=Table[n]; const double give=learns || std::abs(gap[n])>row.jump?gap[n]:std::clamp(gap[n]*(1.-std::exp(-dt*7.)),-row.most*dt,row.most*dt);
         gap[n]-=give; if(std::abs(gap[n])<1.e-7) gap[n]=0.;
         now.v[n]+=give; given[n]+=give; any=true;
     }
     if(any) Set(now,false);
+    // Only now, with an answer that he could use, does he know how everything stands.
+    if(knows && learns && learning>.5) learns=false;
     now=Now(local); past.push_back({now,given}); while(past.size()>160) past.pop_front();
 }
 
@@ -280,7 +285,8 @@ void Park::Hears(Game& g)
 {
     const Words& w=g.words; self=w.me;
     // Back from a menu, or only just here: whoever was at the fair all the time knows how far everything is.
-    if(w.clock-heardAt>.5) { learns=true; learning=0.; } else if(learns && (learning+=w.clock-heardAt)>1.6) learns=false;
+    // Whoever sat in a ride on his own island (heardAt below zero) goes on as he goes: nothing under him may jump.
+    if(w.clock-heardAt>.5) { learns=on==None || heardAt>0.; learning=0.; } else if(learns && (learning+=w.clock-heardAt)>2.5) learns=false;
     heardAt=w.clock;
     for(int i=0;i<Mates;i++) {
         Mate& m=mates[size_t(i)]; const Spel::Heard* h=w.There(i)?g.spel.Last(i,Spel::Zit,w.clock,1.4):nullptr;
@@ -303,7 +309,7 @@ void Park::Hears(Game& g)
     if(leads && learns) for(const Mate& m:mates) if(m.here && m.learns) learns=false;
     if(!leads) if(const auto* h=g.spel.Last(first,Spel::Rit,w.clock,1.4); h && h->bytes!=told && h->at!=lastSaid) {
         Unbag u(h->bytes); Moment m; m.at=u.Fix(.001,5); for(size_t n=0;n<size_t(Runs);n++) m.v[n]=u.Fix(Table[n].step,Table[n].size); for(auto& x:m.d) x=uint8_t(u.Byte());
-        if(u.End() && std::abs(m.at-w.clock)<3.) { said=m; told=h->bytes; lastSaid=h->at; if(!follows) { follows=true; past.clear(); given.fill(0.); gap.fill(0.); } if(learns && learning>.35) learns=false; }
+        if(u.End() && std::abs(m.at-w.clock)<3.) { said=m; told=h->bytes; lastSaid=h->at; if(!follows) { follows=true; past.clear(); given.fill(0.); gap.fill(0.); } }
     }
     // The cars on the floor: his own each of them says himself, the rest the one who decides.
     for(int i=0;i<Mates;i++) if(const auto* h=w.There(i)?g.spel.Last(i,Spel::Bots,w.clock,1.):nullptr) {

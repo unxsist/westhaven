@@ -3,6 +3,7 @@
 #include "IslandFittings.h"
 #include "IslandPotloodShow.h"
 #include "IslandLock.h"
+#include "IslandWay.h"
 #include "IslandSamenBank.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -188,9 +189,18 @@ void AIslandPilot::UpdateRigs(double Dt)
             const bool Waiting=!Active && Range<230. && Distance(V,Game.base[Slot])<3.;
             if(Arrow->IsVisible()!=Waiting) Arrow->SetVisibility(Waiting);
             if(Waiting) {
-                const double Lift=FMath::Max(3.4,Type.kind==Kind::Plane?5.5:Type.length*.42)+.45*FMath::Sin(T*3.+Slot);
+                // Under a roof it stays under that roof, smaller and lower: over his garage it came up through the floor of the secret cave.
+                // The rooms of a house are only there when he is near, so it is measured again now and then.
+                static float Roof[VehicleCount]{}; static double Next[VehicleCount]{};
+                if(T>=Next[Slot] || Next[Slot]>T+9.) { Roof[Slot]=float(Headroom(Game,V,.9,14.)); Next[Slot]=T+(Range<60.?2.:6.)+.03*(Slot%30); }
+                const double Top=Type.beacon[2]>0.?Type.beacon[2]:1.5, Room=Roof[Slot], Tall=1.7;
+                const bool In=Room<13.9;
+                const double Size=In?FMath::Clamp((Room-Top-.75)/Tall,.35,.8):FMath::Clamp(Range/55.,.92,2.1);
+                double Lift=FMath::Max(3.4,Type.kind==Kind::Plane?5.5:Type.length*.42);
+                if(In) Lift=FMath::Min(Lift,FMath::Max(Top+.25,Room-Tall*Size-.45));
+                Lift+=(In?.15:.45)*FMath::Sin(T*3.+Slot);
                 Arrow->SetRelativeLocationAndRotation(WorldPoint(V)+FVector(0,0,Lift*100.),FRotator(0.,T*90.+Slot*40.,0.));
-                Arrow->SetRelativeScale3D(FVector(FMath::Clamp(Range/55.,.92,2.1)*(1.-FMath::SmoothStep(190.,229.,Range))));
+                Arrow->SetRelativeScale3D(FVector(Size*(1.-FMath::SmoothStep(190.,229.,Range))));
             }
         }
         // Far away nothing moves. Lights that still burned when he travelled off go out first.
@@ -324,8 +334,12 @@ void AIslandPilot::UpdateToys(double Dt)
             FVector(Token.x,Token.y,Token.z+(Token.kind==Item::Pad?.06:0.))*100.,FVector(PickupSize[i]));
         if(!Show) Place=FTransform(FRotator::ZeroRotator,FVector(Token.x,Token.y,-90.)*100.,FVector(.01));
         // It looks at him and swings to and fro, so that it is a star at every moment; now and then it turns right round, quickly.
-        else if(Star) Place=FTransform(FRotator(0.,FMath::RadiansToDegrees(FMath::Atan2(Eye.Y-Token.y,Eye.X-Token.x))+32.*FMath::Sin(T*1.9+i)+360.*FMath::SmoothStep(0.,.9,FMath::Fmod(T+i*.73,5.5)),0.),
-            FVector(Token.x,Token.y,Token.z+.22*FMath::Sin(T*2.6+i))*100.,FVector(1.45));
+        // Not when he stands before it: from three metres a big star seen from the side is a yellow lump.
+        else if(Star) {
+            const double Away=FVector2D(Eye.X-Token.x,Eye.Y-Token.y).Size(),Swing=12.+20.*FMath::SmoothStep(6.,14.,Away),Round=Away>10.?360.*FMath::SmoothStep(0.,.9,FMath::Fmod(T+i*.73,5.5)):0.;
+            Place=FTransform(FRotator(0.,FMath::RadiansToDegrees(FMath::Atan2(Eye.Y-Token.y,Eye.X-Token.x))+Swing*FMath::Sin(T*1.9+i)+Round,0.),
+                FVector(Token.x,Token.y,Token.z+.22*FMath::Sin(T*2.6+i))*100.,FVector(1.45));
+        }
         PickupMesh[int(Token.kind)]->UpdateInstanceTransform(PickupSlot[i],Place,false,false,true);
         Changed[int(Token.kind)]=true;
     }

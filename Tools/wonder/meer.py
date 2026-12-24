@@ -247,7 +247,7 @@ def Bushalte():
 def IJsbaan():
     """A floe of ice in the grass, 7.2 m across, 0.12 thick."""
     p=Part(); n=72; a=np.arange(n)/n*2*PI; R=3.45*(1+.030*np.sin(a*5+1)+.022*np.sin(a*9)+.015*np.sin(a*14+2)); t=np.array([1.,.86,.62,.36,.12,.002]); P=np.stack([t[:,None]*R*np.cos(a),t[:,None]*R*np.sin(a),np.broadcast_to(np.array([.115,.12,.12,.12,.12,.12])[:,None],(6,n))],-1)
-    U=np.arctan2(P[:-1,:,1],P[:-1,:,0]); col=np.where((np.sin(U*7+np.arange(5)[:,None]*2.)>.25)[...,None],rgb("#cdeeff"),rgb("#b4e2fb")).astype(F); p.sheet(P,"glans",col,None,True,False,True); E=np.stack([np.stack([R*k*np.cos(a),R*k*np.sin(a),0*a+z],-1) for k,z in ((1.,.115),(1.02,.06),(.98,-.12))]); p.sheet(E,"glans","#8fd0f4",None,True,False,True,two=True)
+    U=np.arctan2(P[:-1,:,1],P[:-1,:,0]); col=np.where((np.sin(U*7+np.arange(5)[:,None]*2.)>.25)[...,None],rgb("#cdeeff"),rgb("#b4e2fb")).astype(F); p.sheet(P,"glans",col,None,True,False,True,flip=True); E=np.stack([np.stack([R*k*np.cos(a),R*k*np.sin(a),0*a+z],-1) for k,z in ((1.,.115),(1.02,.06),(.98,-.12))]); p.sheet(E,"glans","#8fd0f4",None,True,False,True,two=True)
     r=np.random.default_rng(4)
     for k in range(40): b=k*2*PI/40+.05*r.normal(); q=3.5+.10*r.normal(); s=.20+.12*r.random(); z=Part(); z.ball((0,0,0),1.,"mat","#fbfdff",12,8); p.put(z,[(q*C(b),q*S(b),.06)],scale=np.array([[s,s*1.2,s*.62]]))
     for k in range(7): b=k*1.9+.3; q=.5+.42*k; L=[(q*C(b)+.42*i*C(b+.8),q*S(b)+.42*i*S(b+.8),.124) for i in range(4)]; p.pipe(np.array(L)+r.normal(size=(4,3))*np.array([.05,.05,0]),.011,"mat","#f6fcff",5)
@@ -283,7 +283,7 @@ def Bellenblazer():
     """A kettle on three legs with a horn: its mouth at x 1.55, z 1.25; the pump behind it at x -.62."""
     p=Part(); p.lathe([(.01,.42),(.28,.44),(.46,.58),(.52,.80),(.47,1.02),(.30,1.16),(.12,1.20)],"glans","#ff9ac8",40); [p.lathe([(r+.004,z-.03),(r+.022,z),(r+.004,z+.03)],"glans",GOUD,40) for r,z in ((.515,.80),(.40,1.09),(.40,.52))]; p.lathe([(.13,1.18),(.15,1.24),(.09,1.30),(.05,1.36),(.01,1.38)],"glans",GOUD,20)
     for k in range(3): a=k*2*PI/3+.5; boog(p,[(.34*C(a),.34*S(a),.55),(.50*C(a),.50*S(a),.30),(.52*C(a),.52*S(a),.02)],.05,"glans","#8a5ad8",10); p.ball((.53*C(a),.53*S(a),.05),.075,"glans",GOUD,12,8)
-    t=np.linspace(0,1,24); mid=np.stack([.34+1.21*t,0*t,.80-.26*np.sin(t*PI*.75)+.68*t**1.6],1); rr=.10+.03*t+.24*np.clip((t-.72)/.28,0,1)**2; mid[:,2]+=1.25-mid[-1,2]-(1.25-mid[-1,2])*(1-t); buis(p,mid,rr,"glans",GOUD,24,caps=False); q=Part(); q.lathe([(.345,-.03),(.385,0),(.345,.03),(.31,0),(.345,-.03)],"glans","#ff7ab8",36); p.put(q,[(1.55,0,1.25)],R=roty(PI/2)); q=Part(); q.lathe([(.01,0),(.31,0)],"straal",np.array([.75,.9,1.,.35]),30); p.put(q,[(1.55,0,1.25)],R=roty(PI/2))
+    t=np.linspace(0,1,24); mid=np.stack([.34+1.21*t,0*t,.80-.26*np.sin(t*PI*.75)+.68*t**1.6],1); rr=.10+.03*t+.24*np.clip((t-.72)/.28,0,1)**2; mid[:,2]+=1.25-mid[-1,2]-(1.25-mid[-1,2])*(1-t); buis(p,mid,rr,"glans",GOUD,24,caps=False); q=Part(); q.lathe([(.345,-.03),(.385,0),(.345,.03),(.31,0),(.345,-.03)],"glans","#ff7ab8",36); p.put(q,[(1.55,0,1.25)],R=roty(PI/2)); q=Part(); q.lathe([(.32,.0),(.25,-.035),(.01,-.05)],"mat","#c07a1c",36); p.put(q,[(1.55,0,1.25)],R=roty(PI/2)); q=Part(); q.lathe([(.01,0),(.31,0)],"straal",np.array([.75,.9,1.,.35]),30); p.put(q,[(1.55,0,1.25)],R=roty(PI/2))
     p.cyl((-.62,0,.05),(-.62,0,.95),.13,"glans","#5ac8d8",22); p.lathe([(.16,0),(.18,.03),(.16,.07)],"glans",GOUD,22,(-.62,0,.90)); p.lathe([(.22,-.0),(.24,.04),(.14,.08)],"glans",GOUD,22,(-.62,0,0)); p.cyl((-.62,0,.95),(-.62,0,1.05),.035,"glans","#c9ced8",10); boog(p,[(-.55,0,.25),(-.40,.08,.18),(-.30,.0,.50)],.04,"glans","#8a5ad8",8)
     r=np.random.default_rng(3); [p.ball((.525*C(b)*math.sqrt(max(0,1-((z-.8)/.42)**2)),.525*S(b)*math.sqrt(max(0,1-((z-.8)/.42)**2)),z),.028+.02*r.random(),"licht",["#bff0ff","#fff0b0","#ffffff"][k%3],10,6) for k,(b,z) in enumerate(zip(np.arange(16)*2.4,.62+.36*r.random(16)))]; return p
 @deel
@@ -329,6 +329,19 @@ def Gans():
     for s in (1,-1): q=Part(); q.lathe([(.034,-.01),(.046,.0),(.034,.012)],"glans","#7a4a24",18); q.lathe([(.01,.006),(.036,.004)],"glans","#bfe8ff",16); p.put(q,[(.70,.078*s,.20)],R=along((0,0,0),unit(np.array([.45,1.*s,.1])))); p.ball((.715,.082*s,.20),.014,"glans",ZWART,8,6)
     a=np.linspace(0,2*PI,25)[:-1]; p.pipe(np.stack([.655+.0*a,.092*np.cos(a),.185+.085*np.sin(a)],1),.013,"mat","#7a4a24",7,True); boog(p,[(.52+.0*k,.0,.0) for k in (0,)]*2,.001,"mat",W) if False else None
     t=np.linspace(0,2*PI,21)[:-1]; p.pipe(np.stack([.43+.02*np.cos(t),.078*np.cos(t),.105+.078*np.sin(t)],1),.030,"mat",TINT(),9,True); boog(p,[(.42,-.08,.10),(.22,-.15,.14),(.05,-.17,.10),(-.12,-.20,.15)],.030,"mat",TINT(),8); return p
+@deel
+def GansZit():
+    """The same goose at rest in the grass: neck up, wings folded, her feet just in sight. The ground is z 0."""
+    p=Part(); W="#fdfbf4"; huid(p,lambda P: samen(.10,bol(P,(-.05,0,.175),(.35,.185,.165)),bol(P,(.17,0,.205),(.15,.145,.155)),staaf(P,(-.28,0,.21),(-.52,0,.30),.085,.030)),(0,0,.19),.9,60,34,"mat",W)
+    huid(p,lambda P: samen(.06,staaf(P,(.19,0,.25),(.285,0,.42),.090,.060),staaf(P,(.285,0,.42),(.30,0,.57),.060,.053),bol(P,(.335,0,.64),(.112,.085,.085))),(.293,0,.47),.5,44,40,"mat",W)
+    huid(p,lambda P: samen(.02,bol(P,(.465,0,.622),(.085,.050,.026)),bol(P,(.435,0,.633),(.05,.045,.035))),(.445,0,.627),.3,22,12,"glans","#ff9a2e")
+    for s in (1,-1): q=Part(); q.lathe([(.034,-.01),(.046,.0),(.034,.012)],"glans","#7a4a24",18); q.lathe([(.01,.006),(.036,.004)],"glans","#bfe8ff",16); p.put(q,[(.375,.078*s,.67)],R=along((0,0,0),unit(np.array([.45,1.*s,.1])))); p.ball((.390,.082*s,.67),.014,"glans",ZWART,8,6)
+    a=np.linspace(0,2*PI,25)[:-1]; p.pipe(np.stack([.330+.0*a,.092*np.cos(a),.655+.085*np.sin(a)],1),.013,"mat","#7a4a24",7,True)
+    p.pipe(np.stack([.290+.080*np.cos(a),.080*np.sin(a),.435-.022*np.cos(a)],1),.030,"mat",TINT(),9,True); boog(p,[(.355,-.045,.420),(.372,-.080,.345),(.352,-.110,.262),(.325,-.128,.205)],.029,"mat",TINT(),8)
+    for s in (1,-1):
+        huid(p,lambda P,s=s: samen(.04,bol(P,(-.08,.150*s,.215),(.235,.050,.118)),staaf(P,(-.22,.150*s,.235),(-.46,.075*s,.285),.060,.018)),(-.10,.150*s,.215),.6,40,20,"mat","#f3f0e8")
+        [boog(p,[(-.26,(.178-.012*k)*s,.255-.040*k),(-.40,(.138-.012*k)*s,.268-.034*k),(-.535+.03*k,(.085-.006*k)*s,.290-.030*k)],.017,"mat","#5a6070",7) for k in range(3)]; huid(p,lambda P,s=s: bol(P,(.27,.080*s,.018),(.085,.050,.020)),(.27,.080*s,.018),.3,18,8,"glans","#ff9a2e")
+    return p
 @deel
 def GansVleugel():
     """Hinge at the origin, 0.95 along +y; the same in front and behind."""
@@ -390,4 +403,4 @@ def Kaars():
 def Vlam():
     p=Part(); huid(p,lambda P: samen(.03,bol(P,(0,0,.055),.05),staaf(P,(0,0,.08),(.01,0,.19),.032,.003)),(0,0,.06),.3,20,18,"licht","#ff9a2a"); huid(p,lambda P: samen(.02,bol(P,(.012,0,.048),(.045,.034,.034)),staaf(P,(.02,0,.06),(.015,0,.12),.02,.003)),(.012,0,.05),.2,16,14,"licht","#fff0a0"); return p
 
-if __name__=="__main__": go(parts,dict(Zet="#bfe0ff",WolkSip="#a8b4c4",WolkBlij="#f8f4fa",Brievenbus="#ff3a3a",Locje="#4ab0f0",Wagonnetje="#ffc22e",Slak="#ff4a5a",Pinguin="#ff4a5a",Koffer="#3aa8ff",Bloempjes="#ff86c0",Vis="#ff8a2e",Gans="#e8463c",Kaars="#3aa8ff",Brief="#ffc22e",Blaadje="#5ad05a"))
+if __name__=="__main__": go(parts,dict(Zet="#bfe0ff",WolkSip="#a8b4c4",WolkBlij="#f8f4fa",Brievenbus="#ff3a3a",Locje="#4ab0f0",Wagonnetje="#ffc22e",Slak="#ff4a5a",Pinguin="#ff4a5a",Koffer="#3aa8ff",Bloempjes="#ff86c0",Vis="#ff8a2e",Gans="#e8463c",GansZit="#e8463c",Kaars="#3aa8ff",Brief="#ffc22e",Blaadje="#5ad05a"))

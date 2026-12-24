@@ -178,7 +178,7 @@ def lichtplaten(p, w, h, top, ys, breed=1.05, u0=.22, u1=.80, sterk=.75):
     for e in (-1, 1):
         n = np.array([e * top / L, 0, (w / 2) / L])
         for y in ys:
-            for uit_, om in ((.17, e > 0), (-.03, e < 0)):
+            for uit_, om in ((.17, e < 0), (-.03, e > 0)):
                 K = np.array([[np.array([e * w / 2 * (1 - u), yy, h + top * u]) + n * uit_ for yy in (y - breed / 2, y + breed / 2)] for u in (u0, u1)])
                 vel(p, "glowpaint", K, rgb("#fff3d6", sterk if uit_ < 0 else .10), om=om)
 
@@ -572,14 +572,15 @@ def varkenshok():
     # the house with a round roof
     x0, x1, y0, y1 = -5.8, -1.8, -8.4, -5.4
     for x in (x0, x1):
-        p.box(x - .05, x + .05, y0, y1, 0, 1.25, "wood", ROOD, .01)
-    p.box(x0, x1, y0 - .05, y0 + .05, 0, 1.9, "wood", ROOD, .01)
-    for a, b in ((x0, x0 + 1.1), (x1 - 1.1, x1)):
-        p.box(a, b, y1 - .05, y1 + .05, 0, 1.6, "wood", ROOD, .01)
+        p.box(x - .05, x + .05, y0, y1, 0, 1.71, "wood", ROOD, .01)
     m = (x0 + x1) / 2
+    # both ends are filled up to the round roof; in front stays the door of the pigs
+    t0 = math.acos(2.05 / 2.27)
+    boog = [(m + 2.27 * math.cos(t), 1.2 + 1.12 * math.sin(t)) for t in np.linspace(t0, PI - t0, 17)]
+    upright(p, np.array([(m + 2.05, 0.), *boog, (m - 2.05, 0.)]), (), y0, .10, "wood", ROOD)
+    upright(p, np.array([(m + 2.05, 0.), *boog, (m - 2.05, 0.), (m - .92, 0.), (m - .92, 1.35), (m - .62, 1.62), (m + .62, 1.62), (m + .92, 1.35), (m + .92, 0.)]), (), y1, .10, "wood", ROOD)
     K = np.array([[(m + 2.3 * math.cos(t), y, 1.2 + 1.15 * math.sin(t)) for t in np.linspace(0, PI, 17)] for y in (y0 - .25, y1 + .35)])
     vel(p, "steel", K, rgb("#c8d2d4"), None, om=True), vel(p, "steel", K - [0, 0, .03], rgb("#8a9498"), None, om=False)
-    upright(p, np.array([(m + 2.2 * math.cos(t), 1.2 + 1.1 * math.sin(t)) for t in np.linspace(0, PI, 15)]), (), y1 + .02, .08, "wood", tone(ROOD, .9)) if False else None
     p.box(x0 + .08, x1 - .08, y0 + .08, y1 + .3, .0, .10, "riet", HOOI, .03)
     q = Part()                                              # a curly tail as its sign
     q.pipe([(.05 * math.cos(t) * (1 + t * .16), .06, .05 * math.sin(t) * (1 + t * .16) + .02 * t) for t in np.linspace(0, 11, 34)], .022, "gloss", "#f7a0b0", 7)

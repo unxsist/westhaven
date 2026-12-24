@@ -58,7 +58,7 @@ if (Cell > -0.5 && RestN < -0.20 && M.r > 0.3)
     }
 }
 float3 dye = (M.r * A + M.g * B''', 1)
-swap('("Skin", skin, "RGBA")], [("ORough", F1)])', '("Skin", skin, "RGBA"), *worn(g)], [("ORough", F1)])', 1)
+swap('("Skin", skin, "RGBA"), ("Gild", gild)], [("ORough", F1)])', '("Skin", skin, "RGBA"), ("Gild", gild), *worn(g)], [("ORough", F1)])', 1)
 swap('def masters(first):', '''def worn(g):
     """What M_Speler knows more: the two colours and the back. The place on the shirt is that of the figure at rest, so it goes along with every fold."""
     def three(i):

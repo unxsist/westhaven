@@ -32,6 +32,7 @@ void SpelRobot::Step(Game& g,Control& c,double now,double dt)
             const int mine=g.fair.seat; int his=-1; for(int i=0;i<Park::BumperCount;i++) if(i!=mine && g.fair.Owner(i)>=0 && g.fair.Owner(i)<Park::Mates) his=i;
             const Bumper& a=g.fair.cars[size_t(mine)]; const Bumper& b=g.fair.cars[size_t(his>=0?his:(mine+1)%Park::BumperCount)]; const double way=std::remainder(std::atan2(b.y-a.y,b.x-a.x)-a.yaw,6.283185307);
             c.go=std::abs(way)<1.2?1.:std::abs(way)<2.2?.45:0.; c.brake=c.go>0.?0.:1.; c.steer=std::clamp(way*1.6,-1.,1.);
+            if(std::fmod(now,5.)>3.5) { c.go=0.; c.brake=1.; c.steer=side?.7:-.7; }      // and back for a new run: otherwise the two stand and push
         } else c.up=std::fmod(now+double(side)*.7,5.)<2.6?1.:0.;                         // hands up, now and then
         return;
     }
@@ -56,7 +57,7 @@ void SpelRobot::Step(Game& g,Control& c,double now,double dt)
     case Weide::Koe: if(now>next) { next=now+(.21+.09*Part())/(.5+.5*skill); c.jump=true; } if(Part()<dt*.25) c.up=1.; break;
     case Weide::Zwaai: {
         // Pushes when it is there, and lets go some time after it went over the top.
-        if(place) { const double r=m.Ripe(); if(r!=0.) hold=0.; else if(hold==0.) hold=now+(.02+.1*Part())/(.4+.6*skill); if(hold>0. && now>hold) { c.jump=true; hold=-1.; } }
+        if(place) { const double r=m.Ripe(); if(r!=0. || (hold<0. && now>-hold)) hold=0.; else if(hold==0.) hold=now+(.02+.1*Part())/(.4+.6*skill); if(hold>0. && now>hold) { c.jump=true; hold=-now-1.8; } }      // and once more, when his friend was not on it yet
         else if(m.swing.away) hold=0.; else if(hold==0. && m.swing.loops>m.swing.sat) hold=now+.5+3.*Part(); else if(hold>0. && now>hold) { c.jump=true; hold=now+2.; }
         break; }
     default: break;

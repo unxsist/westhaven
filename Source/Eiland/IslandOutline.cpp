@@ -16,7 +16,11 @@ struct Raw { const char* id; std::vector<RawRim> rims; };
 const std::vector<Raw>& Drawn()
 {
     static const std::vector<Raw> all={
+#if __has_include("Mine/IslandOutline.inl")
+#include "Mine/IslandOutline.inl"
+#else
 #include "IslandOutline.inl"
+#endif
 #include "IslandWagensOutline.inl"
     };
     return all;
@@ -608,7 +612,10 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
     const auto fits=[&] {
         if(p.x==want.x && p.y==want.y) return true;
         if(g.Hits(was,p.x,p.y,p.z,radius)) return false;
-        return g.Sailing() || g.airborne || std::abs(g.Floor(p.x,p.y,p.z)-g.Floor(want.x,want.y,p.z))<.5;
+        if(g.Sailing()) return true;
+        const double here=g.Floor(p.x,p.y,p.z),there=g.Floor(want.x,want.y,p.z);
+        // In the air too: beside the bore of a tunnel lies the mountain, and he would land on top of that at once.
+        return g.airborne?here<=std::max(p.z,there)+.5:std::abs(here-there)<.5;
     };
     bool good=solve();
     // Whoever keeps pushing against a pole or a sign, slowly, sees it give way. Not a tree: that takes a run.

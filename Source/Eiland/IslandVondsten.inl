@@ -326,7 +326,7 @@ void FIslandBuilder::Signs()
 // All of them together.
 void FIslandBuilder::Finds()
 {
-    Hollowed(); HighWater(); RiverWater(); Ring();
+    Hollowed(); HighWater(); Ring();                                      // the water of the rivers follows the drawn ground: a step of its own, after GroundMesh
     for(const RoadSpan& S:RoadSpans()) if(S.look==3 && !brug::Eigen(S)) RopeBridge(S);
     Wreck(1112.,-2052.,64.);                                              // where the desert runs into the sea
     SeaArch(560.,-3830.,20.,30.,25.); SeaArch(-3880.,-1500.,60.,26.,22.); SeaArch(5480.,-420.,118.,24.,20.);

@@ -41,7 +41,16 @@ inline bool Spot(const Game& g,Regie& r,Act& a,double radius,double bend,double 
 inline bool Open(const Game& g,double x,double y,double radius)
 {
     const double z=Surface(x,y); bool open=!g.Obstructed(x,y,z+1.6,radius*.8,3.); if(!open) return false;
-    g.crash.Posts(x,y,radius,[&](int,const Frail& f) { open&=f.kind!=Brittle::Tree || std::hypot(f.x-x,f.y-y)>radius; }); return open;
+    g.crash.Posts(x,y,radius,[&](int,const Frail& f) { open&=(f.kind!=Brittle::Tree && f.kind!=Brittle::Oak) || f.down || std::hypot(f.x-x,f.y-y)>radius; }); return open;
+}
+// The whole round of something that carries him, `at` seconds after it left, is free: no roof, bridge or tower in it (over a low roof it would shoot up in one picture). It may leave in six directions.
+template<class F> bool Clear(const Game& g,Act& a,double until,F&& at)
+{
+    for(int n=0;n<6;n++,a.yaw+=Pi/3.) {
+        bool ok=true; for(double t=0.;ok && t<=until;t+=.5) { const V p=at(a,t); const double land=std::max(Surface(p.x,p.y),0.),on=g.Floor(p.x,p.y,p.z+25.); ok=(on<land+.6 || on<p.z-1.2) && !g.Obstructed(p.x,p.y,std::max(p.z,land+.6)+.2,1.6,3.); }
+        if(ok) return true;
+    }
+    return false;
 }
 inline bool Fair(const Game& g) { return g.weather.rain<.6 && g.Player().z<110.; }
 inline bool Free(const Game& g,double x,double y,double r=.4) { const double z=Surface(x,y); return Dry(x,y) && !g.Obstructed(x,y,z+.08,r) && std::abs(g.Floor(x,y,z+8.)-z)<.4; }

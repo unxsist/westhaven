@@ -78,18 +78,18 @@ def schutting(p, L, hoogte, rng, h=2.7, uit=1):
         o = np.array([b[1] - a[1], -(b[0] - a[0])]) * uit
         o = o / np.linalg.norm(o)
         vlak = lambda u, w, e: (a[0] + (b[0] - a[0]) * u + o[0] * e, a[1] + (b[1] - a[1]) * u + o[1] * e, min(w, top[0] + (top[1] - top[0]) * u))
-        def veld(pts, kl, e, mat="paint", punt=False):       # punt: a fan out of the first corner instead of out of the middle
+        def veld(pts, kl, e, mat="paint", punt=False, achter=False):       # achter: looks to the inside; punt: a fan out of the first corner instead of out of the middle
             K = [np.array(vlak(u, w, e)) for u, w in pts]
             m = K[0] if punt else sum(K) / len(K)
-            N = np.array([o[0], o[1], 0.])
+            N = np.array([o[0], o[1], 0.]) * (-1 if achter else 1)
             for i in range(len(K)):
                 q0, q1 = K[i], K[(i + 1) % len(K)]
                 f = np.dot(np.cross(q0 - m, q1 - m), N)
                 if abs(f) > 1e-7:
-                    p.add(mat, np.array([m, q0, q1] if f < 0 else [m, q1, q0]), np.array([[0, 1, 2]]), None, None, rgb(kl))
+                    p.add(mat, np.array([m, q0, q1] if f > 0 else [m, q1, q0]), np.array([[0, 1, 2]]), None, None, rgb(kl))
         z0 = g - .9
         veld([(0, z0), (1, z0), (1, top[1]), (0, top[0])], ("#4aa3dc", "#55acdf")[k % 2], .06)
-        veld([(1, z0), (0, z0), (0, top[0]), (1, top[1])], "#8a6a48", -.0)
+        veld([(1, z0), (0, z0), (0, top[0]), (1, top[1])], "#8a6a48", -.0, achter=True)
         j, v = k % 3, (.62, .85, .5)[k % 3] * h
         berg = [(0, g - .5), (1, g - .5), (1, g + .35 * h), (.52, g + v), (0, g + .2 * h)]
         veld(berg, ("#2f7a5a", "#2466b8", "#3c8f6a")[j], .075)

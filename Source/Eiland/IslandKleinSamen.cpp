@@ -120,7 +120,7 @@ void Samen1::Step(Game& g,double dt)
     }
     // What the others see of him: always while he is another size, and also when somebody else is.
     if((toon-=dt)>0. || (!k.on && !Anders())) return;
-    toon=k.on || houdt>=0?.04:.2; const P3 h=k.Muisje()?P3{p.x,p.y,p.z}:in.reus.Hand(g); const bool kan=g.active==Foot && bij<0 && (k.on?!in.wissel.bezig:!g.Hauled()),vast=g.active==Foot && !k.Muisje() && bij<0 && (k.on || !g.Hauled());
+    toon=k.on || houdt>=0?.04:.2; const P3 h=k.Muisje()?P3{p.x,p.y,p.z}:in.reus.Hand(g); const bool kan=g.active==Foot && bij<0 && (k.on?!in.wissel.bezig:!g.Hauled()),vast=g.active==Foot && !k.Muisje() && bij<0 && (k.on || (!g.Hauled() && !g.swim));
     // What carries him: his toy car, a thread, a beetle, the bus. The other one sees the very same thing under him.
     const Rit& r=in.rit; const Zit1& z=in.zit; const int wat=!k.Muisje() || g.active!=Foot?0:r.in>=0?int(OpAuto):r.lijn>=0?int(OpLijn):z.op!=Zit1::Niets && z.op!=Zit1::Hand?OpIets+z.op:0; Bag zak;
     if(wat) {

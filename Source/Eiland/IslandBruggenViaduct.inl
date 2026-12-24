@@ -19,6 +19,7 @@ void Stenen(Bouw& b,const Steen& w,const std::vector<Gat>& zonder={},const std::
         double dun=1.; while(dun>.4 && !past((w.dik+.45)*dun)) dun-=.18; if(dun<=.4) continue;
         if(m.z-onder>diep) { Stuk& q=b.Zet(w.pijl,s,0.,-onder); q.sz=m.z-onder-diep+1.5; q.sx=dun; }
         b.Muur(s,0.,(w.dik+.15)*dun,l.rand-1.,diep-m.z-1.,-1.6);
+        if(m.z-onder>hoog+2.) { const double f=std::min(1.,(m.z-onder-hoog-1.)/(m.z-onder-diep+1.5)); b.Muur(s,0.,w.dik*(1.+.65*f)*dun,(l.rand-1.05)*(1.+.18*f),diep-m.z-1.,hoog+3.5-m.z); }      // it grows wider towards the ground
     }
     for(double z:{-1.,1.}) {
         const double y=z*(l.rand-.16); double van=0.; for(const Gat& g:open) if(g.zij*z>0.) { b.Leuning(van,g.van,y,1.35,.22); van=g.tot; } b.Leuning(van,L,y,1.35,.22);
@@ -60,7 +61,7 @@ void Sneeuwviaduct(Bouw& b)
     p.loer.push_back({g.kop,22.,false,false});
     Kijk k; k.ouder=g.kop; k.bereik=300.; for(int i=0;i<2;i++) { k.oog[i]=Aan("Oog",0.,0.,0.,1.75); k.lid[i]=Aan("OoglidWit",0.,0.,0.,1.75); k.plek[i]={8.1,i?3.5:-3.5,11.3}; } p.kijk.push_back(k);
     const auto Bol=[&](double h,double r,double laag2,double hoog) { for(double d:{0.,45.}) { Block q{w.x,w.y,r*.8,r*.8,w.z+Nek+h+hoog,w.z+Nek+h+laag2}; q.turn=(yaw+d)/Graad; p.muur.push_back(q); } }; Bol(8.6,10.,-9.,14.); Bol(-15.5,17.,-15.,14.); Bol(-56.,29.,-50.,27.);
-    const Waypoint f=l.Op(s,kant*(l.rand+3.)); p.licht.push_back({f.x,f.y,f.z-2.,1.f,.84f,.66f,9000.f,60.f});
+    const Waypoint f=l.Op(s,kant*(l.rand+3.)); p.licht.push_back({f.x,f.y,f.z-2.,1.f,.84f,.66f,9000.f,60.f,false,true}); b.Richt(Waypoint{w.x,w.y,w.z+4.6});
 }
 // Over the glacier: a road of ice that sings under his wheels, and a mammoth asleep in its block.
 void Gletsjerviaduct(Bouw& b)
@@ -93,7 +94,7 @@ void Reuzenviaduct(Bouw& b)
         const int kop=Aan(i==1?"ReusKopB":"ReusKopA",-1.2,0.,17.4,1.); b.p.loer.push_back({kop,34.,false,false}); b.p.reuzen.push_back(kop);
         Kijk k; k.ouder=kop; k.bereik=180.; for(int j=0;j<2;j++) { k.oog[j]=Aan("Oog",0.,0.,0.,.46); k.lid[j]=Aan("OoglidSteen",0.,0.,0.,.46); k.plek[j]={2.35,j?1.15:-1.15,3.6}; } b.p.kijk.push_back(k);
         const auto Vast=[&](double u,double v,double hu,double hv,double laag,double hoog) { Block q{w.x+c*u-t*v,w.y+t*u+c*v,hu,hv,w.z+hoog,w.z+laag}; q.turn=yaw/Graad; b.p.muur.push_back(q); };
-        Vast(-.6,0.,3.6,6.6,-3.,14.5); Vast(-1.,0.,2.6,2.6,14.5,23.6); for(double v:{-1.,1.}) Vast(3.,v*10.,3.2,2.,9.,18.6);
+        Vast(-.6,0.,3.6,6.6,-3.,14.5); Vast(0.,0.,4.7,4.4,-3.,6.5); Vast(-1.,0.,2.6,2.6,14.5,23.6); for(double v:{-1.,1.}) Vast(3.,v*10.,3.2,2.,9.,18.6);
         b.Vrij(s,z*(l.rand+5.),14.,9.); i++; }
 }
 // By the gold mine: a trestle of wood, and a cart full of gold on its own little track that races him.

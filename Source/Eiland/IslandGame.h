@@ -265,6 +265,7 @@ private:
         // Halls he can walk into (IslandGevelHal.cpp). Kind 0: a tower (a floor that plays, a machine with balls, a sofa that bounces), 2: the library, 3: the toy shop, 4: the church.
         struct FHall { FVector At=FVector::ZeroVector; double Yaw=0.,Wide=0.,Deep=3.5,High=4.,BoxX=0.,SofaX=0.,Next=0.,Sat=-99.,Boing=0.; int Kind=0,Key=0,Turns=0,Run=0; int Last[4]={-1,-1,-1,-1}; double Rang[8]={-99.,-99.,-99.,-99.,-99.,-99.,-99.,-99.}; double Look=0.,Hail=0.,Puff=0.; bool bIn=false; TArray<USceneComponent*> Parts; }; TArray<FHall> Halls;
         TArray<UStaticMeshComponent*> Tiles; TArray<double> TileTill;
+        UPointLightComponent* Room[2]{};                       // the lamps of the hall he is at: the street's burn only after dark (Lanterns), and by day a hall was a dark hole
         int Lifts=0;
         // The radio as big as a block of flats plays and its loudspeakers jump; the steamer that ran ashore blows its horn. Both answer his own horn.
         struct FRadio { USceneComponent* Cone[2]{}; FVector At=FVector::ZeroVector,Stand=FVector::ZeroVector,Rest[2]; double Yaw=0.,Next=0.,Quiet=0.,Punch=0.; int Song=0,Step=-1; }; TArray<FRadio> Radios;
@@ -655,6 +656,7 @@ private:
     struct FAir {
         USceneComponent* Ship[2]{}; UTextRenderComponent* Words[2]{}; std::string Name="?";
         UProceduralMeshComponent* Wings=nullptr; TArray<FVector> Homes; bool bWings=false;
+        struct FFlyer { UInstancedStaticMeshComponent* Part=nullptr; TArray<FTransform> Now,Was; } Flyers[9]; bool bFlyers=false;      // four real kinds, left and right wing, and the bodies (natuur-noord)
         island::Squares Trees; bool bTrees=false; TArray<int32> Tops;
         double Leaf=0., Whirl=0., Fluff=0., Flake=0., Dust=0., Kicked=-9., Hummed=-9.; bool bAloft=false;
         // Somebody in the street who says hello: who, what, and how long the balloon stays.
@@ -678,7 +680,7 @@ private:
         struct FThing { TArray<FPart,TInlineAllocator<2>> Parts; FVector Middle=FVector::ZeroVector, Half=FVector::ZeroVector; FQuat Turn=FQuat::Identity; double Reach=0.; bool bRound=false, bBefore=false, bGone=false; };
         struct FGone { int32 Id=0; double Wait=0.; };
         struct FShade { UInstancedStaticMeshComponent* Row=nullptr; TArray<int32> Free; };         // only their shadows
-        struct FBody { TArray<UStaticMeshComponent*> Parts; TArray<TArray<UMaterialInterface*>> Wore; TArray<bool> Coarse; FVector Middle=FVector::ZeroVector, Half=FVector::ZeroVector; island::sight::Hiding Rule; int Frame=0; double Within=0.; bool bAway=false, bKnown=false, bHidden=false; };     // bHidden: it is of glass
+        struct FBody { TArray<UStaticMeshComponent*> Parts; TArray<TArray<UMaterialInterface*>> Wore; TArray<bool> Coarse; FVector Middle=FVector::ZeroVector, Half=FVector::ZeroVector; island::sight::Hiding Rule; int Frame=0; double Within=0., Tall=0.; bool bAway=false, bKnown=false, bHidden=false; };     // bHidden: it is of glass
         TArray<FThing> Things; TMap<uint32,TArray<int32>> Cells; TArray<FGone> Gone;
         TMap<UInstancedStaticMeshComponent*,FShade> Shades; TMap<USceneComponent*,FBody> Bodies;
         // And what moves about by itself: his toys and what he built (by their place in Game.props and in Game.toybox.pieces), and what stands in the yards.
@@ -842,7 +844,9 @@ private:
     TArray<USceneComponent*> Hearths;
     // Emergency calls: whoever or whatever waits at the scene, and the marker over where to go.
     struct FCallout {
-        USceneComponent* Person=nullptr;
+        USceneComponent* Person=nullptr;              // only the place where he stands: he himself is one of Helped
+        TArray<int> Helped;                           // in Folk: who waits, one for each story with a person in it (CrewCalls)
+        struct FHelm { USceneComponent* Seat; int Who; }; TArray<FHelm> Helms;      // who stands at the wheel of the motorboats, also in Folk
         USceneComponent* Duck=nullptr;
         USceneComponent* Toycar=nullptr;
         USceneComponent* Football=nullptr;
@@ -859,6 +863,8 @@ private:
         double Wheel=0.;
     } Callout;
     void UpdateCalls(double Dt);
+    void CrewCalls();
+    void AnimateHelms();
     int32 SavedCalls=0;
     // The sky: sun and moon, the air and the clouds between them, the stars behind,
     // and what the weather adds: rain, lightning, a rainbow, and lights after dark.
@@ -911,7 +917,7 @@ private:
         int Launched=0, PopKind=0, Bursts=0;
     } Heavens;
     // Every lamp in the world: the nearest ones are lit for real, all of them glow.
-    struct FLantern { FVector At; FLinearColor Tint; float Power, Size; };
+    struct FLantern { FVector At; FLinearColor Tint; float Power, Size; bool bDay=false; FVector Way=FVector::ZeroVector; };        // bDay: burns by day too, in a road tunnel; Way: where it shines, zero: straight down (IslandBruggen.inl)
     TArray<FLantern> Lanterns;
     // What lies on the ground, per two metres: 1 keeps trees away, 2 keeps grass away.
     static constexpr int CoverW=6784, CoverH=5248;
@@ -1189,6 +1195,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
 
     USceneComponent* Rides[island::VehicleCount]{};
     FIslandRoadDeck RoadDeck;
+    double FloorDrawn(double X,double Y,double Z) const { const double F=Game.Floor(X,Y,Z); return F+RoadDeck.Rise(X,Y,F); }      // the tiles as they are drawn: in the towns up to sixteen centimetres above the ground that Game knows
     double TyreLift[island::VehicleCount]{};
     double DeckTilt[2]{};                    // how the asphalt under his wheels leans more than the ground below it
     double DeckLeft[6]{};                    // and what is left of that for each wheel
@@ -1401,11 +1408,13 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     struct FFolk {
         uint8 Kind=0, Set=0, Clip=0, Last=0;
         bool bAct=false, bBack=false, bDeck=false, bHeld=false;      // held: somebody else says where he is and how he stands (IslandWonders.cpp)
+        bool bStays=false;                        // waits for the ambulance or stands at a wheel: does not run from what comes driving (CrewCalls)
         FVector2D Home, Spot=FVector2D::ZeroVector, Off=FVector2D::ZeroVector, Run=FVector2D::ZeroVector;
         double Z=0., ZEnd=0., Height=0., Heading=0., Face=0., Reach=0., Along=0., Pause=0., Luck=0., Size=1.;
         double Shy=0.;                            // too close to the lens: not drawn for a moment
         double RunLeft=0., RunSpeed=0., Calm=0., Hop=0., Frame=0., LastFrame=0., Blend=1.;
         double Pace=0., Swivel=0.;                // how fast he walks and turns at this moment: nobody starts or stops at once
+        double Lift=0., LiftTo=0.;                // stands on something flat that is drawn a hand higher than the ground he knows
         double Beat=1., LastBeat=1.; bool bMood=false;     // how fast his clip runs and how fast the one before it still goes on; bMood: he only shifts from one leg to the other
         // The people of the town (IslandTownsfolk.cpp): who it is, the clip he stands in, walks in and does, what he holds and what he rolls with.
         int16 Person=-1; uint8 Rest=0, Goes=0, Does=0, Holds=255, Rolls=255, Say=0; bool bFaces=true;
@@ -1625,7 +1634,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     bool SeatAtFriend(double Dt);
     // IslandSamenPodium.cpp: after a race with friends
     FTransform SamenStage() const; bool SamenOnStage(int Who,FTransform& Place,int& Nth,int& Many) const; bool SamenAgain() const;
-    bool SamenCheers(double Dt); void SamenCheer(FPuppet& One,int Nth,int Many,const FTransform& Place,double Dt); void SamenPodium(double Dt);
+    bool SamenCheers(double Dt); void SamenCheer(FPuppet& One,int Nth,int Many,const FTransform& Place,double Dt,int Friend=-1); void SamenPodium(double Dt);
     void SamenBot(int Slot,island::samen::State& M,double Dt);
     int HeroClip() const;                                      // which of the clips of his figure is playing (IslandCast.cpp)
     void HangWheels(FRig& Rig,int Model);                      // the wheels of its own that a body has (IslandGarage.cpp)
@@ -1781,7 +1790,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
         UStaticMeshComponent* Brim[3]{}; UInstancedStaticMeshComponent* Body=nullptr; bool bTried=false, bOut=true, bLay=false;
         enum class EStage : uint8 { Rests, Plays, Bows, Oops }; EStage Stage=EStage::Rests; double T=0., Tipped=99., Clap=0.;
         FVector Ball[5]{}, Goes[5]{}; bool bBall[5]{};                      // the balls when he has dropped them
-        uint8 Do=0, Was=0; double Frame=0., Froze=0., Blend=1., Face=0., Near=0., Unseen=0., Alive=0., Woke=99., Hop=0.; float Rows[4]{}; int Pose=0;      // the statue
+        uint8 Do=0, Was=0; double Frame=0., Froze=0., Blend=1., Face=0., Near=0., Unseen=0., Alive=0., Woke=99., Hop=0.; float Rows[4]{}; int Pose=0; FTransform Stood; bool bStood=false;      // the statue
     };
     struct FArtiesten { TArray<FArtiest> All; UStaticMeshComponent* Ball[5]{}; UStaticMeshComponent* Coin=nullptr; int Tips=-1; UStaticMeshComponent* Soap[island::artiest::Bubbles]{}; island::artiest::Bubble Bubble[island::artiest::Bubbles]; int Row=0, Popped=0; double RowLeft=0.; } Artiesten;
     // On rugs in the grass, and with kites (IslandBuiten.inl, IslandBuitenShow.inl).
@@ -1808,7 +1817,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     // ---- The play meadow opposite the fair (IslandSpelWeide.h; built by IslandSpelWeide.inl, moved by IslandSpelWeideShow.cpp).
     struct FWeideParts {
         UStaticMeshComponent *Ball=nullptr,*Handle=nullptr,*Rubber[2]={},*Board=nullptr,*Plank=nullptr,*Disc=nullptr,*Thrown=nullptr,*Squirt=nullptr,*Water=nullptr,*Knot=nullptr,*Pails[2]={},*Small[2]={};
-        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1;
+        TArray<UStaticMeshComponent*> Pins[3],Hats; TStrongObjectPtr<UStaticMesh> Faces[3]; UStaticMeshComponent *Swing=nullptr,*Cushion=nullptr,*Suit[6]={}; UInstancedStaticMeshComponent* Rope=nullptr; int BallWall=-1,PinWalls=-1;
     } WeideParts;
     TSharedPtr<struct FWeideShow> Wei;
     // ---- The kart track (IslandSpelKart.h, drawn by IslandSpelKartShow.cpp).
@@ -1859,6 +1868,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     const FGuestSpot* HeroGuest=nullptr;
     void SitHero(const FTransform& At,bool bWheel,double Arms,double Dt,bool bSeen=true);      // on something that is no ride of his own (IslandParkGuests.inl)
     double HeroArms=0.;                                    // how far his arms are up while he sits there
+    void HeroFloats(int Clip,const FTransform& At,double Fade,double Dt);      // and without a seat: on the wind, through the earth (IslandWerfZit.inl)
     FTransform RideBody() const;                           // what he sits on, as it hangs in its springs and leans
     void PoseRides(double Dt);                             // what leans, sinks and turns with him, before he is put on it (IslandPerks.cpp)
     void AnimateFriends(double Dt);
@@ -1935,10 +1945,14 @@ public:
     // The sheets with pictures that are only fetched when a screen asks for them: the photographs of the places, the
     // rides, the logo and the picture behind it.
     UTexture2D* Album(int Which);
+    UTexture2D* OwnRide(int Model);                          // the picture of a ride that somebody imported (Tools/Importer), or none
     UPROPERTY() TObjectPtr<UTexture2D> Sheet;
     UPROPERTY() TObjectPtr<UTexture2D> PlaySheet;
     UPROPERTY() TObjectPtr<UTexture2D> WorkSheet;
+    UPROPERTY() TObjectPtr<UTexture2D> HomeSheet;           // cake, pancakes, a suitcase ... (Dash::Hapje)
+    bool bHomeAsked=false;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Albums;
+    UPROPERTY() TMap<int32,TObjectPtr<UTexture2D>> OwnRides;
     int LastCard=-1;
     double CardTime=0.;
 };

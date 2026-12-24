@@ -52,6 +52,10 @@ def beeld_hal():
     licht((0, 0, 60), 34000, (1, .62, .34)); licht((30, -30, 18), 5000, (1, .5, .2)); licht((-34, 26, 18), 5000, (1, .5, .2)); licht((28, 30, 18), 4000, (1, .5, .2)); licht((0, 0, 118), 9000, (.7, .85, 1.))
     q = lambda r, g, z: tuple(pool(r, g, z))
     schiet("hal-in", q(76, 224, 16.6), (6, 0, 26), 78); schiet("hal-trein", q(72, 197, 61.), (20, -10, 20), 78); schiet("hal-draak", q(68, 320, 20), q(60, 262, 18), 70); schiet("hal-midden", (2, 0, 16.6), q(80, 20, 40), 80)
+def beeld_kegel():
+    import hal
+    schrijf(dict(kegel=hal.kegel(), grond=vlak(242.3, 60., (.30, .06, .01))), fbx=False); regels.append("sky .4") if "snel" in los else None; zon((-.5, .35, -.75), 3.)
+    schiet("kegel-ver", (52, -30, 262), (0, 0, 246), 50); schiet("kegel-na", (24, 14, 250), (4, 0, 247.5), 60)
 def beeld_klein():
     import spul as m, lucht as l
     d = m.maak(); P = dict(grond=vlak(0., 60., (.30, .26, .20))); q = P.setdefault("alles", Part()); q.put(d["Poot"](), [(0, 0, 0)]); q.put(d["Paddo"](), [(0, 3.2, 0)]); q.put(l.maak()["GansLijf"](), [(3, 3, .6)]); q.put(d["Bril"](), [(3.665, 3, .6 + .115)])
@@ -85,6 +89,10 @@ def beeld_boom():
     q.put(d["Grepen"](), [(0, 0, 0)], yaw=-1.2); q.put(d["Luik"](), [(0, 0, 0)], yaw=-1.2); q.put(d["Tak"](), [(-17, 60, 1.)]); q.put(d["Zitje"](), [(-1.6, 5.7, 3.3)]); q.put(d["Schommel"](), [(-17 - 5.75, 59.6, 8.4)], yaw=3.05); T = d["Touw"](); q.put(T, [(-1.6 - .272 * k, 5.7 + .962 * k, 3.3 - .02 * k) for k in range(20)], yaw=1.8469)
     schrijf(P, fbx=False); zon((-.5, .35, -.75), 3.)
     schiet("boom-vloer", (-9.5, -9, 6.5), (.6, 0, .6), 55); schiet("boom-hut", (-2.6, -1.9, 1.7), (4, .4, 1.2), 72); schiet("boom-touw", (3.4, 1.8, 2.4), (-2.4, 7.5, 2.0), 62); schiet("boom-onder", (6.0, -14, -10), (0, 0, -3), 55); schiet("boom-zwaai", (-11, 71, 5), (-19, 60, 4.5), 62); schiet("boom-hut2", (-2.5, -30, 3.2), (1.8, -21.4, 1.6), 50)
+def beeld_voet():
+    import boom as m
+    q = Part(); k = m.rotsvoet(); q.put(k, [(0, 0, 0)]); schrijf(dict(voet=q), fbx=False); regels.append("sky .5") if "snel" in los else None; zon((-.7, .45, -.6), 3.)
+    schiet("voet-voor", (17, -6, 1), (0, 0, -4), 55); schiet("voet-boven", (9, 8, 8), (0, 0, 0), 60)
 def beeld_stad():
     import stad as m
     d = m.maak(); P = dict(grond=vlak(0., 90., (.62, .56, .40))); q = P.setdefault("alles", Part()); B = [r.split("},{") for r in [open(HIER.parents[1] / "Source/Eiland/IslandTochtStad.inl").read()]][0]; maat = (8.5, 15., 9., 8.6, 8., 7.5, 1.6, 12.)
@@ -102,3 +110,5 @@ def beeld_schat():
     schrijf(P, fbx=False); regels.append("sky .45") if "snel" in los else None; zon((.1, .1, -1), 0.)
     licht((0, 0, 11), 5000, (1, .9, .75)); licht((-8, 6, 7), 1500, (1, .8, .4)); licht((0, -13, 6), 1800, (1, .7, .9)); licht((9, 3, 6), 1200, (.8, .6, 1.)); licht((0, 20, 8), 1500, (.5, .9, 1))
     schiet("schat-in", (0, 20, 2.2), (0, -6, 3), 74); schiet("schat-goud", (-1, 1.5, 2.2), (-8, 5, 1.6), 60); schiet("schat-troon", (2.4, -6, 2.4), (0, -14, 1.6), 56); schiet("schat-kwal", (1, 6, 2), (9, 3, 3), 62)
+    licht((0, 33, 21), 900, (1, .85, .9)); licht((0, 26, 11), 700, (.7, .95, 1)); licht((9, 3, 17), 700, (.8, .8, 1.))
+    schiet("schat-gate", (1.5, 45, 25), (0, 36, 21.5), 66); schiet("schat-schacht", (0, 38.5, 23.4), (0, 30, 15), 80); schiet("schat-uit", (0, 27, 11), (0, 12, 2), 80); schiet("schat-gat", (6, -1, 3), (9, 3, 13), 80); schiet("schat-omhoog", (8.4, 2., 11.5), (9, 3.4, 20), 84)

@@ -359,7 +359,7 @@ def tong():
     K = np.array(rijen)
     c = np.broadcast_to(rgb("#e0484e"), K.shape[:2] + (4,)).copy()
     c[:, 9:12, :3] *= .80
-    vel(p, "gloss", K, c, om=True)
+    vel(p, "gloss", K, c, om=False)
     for k in range(40):                                     # little bumps
         i, j = 3 + (k * 7) % 20, 3 + (k * 11) % 15
         if 8 < j < 12:

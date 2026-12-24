@@ -25,13 +25,34 @@ void FIslandBuilder::Loose(const TCHAR* Name,Brittle Kind,double X,double Y,doub
     BurgerSeat(Name,X,Y,Z,Heading);
 }
 
+// Where the little lamp beside the door of a village house hangs, so that its light comes out of it (Tools/stad/koepel.py and visser.py, `lampje`). False: that house has none.
+static bool DoorLamp(const char* Model,const island::Waypoint& Front,double Yaw,FVector& Out)
+{
+    static const struct { const char* Id; double Side,Up; } Lamps[]={
+        {"Wit1",.85,1.95},{"Wit3",1.05,2.40},{"Wit4",-.85,2.05},{"Wit5",-.40,2.0},{"Wit7",.95,2.10},
+        {"Vishuis1",-.50,2.0},{"Vishuis2",.85,2.0},{"Vishuis3",0.,2.0},{"Vishuis4",-.10,2.0},{"Vishuis5",0.,3.50},{"Vishuis6",-.50,2.0},{"Vishuis7",0.,2.0},{"Vishuis8",-.10,2.0}};
+    for(const auto& L:Lamps) if(!FCStringAnsi::Strcmp(Model,L.Id)) {
+        const double C=FMath::Cos(Yaw),S=FMath::Sin(Yaw);
+        Out=FVector(Front.x+C*.22+S*L.Side,Front.y+S*.22-C*L.Side,Front.z+L.Up);
+        return true;
+    }
+    return false;
+}
+
 // A tree in a grate in the pavement: a round crown on a bare trunk, often in blossom.
 void FIslandBuilder::StreetTree(double X,double Y,double Z,double Tall,FRandomStream& Dice,bool bGrate)
 {
     static const struct { const TCHAR* Id; double Tall; bool bBloom; } Kinds[]={{TEXT("nature/tree_apple_a"),5.4,true},{TEXT("nature/tree_apple_b"),5.9,true},{TEXT("nature/tree_lime_a"),20.1,false},{TEXT("nature/tree_oak_a"),15.2,false}};
     const auto& Kind=Kinds[Dice.FRand()<.62?Dice.RandRange(0,1):Dice.RandRange(2,3)];
-    const double Size=Tall/Kind.Tall*Dice.FRandRange(.9,1.12);
-    const FTransform Where(FRotator(0.,Dice.FRandRange(0.,360.),0.),Point(X,Y,Z-.05),FVector(Size));
+    double Size=Tall/Kind.Tall*Dice.FRandRange(.9,1.12); const double Turn=Dice.FRandRange(0.,360.);
+    // Beside the railway its crown keeps out of the way of the train; under a viaduct, the deck of a high station and its stairs it stays below. Where that leaves no tree, none stands there; the dice fall as they always did.
+    {
+        const double High=Size*Kind.Tall*1.08,Crown=High*.54; double Fit=FMath::Min(1.,(island::RailCeiling(X,Y,Crown)-.3-Z)/High);
+        if(double Along=0.,Side=0.,Rails=0.;island::RailNear(X,Y,16.,Along,Side,Rails) && Rails+5.>Z) Fit=FMath::Min(Fit,FMath::Max((FMath::Abs(Side)-(island::RailSpanAt(Along)?3.6:2.5))/Crown,(Rails-2.6-Z)/High));
+        if(Fit*High<3.6) { Dice.RandRange(0,3); return; }
+        Size*=Fit; Tall*=Fit;
+    }
+    const FTransform Where(FRotator(0.,Turn,0.),Point(X,Y,Z-.05),FVector(Size));
     Wall(X,Y,.5,.5,Z+Tall*.5);
     LineTrees.Add(FVector(X,Y,Tall));                           // no line from house to house goes through its crown (IslandLines.inl)
     const int Block=LastWall();
@@ -52,8 +73,9 @@ void FIslandBuilder::ParkedCar(double X,double Y,double Z,double Heading,FRandom
 {
     static const TCHAR* Ids[]={TEXT("Kever"),TEXT("Mini"),TEXT("GKlasse"),TEXT("Porsche911")};
     static const int Coats[]={0xe8362f,0xffc52e,0x2f7fd0,0x36b38a,0xf4f1e8,0xff8a3c,0x7a5ad0,0xff8fb8,0x39424c};
-    const int Kind=Dice.FRand()<.36?0:Dice.FRand()<.52?1:Dice.FRand()<.6?2:3, Coat=Dice.RandRange(0,8);
-    const int Which=FindModel(TCHAR_TO_ANSI(Ids[Kind]));
+    int Kind=Dice.FRand()<.36?0:Dice.FRand()<.52?1:Dice.FRand()<.6?2:3; const int Coat=Dice.RandRange(0,8);
+    int Which=-1;                                            // the next one when its model is not here (IslandStandIn.h), and no car when none is
+    for(int n=0;n<4;n++,Kind=(Kind+1)%4) if(const int i=FindModel(TCHAR_TO_ANSI(Ids[Kind]));i>=0 && !FCStringAnsi::Strcmp(ModelAt(i).look,"Mod")) { Which=i; break; }
     if(Which<0) return;
     const Model& M=ModelAt(Which);
     const auto Row=[&](const TCHAR* Suffix,int Tint,double Cull,bool bShadow)->UInstancedStaticMeshComponent* {

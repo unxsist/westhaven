@@ -8,6 +8,8 @@
 #include "IslandHavens.h"
 #include "IslandCityPlan.h"
 #include "IslandOutline.h"
+#include "IslandTochtHol.h"
+#include "IslandStandIn.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -82,14 +84,22 @@ const std::vector<Model>& Table()
         {"Yacht","Jacht","Mod",K::Boat,{19.,8.,0.,.72},14.,4.6,0.,0.,0.,T::Horn,0xedf2fb,true,{0.,0.,0.},{0.,0.,0.},0.,0.,{.25,.42,2.4},"SeaRay510"},
         {"Ferry","Veerboot","Ferry",K::Boat,{14.,5.,0.,.5},24.,8.,0.,0.,0.,T::Horn,0x0451c7,true},
         {"Sail","Zeilboot","Sail",K::Boat,{12.,5.,0.,.85},9.,3.,0.,0.,0.,T::Horn,0xe82118,true},
+#if __has_include("Mine/IslandMods.inl")
+#include "Mine/IslandMods.inl"
+#else
 #include "IslandMods.inl"
+#endif
         {"Vliegauto","Vliegauto","Mod",K::Car,{78.,24.,11.6,1.08},5.074,2.343,2.773,1.746,0.33,T::Horn,0x12a8ff,true,{0.,0.,0.},{0.,0.,0.},0.,0.376,{0.25,0.42,1.202},"Aventador",true},
         // The work machines: IslandWork.h. Always at the end, a save counts on the places.
         {"Graafmachine","Graafmachine","Mod",K::Car,{10.,7.,8.5,1.7},4.7,3.1,2.9,2.6,.5,T::Horn,0xf2a516,true,{0.,0.,0.},{0.,0.,0.},0.,0.,{-.6,.5,3.2}},
         {"Vuilniswagen","Vuilniswagen","Mod",K::Car,{30.,8.2,7.6,1.15},7.1,2.6,3.733,2.1,.58,T::Horn,0xf4f6f2,true,{0.,0.,0.},{0.,0.,0.},0.,.531,{.25,.42,2.65},"Scania"},
         {"Hijskraan","Hijskraan","Mod",K::Car,{28.,7.6,7.4,1.},8.4,2.55,5.8,2.12,.535,T::Horn,0xf2b61c,true,{0.,0.,0.},{0.,0.,0.},-1.55,0.,{2.6,.5,2.7}},
         // Everything that came later, in the order in which it came.
+#if __has_include("Mine/IslandNewMods.inl")
+#include "Mine/IslandNewMods.inl"
+#else
 #include "IslandNewMods.inl"
+#endif
         // Our own: a van that sells ice cream, and a plane on floats (Tools/ritten).
         {"IJscowagen","IJscowagen","Mod",K::Car,{39.,9.4,7.4,.95},5.6,2.05,3.58,2.,.335,T::Horn,0xff8fb8,true,{0.,0.,0.},{0.,0.,0.},0.,0.,{.25,.42,2.4},"Sprinter"},
         {"Watervliegtuig","Watervliegtuig","Mod",K::Plane,{56.,14.,0.,1.},8.306,11.009,0.,0.,0.,T::Horn,0xffffff,true,{2.548,-.001,1.328},{0.,0.,0.},0.,0.,{.25,.42,2.4},"Cessna172"},
@@ -99,7 +109,13 @@ const std::vector<Model>& Table()
         // The open jeep of the dinosaur island (Tools/dino/jeep.py, IslandDino.inl).
         {"Dinojeep","Dino-jeep","Kit",K::Car,{44.,12.4,8.2,1.12},4.15,1.95,2.70,1.66,.42,T::Horn,0x3fa34a,true},
 #include "IslandWagens.inl"
-    }; for(Model& m:all) if((m.wagen=wagen::Find(m.id))) { int pieces=0; wagen::PiecesOf(m.id,pieces); m.garage=m.garage && pieces>0; } return all; }();
+        // What whoever plays imported himself and is not on our list (Tools/Mods/own.json).
+#if __has_include("Mine/IslandOwnMods.inl")
+#include "Mine/IslandOwnMods.inl"
+#else
+#include "IslandOwnMods.inl"
+#endif
+    }; for(Model& m:all) if((m.wagen=wagen::Find(m.id))) { int pieces=0; wagen::PiecesOf(m.id,pieces); m.garage=m.garage && pieces>0; } standin::Dress(all); return all; }();
     return table;
 }
 }
@@ -837,8 +853,11 @@ struct Refuge
         const double e=foot?.5:2.,drop=foot?.5:1.1;
         double h[4];
         for(int k=0;k<4;k++) {
-            h[k]=g.Floor(x+(k==0?e:k==1?-e:0.),y+(k==2?e:k==3?-e:0.),z+.2);
+            const double qx=x+(k==0?e:k==1?-e:0.),qy=y+(k==2?e:k==3?-e:0.);
+            h[k]=g.Floor(qx,qy,z+.2);
             if(abs(h[k]-z)>drop) return false;
+            // Not on the bank of a moat with its wheels under the water that begins right beside it.
+            if(!foot) if(const Basin* q=g.Pool(qx,qy,h[k]+.1);q && !q->lake && z<q->level-.3) return false;
         }
         if(abs(h[0]-h[1])>.8*e || abs(h[2]-h[3])>.8*e) return false;
         for(double s:{-1.,1.}) if(reach>3.5 && (g.Floor(x+s*reach,y,z+.2)<.6 || g.Floor(x,y+s*reach,z+.2)<.6)) return false;
@@ -921,7 +940,7 @@ struct Refuge
             const double far=lane<run?0.:kind==Kind::Heli?Air(x,y,z,turned(k),most):Run(x,y,z,turned(k),most,here?beam:min(radius,1.9));
             if(far>best+(k?3.:0.)) { best=far; way=turned(k); }
         }
-        if(best<(mover<0?0.:kind==Kind::Heli?0.:kind==Kind::Plane?run:here?nose+1.:nose+5.)) return false;
+        if(best<(mover<0?0.:kind==Kind::Heli?0.:kind==Kind::Plane?run:here?nose+1.:max(nose+5.,10.))) return false;      // ten metres to drive off, or it waits further on: not between the benches of a hall
         if(kind==Kind::Car && !(wings && Sky(x,y,z,here)) && !Leads(x,y,z)) return false;
         if(Crowded(x,y,z,way)) return false;
         yaw=way;
@@ -1744,6 +1763,11 @@ void Game::Step(const Control& asked,double seconds)
         crash.Step(*this,dt);
         if(active==driven && active==Foot) crash.Afoot(*this,was,hands,dt);
         if(active==driven) crash.Contour(*this,was,hands,dt);           // after everything that moved him or turned him
+        // Against the side of a tunnel: whatever pushes him there, never by a hair into the mountain. After a hop he would land on top of it at once, and on his wheels he would be shoved right into it.
+        if(Pose& q=fleet[active];active==driven && Is(Kind::Car) && (q.x!=was.x || q.y!=was.y)) {
+            const double high=max(q.z,was.z);
+            if(Floor(q.x,q.y,high)>high+1.5 && Floor(was.x,was.y,high)<=high+.6) { q.x=was.x; q.y=was.y; crash.kickX=crash.kickY=0.; }
+        }
         Collect();
         Toys(dt);
         pet.Step(*this,c,dt);
@@ -2010,11 +2034,12 @@ void Game::Move(const Control& c,double dt)
         if(shut(p.x,p.y)) {
             const double x=p.x,y=p.y;
             p.x=prev.x; p.y=prev.y;
-            if(!shut(x,prev.y)) p.x=x; else if(!shut(prev.x,y)) p.y=y;
-            // A pole of a jetty right in front of him: he swims round it.
-            else if(const double fx=std::cos(p.yaw),fy=std::sin(p.yaw);Slim(prev.x+fx*.45,prev.y+fy*.45,prev.z,.35)) {
-                for(int k=1;k<=10;k++) { const double off=(k%2?.18:-.18)*((k+1)/2); if(shut(prev.x-fy*off,prev.y+fx*off) || shut(prev.x-fy*off+fx*.3,prev.y+fx*off+fy*.3)) continue; const double pace=clamp(off,-1.2*dt,1.2*dt); if(!shut(prev.x-fy*pace,prev.y+fx*pace)) { p.x-=fy*pace; p.y+=fx*pace; } break; }
+            const bool byX=!shut(x,prev.y),byY=!byX && !shut(prev.x,y); bool round=false;
+            // A pole of a jetty right in front of him: he swims round it. (Straight at it the way that is left along it is no way at all: there he hung.)
+            if((byX?abs(x-prev.x):byY?abs(y-prev.y):0.)<.4*std::hypot(x-prev.x,y-prev.y)) if(const double fx=std::cos(p.yaw),fy=std::sin(p.yaw);Slim(prev.x+fx*.45,prev.y+fy*.45,prev.z,.35)) {
+                for(int k=1;k<=10;k++) { const double off=(k%2?.18:-.18)*((k+1)/2); if(shut(prev.x-fy*off,prev.y+fx*off) || shut(prev.x-fy*off+fx*.3,prev.y+fx*off+fy*.3)) continue; const double pace=clamp(off,-1.2*dt,1.2*dt); if(!shut(prev.x-fy*pace,prev.y+fx*pace)) { p.x-=fy*pace; p.y+=fx*pace; round=true; } break; }
             }
+            if(!round) { if(byX) p.x=x; else if(byY) p.y=y; }
             p.speed*=1.-min(1.,dt*4.);
             // Pushing on against the edge pulls him out.
             press+=dt;
@@ -2281,7 +2306,7 @@ void Game::Move(const Control& c,double dt)
         motion.gait+=(pace-motion.gait)*(1.-std::exp(-dt*18.));
         if(!airborne) motion.stride+=walked/(1.15+.95*Ease((pace-1.4)/2.4)+.8*Ease((pace-4.)/3.4));
         const Basin* pool=Pool(p.x,p.y,p.z);
-        const double level=pool?pool->level:0.;
+        const double level=pool?pool->level:tocht::hol::Droog(p.x,p.y,p.z)?-1.e3:0.;      // in the treasure hall under the sunken city it is dry
         const double bed=pool?PoolBed(*pool,p.x,p.y,p.z):p.z<1.?Bed(p.x,p.y):Surface(p.x,p.y);
         if (bed<level-Chest && p.z<level-(airborne?.35:Chest) && (!airborne || p.vz<=0.)) { tide=level; Plunge(airborne?-p.vz:0.); return; }
         const double was=wade;

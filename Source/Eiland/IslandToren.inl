@@ -17,7 +17,7 @@ void FIslandBuilder::GreatTower()
     for(double S:{-1.,1.}) { KitPiece(nullptr,Kit,TEXT("TorenBlusser"),{T::GateX,S*(T::GateY+.4),T::Below},-90.*S); KitPiece(nullptr,Kit,TEXT("TorenSlang"),{T::GateX,S*(T::GateY+.4),T::Below},-90.*S); }
     // Light: warm in the room, over the door, at the slide; a red one on the roof that costs nothing.
     const FLinearColor Warm(1.f,.80f,.54f);
-    Lantern({T::X,T::Y+.4,T::Deck+3.1},Warm,900.,.5); Lantern({T::X,T::Y-6.2,T::Below+2.6},Warm,520.,.3); Lantern({T::X-3.4,T::Y+6.6,T::Deck+2.2},FLinearColor(1.f,.72f,.86f),620.,.35); Lantern({T::X,T::Y,T::Deck+9.4},FLinearColor(1.f,.12f,.06f),0.,.6);
+    Lantern({T::X,T::Y+.4,T::Deck+3.1},Warm,520.,.5); Lantern({T::X,T::Y-6.2,T::Below+2.6},Warm,520.,.3); Lantern({T::X-3.4,T::Y+6.6,T::Deck+2.2},FLinearColor(1.f,.72f,.86f),620.,.35); Lantern({T::X,T::Y,T::Deck+9.4},FLinearColor(1.f,.12f,.06f),0.,.6);
     Pawn->Galas.Add({FVector(T::X-5.,T::Y-11.,T::Below+9.),FLinearColor(.95f,.97f,1.f),4200.f,42.f,0});
     // Who works here: two at the desks, one with a mug on the gallery, the firemen, and two children who race each other all day.
     const auto Up=[&](EFigure Who,int Nth,double X,double Y,double Heading,bool bAct=true) { Pawn->Folk[Pawn->AddFolk(Who,Nth,T::X+X,T::Y+Y,T::Deck+.02,Heading,0.,bAct)].bDeck=true; };

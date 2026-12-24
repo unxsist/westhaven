@@ -323,7 +323,8 @@ Control AIslandPilot::ReadInput(double Dt)
         if(Way.IsNearlyZero()) Way=StickStep();
         const int Drawer=int(Press(EKeys::Gamepad_RightShoulder)||(!Naming && Press(EKeys::E)))-int(Press(EKeys::Gamepad_LeftShoulder)||(!Naming && Press(EKeys::Q)));
         const bool Turning=Key(EKeys::LeftMouseButton) && Target.Act==EAct::None;
-        BrowseWardrobe(Dt,PC,Way,Yes,No||(!Naming && Press(EKeys::V))||Press(EKeys::Gamepad_Special_Right),Drawer,(Turning?-MX*.012:0.)-Rx*Dt*2.6,Click);
+        const bool Start=Press(EKeys::Gamepad_Special_Right), Goes=Start && (Naming || Wardrobe.bFirst); if(Goes && Naming) Wardrobe.Key=LetterCount-1;      // ready, whatever letter his hand is on
+        BrowseWardrobe(Dt,PC,Way,Yes||Goes,No||(!Naming && Press(EKeys::V))||(Start && !Goes),Drawer,(Turning?-MX*.012:0.)-Rx*Dt*2.6,Click);
         return C;
     }
     if(bSamen) { BrowseSamen(int(Steps(true).X)+int(StickStep().X),Yes||Press(EKeys::E),No||Press(EKeys::U)||Press(EKeys::M)||Hit(EAct::Back),Click); return C; }
@@ -799,7 +800,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     { PACE(AnimateLines); FZeeView Zee(*this); AnimateLines(Dt); }
     { PACE(AnimateBruggen); FZeeView Zee(*this); AnimateBruggen(Dt); }
     { PACE(AnimateWerf); FZeeView Zee(*this); AnimateWerf(Dt); AnimateRuimte(Dt); }
-    { PACE(AnimateFolk); AnimateFolk(Dt); }
+    { PACE(AnimateFolk); AnimateHelms(); AnimateFolk(Dt); }
     { PACE(Samen); SamenShow(Dt); }                                          // friends aboard are drawn as he is: at the quay, and then along with her
     { PACE(SeatDress); FZeeView Zee(*this); SeatDress(Dt); MaatShow(Dt); }
     { PACE(AnimateHero); FDekView Aan1(*this,Game.aboard); AnimateHero(Dt,Walking && !Gone && !(Game.space.trip==Spaceport::Floating && Ster.bRiding && Ster.Reach<.95)); }
@@ -852,9 +853,9 @@ void AIslandPilot::UpdateWorld(double Dt)
 // sounds for whatever just happened. Nothing here is heard while a menu is open.
 void AIslandPilot::PlaySounds()
 {
-    Sounds.Quiet();
+    Sounds.Temper();                                          // what UpdateWorld asked for; Quiet() comes after Flush (IslandHearing.cpp)
+    if(InMenu() && !bFilm) { Sounds.Quiet(); if(bGarage) HearHall(); return; }      // behind the map the world goes on, without a sound
     if(bGarage) HearHall();
-    if(InMenu() && !bFilm) return;
     WorkHum();
     const Pose& P=Game.Player();
     const Model& Type=Game.Ride();

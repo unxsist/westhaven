@@ -209,7 +209,7 @@ if begin("M_Limestone"):
 # RGB and straight alpha must survive import. UI artwork already includes edge antialiasing.
 for file in (ready/'Dashboard').glob('T_Westhaven*.png'):
     tex=ingest(file)
-    tex.set_editor_property("compression_settings",u.TextureCompressionSettings.TC_EDITOR_ICON)
+    tex.set_editor_property("compression_settings",u.TextureCompressionSettings.TC_BC7)          # a quarter of the memory on the card: 317 MB became 80, and two halves each have them
     tex.set_editor_property("lod_group",u.TextureGroup.TEXTUREGROUP_UI)
     tex.set_editor_property("mip_gen_settings",u.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
     tex.set_editor_property("never_stream",True)

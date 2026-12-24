@@ -1,4 +1,5 @@
 #include "IslandKoepel.h"
+#include "IslandSolid.h"
 #include <algorithm>
 #include <cmath>
 
@@ -120,6 +121,42 @@ double Ground(double x,double y,double land)
     const double off=(A-1.31)*r; return off<=0.?h:h+(land-h)*Ease_(off/(13.+.8*std::max(0.,h-std::max(land,-8.))));
 }
 
+// The slopes beside the village keep nature away (Taken), because the slide and the rails run there: so the village plants its own garden on them, in drifts of
+// one kind, from the wall of the last house to where the wild land takes over. Nothing in it is solid, and nothing reaches the slide or the cabin.
+const std::vector<Plant>& Garden()
+{
+    static const std::vector<Plant> all=[] {
+        std::vector<Plant> out; if(!Open) return out;
+        constexpr double Broad[Kinds]={1.35,1.25,1.,1.5,1.1,1.,1.4,1.2},Tall[Kinds]={1.56,1.29,1.09,2.,1.6,1.8,1.03,.8};
+        unsigned dice=77123u; const auto roll=[&] { dice=dice*1664525u+1013904223u; return double(dice>>8)/16777216.; };
+        const Waypoint low=At(RopeLowR,RopeA,Level(0)),high=At(RopeHighR,RopeA,Level(Rows-1)); const double run=std::hypot(high.x-low.x,high.y-low.y);
+        for(double s:{1.,-1.}) for(double r=30.;r<98.;r+=2.1) for(double along=1.4;along<(1.33-Wide)*r+4.;along+=2.1) {
+            const double rr=r+(roll()-.5)*1.7,a=s*(Wide+(along+(roll()-.5)*1.7)/rr),luck=roll(),pick=roll(),big=roll(),yaw=roll()*2.*Pi,wild=std::max(0.,(std::abs(a)-1.33)*rr);
+            const Waypoint p=At(rr,a); const double z=Terrain(p.x,p.y); if(z<2.4 || luck>.82-.1*wild) continue;
+            if(std::hypot(p.x+2014.,p.y-3203.)<18.) continue;                       // a crag of the wild land stands there
+            if((std::abs(a)-Wide)*rr<1.5 || (rr>Edge(Rows-1)-3. && rr<Edge(Rows-1)+8. && (std::abs(a)-Wide)*rr<15.)) continue;           // the wall of the terraces, and the landings on top
+            // Drifts: what grows at a place depends on the place, with now and then a stranger in between.
+            const double drift=std::sin(p.x*.171+1.3)+std::sin(p.y*.149-.7)+std::sin((p.x+p.y)*.093+2.1); int kind=std::clamp(int((drift+3.)/6.*Kinds),0,Kinds-1); if(pick<.22) kind=int(pick/.22*Kinds)%Kinds;
+            const double size=.95+.55*big,wide=Broad[kind]*size,tall=Tall[kind]*size;
+            double slope=0.,least=z; for(int k=0;k<4;k++) { const double h=Terrain(p.x+std::cos(k*Pi*.5)*.5*size,p.y+std::sin(k*Pi*.5)*.5*size); slope=std::max(slope,std::abs(h-z)/(.5*size)); least=std::min(least,h); }
+            if(slope>1.5) continue;
+            bool clear=true;
+            for(const Waypoint& q:All().slide) if(std::hypot(q.x-p.x,q.y-p.y)<wide+1.3 && q.z<z+tall+.9) { clear=false; break; }
+            const double u=((p.x-low.x)*(high.x-low.x)+(p.y-low.y)*(high.y-low.y))/(run*run),off=std::abs((p.x-low.x)*(high.y-low.y)-(p.y-low.y)*(high.x-low.x))/run;
+            if(!clear || (u>-.08 && u<1.08 && off<wide+1.9)) continue;
+            out.push_back({kind,p.x,p.y,least-.05,yaw,size});
+        }
+        return out;
+    }();
+    return all;
+}
+std::vector<Waypoint> Stands()
+{
+    std::vector<Waypoint> all; if(!Open) return all;
+    for(int row=0;row<Rows;row++) for(double a:{.80,.90,.97}) for(double s:{-1.,1.}) for(double in:{1.6,3.6}) all.push_back(At(Edge(row)+in,s*a,Level(row)));
+    all.push_back(At(Edge(Rows-1)+1.8,Wide+.02,Level(Rows-1))); all.push_back(At(Edge(Rows-1)+1.8,-Wide-.02,Level(Rows-1)));
+    return all;
+}
 void Build(Game& g)
 {
     const Made& m=All();
@@ -146,6 +183,8 @@ void Build(Game& g)
         const double base=Edge(f.row)+(f.row?0.:2.),r=base+(FlightIn+FlightOut)*.5,z0=Level(f.row),half=(FlightOut-FlightIn)*.5; constexpr int N=5;
         for(int k=0;k<N;k++) { const double a0=f.foot+(f.top-f.foot)*k/N,a1=f.foot+(f.top-f.foot)*(k+1)/N; const Waypoint p=At(r,a0,z0+Rise*k/N),q=At(r,a1,z0+Rise*(k+1)/N); g.stairs.push_back({p.x,p.y,p.z,q.x,q.y,q.z,half,.12});
             if(k) put(base+FlightIn,base+FlightOut,(a0+a1)*.5,std::abs(a1-a0)*.5*(base+FlightOut),z0-.1,z0+Rise*k/N-.08,false); }
+        // Its first metres in low steps: he walked into them from the side, up to his chest.
+        for(int k=1;k<4;k++) { const double a0=f.foot+(f.top-f.foot)*k*.05,a1=f.foot+(f.top-f.foot)*(k+1)*.05; put(base+FlightIn,base+FlightOut,(a0+a1)*.5,std::abs(a1-a0)*.5*(base+FlightOut),z0-.1,z0+Rise*k*.05-.08,false); }
         put(base+FlightIn,base+FlightOut+.4,(f.top+f.rest)*.5,std::abs(f.rest-f.top)*.5*(base+FlightOut),z0-.1,z0+Rise,true);
     }
     // The houses. On a flat roof he can stand; a dome throws him up wherever he comes down on it.
@@ -160,6 +199,8 @@ void Build(Game& g)
     put(PoortR-.45,PoortR+.45,0.,2.7,Level(Rows-1)+3.6,Level(Rows-1)+7.4,false);
     // The well on the little square.
     { const Waypoint p=At(Edge(4)+5.4,0.); Block b{p.x,p.y,1.05,1.05,Level(4)+.85}; b.low=Level(4)-.1; b.turn=Askew(Pi*.25); g.walls.push_back(b); }
+    // The trunk of the olive tree beside it.
+    { const Waypoint p=At(Edge(4)+5.6,.062); Block b{p.x,p.y,.27,.27,Level(4)+1.9}; b.low=Level(4)-.1; b.turn=Askew(Pi*.25); g.walls.push_back(b); }
     for(const Boat& b:m.boats) { Block w{b.x,b.y,b.half,b.wide,.42}; w.low=-.4; w.turn=Askew(b.yaw); g.walls.push_back(w); }
     { Chute c; c.id="koepelcabine"; const Waypoint p=At(RopeLowR,RopeA,Quay+.06),q=At(RopeHighR,RopeA,Level(Rows-1)+.06); c.line={p,q}; c.far={0.,std::hypot(q.x-p.x,q.y-p.y,q.z-p.z)}; c.speed=5.2; c.lift=true; g.chutes.push_back(std::move(c)); }
     { Chute c; c.id="koepelglijbaan"; c.line=m.slide; double far=0.; for(size_t i=0;i<c.line.size();i++) { if(i) far+=std::hypot(c.line[i].x-c.line[i-1].x,c.line[i].y-c.line[i-1].y,c.line[i].z-c.line[i-1].z); c.far.push_back(far); } c.speed=8.; c.lift=false; g.chutes.push_back(std::move(c)); }
@@ -197,5 +238,16 @@ void Choir::Step(double dt,std::span<const Someone> who,std::vector<Event>& out)
     }
     // A dome gives way and comes back, like a pudding.
     for(size_t d=0;d<all.size();d++) for(double left=std::min(dt,.1);left>1e-6;left-=1./240.) { const double h=std::min(left,1./240.); speed[d]+=(-190.*push[d]-7.*speed[d])*h; push[d]+=speed[d]*h; pressed[d]=std::clamp(push[d]*3.4,-1.,1.); }
+}
+}
+
+// The measured walls (IslandCuts.inl) make one block of a whole terrace with its stairs, of a tower with its platforms, of a house of planks he hides in. Those have a plan of
+// their own with every wall and every stair in it (Build here, lagune::Build, Den and Slide in the towns), walked from end to end by Tests/Koepel, Tests/Lagune and Tests/StadMuren.
+namespace island
+{
+void OwnTown(const std::string& mesh,std::vector<Cut>& cuts)
+{
+    for(const char* own:{"SM_StadKoepelrij","SM_StadCabinespoor","SM_StadGlijgoot","SM_StadWit1","SM_StadWit2","SM_StadWit3","SM_StadWit4","SM_StadWit5","SM_StadWit6","SM_StadWit7","SM_StadDuiktoren","SM_StadHofden","SM_StadSpeeltoren"})
+        if(mesh.rfind(own,0)==0) cuts.clear();
 }
 }

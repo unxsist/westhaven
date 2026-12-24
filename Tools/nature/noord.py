@@ -81,6 +81,13 @@ def combs(p,B,D,L,W,ao,soft,names,hang=.25,lo=.12,hi=.85,teeth=6,slot="foliage",
     V=np.stack(V,1).reshape(-1,3); N=np.stack(N,1).reshape(-1,3); N=unit(N*.40+np.repeat(unit(soft),k,0)*.60)
     uv0=np.stack([np.repeat(col,k),np.clip(np.tile(Y,n)+np.repeat(shade,k)-.5,.01,.99)],1)
     p.add(slot,V,(np.array(F)[None]+np.arange(n)[:,None,None]*k).reshape(-1,3),N,uv0,None,np.stack([np.clip(np.repeat(ao,k)+np.tile(A,n),0,1),np.full(len(V),1-flutter)],1))
+def naaldtak(p,B,D,L,W,ao,soft,names,hang=.25):
+    """The same twig for whoever stands with his nose in it: side twigs with short needles on a stem, instead of one comb of teeth as long as his arm (from two metres that was a saw)."""
+    r=np.random.default_rng(int(p.rng.integers(1<<31))); n=len(B); D=unit(D); S=unit(np.cross(D,UP)+1e-6); soft=unit(np.asarray(soft,float)*np.ones((n,3))); ao=np.ones(n)*ao; P=[B];G=[D];Z=[L*1.02];A=[ao];O=[soft]; J=5
+    for j in range(J):
+        for side in (-1,1):
+            t=(j+.42+r.uniform(-.22,.22,n)+(.25 if side>0 else 0.))/J; t=np.clip(t,.06,.96); P.append(B+D*(L*t)[:,None]-UP*(hang*L*t*t)[:,None]); G.append(unit(D*r.uniform(.55,.95,n)[:,None]+S*side*.80-UP*r.uniform(.05,.40,n)[:,None])); Z.append(np.clip(W*1.55*np.sin(np.clip(.42+.62*t,0,1)*np.pi)**.7*r.uniform(.72,1.15,n),.12,1.)); A.append(np.clip(ao+.10*t,0,1)); O.append(soft)
+    P,G,Z,A,O=map(np.concatenate,(P,G,Z,A,O)); spray(p,P,unit(G),Z,np.clip(.055+.05*Z,.06,.10),A,O,names,"foliage",.22,.12,.86,fine=True)
 def beard(p,q,L,names="baard",m=5,w=.05,slot="foliage"):
     """Old man's beard: threads of lichen that hang from a branch."""
     r=p.rng; Q=np.repeat(q,m,0); n=len(Q); Q=Q+r.normal(0,.07,(n,3))*[1,1,.3]; p.leaves(Q,-UP+r.normal(0,.10,(n,3))*[1,1,0],way(r,n),np.repeat(L,m)*r.uniform(.5,1.15,n),w*r.uniform(.7,1.3,n),names,r.uniform(.55,.95,n),way(r,n)+UP*.3,.6,.05,0.,.2,.75,wide=.25,slot=slot,flutter=1.6)
@@ -98,10 +105,14 @@ def giantcrown(p,at,H,first,R,count,names,longest=1.,seed_up=.0,dens=1.,trunk=la
         for k in range(int(Lb*.9)): f=r.uniform(.25,.95); qq,gg=along(c,np.array([f])); sd=1 if k%2 else -1; p.tube(np.stack([qq[0],qq[0]+x*sd*Lb*.13+gg[0]*Lb*.10-UP*.02*Lb,qq[0]+x*sd*Lb*.24+gg[0]*Lb*.18-UP*.08*Lb]),[r0*.35,r0*.22,.008],3,slot)
         if moss and u<.55 and Lb>2.5:
             bq,_=along(c,r.uniform(.15,.8,int(Lb*1.5))); beards.append(bq-UP*.03); blen.append(r.uniform(.35,1.25,len(bq)))
-    B,D,L,W,A,S=map(np.concatenate,(B,D,L,W,A,S)); combs(p,B,D,L,W,A,S,names,hang=.34,teeth=17 if H<45 else 11)
-    # The top: twigs all round the stem from 86% up, short and steep at the very end. Without them every giant shows a bare red spike from afar.
-    n=int(30+H*.55); q=np.linspace(0,1,n); a=np.arange(n)*2.39996+r.uniform(-.3,.3,n); big=min(1.,.35+H/75.); hh=H*top*(.86+.128*q**.9); o=np.stack([np.cos(a),np.sin(a),0*a],1)
-    combs(p,np.stack([at(h) for h in hh]),o*(1-.45*q)[:,None]+UP*(.05+.85*q**2)[:,None],(2.1-1.45*q)*big*r.uniform(.8,1.15,n),(.56-.34*q)*big,.55+.45*q,unit(o*.7+UP*.7),names,hang=.22,teeth=17 if H<45 else 11)
+    B,D,L,W,A,S=map(np.concatenate,(B,D,L,W,A,S)); near=(B[:,2]<9.)&(H<45)      # what he can touch, and what hangs over his car
+    if near.any(): naaldtak(p,B[near],D[near],L[near],W[near],A[near],S[near],names,hang=.34)
+    if (~near).any(): combs(p,B[~near],D[~near],L[~near],W[~near],A[~near],S[~near],names,hang=.34,teeth=17 if H<45 else 11)
+    # The top: a narrow dense cone from 80% up, two layers: broad plates that hide the stem, and steep ones at the very end. (Seventy thin combs were not enough: from 300 m the needles vanished and every giant showed a bare red spike, build 8.)
+    big=min(1.,.35+H/75.)
+    for n,wide,long,z0 in ((int(60+H*1.5),1.55,1.,.80),(int(40+H*.9),1.15,.62,.84)):
+        q=((np.arange(n)+.5)/n)**.92; a=np.arange(n)*2.39996+r.uniform(-.4,.4,n); hh=H*top*(z0+(.992-z0)*q); o=np.stack([np.cos(a),np.sin(a),0*a],1)
+        combs(p,np.stack([at(h) for h in hh]),o*(1-.50*q)[:,None]+UP*(-.02+.95*q**2.2)[:,None],(2.9-2.15*q)*long*big*r.uniform(.8,1.18,n),(.62-.36*q)*wide*big,.45+.5*q,unit(o*.7+UP*.7),names,hang=.26,teeth=15 if H<45 else 11)
     if beards: beard(p,np.concatenate(beards),np.concatenate(blen))
 def wander(r,H,z0,n,lean,wob):
     z=np.concatenate([np.linspace(z0,3.,14)[:-1],3.+(H-3.)*np.linspace(0,1,n)**1.15]); t=np.clip(z/H,0,1); a=r.uniform(0,6.28); ph=r.uniform(0,6.28,4)
@@ -112,7 +123,7 @@ def atline(path): return lambda h:np.array([np.interp(h,path[:,2],path[:,k]) for
 # ------------------------------------------------------------------ the giants
 GROEN=["reus","reus","spruce","reus_jong"]
 def giant(p,H,R0,crownfrom,crownwide,arms,lean=.012,wob=.5,nroots=7,big=.62,z0=1.9,dead=16,top=1.,mossup=True,sides=84,rings=74,deep=.055,foot=-4.2):
-    r=p.rng; path=wander(r,H*(.985 if top==1. else top),foot,rings,lean,wob); z=path[:,2]; t=np.clip(z/H,0,1); rad=R0*(.80*(1-t)**.80+.20*np.exp(-np.clip(z,0,99)/9.))+.05; rad=np.where(z<0,rad+(-z)*.10,rad)*(1-.62*np.clip((t-.80)/.20,0,1)**1.3)
+    r=p.rng; path=wander(r,H*(.985 if top==1. else top),foot,rings,lean,wob); z=path[:,2]; t=np.clip(z/H,0,1); rad=R0*(.80*(1-t)**.80+.20*np.exp(-np.clip(z,0,99)/9.))+.05; rad=np.where(z<0,rad+(-z)*.10,rad)*(1-.84*np.clip((t-.70)/.30,0,1)**.9)
     foot_,at_,h_=roots(r,nroots,big,z0); rib=ribs(r,int(26+R0*3),deep); fade=lambda z:smooth(H*.75,H*.25,z)
     bole(p,path,rad,"bark_reus",sides,lambda zz,a:foot_(zz,a)*(1+(rib(zz,a)-1)*fade(zz)),ao=lambda zz,a:np.clip(.62+.05*np.clip(zz,0,8),0,1))
     at=atline(path); thick=lambda h:np.interp(h,z,rad)
@@ -142,7 +153,7 @@ def jong(p,i): giant(p,(31.,19.)[i],(.62,.34)[i],(.12,.05)[i],(4.3,3.3)[i],(150,
 def poort(p,i):
     """It once grew on a fallen trunk. The trunk rotted away; now the giant stands on its toes, and one walks in under it."""
     r=p.rng; H=74.; R0=2.45; F=4.6; path=wander(r,H*.985,3.4,72,.01,.5); path=np.concatenate([np.stack([np.full(12,path[0,0]),np.full(12,path[0,1]),np.linspace(F-.6,5.8,12)],1),path[path[:,2]>6.0]]); z=path[:,2]; t=np.clip(z/H,0,1)
-    n=7; at_=np.arange(n)*2*np.pi/n+np.array([0,.14,-.10,.16,-.12,.10,-.15]); fat=np.array([1.15,.8,1.,.85,1.2,.75,.95]); rad=R0*(.82*(1-t)**.8+.34*np.exp(-np.clip(z-F,0,99)/3.2))+.05; rad=rad*(1-.62*np.clip((t-.80)/.20,0,1)**1.3); rib=ribs(r,34,.055)
+    n=7; at_=np.arange(n)*2*np.pi/n+np.array([0,.14,-.10,.16,-.12,.10,-.15]); fat=np.array([1.15,.8,1.,.85,1.2,.75,.95]); rad=R0*(.82*(1-t)**.8+.34*np.exp(-np.clip(z-F,0,99)/3.2))+.05; rad=rad*(1-.84*np.clip((t-.70)/.30,0,1)**.9); rib=ribs(r,34,.055)
     def near(a):
         out=0.
         for q,f in zip(at_,fat): out=out+f*np.exp(-(np.angle(np.exp(1j*(a-q)))/.30)**2)
@@ -169,7 +180,7 @@ DOOR=2.35      # how high the way into the hollow tree is, how wide: 1.7
 @model("tree_reus_hol")
 def hol(p,i):
     """Hollow: a fire burned its heart out hundreds of years ago. A pointed doorway, a room of four metres, and a hole high up where light falls in."""
-    r=p.rng; H=70.; R0=3.35; path=wander(r,H*.985,-4.2,84,.004,.3); z=path[:,2]; t=np.clip(z/H,0,1); rad=R0*(.80*(1-t)**.80+.20*np.exp(-np.clip(z,0,99)/9.))+.05; rad=rad*(1-.62*np.clip((t-.80)/.20,0,1)**1.3); foot_,at_,h_=roots(r,7,.42,1.8); rib=ribs(r,36,.05)
+    r=p.rng; H=70.; R0=3.35; path=wander(r,H*.985,-4.2,84,.004,.3); z=path[:,2]; t=np.clip(z/H,0,1); rad=R0*(.80*(1-t)**.80+.20*np.exp(-np.clip(z,0,99)/9.))+.05; rad=rad*(1-.84*np.clip((t-.70)/.30,0,1)**.9); foot_,at_,h_=roots(r,7,.42,1.8); rib=ribs(r,36,.05)
     form=lambda zz,a:foot_(zz,a)*(1+(rib(zz,a)-1)*smooth(55,22,zz))
     # The doorway looks to the south (angle 90 degrees). The bark is cut open there: rows of faces that lie inside the outline are left out, and a rim closes it.
     sides=132; q=Plant(5); q.rng=r; V=bole(q,path,rad,"bark_reus",sides,form,ao=lambda zz,a:np.clip(.62+.05*np.clip(zz,0,8),0,1))
@@ -229,7 +240,7 @@ def liggend(p,i):
         for g in range(7): b=r.uniform(0,6.28); s=np.sign(np.sin(b)) or 1; c=np.array([top(u_+np.cos(b)*w*1.2,s*w*1.9)+np.array([0,s*np.sin(w*1.9),np.cos(w*1.9)])*.02 for w in np.linspace(.0,1.,9)]); p.tube(c,np.linspace(.05+.012*h,.014,9),6,"bark_reus")
 def young(p,q,h):
     r=p.rng; q=np.asarray(q,float); p.tube(np.stack([q,q+UP*h*.5+r.normal(0,.02*h,3)*[1,1,0],q+UP*h]),[.016*h+.01,.011*h,.01],6,"bark_reus"); m=int(20+h*17); t=np.linspace(.10,.98,m); a=np.arange(m)*2.4; o=np.stack([np.cos(a),np.sin(a),0*a],1); l=(1-t)**.8*h*.30+.12
-    combs(p,q+UP*(h*t)[:,None],unit(o+UP*(.25-.5*(1-t))[:,None]),l,.10+.16*l,np.clip(.45+.5*t,0,1),unit(o+UP*.8),["reus_jong","reus_jong","reus"],hang=.35,teeth=10)
+    naaldtak(p,q+UP*(h*t)[:,None],unit(o+UP*(.25-.5*(1-t))[:,None]),l,.10+.16*l,np.clip(.45+.5*t,0,1),unit(o+UP*.8),["reus_jong","reus_jong","reus"],hang=.35)
 
 @model("stump_reus")
 def stomp(p,i):
@@ -308,11 +319,11 @@ def kolf(p,i):
     r=p.rng
     for (x,y,s) in ((0,0,1.),(.42,.25,.75),(-.35,.38,.62)):
         b=np.array([x,y,-.03])
-        for k in range(8):
-            a=k*2.4+x; o=np.array([np.cos(a),np.sin(a),0]); l=s*r.uniform(.55,.85); d=unit(o*.65+UP*.85); p.leaves(np.array([b+o*.04,]),d[None],unit(np.cross(np.cross(d,UP),d))[None],l,l*.36,["salal","bush2"],.75,unit(o*.4+UP)[None],.4,.12,.32,.32,.85,.48,.3,detail=True)
+        for k in range(11):
+            a=k*2.4+x; o=np.array([np.cos(a),np.sin(a),0]); l=s*r.uniform(.42,.80); d=unit(o*r.uniform(.45,.80)+UP*.85); blad(p,np.array([b+o*.05,]),d[None],unit(np.cross(np.cross(d,UP),d))[None],l,l*.50,["salal","bush2","zuring"],.85,unit(o*.4+UP)[None],.34,.78,droop=.42,wave=.05,fold=.13,fat=.60)
         for k in range(2):
             a=1.+k*2.7+x; o=np.array([np.cos(a),np.sin(a),0]); q=b+o*.10*s; h=.34*s; p.tube(np.stack([q,q+UP*h*.6,q+UP*h]),[.014*s,.017*s,.006*s],7,"grow",paint="honey",lo=.6,hi=1.)
-            for g in np.linspace(-1.25,1.25,7): w=a+3.14+g; e=np.array([np.cos(w),np.sin(w),0]); p.leaves((q+UP*.05*s-e*.0)[None],unit(UP*1.+e*(.22+.05*abs(g)))[None],e[None]*-1,.40*s*(1-.13*abs(g)),.15*s,"kolf",1.,unit(e+UP*.3)[None],.5,.10,-.10,.45,.95,.52,.2,detail=True)
+            kap(p,q+UP*.02*s,s,a)
 @model("mushroom_gloei_a","mushroom_gloei_b")
 def gloei(p,i):
     """Small bells on thin legs, in families. By day pale, at night they are lamps (slot gloei, see suits-noord.json)."""
@@ -322,15 +333,18 @@ def gloei(p,i):
         p.lathe([(R*.12,.006*s,.55),(R*.90,-.012*s,.85)],tone,t,12,ax,slot="gloei"); p.lathe([(R*.94,-.012*s,.95),(R*1.0,-.004*s,.75),(R*.86,.012*s,.62),(R*.50,.026*s,.55),(0,.033*s,.60)],tone,t,14,ax,slot="gloei")
 @model("grass_mos_a","grass_mos_b")
 def mosplek(p,i):
-    """Hummocks of moss, some with spore stalks: the carpet of the giant forest."""
-    r=p.rng; m=(11,7)[i]; c=[]
-    for k in range(60):
-        q=r.uniform(-1.,1.,2); s=r.uniform(.15,.44)
-        if len(c)<m and all(np.hypot(*(q-w[:2]))>.72*(s+w[2]) for w in c): c.append((*q,s))
-    c=np.array(c); h=c[:,2]*r.uniform(.34,.55,len(c))
-    for (x,y,s),hh in zip(c,h): u=np.linspace(0,1.45,7); p.lathe([(s*np.cos(q)*1.02,hh*np.sin(q)-.03,.10+.45*np.sin(q)) for q in u]+[(0,hh-.02,.6)],"mos",(x,y,0),13,wob=.08)
-    n=(1900,1250)[i]; k=r.integers(0,len(c),n); a=r.uniform(0,6.28,n); el=np.arcsin(r.uniform(0,1,n)); s=c[k,2]; Q=np.stack([c[k,0]+np.cos(a)*np.cos(el)*s,c[k,1]+np.sin(a)*np.cos(el)*s,h[k]*np.sin(el)-.03],1); O=unit(np.stack([np.cos(a)*np.cos(el),np.sin(a)*np.cos(el),.5+np.sin(el)],1))
-    p.leaves(Q,unit(O+r.normal(0,.55,(n,3))),unit(np.cross(O,r.normal(0,1,(n,3)))),r.uniform(.040,.075,n),r.uniform(.022,.036,n),["mos","mos","mos","lime"],np.clip(.35+.65*np.sin(el),0,1),O,.75,.1,.1,.25,.95,slot="grow",flutter=.05)
+    """Hummocks of moss, some with spore stalks: the carpet of the giant forest. Low and deep green, grown into each other, yellow only at the tips (they were bright smooth pillows)."""
+    r=p.rng; m=(17,12)[i]; c=[]
+    for k in range(400):
+        q=way(r,1)[0]*np.sqrt(r.random())*(1.05,.85)[i]; s=r.uniform(.12,.40)*(1.-.35*np.hypot(*q[:2]))
+        if len(c)<m and all(np.hypot(*(q[:2]-w[:2]))>.52*(s+w[2]) for w in c): c.append((q[0],q[1],s))
+    c=np.array(c); h=c[:,2]*r.uniform(.24,.44,len(c)); ph=r.uniform(0,6.28,(len(c),2))
+    lump=lambda k,a:1+.11*np.sin(a*2+ph[k,0])+.08*np.sin(a*3+ph[k,1])
+    for k,((x,y,s),hh) in enumerate(zip(c,h)):
+        u=np.linspace(0,1.5,8)
+        p.lathe([(s*np.cos(q)*.93,hh*np.sin(q)*.86-.03,.16+.34*np.sin(q)) for q in u]+[(0,hh*.86-.03,.50)],"zwaard",(x,y,0),16,wob=.08)
+    n=(8200,8800)[i]; w=c[:,2]**2; k=r.choice(len(c),n,p=w/w.sum()); a=r.uniform(0,6.28,n); el=np.arcsin(r.uniform(0,1,n)); s=c[k,2]*lump(k,a); Q=np.stack([c[k,0]+np.cos(a)*np.cos(el)*s,c[k,1]+np.sin(a)*np.cos(el)*s,h[k]*np.sin(el)-.03],1); O=unit(np.stack([np.cos(a)*np.cos(el),np.sin(a)*np.cos(el),.6+np.sin(el)],1))
+    dale=np.sin(Q[:,0]*5.1+ph[0,0])+np.sin(Q[:,1]*4.3+ph[0,1]); p.leaves(Q-O*.006,unit(O*.75+r.normal(0,.75,(n,3))),O,r.uniform(.020,.036,n)*(1.,1.28)[i],r.uniform(.011,.018,n)*(1.,1.3)[i],["zwaard","zwaard","reus_jong","mos"],np.clip(.42+.36*np.sin(el)+.10*dale,.25,.92),O,.85,.1,.1,.18,.70,slot="grow",flutter=.05)
     if i==0:
         q=Q[(el>.6)][:70]; w=q+UP*r.uniform(.04,.085,len(q))[:,None]; [p.tube(np.stack([x,y]),[.0014,.0012],3,"grow",paint="leaf_brown",sway=.6) for x,y in zip(q,w)]; [p.lathe([(.001,-.004,.4),(.0035,0,.6),(.001,.009,.8)],"honey",y,5) for y in w]
 
@@ -470,15 +484,15 @@ def sneeuwspar(p,i,maat=None):
         for k in range(n):
             a=j*1.1+k*6.2832/n+r.uniform(-.25,.25); o=np.array([np.cos(a),np.sin(a),0]); l=wide*r.uniform(.8,1.1); s=np.array([0,0,h]); e=s+o*l*.92-UP*l*(.55-.25*u); c=bezier(s,s+o*l*.55-UP*l*.12,e,6); p.tube(c,np.linspace(.014*l+.012,.006,6),4,"bark_pine"); m=max(5,int(l*7)); t=np.linspace(.18,1.,m); q,g=along(c,t); x=np.cross(UP,o); sd=np.where(np.arange(m)%2==0,1.,-1.)[:,None]
             B.append(q);D.append(unit(g+x*sd*(1.-.5*t)[:,None]-UP*.1));L.append(np.minimum((.28+.34*l*(1-t*.7))*r.uniform(.85,1.15,m),1.));A.append(np.clip(.25+.6*t+.1*u,0,1));S.append(unit(np.tile(o*.55+UP*.8,(m,1))))
-            if r.random()<.88: g=max(2,int(l*2.6)); t=np.linspace(.40,.98,g); q,d=along(c,t); Q.append(q+UP*.05);O.append(d);W.append(.62*l**.5*(1.08-.45*t)*r.uniform(.8,1.15,g))
+            if r.random()<.88: g=max(2,int(l*3.6)); t=np.linspace(.34,.97,g)+r.uniform(-.05,.03,g); q,d=along(c,t); Q.append(q+UP*.035);O.append(d);W.append(.50*l**.5*(1.08-.45*t)*r.uniform(.62,1.2,g))
     n=11; a=np.arange(n)*2.4; B.append(np.tile([0,0,H*.945],(n,1))+np.arange(n)[:,None]*[0,0,H*.0055]);D.append(np.stack([np.cos(a)*.7,np.sin(a)*.7,a*0+.45],1));L.append(np.linspace(.50,.26,n)*(1. if i==0 else .7));A.append(np.ones(n));S.append(np.stack([np.cos(a),np.sin(a),a*0+1],1)); Q.append(np.array([[0,0,H*.988],[.05,0,H*.955]]));O.append(np.array([[1.,0,.1],[0,1.,.1]]));W.append(np.array([.24,.34])*(1. if i==0 else .75))
     B,D,L,A,S=map(np.concatenate,(B,D,L,A,S)); spray(p,B,D,L,.09+.11*L,A,S,["spruce","spruce","krom"],hang=.35); Q,O,W=map(np.concatenate,(Q,O,W)); n=len(Q)
     # The cushions: thick in the middle, rounded over the branch, thinner at the edge.
-    X=unit(np.cross(O,UP)); U=np.cross(X,O); ring=np.linspace(0,2*np.pi,8)[:-1]; V=[Q+U*(W*.20)[:,None]]; N=[U]; 
+    X=unit(np.cross(O,UP)); U=np.cross(X,O); ring=np.linspace(0,2*np.pi,8)[:-1]; V=[Q+U*(W*.19)[:,None]]; N=[U]; ph=r.uniform(0,6.28,n)
     for rr,h in ((.34,.15),(.55,-.03)): 
-        for a in ring: v=O*np.cos(a)*1.25+X*np.sin(a)*.82; V.append(Q+v*(W*rr)[:,None]+U*(W*h)[:,None]); N.append(unit(v*(.7 if rr<.4 else 1.3)+U))
+        for a in ring: v=O*np.cos(a)*1.62+X*np.sin(a)*(.66+.10*np.sin(a*2+ph))[:,None]; V.append(Q+v*(W*rr)[:,None]+U*(W*h)[:,None]); N.append(unit(v*(.7 if rr<.4 else 1.3)+U))
     V=np.stack(V,1).reshape(-1,3); N=np.stack(N,1).reshape(-1,3); F=[[0,1+k,1+(k+1)%7] for k in range(7)]+[[1+k,8+k,8+(k+1)%7] for k in range(7)]+[[1+k,8+(k+1)%7,1+(k+1)%7] for k in range(7)]; col,sh=p.paint("wol",n,.72,.95); Y=np.array([.05]+[0.]*7+[-.30]*7)
-    p.add("foliage",V,(np.array(F)[None]+np.arange(n)[:,None,None]*15).reshape(-1,3),N,np.stack([np.repeat(col,15),np.clip(np.repeat(sh,15)+np.tile(Y,n),.01,.99)],1),None,np.stack([np.tile([1.]*8+[.62]*7,n),np.full(15*n,.8)],1))
+    p.add("sneeuwlast",V,(np.array(F)[None]+np.arange(n)[:,None,None]*15).reshape(-1,3),N,np.stack([np.repeat(col,15),np.clip(np.repeat(sh,15)+np.tile(Y,n),.01,.99)],1),None,np.stack([np.tile([1.]*8+[.62]*7,n),np.full(15*n,.8)],1))
 
 # ------------------------------------------------------------------ the pine wood
 @model("tree_lariks_a","tree_lariks_b")
@@ -526,14 +540,6 @@ def knotwilg(p,i):
     for j in range(64):
         a=j*2.39996; e=np.sqrt((j+.5)/64); o=np.array([np.cos(a),np.sin(a),0]); s=o*.42*e+UP*(2.42-.22*e*e); d=unit(o*e*.95+UP); L=r.uniform(2.1,3.4)*(1-.15*e); c=bezier(s,s+d*L*.5+o*.05,s+d*L+o*.25*e-UP*.12*L*e,8); p.tube(c,np.linspace(.024,.006,8),4,"bark_smooth"); m=int(L*13); u,g=along(c,np.linspace(.10,1,m)); Q.append(np.repeat(u,4,0));D.append(np.repeat(g,4,0))
     Q=np.concatenate(Q);D=np.concatenate(D); n=len(Q); ao,soft=shade_in(Q,.38); W=way(r,n); p.leaves(Q,unit(D*.8+W+UP*-.05),unit(W*.2+UP+r.normal(0,.3,(n,3))),r.uniform(.15,.24,n),.042,["willow","willow","marram"],ao,soft,.6,.1,.15,.3,.92,slot="foliage",flutter=1.2)
-@model("flowers_hyacint_a","flowers_hyacint_b")
-def hyacint(p,i):
-    """Bluebells: a blue haze under the beeches."""
-    r=p.rng; n=(78,46)[i]; c0=r.uniform(-.9,.9,(7,2)); q=np.concatenate([np.where(r.random((n,1))<.6,c0[r.integers(0,7,n)]+r.normal(0,.20,(n,2)),r.uniform(-1.1,1.1,(n,2))),np.full((n,1),-.03)],1); o=way(r,n); H=r.uniform(.24,.38,n); m=230; b=q[r.integers(0,n,m)]+r.normal(0,.035,(m,3))*[1,1,0]; p.blades(b,way(r,m),r.uniform(.15,.27,m),r.uniform(.011,.016,m),["stem","grass","tulip_leaf"],r.uniform(.4,1.,m),2); B=[];X=[]
-    for a,d,h in zip(q,o,H): c=bezier(a,a+UP*h*1.05,a+UP*h*.95+d*h*.38,7); p.tube(c,np.linspace(.0045,.002,7),3,"grow",paint="stem",lo=.3,hi=.6,sway=.7); k=5; u,g=along(c,np.linspace(.55,1.,k)); B.append(u-UP*.012+d*.012); X.append(np.tile(unit(d*.45-UP),(k,1)))
-    B=np.concatenate(B);X=np.concatenate(X); A,C=frame(X)
-    for k in range(3): a=k*2.0944; d=np.cos(a)*A+np.sin(a)*C; p.leaves(B+d*.006,unit(X+d*.28),d,.046,.036,["hyacint","hyacint","lilac"],1.,unit(d+UP*.4),.5,.1,-.35,.25,.95,.55,flutter=.6)
-
 # ------------------------------------------------------------------ tundra and steppe
 @model("flowers_wol_a","flowers_wol_b")
 def wol(p,i):
@@ -562,10 +568,10 @@ def veer(p,i):
     """Feather grass: silver plumes as long as his arm that the wind lays down in waves."""
     r=p.rng
     for x,y,s in (((-.5,-.45,1.),(.55,-.3,.85),(0,.55,1.1)) if i==0 else ((-.2,.1,1.15),(.75,-.6,.7))):
-        b=np.array([x,y,-.03]); n=100; o=way(r,n); p.blades(b+o*(np.sqrt(r.random(n))*.12*s)[:,None],o,.42*s*r.uniform(.6,1.15,n),r.uniform(.006,.010,n),["meadow","straw","toendra"],r.uniform(.3,.9,n),2); n=30; o=unit(way(r,n)*.7+[.55,.15,0]); H=r.uniform(.62,.90,n)*s
+        b=np.array([x,y,-.03]); n=100; o=way(r,n); p.blades(b+o*(np.sqrt(r.random(n))*.12*s)[:,None],o,.42*s*r.uniform(.6,1.15,n),r.uniform(.006,.010,n),["goudgras","dune","straw","thatch"],r.uniform(.3,.8,n),2,lo=.10,hi=.72); n=30; o=unit(way(r,n)*.7+[.55,.15,0]); H=r.uniform(.62,.90,n)*s
         # stem, then the plume: a broad soft strip that bows over
         for q,h in zip(o,H): p.tube(np.stack([b+q*.04,b+q*.10*h+UP*h*.62]),[.0026,.0018],3,"grow",paint="straw",sway=.7)
-        S=b+o*(.10*H)[:,None]+UP*(H*.62)[:,None]; p.blades(S-UP*.02,o,H*.72,.030,["veer","veer","straw"],r.uniform(.9,1.45,n),4,lo=.25,hi=.9,ao0=.8,flutter=1.4); p.blades(S+UP*(H*.12)[:,None]+o*(H*.03)[:,None],o,H*.60,.020,["veer","straw"],r.uniform(1.0,1.6,n),3,lo=.55,hi=1.,ao0=.9,flutter=1.5)
+        S=b+o*(.10*H)[:,None]+UP*(H*.62)[:,None]; p.blades(S-UP*.02,o,H*.72,.030,["veer","veer","wol"],r.uniform(.8,1.2,n),4,lo=.20,hi=.80,ao0=.8,flutter=1.4); p.blades(S+UP*(H*.12)[:,None]+o*(H*.03)[:,None],o,H*.60,.020,["veer","wol"],r.uniform(.8,1.3,n),3,lo=.45,hi=.92,ao0=.9,flutter=1.5)
 
 # ------------------------------------------------------------------ the cold sea
 @model("kelp_a","kelp_b")
@@ -621,8 +627,10 @@ def vuurvlieg(p,i): p.lathe([(.001,-.020,.6),(.013,-.010,.9),(.016,.004,1.),(.01
 exec(compile((HERE/"wonder_noord.py").read_text(),str(HERE/"wonder_noord.py"),"exec"),globals())
 exec(compile((HERE/"meer_noord.py").read_text(),str(HERE/"meer_noord.py"),"exec"),globals())     # young ones, old ones, fallen ones
 exec(compile((HERE/"bloem_noord.py").read_text(),str(HERE/"bloem_noord.py"),"exec"),globals())   # flowers of one country only
+exec(compile((HERE/"weide_noord.py").read_text(),str(HERE/"weide_noord.py"),"exec"),globals())   # the flowers of the meadow, each kind with its own build
 exec(compile((HERE/"wad_noord.py").read_text(),str(HERE/"wad_noord.py"),"exec"),globals())   # flowers of one country only
 exec(compile((HERE/"ijs_noord.py").read_text(),str(HERE/"ijs_noord.py"),"exec"),globals())   # what lies on the ice
+exec(compile((HERE/"vlinder_noord.py").read_text(),str(HERE/"vlinder_noord.py"),"exec"),globals())   # four butterflies of the cool half
 exec(compile((HERE/"midden_noord.py").read_text(),str(HERE/"midden_noord.py"),"exec"),globals())   # the storey between the grass and the trees
 
 # ------------------------------------------------------------------ out

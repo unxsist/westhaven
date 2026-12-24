@@ -39,6 +39,8 @@ def blad2():
         top = 1.7 + .5 * math.sqrt(max(0, 1 - min(abs(u0 - .5), abs(u1 - .5)) ** 2 * 4))
         t0, t1 = (1.7 + .5 * math.sqrt(max(0, 1 - (abs(u - .5) * 2) ** 2)) for u in (u0, u1))
         upright(p, np.array([(u0, 0), (u1, 0), (u1, t1), ((u0 + u1) / 2, max(top, (t0 + t1) / 2)), (u0, t0)]), (), .026, .052, "deurverf", grijs(.74 + .13 * (k % 2)))
+    rond = [(u, 1.7 + .5 * math.sqrt(max(0, 1 - (abs(u - .5) * 2) ** 2))) for u in np.linspace(.02, .98, 17)]
+    upright(p, np.array([(.004, 0), (.996, 0), (.996, 1.68)] + rond[::-1] + [(.004, 1.68)]), (), .010, .020, "deurverf", grijs(.40))      # behind the seams: the hall shone through them
     for s in (-1, 1):
         for z in (.42, 1.55):
             a, b = sorted((s * .026, s * .042))

@@ -22,7 +22,7 @@ void FIslandBuilder::NoordVoor()
 void FIslandBuilder::Noord()
 {
     if(bDry) return;
-    using namespace island::noord; const double Began=FPlatformTime::Seconds(); FString Missing;
+    using namespace island::noord; const double Began=FPlatformTime::Seconds(); FString Missing; Shells(); Slides(); Crags(); const double Listed=FPlatformTime::Seconds()-Began; double Tided=0.;
     const auto Turn=[](double Yaw) { return FRotator(0.,FMath::RadiansToDegrees(Yaw),0.); };
     const TCHAR* const Halves[]={TEXT(""),TEXT("_wood"),TEXT("_foliage"),TEXT("_blossom")};
     TMap<FString,TArray<FTransform>> Rows;
@@ -67,26 +67,28 @@ void FIslandBuilder::Noord()
     // under the sea, so that it has no edge anywhere. The points know how deep it is there at half tide, as those of the sea do (M_Ocean, IslandWorld.cpp), but never less than 60 cm: M_Ocean makes foam of what is shallower;
     // the shore is called far away everywhere, for on the flats no surf breaks.
     {
-        constexpr double Step=9.; TArray<FVector> P,Up; TArray<FVector2D> UV,Deep; TArray<int32> I; TMap<FIntPoint,int32> At; TMap<FIntPoint,double> Known; double X0=1.e9,X1=-1.e9,Y0=1.e9,Y1=-1.e9; for(const Shell& S:Shells()) { X0=FMath::Min(X0,double(S.x)); X1=FMath::Max(X1,double(S.x)); Y0=FMath::Min(Y0,double(S.y)); Y1=FMath::Max(Y1,double(S.y)); }
-        const auto Share=[&](int A,int B) { if(const double* K=Known.Find({A,B})) return *K; return Known.Add({A,B},TideShare(A*Step,B*Step)); };
+        Tided=FPlatformTime::Seconds(); constexpr double Step=9.; TArray<FVector> P,Up; TArray<FVector2D> UV,Deep; TArray<int32> I; TMap<FIntPoint,int32> At; double X0=1.e9,X1=-1.e9,Y0=1.e9,Y1=-1.e9; for(const Shell& S:Shells()) { X0=FMath::Min(X0,double(S.x)); X1=FMath::Max(X1,double(S.x)); Y0=FMath::Min(Y0,double(S.y)); Y1=FMath::Max(Y1,double(S.y)); }
+        const int West=FMath::FloorToInt((X0-90.)/Step),East=FMath::CeilToInt((X1+90.)/Step),North=FMath::FloorToInt((Y0-90.)/Step),South=FMath::CeilToInt((Y1+90.)/Step),Across=East-West+1;
+        const std::vector<double> Shares=TideNet(West,North,Across,South-North+1,Step); const auto Share=[&](int A,int B) { return Shares[size_t(B-North)*size_t(Across)+size_t(A-West)]; };
         const auto Corner=[&](int A,int B) {
             if(const int32* K=At.Find({A,B})) return *K;
             const double X=A*Step,Y=B*Step,Much=Share(A,B);
             P.Add(Point(X,Y,Much>0.?Much:-.6)); Up.Add(FVector::UpVector); UV.Add({X*.01,Y*.01}); Deep.Add({FMath::Max(.6,.17-Terrain(X,Y)),90.}); return At.Add({A,B},P.Num()-1); };
-        for(int B=FMath::FloorToInt((Y0-90.)/Step);B<FMath::CeilToInt((Y1+90.)/Step);B++) for(int A=FMath::FloorToInt((X0-90.)/Step);A<FMath::CeilToInt((X1+90.)/Step);A++) {
+        for(int B=North;B<South;B++) for(int A=West;A<East;A++) {
             if(FMath::Max(FMath::Max(Share(A,B),Share(A+1,B)),FMath::Max(Share(A,B+1),Share(A+1,B+1)))<=0.) continue;
             const int32 Q[4]={Corner(A,B),Corner(A+1,B),Corner(A+1,B+1),Corner(A,B+1)}; for(const int T:{0,2,1,0,3,2}) I.Add(Q[T]);
         }
         if(I.Num()) { for(int K=0;K<I.Num();K+=3) if(FVector::CrossProduct(P[I[K+2]]-P[I[K]],P[I[K+1]]-P[I[K]]).Z<0.) Swap(I[K+1],I[K+2]);
             auto* Sheet=Part<UProceduralMeshComponent>(); Sheet->SetMobility(EComponentMobility::Movable); Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision); Sheet->SetCastShadow(false); Sheet->ComponentTags.AddUnique(TEXT("Zacht"));
             Sheet->CreateMeshSection_LinearColor(0,P,I,Up,UV,Deep,TArray<FVector2D>(),TArray<FVector2D>(),TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false,false); Sheet->SetMaterial(0,MaterialNamed(TEXT("Ocean"))); Pawn->NoordTide=Sheet; }
-        UE_LOG(LogTemp,Display,TEXT("NOORD tide over %d cells"),I.Num()/6);
+        UE_LOG(LogTemp,Display,TEXT("NOORD tide over %d cells"),I.Num()/6); Tided=FPlatformTime::Seconds()-Tided;
     }
-    // The pack ice: a row for each shape, the great sheets apart, for those are to be seen from far away.
+    // The pack ice: a row for each shape, the great sheets apart, for those are to be seen from everywhere. The small ones reach far as well: without them the great
+    // ones lay from the air like white confetti, all of one size, in open water.
     const TCHAR* const Shapes[3]={TEXT("ijs_schots_a"),TEXT("ijs_schots_b"),TEXT("ijs_schots_c")}; TArray<FTransform> Ice[3][2]; Pawn->NoordFloes.Reset(); UInstancedStaticMeshComponent* Sheets[3][2]={};
-    for(int K=0;K<3;K++) if(AIslandPilot::LandModel(Shapes[K])) for(int B=0;B<2;B++) { Sheets[K][B]=Pawn->LandRow(Shapes[K],B==1,B?0.f:900.f); if(Sheets[K][B]) Sheets[K][B]->ComponentTags.AddUnique(TEXT("Zacht")); } else Missing+=FString(TEXT(" "))+Shapes[K];
+    for(int K=0;K<3;K++) if(AIslandPilot::LandModel(Shapes[K])) for(int B=0;B<2;B++) { Sheets[K][B]=Pawn->LandRow(Shapes[K],B==1,B?0.f:5200.f); if(Sheets[K][B]) Sheets[K][B]->ComponentTags.AddUnique(TEXT("Zacht")); } else Missing+=FString(TEXT(" "))+Shapes[K];
     for(const Floe& F:Floes()) { const int B=F.size>1.6f; auto& List=Ice[F.kind][B]; Pawn->NoordFloes.Add({Sheets[F.kind][B],List.Num()}); List.Add(FTransform(Turn(F.yaw),Point(F.x,F.y,0.),FVector(F.size,F.size,F.tall))); }
     for(int K=0;K<3;K++) for(int B=0;B<2;B++) if(Sheets[K][B]) Sheets[K][B]->AddInstances(Ice[K][B],false,false);
-    UE_LOG(LogTemp,Display,TEXT("NOORD built: %d sorts, %.2f s"),Rows.Num(),FPlatformTime::Seconds()-Began);
+    UE_LOG(LogTemp,Display,TEXT("NOORD built: %d sorts, %.2f s (lists %.2f, tide %.2f)"),Rows.Num(),FPlatformTime::Seconds()-Began,Listed,Tided);
     if(!Missing.IsEmpty()) UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MODEL_MISSING noord%s"),*Missing);
 }

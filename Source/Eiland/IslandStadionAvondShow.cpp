@@ -466,7 +466,7 @@ bool FStadionShow::ScreenAvond(FCanvas& Canvas,int Wide_,int High_,double Age)
     if(A.kind==avond::Kind::None || !Pawn.Game.stadion.here) return false;
     if(!Letters) PaintBack();
     const auto Fill=[&](double X,double Y,double W,double H,const FLinearColor& C) { FCanvasTileItem Item({X,Y},GWhiteTexture,{W,H},C); Item.BlendMode=SE_BLEND_Translucent; Canvas.DrawItem(Item); };
-    if(bFace && Roll && Roll->GetResource()) { FCanvasTileItem Item({0.,0.},Roll->GetResource(),{double(Wide_),double(High_)},FLinearColor::White); Item.BlendMode=SE_BLEND_Opaque; Canvas.DrawItem(Item); return true; }
+    if(bFace && Roll && Roll->GetResource()) { const float Dim=float(FMath::Lerp(1.,.42,1.-Pawn.Game.weather.Daylight())); FCanvasTileItem Item({0.,0.},Roll->GetResource(),{double(Wide_),double(High_)},FLinearColor(Dim,Dim,Dim,1.f)); Item.BlendMode=SE_BLEND_Opaque; Canvas.DrawItem(Item); return true; }
     Canvas.Clear(FLinearColor(.006f,.007f,.010f));
     const FLinearColor Gold(1.f,.52f,.012f,1.f), Dim(.10f,.11f,.13f,1.f), White(1.f,1.f,1.f,1.f);
     const auto Row=[&](int Have,int Of,double Y) { const double R=17.; for(int i=0;i<Of;i++) Fill(Wide_*.5+(i-(Of-1)*.5)*54.-R,Y-R,2.*R,2.*R,i<Have?Gold:Dim); };

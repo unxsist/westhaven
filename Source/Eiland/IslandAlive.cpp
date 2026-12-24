@@ -422,6 +422,11 @@ template<class TStance,class TBody> void AIslandPilot::HandsBusy(int Doing,const
             }
         }
     }
+    // The magic pencil writes where he points: his arm goes along with it, as a conductor's does (IslandPotlood.cpp).
+    else if(Afoot && !Game.airborne && Game.pencil.open && Game.pencil.tip && W.Holds==EHolds::Nothing) {
+        FVector3f To=FVector3f(Body.InverseTransformVectorNoScale(FVector(Game.pencil.tipX,Game.pencil.tipY,Game.pencil.tipZ)*100.-Body.TransformPosition(FVector(-14.,0.,78.)))); To.Normalize();
+        if(To.Y>.12f) { To.X=FMath::Clamp(To.X,-.85f,.55f); To.Normalize(); W.bWands=true; W.Reach[1]=To*31.f; W.Tip[1]=To*.45f+FVector3f(0.f,0.f,.85f); W.Reach[0]=FVector3f(9.f,5.f,-38.f); W.Tip[0]=FVector3f(.15f,.95f,.25f); }
+    }
     W.Bite=Fair.Bite;
     if(W.Holds!=EHolds::Nothing && (Which==EClip::Wave || Which==EClip::Whistle)) Mirror(S);      // then he waves with the other one
     // ---- Something loose before him: his hands are up before he bumps into it.
@@ -615,6 +620,17 @@ void AIslandPilot::Enliven(FPuppet& One,int Clip,double Frame,double Speed,doubl
         if(A.Burner.At>.003) {
             const float Up=float(FMath::Clamp(A.Burner.At,0.,1.)); const FVector3f Hand=Bones.P[B::HandR],Cord=Bones.P[B::Chest]+FVector3f(-24.f,16.f+float(1.5*FMath::Sin(A.Clock*9.)),50.f);
             FSeated::Reach(S,Bones,B::UarmR,B::FarmR,B::HandR,FMath::Lerp(Hand,Cord,Up),FVector3f(-.8f,-.5f,-.2f)); FSeated::All(S,Bones);
+        }
+        // Arms in the air, seen through his own eyes: straight up they are above the picture. There he throws them out before him, over the nose of the train.
+        if(PerchSort==0 && OwnPerch.in>.2 && HeroArms>.001) {
+            const float Up=float(FMath::SmoothStep(0.,1.,HeroArms)*FMath::SmoothStep(.2,.9,OwnPerch.in)); FSeated::All(S,Bones);
+            for(int e=0;e<2;e++) {
+                const int Upper=e?B::UarmR:B::UarmL, Fore=e?B::FarmR:B::FarmL, Hand=e?B::HandR:B::HandL;
+                const float Side=e?-1.f:1.f, Long=FVector3f::Dist(Bones.P[Upper],Bones.P[Fore])+FVector3f::Dist(Bones.P[Fore],Bones.P[Hand]);
+                const FVector3f Out(Side*(.16f+.05f*float(FMath::Sin(A.Clock*8.3+e*1.1))),.74f,.64f+.06f*float(FMath::Sin(A.Clock*13.1+e*2.3)));
+                FSeated::Reach(S,Bones,Upper,Fore,Hand,FMath::Lerp(Bones.P[Hand],Bones.P[Upper]+Out.GetSafeNormal()*Long*.95f,Up),FVector3f(Side*.7f,-.2f,-.7f));
+            }
+            FSeated::All(S,Bones);
         }
     } else A.SitsIn=-1;
     if(Sat<1.) {
@@ -899,8 +915,9 @@ void AIslandPilot::DuoStep(EDuo What,double T,bool bFirst,int Which,const duo::S
     duo::Spot Me=HeThen, You=OtherThen;
     if(bGoes) { if(bFirst) { Me=DuoHere(); You=Along(HeThen,Me,OtherThen); } else { You=OtherNow; Me=Along(OtherThen,You,HeThen); } }
     else if(What==EDuo::Swing) { if(bFirst) You=OtherNow; else Me=DuoHere(); }
+    Me.z+=RoadDeck.Rise(Me.x,Me.y,Me.z); You.z+=RoadDeck.Rise(You.x,You.y,You.z);      // both on the tiles as they are drawn, or in the towns their hands miss each other by a hand's breadth
     duo::Spot Mine=Me, Yours=You; if(bFirst) duo::Places(What,T,Me,You,Mine,Yours); else duo::Places(What,T,You,Me,Yours,Mine);
-    if(What==EDuo::Hands && bFirst) Yours.z=Game.Floor(Yours.x,Yours.y,Yours.z+.4);
+    if(What==EDuo::Hands && bFirst) Yours.z=FloorDrawn(Yours.x,Yours.y,Yours.z+.4);
     FTransform At=DuoAt(Mine); Theirs=DuoAt(Yours);
     if(What==EDuo::Piggyback) {
         FTransform Hung; if(bFirst?BackOf(-1,Cast2.Hero.Was,OtherThen.tall,Hung):BackOf(Which,Theirs,HeroTall,Hung)) { FTransform Part; Part.Blend(bFirst?Theirs:At,Hung,float(duo::Soft(.12,.45,T))); (bFirst?Theirs:At)=Part; }

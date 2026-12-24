@@ -14,7 +14,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "TextureResource.h"
 
-namespace plekshow { void Write(FCanvas& Canvas,UTexture2D* Letters,const FString& Words,double X,double Y,double Size,const FLinearColor& Tint,double Most); }      // IslandPlek.cpp
+namespace plekshow { float WideOf(int Code); int CellOf(int Code); }      // IslandPlek.cpp
 using namespace island;
 
 namespace stadionvolk
@@ -24,7 +24,8 @@ constexpr double Tempo=104./60.;                                   // beats a se
 double To(double Now,double Aim,double Dt,double Rate) { return Now+(Aim-Now)*(1.-FMath::Exp(-Dt*Rate)); }
 }
 
-// His name between stripes and balls, white on black, as wide as the stand (130 by 6 metres, ten cards high).
+// His name between stripes, white on black, ten cards high. The stand is thirteen blocks with stairs between them, where nobody holds a card: the picture has only the blocks
+// (M_StadionKaart leaves the stairs out) and every half block holds one letter, so that the stairs never cut through one.
 void FStadionShow::PaintTifo()
 {
     const FString Name=FString(UTF8_TO_TCHAR(Pawn.Saga.look.name.c_str())).ToUpper(); const int Number=Pawn.Game.stadion.number;
@@ -35,12 +36,19 @@ void FStadionShow::PaintTifo()
         Volk.Tifo->InitAutoFormat(2048,128); Volk.Tifo->UpdateResourceImmediate(true); Volk.Tifo->AddToRoot();
     }
     if(!Letters) { Letters=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Plek/T_PlekLetters.T_PlekLetters")); if(Letters) { Letters->AddToRoot(); Letters->SetForceMipLevelsToBeResident(1.e7f); } }
-    if(!Volk.Tifo->GetResource() || !Letters || !Letters->GetResource() || !Letters->IsFullyStreamedIn()) return;       // painted once, so only when they are sharp
+    if(!Volk.Tifo->GetResource() || !Sharp(Letters)) return;       // painted once, so only when they are sharp
     FCanvas Canvas(Volk.Tifo->GameThread_GetRenderTargetResource(),nullptr,Pawn.GetWorld(),GMaxRHIFeatureLevel);
     Canvas.Clear(FLinearColor::Black);
-    const auto Bar=[&](double X,double W) { FCanvasTileItem Tile(FVector2D(X,0.),GWhiteTexture,FVector2D(W,128.),FLinearColor::White); Canvas.DrawItem(Tile); };
-    for(int i=0;i<5;i++) { Bar(20.+i*104.,52.); Bar(2048.-72.-i*104.,52.); }
-    plekshow::Write(Canvas,Letters,Name.IsEmpty()?FString(TEXT("KAMPIOEN")):FString::Printf(TEXT("%s %d"),*Name,Number),1024.,64.,150.,FLinearColor::White,900.);
+    constexpr int Halves=26; constexpr double Vak=2048./Halves, Hoog=160.;
+    const FString Zin=(Name.IsEmpty()?FString(TEXT("KAMPIOEN")):FString::Printf(TEXT("%s %d"),*Name,Number)).Left(Halves); const int First=(Halves-Zin.Len())/2;
+    const auto Bar=[&](int At) { FCanvasTileItem Tile(FVector2D(At*Vak,0.),GWhiteTexture,FVector2D(Vak,128.),FLinearColor::White); Canvas.DrawItem(Tile); };
+    for(int i=0;i<First-1;i+=2) { Bar(i); Bar(Halves-1-i); }
+    for(int i=0;i<Zin.Len();i++) {
+        const int Which=plekshow::CellOf(int(Zin[i])); if(Which<0) continue;
+        const double W=FMath::Min(128.,72./plekshow::WideOf(int(Zin[i]))); const FVector2D Uv(Which%10*.1,Which/10*.2);
+        FCanvasTileItem Tile(FVector2D((First+i+.5)*Vak-W*.5,64.-Hoog*.56),Letters->GetResource(),FVector2D(W,Hoog),Uv,Uv+FVector2D(.1,.2),FLinearColor::White);
+        Tile.BlendMode=SE_BLEND_Translucent; Canvas.DrawItem(Tile);
+    }
     Canvas.Flush_GameThread(true); Volk.Tifo->UpdateResourceImmediate(false);
     Volk.TifoName=Name; Volk.TifoNumber=Number;
 }

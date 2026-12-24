@@ -28,7 +28,7 @@ enum class Model : uint8_t {
     Wall, Ladder, Roller, Paint, Splat, Sheet, DollCoat, DollLegs, DollHead, DollCap, Key, Tree, Sprout, Mound, Spade, Can, TreeHouse, Lectern, TopFlag, TopCloth, Pad, Pool, Shell, Scope,
     // The later stories.
     Sleeper, Lids, Blanket, Palm, Zed, Egg, EggTop, Dragon, Wing, Loco, Wagon, Rail, Cannon, CannonCart, Pillows, CloudSad, CloudGlad, Leaf, Bow, Flowers, Feather,
-    Penguin, Suitcase, BusStop, Floe, Igloo, Snail, Blower, BlowerArm, Bubble, Letterbox, Letter, Heart, Fish, GoldPot, Coin, Sheep, Fence, Goose, GooseWing, Cake, Candle, Flame,
+    Penguin, Suitcase, BusStop, Floe, Igloo, Snail, Blower, BlowerArm, Bubble, Letterbox, Letter, Heart, Fish, GoldPot, Coin, Sheep, Fence, Goose, GooseWing, Cake, Candle, Flame, GooseSits,
     Count };
 const char* ModelName(Model m);
 
@@ -80,6 +80,7 @@ Range Reach(const Game& g,const Regie& r);                   // how far away som
 // Tries places at the edge of his picture until `good` likes one.
 template<class F> bool Seek(const Game& g,Regie& r,double near,double far,int tries,F&& good);
 bool Walks(const Game& g,double x0,double y0,double x1,double y1);        // can he walk there straight on?
+bool Comes(const Game& g,double x0,double y0,double x1,double y1,double close,V* by=nullptr);      // so near to it, straight on or round one corner; `by`: where to first
 V Hands(const Game& g,int who,double bob=0.);                // where somebody holds what he carries: over his head, or on the roof of his car
 bool Aboard(Regie& r,Act& a,const Game& g,double x,double y,double wait,bool& left);        // while people get on: true when it may go; `left`: nobody wants to
 struct Cove { double cx=0.,cy=0.,round=0.,sx=0.,sy=0.,out=0.; };      // a round of open water, and the beach before it: `out` is the way from the beach to the water

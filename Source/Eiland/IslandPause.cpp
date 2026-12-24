@@ -35,8 +35,8 @@ void FSketch::Pause()
             const bool Wheel=!Walking || Pawn->OwnSeat.rides;
             const double Sx=X+285., Sy=bTall && bTwo?Y-60.:Y; const bool Within=Wheel?Pawn->OwnSeat.Wants(G):Pawn->OwnEyes.wish, Here=Spot(EAct::Seat,0,Sx,Sy,116.,112.); const double Up=Lift(EAct::Seat,0,Here,.06);
             Soft(Sx,Sy,112.*Up,108.*Up,30.); Plate(Sx,Sy,112.*Up+8.,108.*Up+8.,White,32.); Plate(Sx,Sy,112.*Up,108.*Up,Here?Lemon:Within?Ink(0xffc83c):Ink(0x1fa6c8),28.); Shine(Sx,Sy,112.*Up,108.*Up,28.);
-            if(Wheel) Helm(Sx,Sy-13.,62.*Up,Within); else if(Within) Mark(Dash::Play::Walk,Sx,Sy-14.,58.*Up,62.*Up); else Oog(Sx,Sy-13.,62.*Up);
-            Label(Within?TEXT("Van buiten"):Wheel?TEXT("Van binnen"):TEXT("Eigen ogen"),Sx,Sy+38.,15.,Here || Within?Navy:White,false,104.);
+            if(Wheel) Helm(Sx,Sy-15.,62.*Up,Within); else if(Within) Mark(Dash::Play::Walk,Sx,Sy-14.,58.*Up,62.*Up); else Oog(Sx,Sy-15.,62.*Up);
+            Label(Within?TEXT("Van buiten"):Wheel?TEXT("Van binnen"):TEXT("Eigen ogen"),Sx,Sy+35.,13.5,Here || Within?Navy:White,false,92.);
         }
     }
     // Who plays along: beside it on a whole screen, under it on half a one.

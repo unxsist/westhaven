@@ -38,7 +38,14 @@ void FIslandBuilder::HofFolk()
             EDo Does=FCStringAnsi::Strcmp(V.does,"Talk")?FCStringAnsi::Strcmp(V.does,"Eat")?FCStringAnsi::Strcmp(V.does,"Hips")?EDo::Stand:EDo::Hips:EDo::Eat:EDo::Talk; for(const auto& Way:Ways) if(!FCStringAnsi::Strcmp(Way.Name,V.does)) Does=Way.Does;
             using IslandTown::EHold; const int Hold=V.holds==1?int(EHold::Cup):V.holds==2?int(EHold::Ice):V.holds==3?int(EHold::Camera):-1;
             const int Id=Pawn->AddFolk(V.child?EFigure::Kids:EFigure::Town,9103+(At++)*17,V.x,V.y,FMath::Max(V.z,Drawn(V.x,V.y))+.02,FMath::RadiansToDegrees(V.yaw),0.,true);
-            Pawn->Busy(Id,int(Does),Hold); Pawn->Folk[Id].bDeck=true;
+            // Where it is always winter nobody stands about in shorts, or with an ice cream.
+            const bool bCold=Snowfield(V.x,V.y,V.z)>.3;
+            if(bCold && Pawn->Folk[Id].Person>=0) {
+                static const auto Warm=[](std::initializer_list<const TCHAR*> Names) { TArray<int> Out; for(const TCHAR* Name:Names) for(int k=0;k<int(UE_ARRAY_COUNT(IslandTown::People));k++) if(FString(IslandTown::People[k].Mesh).EndsWith(FString(TEXT("_town_"))+Name)) Out.Add(k); return Out; };
+                static const TArray<int> Small=Warm({TEXT("emma"),TEXT("daan"),TEXT("zoey")}),Big=Warm({TEXT("sofie"),TEXT("karim"),TEXT("amira"),TEXT("piet"),TEXT("opa"),TEXT("jay"),TEXT("tom")});
+                if(const auto& All=V.child?Small:Big;All.Num()) { Pawn->Folk[Id].Person=int16(All[At%All.Num()]); Pawn->Recast(Id); }
+            }
+            Pawn->Busy(Id,int(Does),bCold && Hold==int(EHold::Ice)?int(EHold::Cup):Hold); Pawn->Folk[Id].bDeck=true;
         }
     }
     int Nth=0;
