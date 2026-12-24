@@ -780,7 +780,17 @@ public:
         #undef S
         FString Long; const double Began=FPlatformTime::Seconds();
         island::wijk::Warm();
-        for(const FStep& Each:Steps) { const double At=FPlatformTime::Seconds(); (this->*Each.Do)(); const double Took=FPlatformTime::Seconds()-At; if(Took>.15) Long+=FString::Printf(TEXT(" %s %.2f"),Each.Name,Took); }
+        // The bar on the picture he looks at moves along with every step, by how long each one takes (seconds, measured in the package of 24 Dec); what is not named is short.
+        const auto Weight=[](const TCHAR* Name) {
+            const TPair<const TCHAR*,double> Slow[]={{TEXT("Region"),1.3},{TEXT("Vehicles"),.6},{TEXT("Garage"),.8},{TEXT("Railroad"),1.9},{TEXT("GroundMesh"),1.4},{TEXT("People"),.9},{TEXT("Nature"),.95},{TEXT("Noord"),.6},{TEXT("Solids"),2.}};
+            for(const auto& Each:Slow) if(!FCString::Strcmp(Each.Key,Name)) return Each.Value;
+            return .1;
+        };
+        double All=0.,Done=0.,Drawn=Began; for(const FStep& Each:Steps) All+=Weight(Each.Name);
+        for(const FStep& Each:Steps) {
+            const double At=FPlatformTime::Seconds(); (this->*Each.Do)(); const double Now=FPlatformTime::Seconds(),Took=Now-At; if(Took>.15) Long+=FString::Printf(TEXT(" %s %.2f"),Each.Name,Took);
+            Done+=Weight(Each.Name); if(Now-Drawn>.3) { Pawn->ShowLoading(.12+.5*Done/All); Drawn=FPlatformTime::Seconds(); }
+        }
         UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_CLOCK built in %.2f s:%s"),FPlatformTime::Seconds()-Began,*Long);
     }
 };
@@ -1107,7 +1117,6 @@ void FIslandBuilder::Roadbed()
 namespace island::shape { bool Sill(double x,double y,double& z); }      // IslandShape.cpp
 void FIslandBuilder::GroundMesh()
 {
-    Pawn->ShowLoading(.36);
     // Match the simulation's coast and passes, in individually culled tiles.
     constexpr int Span=LandSpan,NX=LandNX,NY=LandNY;
     const auto Coordinate=[](int I) { return LandAt(I); };
@@ -2156,17 +2165,18 @@ void FIslandBuilder::Vehicles()
         const auto Route=SeaTraffic(Race?0:j,0.);
         const int Tint=Race?(j==SeaCount?0xec4313:0x017db6):Livery[Route.colour];
         const bool Canal=!Race && j>=CanalBoat;
+        const auto Helm=[&](const FVector& At) { auto* Seat=Part<USceneComponent>(Boat); Seat->SetRelativeLocation(At); Pawn->Callout.Helms.Add({Seat,-1}); };
         if(Canal) {
             const FVector2D Size=Footprint(TEXT("ship/ship_waterbus_1998_a"));
             UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_WIJK canal boat %.1f by %.1f"),Size.X,Size.Y);
             if(auto* Hull=Solo(Boat,TEXT("ship/ship_waterbus_1998_a"),FVector::ZeroVector,0.)) Hull->SetCullDistance(90000.f);
         } else if(Route.model==Vessel::Runabout && Borrow(Boat,"Boat",Tint,90000.f)) {
-            Coxswain(Boat,j%3?0xe6c47b:0x819ab6)->SetRelativeLocation(Point(-.62,-.144,.12));
+            Helm(Point(-.62,-.144,.12));
         } else if(Route.model==Vessel::Runabout) {
             auto* LaunchHull=Craft(Boat,false);
             LaunchHull->SetMaterial(0,Color(Tint));
             LaunchHull->SetMaterial(5,Color(White));
-            Coxswain(Boat,j%3?0xe6c47b:0x819ab6);
+            Helm(Point(-.58,-.59,.48));
         } else if(Route.model==Vessel::Ferry || Route.model==Vessel::Sailing) {
             Keel(Boat,Route.model==Vessel::Ferry?TEXT("Ferry"):TEXT("Sail"),Tint,160000.f);
         } else if(!Borrow(Boat,"Yacht",Tint,160000.f)) {

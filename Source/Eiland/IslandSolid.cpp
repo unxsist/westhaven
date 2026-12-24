@@ -5,6 +5,7 @@
 #include "IslandTraffic.h"
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <map>
 #include <cstring>
@@ -42,7 +43,7 @@ template<size_t N> Shapes Sorted(const Cut* row,const Owned (&names)[N])
     for(const Owned& o:names) { auto& its=all[o.mesh]; its.insert(its.end(),row,row+o.count); row+=o.count; }
     return all;
 }
-const Shapes& Table() { static const Shapes all=[] { Shapes made=Sorted(CutRows,CutNames); for(auto& [mesh,cuts]:made) { OwnPlan(mesh,cuts); OwnTown(mesh,cuts); } return made; }(); return all; }
+const Shapes& Table() { static const Shapes all=[] { Shapes made=Sorted(CutRows,CutNames); for(auto& [mesh,cuts]:made) { OwnPlan(mesh,cuts); OwnTown(mesh,cuts); OwnRails(mesh,cuts); OwnBridge(mesh,cuts); } return made; }(); return all; }
 double Brink(double half) { return half-std::min(.1,half*.3); }
 struct Trunk { const char* mesh; float radius,x,y; };
 const Trunk Trunks[]={
@@ -265,7 +266,9 @@ void Firm::Weak(int wall,const Drawn& t)
 // the ones that need a wall one after the other, because the first of two that lie in the same place is enough.
 int Firm::Settle(const Many& many)
 {
-    const size_t first=g.walls.size();
+    const size_t first=before=g.walls.size();
+    auto mark=std::chrono::steady_clock::now(); int part=0;
+    const auto clock=[&] { const auto now=std::chrono::steady_clock::now(); took[part++]=std::chrono::duration<double>(now-mark).count(); mark=now; };
     for(const Large& l:larges) {
         Block& w=g.walls[size_t(l.wall)]; Block b=l.b;
         if(b.halfX<0. || b.halfX>6. || b.halfY>6.) continue;
@@ -298,7 +301,7 @@ int Firm::Settle(const Many& many)
         if(Kept(at)) continue;
         w=b; g.crash.Rebuilt(l.wall,b); ++grown;
     }
-    g.crash.Walls(g.walls);
+    g.crash.Walls(g.walls); clock();
     constexpr int Hand=64;
     const int hands=int((wholes.size()+Hand-1)/Hand);
     const std::function<void(int)> one=[&](int k) {
@@ -309,6 +312,7 @@ int Firm::Settle(const Many& many)
         }
     };
     if(many) many(hands,one); else for(int k=0;k<hands;k++) one(k);
+    clock();
     const auto place=[&](Piece& p) {
         const int before=int(g.walls.size());
         if(p.why==Added) {
@@ -335,7 +339,7 @@ int Firm::Settle(const Many& many)
     for(Piece& p:pieces) place(p);
     // What stands on something that only became solid just now had nothing below it a moment ago: the end of a landing strip on its
     // sill, a crate on a slab. Those are asked once more.
-    g.crash.Walls(g.walls);
+    g.crash.Walls(g.walls); clock();
     constexpr size_t Lot=8192;
     const std::function<void(int)> again=[&](int k) {
         for(size_t i=size_t(k)*Lot;i<std::min(pieces.size(),size_t(k+1)*Lot);i++) {
@@ -348,14 +352,17 @@ int Firm::Settle(const Many& many)
     };
     const int lots=int((pieces.size()+Lot-1)/Lot);
     if(many) many(lots,again); else for(int k=0;k<lots;k++) again(k);
+    clock();
     for(Piece& p:pieces) {
         if(p.why==Second) { p.why=Added; place(p); second+=p.why==Added; }
         ++count[p.why];
     }
-    g.crash.Walls(g.walls);
+    g.crash.Walls(g.walls); clock();
     Unfill(first);
     Unbar(first);
+    clock();
     Flush(first);
+    clock();
     return count[Added]+halves;
 }
 
