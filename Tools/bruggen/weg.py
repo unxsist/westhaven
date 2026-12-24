@@ -220,15 +220,15 @@ def palm(q, k):
 
 
 def raket(q, k):
-    q.lathe([(.001, 1.22), (.10, 1.02), (.17, .78), (.19, .50), (.15, .24), (.001, .24)], "gloss", WIT, 24)
-    q.lathe([(.001, 1.225), (.105, 1.02), (.150, .87)], "gloss", ROOD, 24)
+    q.lathe([(.001, 1.22), (.10, 1.02), (.17, .78), (.19, .50), (.15, .24), (.001, .24)][::-1], "gloss", WIT, 24)
+    q.lathe([(.001, 1.225), (.105, 1.02), (.150, .87)][::-1], "gloss", ROOD, 24)
     for i in range(3):
         o = Part()
         upright(o, np.array([(.12, .46), (.36, .16), (.36, .02), (.13, .22)]), (), 0, .05, "gloss", ROOD)
         q.put(o, yaw=i * 2.0944 + .52)
     for f in (-1, 1):
         q.ball((0, f * .175, .68), (.085, .03, .085), "gloss", BLAUW, 14, 8)
-    q.lathe([(.12, .24), (.15, .10), (.05, -.02), (.001, -.03)], "gloei", rgb(ORANJE, .5), 16)
+    q.lathe([(.12, .24), (.15, .10), (.05, -.02), (.001, -.03)][::-1], "gloei", rgb(ORANJE, .5), 16)
 
 
 def vlag(q, k):
@@ -278,7 +278,7 @@ def drakar(q, k):
     for s in (-1, 1):
         q.ball((.70, s * .05, .79), .022, "gloss", ZWART, 8, 6)
         for i in range(4):
-            q.put(Part().lathe([(.001, .03), (.09, 0), (.001, -.01)], "verf", (ROOD, GEEL_, BLAUW, WIT)[i], 14), [(-.30 + i * .20, s * .17, .26)], R=STAND if s > 0 else rotz(PI) @ STAND)
+            q.put(Part().lathe([(.001, .03), (.09, 0), (.001, -.01)][::-1], "verf", (ROOD, GEEL_, BLAUW, WIT)[i], 14), [(-.30 + i * .20, s * .17, .26)], R=STAND if s > 0 else rotz(PI) @ STAND)
     q.cyl((0, 0, .15), (0, 0, 1.10), .022, "stam", HOUT, 8)
     for i in range(6):
         y0, y1 = -.36 + i * .12, -.36 + (i + 1) * .12

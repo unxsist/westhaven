@@ -226,6 +226,10 @@ void Leven::Palmen(Game& game,double dt)
     // ---- Its course.
     const auto Erop=[&](const Pose& q,double ver) { double s=0.,zij=0.; return l->Waar(q.x,q.y,s,zij) && std::abs(s-k.s)<ver && std::abs(zij)<l->rand+1. && q.z>l->Boven(k.s)-2. && q.z<l->Boven(k.s)+9.; };
     const bool erop=bezet || Erop(hij,k.open+1.2) || Erop(game.fleet[Foot],k.open+1.2); const double wasTijd=t.faseTijd; t.faseTijd+=dt; const double half=k.langs*.5;
+    // Whoever comes down out of the air into the open gap is caught: the leaves come down fast, as soon as the ship is not (nearly) between them.
+    const auto InGat=[&](const Pose& q) { double s=0.,zij=0.; return l->Waar(q.x,q.y,s,zij) && std::abs(s-k.s)<k.open-.4 && std::abs(zij)<l->rand && q.z>l->Boven(k.s)-1. && q.z<l->Boven(k.s)+9.; };
+    t.vang=InGat(hij) || InGat(game.fleet[Foot])?t.vang+dt:0.; const double voorbij=t.kant*(t.opGeul-half); const bool vangt=t.vang>.2 && (k.schip<0 || voorbij<-31. || voorbij>15.);
+    if((t.fase==2 || t.fase==3) && vangt) { t.fase=4; t.faseTijd=0.; geval.push_back({Gebeurt::Krak,m.x,m.y,m.z,1.,1}); }
     if(t.fase>0 && t.fase<5 && std::floor(wasTijd*1.9)!=std::floor(t.faseTijd*1.9) && (t.fase!=3 || t.faseTijd<2.)) geval.push_back({Gebeurt::Rinkel,m.x,m.y,m.z+2.,.8,int(std::floor(t.faseTijd*1.9))%2});
     switch(t.fase) {
     case 1: // the lights first, then the barriers; it waits until the bridge is empty
@@ -242,7 +246,7 @@ void Leven::Palmen(Game& game,double dt)
         if(t.faseTijd>6. && (k.schip<0 || (t.kant>0?t.opGeul>half+19.:t.opGeul<half-19.) || t.faseTijd>70.)) { t.fase=4; t.faseTijd=0.; geval.push_back({Gebeurt::Krak,m.x,m.y,m.z,1.,1}); }
         break;
     case 4:
-        for(int i=0;i<2;i++) t.hef[i]=Naar(t.hef[i],0.,dt*.24*(.25+.75*std::min(1.,std::min(t.hef[i]*5.+.1,(1.-t.hef[i])*5.+.1))));
+        for(int i=0;i<2;i++) t.hef[i]=Naar(t.hef[i],0.,dt*(t.vang>0.?.75:.24)*(.25+.75*std::min(1.,std::min(t.hef[i]*5.+.1,(1.-t.hef[i])*5.+.1))));
         if(t.hef[0]<=0. && t.hef[1]<=0.) { t.fase=5; t.faseTijd=0.; geval.push_back({Gebeurt::Klap,m.x,m.y,m.z,1.}); }
         break;
     case 5: t.boom=Naar(t.boom,0.,dt*.5); if(t.boom<=0.) { t.fase=0; t.faseTijd=0.; } break;

@@ -16,7 +16,7 @@ def sneeuwrol(p, x0, x1, y, z, r, h, seed, n=14):
     w = 1 + .28 * np.sin((x - x0) / (x1 - x0) * 2 * PI + 1.) * np.sin((x - x0) / (x1 - x0) * PI) + np.r_[0, rng.uniform(-.12, .12, n - 1), 0]
     a = np.linspace(0, PI, 9)
     P = np.stack([np.stack([np.full(9, x[i]), y + np.cos(a) * r * w[i], z + np.sin(a) * h * w[i]], 1) for i in range(n + 1)])
-    p.sheet(P, "sneeuw", SNEEUW, None, True)
+    p.sheet(P, "sneeuw", SNEEUW, None, True, flip=True)
     return p
 
 
@@ -56,7 +56,7 @@ def ijspegels(p, pts, seed, lo=.35, hi=1.5, r=.075):
     l = lo + (hi - lo) * rng.random(len(pts)) ** 2.2
     for q, h in zip(pts, l):
         d = r * (.6 + .5 * h / hi) * rng.uniform(.8, 1.2)
-        p.lathe([(d, .04), (d * .8, -h * .3), (d * .42, -h * .72), (.001, -h)], "ijs", IJS, 7, tuple(q))
+        p.lathe([(.001, -h), (d * .42, -h * .72), (d * .8, -h * .3), (d, .04)], "ijs", IJS, 7, tuple(q))
     return p
 
 
@@ -544,8 +544,12 @@ def goudpoort():
         for z in (.4, H - .5):
             q.pipe([(s * (B + .55 - z * .08) + a, b, z) for a, b in ((-.40, -.36), (.40, -.36), (.40, .36), (-.40, .36))], .05, "staal", "#4b4d4f", 6, True)
         q.pipe([(s * 5.2, 0, H - .2), (s * 5.2, 0, H - 1.1)], .025, "staal", "#4b4d4f", 6)
-        q.lathe([(.05, 0), (.20, -.06), (.23, -.12), (.18, -.14), (.18, -.52), (.23, -.56), (.23, -.62), (.001, -.62)], "staal", "#4b4d4f", 14, (s * 5.2, 0, H - 1.05))
-        q.lathe([(.15, -.16), (.17, -.20), (.17, -.48), (.15, -.52)], "straal", rgb("#ffc36a", .9), 14, (s * 5.2, 0, H - 1.05))
+        # a lantern: a cap, a foot, the glass between them and four bars round it
+        for v in ([(.001, -.16), (.18, -.16), (.23, -.12), (.20, -.06), (.05, 0)], [(.001, -.62), (.23, -.62), (.23, -.56), (.18, -.52), (.001, -.52)]):
+            q.lathe(v, "staal", "#4b4d4f", 14, (s * 5.2, 0, H - 1.05))
+        q.lathe([(.15, -.52), (.17, -.48), (.17, -.20), (.15, -.16)], "straal", rgb("#ffc36a", .9), 14, (s * 5.2, 0, H - 1.05))
+        for a in (PI / 4 + PI / 2 * np.arange(4)):
+            q.cyl((s * 5.2 + .185 * math.cos(a), .185 * math.sin(a), H - 1.59), (s * 5.2 + .185 * math.cos(a), .185 * math.sin(a), H - 1.19), .012, "staal", "#4b4d4f", 6)
     lat(q, (-B - 1.4, 0, H + .25), (B + 1.4, 0, H + .25), .60, .62, "plankdonker", HOUT2, (0, 0, 1), .06)
     # a pan of gold with two crossed picks behind it
     k = Klei(.06)

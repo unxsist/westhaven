@@ -63,7 +63,7 @@ void Places()
         }
     }
     std::printf("  and three places for whoever rides along, %.2f m from the eyes of the driver at the nearest (%s)\n",near,tight);
-    MUST(own>=40,"only %d",own);
+    if(own==0) std::puts("  (the insides come with the vehicle mods, and there are none here)"); else MUST(own>=40,"only %d",own);
 }
 
 // In and out, everywhere the same: half a second, in one line, and never through the roof or a pillar.

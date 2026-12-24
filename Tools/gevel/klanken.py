@@ -14,7 +14,8 @@ def noise(n, lo, hi):
     f *= (1 / (1 + (lo / np.maximum(q, 1)) ** 6)) * (1 / (1 + (q / hi) ** 6)); y = np.fft.irfft(f, n)
     return y / np.abs(y).max()
 def room(y, tijd=.9, nat=.16, pre=.012, hoog=5200):
-    """A little space round it: outdoors between houses, no hall."""
+    """A little space round it: outdoors between houses, no hall. The dry tone dies away in its last third, or the edge where it stops is a tick."""
+    n = int(len(y) * .3); y = y.copy(); y[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
     n = int(SR * tijd); h = rng.standard_normal(n) * np.exp(-np.arange(n) / SR / (tijd * .22)); f = np.fft.rfft(h); q = np.fft.rfftfreq(n, 1 / SR); h = np.fft.irfft(f / (1 + (q / hoog) ** 2), n)
     h /= np.sqrt((h ** 2).sum()); m = len(y) + n; w = np.fft.irfft(np.fft.rfft(y, m) * np.fft.rfft(h, m), m); w = np.roll(w, int(SR * pre)); d = np.zeros(m); d[:len(y)] = y
     return d + nat * w

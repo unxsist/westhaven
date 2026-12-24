@@ -534,7 +534,7 @@ void AIslandPilot::UpdateLights(double Dt,double Lit)
     const USceneComponent* Body=Rides[Game.active];
     // For people in front of the car he dips his lights: otherwise they burn white, and at night there is nothing of them left to see.
     if(Beams && Body && Game.active!=Foot && !Game.Aloft() && !Deep) {
-        const Pose& Own=Game.Player(); const FVector2D Way(FMath::Cos(Own.yaw),FMath::Sin(Own.yaw)); double Clear=1.;
+        const Pose& Own=Game.Player(); const FVector2D Way(FMath::Cos(Own.yaw),FMath::Sin(Own.yaw)); double Clear=Game.stadion.OnPitch(Own.x,Own.y)?.3:1.;            // under the lamps of the stadium he needs no light of his own: it burned the players white
         for(const FFolk& One:Folk) {
             const FVector2D Off=One.Spot-FVector2D(Own.x,Own.y); if(Off.SizeSquared()>484.) continue;
             const double Along=Off|Way,Side=FMath::Abs(Off^Way),Gap=Along-Ride.length*.5;
@@ -545,7 +545,7 @@ void AIslandPilot::UpdateLights(double Dt,double Lit)
         // His own torch, close to a wall or a rock: it burned a white hole in it. The nearer, the softer (mooi).
         const Pose& Own=Game.Player(); double Room=3.6;
         for(double D:{.5,.9,1.4,2.,2.7}) { const double X=Own.x+FMath::Cos(Own.yaw)*(D+.3),Y=Own.y+FMath::Sin(Own.yaw)*(D+.3),Z=Own.z+1.25-.2*D; if(Terrain(X,Y)>Z || Game.Hits(Own,X,Y,Z,.1)) { Room=D; break; } }
-        const double Clear=FMath::Clamp(FMath::Square(Room/3.2),.07,1.);
+        const double Clear=FMath::Clamp(FMath::Square(Room/3.2),.07,Game.stadion.OnPitch(Own.x,Own.y)?.12:1.);
         H.Dipped=Dt<=0.?Clear:FMath::FInterpTo(H.Dipped,Clear,Dt,Clear<H.Dipped?7.:3.);
     } else H.Dipped=1.;
     for(int k=0;k<2;k++) {

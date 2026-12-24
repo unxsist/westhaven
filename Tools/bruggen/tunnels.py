@@ -416,7 +416,7 @@ def paddenstoelen(seed, kleur):
         x, y, h = rng.uniform(-1.4, 1.4), rng.uniform(-.35, .35), rng.uniform(.35, 1.5)
         r = h * rng.uniform(.34, .5)
         p.pipe([(x, y, -.1), (x + .06, y + .03, h * .6), (x, y, h)], .055 + .05 * h, "klei", "#f0e6d0", 10)
-        p.lathe([(.001, r * .75), (r * .5, r * .62), (r * .88, r * .28), (r, 0), (r * .8, .02), (.06, .10)], "straal", kleur, 20, (x, y, h))
+        p.lathe([(.001, r * .75), (r * .5, r * .62), (r * .88, r * .28), (r, 0), (r * .8, .02), (.06, .10)][::-1], "straal", kleur, 20, (x, y, h))
         for j in range(5):
             a = rng.uniform(0, 2 * PI)
             p.ball((x + math.cos(a) * r * .55, y + math.sin(a) * r * .55, h + r * .56), (r * .13, r * .13, r * .08), "klei", "#fff8e8", 8, 5)

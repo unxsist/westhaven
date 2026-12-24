@@ -125,7 +125,7 @@ struct Leven {
         double klapTijd=9.,parel=0.,zwaai=0.,kop=0.,rust=0.,duik[4]{9.,9.,9.,9.},duikS[4]{},duikZij[4]{}; int beurt=0;       // the islets
         double parelWas=99.,klapWas=99.,zwaaiSnel=0.,zwaaiHoek=0.,duikGang[4]{},weer=0.,telS=-1.; int geteld=0;
         double tij=-1.,zeelui=0.,vlieg[3]{9.,9.,9.},klokHoek=0.,klokGang=0.,trek[2]{9.,9.},klokWas=0.; int slagen=0;      // the Wadweg
-        int fase=0; double faseTijd=0.,hef[2]{},boom=0.,hendel[2]{99.,99.},vaart=0.,opGeul=0.,toeter=4.,kleppen=0.,praat=-1.,napraat=0.,weerom=0.; int kant=-1,keer=0;      // the Palmenbrug
+        int fase=0; double faseTijd=0.,hef[2]{},boom=0.,hendel[2]{99.,99.},vaart=0.,opGeul=0.,toeter=4.,kleppen=0.,praat=-1.,napraat=0.,weerom=0.,vang=0.; int kant=-1,keer=0;      // the Palmenbrug
         double wakker=0.,snurk=2.,vuur=0.,zang=5.,nieuws=0.,vogel[2]{0.,0.},slag=0.;      // the tunnels
         struct Ren { double s=-1.e9,v=0.,fase=0.,ratel=0.; int kant=1; }; std::vector<Ren> ren; std::vector<double> duik2; int toon=-1000; double groet=0.,brom=0.,zeeroep=4.;      // the viaducts
         double telt=-1.,groen=0.,wijst=0.,top=0.,juich=0.,schommel=0.,schommelGang=0.,kraakt=0.,wasS=-1.e9; int lampen=0;      // the race bridge and the rope bridge

@@ -2,6 +2,8 @@
 // Local coordinates in the report. Exit code 1 when something important cannot be reached.
 #include "IslandInside.h"
 #include LAYOUT
+#include "WijkMuren.h"
+#include "HuisMuren.h"
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -17,8 +19,12 @@ int main()
     Game g;
     const size_t before=g.walls.size();
     g.Furnish(P);
+    const size_t own=g.walls.size()-before;
+    // The walls the game itself measures from all that is drawn (IslandSolid.cpp) stand there too: without them the robot walks through a door that is shut for him.
+    if(!std::getenv("WIJK_BARE")) { auto firm=wijkmuren::Read(P.x-260.,P.y-260.,P.x+260.,P.y+260.); huismuren::Gone(firm,P); for(const Block& b:firm) g.walls.push_back(b); }
+    std::printf("%zu measured walls round it\n",g.walls.size()-before-own);
     std::printf("%s: %d slabs (%zu after the pools are cut), %d stairs, %d pools, %d slides and lifts, %d pieces, %d doors, %d lamps, %d nooks\n",
-        P.id,P.slabCount,g.walls.size()-before,P.stairCount,P.basinCount,P.glideCount,P.pieceCount,P.doorCount,P.lampCount,P.nookCount);
+        P.id,P.slabCount,own,P.stairCount,P.basinCount,P.glideCount,P.pieceCount,P.doorCount,P.lampCount,P.nookCount);
     const double S=.4;
     const auto nook=[&](const char* id) -> const Nook* { for(int i=0;i<P.nookCount;i++) if(!std::strcmp(P.nooks[i].id,id)) return &P.nooks[i]; return nullptr; };
     const Nook* start=nook(START);

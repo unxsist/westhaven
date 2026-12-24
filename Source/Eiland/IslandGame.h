@@ -265,6 +265,7 @@ private:
         // Halls he can walk into (IslandGevelHal.cpp). Kind 0: a tower (a floor that plays, a machine with balls, a sofa that bounces), 2: the library, 3: the toy shop, 4: the church.
         struct FHall { FVector At=FVector::ZeroVector; double Yaw=0.,Wide=0.,Deep=3.5,High=4.,BoxX=0.,SofaX=0.,Next=0.,Sat=-99.,Boing=0.; int Kind=0,Key=0,Turns=0,Run=0; int Last[4]={-1,-1,-1,-1}; double Rang[8]={-99.,-99.,-99.,-99.,-99.,-99.,-99.,-99.}; double Look=0.,Hail=0.,Puff=0.; bool bIn=false; TArray<USceneComponent*> Parts; }; TArray<FHall> Halls;
         TArray<UStaticMeshComponent*> Tiles; TArray<double> TileTill;
+        UPointLightComponent* Room[2]{};                       // the lamps of the hall he is at: the street's burn only after dark (Lanterns), and by day a hall was a dark hole
         int Lifts=0;
         // The radio as big as a block of flats plays and its loudspeakers jump; the steamer that ran ashore blows its horn. Both answer his own horn.
         struct FRadio { USceneComponent* Cone[2]{}; FVector At=FVector::ZeroVector,Stand=FVector::ZeroVector,Rest[2]; double Yaw=0.,Next=0.,Quiet=0.,Punch=0.; int Song=0,Step=-1; }; TArray<FRadio> Radios;
@@ -655,6 +656,7 @@ private:
     struct FAir {
         USceneComponent* Ship[2]{}; UTextRenderComponent* Words[2]{}; std::string Name="?";
         UProceduralMeshComponent* Wings=nullptr; TArray<FVector> Homes; bool bWings=false;
+        struct FFlyer { UInstancedStaticMeshComponent* Part=nullptr; TArray<FTransform> Now,Was; } Flyers[9]; bool bFlyers=false;      // four real kinds, left and right wing, and the bodies (natuur-noord)
         island::Squares Trees; bool bTrees=false; TArray<int32> Tops;
         double Leaf=0., Whirl=0., Fluff=0., Flake=0., Dust=0., Kicked=-9., Hummed=-9.; bool bAloft=false;
         // Somebody in the street who says hello: who, what, and how long the balloon stays.
@@ -999,7 +1001,7 @@ private:
     void Ripple(double X,double Y,double Power);
     double PuddleAt(double X,double Y,double Z) const;
     // The distance (IslandVerte.cpp): the air between him and what is far away, mist in the valleys, and the dials of living materials for a list of pictures.
-    struct FVerte { TArray<class UStaticMeshComponent*> Banks; TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Skeins; double Deep=-1.,Shade=-1.,Most=-1.,Mist=0.; TArray<FLantern> Kust; int KustUit=-1; bool bMistless=false; TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Seas; int Skins=-1; FLinearColor Rose=FLinearColor(-1.f,0.f,0.f); } Verte;      // the components are held by the pilot itself
+    struct FVerte { TArray<class UStaticMeshComponent*> Banks; TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Skeins; double Deep=-1.,Shade=-1.,Most=-1.,Mist=0.; float Dim=0.f; TArray<FLantern> Kust; int KustUit=-1; bool bMistless=false; TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Seas; int Skins=-1; FLinearColor Rose=FLinearColor(-1.f,0.f,0.f); } Verte;      // the components are held by the pilot itself
     void VerteLucht(double Dt,double Day,double Dark,double Low);
     void VerteKnoppen(const TMap<FString,double>& Keys);
     void VerteLichten(const FVector& EyeM,double Lit);
@@ -1943,12 +1945,14 @@ public:
     // The sheets with pictures that are only fetched when a screen asks for them: the photographs of the places, the
     // rides, the logo and the picture behind it.
     UTexture2D* Album(int Which);
+    UTexture2D* OwnRide(int Model);                          // the picture of a ride that somebody imported (Tools/Importer), or none
     UPROPERTY() TObjectPtr<UTexture2D> Sheet;
     UPROPERTY() TObjectPtr<UTexture2D> PlaySheet;
     UPROPERTY() TObjectPtr<UTexture2D> WorkSheet;
     UPROPERTY() TObjectPtr<UTexture2D> HomeSheet;           // cake, pancakes, a suitcase ... (Dash::Hapje)
     bool bHomeAsked=false;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Albums;
+    UPROPERTY() TMap<int32,TObjectPtr<UTexture2D>> OwnRides;
     int LastCard=-1;
     double CardTime=0.;
 };

@@ -147,24 +147,27 @@ int main(int argc,char** argv)
     if(p.klapbrug.aan && (!only || std::strstr(p.lijn[size_t(p.klapbrug.lijn)].span->name,only))) {
         const Klapbrug& k=p.klapbrug; const Lijn& l=p.lijn[size_t(k.lijn)]; double ondiep=-99.; for(const Waypoint& w:k.geul) ondiep=std::max(ondiep,Terrain(w.x,w.y));
         std::printf("drawbridge at %.1f of %.1f, the ship goes %.0f m, shallowest %.2f\n",k.s,l.L,k.langs,ondiep); NEED(k.schip>=0 && ondiep<-.75,"the ship runs aground: %.2f",ondiep);
-        for(int hoe=0;hoe<5;hoe++) {      // 0: one lever, 1: both, 2: he then walks at the gap, 3: a car at the barrier with the throttle down, 4: he stays standing on a leaf
+        for(int hoe=0;hoe<7;hoe++) {      // 0: one lever, 1: both, 2: he then walks at the gap, 3: a car at the barrier with the throttle down, 4: he stays standing on a leaf, 5: he comes down out of the air into the gap, 6: the same just when the ship is on its way through
             auto g=std::make_unique<Game>(*fresh); Leven a; a.Begin(); const Spot3* aan[2]{}; for(const Spot3& q:g->spots) for(int i=0;i<2;i++) if(!std::strcmp(q.id,i?"klaphendel_b":"klaphendel_a")) aan[i]=&q;
             NEED(aan[0] && aan[1],"no levers"); if(!aan[0] || !aan[1]) break;
             const auto Zetten=[&](double x,double y,double z,double yaw,int v) { Pose q; q.x=x; q.y=y; q.z=z; q.yaw=yaw; g->active=Vehicle(v); g->fleet[size_t(v)]=q; g->airborne=false; };
             const auto Op=[&](int i) { Zetten(aan[i]->x,aan[i]->y,aan[i]->z,aan[i]->yaw,Foot); for(int n=0;n<20;n++) g->Step(Control{},1./60.); Control c; c.use=true; g->Step(c,1./60.); const bool raak=g->used>=0; a.Stap(*g,1./60.); return raak; };
             NEED(Op(0),"lever does not answer"); if(hoe==1) NEED(Op(1),"other lever does not answer");
             if(hoe==4) { const Waypoint w=l.Op(k.s-3.); Zetten(w.x,w.y,w.z,0.,Foot); }
-            double t=0.,open=-1.,dicht=-1.,ver=0.,laag=99.; bool door=false; Control c; bool gezet=false;
+            double t=0.,open=-1.,dicht=-1.,ver=0.,laag=99.,val=0.,op=-1.; bool door=false; Control c; bool gezet=false;
             for(;t<150.;t+=1./60.) {
                 if(a.stand.boom>=1. && !gezet && hoe==2) { gezet=true; const Waypoint w=l.Op(k.s-k.open-3.); Zetten(w.x,w.y,w.z,l.Koers(k.s)/57.29578,Foot); c.go=1.; c.viewYaw=l.Koers(k.s)/57.29578; }
                 if(a.stand.hef[0]>.3 && !gezet && hoe==3) { gezet=true; const Waypoint w=l.Op(k.s-45.); Zetten(w.x,w.y,w.z,l.Koers(k.s)/57.29578,1); g->fleet[1].speed=30.; c.go=1.; }
+                if(hoe>=5 && !gezet && a.stand.hef[0]>=1. && a.stand.hef[1]>=1. && (hoe==5 || std::abs(a.stand.opGeul-k.langs*.5)<22.)) { gezet=true; val=t; const Waypoint w=l.Op(k.s+2.,1.); Zetten(w.x,w.y,l.Boven(k.s)+6.,0.,Foot); g->airborne=true; }
                 g->Step(c,1./60.); a.Stap(*g,1./60.); const Los& ship=a.los[size_t(k.schip)]; const Waypoint m=l.Op(k.s); if(std::hypot(ship.x-m.x,ship.y-m.y)<2.) { door=true; NEED(a.stand.hef[0]>=1. && a.stand.hef[1]>=1.,"the ship goes through while the bridge is at %.2f %.2f",a.stand.hef[0],a.stand.hef[1]); }
                 if(open<0. && a.stand.hef[0]>=1. && a.stand.hef[1]>=1.) { open=t; for(double z:{-1.,1.}) { const Waypoint q=l.Op(k.s,z*(l.rand-.26)); bool vast=false; for(const Block& r:g->walls) vast|=std::abs(r.x-q.x)<20. && std::abs(r.y-q.y)<20. && r.Away(q.x,q.y)<.3 && r.At(q.z-.5,2.); NEED(!vast,"the railing of the open drawbridge still stands in the air"); } }
                 if((hoe==2 || (hoe==3 && g->active==1)) && gezet && a.stand.hef[0]>.05) {      // (whoever keeps ramming loses his car and floats down by parachute: that may be anywhere)
                      double s=0.,z=0.; l.Waar(g->Player().x,g->Player().y,s,z); if(std::abs(z)<l.rand) ver=std::max(ver,s-(k.s-k.open)); laag=std::min(laag,g->Player().z-l.Boven(k.s-k.open)); }
+                if(gezet && hoe>=5 && op<0. && a.stand.hef[0]<=.02 && a.stand.hef[1]<=.02) { op=t-val; double s=0.,z=0.; l.Waar(g->Player().x,g->Player().y,s,z); NEED(std::abs(s-k.s)<k.open && std::abs(g->Player().z-l.Op(s).z)<.6,"way %d: he does not stand on the leaves that came down for him: %.1f along, %.1f above",hoe,s-k.s,g->Player().z-l.Op(s).z); }
                 if(hoe==4) NEED(a.stand.hef[0]<=0. && a.stand.hef[1]<=0.,"the leaf goes up under his feet");
                 if(a.stand.fase==0) { dicht=t; break; }
             }
+            if(hoe>=5) { std::printf("  way %d: under his feet after %.1f s\n",hoe,op); NEED(op>0. && op<(hoe==5?3.5:14.),"way %d: nothing under his feet for %.1f s",hoe,op); }
             NEED(dicht>0.,"way %d: it never shuts again (phase %d)",hoe,a.stand.fase); if(hoe<4) NEED(open>0. && door,"way %d: open at %.0f, ship through: %d",hoe,open,int(door)); if(hoe==2 || hoe==3) NEED(ver<1.,"way %d: he comes %.1f m into the gap",hoe,ver);
             for(double z:{-1.,1.}) { const Waypoint q=l.Op(k.s,z*(l.rand-.26)); bool vast=false; for(const Block& r:g->walls) vast|=std::abs(r.x-q.x)<20. && std::abs(r.y-q.y)<20. && r.Away(q.x,q.y)<.3 && r.At(q.z,1.); NEED(vast,"the shut drawbridge has no railing"); }
             // And once more from the other side: the ship has to turn round and be ready again.

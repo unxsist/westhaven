@@ -264,7 +264,9 @@ void AIslandPilot::LightShell(const Shell& S,double T,bool bAll)
     FLinearColor Tint=TintOf(S.one)*.75f+TintOf(S.two)*.25f; Tint.A=1.f;
     if(bBurst) {
         const double Slow=S.kind==Soort::Willow || S.kind==Soort::Horsetail || S.kind==Soort::Leaves?.55:S.kind==Soort::Strobe?.8:1.5;
-        V.Gleams.Add({At,Tint,S.born,S.size*S.size*(S.kind==Soort::Letter?.05:.30+.70*FMath::Min(1.,S.flash)),Slow});
+        // A golden willow hangs burning in the sky for seconds, and all that time its light lies on the grass, the houses and the faces.
+        const double Glow=S.kind==Soort::Willow || S.kind==Soort::Horsetail?.20:S.kind==Soort::Palm || S.kind==Soort::Leaves?.12:S.kind==Soort::Letter || S.kind==Soort::Figure || S.kind==Soort::Strobe?0.:.07;
+        V.Gleams.Add({At,Tint,S.born,S.size*S.size*(S.kind==Soort::Letter?.05:.30+.70*FMath::Min(1.,S.flash)),Slow,FMath::Max(1.,double(Row.d[3])),Glow*S.size*S.size});
         if(S.kind!=Soort::Letter) V.Bangs.Add({S.born+FMath::Min(2.4,Far/340.),At,S.size,0});
         if(S.kind==Soort::Crackle) V.Bangs.Add({S.born+1.1+FMath::Min(2.4,Far/340.),At,S.size,1});
         else if(S.kind==Soort::Willow || S.kind==Soort::Horsetail) V.Bangs.Add({S.born+1.2+FMath::Min(2.4,Far/340.),At,S.size,2});
@@ -625,11 +627,11 @@ void AIslandPilot::AnimateVuurwerk(double Dt,double Dark)
     // ---- The light of the bursts, gathered in one lamp: it swells and sinks, it does not blink.
     const FVector Eye=Camera->GetComponentLocation()*.01;
     double Power=0.; FVector At=FVector::ZeroVector; FLinearColor Tint(0.f,0.f,0.f);
-    V.Gleams.RemoveAll([&](const FVuurwerk::FGleam& G) { return T-G.Born>5.; });
+    V.Gleams.RemoveAll([&](const FVuurwerk::FGleam& G) { return T-G.Born>FMath::Max(5.,G.Life); });
     struct FLit { double Now; FVector At; FLinearColor Tint; double Reach; }; TArray<FLit,TInlineAllocator<48>> Lit;
     for(const auto& G:V.Gleams) {
         const double Age=T-G.Born; if(Age<0.) continue;
-        const double Now=G.Power*FMath::Min(1.,Age/.06)*(.62*FMath::Exp(-Age*G.Slow*2.6)+.38*FMath::Exp(-Age*G.Slow)); Lit.Add({Now,G.At,G.Tint,46.});
+        const double Flash=G.Power*FMath::Min(1.,Age/.06)*(.62*FMath::Exp(-Age*G.Slow*2.6)+.38*FMath::Exp(-Age*G.Slow)), Now=FMath::Max(Flash,G.Glow*Rise(0.,.3,Age)*(1.-Rise(.6,1.,Age/G.Life))); Lit.Add({Now,G.At,G.Tint,46.});
         const double Weight=Now/(1.+FVector::DistSquared(G.At,Eye)/(420.*420.)); Power+=Weight; At+=G.At*Weight; Tint+=G.Tint*float(Weight);
     }
     const double Soft=1.-FMath::Exp(-Dt*(Power>V.SkyPower?22.:7.));
