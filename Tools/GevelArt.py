@@ -247,7 +247,7 @@ for slot,item in WEAR.items():
 
 # ------------------------------------------------------------------ models
 count=0
-AGAIN=set((Path(__file__).parent/"gevel"/"opnieuw.txt").read_text().split())    # imported once from a file that was older than its plan
+AGAIN=set((Path(__file__).parent/"gevel"/"opnieuw.txt").read_text().split()) if (Path(__file__).parent/"gevel"/"opnieuw.txt").exists() else set()    # imported once from a file that was older than its plan
 for plan_file in sorted((ART/"stats").glob("*.json")):
     name=plan_file.stem; plan=json.loads(plan_file.read_text(encoding="utf8"))
     mesh,path="SM_Gevel"+name,DEST+"/SM_Gevel"+name

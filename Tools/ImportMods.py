@@ -22,7 +22,7 @@ RECIPE = "8"
 # Raise this one to rebuild only the shared materials, in place: the vehicles keep what they have.
 LOOK = "6"
 # Models that are too big for the island at their true size. GenerateMods.py reads the same file.
-SCALES = json.loads((root / "Tools" / "ModScales.json").read_text(encoding="utf8"))
+SCALES = json.loads(next(f for f in (root / "Art" / "Mods" / "ModScales.json", root / "Tools" / "ModScales.json") if f.exists()).read_text(encoding="utf8"))
 
 
 def node(mat, kind, y=0, **props):

@@ -258,6 +258,15 @@ int main(int argc,char** argv)
         Check(right.second>right.first*1.6 && left.first>left.second*1.1,"each leans to his own side"); Check(dB(right.second,alone.second)<-1.5,"the right half is softer");
         { auto n=std::make_unique<klank::Mixer>(); const int c=n->AddWave({tone.data(),4800,48000.f}); all.clear(); n->Loop(3,c,.4f,1.f,0.f,Bus::Near); n->Loop(4,c,.3f,1.3f,.3f,Bus::World);
           for(int half:{0,1,0,-1,1,0}) { n->Half(half); for(int i=0;i<40;i++) { n->Render(part.data(),800); all.insert(all.end(),part.begin(),part.end()); } } Check(Look(all).crack<14.,"changing sides does not crack"); }
+        // In a menu the game stands still, and what belongs to the screen goes on (the motor in the garage hall). Afterwards the game goes on as it was.
+        { auto n=std::make_unique<klank::Mixer>(); const int c=n->AddWave({tone.data(),4800,48000.f});
+          const auto loud=[&](int frames) { double sum=0.; all.clear(); for(int i=0;i<frames;i++) { n->Render(part.data(),800); all.insert(all.end(),part.begin(),part.end()); } for(size_t i=all.size()/2;i<all.size();i++) sum+=double(all[i]*all[i]); return std::sqrt(sum/double(all.size()/2)); };
+          n->Volume(0.f,1.f); n->Loop(3,c,.4f,1.f,0.f,Bus::World,20000.f,0.f); const double game=loud(60);
+          n->Volume(0.f,0.f); const double still=loud(60); n->Loop(4,c,.4f,1.f,0.f,Bus::Screen,20000.f,0.f); const double hall=loud(60); const Seen in=Look(all);
+          n->Loop(4,-1,0.f,1.f,0.f,Bus::Screen); const double after=loud(120); n->Volume(0.f,1.f); const double again=loud(60);
+          std::printf("menu: the game %.4f, still %.5f, the hall %.4f, silent again %.5f, back in the game %.4f\n",game,still,hall,after,again);
+          Check(game>.02 && still<.0005,"in a menu the loops of the game are silent"); Check(hall>.02 && in.crack<14.,"in a menu a loop of the screen sounds"); Check(after<.0005,"and stops again");
+          Check(std::abs(20.*std::log10(again/game))<.5,"after a menu the loops of the game are as loud as before"); }
         // More orders than fit: the rest is dropped, nothing breaks.
         int taken=0; for(int k=0;k<9000;k++) taken+=m->Shot(a,.2f,1.f,0.f,Bus::Near)?1:0; Check(taken>=4000 && taken<9000,"a full queue refuses"); play(4); Check(m->busyVoices.load()<=klank::Voices,"never more voices than there are");
         m->Close(); play(1); double after=0.; for(float v:part) after=std::max(after,double(std::abs(v))); Check(after==0.,"closed is closed");

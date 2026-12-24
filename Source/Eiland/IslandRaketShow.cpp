@@ -230,8 +230,8 @@ void AIslandPilot::AnimateRaket(double Dt)
         FTransform Now=At(L,i?PI:0.);
         if(R.stage==P_::Counting && Thrust>0.) Now.AddToTranslation(BodyAt.GetTranslation()-FVector(B.x,B.y,B.z)*100.);
         S.Side[i]->SetRelativeTransform(Now);
-        // The legs fold out with a spring at the end.
-        const double Out=L.legs<=0.?0.:FMath::DegreesToRadians(103.7)*(L.legs+.06*FMath::Sin(L.legs*PI*3.)*(1.-L.legs));
+        // The legs fold out with a spring at the end (Spaceport::Stands knows how they lie then, vlucht.py how long they are).
+        const double Out=L.legs<=0.?0.:FMath::DegreesToRadians(100.4)*(L.legs+.06*FMath::Sin(L.legs*PI*3.)*(1.-L.legs));
         for(int k=0;k<4;k++) if(auto* Leg=S.Leg[i][k]) {
             const double A=PI*.25+k*PI*.5;
             Leg->SetRelativeLocationAndRotation(FVector(2.5*FMath::Cos(A),2.5*FMath::Sin(A),1.6)*100.,FQuat(FVector::UpVector,A)*FQuat(FVector::RightVector,Out));
@@ -258,11 +258,11 @@ void AIslandPilot::AnimateRaket(double Dt)
     // ---- The capsule and its parachutes: at the station, on the way home, and on the cushion for as long as he is near.
     if(S.Capsule) {
         int Mate=-1; if(R.trip==P_::Grounded) for(int i=0;i<int(R.mates.size());i++) if(R.Homing(i,Game.werf.clock)>=0.) { Mate=i; break; }      // a friend comes home: then that one is his
-        const double Falls=Mate>=0?R.Homing(Mate,Game.werf.clock):R.tripClock;
         const bool Coming=R.trip==P_::Returning || Mate>=0,Up=SpaceSky>0. || R.trip==P_::Floating;
-        const bool Stays=S.bCapsule && R.trip==P_::Grounded && !Up && FVector::Dist2D(FVector(Me.x,Me.y,0.),FVector(P_::LandX,P_::LandY,0.))<140. && R.stage!=P_::Rising;
+        const bool Stays=R.rest>=0. && R.trip==P_::Grounded && Mate<0 && !Up;
         const bool On=(Coming && !S.Within()) || Up || Stays;
-        if(Mate>=0 && S.MateCabin==Mate && S.FallWas<P_::Bounce && Falls>=P_::Bounce) { S.SagV=-9.; Sounds.Play(ESound::boing,.8*FMath::Clamp(1.2-FVector::Dist2D(Eye,FVector(P_::LandX,P_::LandY,0.))/260.,0.,1.),0.,.6); }
+        const double Falls=Mate>=0?R.Homing(Mate,Game.werf.clock):R.rest>=0.?R.rest:R.tripClock;
+        if(((Mate>=0 && S.MateCabin==Mate) || (Mate<0 && R.rest>=0. && S.MateCabin<0)) && S.FallWas<P_::Bounce && Falls>=P_::Bounce) { S.SagV=-9.; Sounds.Play(ESound::boing,.8*FMath::Clamp(1.2-FVector::Dist2D(Eye,FVector(P_::LandX,P_::LandY,0.))/260.,0.,1.),0.,.6); }
         S.MateCabin=Mate; S.FallWas=Falls;
         S.bCapsule=Coming || Stays; Show(S.Capsule,On);
         double Open=0.;
@@ -270,7 +270,11 @@ void AIslandPilot::AnimateRaket(double Dt)
             const FTransform Room=Mate>=0?RaketCabinOf(true,Falls,R.mates[size_t(Mate)].x,R.mates[size_t(Mate)].y):RaketCabin(); FTransform Now(Room.GetRotation(),Room.GetTranslation()+FVector(0.,0.,62.)); S.Capsule->SetRelativeTransform(Now);
             Open=FMath::SmoothStep(P_::Glow,P_::Glow+2.6,Falls); S.Fold=0.;
         } else if(Up) S.Capsule->SetRelativeLocationAndRotation(FVector(P_::StationX,P_::StationY,P_::StationZ-P_::Dock)*100.,FRotator(0.,180.,0.));
-        else if(Stays) { S.Fold+=Dt; Open=1.; }
+        else if(Stays) {
+            // He may be out of it before it is down: then it comes after him under its parachutes, and bounces.
+            const FTransform Room=RaketCabinOf(true,R.rest,R.driftX,R.driftY); S.Capsule->SetRelativeTransform(FTransform(Room.GetRotation(),Room.GetTranslation()+FVector(0.,0.,62.)));
+            Open=FMath::SmoothStep(P_::Glow,P_::Glow+2.6,R.rest); if(R.rest>P_::Bounce+3.7) S.Fold+=Dt; else S.Fold=0.;
+        }
         const double Lies=FMath::SmoothStep(0.,2.6,S.Fold);                                        // home again: the cloth sinks down beside it
         const FTransform Craft=S.Capsule->GetRelativeTransform();
         for(int k=0;k<3;k++) if(auto* One=S.Chute[k]) {
@@ -389,17 +393,17 @@ void AIslandPilot::RaketBeams(double Dt)
     if(S.bRays!=bOn) { S.bRays=bOn; for(auto* Ray:S.Ray) Show(Ray,bOn); S.bRayFresh=true; }
     const auto B=R.Body(); const FVector Nose(B.x+P_::NoseFoot*FMath::Sin(B.tilt)*FMath::Cos(B.way),B.y+P_::NoseFoot*FMath::Sin(B.tilt)*FMath::Sin(B.way),B.z+P_::NoseFoot*FMath::Cos(B.tilt)*.8);
     const double Left=R.stage==P_::Counting?R.clock:0.,Hurry=R.stage==P_::Counting?FMath::Clamp(1.-Left/14.,0.,1.):0.; S.RayTurn=FMath::Fmod(S.RayTurn+Dt*(.32+2.6*Hurry),2.*PI);
-    const auto Cap=bHome?R.Capsule():Pose(); double Long=170.,Power=.10;
+    const auto Cap=bHome?R.Capsule():Pose(); double Long=230.,Power=.13;          // the light is gone at its top end (M_StadionStraal), so a beam goes on well past what it points at
     for(int i=0;i<FRaketShow::Rays;i++) {
         const FVector Foot(RocketX+FRaketShow::RayAt[i][0],RocketY+FRaketShow::RayAt[i][1],Ground+1.35); FVector Aim=Pad+FVector(9.*FMath::Sin(T*.23+i*2.1),9.*FMath::Cos(T*.19+i*1.3),34.+14.*FMath::Sin(T*.17+i*1.7)); double Quick=1.6;
         if(bOn) {
-            if(bHome && Cap.z<2600.) { Aim=FVector(Cap.x,Cap.y,Cap.z+3.); Quick=3.; Power=.17; }
+            if(bHome && Cap.z<2600.) { Aim=FVector(Cap.x,Cap.y,Cap.z+3.); Quick=3.; Power=.22; }
             else if(R.stage==P_::Counting) {
                 // Round and round, like a crown that closes.
-                const double A=S.RayTurn+i*PI/3.,Wide=46.*FMath::SmoothStep(1.6,7.,Left); Aim=Pad+FVector(Wide*FMath::Cos(A),Wide*FMath::Sin(A),FMath::Lerp(38.,64.,FMath::SmoothStep(9.,2.,Left))); Quick=2.5+4.*Hurry; Power=.10+.09*Hurry;
-            } else if(R.apart>1.5 && R.apart<P_::SideDown+4. && R.stage!=P_::Waiting) { const auto L=R.Side(i<3?1:0); Aim=FVector(L.x,L.y,L.z+10.); Quick=5.; Power=.18; }
-            else if(R.stage==P_::Rising && R.height<P_::TopHeight) { Aim=Nose; Quick=6.; Power=.18; }
-            Long=FMath::Max(Long,FMath::Min(560.,FVector::Dist(Aim,Foot)*1.25));
+                const double A=S.RayTurn+i*PI/3.,Wide=46.*FMath::SmoothStep(1.6,7.,Left); Aim=Pad+FVector(Wide*FMath::Cos(A),Wide*FMath::Sin(A),FMath::Lerp(38.,64.,FMath::SmoothStep(9.,2.,Left))); Quick=2.5+4.*Hurry; Power=.13+.10*Hurry;
+            } else if(R.apart>1.5 && R.apart<P_::SideDown+4. && R.stage!=P_::Waiting) { const auto L=R.Side(i<3?1:0); Aim=FVector(L.x,L.y,L.z+10.); Quick=5.; Power=.23; }
+            else if(R.stage==P_::Rising && R.height<P_::TopHeight) { Aim=Nose; Quick=6.; Power=.23; }
+            Long=FMath::Max(Long,FMath::Min(900.,FVector::Dist(Aim,Foot)*1.9));
         } else { const double A=i*PI/3.; Aim=Foot+FVector(.3*FMath::Cos(A),.3*FMath::Sin(A),1.); }
         const FVector Goal=(Aim-Foot).GetSafeNormal(); FVector& Way=S.RayWay[i]; Way=S.bRayFresh || Dt<=0.?Goal:(Way+(Goal-Way)*(1.-FMath::Exp(-Dt*Quick))).GetSafeNormal(); if(Way.Z<.03) Way=FVector(Way.X,Way.Y,.03).GetSafeNormal();
         const double Turn=FMath::Atan2(Way.Y,Way.X)+PI*.5; const FQuat Fork(FVector::UpVector,Turn),Drum=FRotationMatrix::MakeFromZX(Way,Fork.GetAxisX()).ToQuat();

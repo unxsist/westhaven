@@ -52,7 +52,7 @@ struct Dieren
         double gz=0.,gv=0.;                              // the way it would fly over the top of a hill
         Doet what=Doet::Staat;
         double clock=0.,wait=0.,luck=0.,call=0.,met=0.,stuck=0.,push=0.,leap=0.,since=99.;
-        double leapX=0.,leapY=0.;                        // while it leaps onto something; when it hops off his car, leapX: how high he stood
+        double leapX=0.,leapY=0.;                        // while it leaps onto something; when the little one hops, leapX: how high it lands, leapY: how much higher than usual
         double gx=0.,gy=0.,pace=0.; bool going=false;
         double stroke=0.,joy=0.,trip=0.,shake=0.;        // seconds left of: he strokes it, it is glad, it lies on its nose, it shakes itself dry
         int voices=0,jumps=0;                            // every third is another one
@@ -67,6 +67,9 @@ struct Dieren
         dino::V3 top{0.,-7.9,11.6},topV;                             // the long-neck: where she holds her head
         double swim=0.;                                  // the phase of its tail: the picture of a sea animal
         double kauwt=0.,zat=0.; int hapjes=0;            // seconds left of chewing, and of having had enough; how often he gave it something
+        double opzij=0.;                                 // the long-neck: so long she is busy with, or has had enough of, looking for a place without a car under her; the little one: so long it has been held up
+        double achter=0.; int benen=0,poging=0;          // metres it still steps back before it walks round; how many pieces round him are left; how often it looked for a way
+        double omweg=0.;                                 // it walks round something that lies between him and it: seconds left; below nought: seconds until it looks again
         dino::Body body; dino::Feel feel; dino::Place at;
     };
     std::array<Dier,Count> all;
@@ -180,6 +183,7 @@ struct Dieren
     struct Duw { double x=0.,y=0.,z=0.,yaw=0.,halfL=.3,halfW=.2,half=.3,vx=0.,vy=0.; };
     bool Duwt(Duw& q) const;
     void Opweg(const Game& g,std::vector<Pose>& to) const;   // the animals that stand or walk on the road, for the cars: they wait and go round
+    bool Gezien(const Dier& b) const;                    // does he look that way? What nobody sees may be moved a little
     const Zicht& Hem() const { return him; }             // he, as the animals see him
     // The line from the lens to him. Whatever flies keeps two metres away from it, so that he can always see himself. Kijkt: here is the lens, for every
     // picture; Lijn: how far something is from the line; Ruimt: moves something that flies out of it, without a jerk. No lens: no line.
@@ -205,6 +209,9 @@ private:
     std::vector<Blob> blobs;
     struct Kar { double x,y,z,cs,sn,halfL,halfW,high; };
     std::vector<Kar> karren; double karClock=0.;
+    bool OpKar(const Dier& b,double x,double y,double yaw) const;
+    bool Omweg(Game& g,Dier& b,double d,double dt);
+    bool Hopt(Game& g,Dier& b,double d);                 // the little one, over whatever stands between them
     std::vector<dino::V3> trail; int trailAt=0;
     double clock=0.,nightly=0.,fromX=0.,fromY=0.,fromZ=0.,toX=0.,toY=0.,toZ=0.,fromYaw=0.,took=1.; int beatAt=0;
     mutable int zelf=-1;                                 // who asks: it does not stand in its own way

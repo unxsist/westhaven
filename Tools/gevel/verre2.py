@@ -1220,17 +1220,20 @@ def heuvel1():
         p.cyl((x, y, r * 1.3), (x + .04, y, r * 1.75), .03, "bark", "#5f8f3a", 6)
     # boxes: the hill in layers with the room left hollow
     gang = 1.0
-    N = 7
-    for k in range(N):
-        z = Ht * (k + .7) / N
-        f = max(0., 1 - (z / Ht) ** (1 / .8)) ** (1 / 2.6)      # here the hill is this high
-        for fx, fy in ((.93, .45), (.62, .84)) if k < N - 1 else ((.8, .7),):
-            a, b0, b1 = (w / 2 + .1) * f * fx, cy - 5.1 * f * fy, min(yf - .05, cy + 9.0 * f * fy)
-            for u, v, s, t in ((-a, -bx, b0, b1), (bx, a, b0, b1), (-bx, bx, b0, yb)) if a > bx else ():
-                if v - u > .1 and t - s > .1:
-                    g.doos(u, v, s, t, z, 0, True)
+    lagen = []
+    for h in (.99, .965, .93, .88, .82, .75, .66, .55, .40):   # rings, close together where the hill is steep; each an oval of five blocks laid over one another (seven high steps of two let him sink .52 m on average, up to 2 m on the slope; now .27)
+        z = Ht * (1 - h ** 2.6) ** .8
+        for t in (12, 28, 45, 62, 78):
+            fx, fy = 1.03 * math.cos(math.radians(t)), 1.03 * math.sin(math.radians(t))
+            a, b0, b1 = (w / 2 + .1) * h * fx, cy - 5.1 * h * fy, min(yf - .05, cy + 9.0 * h * fy)
+            for u, v, s, t_ in ((-a, -bx, b0, b1), (bx, a, b0, b1), (-bx, bx, b0, yb)) if a > bx else ((-a, a, b0, yb),):
+                if v - u > .1 and t_ - s > .1:
+                    lagen.append((u, v, s, t_, 0, z))
             if z > hz + .25:
-                g.doos(-min(a, bx), min(a, bx), max(b0, yb), b1, z, hz + .12, True)
+                lagen.append((-min(a, bx), min(a, bx), max(b0, yb), b1, hz + .12, z))
+    for i, (u, v, s, t, laag, z) in enumerate(lagen):          # what lies wholly inside another is not needed
+        if not any(j != i and c[0] <= u + 1e-6 and c[1] >= v - 1e-6 and c[2] <= s + 1e-6 and c[3] >= t - 1e-6 and c[4] <= laag and c[5] >= z - 1e-6 for j, c in enumerate(lagen)):
+            g.doos(u, v, s, t, z, laag, True)
     # a path of flat stones that winds up the left flank to the top
     pad, u, t = [], 1.02, 2.72                              # t: the angle round the middle of the hill
     plek = lambda u, t: ((w / 2 + .1) * u * math.cos(t), cy + (5.1 if math.sin(t) < 0 else 9.0) * u * math.sin(t))

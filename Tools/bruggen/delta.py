@@ -264,7 +264,7 @@ def bel():
     """The bell itself, hanging from its axle at the origin."""
     p = Part()
     prof = [(.05, -.10), (.34, -.13), (.50, -.30), (.56, -.62), (.62, -1.02), (.78, -1.36), (.98, -1.62), (1.02, -1.74), (.95, -1.78), (.80, -1.66), (.56, -1.30), (.46, -.70), (.30, -.32), (.001, -.28)]
-    p.lathe(prof, "goud", WHITE, 40)
+    p.lathe(prof[::-1], "goud", WHITE, 40)                                # from the lip up: a lathe is seen from outside when it climbs
     for z, r in ((-.42, .545), (-1.12, .665), (-1.50, .90)):
         p.pipe(np.stack([np.cos(np.arange(40) / 40 * 2 * PI) * r, np.sin(np.arange(40) / 40 * 2 * PI) * r, np.full(40, z)], 1), .028, "goud", WHITE, 6, True)
     p.box(-.10, .10, -1.24, 1.24, -.08, .12, "goud", WHITE, .04)
@@ -372,7 +372,7 @@ def dek(kleuren=REGENBOOG[:3]):
     q = np.array([(-7.9, .10), (-7.9, -.18), (-6.4, -.62), (-3.4, -1.45), (3.4, -1.45), (6.4, -.62), (7.9, -.18), (7.9, .10), (7.05, .10), (7.05, -.04), (-7.05, -.04), (-7.05, .10)])
     for k in range(len(q)):
         a, b = q[k], q[(k + 1) % len(q)]
-        p.sheet([[(-3, a[0], a[1]), (-3, b[0], b[1])], [(3, a[0], a[1]), (3, b[0], b[1])]], "verf", WIT if k not in (0, 6) else BLAUW, None, False)
+        p.sheet([[(-3, a[0], a[1]), (-3, b[0], b[1])], [(3, a[0], a[1]), (3, b[0], b[1])]], "verf", WIT if k not in (0, 6) else BLAUW, None, False, flip=True)
     for s in (-1, 1):
         y = s * 7.64
         for i in range(3):
