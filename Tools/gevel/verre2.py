@@ -1256,15 +1256,16 @@ def heuvel1():
             fx, fy = h * math.cos(math.radians(t)), h * math.sin(math.radians(t))
             a, diep, voor_ = (w / 2 + .1) * fx, 5.1 * fy, 9.0 * fy
             if len(ringen) > 1:
-                a, diep, voor_ = (min(q, o - .29) for q, o in zip((a, diep, voor_), ringen[-2][n]))
+                o = ringen[-2][n]
+                a, diep, voor_ = min(a, o[0] - .29), min(diep, o[1] - .29), voor_ if cy + voor_ > yf - .05 else min(voor_, o[2] - .29)   # not at the front: there the hill ends in a wall
             ring.append((a, diep, voor_))
             if a < .15 or diep < .1:
                 continue
-            b0, b1 = cy - diep, min(yf - .05, cy + voor_)
+            b0, b1 = cy - diep, min(yf, cy + voor_)       # up to the face of the front wall: in a slit of 5 cm he sank into it
             for u, v, s, t_ in ((-a, -bx, b0, b1), (bx, a, b0, b1), (-bx, bx, b0, yb)) if a > bx else ((-a, a, b0, yb),):
                 if v - u > .1 and t_ - s > .1:
                     lagen.append((u, v, s, t_, 0, z))
-            if z > hz + .25 and b1 - max(b0, yb) > .1:
+            if z > hz + .15 and b1 - max(b0, yb) > .1:
                 lagen.append((-min(a, bx), min(a, bx), max(b0, yb), b1, hz + .12, z))
         ringen.append(ring)
         z += .27
@@ -1295,7 +1296,8 @@ def heuvel1():
         if k % 3 == 1:                                     # little lanterns beside it
             lampion(p, x - .62, y - .1, z + .16, "#ffcf7a", .10, 0.)
     g.doos(-bx, -gang, y1, yf, 2.4), g.doos(gang, bx, y1, yf, 2.4)
-    g.doos(-w / 2 + .75, -bx, yf - .5, yf, 1.6), g.doos(bx, w / 2 - .75, yf - .5, yf, 1.6)
+    for k0, k1, top in ((bx, 4.3, 1.6), (4.3, 4.6, 1.3), (4.6, 4.9, .95), (4.9, 5.2, .55), (5.2, w / 2 - .75, .25)):       # as high as the front wall there, never above the grass
+        g.doos(-k1, -k0, yf - .5, yf, top, 0, True), g.doos(k0, k1, yf - .5, yf, top, 0, True)
     g.doos(-bx, bx, yb - .3, yf, hz + .45, hz + .12, True)
     g.binnen += [(-bx, bx, yb, yf + .02, -.6, .11, True), (-1.0, 1.0, yb, yb + .5, 0., 1.4, False), (tx - .5, tx + .5, ty - .5, ty + .5, 0., .7, False), (-2.3, -1.2, -4.3, -2.7, 0., .6, True)]
     g.zalen.append((0., yf - .05, .11, 0., 2 * bx - .2, yf - yb - .3, 2.3, 1.9, 1))
