@@ -43,7 +43,7 @@ struct Burgers
         int group=0,nth=0; uint8_t who=0;            // 0 a man, 1 a woman, 2 a child
         double luck=0.;
         // Now.
-        double x=0.,y=0.,z=0.,yaw=0.,pace=0.,side=0.,stuck=0.,px=0.,py=0.; Does does=Does::In;      // px, py: where he was when his place was last worked out
+        double x=0.,y=0.,z=0.,yaw=0.,pace=0.,side=0.,stuck=0.,px=0.,py=0.,file=0.,brake=1.,drift=0.,on=0.; Does does=Does::In;      // px, py: where he was when his place was last worked out; file: 1 where two do not fit beside each other and walk one behind the other; brake: no faster than whoever walks slowly ahead; drift: how fast he goes aside; on: where his way goes, whatever he does on it
         bool seen=false,runs=false,stairs=false;
         bool held=false;                             // the game does something else with him: his day stands still
     };
@@ -78,7 +78,7 @@ struct Burgers
     double Reach=170.;                       // so far round him they are looked after picture by picture
 
 private:
-    double global=0.; int beat=0; struct Near { float x,y,z; int group; }; std::vector<Near> close;      // whoever stands or walks about, in the order of x
+    double global=0.; int beat=0; struct Near { float x,y,z; int group,one; }; std::vector<Near> close;      // whoever stands or walks about, in the order of x
     void Place(Group& g,double dt,const See& see);
     bool Hidden(const Group& g,const See& see) const;
     int LegAt(const Group& g,double at) const;
