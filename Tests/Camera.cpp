@@ -1002,6 +1002,7 @@ void Fairground(const Game& world)
 
 int main()
 {
+    std::setvbuf(stdout,nullptr,_IONBF,0);                 // a test that stops itself still says why
     const auto number=[](const char* name,double otherwise) { const char* s=std::getenv(name); return s?std::atof(s):otherwise; };
     const std::unique_ptr<Game> world=Build();
     const bool before=number("CAMERA_OLD",0.)>0.,trace=number("CAMERA_TRACE",0.)>0.;
