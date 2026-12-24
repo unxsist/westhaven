@@ -3,6 +3,7 @@
 #include "IslandHamletSpel.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <unordered_map>
 
 namespace island::hamlet
@@ -98,6 +99,37 @@ const std::vector<Guest>& Guests()
         }
         return out; }();
     return made;
+}
+// The grass as Tools/gevel/verre2.py draws it (heuvel1 and turf1: `hoogte`). What carries him there is a stair of flat blocks under it: he stood in the grass up to his knees.
+namespace
+{
+double Heuvel(double u,double v)
+{
+    if(v>-.80 || v<-10.5 || std::abs(u)>6.7) return -9.;
+    const double r=std::hypot(u/6.3,(v+5.2)/(v<-5.2?5.1:9.)); if(r>=1.) return -9.;
+    return 3.7*std::pow(1.-std::pow(r,2.6),.8)+.05*std::sin(u*1.7)*std::cos(v*1.3);
+}
+double Zoden(double u,double v)
+{
+    if(v>-.42 || v<-9.08 || u<-6.98 || u>7.55) return -9.;
+    constexpr double Eave=2.15,Rise=2.15,Wide=3.05,Left=-6.7,Last=Left+Wide*2.5;
+    double z=-9.; for(int k=0;k<3;k++) z=std::max(z,Eave+Rise-Rise*std::abs(u-(Left+Wide*(k+.5)))/(Wide*.5));
+    if(u<Left+Wide*3.) z=std::max(z,Eave-.10);
+    if(u>Last) z=std::max(Eave+Rise-(u-Last)*.655,-.3);
+    const double back=std::clamp((-4.4-v)/1.2,0.,1.),flat=u<Last?Eave+Rise-.25:z;
+    return z*(1.-back)+std::max(z,flat)*back+.10+.035*std::sin(u*3.1)*std::cos(v*2.7);
+}
+}
+double Rug(double x,double y,double z)
+{
+    for(const House& h:HouseTable) {
+        const double dx=x-h.x,dy=y-h.y; if(dx*dx+dy*dy>196.) continue;
+        const char* const name=h.model+6; const bool hill=!std::strcmp(name,"Heuvel1"); if(!hill && std::strcmp(name,"Turf1")) continue;
+        const double ox=std::cos(h.yaw),oy=std::sin(h.yaw),u=dx*oy-dy*ox,v=dx*ox+dy*oy,low=z-h.z;
+        if(hill && std::abs(u)<2.6 && v>-6.7 && low<1.6) return 0.;       // in the room, under the hill
+        const double over=(hill?Heuvel(u,v):Zoden(u,v))-low; return over>0. && over<1.6?over:0.;
+    }
+    return 0.;
 }
 bool Taken(double x,double y,double within)
 {

@@ -114,6 +114,8 @@ bool Dieren::Ruikt(Game& g,Dier& b,int i,double dt)
     if(hapt!=i) { hapt=i; hapT=0.; }
     const double up=Zacht(hapT/.45); if(i!=Lang) { b.at.reach=up; b.at.to=geur; b.at.nose=geur.z<b.z+.4?.8:.12; } b.feel.open=.2+.4*up;
     const V3 m=b.body.Mouth(); const double off=std::sqrt((m.x-geur.x)*(m.x-geur.x)+(m.y-geur.y)*(m.y-geur.y)+(m.z-geur.z)*(m.z-geur.z));
+    // Somebody stands in its way and it cannot get its mouth to his hand: a little toss, and it has it after all.
+    if(i!=Lang && hapT>1.7 && off>.55+.1*k && appel>0. && !worp.er && Gooi(g)) { worp.naar=i; worp.lang=.42; return true; }
     if(hapT>.55 && (off<(i==Lang?.55:.14+.12*k) || hapT>(i==Lang?9.:1.7))) Beet(g,i);        // her head has a long way to come down
     return true;
 }
