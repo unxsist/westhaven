@@ -247,7 +247,8 @@ return lerp(pic,lerp(dark,light,k),step(Row,9.5))*lerp(.7,1.,edge);""",{"D":(d,"
 @material("M_StadionSlinger",nanite=False,two_sided=True,max_world_position_offset_displacement=9000.)
 def _():
     """Rolls of paper out of the stands: the strip lies along the way of the throw, its tail leaves the hand last, and it curls. Age in seconds since the throw; each has its own
-    push (custom 0..2, m/s), number (3) and wait (4). The mesh is a strip of 1 m along x that is laid down here."""
+    push (custom 0..2, m/s), number (3) and wait (4). The mesh is a strip of 1 m along x that is laid down here. Close before the eye it is as thin as a thread, or one strip is a
+    black board through the whole picture."""
     uv=node("TextureCoordinate"); wp=node("WorldPosition",world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
     v=code("""
 float s=UV.x, a=Age-Wait, t=max(0.,a-s*1.15), k=1.15;
@@ -256,9 +257,10 @@ float3 p=float3(Vx*e,Vy*e,Vz*e-2.4*max(0.,t-e));
 float grow=saturate(t*1.6), an=s*34.+Seed*6.28+a*2.2;
 p+=float3(cos(an),sin(an)*.6,sin(an))*.13*grow*(.6+.8*Seed);
 float gone=step(0.,a)*saturate((11.-a)*.5);
-float3 w=normalize(float3(sin(an*.5),cos(an*.5),.35))*(UV.y-.5)*.075*gone;
+float3 seen=WP-float3(s*100.,(UV.y-.5)*7.,0.)+p*100.-Eye;
+float3 w=normalize(float3(sin(an*.5),cos(an*.5),.35))*(UV.y-.5)*.075*gone*smoothstep(150.,450.,length(seen));
 float3 now=(p+w)*100.; float floor_=320.-WP.z; now.z=max(now.z,floor_+Seed*3.);
-return now-float3(s*100.,(UV.y-.5)*7.,0.);""",{"UV":uv,"WP":wp,"Age":number("Age",99.),"Vx":custom(0,0.),"Vy":custom(1,0.),"Vz":custom(2,0.),"Seed":custom(3,.3),"Wait":custom(4,0.)})
+return now-float3(s*100.,(UV.y-.5)*7.,0.);""",{"UV":uv,"WP":wp,"Eye":node("CameraPositionWS"),"Age":number("Age",99.),"Vx":custom(0,0.),"Vy":custom(1,0.),"Vz":custom(2,0.),"Seed":custom(3,.3),"Wait":custom(4,0.)})
     prop(v,MP.MP_WORLD_POSITION_OFFSET)
     c=code("float k=frac(Seed*7.7); return k<.62?float3(.90,.90,.88):k<.86?float3(.03,.03,.034):float3(.95,.60,.05);",{"Seed":custom(3,.3)})
     prop(c,MP.MP_BASE_COLOR); prop(node("Constant",r=.85),MP.MP_ROUGHNESS); prop(code("return C*.22;",{"C":c}),MP.MP_EMISSIVE_COLOR)

@@ -1,4 +1,5 @@
 #include "IslandSim.h"
+#include "IslandSolid.h"
 #include "IslandCityPlan.h"
 #include "IslandCityFloor.h"
 #include <algorithm>
@@ -144,6 +145,13 @@ const RailDeck* RailDeckAt(int station)
         return out;
     }();
     return &all[size_t(station)];
+}
+
+// The landing stage of Westerstad has a rope at knee height along both sides. Measured (IslandCuts.inl) it is a wall, and the one on the side of the land shuts the
+// lift. The railing on the side of the water stands in RailDecks below; the bollards stay solid as they are measured.
+void OwnRails(const std::string& mesh,std::vector<Cut>& cuts)
+{
+    if(!mesh.compare(0,18,"SM_RailLuchtSteige")) cuts.erase(std::remove_if(cuts.begin(),cuts.end(),[](const Cut& c) { return max(c.halfX,c.halfY)>1.f; }),cuts.end());
 }
 
 Waypoint RailDeck::At(double u,double v,double z) const { const double c=std::cos(yaw),s=std::sin(yaw); return {x+c*u-s*v,y+s*u+c*v,z}; }

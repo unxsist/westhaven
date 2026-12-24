@@ -163,7 +163,7 @@ bool Dieren::Vol(const Game& g,const Dier& b,double x,double y,double yaw,double
 {
     const int who=int(b.soort); const Aard& a=Van(who); const double k=b.scale,c=std::cos(yaw),s=std::sin(yaw),c0=std::cos(b.yaw),s0=std::sin(b.yaw),r=a.half*k;
     const bool sea=a.waar==Waar::Zee; const double at=z+(sea?-.3*k:a.step*k);
-    const double u[3]={a.front*k-r*.6,(a.front+a.rear)*.5*k,a.rear*k*.72+r*.4}; const int n=a.front-a.rear>3.?3:2;
+    const double u[3]={a.front*k-r*.6,(a.front+a.rear)*.5*k,a.rear*k*.72+r*.4}; const int n=u[0]-u[2]>1.7*std::max(.55,r)?3:2;        // and its middle, when a post or the corner of a wall would fit between the two others
     zelf=who; bool full=false;
     for(int q=0;q<3 && !full;q++) {
         if(n==2 && q==1) continue;
@@ -923,7 +923,7 @@ double Dieren::Boven(double z) const { if(!Busy()) return 1.e9; const double low
 bool Dieren::Vaart(double yaw,bool pijl)
 {
     if(stap!=Stap::Rijdt || mount<0) return false;
-    Dier& b=all[size_t(mount)]; if(pijl && (b.air || b.swims)) return false;
+    Dier& b=all[size_t(mount)]; if((pijl && (b.air || b.swims)) || pad.gaat) return false;             // strolling by itself, with him looking about, it walks over an arrow and under a ring at its own pace
     if(pijl && std::cos(b.yaw-yaw)>.3) b.yaw=Rond(b.yaw+Rond(yaw-b.yaw)*.25);
     vaart=pijl?1.5:1.1; ++vaarten; b.joy=std::max(b.joy,1.1); cheer=std::max(cheer,1.6); if(b.call<=0. && (vaarten&1)) { b.call=.9; ++b.voices; const V3 q=b.body.Mouth(); Tell(Zeg::Stem,q.x,q.y,q.z,b.scale,mount); } return true;
 }

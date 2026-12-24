@@ -265,16 +265,16 @@ void AIslandPilot::JumpTo(const FPlace& To)
     if(To.Trip>=0) Game.Travel(To.Trip);
     else {
         double X=To.X, Y=To.Y, Yaw=Game.Player().yaw;
-        Pose Road;
+        double Below=-99.;
         if(To.Who!=Who::None) {
             // A few steps in front of his friend, face to face.
             const Friend& F=FriendOf(To.Who);
             X+=FMath::Cos(F.yaw)*(Game.Driving()?11.:5.5); Y+=FMath::Sin(F.yaw)*(Game.Driving()?11.:5.5); Yaw=F.yaw+PI;
-        } else if(Game.Driving() && Atlas->OnRoad(X,Y,220.,Road)) { X=Road.x; Y=Road.y; Yaw=Road.yaw; }
-        else if(To.Job>=0) X-=7.;
+        } else if(To.Job>=0 && !Game.Driving()) X-=7.;
+        if(To.Seen>=0) for(const Spot& S:island::Atlas::Spots()) if(S.mark==To.Seen) Below=S.floor;      // a cave has its floor under the mountain; there he stands on his own feet
         if(To.Name==TEXT("Dino-eiland")) Yaw=PI*.5;                 // he looks at the gate
-        else if(To.Yaw<8. && Game.active==Foot) Yaw=To.Yaw;       // and here at what there is to see
-        Game.Teleport(X,Y,Yaw);
+        else if(To.Yaw<8. && (Game.active==Foot || Below>-90.)) Yaw=To.Yaw;       // and here at what there is to see
+        if(To.Who!=Who::None) Game.Teleport(X,Y,Yaw); else Atlas->Bring(Game,X,Y,Yaw,Below);
     }
     Arrive();
 }
