@@ -28,6 +28,8 @@ def golf():
         rand = np.column_stack([x, -in_ + .35 + f * 1.0])
         rand[:, 1] = np.minimum(rand[:, 1], -.04)
         p.plate(np.vstack([rand, [(w / 2, -in_ - .1), (-w / 2, -in_ - .1)]]), (), z + .08, .30, "stuc", WHITE)
+        # and on, over the whole house: it ended behind the balconies, and between every two floors a slit of 30 cm stood open in the sides and the back
+        p.plate(rechthoek(-w / 2 - .03, w / 2 + .03, -in_ - .1, -d - .03), (), z + (.08 if e < n else .05), .30 if e < n else .27, "stuc", WHITE)
         strook(p, rand, [(0, -.24), (.07, -.20), (.07, .06), (0, .10)], "gloss", zee[min(7, e)], False, z=z, smooth=60)
         if e == n:
             break

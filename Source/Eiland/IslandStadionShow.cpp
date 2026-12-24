@@ -528,7 +528,7 @@ void FStadionShow::Words(double Dt)
         case voetbal::Says::Kick: Play(ESound::ball_kick,.55+.02*W.hard,P,1.04-.004*W.hard); break;
         case voetbal::Says::Pass: Play(ESound::ball_kick,.42,P,1.16+.1*FMath::Frac(W.x*.37)); break;
         case voetbal::Says::Shot: {
-            if(Sounds.Has(ESound::stadion_schot)) Play(ESound::stadion_schot,1.15,P); else Play(ESound::ball_kick,1.1,P,.92);
+            if(Sounds.Has(ESound::stadion_schot)) Play(ESound::stadion_schot,.85,P); else Play(ESound::ball_kick,1.1,P,.92);
             Play(ESound::whoosh,.35,P,1.3);
             for(int i=0;i<12;i++) Pawn.Effects.Emit(P+FVector(0.,0.,.06),FVector(Pawn.Effects.Random.FRandRange(-1.6,1.6),Pawn.Effects.Random.FRandRange(-1.6,1.6),Pawn.Effects.Random.FRandRange(.6,2.4)),FLinearColor(.20f,.36f,.07f,.8f),EIslandMask::Leaf,.6,.032,-.01,6.2,7.);
             break; }
