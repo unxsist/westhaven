@@ -780,7 +780,17 @@ public:
         #undef S
         FString Long; const double Began=FPlatformTime::Seconds();
         island::wijk::Warm();
-        for(const FStep& Each:Steps) { const double At=FPlatformTime::Seconds(); (this->*Each.Do)(); const double Took=FPlatformTime::Seconds()-At; if(Took>.15) Long+=FString::Printf(TEXT(" %s %.2f"),Each.Name,Took); }
+        // The bar on the picture he looks at moves along with every step, by how long each one takes (seconds, measured in the package of 24 Dec); what is not named is short.
+        const auto Weight=[](const TCHAR* Name) {
+            const TPair<const TCHAR*,double> Slow[]={{TEXT("Region"),1.3},{TEXT("Vehicles"),.6},{TEXT("Garage"),.8},{TEXT("Railroad"),1.9},{TEXT("GroundMesh"),1.4},{TEXT("People"),.9},{TEXT("Nature"),.95},{TEXT("Noord"),.6},{TEXT("Solids"),2.}};
+            for(const auto& Each:Slow) if(!FCString::Strcmp(Each.Key,Name)) return Each.Value;
+            return .1;
+        };
+        double All=0.,Done=0.,Drawn=Began; for(const FStep& Each:Steps) All+=Weight(Each.Name);
+        for(const FStep& Each:Steps) {
+            const double At=FPlatformTime::Seconds(); (this->*Each.Do)(); const double Now=FPlatformTime::Seconds(),Took=Now-At; if(Took>.15) Long+=FString::Printf(TEXT(" %s %.2f"),Each.Name,Took);
+            Done+=Weight(Each.Name); if(Now-Drawn>.3) { Pawn->ShowLoading(.12+.5*Done/All); Drawn=FPlatformTime::Seconds(); }
+        }
         UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_CLOCK built in %.2f s:%s"),FPlatformTime::Seconds()-Began,*Long);
     }
 };
@@ -1107,7 +1117,6 @@ void FIslandBuilder::Roadbed()
 namespace island::shape { bool Sill(double x,double y,double& z); }      // IslandShape.cpp
 void FIslandBuilder::GroundMesh()
 {
-    Pawn->ShowLoading(.36);
     // Match the simulation's coast and passes, in individually culled tiles.
     constexpr int Span=LandSpan,NX=LandNX,NY=LandNY;
     const auto Coordinate=[](int I) { return LandAt(I); };

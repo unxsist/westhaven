@@ -121,6 +121,35 @@ double Ground(double x,double y,double land)
     const double off=(A-1.31)*r; return off<=0.?h:h+(land-h)*Ease_(off/(13.+.8*std::max(0.,h-std::max(land,-8.))));
 }
 
+// The slopes beside the village keep nature away (Taken), because the slide and the rails run there: so the village plants its own garden on them, in drifts of
+// one kind, from the wall of the last house to where the wild land takes over. Nothing in it is solid, and nothing reaches the slide or the cabin.
+const std::vector<Plant>& Garden()
+{
+    static const std::vector<Plant> all=[] {
+        std::vector<Plant> out; if(!Open) return out;
+        constexpr double Broad[Kinds]={1.35,1.25,1.,1.5,1.1,1.,1.4,1.2},Tall[Kinds]={1.56,1.29,1.09,2.,1.6,1.8,1.03,.8};
+        unsigned dice=77123u; const auto roll=[&] { dice=dice*1664525u+1013904223u; return double(dice>>8)/16777216.; };
+        const Waypoint low=At(RopeLowR,RopeA,Level(0)),high=At(RopeHighR,RopeA,Level(Rows-1)); const double run=std::hypot(high.x-low.x,high.y-low.y);
+        for(double s:{1.,-1.}) for(double r=30.;r<98.;r+=2.1) for(double along=1.4;along<(1.33-Wide)*r+4.;along+=2.1) {
+            const double rr=r+(roll()-.5)*1.7,a=s*(Wide+(along+(roll()-.5)*1.7)/rr),luck=roll(),pick=roll(),big=roll(),yaw=roll()*2.*Pi,wild=std::max(0.,(std::abs(a)-1.33)*rr);
+            const Waypoint p=At(rr,a); const double z=Terrain(p.x,p.y); if(z<2.4 || luck>.74-.1*wild) continue;
+            if(std::hypot(p.x+2014.,p.y-3203.)<18.) continue;                       // a crag of the wild land stands there
+            if((std::abs(a)-Wide)*rr<1.5 || (rr>Edge(Rows-1)-3. && rr<Edge(Rows-1)+8. && (std::abs(a)-Wide)*rr<15.)) continue;           // the wall of the terraces, and the landings on top
+            // Drifts: what grows at a place depends on the place, with now and then a stranger in between.
+            const double drift=std::sin(p.x*.171+1.3)+std::sin(p.y*.149-.7)+std::sin((p.x+p.y)*.093+2.1); int kind=std::clamp(int((drift+3.)/6.*Kinds),0,Kinds-1); if(pick<.22) kind=int(pick/.22*Kinds)%Kinds;
+            const double size=.95+.55*big,wide=Broad[kind]*size,tall=Tall[kind]*size;
+            double slope=0.,least=z; for(int k=0;k<4;k++) { const double h=Terrain(p.x+std::cos(k*Pi*.5)*.5*size,p.y+std::sin(k*Pi*.5)*.5*size); slope=std::max(slope,std::abs(h-z)/(.5*size)); least=std::min(least,h); }
+            if(slope>1.5) continue;
+            bool clear=true;
+            for(const Waypoint& q:All().slide) if(std::hypot(q.x-p.x,q.y-p.y)<wide+1.3 && q.z<z+tall+.9) { clear=false; break; }
+            const double u=((p.x-low.x)*(high.x-low.x)+(p.y-low.y)*(high.y-low.y))/(run*run),off=std::abs((p.x-low.x)*(high.y-low.y)-(p.y-low.y)*(high.x-low.x))/run;
+            if(!clear || (u>-.08 && u<1.08 && off<wide+1.9)) continue;
+            out.push_back({kind,p.x,p.y,least-.05,yaw,size});
+        }
+        return out;
+    }();
+    return all;
+}
 std::vector<Waypoint> Stands()
 {
     std::vector<Waypoint> all; if(!Open) return all;

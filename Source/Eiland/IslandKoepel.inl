@@ -35,6 +35,14 @@ void FIslandBuilder::Koepel()
         else if(T.sort==2) Loose(*Name,Brittle::Stall,T.x,T.y,T.z,H,1.,2.4);
         else Loose(*Name,Brittle::Stall,T.x,T.y,T.z,H,1.,2.4);
     }
+    // ---- The hanging garden on both slopes.
+    {
+        static const struct { const TCHAR* Id; const TCHAR* Parts[2]; } Kinds[kd::Kinds]={
+            {TEXT("bush_hibis"),{TEXT("_wood"),TEXT("_foliage")}},{TEXT("bush_azalea_a"),{TEXT("_wood"),TEXT("_foliage")}},{TEXT("bush_azalea_b"),{TEXT("_wood"),TEXT("_foliage")}},{TEXT("bush_roos_a"),{TEXT("_wood"),TEXT("_foliage")}},
+            {TEXT("bush_heliconia_a"),{TEXT("_foliage"),nullptr}},{TEXT("agave_zilver_a"),{TEXT(""),nullptr}},{TEXT("bush_naupaka_a"),{TEXT("_foliage"),nullptr}},{TEXT("flowers_patch_a"),{TEXT(""),nullptr}}};
+        for(const auto& P:kd::Garden()) for(const TCHAR* Part_:Kinds[P.kind].Parts) if(Part_) if(auto* Bed=Stock(FString(TEXT("nature/"))+Kinds[P.kind].Id+Part_).Group)
+            Bed->AddInstance(FTransform(FRotator(0.,Deg(P.yaw),0.),FVector(P.x,P.y,P.z)*100.,FVector(P.size)));
+    }
     // ---- The little square half way, with its well and its olive tree; the gate and the mills on the rim.
     { const Waypoint Well=kd::At(kd::Edge(4)+5.4,0.,kd::Level(4)),Tree=kd::At(kd::Edge(4)+5.6,.062,kd::Level(4)); Stad(TEXT("Put"),Well.x,Well.y,Well.z,0.); Stad(TEXT("Olijf"),Tree.x,Tree.y,Tree.z,30.); }
     const Waypoint Gate=kd::At(kd::PoortR,0.,kd::Level(kd::Rows-1)); Stad(TEXT("Klokpoort"),Gate.x,Gate.y,Gate.z,0.);
@@ -53,5 +61,5 @@ void FIslandBuilder::Koepel()
     for(int Row=1;Row<kd::Rows;Row++) for(double A:{-.78,-.12,.52}) {
         const double R=kd::Edge(Row)+(Nth%2?1.3:2.3),Turn=A+(Row%3)*.09,Half=5.5/R; const Waypoint P=kd::At(R,Turn-Half),Q=kd::At(R,Turn+Half);
         Stroll({P.x,P.y},{Q.x,Q.y},kd::Level(Row),Nth%3==1?EFigure::Kids:EFigure::Town,Dice.RandRange(0,999),true); Nth++; }
-    UE_LOG(LogTemp,Display,TEXT("KOEPEL %d houses, %d domes, %d lanterns, %d things"),int(kd::Houses().size()),int(kd::Domes().size()),int(kd::Lamps().size()),int(kd::Things().size()));
+    UE_LOG(LogTemp,Display,TEXT("KOEPEL %d houses, %d domes, %d lanterns, %d things, %d plants"),int(kd::Houses().size()),int(kd::Domes().size()),int(kd::Lamps().size()),int(kd::Things().size()),int(kd::Garden().size()));
 }
