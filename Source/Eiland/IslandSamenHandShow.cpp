@@ -63,7 +63,7 @@ void AIslandPilot::SamenHands(double Dt)
             break;
         case Does::Selfie:
             if(!T.click) { if(Loud>.01) Sounds.Play(ESound::radio_beep,.25*Loud,Pan,1.4); break; }
-            H.Flash=0.; Shake(.3f,.1f); Lore.Cheered++; if(Loud>.01) Sounds.Play(ESound::camera_flash,.6*Loud,Pan);
+            H.Flash=0.; H.Snap=Who; Shake(.3f,.1f); Lore.Cheered++; if(Loud>.01) Sounds.Play(ESound::camera_flash,.6*Loud,Pan);
             samenbrug::Snaps(*this,TEXT("samen"),Who);
             break;
         case Does::Ball: if(Loud>.01) Sounds.Play(ESound::pop,.30*Loud,Pan,.75); if(T.holds) Shake(.3f,.07f); break;
@@ -203,13 +203,13 @@ void FSketch::SamenHand()
             if(X>70. && X<W-70. && !(X<330. && Flat.Y/S>H-430.)) { Card(X,Y,116.,52.,Glass,25.); Mark(Dash::Play::Smile,X-28.,Y-1.,40.,40.); Key(Pad?TEXT("View"):TEXT("U"),X+26.,Y,Pad?30.:36.); }
         }
     }
-    // The flash, and the picture that comes out of it.
+    // The flash, and the picture that comes out of it: beside their heads, with the two who were on it, also when they have let go by then.
     if(M.Hand.Flash<3.4) {
         const double T1=M.Hand.Flash; if(T1<.5) Rect(FLinearColor(1.f,1.f,1.f,float(.95*FMath::Exp(-T1*9.))),0.,0.,W,H);
-        const double In1=FMath::SmoothStep(.15,.5,T1), Out=FMath::SmoothStep(2.7,3.3,T1), K=In1*(1.-.7*Out), X=FMath::Lerp(X0,W-70.,Out), Y=FMath::Lerp(H*.40,60.,Out);
-        if(K>.05 && T.with>=-1) {
-            const int Who=H1.With>=0?H1.With:T.with; Card(X,Y,250.*K,280.*K,White,12.); Card(X,Y-20.*K,222.*K,206.*K,Ink(0x7fd0ff),8.);
-            if(Who>=0) { Kid(L.face,L.slot,X-48.*K,Y-10.*K,112.*K); Kid(M.Buddies[Who&7].Face,Who&7,X+48.*K,Y-10.*K,112.*K); }
+        const double In1=FMath::SmoothStep(.15,.5,T1), Out=FMath::SmoothStep(2.7,3.3,T1), K=In1*(1.-.7*Out), X=FMath::Lerp(X0-FMath::Min(W*.26,430.),W-70.,Out), Y=FMath::Lerp(H*.36,60.,Out);
+        if(const int Who=M.Hand.Snap; K>.05 && Who>=0) {
+            Card(X,Y,250.*K,280.*K,White,12.); Card(X,Y-20.*K,222.*K,206.*K,Ink(0x7fd0ff),8.);
+            Kid(L.face,L.slot,X-48.*K,Y-10.*K,112.*K); Kid(M.Buddies[Who&7].Face,Who&7,X+48.*K,Y-10.*K,112.*K);
             Mark(Dash::Play::Hug,X,Y+106.*K,42.*K,42.*K);
         }
     }

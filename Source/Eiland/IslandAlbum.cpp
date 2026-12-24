@@ -102,6 +102,7 @@ bool AIslandPilot::AlbumStand(int With,int Place,FVector& From,FVector& To) cons
     const double Long=bWalks?0.:Game.Ride().length;
     FVector At(P.x,P.y,P.z+(bWalks?.86:FMath::Min(1.6,.35+Long*.12)));
     double Face=P.yaw, Off=bWalks?2.55:1.6+Long*1.05, Up=bWalks?.35:.5+Long*.10;
+    if(const auto& Two=Game.twosome; Album->Why==TEXT("samen") && Two.Busy() && Two.what==Twosome::Does::Selfie) Face=(Two.first?Two.me:Two.you).yaw;      // both look into the camera of whoever holds it
     if(Album->Why==TEXT("taart")) Face+=1.35;                                       // from the side: before him stands the oven
     if(HomeOthers.IsValidIndex(With)) {                                             // both of them, side by side in the picture
         const FVector Him=HomeOthers[With].At;

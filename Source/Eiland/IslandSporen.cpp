@@ -218,8 +218,8 @@ void AIslandPilot::UpdateSporen(double Dt)
     if(Cold>.05 && bFoot && Game.Roof(P.x,P.y,P.z)>P.z+12.) {
         const double Rate=Speed>4.?.85:Speed>1.?.5:.33; S.Breath=FMath::Frac(S.Breath+Dt*Rate);
         if(S.Breath<.30 && Fx.Random.FRand()<Dt*26.) {
-            const FVector Mouth=Me+Ahead*.17+FVector(0.,0.,1.03);
-            auto& M=Fx.Emit(Mouth,Ahead*(.55+Speed*.9)+FVector(Any(-.08,.08),Any(-.08,.08),Any(.02,.14)),FLinearColor(.93f,.96f,1.f,float(.46*Cold*(1.-S.Breath*2.2))),Mask::Smoke,Any(.9,1.7),.045,.30,-.05,Any(-.6,.6)); M.Drag=2.6; M.Wind=.5;
+            const FVector Mouth=Me+Ahead*.17+FVector(0.,0.,1.03); const double Runs=FMath::Clamp((Speed-1.5)/3.,0.,1.);      // he runs on through it: then it hung between him and the lens, over his whole back
+            auto& M=Fx.Emit(Mouth,Ahead*(.55+Speed*.9)+FVector(Any(-.08,.08),Any(-.08,.08),Any(.02,.14)),FLinearColor(.93f,.96f,1.f,float(.46*(1.-.72*Runs)*Cold*(1.-S.Breath*2.2))),Mask::Smoke,Any(.9,1.7)*(1.-.55*Runs),.045,.30*(1.-.4*Runs),-.05,Any(-.6,.6)); M.Drag=2.6; M.Wind=.5;
         }
     }
 

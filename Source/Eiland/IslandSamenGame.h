@@ -91,7 +91,7 @@ struct FSamen
     int Hit=0;                                                // snowballs of friends that reached him
     TArray<island::samen::Event> Waiting;                     // what they built and is not in his world yet: a few at a time
     // Something with two on foot (IslandSamenHand.h): the row of pictures to choose from, the ball, the flash of the camera.
-    struct { bool bRow=false; int Pick=1, With=-1, Seen=0, Note=-1; double Age=0., Flash=9., Off=0.; UStaticMeshComponent* Ball=nullptr; } Hand;
+    struct { bool bRow=false; int Pick=1, With=-1, Snap=-1, Seen=0, Note=-1; double Age=0., Flash=9., Off=0.; UStaticMeshComponent* Ball=nullptr; } Hand;
     struct FPair { uint8 What=0, With=0, By=0; bool bFirst=false, bThrows=false; uint32 Began=0, Thrown=0; } Pairs[island::samen::Most];      // what the others do with each other
     struct { TArray<int> Queue; int Shown=-1, Missions=0; double Age=9., Next=0., Rode=0., Built=0., Fires[2]{}, Stays[14]{}, Too[island::Gedaan::Many-island::Gedaan::Cable]{}, Turned=-9.; int Cups=-1, Cakes=-1, Leaf=0, Way=1, Wish=-1, WishWho=-1; double WishAge=0.; bool bOpen=false; } Book;      // what they do for the first time (IslandSamenBoekShow.cpp)
     island::Verkeer Road; island::Rommel Rommel; island::Beesten Beesten;      // the same cars on both screens, the same cones and crates that fly, the same dinosaurs and herds

@@ -30,6 +30,8 @@
                 const double Yaw=2.*FMath::Atan2(N.q.z,N.q.w); if(T>1.5 && Walks(N.x-2.3*FMath::Sin(Yaw),N.y+2.3*FMath::Cos(Yaw),1.,false) && Every(T,.6) && Rust()) Tap(EKeys::E); return false;
             };
             const auto& City1=Trip(4).start; const auto& Quay1=Trip(2).start;
+            // -SamenMeet: ten seconds of every thread, part by part (Saved_n\Profiling\CSV), at the three places that cost the most. Only ever by hand.
+            const auto Meet=[=,this](double T,double From) { static const bool bMeet=FParse::Param(FCommandLine::Get(),TEXT("SamenMeet")); if(bMeet && GEngine && At(T,From)) GEngine->Exec(GetWorld(),TEXT("csvprofile frames=600")); };
             Sky(Climate::Sunny,15.6);
             Then(TEXT("hallo"),2.,[=,this](double,bool F) { if(F) Aside1(-300.,-30.,0.); }); Tel(TEXT("tel"));
             Then(TEXT("avond hallo"),7.,[=,this](double T,bool) { if(Part==1 && At(T,.6)) Game.twosome.Ask(Twosome::Does::Five,Samen->Link.slot==0?1:0,Game); if(T>6.8) Did(TEXT("hallo"),true); });
@@ -37,7 +39,7 @@
             Then(TEXT("wagen"),1.2,[=,this](double,bool F) { if(!F) return; Loose1(); if(Part==1) Aside1(-300.,-30.,0.); else Put(-304.,2.2,FMath::Max(0.,double(Terrain(-304.,2.2))),0.);      /* on the side of the engine: a low fence runs along the yard */ if(Part==1) { Game.Summon(Engine1); if(Game.active!=Foot) { Pose P=Game.Player(); P.x=-300.; P.y=-2.; P.yaw=0.; P.speed=0.; Game.fleet[Game.active]=P; UpdateWorld(0.); } } });
             Then(TEXT("avond instappen"),16.,[=,this](double T,bool F) { if(F) bMark=false; if(!Samen) return; if(Part==2) bMark=Boards1(T); else bMark|=He().Now.mode==samen::Mode::Guest; if(T>15.8) { Did(TEXT("instappen"),bMark); Loose1(); } });
             Then(TEXT("avond stad"),46.,[=,this](double T,bool) {
-                if(!Samen) return; if(Part==1) { if(Game.active!=Foot) Steers1(City1.x,City1.y,19.); if(At(T,3.)) Tap(EKeys::H); }
+                Meet(T,14.); if(!Samen) return; if(Part==1) { if(Game.active!=Foot) Steers1(City1.x,City1.y,19.); if(At(T,3.)) Tap(EKeys::H); }
                 else { Hold(EKeys::F,T>6. && int(T)%9<6); Look(FMath::Sin(T*.7)*.5,0.); }
                 if(T>45.8) Loose1();
             });
@@ -56,7 +58,7 @@
             // Snowballs, or water: each behind his own bales.
             Then(TEXT("stil"),2.,[=,this](double,bool F) { if(F) { Loose1(); Aside1(-300.,-30.,0.); } }); Tel(TEXT("tel"));
             Then(TEXT("avond gevecht"),100.,[=,this](double T,bool F) {
-                if(!Samen) return; static double Over1=0.; if(F) { bMark=false; Over1=0.; if(Part==1) SamenFun(int(samen::Fun::Fight)); } if(!Game.romp.In() && !bMark) Yes(T);
+                Meet(T,40.); if(!Samen) return; static double Over1=0.; if(F) { bMark=false; Over1=0.; if(Part==1) SamenFun(int(samen::Fun::Fight)); } if(!Game.romp.In() && !bMark) Yes(T);
                 if(Game.romp.round.phase==samen::Phase::Plays) { bMark=true; const auto& N=He().Now; const Pose& Me=Game.Player(); ViewYaw=FMath::Atan2(N.y-Me.y,N.x-Me.x); Hold(EKeys::A,int(T*.7)%4==1); Hold(EKeys::D,int(T*.7)%4==3); if(Every(T,.9)) Tap(EKeys::E); }
                 else for(const FKey& Key:{EKeys::A,EKeys::D}) Hold(Key,false);
                 if(bMark && (!Game.romp.round.id || Game.romp.round.phase==samen::Phase::Over)) Over1+=Dt;
@@ -70,7 +72,7 @@
                 else { if(!Game.company.Busy() && T>2.) { const auto& N=He().Now; if(N.mode==samen::Mode::Ride && Every(T,1.2)) { Pose P=Game.fleet[Foot]; P.x=N.x; P.y=N.y+1.; P.z=N.z+1.; Game.fleet[Foot]=P; UpdateWorld(0.); Tap(EKeys::E); } } bMark=Game.company.Busy(); }
                 if(T>8.8) Did(TEXT("aan boord"),bMark);
             });
-            Then(TEXT("avond zee"),30.,[=,this](double T,bool) { if(!Samen) return; if(Part==1) { Hold(EKeys::W,Game.active!=Foot && T<27.); Hold(EKeys::A,int(T)%11==5); Hold(EKeys::D,int(T)%11==9); if(At(T,12.)) Tap(EKeys::H); } else Look(FMath::Sin(T*.35)*.6,0.); if(T>29.8) Loose1(); });
+            Then(TEXT("avond zee"),30.,[=,this](double T,bool) { Meet(T,11.); if(!Samen) return; if(Part==1) { Hold(EKeys::W,Game.active!=Foot && T<27.); Hold(EKeys::A,int(T)%11==5); Hold(EKeys::D,int(T)%11==9); if(At(T,12.)) Tap(EKeys::H); } else Look(FMath::Sin(T*.35)*.6,0.); if(T>29.8) Loose1(); });
             // And when it is dark the fireworks, each with his own hand on it: three times together, and then the big one for two.
             Sky(Climate::Sunny,21.);
             Then(TEXT("strand"),2.,[=,this](double,bool F) { if(!F) return; Loose1(); if(Game.company.Busy()) Game.company.Out(Game); const FVector& R1=Kerst.Rack; Aside1(R1.X-3.2,R1.Y,0.); }); Tel(TEXT("tel"));
