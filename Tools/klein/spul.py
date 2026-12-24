@@ -142,7 +142,7 @@ def wiel():
     t = Mesh("t"); t.lathe(prof, "Satin", INK, 40, crease=50)
     for i in range(24):
         a = i * TAU / 24; t.boxes([(0, 0, 0)], [(.0032, .004, 2 * w * .84)], "Satin", INK, .0008, Rm=rot(a), uvoff=None) if False else None
-    t.lathe([(0, w * .55), (r * .30, w * .62), (r * .40, w * .30), (r * .60, w * .42), (r * .64, w * .86), (r * .62, w)], "Gloss", "#ffc629", 32, crease=30); t.lathe([(r * .62, -w), (r * .60, -w * .6), (0, -w * .5)], "Gloss", "#ffc629", 32, crease=30)
+    t.lathe([(r * .62, w), (r * .64, w * .86), (r * .60, w * .42), (r * .40, w * .30), (r * .30, w * .62), (0, w * .55)], "Gloss", "#ffc629", 32, crease=30); t.lathe([(0, -w * .5), (r * .60, -w * .6), (r * .62, -w)], "Gloss", "#ffc629", 32, crease=30)
     for i in range(5):
         a = i * TAU / 5; t.ball(r * .47 * math.cos(a), r * .47 * math.sin(a), w * .42, .0036, .0036, .003, "Chrome", WHITE, 10, 6)
     t.ball(0, 0, w * .62, .0060, .0060, .004, "Chrome", WHITE, 14, 8)

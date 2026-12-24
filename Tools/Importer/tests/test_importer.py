@@ -420,6 +420,29 @@ class Workshop(unittest.TestCase):
         self.at(n, "done")
         return shopfile.read(shopfile.OWN, [])[-1]["id"]
 
+    def test_the_colour_of_its_maker(self):
+        meta = '<Item><modelName>%s</modelName>\n<colors><Item><indices content="char_array">\n 88 0 0 156 </indices></Item></colors></Item>'
+        n = self.drop("a.zip", pretend.make_mod("odd", ["nobody_1"], meta % "other" + meta.replace("88", "111") % "odd"))
+        self.at(n, "ask")
+        self.assertEqual(self.shop.find(n)["paint_guess"], "#f7f7f2")
+        self.shop.answer(n, {"new": {"name": "White", "kind": "car", "paint": ""}})
+        self.at(n, "done")
+        n = self.drop("b.zip", pretend.make_mod("plain", ["nobody_2"]))      # nothing written down: it stays as it came
+        self.at(n, "ask")
+        self.assertEqual(self.shop.find(n)["paint_guess"], "")
+        self.shop.answer(n, {"new": {"name": "Plain", "kind": "car", "paint": ""}})
+        self.at(n, "done")
+        self.assertEqual([r["paint"] for r in self.shop.rides() if r["group"] == "own"], ["#f7f7f2", "#C8CDD0"])
+
+    def test_a_question_holds_the_clock(self):
+        self.at(self.drop("a.zip", self.mod("Mini")), "done")
+        self.until(lambda: self.shop.state()["left"] is not None)
+        n = self.drop("b.zip", pretend.make_mod("odd", ["nobody"]))
+        self.at(n, "ask")
+        self.assertIsNone(self.shop.state()["left"])
+        self.shop.forget(n)
+        self.assertIsNotNone(self.shop.state()["left"])
+
     def test_a_ride_that_is_not_on_the_list(self):
         self.assertEqual(self.own(), "OldBus")
         mine = next(r for r in self.shop.rides() if r["id"] == "OldBus")

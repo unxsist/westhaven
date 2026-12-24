@@ -46,6 +46,7 @@ from pathlib import Path
 runpy.run_path(str(Path(__file__).with_name("Surfaces.py")))
 # What a project that begins with nothing hasn't got yet, and no other script brings in.
 runpy.run_path(str(Path(__file__).with_name("Fresh.py")))
+runpy.run_path(str(Path(__file__).with_name("Signs.py")))           # tea and seeds instead of beer and tobacco on the old shops
 
 # The open world: ground, leaves, windows and lamps at night, textured skins.
 runpy.run_path(str(Path(__file__).with_name("Nature.py")))

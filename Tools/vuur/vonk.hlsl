@@ -9,6 +9,9 @@ struct Vonk {
     float3 ball(uint i,uint salt) { float z=rnd(i,salt)*2.f-1.f,a=rnd(i,salt+1u)*6.2831853f,r=sqrt(max(0.f,1.f-z*z)); return float3(cos(a)*r,sin(a)*r,z); }
     float e(float t) { return (1.f-exp(-drag*t))/drag; }
     float f(float t) { return (1.f-exp(-3.f*t))/3.f; }
+    // Which way it flies then (without the flutter): both pieces of a tail that meet there get the same answer, so they meet without a gap.
+    float3 heen(float t) { float3 d=way*exp(-drag*t)+fall*(1.f-exp(-drag*t)); if(t>splitAt) d=d+child*exp(-drag*(t-splitAt)); return d; }
+    float3 golf(float3 p,float far_,float klok) { float w1=sin(klok*2.3f+p.z*.11f+phase),w2=sin(klok*3.1f+p.z*.07f+phase*2.f),w3=sin(klok*4.7f+p.z*.55f+phase*3.f)*.4f; return p+float3(w1+w3,w2-w3,w1*w2*2.f)*far_; }
     // Where a star is, t seconds after the bang: thrown out, slowed by the air, falling, carried by the wind.
     float3 at(float t) {
         float E=e(t);
@@ -25,7 +28,7 @@ uint kind=uint(D0.y); float flash=D0.y-floor(D0.y);
 V.seed=uint(D0.z); V.drag=D3.y; V.fall=float3(D6.x,D6.y,-D3.z/D3.y); V.way=float3(0.f,0.f,0.f); V.child=float3(0.f,0.f,0.f); V.splitAt=1.e6f; V.swing=0.f; V.phase=0.f;
 float t=Klok-D0.x; if(t<-2048.f) t+=4096.f;
 float life=D0.w, bright=0.f, wide=D4.w, heat=0.f, ends=1.f, reach=3.4f, blob=0.f;
-float3 A=float3(0.f,0.f,0.f), B=float3(0.f,0.f,0.f), col=float3(D1.x,D1.y,D1.z);
+float3 A=float3(0.f,0.f,0.f), B=float3(0.f,0.f,0.f), bocht=float3(0.f,0.f,0.f), col=float3(D1.x,D1.y,D1.z);
 float3 one=float3(D1.x,D1.y,D1.z), two=float3(D2.x,D2.y,D2.z);
 // A frame round the axis of this shell.
 float3 axis=normalize(float3(D7.x,D7.y,D7.z)+float3(0.f,0.f,1.e-4f));
@@ -87,7 +90,7 @@ if(kind<5u) {
         float s0=float(m)/float(M), s1=float(m+1u)/float(M), long_=D4.x;
         float late=min(tj,mine); float ta=late-long_*s0, tb=late-long_*s1;
         if(ta>0.f) {
-            A=V.at(ta); B=V.at(max(0.f,tb)); ends=0.f; reach=2.2f;
+            A=V.at(ta); B=V.at(max(0.f,tb)); bocht=V.heen(cy==1u?max(0.f,tb):ta); ends=0.f; reach=2.2f;
             float s=cy==1u?s1:s0, out_=u<1.f?1.f:1.f-(u-1.f)*4.f;
             float left_=1.f-s; bright=D1.w*(long_>2.f?.62f*left_:.42f*left_*left_)*out_*(D8.z>0.f?.15f:burn*.6f+.4f)*(cy==1u&&tb<0.f?0.f:1.f);
             col=lerp(col,float3(1.f,.50f,.16f),s*.55f); wide=wide*(1.f-.5f*s); heat=.25f*(1.f-s);
@@ -153,13 +156,15 @@ if(kind<5u && D8.x<0.f && blob<=0.f) bright=bright*smoothstep(D8.x,D8.x+3.f,min(
 float3 Schuif=float3(0.f,0.f,0.f); float4 Tint=float4(0.f,0.f,0.f,0.f), Vorm=float4(0.f,0.f,0.f,1.f);
 // (A piece of tail may be dark at one end only: that end still has to lie in its place, or a hairline runs from it to the middle.)
 if(bright>.004f || ends<.5f) {
-    // The mirror in the water is the same firework upside down (and flatter: D8.y), a little restless.
-    if(D8.y>0.f) { A.z=-A.z*D8.y; B.z=-B.z*D8.y; float far_=length(A-Weg0)*.004f, w1=sin(Klok*2.3f+A.z*.11f+float(q%7u)), w2=sin(Klok*3.1f+A.z*.07f); float3 sway=float3(w1,w2,w1*w2*2.f)*far_; A=A+sway; B=B+sway; wide=wide*1.3f; }
+    // The mirror in the water is the same firework upside down (and flatter: D8.y), a little restless. Every point sways by its own height, so a tail bends with the waves and stays one line.
+    if(D8.y>0.f) { A.z=-A.z*D8.y; B.z=-B.z*D8.y; A=V.golf(A,length(A-Weg0)*.004f,Klok); B=V.golf(B,length(B-Weg0)*.004f,Klok); bocht.z=-bocht.z*D8.y; wide=wide*1.3f; }
     float3 p=cy==1u?B:A, view=p-Weg0; float away=length(view), side_=cx==1u?1.f:-1.f, end_=cy==1u?-1.f:1.f;
     float w=max(min(wide,away*(kind==4u?.0030f:.0019f)+.004f),away*(kind==4u?.0013f:.00075f));      // never thicker than a pencil held out at arm's length: close by a spark is a fine thread
     if(blob>0.f) { w=blob/3.4f; }
     float3 run=A-B; float long_=length(run); run=long_>.0004f?run*(1.f/long_):float3(0.f,0.f,1.f); if(blob>0.f) long_=0.f;
     float3 across=normalize(cross(run,view)+float3(1.e-5f,0.f,0.f)); if(long_<=.0004f) run=normalize(cross(view,across));
+    // Where two pieces of a tail meet they share their corners, unless it turns too sharply: else a gap on the outside of the bend, a black dot in the glow.
+    if(ends<.5f) { float3 samen=normalize(cross(bocht,view)+float3(1.e-5f,0.f,0.f)); if(dot(samen,across)>.5f) across=samen; }
     // One that flies straight at him is round.
     float seen=length(cross(run,view))/max(.01f,away); long_=long_*seen; float3 flat=normalize(cross(view,across)); if(dot(flat,run)<0.f) flat=flat*-1.f;
     Schuif=p+across*(side_*w*reach)+flat*(end_*w*reach*ends);

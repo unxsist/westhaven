@@ -275,17 +275,26 @@ def zijkant():
     return p
 
 
+BEEN_UIT = math.radians(100.4)                    # so far a leg folds out (RaketShow in the game: the same number); the booster stands .30 above its circle, the hinge 1.6 above that
+
+
 def been():
-    """One leg, folded against the booster: it turns round its hinge (the origin), outwards is +x."""
+    """One leg, folded against the booster: it turns round its hinge (the origin), outwards is +x. Its round foot lies flat on the ground when the leg is out,
+    and nearly flat against the leg when it is folded."""
     p = Part()
     L = 8.1
     out = [(-.42, 0), (.42, 0), (.55, .8), (.40, L - .9), (.24, L), (-.24, L), (-.40, L - .9), (-.55, .8)]
     q = Part().prism(out, .10, .30, "laknieuw", "#e9ebe8")
     p.put(q, R=np.array([[0, 0, 1.0], [1.0, 0, 0], [0, 1.0, 0]]))
     p.cyl((.05, -.5, 0), (.05, .5, 0), .14, "staal", "#8a9095", 12)
-    p.cyl((.06, 0, .3), (.06, 0, L - .5), .13, "staal", "#5f656a", 10)
-    q = Part().prism([(-.7, -.7), (.7, -.7), (.7, .7), (-.7, .7)], 0, .14, "staal", "#6b7176")
-    p.put(q, [(.18, 0, L + .02)])
+    p.cyl((.06, 0, .3), (.06, 0, L - .3), .13, "staal", "#5f656a", 10)
+    c, s = math.cos(BEEN_UIT), math.sin(BEEN_UIT)
+    z = 8.15                                                                      # along the leg; and so far out that its sole lies on the circle
+    sole = np.array([(1.6 + .30 - .032 + z * c) / s, 0, z])
+    q = Part().lathe([(.001, 0), (.80, 0), (.92, .05), (.92, .11), (.80, .17), (.34, .20), (.24, .30), (.001, .32)], "staal", "#6b7176", 28)
+    q.lathe([(.925, .045), (.935, .06), (.935, .10), (.925, .115)], "laknieuw", SIGNAL, 28)
+    p.put(q, [sole], R=np.array([[c, 0, -s], [0, 1.0, 0], [s, 0, c]]))
+    p.cyl((.17, -.34, L - .06), (.17, .34, L - .06), .12, "staal", "#8a9095", 12)
     for y in (-.33, .33):
         p.box(.305, .315, y - .05, y + .05, 1.2, 6.8, "laknieuw", SIGNAL, 0)
     return p
@@ -914,7 +923,7 @@ def foto(obs, out, put):
         a = PI / 4 + k * PI / 2
         b = put("RaketBeen", 34 + 2.5 * math.cos(a), 14 + 2.5 * math.sin(a), 1.9, a)
         from mathutils import Matrix
-        b.matrix_world = b.matrix_world @ Matrix.Rotation(math.radians(103.7), 4, "Y")
+        b.matrix_world = b.matrix_world @ Matrix.Rotation(BEEN_UIT, 4, "Y")
     put("Capsule", 20, 34, 1.0, PI / 2)
     put("Parachute0", 20, 34, 5)
     put("LanceerKraanTop", -40, -10, 0)
