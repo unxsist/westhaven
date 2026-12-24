@@ -127,6 +127,7 @@ void AIslandPilot::VerteLichten(const FVector& EyeM,double Lit)
     if(V.KustUit!=Lanterns.Num()) {
         V.KustUit=Lanterns.Num(); V.Kust.Reset(); TMap<FIntPoint,int> Seen;
         for(const FLantern& L:Lanterns) {
+            if(L.bDay || L.Size<0.f) continue;      // in a tunnel under a mountain, or only the light of a front: no point on the coast
             const FIntPoint Cell(FMath::FloorToInt(L.At.X/45.),FMath::FloorToInt(L.At.Y/45.));
             if(const int* There=Seen.Find(Cell)) { V.Kust[*There].Power+=1.f; continue; }
             FLantern One=L; One.Power=1.f; Seen.Add(Cell,V.Kust.Add(One));

@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <map>
 #include <set>
 #include <unordered_map>
 #include <utility>
@@ -189,6 +190,19 @@ static void everywhere() {
     Overlaps overlaps;
     double still=0.;
     int homes=0;
+    // The cities neither run empty nor fill up, and outside them no row grows that never gets shorter.
+    const auto spread=[&](int* town) {
+        std::map<std::pair<int,int>,int> field; int most=0;
+        town[0]=town[1]=0;
+        for(const Driver& c:roads.Cars()) {
+            if(c.loose) continue;
+            if(wijk::Planned(c.p.x,c.p.y)) ++town[wijk::TownAt(c.p.x,c.p.y)==wijk::OldTown];
+            else most=std::max(most,++field[{int(std::floor(c.p.x/300.)),int(std::floor(c.p.y/300.))}]);
+        }
+        return most;
+    };
+    int first[2],last[2];
+    spread(first);
     for(int k=0;k<20*600;k++) {
         roads.Step(.05,{0.,-1800.,400.},false,false);
         if(k%20) continue;
@@ -212,6 +226,10 @@ static void everywhere() {
     need(homes==0,"a house on the road",homes);
     need(still<90.,"nor does anybody stand still for ever",still);
     need(empty==0 && quiet>=5,"every road gets traffic",double(quiet),double(empty));
+    const int most=spread(last);
+    std::printf("  after ten minutes the new city goes from %d to %d cars, the old town from %d to %d, and in the country at most %d drive in a square of 300 m\n",first[0],last[0],first[1],last[1],most);
+    for(int t=0;t<2;t++) need(last[t]>.8*first[t] && last[t]<1.25*first[t],"a city keeps its traffic",first[t],last[t]);
+    need(most<40,"no jam that keeps growing in the country",most);
     need(mean>4.,"cars come to many different roads",mean);
     need(roads.MinimumGap()>-.01,"cars keep apart out of sight too",roads.MinimumGap());
     std::printf("PASS  traffic: %zu cars on %d roads for ten minutes, each on %.1f of them, at least %zu on every road\n",count,roads.Roads(),mean,quiet);

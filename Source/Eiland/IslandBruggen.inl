@@ -32,6 +32,6 @@ void FIslandBuilder::Bruggen()
         if(!std::strcmp(L.mesh,"KwalGroot")) One->SetCastShadow(false);      // it glows: its tentacles would lay black bars on the road
         One->ComponentTags.Add(TEXT("Zacht")); One->SetRelativeScale3D(FVector(L.maat*L.lx,L.maat,L.maat*L.lz)); if(L.ver>0.f) One->SetCullDistance(L.ver*100.f);
     }
-    for(const Licht& L:P.licht) Lantern(FVector(L.x,L.y,L.z),FLinearColor(L.r,L.g,L.b),L.sterk,.3);
+    for(const Licht& L:P.licht) { Lantern(FVector(L.x,L.y,L.z),FLinearColor(L.r,L.g,L.b),L.sterk,L.kaal?-1.:.3); auto& Post=Pawn->Lanterns.Last(); Post.bDay=L.altijd; Post.Way=FVector(L.dx,L.dy,L.dz); }
     for(const Vlak& V:P.vlak) Mark(V.x,V.y,V.halfX,V.halfY,V.yaw,V.zand?11:3);
 }
