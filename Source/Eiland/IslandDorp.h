@@ -241,7 +241,7 @@ struct Dorp
     enum Kind_ : int { Goes=1, Touched=2, Heap=3, Flies=4 };
     void Step(Game& g,const Control& c,double dt);
     double Floor(double x,double y,double z,double f) const;
-    bool Solid(double x,double y,double z,double radius,double tall) const;
+    bool Solid(double x,double y,double z,double radius,double tall,const Pose* from=nullptr) const;     // from: where he stands now; whoever is in it already gets out, only further in is shut
     double cheer=0.; int stars=0;                        // bits: things he did for the first time (1 sledge run, 2 twenty bells, 4 mine train, 8 cable car, 16 church bell, 32 once round on the mill, 64 into the hay, 128 four wheels, 256 the flag, 512 hoisted on the summit, 1024 three hundred metres far, 2048 wet under the bucket, 4096 the feast of the parade, 8192 round with the little train, 14 to 21 what he dug up, 22 all eight, 23 from the crown into the gold, 24 down the run of ash, 25 the mountain answered, 26 up on the geyser, 27 a full tank)
     double clock=0.;
 

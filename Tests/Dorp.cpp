@@ -570,6 +570,24 @@ void Rooms()
         all+=n; shut+=hit; if(hit) std::printf("  %s: %d of %d places on its floors in a measured wall, the first at (%.1f,%.1f) %.1f\n",h.naam,hit,n,first.x,first.y,first.z); }
     std::printf("rooms: %d places on our floors, %d of them in a measured wall\n",all,shut);
 }
+// Whoever comes down exactly IN something that is solid (a rope of the sledge run, a cart, a cabin, the little train) walks out of it: eight ways, two seconds, a metre at least.
+void Klem()
+{
+    struct Spot { std::string name; double x,y,z,r,step; }; std::vector<Spot> spots; auto g=World(); Run(*g,.2);
+    for(int baan=0;baan<2;baan++) { const auto& b=dorp::Slee(baan); int n=0; for(double s=12.;s<b.Long()-6. && n<14;s+=4.) { const dorp::V p=b.At(s); if(p.z-Terrain(p.x,p.y)<dorp::Stut) continue; spots.push_back({baan?"the run of ash":"the sledge run",p.x,p.y,p.z+.05,2.2,.3}); ++n; s+=b.Long()/16.; } }
+    for(int k=0;k<4;k++) { const dorp::V q=g->dorp.InCart(k,0.,0.,0.).at; spots.push_back({"a mine cart",q.x,q.y,q.z+.05,1.3,.3}); }
+    for(int k=0;k<2;k++) { const dorp::V q=g->dorp.InCabin(k,0.,0.,0.).at; spots.push_back({"a cabin",q.x,q.y,q.z,1.8,.4}); }
+    double stands=-1.; for(double t=0.;t<900. && stands<0.;t+=.5) if(dorp::Stoom(t).staat) stands=t+.5;
+    if(stands>=0.) for(int k=0;k<dorp::Rijtuigen;k++) { const dorp::Punt q=dorp::Rijtuig(k,stands); spots.push_back({"the little train",q.at.x,q.at.y,Ground+.05,6.,.8}); }
+    int in=0,held=0;
+    for(const Spot& p:spots) { int here=0,bad=0;
+        for(double a=-p.r;a<=p.r+.01;a+=p.step) for(double b=-p.r;b<=p.r+.01;b+=p.step) {
+            if(std::hypot(a,b)>p.r) continue; auto w=World(); w->dorp.stoomklok=std::max(0.,stands); Put(*w,p.x+a,p.y+b,p.z); w->Step(Control{},Dt); Put(*w,p.x+a,p.y+b,p.z); if(!w->dorp.Solid(p.x+a,p.y+b,p.z,.35,1.6)) continue; ++here; double best=0.;
+            for(int k=0;k<8 && best<1.;k++) { auto q=std::make_unique<Game>(*w); Control c; c.go=1.; c.viewYaw=k*Pi/4.+.2; Run(*q,2.,c); best=std::max(best,std::hypot(q->Player().x-p.x-a,q->Player().y-p.y-b)); }
+            if(best<1. && ++bad<4) std::printf("  held in %s at (%.1f,%.1f) from its middle (%.1f,%.1f): %.2f m at most\n",p.name.c_str(),a,b,p.x,p.y,best); }
+        if(bad) std::printf("%s (%.0f,%.0f): %d places inside something, %d hold him\n",p.name.c_str(),p.x,p.y,here,bad); in+=here; held+=bad; }
+    std::printf("inside something solid: %d places at %d things, %d hold him\n",in,int(spots.size()),held); Must(in>150,"there were places to try"); Must(!held,"whoever is in something walks out of it");
+}
 // Every front door that opens (IslandDorpDeur.inl): he stands before it on his own feet, and he can come there from the street. The same places as in IslandGevelBel.cpp.
 void Doors()
 {
@@ -628,6 +646,7 @@ int main(int n,char** a)
     if(on("land")) Land();
     if(on("rooms")) Rooms();
     if(on("doors")) Doors();
+    if(on("klem")) Klem();
     if(on("cost")) Cost();
     std::printf(poor?"%d faults\n":"villages: ALL PASS\n",poor); return poor?1:0;
 }
