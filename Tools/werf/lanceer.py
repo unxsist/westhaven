@@ -650,7 +650,7 @@ def tanks():
             lands = [(PI, 1.0, 3.6, 1), (PI + .72, -1.4, 1.5, 2), (PI - .66, 2.6, 1.2, 3), (PI + .35, 4.0, .8, 4), (PI - .5, -2.6, 1.0, 5), (.2, .6, 4.4, 6), (1.35, 1.6, 3.0, 7), (-1.3, -1.0, 3.4, 8)]
             for a, h, s, seed in lands:
                 g = np.random.default_rng(seed)
-                t = np.linspace(0, 2 * PI, 40)[:-1]
+                t = np.linspace(0, 2 * PI, 112)[:-1]
                 rr = s * (1 + .22 * np.sin(2 * t + seed) + .16 * np.sin(3 * t + 2 * seed) + .09 * np.sin(5 * t + seed * 3))
                 plaatje(q, np.column_stack([rr * np.cos(t), rr * np.sin(t) * .8]), rad, a, h, "laknieuw", rgb("#e9d9a2"), .6, .03)
                 plaatje(q, np.column_stack([rr * .88 * np.cos(t), rr * .88 * np.sin(t) * .8]), rad, a, h, "laknieuw", rgb("#5aa84a"), .6, .05)
@@ -679,7 +679,8 @@ def tanks():
             c, s = math.cos(a), math.sin(a)
             p.cyl((x + r * .99 * c, y + r * .99 * s, G), (x + r * .99 * c, y + r * .99 * s, cz), .34, "lak", WIT, 14)
             a2 = a + PI / 4
-            p.cyl((x + r * .99 * c, y + r * .99 * s, G + .4), (x + r * .99 * math.cos(a2), y + r * .99 * math.sin(a2), cz - .6), .06, "staal", "#aeb4b8", 6)
+            p.cyl((x + r * .99 * c, y + r * .99 * s, G + .4), (x + r * .99 * math.cos(a2), y + r * .99 * math.sin(a2), cz - 2.6), .06, "staal", "#aeb4b8", 6)      # ends so low that it stays outside the ball
+            p.ball((x + r * .99 * c, y + r * .99 * s, cz), .34, "lak", WIT, 14, 8)                                                                        # a round head on every leg
             p.lathe([(.7, 0), (.7, .35), (.34, .5)], "beton", "#c9c6bc", 14, (x + r * .99 * c, y + r * .99 * s, G))
         t = np.linspace(-PI * .55, PI * .15, 40)
         out = r + L.BALL_OUT
@@ -1079,10 +1080,22 @@ def cirkels():
             p.lathe([(.22, 0), (.22, .05), (.13, .10), (.01, .11)], "bordlicht", "#58d0ff" if k else "#ffd24a", 12, (x + 16.6 * math.cos(t), y + 16.6 * math.sin(t), G + .02))
     # the apron from the end of the path to the first circle
     x0, x1, y0, y1 = L.APRON
-    p.box(x0, x1, y0, y1, -1.6, G + .006, "beton", "#cbc6ba", 0)
-    p.plate(rect(x0, x1, y0, y1), (), G + .011, 0, "grondhof")
-    for q in (x0 + .25, x1 - .25):
-        lijn(p, [(q, y0 + .2), (q, y1 - .6)], .16, G + .020, "lijnhof", SAFETY)
+    xw, xe, ys = 92.0, 98.0, 190.0                                                                   # the sides and the end of the path (grond); it opens in two bends to the circle
+    cx, cy = L.CIRCLES[0]
+    r = 3.0                                                                                          # the bend on the side of the sea touches the path and the circle
+    fx, fy = xe + r, cy - math.sqrt((R + r) ** 2 - (cx - xe - r) ** 2)
+    t = np.linspace(0, 1, 15)[:, None]
+    west = (1 - t) ** 3 * [xw, ys] + 3 * t * (1 - t) ** 2 * [xw, ys + 8] + 3 * t * t * (1 - t) * [cx - R, cy - 6] + t ** 3 * [cx - R, cy]
+    end = math.atan2(cy - fy, cx - fx)                                                               # from the path (PI) to where it touches the circle
+    a = np.linspace(PI, end, 12)
+    east = np.column_stack([fx + r * np.cos(a), fy + r * np.sin(a)])
+    b = np.linspace(PI, math.atan2(east[-1][1] - cy, east[-1][0] - cx) + 2 * PI, 16)[1:-1]
+    rim = np.column_stack([cx + (R - .01) * np.cos(b), cy + (R - .01) * np.sin(b)])
+    mond = np.vstack([west, rim, east[::-1], [[xe, ys]]] if fy < ys - .01 else [west, rim, east[::-1]])
+    p.prism(mond, -1.6, G + .006, "beton", "#cbc6ba")
+    p.plate(mond, (), G + .013, 0, "grondhof")
+    lijn(p, [q + [.25, 0] for q in west[:-1]], .16, G + .022, "lijnhof", SAFETY)
+    lijn(p, np.column_stack([fx + (r + .25) * np.cos(a), fy + (r + .25) * np.sin(a)]), .16, G + .022, "lijnhof", SAFETY)
     # the walkway over the water: a deck on three pairs of legs, railings with lifebuoys, a dashed line and small lights
     x0, x1, y0, y1 = L.WALKWAY
     mid = (x0 + x1) / 2

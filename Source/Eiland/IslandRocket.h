@@ -138,6 +138,15 @@ struct Spaceport
     // The arm with the hatch room is solid, also while it moves.
     bool Solid(double x,double y,double z,double radius,double tall,const Pose* from=nullptr) const;
     double Floor(double x,double y,double z,double f) const;
+    // The boosters that are home on their circles: the hull is solid, and over a leg he walks up to it. The third is the rocket on its table, for whoever flies
+    // there, the fourth the capsule he came home in. Solid only once nobody is in it any more.
+    static constexpr double Hull=2.45,LegFrom=2.3,LegTo=10.45,LegWide=.46;
+    static double LegHigh(double out) { return Ground+1.88-.1835*(out-2.5); }          // the upper side of a leg, so far from the middle
+    std::array<bool,4> stands{};
+    double rest=-1.;              // the clock of the capsule goes on after he climbed out of it, for as long as he is near; below zero: there is none
+    int guest=-1; double guestAt=0.;       // the friend whose capsule is coming down: when that one is out, his lies there
+    bool Home(int i) const { if(i==2) return !aboard && (stage==Waiting || stage==Counting); if(i==3) return rest>Bounce+3.7; const Loose b=Side(i); return b.seen && b.legs>=1. && b.z<Ground+.31; }
+    bool Within(int i,double x,double y,double z,double radius,double tall,double* deep=nullptr) const;
 private:
     double slip=0., nextTold=0.; int toldAs=-1,worn=-1; int Paint() const { return coat|smoke<<3|(hat+1)<<6; }
     bool Watched(const Game& g) const;                              // is anybody near enough to see it go
