@@ -1,5 +1,11 @@
-# KAART, build 8 or newer, 1720x1440: other cameras for the seven places that have no good photograph yet
+# KAART, build 10 / package 6, 1720x1440: first the map by night and in snow (new colours), two place cards; then the seven places that have no good photograph yet
 w0,11,0,,,,,,,0,12
+m1-nacht,22.5,0,,,,,,,8,5,map=.97,mapx=0,mapy=0
+m2-nachtstad,22.5,0,,,,,,,8,5,map=3,mapx=-2100,mapy=0
+m3-sneeuw,12,5,,,,,,,8,8,map=.97,mapx=0,mapy=0,kerst=1
+m4-sneeuwstad,12,5,,,,,,,8,6,map=3,mapx=-2100,mapy=0,kerst=1
+m5-kies,12,0,,,,,,,8,4,map=3,pick=146
+m6-kies,12,0,,,,,,,8,4,map=3,pick=100
 153d,11,0,-612.0,-2154.0,5,-629.0,-2171.0,4,0,1.2
 153e,11,0,-605.1,-2169.0,5,-629.0,-2171.0,4,0,1.2
 153f,11,0,-626.9,-2147.1,5,-629.0,-2171.0,4,0,1.2
@@ -21,9 +27,3 @@ w0,11,0,,,,,,,0,12
 190d,11,0,540.1,-2391.7,8,547.8,-2375.4,1,0,1.2
 190e,11,0,530.1,-2378.8,8,547.8,-2375.4,1,0,1.2
 190f,11,0,558.2,-2390.1,8,547.8,-2375.4,1,0,1.2
-m1-nacht,22.5,0,,,,,,,8,5,map=.97,mapx=0,mapy=0
-m2-nachtstad,22.5,0,,,,,,,8,5,map=3,mapx=-2100,mapy=0
-m3-sneeuw,12,5,,,,,,,8,8,map=.97,mapx=0,mapy=0,kerst=1
-m4-sneeuwstad,12,5,,,,,,,8,6,map=3,mapx=-2100,mapy=0,kerst=1
-m5-kies,12,0,,,,,,,8,4,map=3,pick=146
-m6-kies,12,0,,,,,,,8,4,map=3,pick=100

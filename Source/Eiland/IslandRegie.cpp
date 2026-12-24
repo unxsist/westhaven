@@ -202,7 +202,7 @@ void Regie::Grab(const Game&,Act& a,int item)
     part.hold=item; a.holder[size_t(item)]=self; told=0.;
 }
 bool Regie::Fresh(Act& a,int bit) { if(!a.Has(bit) || (a.said[15]>>bit&1u)) return false; a.said[15]|=1u<<bit; return clock<a.when[size_t(bit)]+1.5; }
-bool Regie::Beaten(Act& a) { if(a.beats==a.heard) return false; a.heard=a.beats; return clock<a.beaten+1.2; }
+bool Regie::Beaten(Act& a) { if(a.beats==a.rung) return false; a.rung=a.beats; return clock<a.beaten+1.2; }      // its own memory: heard belongs to the script (the choir sang every note three times when they shared one)
 void Regie::Tap(const Game&,Act& a,int on)
 {
     if(part.owner!=a.owner || part.id!=a.id) { part=Anew(part); part.owner=a.owner; part.id=a.id; }
@@ -358,7 +358,7 @@ void Regie::Listen(Game& g)
         for(int lane=0;lane<2;lane++) {
             Act &old=lane?nooks[size_t(i)]:a,&n=now[size_t(lane)]; const int owner=i+lane*Most;
             if(!n.On()) { if(part.owner==owner) part=Anew(part); old=Act(); continue; }
-            if(old.On() && old.id==n.id && old.what==n.what) { n.said=old.said; n.entered=old.entered; n.heard=old.heard; } else n.heard=n.beats;
+            if(old.On() && old.id==n.id && old.what==n.what) { n.said=old.said; n.entered=old.entered; n.heard=old.heard; n.rung=old.rung; } else n.rung=n.beats;
             if(part.owner==owner && part.id==n.id) {
                 for(int k=0;k<Deeds;k++) if((part.bits>>k&1u) && !n.Has(k)) { n.done|=1u<<k; n.when[size_t(k)]=old.Has(k)?old.when[size_t(k)]:clock; }       // what he did himself he sees at once
                 // Two hands on the same thing: he lets go when the other one had it first.

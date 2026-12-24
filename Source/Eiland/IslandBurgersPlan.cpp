@@ -412,7 +412,8 @@ struct Planner
         const double c=std::cos(s.yaw),n=std::sin(s.yaw);
         switch(s.sort) {
         case B::Sort::Home: case B::Sort::Shop: x=s.x+c*1.25; y=s.y+n*1.25; break;
-        case B::Sort::Chair: x=s.x-c*.62; y=s.y-n*.62; break;               // from behind
+        // From behind. A whole terrace with its tables can be one solid block: then he steps out from between the chairs as far as it takes. (Half of all tables stood empty for ever.)
+        case B::Sort::Chair: for(double e:{.62,.9,1.2,1.5,1.8,2.1}) { x=s.x-c*e; y=s.y-n*e; if(Free(x,y,Height(x,y),.28)) return; } x=s.x-c*.62; y=s.y-n*.62; break;
         case B::Sort::Bench: x=s.x+c*.75; y=s.y+n*.75; break;
         default: x=s.x; y=s.y; break;
         }
@@ -780,8 +781,8 @@ struct Planner
             case S::Bench: if(l.does==B::Does::Look) { x+=c*.9-n*aside*.8; y+=n*.9+c*aside*.8; yaw+=Pi*.86; } else { const double e=g.count<2?((g.luck>>7)&1?.48:-.48):aside*.96; x+=-n*e; y+=c*e; } break;
             case S::Square: if(g.count>1) { const double a=s.yaw+m*2.*Pi/g.count; const double r=g.count>2?.72:.62; x+=std::cos(a)*r; y+=std::sin(a)*r; yaw=a+Pi; } break;
             case S::Chair: {
-                // The second chair is the one across the table, or the next.
-                const int want=(s.id&~3)|((s.id+(m==0?0:m==1?2:1))&3);
+                // The others take the chairs next to his: to the one across he would have to walk through the table.
+                const int want=(s.id&~3)|((s.id+(m==0?0:m==1?1:3))&3);
                 for(int k=std::max(0,spot-3);k<std::min(int(out.spots.size()),spot+4);k++) if(out.spots[size_t(k)].table==s.table && out.spots[size_t(k)].id==want) { const B::Spot& o=out.spots[size_t(k)]; x=o.x; y=o.y; z=o.z; yaw=o.yaw; }
                 break; }
             default: break;
@@ -803,8 +804,11 @@ struct Planner
             const B::Spot& s=out.spots[size_t(spot)]; const double c=std::cos(s.yaw),n=std::sin(s.yaw);
             double x,y; Before(s,x,y);
             const bool door=s.sort==B::Sort::Home || s.sort==B::Sort::Shop;
+            const bool chair=s.sort==B::Sort::Chair; const auto behind=[&] { put(s.x-c*.62,s.y-n*.62,s.z,-1); };
+            if(begin && chair) behind();
             if(begin && door) { put(s.x-c*1.1,s.y-n*1.1,s.z,-1); put(s.x-c*.2,s.y-n*.2,s.z,-1); put(s.x+c*.35,s.y+n*.35,s.z,-1); }
             put(x,y,Height(x,y),-1);
+            if(!begin && chair) behind();
             if(!begin && door) { put(s.x+c*.35,s.y+n*.35,s.z,-1); put(s.x-c*.2,s.y-n*.2,s.z,-1); put(s.x-c*1.1,s.y-n*1.1,s.z,-1); }
         };
         end(from,true);

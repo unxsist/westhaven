@@ -64,7 +64,7 @@ struct FWildShow
     TStrongObjectPtr<UTexture2D> Bones; TArray<float> Bent;
     int Slot[wildshow::Wezens]; int Model[wildshow::Wezens]; bool bWas[wildshow::Wezens]{}; FTransform Was[wildshow::Wezens];
     TArray<FTransform> Now[wildshow::Soorten],Then[wildshow::Soorten]; UInstancedStaticMeshComponent* Paal=nullptr; UInstancedStaticMeshComponent* Nest=nullptr; UInstancedStaticMeshComponent* Stal=nullptr; UInstancedStaticMeshComponent* Vijver=nullptr; bool bStaat=false;
-    bool bTried=false,bAny=false,bSeen=false;
+    bool bTried=false,bAny=false,bSeen=false,bStil=false;
     UInstancedStaticMeshComponent* Bal=nullptr; bool bBal=false;
     UProceduralMeshComponent* Zwerm=nullptr; TArray<FVector> ZwermV,ZwermN; TArray<FLinearColor> ZwermC; bool bZwerm=false,bWit=false; double Ruis=0.;
 };
@@ -113,7 +113,8 @@ void AIslandPilot::AnimateWild(double Dt)
         for(int& G:S.GastSoort) G=-1;
         S.Paal=DierDing(TEXT("paal"),60000.f); S.Stal=DierDing(TEXT("stal"),60000.f); S.Vijver=DierDing(TEXT("vijver"),60000.f); S.Nest=DierDing(TEXT("nest"),90000.f);
     }
-    if(!S.Bones || !S.Bones->GetResource() || Dt<=0.) return;
+    if(!S.Bones || !S.Bones->GetResource() || (Dt<=0. && S.bStil)) return;
+    S.bStil=Dt<=0.;                                    // once more in the pause: then everybody lies still, and nobody stays smeared
     const bool Show=D.awake && !bGarage && !bDress; const FVector Eye=Camera->GetComponentLocation()*.01;
     if(!Show) { if(S.bSeen) { for(auto* B:S.Body) if(B) B->SetVisibility(false); for(auto* B:S.Gast) if(B) B->SetVisibility(false); if(S.Zwerm) S.Zwerm->SetVisibility(false); S.bZwerm=false; S.bSeen=false; } FMemory::Memzero(S.bWas); return; }
     if(!S.bStaat && D.wild->paalZ>-.5) {
@@ -149,12 +150,12 @@ void AIslandPilot::AnimateWild(double Dt)
         if(S.Bal) { if(B.is) S.Bal->UpdateInstanceTransform(0,FTransform(FVector(0.,0.,-100.))*FTransform(FRotator(FMath::RadiansToDegrees(B.draai),30.,0.),FVector(B.x,B.y,B.z)*100.,FVector(Wild::BalStraal)),true,true,!S.bBal); if(S.bBal!=B.is) S.Bal->SetVisibility(B.is); S.bBal=B.is; }
     }
     // The first of the reindeer has a nose that gives light: red, and best seen in the dark.
-    if(const auto& R=D.wild->alle[size_t(Wild::Eerste[int(Wild::Volk::Rendier)])];R.is && S.bWas[Wild::Eerste[int(Wild::Volk::Rendier)]]) {
+    if(const auto& R=D.wild->alle[size_t(Wild::Eerste[int(Wild::Volk::Rendier)])];Dt>0. && R.is && S.bWas[Wild::Eerste[int(Wild::Volk::Rendier)]]) {
         const dino::V3 M=R.body.Mouth(); const double C=FMath::Cos(R.yaw),Q=FMath::Sin(R.yaw),K=.55+.45*FMath::Sin(D.Tijd()*2.2),Nacht=D.Nacht(); const FVector At(M.x+.05*C,M.y+.05*Q,M.z+.06);
         Effects.Emit(At,FVector::ZeroVector,FLinearColor(1.f,.10f,.06f,float(.55+.35*K)),EIslandMask::Halo,.05,.055,0.,0.); if(Nacht>.3) Effects.Emit(At,FVector::ZeroVector,FLinearColor(1.f,.16f,.08f,float(.22*K*Nacht)),EIslandMask::Halo,.05,.34,0.,0.);
     }
     // The reindeer that carries him through the air leaves a trail of stars.
-    if(D.mount==Dieren::Rendier && D.wild->zweef>0. && D.Onder().air) {
+    if(Dt>0. && D.mount==Dieren::Rendier && D.wild->zweef>0. && D.Onder().air) {
         const auto& B=D.Onder(); auto& R=Effects.Random; for(int n=0;n<3;n++) Effects.Emit(FVector(B.x-R.FRandRange(-.8f,.9f)*FMath::Cos(B.yaw)+R.FRandRange(-.35f,.35f),B.y-R.FRandRange(-.8f,.9f)*FMath::Sin(B.yaw)+R.FRandRange(-.35f,.35f),B.z+R.FRandRange(-.1f,.35f)),FVector(0.,0.,R.FRandRange(-.5f,.1f)),n%3?FLinearColor(1.f,.80f,.28f,1.f):FLinearColor(.75f,.90f,1.f,1.f),EIslandMask::Halo,R.FRandRange(.8f,1.9f),R.FRandRange(.03f,.09f),0.,.25);
     }
     for(int i=0;i<Wild::Vogels;i++) {
@@ -164,7 +165,7 @@ void AIslandPilot::AnimateWild(double Dt)
         const FTransform Now(FRotator(0.,-90.+FMath::RadiansToDegrees(At.yaw),0.),FVector(At.x,At.y,At.z)*100.,FVector(At.scale));
         Bend(Row,U.body,Now); S.Now[K].Add(Now); S.Then[K].Add(S.Was[Row]); S.Was[Row]=Now; S.bWas[Row]=true; Any[K]=true;
     }
-    for(int k=0;k<Soorten;k++) if(auto* B=S.Body[k]) { if(B->IsVisible()!=Any[k]) B->SetVisibility(Any[k]); if(Any[k]) B->BatchUpdateInstancesTransforms(0,S.Now[k],S.Then[k],true,true,true); }
+    for(int k=0;k<Soorten;k++) if(auto* B=S.Body[k]) { if(B->IsVisible()!=Any[k]) B->SetVisibility(Any[k]); if(Any[k]) B->BatchUpdateInstancesTransforms(0,S.Now[k],S.Then[k],true,false,true); }
     // The starlings of the evening: one mesh, four points a bird. Nothing at all when they are not there.
     {
         const auto& Z=D.wild->zwerm; const int Many=Z.Hoeveel(); const FVector Mid(Z.mid.x,Z.mid.y,Z.mid.z); const bool Here=Many>0 && FVector::Dist2D(Mid,Eye)<620.;
@@ -201,7 +202,7 @@ void AIslandPilot::AnimateWild(double Dt)
         const auto& At=A.dier.body.Where(); const bool Here=FVector::Dist2D(FVector(At.x,At.y,0.),Eye)<900.; if(B->IsVisible()!=Here) B->SetVisibility(Here);
         if(!Here) { S.bWas[Row]=false; continue; }
         const FTransform Now(FRotator(0.,-90.+FMath::RadiansToDegrees(At.yaw),0.),FVector(At.x,At.y,At.z)*100.,FVector(At.scale));
-        Bend(Row,A.dier.body,Now); B->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{S.Was[Row]},true,true,true); S.Was[Row]=Now; S.bWas[Row]=true;
+        Bend(Row,A.dier.body,Now); B->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{S.Was[Row]},true,false,true); S.Was[Row]=Now; S.bWas[Row]=true;
     }
     for(;G<Gasten;G++) if(S.Gast[G] && S.Gast[G]->IsVisible()) { S.Gast[G]->SetVisibility(false); S.bWas[Wild::Meest+G]=false; }
     // Only the rows of whoever is there go to the card, those beside each other in one go.
