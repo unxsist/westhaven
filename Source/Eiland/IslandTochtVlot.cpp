@@ -67,6 +67,12 @@ const std::vector<double>& Vlot::Kolken()
     static const std::vector<double> all=[] { std::vector<double> v; const Water& w=Rivier(); double was=-200.; for(double s=120.;s<w.zee-90.;s+=2.) if(s-was>260. && Ruimte(s)>1.9 && w.vaart[size_t(s)]<6. && w.vaart[size_t(s-18.)]>7.) { v.push_back(s+4.); was=s; } return v; }();
     return all;
 }
+double Vlot::Drijft(const V& me)
+{
+    if(me.x<-2300. || me.x>-1300. || me.y<-4250. || me.y>-3300. || me.z<3.) return -1.;
+    const Water& w=Rivier(); double best=13.,at=-1.; for(double s=0.;s<std::min(260.,w.zee-80.);s+=3.) { const V q=w.loop.Op(s).at; const double d=std::hypot(me.x-q.x,me.y-q.y)+.5*std::abs(me.z-q.z); if(d<best && std::abs(me.z-q.z)<7.) { best=d; at=s; } }
+    return at<0.?-1.:std::max(Begin,at);
+}
 V Vlot::Steiger() { const Punt q=Rivier().loop.Op(Begin); const V r{-q.ahead.y,q.ahead.x,0.}; const double kant=Terrain(q.at.x+r.x*11.,q.at.y+r.y*11.)<Terrain(q.at.x-r.x*11.,q.at.y-r.y*11.)?1.:-1.; return {q.at.x+r.x*kant*4.6,q.at.y+r.y*kant*4.6,q.at.z+.55}; }      // on the low side of the pool
 
 void Vlot::Los(double bij) { *this=Vlot(); s=Begin; z=Rivier().loop.Op(s).at.z+.22; vertrek=bij; }

@@ -19,7 +19,7 @@ struct Spot
     int mark=-1;                      // the number under which it is kept that he found it: it stays the same for ever, whatever is put in between (0..191)
     int rank=0;                       // 0: on the map from any distance; 1: from closer by (hamlets, squares); 2: from near (bridges, wonders)
     double yaw=9.,lookX=0.,lookY=0.;  // which way he looks when he comes there, and at what; yaw above 8: as he was looking
-    double floor=-99.;                // the floor he stands on, when that is not the ground or the deck on top of it: a cave
+    double floor=-99.;                // the floor he stands on, when that is not the ground or the deck on top of it: a cave, a ledge
 };
 void FarSpots(std::vector<Spot>& out);        // IslandSpots.cpp: everything there is to find on the archipelago, with marks from 64 on
 

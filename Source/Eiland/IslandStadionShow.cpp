@@ -241,7 +241,13 @@ void FStadionShow::FeastFire()
 }
 
 // What is painted once waits for the real letters: while an uncooked game still makes the picture, a grey one stands in for it (24 Dec: a grey patch on his back for a whole film).
-bool FStadionShow::Sharp(UTexture2D* Picture) { return Picture && Picture->GetResource() && !Picture->IsDefaultTexture() && Picture->IsFullyStreamedIn(); }
+bool FStadionShow::Sharp(UTexture2D* Picture)
+{
+#if WITH_EDITOR
+    if(Picture && Picture->IsDefaultTexture()) return false;   // only the editor makes pictures while the game runs; the packaged game does not know this question
+#endif
+    return Picture && Picture->GetResource() && Picture->IsFullyStreamedIn();
+}
 
 bool FStadionShow::Paint(UTextureRenderTarget2D*& Into,const FString& Name,int Number)
 {
@@ -522,7 +528,7 @@ void FStadionShow::Words(double Dt)
         case voetbal::Says::Kick: Play(ESound::ball_kick,.55+.02*W.hard,P,1.04-.004*W.hard); break;
         case voetbal::Says::Pass: Play(ESound::ball_kick,.42,P,1.16+.1*FMath::Frac(W.x*.37)); break;
         case voetbal::Says::Shot: {
-            if(Sounds.Has(ESound::stadion_schot)) Play(ESound::stadion_schot,1.15,P); else Play(ESound::ball_kick,1.1,P,.92);
+            if(Sounds.Has(ESound::stadion_schot)) Play(ESound::stadion_schot,.85,P); else Play(ESound::ball_kick,1.1,P,.92);
             Play(ESound::whoosh,.35,P,1.3);
             for(int i=0;i<12;i++) Pawn.Effects.Emit(P+FVector(0.,0.,.06),FVector(Pawn.Effects.Random.FRandRange(-1.6,1.6),Pawn.Effects.Random.FRandRange(-1.6,1.6),Pawn.Effects.Random.FRandRange(.6,2.4)),FLinearColor(.20f,.36f,.07f,.8f),EIslandMask::Leaf,.6,.032,-.01,6.2,7.);
             break; }
