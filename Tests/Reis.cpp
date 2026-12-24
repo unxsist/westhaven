@@ -18,7 +18,7 @@ namespace
 {
 int poor=0; void Must(bool good,const std::string& what) { if(!good) { ++poor; std::printf("FAIL %s\n",what.c_str()); } }
 constexpr double Dt=1./60.;
-bool Gemeten=false,Rots=true;      // the measured walls laid; the lens stops before them
+bool Gemeten=false; int Rots=2;      // the measured walls laid; the lens stops before them
 void Muren(Game& g);
 std::unique_ptr<Game> World() { auto g=std::make_unique<Game>(); if(Gemeten) Muren(*g); return g; }
 void Put(Game& g,double x,double y,double z,double yaw=0.) { g.SetActiveForTest(Foot); Pose& p=g.fleet[size_t(Foot)]; p={}; p.x=x; p.y=y; p.z=z; p.yaw=yaw; g.airborne=g.chute=g.skydive=g.swim=false; }
@@ -288,7 +288,7 @@ int main(int n,char** a)
     if(on("ball")) Ball();
     if(on("wings")) Wings();
     // The picture of every ride out of doors with the walls the game measures at the end: as it was, and as it is.
-    if(on("lens")) for(int i=0;i<2;i++) { Gemeten=true; Rots=i>0; std::printf("==== lens %s\n",Rots?"stops before drawn rock":"as it was"); Ball(); Raft(); Wings(); Shot(); Gemeten=false; Rots=true; }
+    if(on("lens")) for(int i=0;i<3;i++) { Gemeten=true; Rots=i; std::printf("==== lens %s\n",i>1?"sees drawn rock coming":i?"stops before drawn rock":"as it was"); Ball(); Raft(); if(i>1) { Wings(); Shot(); } Gemeten=false; Rots=2; }
     if(on("shot")) Shot();
     if(on("trees")) Trees();
     if(on("ledge") || on("trees")) Ledge();

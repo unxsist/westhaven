@@ -306,7 +306,7 @@ void AIslandPilot::AnimateFolk(double Dt)
             const bool Rolls=F.Rolls!=255;
             FVector2D Path(FMath::Cos(FMath::DegreesToRadians(F.Heading)),FMath::Sin(FMath::DegreesToRadians(F.Heading)));
             // Is he coming this way?
-            if(Level && !Fixed && FMath::Abs(P.z-F.Height)<4.) {
+            if(Level && !Fixed && !F.bStays && FMath::Abs(P.z-F.Height)<4.) {
                 const FVector2D Off=F.Spot-Him;
                 const double Ahead=Off|Way, Side=Way^Off, Clear=Broad+(Animal?1.9:1.5);
                 // On foot he is somebody like them: they let him come close, and only step out of the way when he would walk into them.

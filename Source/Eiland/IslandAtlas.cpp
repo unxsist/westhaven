@@ -842,7 +842,7 @@ double Atlas::Aslant(double x,double y,double radius)
 
 void Atlas::Bring(Game& game,double x,double y,double yaw,double under) const
 {
-    const bool drives=game.Driving(),walks=game.active==Foot; bool found=false;
+    const bool drives=game.Driving(),walks=game.active==Foot; bool found=false; const double x0=x,y0=y,yaw0=yaw;
     constexpr double Shore=2.45;      // lower than this the game looks for a place by itself (Refuge::Stands in IslandSim.cpp)
     if(drives) {
         // The nearest first; not in a tunnel, because he comes down from above, and not where the road hangs aslant on the hill.
@@ -862,18 +862,30 @@ void Atlas::Bring(Game& game,double x,double y,double yaw,double under) const
     }
     if((drives && !found) || (walks && under<-90.)) {
         const double radius=walks?.8:2.2,most=walks?.34:.2,wide=walks?26.:130.,level=Surface(x,y);
-        if(Aslant(x,y,radius)>most) for(double r=2.;r<=wide && !found;r+=r<20.?2.:5.) {
+        const bool wet=drives && level<Shore;
+        double calm=wet?1.e9:Aslant(x,y,radius)-.05,calmX=x,calmY=y;             // nothing level anywhere: then where it is least aslant
+        if(wet || calm+.05>most) for(double r=2.;r<=wide && !found;r+=r<20.?2.:5.) {
             double least=most; const int around=clamp(int(r*1.2),8,48); const double cx=x,cy=y; double bx=x,by=y;
             for(int k=0;k<around;k++) {
                 const double a=k*Tau/around,px=cx+r*std::cos(a),py=cy+r*std::sin(a),z=Surface(px,py); if(z<Shore || abs(z-level)>3.+r*.35) continue;
-                if(const double steep=Aslant(px,py,radius);steep<least) { least=steep; bx=px; by=py; found=true; }
+                const double steep=Aslant(px,py,radius); if(steep<least) { least=steep; bx=px; by=py; found=true; }
+                if(const double cost=steep+r*(walks?.01:.001);cost<calm) { calm=cost; calmX=px; calmY=py; }
             }
             if(found) { x=bx; y=by; }
         }
+        if(!found) { x=calmX; y=calmY; }
     }
     game.Teleport(x,y,yaw);
-    // In a cave: not on top of the mountain, but on the floor under it.
-    if(under>-90. && game.active==Foot && !game.airborne) if(const double z=game.Floor(x,y,under+.3);abs(z-under)<.6) { Pose& me=game.fleet[Foot]; me.x=x; me.y=y; me.z=z; me.yaw=yaw; me.speed=me.vz=0.; }
+    // In a cave: not on top of the mountain, but on the floor under it; on a ledge: not on the slope beside it. No car gets in there: it waits nearby, and he stands there himself.
+    if(under>-90. && (walks || drives) && !game.airborne) if(const double z=game.Floor(x0,y0,under+.3);abs(z-under)<.6) {
+        if(drives) game.SetActiveForTest(Foot);
+        // The nearest bit of that floor where nothing stands: the game measures its walls only when it has built everything, and a root or a stone may be one of them.
+        Pose& me=game.fleet[Foot]; me.x=x0; me.y=y0; me.z=z; me.yaw=yaw0; me.speed=me.vz=0.;
+        if(game.Obstructed(x0,y0,z,.35)) for(double r=.4,room=0.;r<=4. && room<.5;r+=.4) for(int k=0;k<16 && room<.5;k++) {
+            const double px=x0+r*std::cos(k*Tau/16.),py=y0+r*std::sin(k*Tau/16.),pz=game.Floor(px,py,under+.3);
+            if(abs(pz-under)<.6 && !game.Obstructed(px,py,pz,.35)) { me.x=px; me.y=py; me.z=pz; room=1.; }
+        }
+    }
 }
 
 std::shared_ptr<Atlas::Sketch> Atlas::Blank() { return std::make_shared<Sketch>(); }
@@ -1893,17 +1905,17 @@ const std::vector<Spot>& Atlas::Spots()
         // The long adventure (tocht), marks 182 to 184 (179 to 181 are the giraffes, IslandSpots.cpp): before the dragon's head that is the door of the volcano, at the raft, under the climbing trees.
         { const auto q=tocht::hol::Voor(tocht::hol::PoortR+34.,0.); Spot p{"Draak",q.x,q.y,Sort::Star,-1}; p.rank=1; p.mark=182; p.lookX=tocht::hol::Cx; p.lookY=tocht::hol::Cy; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }
         { const auto q=tocht::Vlot::Steiger(); const auto w=tocht::Vlot::Rivier().loop.Op(tocht::Vlot::Begin).at; const double r=std::max(.1,std::hypot(q.x-w.x,q.y-w.y)); Spot p{"Wildwater",q.x+(q.x-w.x)/r*7.,q.y+(q.y-w.y)/r*7.,Sort::Fun,-1}; p.rank=1; p.mark=183; p.lookX=w.x; p.lookY=w.y; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }
-        {   // Round the foot of most of these trees it is too steep to stand: the nearest level spot to one of them, on the side where he climbs when that is as good.
-            Spot p{"Klimbomen",0.,0.,Sort::Nature,-1}; p.rank=1; p.mark=184; const tocht::Boom::Stam* tree=&tocht::Boom::Klimt(0); p.x=tree->voet.x+std::cos(tree->yaw)*8.; p.y=tree->voet.y+std::sin(tree->yaw)*8.;
-            bool found=false;
-            for(double r=5.;r<60. && !found;r+=1.5) {
-                double least=.34;
-                for(int t=0;t<tocht::Boom::Stammen;t++) for(int k=0;k<24;k++) {
-                    const auto& q=tocht::Boom::Klimt(t); const double a=q.yaw+k*Tau/24.,x=q.voet.x+r*std::cos(a),y=q.voet.y+r*std::sin(a),z=Surface(x,y); if(z<2.6 || abs(z-q.voet.z)>3.+r*.4) continue;
-                    if(const double cost=max(Aslant(x,y,.8),Aslant(x,y,1.8))+(1.-std::cos(a-q.yaw))*.03;cost<least) { least=cost; p.x=x; p.y=y; tree=&q; found=true; }
-                }
+        {   // On the ledge of rock at the foot of one of these trees (TochtBoom), as near as he can stand to where the handholds begin. Round it the hill is far too steep.
+            Spot p{"Klimbomen",0.,0.,Sort::Nature,-1}; p.rank=1; p.mark=184; double least=1.e9,side=0.;
+            for(int t=0;t<tocht::Boom::Stammen;t++) for(int k=0;k<48;k++) {
+                const auto& tree=tocht::Boom::Klimt(t); const auto& ledge=tocht::Boom::Rots_(t); const double top=ledge.voet.z+tocht::Boom::RichelZ,a=tree.yaw+k*Tau/48.,c=std::cos(a),n=std::sin(a);
+                double high=-1.e9; for(double r:{2.8,3.6,4.4}) high=max(high,Terrain(ledge.voet.x+c*r,ledge.voet.y+n*r));
+                const double x=ledge.voet.x+c*3.6,y=ledge.voet.y+n*3.6,cost=(high>top+.1?100.+high-top:0.)+max(0.,top-1.-Terrain(x,y))+(1.-std::cos(a-tree.yaw));      // not in the hill, and where the hill comes up to the ledge
+                if(cost<least) { least=cost; p.x=x; p.y=y; p.lookX=ledge.voet.x; p.lookY=ledge.voet.y; p.floor=top; side=std::remainder(a-tree.yaw,Tau); }
             }
-            p.lookX=tree->voet.x; p.lookY=tree->voet.y; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p);
+            // A little further round, away from where he climbs: straight before him one of the great roots comes down, and between two of them there is room.
+            { const double a=std::atan2(p.y-p.lookY,p.x-p.lookX),b=a+(side<0.?-.44:.44),x=p.lookX+std::cos(b)*3.6,y=p.lookY+std::sin(b)*3.6; if(Terrain(x,y)<p.floor+.1) { p.x=x; p.y=y; } }
+            p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p);
         }
         return s;
     }();

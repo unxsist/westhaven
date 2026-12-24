@@ -1,6 +1,7 @@
 #include "IslandGame.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "IslandTownsfolk.inl"
 
 using namespace island;
 
@@ -15,6 +16,37 @@ void Set(USceneComponent* Obj,const FVector& Metres,double YawDegrees=0.,double 
     Obj->SetRelativeLocationAndRotation(Metres*100.,FRotator(0.,YawDegrees,0.));
     Obj->SetRelativeScale3D(FVector(Scale));
 }
+}
+
+// Who waits in the stories and who stands at the wheel of the motorboats: people of the town, like everybody else on the island. They were test figures with
+// bones of their own, and those came back torn to blades after they had been out of sight. They come after everybody else: whoever has a number keeps it.
+void AIslandPilot::CrewCalls()
+{
+    using IslandTown::EDo;
+    auto& C=Callout;
+    if(C.Helped.Num()) return;
+    const auto Somebody=[&](EFigure Group,int Nth,const TCHAR* Name,EDo Do) {
+        const int Id=AddFolk(Group,Nth,HospitalX,HospitalY,Terrain(HospitalX,HospitalY)-30.,0.,0.,true);
+        FFolk& F=Folk[Id]; F.bHeld=F.bDeck=F.bAway=F.bStays=true; F.bFaces=false; Busy(Id,int(Do)); F.Rolls=255;
+        if(F.Person>=0 && Name) for(int k=0;k<int(UE_ARRAY_COUNT(IslandTown::People));k++) if(FCString::Strstr(IslandTown::People[k].Mesh,Name)) { F.Person=int16(k); Recast(Id); }
+        return Id;
+    };
+    // In the order of the stories: the lost child, the walker, the footballer, grandpa, the cyclist, the swimmer, and she who is stuck on a boat.
+    const TCHAR* const Names[]={TEXT("SM_town_sem."),TEXT("SM_town_toer."),TEXT("SM_town_luuk."),TEXT("SM_town_opa."),TEXT("SM_town_noa."),TEXT("SM_town_tom."),TEXT("SM_town_roos.")};
+    for(int i=0;i<int(UE_ARRAY_COUNT(Names));i++) C.Helped.Add(Somebody(i?EFigure::Town:EFigure::Kids,6100+i,Names[i],EDo::Wave));
+    for(int i=0;i<C.Helms.Num();i++) C.Helms[i].Who=Somebody(EFigure::Town,6200+i*7,nullptr,EDo::Stand);
+}
+
+// The helmsmen go where their boats go, just before everybody is drawn. Far off, or with the boat out of sight, they are not there.
+void AIslandPilot::AnimateHelms()
+{
+    const FVector Eye=EyeIn(false);
+    for(const auto& One:Callout.Helms) if(Folk.IsValidIndex(One.Who)) {
+        FFolk& F=Folk[One.Who]; const FVector At=One.Seat->GetComponentLocation()*.01;
+        F.bAway=F.Person<0 || !One.Seat->IsVisible() || FVector::DistSquared2D(At,Eye)>140.*140.; if(F.bAway) continue;
+        F.Spot=F.Home=FVector2D(At.X,At.Y); F.Height=F.Z=F.ZEnd=At.Z; F.Face=F.Heading=One.Seat->GetComponentRotation().Yaw;
+        F.Pause=F.Calm=F.RunLeft=0.; F.Off=FVector2D::ZeroVector;
+    }
 }
 
 // Emergency calls in the world: whoever waits at the scene, what rides along afterwards,
@@ -42,7 +74,11 @@ void AIslandPilot::UpdateCalls(double Dt)
     const double Bob=FMath::Sin(T*2.4);
 
     // People wait, wave and step in. Over water they stand on a little raft and go up the rope.
-    const bool Person=Who==Subject::Person && !Riding;
+    const bool Person=Who==Subject::Person && !Riding, bStood=C.Person->IsVisible();
+    const FVector Stood=C.Person->GetRelativeLocation()*.01;          // where he was, after a step aside for what came driving (AnimateWreck)
+    int Nth=-1;
+    if(Person) { Nth=0; for(int i=0;i<Job.story;i++) if(StoryAt(i).guest==Subject::Person) ++Nth; }
+    for(int i=0;i<C.Helped.Num();i++) if(i!=Nth) Folk[C.Helped[i]].bAway=true;
     Show(C.Person,Person);
     Show(C.Raft,Hoist && !Done);
     bool Cord=false;
@@ -53,7 +89,15 @@ void AIslandPilot::UpdateCalls(double Dt)
             Feet.Z=Job.scene.z+.36+WaterTop(Scene);
             if(Busy) { Feet.Z=FMath::Lerp(Feet.Z,P.z-2.2,FMath::Clamp(Job.busy*1.1,0.,1.)); Cord=true; CordEnd=Feet+FVector(0,0,1.7); }
         }
-        Set(C.Person,Feet,Facing,Tale.service==Service::Police && Tale.ride==Kind::Car?.78:1.);
+        Set(C.Person,Feet,Facing);
+        if(C.Helped.IsValidIndex(Nth)) {
+            FFolk& F=Folk[C.Helped[Nth]]; const bool bNew=F.bAway; F.bAway=F.Person<0;
+            const bool bAside=bStood && FVector::DistSquared2D(Stood,Feet)<36.; const FVector2D To(bAside?Stood.X:Feet.X,bAside?Stood.Y:Feet.Y);
+            if(bNew || FVector2D::Distance(F.Spot,To)>6.) { F.Spot=To; F.Face=Facing; }
+            F.Spot=F.Home=F.Spot+(To-F.Spot)*FMath::Min(1.,Dt*9.); F.Face+=FMath::Clamp(FMath::FindDeltaAngleDegrees(F.Face,Facing),-200.*Dt,200.*Dt);
+            F.Height=F.Z=F.ZEnd=Feet.Z; F.Heading=F.Face; F.bAct=true; F.Pause=F.Calm=F.RunLeft=0.; F.Off=FVector2D::ZeroVector;
+            const uint8 Do=uint8(Done || Cord?IslandTown::EDo::Cheer:IslandTown::EDo::Wave); if(F.Does!=Do) F.Does=Do;
+        }
     }
     if(Hoist && !Done) Set(C.Raft,FVector(Scene.X,Scene.Y,Job.scene.z+WaterTop(Scene)),T*6.);
 
