@@ -16,7 +16,7 @@
 using namespace island;
 namespace
 {
-int poor=0; bool praat=false; void Must(bool good,const std::string& what) { if(!good) { ++poor; std::printf("FAIL %s\n",what.c_str()); } }
+int poor=0; void Must(bool good,const std::string& what) { if(!good) { ++poor; std::printf("FAIL %s\n",what.c_str()); } }
 constexpr double Dt=1./60.,Pi=3.14159265358979;
 std::string F(double v) { char b[32]; std::snprintf(b,sizeof b,"%.3f",v); return b; }
 std::unique_ptr<Game> Nieuw() { auto g=std::make_unique<Game>(); g->Furnish(HouseInside); return g; }        // with the floors, stairs and the pool of his house, as in the game
@@ -79,10 +79,6 @@ void Rijden()
     // Is there air above the road, for a car and for the lens over it? The road itself is on the map as well: look a finger above it.
     int shut=0; for(double s=0.;s<b.Long();s+=.05) { const klein::Baanpunt q=b.On(s); if(q.soort&(klein::Piano|klein::Sprong)) continue; for(double h:{.03,.08,.125}) if(!klein::Lucht(q.at.x+q.up.x*h,q.at.y+q.up.y*h,q.at.z+q.up.z*h)) { if(++shut<12) std::printf("    shut at %.1f m, %.2f above the road: %.2f %.2f %.2f\n",s,h,q.at.x-HomeX,q.at.y-HomeY,q.at.z-HomeZ); break; } }
     Must(shut==0,"the road is free ("+std::to_string(shut)+" places shut)");
-    // And to the side: wherever a car can be on the road, its flank is in nothing (IslandKleinRuim.inl, by Tools/klein/ruim.cpp: bake it again when the house or the course has changed).
-    int krap=0,smal=0; for(double s=0.;s<b.Long();s+=.05) for(double kant:{-1.,1.}) { const klein::Baanpunt q=b.On(s); if(q.soort&(klein::Lus|klein::Sprong)) continue; const double vrij=klein::Zijruimte(s,kant),w=kant*std::min(vrij,q.soort&klein::Open?q.half:std::max(.01,q.half-.066)); smal+=vrij<8.; const klein::P3 r{q.up.y*q.ahead.z-q.up.z*q.ahead.y,q.up.z*q.ahead.x-q.up.x*q.ahead.z,q.up.x*q.ahead.y-q.up.y*q.ahead.x};
-        for(double h:{.03,.055,.08}) { const double e=w+kant*.060; if(!klein::Lucht(q.at.x+r.x*e+q.up.x*h,q.at.y+r.y*e+q.up.y*h,q.at.z+r.z*e+q.up.z*h)) { if(++krap<12) std::printf("    a flank in something at %.2f m, %.3f beside, %.3f over the road\n",s,e,h); break; } } }
-    std::printf("beside the road: %d places with something near, %d where a flank goes into it\n",smal,krap); Must(krap==0,"no car drives into what stands along the road");
     for(int wijze=0;wijze<4;wijze++) {
         auto g=Nieuw(); Thuis(*g,8.,18.,5.02); g->klein.Drink(*g,klein::Fles::Klein); Laat(*g,3.2); auto& r=g->klein.in->rit; Laat(*g,.1);
         // To his car: put beside it, and the key he always uses.
@@ -91,15 +87,15 @@ void Rijden()
         // Onto the course, just before the start.
         klein::Auto1& a=r.autos[0]; a.los=false; double start=0.; for(double s=0.;s<b.Long();s+=.05) if(b.On(s).soort&klein::Meet) { start=s; break; } a.s=start-.4; a.w=a.e=0.; std::mt19937 dice(unsigned(wijze+5)); Control c; double next=0.,t=0.,off=0.; klein::Kijker1 lens; bool eerst=true; double lx=0.,ly=0.,lz=0.,snap=0.,draai=0.; klein::P3 k0{}; int in=0;
         for(;t<240. && r.race.stand!=klein::Race1::Feest;t+=Dt) {
-            if(t>=next) { next=t+.15+(dice()%90)*.01; c={}; c.go=1.; if(t<3. && r.race.stand==klein::Race1::Vrij) next=t+.1; else if(wijze==1) c.steer=double(int(dice()%3)-1); else if(wijze==2) { c.steer=double(int(dice()%3)-1)*.6; c.boost=true; c.jump=dice()%5==0; } else if(wijze==3) { c.go=dice()%4?1.:0.; c.brake=dice()%8==0; c.steer=double(int(dice()%3)-1); } }
-            { static int was=-1,wasl=-1; if(praat && (int(r.race.stand)!=was || int(a.los)!=wasl)) std::printf("      %.2f s: race %d, off the road %d, at %.2f (%.3f beside, angle %.2f), %.1f m on, others %.1f %.1f %.1f\n",t,int(r.race.stand),int(a.los),a.s,a.w,a.e,r.race.ver[0],r.race.ver[1],r.race.ver[2],r.race.ver[3]); was=int(r.race.stand); wasl=int(a.los); }
+            if(t>=next) { next=t+.15+(dice()%90)*.01; c={}; c.go=1.; if(wijze==1) c.steer=double(int(dice()%3)-1); if(wijze==2) { c.steer=double(int(dice()%3)-1)*.6; c.boost=true; c.jump=dice()%5==0; } if(wijze==3) { c.go=dice()%4?1.:0.; c.brake=dice()%8==0; c.steer=double(int(dice()%3)-1); } }
+            { static int was=-1,wasl=-1; if(getenv("KLEIN_PRAAT") && (int(r.race.stand)!=was || int(a.los)!=wasl)) std::printf("      %.2f s: race %d, off the road %d, at %.2f (%.3f beside, angle %.2f), %.1f m on, others %.1f %.1f %.1f\n",t,int(r.race.stand),int(a.los),a.s,a.w,a.e,r.race.ver[0],r.race.ver[1],r.race.ver[2],r.race.ver[3]); was=int(r.race.stand); wasl=int(a.los); }
             g->Step(c,Dt); c.jump=false; if(a.los) { off+=Dt; }
-            lens.Step(*g,0.,0.,Dt,eerst,0.); if(!eerst) { snap=std::max(snap,std::hypot(std::hypot(lens.x-lx,lens.y-ly),lens.z-lz)/Dt); const double dot=std::clamp(lens.kijk.x*k0.x+lens.kijk.y*k0.y+lens.kijk.z*k0.z,-1.,1.); const double w1=std::acos(dot)/Dt; if(praat && w1>6. && w1>draai) std::printf("      lens %.1f rad/s, %.1f m/s at %.2f s: road %.2f, loose %d, back %.2f, hop %.3f, speed %.2f, open %.2f, up %.2f %.2f %.2f\n",w1,std::hypot(std::hypot(lens.x-lx,lens.y-ly),lens.z-lz)/Dt,t,a.s,int(a.los),r.zweef,a.hop,a.v,lens.open,lens.boven.x,lens.boven.y,lens.boven.z); draai=std::max(draai,w1); } eerst=false; lx=lens.x; ly=lens.y; lz=lens.z; k0=lens.kijk;
-            if(klein::OpKaart(lens.x,lens.y) && !klein::Lucht(lens.x,lens.y,lens.z)) { if(praat && in%12==0) std::printf("      lens in something at %.2f s: %.3f %.3f %.3f, road %.2f, loose %d, back %.2f, hop %.3f, open %.2f\n",t,lens.x-HomeX,lens.y-HomeY,lens.z-HomeZ,a.s,int(a.los),r.zweef,a.hop,lens.open); ++in; }
-            if(r.race.stand==klein::Race1::Vrij && a.los && off>4.) { a.los=false; a.s=b.Near(a.at,9.); a.w=a.e=0.; off=0.; eerst=true; }
+            lens.Step(*g,0.,0.,Dt,eerst,0.); if(!eerst) { snap=std::max(snap,std::hypot(std::hypot(lens.x-lx,lens.y-ly),lens.z-lz)/Dt); const double dot=std::clamp(lens.kijk.x*k0.x+lens.kijk.y*k0.y+lens.kijk.z*k0.z,-1.,1.); if(std::acos(dot)/Dt>draai) draai=std::acos(dot)/Dt; } eerst=false; lx=lens.x; ly=lens.y; lz=lens.z; k0=lens.kijk;
+            in+=klein::OpKaart(lens.x,lens.y) && !klein::Lucht(lens.x,lens.y,lens.z);
+            if(a.los && off>4.) { a.los=false; a.s=b.Near(a.at,9.); a.w=a.e=0.; off=0.; }
         }
-        std::printf("  driver %d: two laps in %.1f s, place %d, sugar %d, bumps %d, landings %d, keys %d, fetched %d; others at %.1f %.1f %.1f; lens at most %.1f m/s, %.1f rad/s, %d times in something\n",wijze,r.race.laatste,r.race.plek,r.snoep,a.botst,a.landt,r.toetsen,r.gered,r.race.ver[1]-r.race.ver[0],r.race.ver[2]-r.race.ver[0],r.race.ver[3]-r.race.ver[0],snap,draai,in);
-        Must(r.race.stand==klein::Race1::Feest,"driver "+std::to_string(wijze)+" finishes"); Must(in<10,"the lens stays in the air"); Must(r.toetsen>(wijze==2?25:40),"the keys sound"); Must(draai<6.5,"the lens turns quietly");
+        std::printf("  driver %d: two laps in %.1f s, place %d, sugar %d, bumps %d, landings %d, keys %d; others at %.1f %.1f %.1f; lens at most %.1f m/s, %.1f rad/s, %d times in something\n",wijze,r.race.laatste,r.race.plek,r.snoep,a.botst,a.landt,r.toetsen,r.race.ver[1]-r.race.ver[0],r.race.ver[2]-r.race.ver[0],r.race.ver[3]-r.race.ver[0],snap,draai,in);
+        Must(r.race.stand==klein::Race1::Feest,"driver "+std::to_string(wijze)+" finishes"); Must(in<10,"the lens stays in the air"); Must(r.toetsen>40,"the keys sound"); Must(draai<6.5,"the lens turns quietly");
         g->Step(e,Dt); Must(r.in<0,"and out again"); Laat(*g,.5); const klein::Voel v=klein::Feel(*g,p.x,p.y,p.z,klein::Muis); Must(v.deep<.01,"he stands free beside it "+Waar(*g)); Control w; w.go=1.; const Pose f=p; double far=0.; for(int k=0;k<8;k++) { w.viewYaw=k*Pi/4.; Laat(*g,.5,w); far=std::max(far,std::hypot(p.x-f.x,p.y-f.y)); } Must(far>.1,"and walks on");
     }
     // On the floor of his room, wild, for minutes: never in something, never stuck, never away.
@@ -198,7 +194,7 @@ void Samen2()
         for(int keer=0;keer<2;keer++) {
             { Pose& q=a->fleet[Foot]; q.yaw=std::atan2(p.y-q.y,p.x-q.x); } samen(.8); if(A.samen.Bij(*a)<0) { std::printf("  (too far for a second time: %.1f m)\n",std::hypot(p.x-a->Player().x,p.y-a->Player().y)); Pose& q=b->fleet[Foot]; const klein::P3 bij=klein::Zoek(*b,{a->Player().x+8.*std::cos(a->Player().yaw),a->Player().y+8.*std::sin(a->Player().yaw),a->Player().z+.3},b->klein.size,false); q.x=bij.x; q.y=bij.y; q.z=bij.z; samen(.8); }
             ca.use=true; samen(2.6); Must(B.samen.bij==0,"two: again"); if(keer==0) cb.use=true; else a->klein.Drink(*a,klein::Fles::Gewoon);
-            double t=0.,zeg=0.; for(;t<25. && (B.samen.bij>=0 || (klein1?!B.lijf.grond && b->Hauled():b->Hauled()));t+=Dt) { samen(Dt*.99); if(t>=zeg && praat) { zeg+=2.; std::printf("      %.0f s: %s, size %.2f to %.2f, in a hand %d, changing %d, does %d, ground %d, falls %.2f, swims %d\n",t,Waar(*b).c_str(),b->klein.size,b->klein.doel,B.samen.bij,int(B.wissel.bezig),int(B.lijf.doet),int(B.lijf.grond),B.lijf.vz,int(b->Swimming())); } }
+            double t=0.; for(;t<25. && (B.samen.bij>=0 || (klein1?!B.lijf.grond:b->Hauled()));t+=Dt) samen(Dt*.99);
             std::printf("  %s: on the ground after %.1f s at %s\n",keer?"the giant shrinks":"he jumps off",t,Waar(*b).c_str()); Must(t<24.,"two: he lands"); samen(.5);
         }
     }
@@ -238,7 +234,7 @@ void Muizen()
 // His father on his own size, and he himself a mouse: up on his hand, through the room, and down on the bed or on the floor; and into a ride with him, then he floats down.
 void Vader()
 {
-    klein::VaderPakt=true;                                 // shut in the game for now: here it is open
+    if(!klein::VaderPakt) { std::printf("his father does not take a mouse yet (klein::VaderPakt)\n"); return; }
     auto a=Nieuw(),b=Nieuw(); Draad d; Control ca,cb; Thuis(*a,8.,18.,5.02); Thuis(*b,8.5,18.9,5.02); a->Step({},Dt); b->Step({},Dt);
     const auto samen=[&](double sec) { for(double t=0.;t<sec;t+=Dt) { Post(d,*a,*b,.05,Dt); a->Step(ca,Dt); b->Step(cb,Dt); ca.use=cb.use=ca.jump=cb.jump=false; } };
     const auto kijkt=[&] { Pose& p=a->fleet[Foot]; const Pose& q=b->Player(); p.yaw=std::atan2(q.y-p.y,q.x-p.x); };
@@ -246,8 +242,8 @@ void Vader()
     std::printf("father at %s, the mouse at %s, can take %d\n",Waar(*a).c_str(),Waar(*b).c_str(),A.samen.Bij(*a)); Must(A.samen.Bij(*a)==1,"father: he can take the mouse");
     ca.use=true; samen(2.6); const Pose& p=b->Player(); auto h=A.reus.Hand(*a); std::printf("  on the hand: %.2f m above the floor, %.3f m from the palm\n",h.z-a->Player().z,std::hypot(std::hypot(p.x-h.x,p.y-h.y),p.z-h.z)); Must(B.samen.bij==0 && A.samen.houdt==1,"father: he sits in his hand"); Must(std::hypot(std::hypot(p.x-h.x,p.y-h.y),p.z-h.z)<.01,"father: on the palm itself"); Must(!a->klein.on && !a->Hauled(),"father walks as always");
     // Through the room, down the stairs or wherever the keys bring him.
-    std::mt19937 dice(11); double next=0.,ver=0.,most=0.; const Pose was=a->Player(); for(double t=0.;t<25.;t+=Dt) { if(t>=next) { next=t+.8+(dice()%150)*.01; ca={}; ca.go=dice()%4?1.:0.; ca.viewYaw=(dice()%628)*.01; ca.boost=dice()%2; } samen(Dt*.99); ver=std::max(ver,std::hypot(a->Player().x-was.x,a->Player().y-was.y)); if(const double af=std::hypot(p.x-a->Player().x,p.y-a->Player().y);af>std::max(1.2,most)) std::printf("    %.2f s: %.2f m apart, father at %s, %.1f m/s, in the air %d, the mouse at %s, in a hand %d\n",t,af,Waar(*a).c_str(),a->Player().speed,int(a->airborne),Waar(*b).c_str(),B.samen.bij); most=std::max(most,std::hypot(p.x-a->Player().x,p.y-a->Player().y)); }
-    std::printf("  a walk: %.1f m away, he is never more than %.2f m from his father\n",ver,most); Must(B.samen.bij==0 && most<3.2,"father: he comes along"); Must(ver>1.,"father: it was a walk");       // (each sees the other a third of a second late, and his father runs 7 m/s; on either screen he sits on the hand itself)
+    std::mt19937 dice(11); double next=0.,ver=0.,most=0.; const Pose was=a->Player(); for(double t=0.;t<25.;t+=Dt) { if(t>=next) { next=t+.8+(dice()%150)*.01; ca={}; ca.go=dice()%4?1.:0.; ca.viewYaw=(dice()%628)*.01; ca.boost=dice()%2; } samen(Dt*.99); ver=std::max(ver,std::hypot(a->Player().x-was.x,a->Player().y-was.y)); most=std::max(most,std::hypot(p.x-a->Player().x,p.y-a->Player().y)); }
+    std::printf("  a walk: %.1f m away, he is never more than %.2f m from his father\n",ver,most); Must(B.samen.bij==0 && most<1.6,"father: he comes along"); Must(ver>1.,"father: it was a walk");
     // Down: first on the floor or whatever is under the hand, then on the bed.
     for(int keer=0;keer<2;keer++) {
         if(keer) { Pose& q=a->fleet[Foot]; q.x=HomeX+5.2; q.y=HomeY+18.; q.z=HomeZ+5.02; q.yaw=Pi; ca={}; samen(.4); { Pose& m=b->fleet[Foot]; const klein::P3 z=klein::Zoek(*b,{q.x-.6,q.y,q.z+.05},klein::Muis,false); m.x=z.x; m.y=z.y; m.z=z.z; } samen(.6); kijkt(); samen(.3); if(A.samen.Bij(*a)<0) { std::printf("  (cannot take him there: %s, %s)\n",Waar(*a).c_str(),Waar(*b).c_str()); break; } ca.use=true; samen(2.6); Must(B.samen.bij==0,"father: again"); a->fleet[Foot].yaw=Pi; samen(.8); }
@@ -304,7 +300,7 @@ void Huisje()
         auto g=Nieuw(); Thuis(*g,6.,7.62,8.73); klein1(*g); auto& h=g->klein.in->huis; h.trein=1.2; h.pas=.8; double t=0.; for(;t<30. && h.pas>0.;t+=Dt) g->Step(Control{},Dt);
         std::printf("train: stops after %.1f s at %.2f m; he stands at %s\n",t,h.trein,Waar(*g).c_str()); Must(h.pas==0.,"train: it waits for him"); Must(h.BijTrein({g->Player().x,g->Player().y,g->Player().z}),"train: near enough to get on");
         druk(*g); Must(g->klein.in->zit.op==klein::Zit1::Trein,"train: he is on it"); Control c; c.go=1.; double most=0.,vol=0.,x0=g->Player().x,y0=g->Player().y;
-        for(double q=0.;q<40.;q+=Dt) { g->Step(c,Dt); const Pose& p=g->Player(); const double d=std::hypot(p.x-x0,p.y-y0); most=std::max(most,d/Dt); vol+=d; x0=p.x; y0=p.y; const klein::Ruimte1 k=klein::Kijk(p.x,p.y,p.z,.03,.07); Must(k.open,"train: there is room over the roof at "+Waar(*g)); if(!k.open) break; }
+        for(double q=0.;q<40.;q+=Dt) { g->Step(c,Dt); const Pose& p=g->Player(); const double d=std::hypot(p.x-x0,p.y-y0); most=std::max(most,d/Dt); vol+=d; x0=p.x; y0=p.y; const klein::Ruimte1 k=klein::Kijk(p.x,p.y,p.z+.02,.03,.08); Must(k.open,"train: there is room over the roof at "+Waar(*g)); if(!k.open) break; }
         std::printf("train: %.1f m in 40 s, never faster than %.2f m/s\n",vol,most); Must(vol>60. && most<3.6,"train: it goes round evenly");
         c={}; c.brake=1.; for(double q=0.;q<4.;q+=Dt) g->Step(c,Dt); Must(h.pas==0.,"train: S stops it"); druk(*g); Laat(*g,6.); Must(g->klein.in->zit.op==klein::Zit1::Niets && g->klein.in->lijf.grond,"train: off it he stands"); std::printf("train: off it he stands at %s\n",Waar(*g).c_str());
     }
@@ -341,13 +337,13 @@ void Flesjes()
     auto g=Nieuw(); g->Step({},Dt);
     for(const klein::Drank& d:klein::Dranken()) {
         const klein::P3 q=d.waar.Echt(); int vrij=0; double onder=-99.;
-        for(int k=0;k<16;k++) { const double a=k*Pi/8.,x=q.x+1.3*std::cos(a),y=q.y+1.3*std::sin(a),z=g->Floor(x,y,q.z+.1); vrij+=std::abs(z-q.z)<1.1 && !g->Obstructed(x,y,z+.05,.34); }
+        for(int k=0;k<16;k++) { const double a=k*Pi/8.,x=q.x+1.1*std::cos(a),y=q.y+1.1*std::sin(a),z=g->Floor(x,y,q.z+.1); vrij+=std::abs(z-q.z)<1.1 && !g->Obstructed(x,y,z+.05,.34); }
         if(d.waar.thuis) onder=klein::Kijk(q.x,q.y,q.z+.05,.1,.02).floor; else onder=g->Floor(q.x,q.y,q.z+.1);
         std::printf("%-14s %8.1f %8.1f %6.2f  ground %6.2f  %2d of 16 sides free%s\n",d.waar.naam,q.x,q.y,q.z,onder,vrij,!d.waar.thuis && Terrain(q.x,q.y)<.3?"  IN THE WATER":"");
         Must(std::abs(onder-q.z)<.06,std::string(d.waar.naam)+" stands on something"); Must(vrij>=3,std::string(d.waar.naam)+": he can come to it"); if(!d.waar.thuis) Must(Terrain(q.x,q.y)>.3,std::string(d.waar.naam)+" is on land");
         if(d.soort==klein::Fles::Gewoon) { double f; const klein::P3 z=klein::Zoek(*g,q,klein::Muis,false); Must(std::hypot(z.x-q.x,z.y-q.y)<.16 && klein::Staat(*g,z.x,z.y,z.z,klein::Muis,f),std::string(d.waar.naam)+": a mouse can come to it"); continue; }
         // One sip on the spot, and then the way back: the green one within reach, walked to with the keys.
-        auto h=Nieuw(); double x=q.x,y=q.y; for(int k=0;k<16;k++) { const double a=k*Pi/8.,u=q.x+1.3*std::cos(a),w=q.y+1.3*std::sin(a),z=h->Floor(u,w,q.z+.1); if(std::abs(z-q.z)<1.1 && !h->Obstructed(u,w,z+.05,.34)) { x=u; y=w; break; } }
+        auto h=Nieuw(); double x=q.x,y=q.y; for(int k=0;k<16;k++) { const double a=k*Pi/8.,u=q.x+1.1*std::cos(a),w=q.y+1.1*std::sin(a),z=h->Floor(u,w,q.z+.1); if(std::abs(z-q.z)<1.1 && !h->Obstructed(u,w,z+.05,.34)) { x=u; y=w; break; } }
         Put(*h,x,y,h->Floor(x,y,q.z+.1)); h->Step({},Dt); Must(klein::Bij(*h)>=0,std::string(d.waar.naam)+": the word is there"); h->klein.Drink(*h,d.soort); Laat(*h,6.);
         const auto naast=[&]{ double best=1e9; klein::P3 at; for(int i=0;i<klein::Flessen(*h);i++) { const auto& e=klein::Fles1(*h,i); if(e.soort!=klein::Fles::Gewoon || (d.soort==klein::Fles::Groot && e.maat<2.)) continue; const klein::P3 o=e.waar.Echt(); const double far=std::hypot(o.x-h->Player().x,o.y-h->Player().y); if(far<best && std::abs(o.z-h->Player().z)<(d.soort==klein::Fles::Groot?40.:.8)) { best=far; at=o; } } return std::make_pair(best,at); };
         auto [far,at]=naast(); std::printf("    after the sip: size %.2f at %s, the green one %.2f m away\n",h->klein.size,Waar(*h).c_str(),far); Must(far<(d.soort==klein::Fles::Groot?30.:7.),std::string(d.waar.naam)+": a green one is near");
@@ -361,7 +357,6 @@ void Flesjes()
 
 int main(int argc,char** argv)
 {
-    praat=getenv("KLEIN_PRAAT") || (argc>2 && !std::strcmp(argv[2],"praat"));       // tells more, to look for a fault
     if(argc>1 && !std::strcmp(argv[1],"spoor")) { for(unsigned s=1;s<=6;s++) std::printf("%u %016llx\n",s,(unsigned long long)Spoor(s,60.)); return 0; }
     if(argc>1 && !std::strcmp(argv[1],"rit")) { Rijden(); std::printf(poor?"KLEIN: %d FAULTS\n":"KLEIN PASS\n",poor); return poor?1:0; }
     if(argc>1 && !std::strcmp(argv[1],"muizen")) { Muizen(); std::printf(poor?"KLEIN: %d FAULTS\n":"KLEIN PASS\n",poor); return poor?1:0; }

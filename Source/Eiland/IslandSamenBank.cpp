@@ -373,16 +373,9 @@ void bank::Begin()
         if(Both) Both->half[Side].pid=GetCurrentProcessId();
     }
 #endif
-    // Half of the memory of the card, before anything takes its place in it. Counted in the package with Tools/samen/kaart.ps1 (its list: kaart.py), with
-    // photographs of the same places beside each other: together the halves hold 13 GB while they play.
-    Dials({{TEXT("r.Nanite.MaxCandidateClusters"),4194304.f},{TEXT("r.Nanite.MaxVisibleClusters"),2097152.f},{TEXT("r.Nanite.MaxNodes"),1048576.f},{TEXT("r.Nanite.MaxCandidatePatches"),262144.f},{TEXT("r.Nanite.MaxVisiblePatches"),262144.f},
-        {TEXT("r.Nanite.Streaming.StreamingPoolSize"),384.f},{TEXT("r.Shadow.Virtual.MaxPhysicalPages"),1536.f},{TEXT("r.LumenScene.SurfaceCache.AtlasSize"),3072.f},{TEXT("r.LumenScene.GlobalSDF.Resolution"),144.f},
-        {TEXT("r.Lumen.ScreenProbeGather.RadianceCache.ProbeAtlasResolutionInProbes"),96.f},{TEXT("r.Lumen.TranslucencyVolume.RadianceCache.ProbeAtlasResolutionInProbes"),96.f},
-        {TEXT("RHI.TransientAllocator.GarbageCollectLatency"),600.f},        // what only the first pictures needed is given back after ten seconds, not after thirty-three
-        {TEXT("r.Streaming.PoolSize"),2600.f},{TEXT("r.Streaming.MaxEffectiveScreenSize"),950.f}});      // the picture is drawn at 45 to 80 % of its height: 650 to 1150 lines
+    // Half of the memory of the card, before anything takes its place in it.
+    Dials({{TEXT("r.Streaming.PoolSize"),2600.f},{TEXT("r.Nanite.Streaming.StreamingPoolSize"),Side?384.f:512.f},{TEXT("r.Shadow.Virtual.MaxPhysicalPages"),2048.f}});      // counted on 23 December: the last two alone lay on the card twice, 2 x 1.5 GB
     FCoreDelegates::OnBeginFrame.AddStatic(&Frame);
-    // Whoever closes his half in the ordinary way says so: the starter then never takes it for one that fell over.
-    FCoreDelegates::OnEnginePreExit.AddLambda([] { if(Both && !Both->stop.load()) Both->stop=1u; });
     UE_LOG(LogTemp,Display,TEXT("SAMEN_BANK the %s half"),Side?TEXT("right"):TEXT("left"));
 }
 

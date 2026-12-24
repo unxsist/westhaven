@@ -89,7 +89,7 @@ void Stone()
         auto g=World(); Put(*g,hol::Cx+how*1.2,hol::Cy-how*.8,hol::SchijfZ+.8,.4); Run(*g,.6); Press(*g); Must(g->tocht->berg.nies>0.,"she begins to sneeze"); double t=0.,high=0.,v=0.; Control n; TochtBeeld b; bool eerst=true; double draai=0.,ly=0.; double rots=0.,bad=0.;
         while(t<40.) { n.steer=how==1 && g->tocht->on==Rit::Lift?1.:0.; g->Step(n,Dt); t+=Dt; const Kern& k=*g->tocht; high=std::max(high,g->Player().z); if(k.on==Rit::Lift) { v=std::max(v,k.berg.liftV); b.Step(*g,k,0.,0.,Dt,eerst); if(!eerst) draai=std::max(draai,std::abs(Rond(b.yaw-ly))/Dt); ly=b.yaw; eerst=false; const double r=std::hypot(b.x-hol::Cx,b.y-hol::Cy); if(b.z<hol::KraterZ && b.z>hol::Vloer0+hol::Hoog0 && r>hol::PijpR-.3) bad+=Dt; if(b.z>hol::KraterZ+2. && b.z<Terrain(b.x,b.y)+.3) rots+=Dt; } if(t>4. && (k.on==Rit::Geen || k.on==Rit::Vlieg)) break; }
         std::printf("stone %d: %.1f s, %.0f m/s, up to %.0f m; picture turns %.0f degrees a second, %.2f s outside the chimney, %.2f s in the rock\n",how,t,v,high,draai/hol::Rad,bad,rots); Must(high>370. && high<480.,"high above the rim"); Must(t<17.,"without waiting long"); Must(g->tocht->on==Rit::Vlieg && g->tocht->lucht.doek==Doek::Pak,"then he has wings"); Must(bad<.05 && rots<.05,"the lens finds its way too"); Must(g->tocht->gedaan&2u,"that counts");
-        Control c; c.go=1.; c.viewYaw=how*2.; t=0.; while(t<600. && (g->airborne || g->tocht.Busy())) { g->Step(c,Dt); t+=Dt; } Run(*g,1.); std::printf("  down after %.0f s at (%.0f,%.0f,%.0f)\n",t,g->Player().x,g->Player().y,g->Player().z); Must(t<560.,"and he lands");
+        Control c; c.go=1.; c.viewYaw=how*2.; t=0.; while(t<160. && (g->airborne || g->tocht.Busy())) { g->Step(c,Dt); t+=Dt; } Run(*g,1.); std::printf("  down after %.0f s at (%.0f,%.0f,%.0f)\n",t,g->Player().x,g->Player().y,g->Player().z); Must(t<150.,"and he lands");
         t=0.; while(g->tocht->berg.steenZ>0. && t<60.) { Put(*g,hol::Cx+30.,hol::Cy,hol::Lava0+.1); g->Step(Control(),Dt); t+=Dt; } std::printf("  the stone is back %.0f s later\n",t); Must(t<45.,"the stone comes back");
     }
 }
@@ -134,7 +134,7 @@ void Tune()
 
 void Sparks()
 {
-    auto g=World(); const Plat q=Bij(150.,60.); Put(*g,q.x,q.y,hol::Vloer0+.3); Run(*g,3.); double t=0.; int volgt=0,plons=0,giechel=0,seen=g->tocht->events; double verst=-1.e9;
+    auto g=World(); const Plat q=Bij(150.,60.); Put(*g,q.x,q.y,hol::Vloer0+.3); Run(*g,3.); double t=0.; int volgt=0,plons=0,giechel=0,seen=g->tocht->events; double verst=0.;
     while(t<60.) { Control c; c.go=std::fmod(t,9.)<5.?.7:0.; const double h=(150.-t*1.2)*hol::Rad; const Plat d=hol::Pool(hol::Oever(h)+6.,h); const Pose& p=g->Player(); c.viewYaw=std::atan2(d.y-p.y,d.x-p.x); if(std::fmod(t,5.)<Dt) c.jump=true; g->Step(c,Dt); t+=Dt; volgt=std::max(volgt,g->tocht->berg.achterHem); for(;seen<g->tocht->events;seen++) { const auto& e=g->tocht->ring[size_t(seen%96)]; plons+=e.what==Zeg::Plop; giechel+=e.what==Zeg::Giechel; }
         for(const auto& v:g->tocht->berg.vonk) { const double r=std::hypot(v.x-hol::Cx,v.y-hol::Cy); verst=std::max(verst,r-hol::Wand(std::atan2(v.y-hol::Cy,v.x-hol::Cx))); Must(std::isfinite(v.x+v.y+v.z) && v.z>hol::Lava0-1.,"a spark stays above the lava"); } }
     std::printf("sparks: %d in a row behind him, %d plops, %d giggles, never nearer to the wall than %.1f m\n",volgt,plons,giechel,-verst); Must(volgt>=3,"they follow him"); Must(plons>0,"they bathe"); Must(verst<-1.,"and stay in the hall");
@@ -189,19 +189,17 @@ void Cost()
 }
 int main(int n,char** a)
 {
-    namespace Deur=island::tocht::open; if(n>1 && !std::strcmp(a[n-1],"open")) { Deur::Trein=Deur::Zeekanon=Deur::Schat=Deur::Rotstouw=true; n--; }      // `Tocht train open`: also through doors that are still shut in the game
-    const auto dicht=[](bool op,const char* wat) { if(!op) std::printf("SHUT, not tested: %s\n",wat); return !op; };
     const auto on=[&](const char* s) { if(n<2) return true; for(int i=1;i<n;i++) if(!std::strcmp(a[i],s)) return true; return false; };
     if(on("shape")) Shape();
     if(on("foot")) OnFoot();
-    if(on("train") && !dicht(Deur::Trein,"the mine train")) Ride();
+    if(on("train")) Ride();
     if(on("stone")) Stone();
     if(on("crater")) Crater();
     if(on("lava")) Warm();
     if(on("granny")) Granny();
     if(on("tune")) Tune();
     if(on("sparks")) Sparks();
-    if(on("two") && !dicht(Deur::Trein,"the mine train for two")) Two();
+    if(on("two")) Two();
     if(on("wild")) Wild();
     if(on("cost")) Cost();
     std::printf(poor?"%d faults\n":"adventure: ALL PASS\n",poor); return poor?1:0;

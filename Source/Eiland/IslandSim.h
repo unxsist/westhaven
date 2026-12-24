@@ -111,7 +111,7 @@ inline constexpr Ramp Ramps[]={
     {-1310.,62.,1.,32.,13.,7.},
     {-1290.,88.,1.,44.,22.,8.5},
     // Floating ramps beside the three boat courses.
-    {436.,PierX+15.5,1.,15.,4.4,4.6,true,Afloat},      // clear of whoever goes straight on from the berth (PierX+7)
+    {436.,PierX+12.,1.,15.,4.4,4.6,true,Afloat},
     {at::meerhaven.Y(-1290.),Lakes[0].x+19.,-1.,15.,4.4,4.6,true,Afloat},
     {at::lagunehaven.Y(1230.),Lakes[1].x+19.,1.,15.,4.4,4.6,true,Afloat},
     // High up: the jump from the summit, and the level deck of the platform at sea.
@@ -126,12 +126,6 @@ inline constexpr Ramp Ramps[]={
     // On the head of the pier at the beach (Tools/dorp/kust.py, SPRONG).
     {BeachX-26.,BeachY+115.,-1.,18.,3.4,4.,false,Ground+.06}
 };
-// Is this in the run-up of a floating ramp, on it or right behind it? No buoy stands there.
-constexpr bool RampWater(double x,double y)
-{
-    for(const Ramp& r:Ramps) if(r.north && r.base<=Afloat && x>r.y-r.half-.9 && x<r.y+r.half+.9 && (y-r.start)*r.dir>-45. && (y-r.start)*r.dir<r.run+12.) return true;
-    return false;
-}
 constexpr int LandRamps=8, HighRamps=7, SummitRamp=11;      // SummitRamp: the great jump from the top of the mountain
 enum Run { Free, Jump, CrossingRun, HarbourRun, NorthRun, SouthRun, RunCount };
 struct Course { Run id; double x,y,dx,dy,length,width; };
@@ -245,9 +239,7 @@ struct Block
     bool deck=false;          // a floor of a place he can walk around in, made to be stepped onto
     Askew turn{};             // halfX lies along this direction. Zero: along the axes, and then its corners are square for whoever
                               // comes close; a turned one is round at the corners, so that a row of them makes a smooth bend.
-    bool firm=false;          // got its wall at the very end (IslandSolid.cpp): the map passes over it, and so does the lens, unless
-    bool stays=false;         // it is a part of something too large to go out of the picture (Stays there): a rock face, a market hall
-    bool goes=false;          // and a part of something that does go out of the picture as a whole when it stands before him: a boulder, a stall
+    bool firm=false;          // a small thing that got its wall at the very end (IslandSolid.cpp): the lens and the map pass over it
     bool At(double z,double tall=1.6) const { return z<top && z+tall>low; }
     // A place in its own directions, from its middle: u along halfX, v along halfY. And back.
     void Own(double x_,double y_,double& u,double& v) const { const double dx=x_-x,dy=y_-y; u=dx*turn.c+dy*turn.s; v=dy*turn.c-dx*turn.s; }

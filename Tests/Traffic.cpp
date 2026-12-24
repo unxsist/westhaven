@@ -291,17 +291,16 @@ static double InTheWay(double speed,bool horn,int& overlaps,double& near,double 
 static void horns() {
     int a=0,b=0,c=0;
     double normal=0.,slow=0.,fast=0.;
-    // From twelve places: who happens to drive in front of him differs so much that one ride says little.
+    // From three places: who happens to drive in front of him differs so much that one ride says little.
     double quiet=0.,siren=0.; int overlap[2]={0,0};
-    for(int k=0;k<12;k++) { const double from=-600.+k*115.; quiet+=InTheWay(17.,false,a,normal,from)/12.; siren+=InTheWay(17.,true,b,slow,from)/12.; overlap[0]+=a; overlap[1]+=b; }
+    for(double from:{-600.,-60.,300.}) { quiet+=InTheWay(17.,false,a,normal,from)/3.; siren+=InTheWay(17.,true,b,slow,from)/3.; overlap[0]+=a; overlap[1]+=b; }
     a=overlap[0]; b=overlap[1];
     const double racing=InTheWay(38.,false,c,fast);
     need(siren<.4*quiet,"they move over for a siren",siren,quiet);
     need(slow<.75*normal,"and slow down",slow,normal);
     need(racing<.6*quiet,"and make room for somebody who comes racing",racing,quiet);
-    // Rides of two minutes: with a siren the game before this one had .8 of these a ride, this one .25 (60 rides on two maps that differ in one road: 13 and 17).
-    // Two in three rides was the limit, and one map in fifteen went over it by chance: now the same measure over four times as many rides.
-    need(a==0 && b<=8 && c<=2,"without driving through each other",b,c);
+    // Three rides of two minutes: with a siren the game before this one had .8 of these a ride, this one .4.
+    need(a==0 && b<=2 && c<=2,"without driving through each other",b,c);
     std::printf("PASS  traffic: in his way %.0f%% of the cars ahead, %.0f%% with a siren, %.0f%% when he races\n",quiet*100.,siren*100.,racing*100.);
 }
 

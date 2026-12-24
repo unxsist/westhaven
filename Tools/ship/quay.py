@@ -392,7 +392,7 @@ def terminal(parts):
     xi, yi = X0 + D, Y0 + D
     cz = 9.0
     H0, H1 = L.HAL[2], L.HAL[3]                              # between these lies the big hall (koffer.py)
-    t.plate(rect(X0, X0 + D, H0, Y1), (), Z + .01, 0, "stone", "#f7efe0")
+    t.plate(rect(X0, X0 + D, H0, Y1), (), Z + .02, 0, "stone", "#f7efe0")
     # south of the big hall the little world stands behind the glass (wereld.py)
     # glass skin with slim white posts
     d0, d1 = L.HALDEUR
@@ -429,10 +429,7 @@ def terminal(parts):
     for x in np.arange(X0 + 3, X1 - 1, 4.2):
         atlas.window(t, (x, Y1 + .03, Z + 2.9), (1, 0, 0), 3.6, 4.4, rng.integers(0, 4), True, rng, "hall")
         t.boxes([[x + e - .05, x + e + .05, Y1, Y1 + .1, Z + .6, Z + 5.2] for e in (-1.86, 1.86)] + [[x - 1.9, x + 1.9, Y1, Y1 + .1, Z + e, Z + e + .09] for e in (.6, 5.1)], "paint", W, .01)
-    # the slab under the building: not under the big hall, there it lay over the floor of warm stone and its blue current
-    for y0, y1 in ((Y0 - .1, H0), (H1, Y1 + .1)):
-        t.box(X0 - .1, X1 + .1, y0, y1, Z, Z + .06, "concrete", "#d9d4c8", .02)
-    t.box(X1, X1 + .1, H0, H1, Z, Z + .06, "concrete", "#d9d4c8", .02)
+    t.box(X0 - .1, X1 + .1, Y0 - .1, Y1 + .1, Z, Z + .06, "concrete", "#d9d4c8", .02)
     # the way in, shut today: a portal with the sliding doors in it
     for y in (14.0,):
         t.box(X0 - 2.0, X0 + .3, y - 4.3, y - 3.9, Z, Z + 4.2, "gloss", "#fdc51c", .05)

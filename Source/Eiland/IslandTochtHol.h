@@ -9,13 +9,13 @@
 #include <vector>
 
 namespace island { struct Waypoint; }
-// Which doors stand open (the robots of Tests open them all before they begin). A door that no robot has finished behind stays shut: everything is there and can be seen, but nobody can get in and be stuck.
+// Which doors stand open. A door that no robot has finished behind stays shut: everything is there and can be seen, but nobody can get in and be stuck.
 namespace island::tocht::open
 {
-inline bool Trein=true;              // the mine train through the hall
-inline bool Zeekanon=true;           // the cannon in the last tree, that shoots into the strait
-inline bool Schat=true;              // the gate of pearl, the treasure hall, the big jellyfish and the great bird
-inline bool Rotstouw=true;           // the rope from the second to the third tree (five metres clear of the slope since the trees moved)
+constexpr bool Trein=false;           // the mine train through the hall
+constexpr bool Zeekanon=false;        // the cannon in the last tree, that shoots into the strait
+constexpr bool Schat=false;           // the gate of pearl, the treasure hall, the big jellyfish and the great bird
+constexpr bool Rotstouw=false;        // the rope from the second to the third tree: the slope comes through it
 }
 namespace island::tocht::hol
 {
@@ -28,10 +28,7 @@ constexpr double SchijfR=4.2,SchijfZ=14.9;                                     /
 constexpr double PijpR=7.,KraterZ=242.;                                        // the chimney, and how high the lava in the crater stands
 // The treasure hall under the sunken city: dry, shut on all sides. SchatN is the end nearest to the city, SchatZ_ its middle.
 constexpr double SchatX=1829.,SchatN=2262.,SchatZ_=2232.,SchatVloer=-46.;
-inline bool Droog(double x,double y,double z) { return y<SchatN && y>2195. && x>SchatX-32. && x<SchatX+32. && z<SchatVloer+17.5 && z>SchatVloer-3.; }      // in the hall of the treasure there is air, deep under the sea floor
-// From the gate of pearl on the sea floor a shaft goes down to it, wide enough for the bubble: y, floor, half the width, how high (GROT in Tools/tocht/stad.py is the same list).
-struct Trede { double y,z,half,high; };
-constexpr std::array<Trede,9> Schacht{{{SchatN+16.,-25.6,2.9,5.6},{SchatN+7.,-25.7,2.9,5.6},{SchatN+1.,-31.,2.9,7.},{SchatN-5.,-40.5,3.2,8.2},{SchatN-10.,SchatVloer,5.5,9.},{SchatN-15.,SchatVloer,12.5,12.},{SchatZ_,SchatVloer,14.5,13.5},{SchatZ_-15.,SchatVloer,12.5,12.},{SchatZ_-25.,SchatVloer,3.6,6.}}};
+inline bool Droog(double x,double y,double z) { return y<SchatN && y>2195. && x>SchatX-32. && x<SchatX+32. && z<SchatVloer+16. && z>SchatVloer-3.; }      // in the hall of the treasure there is air, deep under the sea floor
 constexpr double KegelR=22.,KegelTop=251.6;                                    // the little cone in the crater lake with the mouth of the chimney in it
 
 struct Plat { double x,y; };

@@ -80,12 +80,11 @@ void Rommel::Hear(Game& g,double dt)
         if(o.rests && there) { if(!b.awake || late>.25) { goes[k]=goes.back(); goes.pop_back(); continue; } }
         if(!b.awake && !there) g.bodies.Wake(t.body);
         const double far=std::hypot(b.x.x-me.x,b.x.y-me.y);
-        if(off>30. || (off>1.5 && far>120.)) { b.Place(o.x,o.q); b.v=o.v; b.w={}; g.bodies.Moved(t.body); }
+        if(off>6. || (off>1.5 && far>120.)) { b.Place(o.x,o.q); b.v=o.v; b.w={}; g.bodies.Moved(t.body); }
         else if(b.awake) {
             // Drawn there within a tenth of a second, so that it flies and rolls, and never jumps.
-            // Further away (a few messages got lost in a row) it hurries, no faster than something that was hit hard.
-            const double pull=std::min(1.,dt*30.),haste=std::min(9.,25./std::max(off,.1)),turn=half>1e-6?std::min(14.,angle*9.)/half:0.;
-            b.v+=(o.v+to*haste-b.v)*pull; b.w+=(body::Vec{d.x*turn,d.y*turn,d.z*turn}-b.w)*pull;
+            const double pull=std::min(1.,dt*30.),turn=half>1e-6?std::min(14.,angle*9.)/half:0.;
+            b.v+=(o.v+to*9.-b.v)*pull; b.w+=(body::Vec{d.x*turn,d.y*turn,d.z*turn}-b.w)*pull;
         }
         b.touched=true; t.rest=0.; ++moves; ++k;
     }

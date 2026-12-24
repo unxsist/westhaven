@@ -165,7 +165,7 @@ void AIslandPilot::SamenStill(TFunctionRef<double(const TCHAR*,double)> Tune)
     }
     const Pose& P=Game.Player();
     Samen->Heading=P.yaw; Samen->Began=FVector(P.x,P.y,P.z); Samen->Pick=1;
-    for(const TCHAR* Key:{TEXT("samenx"),TEXT("sameny"),TEXT("samenrijd"),TEXT("samenvaart"),TEXT("samenweg1"),TEXT("samenroep"),TEXT("samenrace"),TEXT("samenspel"),TEXT("samenpaar"),TEXT("samenplak"),TEXT("samengast"),TEXT("samentot"),TEXT("samenmee")}) if(const double Set=Tune(Key,-1.e9); Set>-1.e8) Samen->Wish.Add(Key,Set);
+    for(const TCHAR* Key:{TEXT("samenx"),TEXT("sameny"),TEXT("samenrijd"),TEXT("samenvaart"),TEXT("samenweg1"),TEXT("samenroep"),TEXT("samenrace"),TEXT("samenspel"),TEXT("samenpaar"),TEXT("samenplak"),TEXT("samengast"),TEXT("samenmee")}) if(const double Set=Tune(Key,-1.e9); Set>-1.e8) Samen->Wish.Add(Key,Set);
     if(Tune(TEXT("samenbuiten"),0.)>0.) Samen->Link.Leave();
 }
 
@@ -250,7 +250,7 @@ void AIslandPilot::SamenSend(double Dt)
         // His figure looks along +Y, the game along +X.
         const FTransform Face(FRotator(0.,-90.,0.));
         FTransform Place;
-        M.flags=0; M.mode=bFoot?samen::Mode::Foot:samen::Mode::Ride; M.sits=0; M.wear=0; M.deck=bFoot && bVaart && Game.aboard;
+        M.flags=0; M.mode=bFoot?samen::Mode::Foot:samen::Mode::Ride; M.sits=0; M.deck=bFoot && bVaart && Game.aboard;
         if(bFoot) {
             if(One.bSeen) { Place=Face.Inverse()*One.Was; if(M.deck) Place=Place.GetRelativeTransform(Vaart); }      // he is drawn where she sails now
             else Place=FTransform(FRotator(0.,FMath::RadiansToDegrees(P.yaw),0.),WorldPoint(P));
@@ -260,7 +260,6 @@ void AIslandPilot::SamenSend(double Dt)
             const FRig* Own=RigOf(Game.active);
             Place=(Own && Own->Root?Own->Root:Rides[Game.active])->GetComponentTransform();
             M.model=uint8(Game.model[Game.active]); M.paint=uint32(Game.paint[Game.active])&0xffffffu; M.form=uint8(Game.KindOf(Game.active));
-            M.wear=uint8(Game.crash.fuse>0. && Game.crash.fused==Game.active?31:FMath::Clamp(FMath::RoundToInt(Game.crash.Wear()*30.),0,30));      // his friends see it smoke and burn as well
             M.steer=Game.motion.steering; M.gas=Game.motion.throttle; M.revs=Game.motion.revs;
             if(One.bSeen) {
                 const FTransform In=Face.Inverse()*One.Was.GetRelativeTransform(Place);

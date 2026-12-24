@@ -48,7 +48,7 @@ struct Piece
     Form form=Form::Box;
     bool lived=false;                                   // it has windows that light up after dark
 };
-enum class Sort : uint8_t { Road, Track, Path, Snowrun, Ashrun, Rack, Rope };     // from Snowrun on: sledges, small trains and cable cars, always `plain`
+enum class Sort : uint8_t { Road, Track, Path };
 struct Course { std::vector<Waypoint> line; double half=5.,outer=0.; int rank=1; bool closed=false; Sort sort=Sort::Road; bool plain=false; };     // plain: without stripes
 struct Corner { double x=0.,y=0.; bool lamps=false; double island=0.; };        // where roads meet; the island of a roundabout
 struct Facet { float x[3],y[3],z[3]; uint32_t tint=0; };                        // a triangle of a square, a path or a field

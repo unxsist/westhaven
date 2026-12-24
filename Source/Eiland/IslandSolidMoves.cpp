@@ -12,8 +12,6 @@ void AIslandPilot::SolidMoves()
     constexpr double Gone=1.e6,Far=25.;                     // so low nothing meets it; and centimetres
     const Pose& Him=Game.Player();
     const double Wide=Game.active==Foot?1.:Game.Ride().length*.5+1.;
-    // Once, in the tests: that this runs, and what it watches. Without it "nothing moved" and "nothing was looked at" are the same silence.
-    if(bTest && !Moving.Told.Contains(TEXT("-"))) { Moving.Told.Add(TEXT("-")); UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_MOVES watches %d single things and %d in rows"),Moving.Alone.Num(),Moving.Rows.Num()); }
     for(int32 k=0,Many=FMath::Min(8,Moving.Alone.Num());k<Many;k++) {
         FMoving::FAlone& One=Moving.Alone[Moving.At=(Moving.At+1)%Moving.Alone.Num()];
         const UStaticMeshComponent* Body=One.Body.Get();

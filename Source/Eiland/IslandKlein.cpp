@@ -83,14 +83,9 @@ const std::vector<Drank>& Dranken()
         {{"hal-blauw",-11.55,6.75,.02,true},Fles::Klein,1.},{{"hal-groen",-11.55,6.4,.02,true},Fles::Gewoon,1.},
         // Where a giant has something to do: the ship at the quay, the ball of the stadium, the top of the mountain, the beach, the lighthouse.
         {{"kade",QuayEdge+14.,LinerY-20.,.0,false},Fles::Groot,1.},{{"stadion",Stadion::CageX+9.,Stadion::CageY+5.,.0,false},Fles::Groot,1.},{{"bergtop",SummitX+6.,SummitY+7.,.0,false},Fles::Groot,1.},
-        {{"strand",BeachX+6.,BeachY+8.,.0,false},Fles::Groot,1.},{{"vuurtoren",LightX+22.,LightY+9.,.0,false},Fles::Groot,1.},
+        {{"strand",BeachX+6.,BeachY+8.,.0,false},Fles::Groot,1.},{{"vuurtoren",LightX+8.,LightY+8.,.0,false},Fles::Groot,1.},
     };
-    static const std::vector<Drank> staand=[] { std::vector<Drank> a=all; for(Drank& d:a) if(Plek& w=d.waar;!w.thuis) {
-        // On dry and level ground: the land may be drawn anew, and then the bottle looks for the nearest place.
-        const auto goed=[](double x,double y) { const double z=Terrain(x,y); return z>1. && std::abs(Terrain(x+1.5,y)-z)<.5 && std::abs(Terrain(x,y+1.5)-z)<.5 && std::abs(Surface(x,y)-z)<.6; };
-        const double x0=w.x,y0=w.y; for(double r=0.;r<40. && !goed(w.x,w.y);r+=.25) { w.x=x0+r*std::cos(r*4.); w.y=y0+r*std::sin(r*4.); }
-        w.z=Surface(w.x,w.y);
-    } return a; }();
+    static const std::vector<Drank> staand=[] { std::vector<Drank> a=all; for(Drank& d:a) if(!d.waar.thuis) d.waar.z=Surface(d.waar.x,d.waar.y); return a; }();
     return staand;
 }
 int Flessen(const Game& g) { return int(Dranken().size())+(g.klein.on && g.klein.in && g.klein.in->heeft); }
@@ -227,8 +222,7 @@ int Bij(const Game& g)
     const Klein& me=g.klein; if((me.on && me.in && (me.in->wissel.bezig || me.in->samen.bij>=0)) || g.active!=Foot) return -1;
     const Pose& p=g.fleet[Foot]; const int all=Flessen(g);
     for(int i=0;i<all;i++) {
-        const Drank& d=Fles1(g,i); if(me.on && me.size>2. && d.maat<2.) continue;      // for a giant the little ones are too small to hold
-        if(d.soort==Fles::Gewoon?!me.on:me.on && ((me.doel<1.)==(d.soort==Fles::Klein))) continue;
+        const Drank& d=Fles1(g,i); if(d.soort==Fles::Gewoon?!me.on:me.on && ((me.doel<1.)==(d.soort==Fles::Klein))) continue;
         const P3 at=d.waar.Echt(); const double reach=me.size<.5?.16:me.size>2.?(d.maat>2.?5.5:9.):1.5;
         if(std::hypot(p.x-at.x,p.y-at.y)<reach && at.z>p.z-.4*std::max(1.,me.size) && at.z<p.z+1.9*std::max(.12,me.size)) return i;
     }
@@ -248,8 +242,6 @@ void Wereld::Mee(Game& g,double dt)
         else if(!Staat(g,x,y,p.z,maat,z) || std::abs(z-p.z)>.05) continue;
         mee.waar.x=x; mee.waar.y=y; mee.waar.z=z; mee.maat=reus1?12.:.32; heeft=true; return;
     }
-    // A giant in the middle of the sea: then it floats beside him.
-    if(reus1) for(int k=0;k<14;k++) { const double a=p.yaw+(k&1?-1.:1.)*(.55+.42*(k/2)),x=p.x+12.*std::cos(a),y=p.y+12.*std::sin(a); if(Terrain(x,y)>-1. || Feel(g,x,y,p.z,4.5).deep>.01) continue; mee.waar.x=x; mee.waar.y=y; mee.waar.z=-.5; mee.maat=12.; heeft=true; return; }
 }
 
 bool Wereld::Use(Game& g)
@@ -285,7 +277,7 @@ void Wereld::Step(Game& g,const Control& c,double dt)
     g.airborne=false; g.swim=false;
     if(samen.bij>=0) { samen.Draag(g,zit,dt); return; }    // in the hand of a giant
     if(g.klein.doel==1.) {                                 // on his own size he was only carried: he floats down, and that was it
-        Loop(g,Control{},o); zee=0.; if(lijf.grond || lijf.doet==Doet::Drijft || klok>90.) { const Pose p=g.fleet[Foot]; g.klein.Off(); g.fleet[Foot]=p; } return;
+        Loop(g,Control{},o); if(lijf.grond || lijf.doet==Doet::Drijft || klok>90.) { const Pose p=g.fleet[Foot]; g.klein.Off(); g.fleet[Foot]=p; } return;
     }
     if(g.klein.size<.5 && OpKaart(g.fleet[Foot].x,g.fleet[Foot].y)) {
         const bool droeg=rit.Bezig(); rit.Step(g,c,dt);
@@ -305,8 +297,6 @@ void Wereld::Step(Game& g,const Control& c,double dt)
         return;
     }
     Loop(g,c,o);
-    // The open sea is no place for a mouse: there he is himself again, and swims.
-    { const Pose& p=g.fleet[Foot]; zee=lijf.doet==Doet::Drijft && Terrain(p.x,p.y)<-.3 && !OpKaart(p.x,p.y) && Water(g,p.x,p.y)==0.?zee+dt:0.; if(zee>2.) { zee=0.; Begin(g,1.); return; } }
     if(g.klein.size<.5) { tuin.Step(g,c,lijf,zit,dt); if(!rit.vers) rit.Opzij(g.fleet[Foot]); }
 }
 
@@ -445,7 +435,7 @@ void Wereld::Loop(Game& g,const Control& c,double o)
 void Kijker1::Step(const Game& g,double dx,double dy,double dt,bool fresh,double heading)
 {
     const Pose& p=g.fleet[Foot]; const double s=g.klein.size; if(!g.klein.in) return; const Lijf& l=g.klein.in->lijf; const bool muis=s<1.;
-    { const Rit& r=g.klein.in->rit; const int nu=r.in>=0?(r.autos[0].los?1:2):r.lijn>=0?3:g.klein.in->zit.op!=Zit1::Niets?4:0; const bool eerst=fresh || (nu==0)!=(soort==0); const bool terug=nu==0 && soort!=0; nieuw1=nu==soort?nieuw1+dt:0.; soort=nu; if(nu) { Achter(g,dx,dy,dt,eerst); return; } if(terug) { yaw=p.yaw; pitch=s>2.?-.40:-.18; arm=0.; open=1.; kijkz=p.z; stil=9.; } }
+    { const Rit& r=g.klein.in->rit; const int nu=r.in>=0?(r.autos[0].los?1:2):r.lijn>=0?3:g.klein.in->zit.op!=Zit1::Niets?4:0; const bool eerst=fresh || (nu==0)!=(soort==0); const bool terug=nu==0 && soort!=0; soort=nu; if(nu) { Achter(g,dx,dy,dt,eerst); return; } if(terug) { yaw=p.yaw; pitch=s>2.?-.40:-.18; arm=0.; open=1.; kijkz=p.z; stil=9.; } }
     if(fresh) { yaw=heading; pitch=s>2. || g.klein.doel>2.?-.40:-.18; arm=0.; open=1.; kijkz=p.z; stil=9.; }
     if(dx!=0. || dy!=0.) stil=0.; else stil+=dt;
     yaw=Wrap(yaw+dx); pitch=std::clamp(pitch+dy,-1.25,.75);
@@ -494,7 +484,9 @@ void Kijker1::Achter(const Game& g,double dx,double dy,double dt,bool fresh)
         const Baan1& b=Huisbaan(); const Baanpunt q=b.On(a.s-lang),v=b.On(a.s+.62),m=b.On(a.s-.10); waar=a.at;
         if(m.up.z>.8) hoog=std::min(hoog,laag(m.at,m.ahead));
         const P3 rq=kruis(q.up,q.ahead),rv=kruis(v.up,v.ahead); recht=kort(som(m.up,{0.,0.,1.},(m.soort|q.soort|v.soort)&Lus?0.:1.6));
-        const double kant=std::min(9.,Zijruimte(a.s-lang,a.w)+.02); if(a.hop>0. && m.up.z>.8) hoog=std::min(hoog+a.hop*.35,laag(m.at,m.ahead)); heen=som(som(q.at,rq,std::clamp(a.w*.75,-kant,kant)),q.up,hoog); zicht=som(som(v.at,rv,a.w*.55),v.up,.075);
+        heen=som(som(som(q.at,rq,a.w*.75),q.up,hoog),{0.,0.,1.},0.); zicht=som(som(v.at,rv,a.w*.55),v.up,.075);
+        // Off the bump of a hill, and out of the hop: only half of it.
+        heen=som(heen,q.up,a.hop*.35);
     } else {
         const double w=soort==1?a.yaw:p.yaw; const P3 d{std::cos(w),std::sin(w),0.}; const Zit1& z4=g.klein.in->zit;
         if(soort==1) { waar=a.at; hoog=std::min(hoog,laag(a.at,d)); }
@@ -505,15 +497,12 @@ void Kijker1::Achter(const Game& g,double dx,double dy,double dt,bool fresh)
     // His hand turns the lens about the car.
     if(opzij!=0. || omhoog!=0.) { const auto om=[&](const P3& q) { const P3 e{q.x-waar.x,q.y-waar.y,q.z-waar.z}; const double c=std::cos(opzij),s=std::sin(opzij),h=e.x*recht.x+e.y*recht.y+e.z*recht.z; const P3 plat=som(e,recht,-h),dwars=kruis(recht,plat); P3 o=som(som(som({0.,0.,0.},plat,c),dwars,s),recht,h); return som(waar,o,1.); }; heen=som(om(heen),recht,-omhoog*.55); zicht=om(zicht); }
     // Seen from the car all of it moves softly.
-    const P3 u{heen.x-waar.x,heen.y-waar.y,heen.z-waar.z},n{zicht.x-waar.x,zicht.y-waar.y,zicht.z-waar.z}; const double k=fresh?1.:1.-std::exp(-dt*(soort==2?5.+11.*std::clamp(nieuw1/1.2,0.,1.):5.5)),kr=fresh?1.:1.-std::exp(-dt*9.);
+    const P3 u{heen.x-waar.x,heen.y-waar.y,heen.z-waar.z},n{zicht.x-waar.x,zicht.y-waar.y,zicht.z-waar.z}; const double k=fresh?1.:1.-std::exp(-dt*(soort==2?16.:5.5)),kr=fresh?1.:1.-std::exp(-dt*9.);
     van=som(van,{u.x-van.x,u.y-van.y,u.z-van.z},k); naar=som(naar,{n.x-naar.x,n.y-naar.y,n.z-naar.z},k); op=kort(som(op,{recht.x-op.x,recht.y-op.y,recht.z-op.z},kr));
     // Never in something: from the car back to where it wants to be, as far as the air goes.
     const P3 top=som(waar,op,.085*kl); const P3 arm1{waar.x+van.x-top.x,waar.y+van.y-top.y,waar.z+van.z-top.z}; double vrij=1.;
     for(double f=.12;f<=1.06;f+=.05) if(const P3 q=som(top,arm1,f);OpKaart(q.x,q.y) && !Lucht(q.x,q.y,q.z)) { vrij=std::max(.08,f-.10); break; }
-    if(fresh) open=vrij; else open=vrij<open?open+(vrij-open)*(1.-std::exp(-dt*(soort==2?14.:26.))):open+(vrij-open)*(1.-std::exp(-dt*2.2));
-    if(soort!=2) open=std::min(open,vrij+.06);
-    // On the road a corner of the piano may stand between them for a moment: then it does not leap to him, but it never goes through that corner either.
-    else for(int k=0;k<24 && open>.08;k++) { const P3 q=som(top,arm1,open); bool goed=true; for(const P3& d:{P3{0.,0.,0.},P3{.014,0.,0.},P3{-.014,0.,0.},P3{0.,.014,0.},P3{0.,-.014,0.},P3{0.,0.,.014},P3{0.,0.,-.014}}) goed&=!OpKaart(q.x+d.x,q.y+d.y) || Lucht(q.x+d.x,q.y+d.y,q.z+d.z); if(goed) break; open-=.04; }
+    if(fresh) open=vrij; else open=vrij<open?open+(vrij-open)*(1.-std::exp(-dt*26.)):open+(vrij-open)*(1.-std::exp(-dt*2.2)); open=std::min(open,vrij+.06);
     const P3 e=som(top,arm1,open),z1=som(waar,naar,1.); x=e.x; y=e.y; z=e.z; kijk=kort({z1.x-x,z1.y-y,z1.z-z}); boven=op; yaw=std::atan2(kijk.y,kijk.x); pitch=std::asin(std::clamp(kijk.z,-1.,1.));
     const double breed=soort==3?82.:80.+std::clamp((std::abs(a.v)-1.4)*7.,0.,9.); fov=fresh?breed:fov+(breed-fov)*(1.-std::exp(-dt*3.)); clip=.008*std::min(8.,kl); arm=.6*kl;
 }}

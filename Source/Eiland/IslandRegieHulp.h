@@ -41,7 +41,7 @@ inline bool Spot(const Game& g,Regie& r,Act& a,double radius,double bend,double 
 inline bool Open(const Game& g,double x,double y,double radius)
 {
     const double z=Surface(x,y); bool open=!g.Obstructed(x,y,z+1.6,radius*.8,3.); if(!open) return false;
-    g.crash.Posts(x,y,radius,[&](int,const Frail& f) { open&=(f.kind!=Brittle::Tree && f.kind!=Brittle::Oak) || f.down || std::hypot(f.x-x,f.y-y)>radius; }); return open;
+    g.crash.Posts(x,y,radius,[&](int,const Frail& f) { open&=f.kind!=Brittle::Tree || std::hypot(f.x-x,f.y-y)>radius; }); return open;
 }
 inline bool Fair(const Game& g) { return g.weather.rain<.6 && g.Player().z<110.; }
 inline bool Free(const Game& g,double x,double y,double r=.4) { const double z=Surface(x,y); return Dry(x,y) && !g.Obstructed(x,y,z+.08,r) && std::abs(g.Floor(x,y,z+8.)-z)<.4; }

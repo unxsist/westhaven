@@ -1,7 +1,6 @@
 // What stands on the glass while he plays. Little, and large: while he goes there is the map and the speed, and what he is
 // asked to do; what he can do besides comes up when he stands still. Every screen that covers the picture has a file of its own.
 #include "IslandPaint.h"
-#include "ChartArt.inl"
 #include "IslandSamenBank.h"
 #include "IslandSamenGame.h"
 #include "IslandSpelSport.h"
@@ -11,7 +10,6 @@
 #include "Misc/ConfigCacheIni.h"
 
 using namespace island;
-#include "IslandWerfTeken.inl"
 
 namespace
 {
@@ -68,18 +66,16 @@ FFirstSteps FirstSteps;
 Dash::Part RegiePicture(const island::Game& G);         // IslandRegieShow.cpp
 static Dash::Part NookPicture(const char* Id)
 {
-    using H=Dash::Hapje;
     static const struct { const char* Id; Dash::Part Picture; } Art[]={
-        {"bed",Dash::Play::Moon},{"kleedkast",Dash::Play::Shirt},{"garage",Dash::Play::Garage},{"tv",Dash::Play::Fireworks},{"koelkast",Dash::Of(H::Sap)},
-        {"arcade",Dash::Play::Helmet},{"racestoel",Dash::Play::Wheel},{"piano",Dash::Play::Music},{"telescoop",Dash::Of(H::Kijker)},{"bad",Dash::Play::Drop},
-        {"geheim",Dash::Play::Chest},{"ijswinkel",Dash::Of(H::IJsje)},{"sapbar",Dash::Of(H::Sap)},{"speelgoed",Dash::Play::Toys},{"theater",Dash::Play::Mic},{"grijper",Dash::Play::Toys},{"speelkast",Dash::Play::Rocket},{"etalage",Dash::Play::Music},{"fotohokje",Dash::Play::Smile},{"periscoop",Dash::Play::Diver},
+        {"bed",Dash::Play::Moon},{"kleedkast",Dash::Play::Shirt},{"garage",Dash::Play::Garage},{"tv",Dash::Play::Fireworks},{"koelkast",Dash::Play::Pizza},
+        {"arcade",Dash::Play::Helmet},{"racestoel",Dash::Play::Wheel},{"piano",Dash::Play::Music},{"telescoop",Dash::Play::Lens},{"bad",Dash::Play::Drop},
+        {"geheim",Dash::Play::Chest},{"ijswinkel",Dash::Play::Pizza},{"sapbar",Dash::Play::Drop},{"speelgoed",Dash::Play::Toys},{"theater",Dash::Play::Star},{"grijper",Dash::Play::Toys},{"speelkast",Dash::Play::Rocket},{"etalage",Dash::Play::Music},{"fotohokje",Dash::Play::Smile},{"periscoop",Dash::Play::Diver},
         {"podium",Dash::Play::Mic},{"draaimolen",Dash::Play::Ferris},{"reuzenrad",Dash::Play::Ferris},{"kapitein",Dash::Play::Anchor},{"stuurwiel",Dash::Play::Wheel},{"entree",Dash::Play::Anchor},
-        {"scheepshoorn",Dash::Play::Horn},{"kerst_klok",Dash::Play::Music},{"kerst_pakje",Dash::Play::Gift},{"kerst_kamer",Dash::Play::Star},{"kerst_post",Dash::Play::Star},{"kerst_choco",Dash::Of(H::Choco)},{"kerst_oliebol",Dash::Of(H::Oliebol)},
-        {"kerst_koek",Dash::Of(H::Koekje)},{"kerst_bal",Dash::Play::Star},{"kerst_speelgoed",Dash::Play::Toys},{"kerst_vuurwerk",Dash::Play::Fireworks},
-        {"treintje",Dash::Play::Train},{"bakken",Dash::Of(H::Taart)},{"pannenkoek",Dash::Of(H::Pannenkoek)},{"boekdeur",Dash::Of(H::Boek)},{"popcorn",Dash::Of(H::Popcorn)},{"bioscoop",Dash::Play::Star},{"machine",Dash::Play::Wheel},{"wc",Dash::Play::Drop},{"bliep",Dash::Play::Smile},{"album",Dash::Play::Photo},{"hondenbak",Dash::Play::Bone},{"airhockey",Dash::Play::Star},
-        {"raketlamp",Dash::Play::Rocket},{"aquarium",Dash::Play::Dolphin},{"zeeraam",Dash::Play::Dolphin},{"giraf",Dash::OnMap(Dash::Kaart::Giraffe)},{"wereld",Dash::Play::Train},{"zwemdier",Dash::Play::Swan},{"kussens",Dash::Of(H::Kussen)},{"klimmuur",Dash::Play::Mountain},{"surfen",Dash::Play::Swimmer},{"schaken",Dash::Play::Crown},{"sportveld",Dash::Play::Ball},{"feestknop",Dash::Play::Fireworks},{"uitkijk",Dash::Of(H::Kijker)},{"koepel",Dash::Of(H::Kijker)},
-        {"misthoorn",Dash::Play::Horn},{"stadion_hemd",Dash::Play::Shirt},{"stadion_ander",Dash::Play::Shirt},{"stadion_nummer",Dash::Play::Shirt},{"stadion_hendel",Dash::Play::Star},{"stadion_friet",Dash::Of(H::Friet)},{"stadion_ijs",Dash::Of(H::IJsje)},{"stadion_drums",Dash::Of(H::Trommel)},{"stadion_trommel",Dash::Of(H::Trommel)},{"stadion_rijden",Dash::Play::Wheel},{"loodsmotor",Dash::Play::Wheel},{"boorknop",Dash::Play::Drop},{"piratenroer",Dash::Play::Wheel},{"scheepsbel",Dash::Play::Music},{"piratenkist",Dash::Play::Coin},{"troon",Dash::Play::Crown},{"kasteelvlag",Dash::Play::Flag},{"kasteelput",Dash::Play::Coin},{"draak",Dash::Play::Palmed},
-        {"drumstel",Dash::Of(H::Trommel)},{"fontein",Dash::Play::Coin},{"bbq",Dash::Of(H::Worst)},{"kampvuur",Dash::Of(H::Worst)},{"bubbelbad",Dash::Play::Drop},{"minigolf",Dash::Play::Flag},{"tafelvoetbal",Dash::Play::Ball},{"voetbal",Dash::Play::Ball},{"halbalie",Dash::Of(H::Koffer)},{"halband",Dash::Of(H::Koffer)},{"incheck",Dash::Of(H::Koffer)},{"halkijker",Dash::Of(H::Kijker)},{"halijs",Dash::Of(H::IJsje)},{"schiptoeter",Dash::Play::Horn},{"schipkijker",Dash::Of(H::Kijker)},{"bakeend",Dash::Of(H::Eend)},{"vluchtkoek",Dash::Of(H::Koekje)},{"dakkijker",Dash::Of(H::Kijker)},{"torenkijker",Dash::Of(H::Kijker)},{"torenboog",Dash::Play::Drop},{"torenradio",Dash::Play::Speech},{"schotel",Dash::Play::Loud},{"raketmuts",Dash::Play::Cap},{"rookkleur",Dash::Play::Brush},{"raketverf0",Dash::Play::Brush},{"raketverf1",Dash::Play::Brush},{"raketverf2",Dash::Play::Brush},{"raketverf3",Dash::Play::Brush},{"raketverf4",Dash::Play::Brush},{"stadion_beker",Dash::Play::Trophy},{"stadion_handschoen",Dash::Play::Hand},{"kerst_boom",Dash::Play::Tree},{"schelpbel",Dash::Play::Music},{"wadbel_a",Dash::Play::Music},{"wadbel_b",Dash::Play::Music},{"boogbel_a",Dash::Play::Music},{"boogbel_b",Dash::Play::Music},{"klaphendel_a",Dash::OnMap(Dash::Kaart::DrawBridge)},{"klaphendel_b",Dash::OnMap(Dash::Kaart::DrawBridge)},{"kussen",Dash::Play::Jump},{"rivierhendel_0",Dash::Play::Swimmer},{"rivierhendel_1",Dash::Play::Swimmer},{"rivierhendel_2",Dash::Play::Swimmer},{"rivierhendel_3",Dash::Play::Swimmer},{"rivierhendel_4",Dash::Play::Swimmer}};
+        {"scheepshoorn",Dash::Play::Horn},{"kerst_klok",Dash::Play::Music},{"kerst_pakje",Dash::Play::Gift},{"kerst_kamer",Dash::Play::Star},{"kerst_post",Dash::Play::Star},{"kerst_choco",Dash::Play::Pizza},{"kerst_oliebol",Dash::Play::Pizza},
+        {"kerst_koek",Dash::Play::Pizza},{"kerst_bal",Dash::Play::Star},{"kerst_speelgoed",Dash::Play::Toys},{"kerst_vuurwerk",Dash::Play::Fireworks},
+        {"treintje",Dash::Play::Horn},{"bakken",Dash::Play::Pizza},{"pannenkoek",Dash::Play::Pizza},{"boekdeur",Dash::Play::Chest},{"popcorn",Dash::Play::Pizza},{"bioscoop",Dash::Play::Star},{"machine",Dash::Play::Wheel},{"wc",Dash::Play::Drop},{"bliep",Dash::Play::Smile},{"album",Dash::Play::Lens},{"hondenbak",Dash::Play::Smile},{"airhockey",Dash::Play::Star},
+        {"raketlamp",Dash::Play::Moon},{"aquarium",Dash::Play::Dolphin},{"zeeraam",Dash::Play::Dolphin},{"giraf",Dash::Play::Star},{"wereld",Dash::Play::Toys},{"zwemdier",Dash::Play::Drop},{"kussens",Dash::Play::Smile},{"klimmuur",Dash::Play::Star},{"surfen",Dash::Play::Drop},{"schaken",Dash::Play::Crown},{"sportveld",Dash::Play::Toys},{"feestknop",Dash::Play::Fireworks},{"uitkijk",Dash::Play::Lens},{"koepel",Dash::Play::Lens},
+        {"misthoorn",Dash::Play::Horn},{"stadion_hemd",Dash::Play::Shirt},{"stadion_ander",Dash::Play::Shirt},{"stadion_nummer",Dash::Play::Shirt},{"stadion_hendel",Dash::Play::Star},{"stadion_friet",Dash::Play::Pizza},{"stadion_ijs",Dash::Play::Pizza},{"stadion_drums",Dash::Play::Music},{"stadion_trommel",Dash::Play::Music},{"stadion_rijden",Dash::Play::Wheel},{"loodsmotor",Dash::Play::Wheel},{"boorknop",Dash::Play::Drop},{"piratenroer",Dash::Play::Wheel},{"scheepsbel",Dash::Play::Music},{"piratenkist",Dash::Play::Coin},{"troon",Dash::Play::Crown},{"kasteelvlag",Dash::Play::Flag},{"kasteelput",Dash::Play::Coin},{"draak",Dash::Play::Palmed}};
     for(const auto& Each:Art) if(!FCStringAnsi::Strcmp(Each.Id,Id)) return Each.Picture;
     return Dash::Play::Star;
 }
@@ -325,7 +321,6 @@ void AIslandHUD::DrawHUD()
     if(!Sheet) Sheet=LoadObject<UTexture2D>(nullptr,Dash::Asset);
     if(!Sheet) return;
     if(!PlaySheet) PlaySheet=LoadObject<UTexture2D>(nullptr,Dash::Play::Asset);
-    if(!bHomeAsked) { bHomeAsked=true; HomeSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/House/T_House_Plaatjes.T_House_Plaatjes")); }
     if(!WorkSheet) WorkSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Island/Scenery/T_WesthavenWork.T_WesthavenWork"));
     FSketch Pen(this,Canvas,Pawn);
     glass::Step(Pen.Dt);
@@ -589,7 +584,7 @@ void FSketch::Ask() const
     else if(const auto Dino=G.dinos.Near(G); Walking && Dino!=Dinos::Offer::Nothing && Dino!=Dinos::Offer::Stroke) Mark(Dino==Dinos::Offer::Melon || Dino==Dinos::Offer::Mount || Dino==Dinos::Offer::Off?Dash::Play::Dino:Dino==Dinos::Offer::Down?Dash::Play::Again:Dash::Play::Jump,Px,Py-4.,100.,96.,-4.);
     else if(const auto Dier=G.dieren.Near(G); Walking && (Dier==Dieren::Offer::Mount || Dier==Dieren::Offer::Achter || Dier==Dieren::Offer::Off || Dier==Dieren::Offer::Pick)) Mark(Dier==Dieren::Offer::Pick?Dash::Play::Hug:Dash::Play::Dino,Px,Py-4.,100.,96.,-4.);
     else if(Walking && (Dier==Dieren::Offer::Appel || Dier==Dieren::Offer::Gooi)) Mark(Dier==Dieren::Offer::Gooi?Dash::Play::Ball:Dash::Play::Gift,Px,Py-4.,94.,94.,-4.);
-    else if(const TCHAR* Yard=Pawn->WerfWords(); Walking && Yard) Mark(WerfPicture(G,Verb),Px,Py-4.,104.,96.,-4.);
+    else if(const TCHAR* Yard=Pawn->WerfWords(); Walking && Yard) Mark(Verb==TEXT("Springen!")?Dash::Play::Glide:G.werf.Near(G)==Werf::Offer::Board || G.werf.Near(G)==Werf::Offer::Wand?Dash::Play::Plane:G.werf.Near(G)==Werf::Offer::Crane || G.werf.Near(G)==Werf::Offer::Winch?Dash::Play::Crane:G.werf.Near(G)==Werf::Offer::Boat?Dash::Play::Glide:Verb==TEXT("Boem!")?Dash::Play::Boom:Verb==TEXT("Hap!")?Dash::Play::Dino:Verb==TEXT("Verfkanon!")?Dash::Play::Paint:Dash::Play::StepOut,Px,Py-4.,104.,96.,-4.);
     else if(Walking && G.schat.Near(G)) Mark(Dash::Play::Chest,Px,Py-2.,104.,100.,-4.);
     else if(const TCHAR* Story=Walking?Pawn->RegieWords():nullptr; Story && Verb==Story) Mark(RegiePicture(G),Px,Py-3.,104.,100.,-4.);
     else if(const TCHAR* Toy=Walking?Pawn->HamletWords():nullptr; Toy && Verb==Toy) Mark(Verb==TEXT("Slaan!")?Dash::Play::Music:Verb==TEXT("Blazen!")?Dash::Play::Horn:Verb==TEXT("Toveren!")?Dash::Play::Flame:Verb==TEXT("Spuiten!")?Dash::Play::Rain:Dash::Play::Jump,Px,Py-3.,98.,96.,-4.);

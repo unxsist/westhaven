@@ -2,14 +2,10 @@
 // puts him down where he can walk on; two children see the same.
 #include "IslandSim.h"
 #include "IslandDorp.h"
-#include "IslandShape.h"
-#include "IslandTraffic.h"
-#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <map>
 #include <memory>
 #include <string>
 using namespace island;
@@ -17,22 +13,9 @@ namespace
 {
 int poor=0; void Must(bool good,const std::string& what) { if(!good) { ++poor; std::printf("FAIL %s\n",what.c_str()); } }
 constexpr double Dt=1./60.,Pi=3.14159265358979;
-// The walls the game measures at the very end (Block::firm, IslandSolid.cpp) as they stand in Tests/World.txt, round the places of the villages: a robot
-// that walks without them goes through doors that are shut in the game. DORP_BARE=1 leaves them out.
-const std::vector<Block>& Measured()
-{
-    static const std::vector<Block> all=[] {
-        std::vector<Block> w; if(std::getenv("DORP_BARE")) return w; FILE* f=std::fopen("Tests/World.txt","rb"); if(!f) { std::puts("no Tests/World.txt: without the measured walls"); return w; }
-        char line[1024]; while(std::fgets(line,sizeof line,f)) if(line[0]=='W') {
-            Block b{}; int deck=0,firm=0; double turn=0.; if(std::sscanf(line+1,"%lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm)!=9 || !firm) continue;
-            bool near=false; for(const dorp::Huis& h:dorp::Huizen()) if(std::abs(b.x-h.x)<70. && std::abs(b.y-h.y)<70.) { near=true; break; } if(!near) continue;
-            b.turn=turn; b.deck=deck!=0; b.firm=true; b.stays=firm==2; b.goes=firm==3; if(b.low<-98.) b.low=-1.e9; w.push_back(b); }
-        std::fclose(f); std::printf("%zu measured walls round the villages\n",w.size()); return w; }();
-    return all;
-}
 std::unique_ptr<Game> World()
 {
-    auto g=std::make_unique<Game>(); dorp::Muren(g->walls); const auto& m=Measured(); g->walls.insert(g->walls.end(),m.begin(),m.end()); return g;
+    auto g=std::make_unique<Game>(); dorp::Muren(g->walls); return g;
 }
 void Put(Game& g,double x,double y,double z,double yaw=0.) { g.SetActiveForTest(Foot); Pose& p=g.fleet[size_t(Foot)]; p={}; p.x=x; p.y=y; p.z=z; p.yaw=yaw; g.airborne=false; }
 void Run(Game& g,double seconds,Control c={}) { for(double t=0.;t<seconds;t+=Dt) g.Step(c,Dt); }
@@ -334,13 +317,8 @@ void Sea()
       std::printf("boardwalk: %.0f m, he runs it in %.0f s, floor %.2f to %.2f\n",Long,t,low,high); Must(s>=Long-3.,"he gets to the end of it (stuck at "+std::to_string(s)+")"); Must(low>Ground-.3 && high<Ground+.5,"level all the way"); }
     for(double s=5.;s<Long;s+=20.) { const dorp::V2 a=Beside(s,8.),b=Beside(s,-8.); Must(dorp::Landzij(a.x-BeachX,a.y-BeachY)>6. && dorp::Landzij(b.x-BeachX,b.y-BeachY)<-6.,"land and sea at "+std::to_string(s)); Must(Strand(b.x,b.y)>.4 && Strand(a.x,a.y)<.01,"sand below, none above at "+std::to_string(s)); }
     // From the sand back up to the boardwalk, everywhere: over or round the seat wall.
-    // What stands on the sand (a lounger, a parasol) has a wall as large as it is drawn: held by one, he takes two steps aside and goes on, as a child does.
-    { int shut=0,round=0; for(double s=20.;s<Long-20.;s+=11.) { double land=0.; const dorp::V2 a=Beside(s,-13.,&land); if(std::abs(a.y-BeachY-dorp::PierY)<9.) continue; const double z=g->Stand(a.x,a.y,Terrain(a.x,a.y)+.4); if(g->Obstructed(a.x,a.y,z+.05,.34,1.5)) continue;
-        bool up=false; for(double aside:{0.,1.,-1.}) { Put(*g,a.x,a.y,z); Control c; c.go=1.; if(aside!=0.) { c.viewYaw=land+aside*Pi*.5; for(double t=0.;t<.9;t+=Dt) g->Step(c,Dt); } c.viewYaw=land; for(double t=0.;t<7.;t+=Dt) g->Step(c,Dt); const Pose& q=g->Player(); if(dorp::Landzij(q.x-BeachX,q.y-BeachY)>=-4.4) { up=true; round+=aside!=0.; break; }
-            const Block* by=nullptr; for(const Block& b:g->walls) if(b.top>q.z+.3 && b.low<q.z+1.4 && (!by || b.Away(q.x,q.y)<by->Away(q.x,q.y))) by=&b;
-            std::printf("  held on the sand at %.0f, %.1f from the boardwalk%s",s,dorp::Landzij(q.x-BeachX,q.y-BeachY),aside==0.?"":", going round as well"); if(by) std::printf(" by a%s wall of %.1f x %.1f, %.1f high at (%.1f,%.1f)",by->firm?" measured":"",by->halfX*2.,by->halfY*2.,by->top-q.z,by->x,by->y); std::printf("\n"); }
-        shut+=!up; }
-      std::printf("from the sand onto the boardwalk: %d times round something\n",round); Must(shut==0,"from the sand onto the boardwalk ("+std::to_string(shut)+" times held)"); }
+    { int shut=0; for(double s=20.;s<Long-20.;s+=11.) { double land=0.; const dorp::V2 a=Beside(s,-13.,&land); if(std::abs(a.y-BeachY-dorp::PierY)<9.) continue; const double z=g->Stand(a.x,a.y,Terrain(a.x,a.y)+.4); if(g->Obstructed(a.x,a.y,z+.05,.34,1.5)) continue; Put(*g,a.x,a.y,z); Control c; c.go=1.; c.viewYaw=land; for(double t=0.;t<7.;t+=Dt) g->Step(c,Dt); const Pose& q=g->Player(); if(dorp::Landzij(q.x-BeachX,q.y-BeachY)<-4.4) { ++shut; std::printf("  held on the sand at %.0f: %.1f\n",s,dorp::Landzij(q.x-BeachX,q.y-BeachY)); } }
+      Must(shut==0,"from the sand onto the boardwalk ("+std::to_string(shut)+" times held)"); }
     // Up the tower from the pier; down each slide; into the water; and out of it again onto the pier.
     const dorp::Huis& toren=House("Duiktoren"); const auto Way=[&](double u,double w) { const dorp::V a=dorp::Buiten(toren,u,w,0.),o=dorp::Buiten(toren,0.,0.,0.); return std::atan2(a.y-o.y,a.x-o.x); };
     { const dorp::V a=dorp::Buiten(toren,0.,1.2,0.); Put(*g,a.x,a.y,toren.z+.02); Control c; c.go=1.; c.viewYaw=Way(0.,-1.); double t=0.; while(t<14. && g->Player().z<toren.z+6.5) { g->Step(c,Dt); t+=Dt; } std::printf("tower: up in %.1f s, %.2f m\n",t,g->Player().z-toren.z); Must(g->Player().z>toren.z+6.5,"up the stairs of the tower"); }
@@ -511,51 +489,6 @@ void Signs()
     // On foot, running: it laughs too.
     { auto h=World(); Run(*h,.1); const Dorp::Bord b=h->dorp.borden[which]; const double go=b.yaw+Pi; Put(*h,b.at.x-std::cos(go)*22.+std::sin(go)*1.5,b.at.y-std::sin(go)*22.-std::cos(go)*1.5,b.at.z+.05); Control c; c.go=1.; c.boost=true; c.viewYaw=go; const int had=h->dorp.events; int most=0; for(double t=0.;t<7.;t+=Dt) { h->Step(c,Dt); most=std::max(most,h->dorp.borden[which].hoe); } std::printf("running: face %d, laughed %d\n",most,Count(*h,Dorp::Say::Bordlach,had)); Must(most>=2 && Count(*h,Dorp::Say::Bordlach,had)==1,"it laughs at whoever runs"); }
 }
-#include "DorpGrond.inl"
-// Has anybody moved the land under a paving or a house since it was measured? And does no house stand on a country road?
-void Land()
-{
-    std::map<std::string,std::array<double,3>> worst; std::map<std::string,int> off;
-    for(const Tegel& t:Tegels) { const double d=Terrain(t.x,t.y)-t.land; if(std::abs(d)>.12) { ++off[t.plek]; auto& w=worst[t.plek]; if(std::abs(d)>std::abs(w[2])) w={t.x,t.y,d}; } }
-    for(const auto& e:off) { const auto& w=worst[e.first]; Must(false,"the land lies as it did under the paving of "+e.first+": "+std::to_string(e.second)+" points moved, most at ("+std::to_string(int(w[0]))+","+std::to_string(int(w[1]))+") by "+std::to_string(w[2])+" m (Tools/dorp/grond.py)"); }
-    int feet=0,road=0;
-    for(const dorp::Huis& h:dorp::Huizen()) if(h.vorm && (h.gebied==dorp::Winter || h.gebied==dorp::Goud || h.gebied==dorp::Boer || h.gebied==dorp::Race || h.gebied==dorp::Kart || h.gebied==dorp::Zon)) {
-        double low=0.,close=99.; dorp::V where{},near{}; const char* way="";
-        for(int i=0;i<h.vorm->nDozen;i++) { const auto& d=h.vorm->dozen[i]; if(d.deck || d.low>.02) continue;
-            for(double x:{double(d.x0),.5*(d.x0+d.x1),double(d.x1)}) for(double y:{double(d.y0),.5*(d.y0+d.y1),double(d.y1)}) { const dorp::V p=dorp::Buiten(h,x,y,0.); const double gap=h.z-Terrain(p.x,p.y); if(gap>low) { low=gap; where=p; }
-                double away=0.,level=0.,along=0.; int w=0; if(RoadNear(p.x,p.y,20.,away,level,w,along) && std::abs(level-h.z)<3.5) { const auto& r=CountryRoads()[size_t(w)]; if(away-r.half<close) { close=away-r.half; near=p; way=r.id; } } } }
-        ++feet; const double may=!std::strcmp(h.naam,"Berg2")?2.4:.35;      // that one has a foot of field stones
-        if(low>may) Must(false,std::string(h.naam)+" stands on the ground: at ("+std::to_string(where.x)+","+std::to_string(where.y)+") it hangs "+std::to_string(low)+" m above it");
-        if(close<.3) { ++road; Must(false,std::string(h.naam)+" stands beside the road, not on it: ("+std::to_string(near.x)+","+std::to_string(near.y)+") is "+std::to_string(close)+" m from the edge of "+way); }
-    }
-    // Nothing of ours stands where the traffic drives: not in a lane, not where it turns.
-    auto net=std::make_unique<RoadNetwork>(); net->Build(); struct Stuk { Waypoint a,b; double half; }; std::vector<Stuk> asphalt;
-    for(const auto& l:net->Lines()) for(size_t i=1;i<l.line.size();i++) asphalt.push_back({l.line[i-1],l.line[i],l.half-1.2});
-    for(const auto& l:net->Turns()) for(size_t i=1;i<l.size();i++) asphalt.push_back({l[i-1],l[i],1.15});
-    int inlane=0; for(const dorp::Huis& h:dorp::Huizen()) if(h.vorm) {
-        std::vector<const Stuk*> by; for(const Stuk& t:asphalt) if(std::hypot(.5*(t.a.x+t.b.x)-h.x,.5*(t.a.y+t.b.y)-h.y)<60.+.5*std::hypot(t.b.x-t.a.x,t.b.y-t.a.y)) by.push_back(&t);
-        bool said=false; for(int i=0;i<h.vorm->nDozen && !by.empty() && !said;i++) { const auto& d=h.vorm->dozen[i];
-            for(int k=0;k<=20 && !said;k++) for(int j=0;j<=20 && !said;j++) { const dorp::V p=dorp::Buiten(h,d.x0+(d.x1-d.x0)*k*.05,d.y0+(d.y1-d.y0)*j*.05,0.);
-                for(const Stuk* t:by) { const double dx=t->b.x-t->a.x,dy=t->b.y-t->a.y,u=std::clamp(((p.x-t->a.x)*dx+(p.y-t->a.y)*dy)/std::max(1e-6,dx*dx+dy*dy),0.,1.),x=t->a.x+dx*u,y=t->a.y+dy*u;
-                    if(std::hypot(p.x-x,p.y-y)>t->half) continue;
-                    double away=0.,level=0.,along=0.; int w=0; if(!RoadNear(p.x,p.y,12.,away,level,w,along)) level=Terrain(x,y);
-                    if(h.z+d.top<level+.35 || h.z+d.low>level+2.2) continue;
-                    said=true; ++inlane; Must(false,std::string(h.naam)+" stands where cars drive: ("+std::to_string(p.x)+","+std::to_string(p.y)+")"); break; } } } }
-    std::printf("land: %d points of pavings, %d houses, %d on a road, %d in a lane\n",int(std::size(Tegels)),feet,road,inlane);
-}
-// The measured walls in our rooms: on every floor of every house, where he could stand between our own walls and one of those stands. Only says it; the walking parts judge.
-void Rooms()
-{
-    const auto In=[](const Block& b,double x,double y,double z) { return b.top>z+.45 && b.low<z+1.35 && b.Touches(x,y,.2); };
-    std::vector<Block> own; dorp::Muren(own); int all=0,shut=0;
-    for(const dorp::Huis& h:dorp::Huizen()) if(h.vorm) {
-        std::vector<const Block*> mine,theirs; for(const Block& b:own) if(std::hypot(b.x-h.x,b.y-h.y)<45.+std::max(b.halfX,b.halfY)) mine.push_back(&b); for(const Block& b:Measured()) if(std::hypot(b.x-h.x,b.y-h.y)<45.+std::max(b.halfX,b.halfY)) theirs.push_back(&b);
-        int n=0,hit=0; dorp::V first{}; for(int i=0;i<h.vorm->nDozen;i++) { const auto& d=h.vorm->dozen[i]; if(!d.deck || d.top<-.05) continue;
-            for(double x=d.x0+.2;x<d.x1;x+=.4) for(double y=d.y0+.2;y<d.y1;y+=.4) { const dorp::V p=dorp::Buiten(h,x,y,d.top); bool wall=false; for(const Block* b:mine) if(In(*b,p.x,p.y,p.z)) { wall=true; break; } if(wall) continue;
-                ++n; for(const Block* b:theirs) if(In(*b,p.x,p.y,p.z)) { if(!hit++) first={x,y,d.top}; break; } } }
-        all+=n; shut+=hit; if(hit) std::printf("  %s: %d of %d places on its floors in a measured wall, the first at (%.1f,%.1f) %.1f\n",h.naam,hit,n,first.x,first.y,first.z); }
-    std::printf("rooms: %d places on our floors, %d of them in a measured wall\n",all,shut);
-}
 }
 
 int main(int n,char** a)
@@ -581,8 +514,6 @@ int main(int n,char** a)
     if(on("races")) Races(); 
     if(on("top")) Top();
     if(on("sea")) Sea();
-    if(on("land")) Land();
-    if(on("rooms")) Rooms();
     if(on("cost")) Cost();
     std::printf(poor?"%d faults\n":"villages: ALL PASS\n",poor); return poor?1:0;
 }

@@ -22,7 +22,6 @@
 #include "IslandGrounding.h"
 #include "IslandPotloodShow.h"
 #include "IslandRegieSpeler.h"
-#include "IslandTochtSpeler.h"
 #include "IslandGeheim.h"
 #include "IslandView.h"
 #include "Camera/CameraComponent.h"
@@ -332,10 +331,6 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
         }
     }
     if(Roll.Hold(TEXT("regiespeelt"))>0.) { static RegieKid Kid; if(First) Kid=RegieKid(); Control Played; Kid.Play(Game,Played,TestStep); if(Played.go>0.) { Aim=Played.viewYaw; Input.go=1.; Input.boost=Played.boost; } Input.use|=Played.use; }      // he plays along in the story (IslandRegieSpeler.h)
-    if(Roll.Hold(TEXT("tochtgang"))>0.) {      // he does the whole ring of the long adventure by himself (IslandTochtSpeler.h); tochtdeel= where he begins
-        static tocht::Ganger Kind; static int Deel1=-1; if(First) { Kind=tocht::Ganger(); Kind.deel=int(Roll.Get(TEXT("tochtdeel"),0.)); Deel1=-1; } Control Played; Kind.Play(Game,Played,TestStep);
-        if(Kind.deel!=Deel1) { Deel1=Kind.deel; UE_LOG(LogTemp,Display,TEXT("ISLAND_GANG %s: %s after %.1f s, picture %d, at %.0f %.0f %.1f"),*Roll.Name,ANSI_TO_TCHAR(tocht::Ganger::Naam(Deel1)),T,Roll.Taken,P.x,P.y,P.z); }
-        if(Played.go>0. && !Game.tocht.Busy()) Aim=Played.viewYaw; Input.go=Played.go; Input.boost=Played.boost; Input.up=Played.up; Input.use|=Played.use; }
     if(First && Roll.Hold(TEXT("totmorgen"))>0.) { Game.regie.morgen.reset(); Goodnight(true); }      // he stops for today: the lamps in his garden (IslandMorgen.h)
     if(Roll.Hold(TEXT("voetbal"))>0.) Aim=stadionfilm::Play(Game,Input,Roll.Hold(TEXT("voetbal")),TestStep);      // he joins in with whatever goes on in the stadium
     if(Aim<1.e8) {

@@ -138,18 +138,10 @@ void AIslandPilot::SamenGo(int Who)
     if(!bAlong) {
         if(bDeck) { Pose At; At.x=H.x; At.y=H.y; At.z=H.z; At.yaw=Yaw; Game.JoinAboard(At); } else Game.Teleport(X,Y,Yaw);      // aboard the ship that sails, beside him
         // Teleport looks for the ground: a friend on a bridge, in the house or on a ship stands higher than that.
-        // Two steps beside him, or else before or behind him, or nearer; best where no wall stands between them. In a narrow room there is
-        // sometimes nowhere at all: then on the very spot, for that is better than one floor below.
-        if(Game.active==Foot && !bDeck) {
-            Pose& Me=Game.fleet[Foot]; bool bStands=false;
-            for(int Try=0;Try<32 && !bStands;Try++) {
-                static constexpr double Round[]={1.,-1.,2.,0.,1.5,-1.5,.5,-.5};      // quarter turns from where he looks
-                const double Far=(Try/8)%2?FMath::Max(Wide+.5,1.):Off, A=Yaw+Round[Try%8]*HALF_PI, Xs=H.x+FMath::Cos(A)*Far, Ys=H.y+FMath::Sin(A)*Far, Z=Game.Floor(Xs,Ys,H.z+.8);
-                if(FMath::Abs(Z-H.z)>1.5 || Game.Obstructed(Xs,Ys,Z,.4)) continue;
-                if(Try<16 && Game.Obstructed(FMath::Lerp(H.x,Xs,.65),FMath::Lerp(H.y,Ys,.65),Z,.1)) continue;
-                Me.x=Xs; Me.y=Ys; Me.z=Z; Me.yaw=Yaw; bStands=true;
-            }
-            if(!bStands && !bRides && !bDeep && FMath::Abs(Me.z-H.z)>1.5) { Me.x=H.x; Me.y=H.y; Me.z=H.z; Me.yaw=Yaw; }
+        if(Game.active==Foot) for(double Side:{1.,-1.}) {
+            Pose& Me=Game.fleet[Foot]; const double Xs=H.x-FMath::Sin(Yaw)*Off*Side, Ys=H.y+FMath::Cos(Yaw)*Off*Side, Z=Game.Floor(Xs,Ys,H.z+.8);
+            if(FMath::Abs(Z-H.z)>1.5 || Game.Obstructed(Xs,Ys,Z,.4)) continue;
+            Me.x=Xs; Me.y=Ys; Me.z=Z; Me.yaw=Yaw; break;
         }
     } else {
         Pose& Me=Game.fleet[Foot]; Me=Pose(); Me.x=H.x; Me.y=H.y; Me.z=H.z+.5; Me.yaw=Yaw;
@@ -626,7 +618,7 @@ bool AIslandPilot::SamenSeat(int Host,int Place,FTransform& Where) const
 }
 
 // What the friends of the film tests do besides. samenrijd=<ride>: the first one drives past in that, straight on (samenvaart metres a second)
-// or along the racetrack; samengast=1: he gets in with him and helps (until samentot, in seconds); samenmee=1: he himself gets in with the friend; samenbouw=1: the friend builds
+// or along the racetrack; samengast=1: he gets in with him and helps; samenmee=1: he himself gets in with the friend; samenbouw=1: the friend builds
 // in front of him; samenspel, samenpaar: below; samenrace=1: they race; samenroep=1: he is called; samenvuur=1: a rocket; samenvijf=1: a high five.
 void AIslandPilot::SamenBot(int Slot,samen::State& M,double Dt)
 {
@@ -690,7 +682,7 @@ void AIslandPilot::SamenBot(int Slot,samen::State& M,double Dt)
     if(Ask(TEXT("samenroep"))>0. && Once(1,.8)) Bot.Link.Tell(Word(Say::Fetch,S.Link.slot));
     if(Ask(TEXT("samenvijf"))>0. && Once(2,1.6)) Bot.Link.Tell(Word(Say::Five,S.Link.slot));
     if(Ask(TEXT("samengast"))>0. && Once(3,.6)) Bot.Link.Tell(Word(Say::Board,S.Link.slot,Company::Seats(Game.model[Game.active])));
-    if(Ask(TEXT("samengast"))>0. && T>1.1 && T<Ask(TEXT("samentot"),1.e9)) {
+    if(Ask(TEXT("samengast"))>0. && T>1.1) {
         // And there he sits, on the first place beside him; after three seconds he works what there is to work (the hose, the drum), turning to and fro.
         M.mode=Mode::Guest; M.host=uint8(S.Link.slot); M.seat=1; M.guise=0; M.flags&=uint16(~samen::Flag::Hides);
         M.aim=Wrap(S.Heading+.9*FMath::Sin(T*.8)); M.lift=.3; M.does=uint8(T>3.?4:0);

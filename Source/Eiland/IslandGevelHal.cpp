@@ -3,7 +3,7 @@
 // feet, the library with a book to jump on, the toy shop with a train and a bear. Sliding doors are ordinary leaves (IslandGevel.cpp).
 #include "IslandGame.h"
 #include "Camera/CameraComponent.h"
-#include "IslandStir.h"
+#include "Components/InstancedStaticMeshComponent.h"
 
 using namespace island;
 
@@ -171,7 +171,7 @@ void AIslandPilot::AnimateHalls(double Dt)
                 K.Go=FVector(Out,0.)*Dice.FRandRange(1.f,2.8f)+FVector(Side,0.)*Dice.FRandRange(-.4f,1.5f)+FVector(0.,0.,Dice.FRandRange(.6f,2.4f));
                 K.Turn=FQuat::Identity;
                 const FLinearColor C=FLinearColor::MakeFromHSV8(uint8((Pick*37)%256),205,255); const float D[4]={C.R,C.G,C.B,0.f}; for(int c=0;c<4;c++) G.Balls->SetCustomDataValue(Pick,c,D[c],false);
-                stir::Put(G.Balls,Pick,FTransform(K.Turn,K.At*100.,FVector(K.R/.2)),true,false);
+                G.Balls->UpdateInstanceTransform(Pick,FTransform(K.Turn,K.At*100.,FVector(K.R/.2)),true,false,true);
             }
             if(G.Balls) { if(!G.BallsLive) { G.BallsLive=true; G.Balls->SetVisibility(true); } G.Balls->MarkRenderStateDirty(); }
         }

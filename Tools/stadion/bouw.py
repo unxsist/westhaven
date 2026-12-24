@@ -9,59 +9,13 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "plek")]
 import basis
 from basis import *
-from stadion import rows, reclame, balustrade, dakplaat, spant, gevel, schild, upright_x, SEAT, DARK_, ster
+from stadion import rows, reclame, balustrade, dakplaat, spant, gevel, schild, upright_x, SEAT, DARK_, voetbal, ster
 
 ART = HERE.parents[1] / "Art" / "Stadion" / "Bouw"
 basis.OWN.update(led="#ffffff", rug="#17191c", keus="#d8b040", hem="#f3f4f2", ijs="#d8eef6", straal="#ffffff", kaart="#ffffff", slinger="#ffffff", gras="#3f8a20")
 GOUD, ROOD = "#f2c21a", "#d8242b"
 # to the right for whoever looks at a wall that faces this way (the axes of the game are left-handed)
 R_ = {"+y": RIGHT, "-y": -RIGHT, "+x": np.array([0, -1.0, 0]), "-x": np.array([0, 1.0, 0])}
-
-
-def patches():
-    """The 32 patches of a football as corners on the unit ball: twelve black fives and twenty white sixes, each round its middle seen from outside."""
-    g = (1 + math.sqrt(5)) / 2
-    ico = np.array([(0, a, b * g) for a in (-1, 1) for b in (-1, 1)] + [(a, b * g, 0) for a in (-1, 1) for b in (-1, 1)] + [(b * g, 0, a) for a in (-1, 1) for b in (-1, 1)], float)
-    near = [[j for j in range(12) if j != i and abs(np.linalg.norm(ico[i] - ico[j]) - 2) < .01] for i in range(12)]
-    out = [(BLACK, np.array([ico[i] * 2 + ico[j] for j in near[i]]) / 3) for i in range(12)]
-    for i in range(12):
-        for j in near[i]:
-            for k in near[i]:
-                if i < j < k and k in near[j]:
-                    t = [ico[i], ico[j], ico[k]]
-                    out.append(("#ffffff", np.array([t[a] * 2 + t[b] for a in range(3) for b in range(3) if a != b]) / 3))
-    for n, (col, P) in enumerate(out):
-        c = P.mean(0)
-        u = unit(P[0] - c)
-        v = np.cross(unit(c), u)
-        out[n] = (col, P[np.argsort(np.arctan2((P - c) @ v, (P - c) @ u))])
-    return out
-
-
-PATCHES = patches()
-
-
-def voetbal(part, at, r, seg=48, rows=24, mat="gloss"):
-    """A football with clean patches (that of basis.py colours the squares of a globe: teeth along every black patch). `seg` says how round, as there."""
-    k = 2 if seg <= 24 else 3 if seg <= 36 else 4
-    V, T, C = [], [], []
-    for col, P in PATCHES:
-        m, c, at0 = len(P) * k, P.mean(0), len(V)
-        rim = np.concatenate([P[i] + (P[(i + 1) % len(P)] - P[i]) * np.linspace(0, 1, k + 1)[:-1, None] for i in range(len(P))])
-        V += [unit(c)] + list(unit(c + (rim - c) * .55)) + list(unit(rim))
-        for i in range(m):
-            j = (i + 1) % m
-            a, b, d, e = at0 + 1 + i, at0 + 1 + j, at0 + 1 + m + i, at0 + 1 + m + j
-            T += [(at0, a, b), (a, d, e), (a, e, b)]
-            C += [rgb(col)] * 3
-    V, T = np.array(V), np.array(T)
-    _, one, back = np.unique(np.round(V, 5), axis=0, return_index=True, return_inverse=True)      # the edges of neighbours are the same points
-    V, T = V[one], back.reshape(-1)[T]
-    part.add(mat, V * r + np.array(at, float), T, V[T], None, np.array(C))
-    return part
-
-
-basis.voetbal = voetbal                                      # avond.py and plein.py, which are read after this
 
 
 def turned(part, q, at, face):
@@ -515,7 +469,7 @@ def hendelvoet():
     q.lathe([(.36, 0), (.36, .06), (.30, .10), (0, .10)], "gloss", GOUD, 32)
     q.box(-.20, .20, -.24, .24, .08, .86, "gloss", BLACK, .05)
     for s in (-1, 1):
-        q.put(Part().lathe([(0, 0), (.25, 0), (.25, .05), (.22, .07), (0, .07)], "gloss", SNOWY, 32), [(s * .142, 0, .90)], R=np.array([[0, 0, s * 1.0], [0, 1.0, 0], [-s * 1.0, 0, 0]]))
+        q.put(Part().lathe([(.25, 0), (.25, .05), (.22, .07), (0, .07)], "gloss", SNOWY, 32), [(s * .13, 0, .90)], R=np.array([[0, 0, s * 1.0], [0, 1.0, 0], [-s * 1.0, 0, 0]]))
     q.box(-.12, .12, .22, .26, .30, .62, "lamp", "#ffd23f", .01)
     return q
 
@@ -847,7 +801,7 @@ def pop(kit):
     """A bust with something to put on: 0 his own shirt, 1 the shirt and gloves of a goalkeeper, 2 the shirt of the other side. Seen from +y."""
     p = Part()
     p.lathe([(.34, 0), (.34, .07), (.28, .12), (.06, .14), (.045, .18), (.045, .92), (0, .92)], "gloss", BLACK, 32, hard=40)
-    p.lathe([(.33, .02), (.365, .02), (.365, .05), (.33, .05)], "glow", "#ffffff", 32)
+    p.lathe([(.35, .02), (.365, .02), (.365, .05), (.35, .05)], "glow", "#ffffff", 32)
     a, b = ((SNOWY, BLACK), ("#ffd23f", "#f07818"), ("#e8562a", "#b93416"))[kit]
     p.lathe([(0, .88), (.17, .88), (.19, 1.05), (.205, 1.25), (.20, 1.38), (.09, 1.47), (.065, 1.49), (0, 1.49)], "fabric", a, 32, squash=.68, hard=60)
     for s in (-1, 1):
@@ -944,7 +898,7 @@ def grotetrom():
     p = Part()
     # a round foot and four stout legs
     p.lathe([(0, 0), (.74, 0), (.76, .02), (.76, .055), (.70, .075), (0, .075)], "gloss", BLACK, 48, hard=40)
-    p.lathe([(.755, .016), (.768, .018), (.775, .036), (.768, .054), (.755, .056)], "gloss", GOUD, 48)
+    p.lathe([(.765, .018), (.775, .036), (.765, .054)], "gloss", GOUD, 48)
     lean = rotx(-.20)
     mid = np.array([0, 0, .40])
     for i in range(4):
@@ -963,10 +917,10 @@ def grotetrom():
         for u in range(3):
             for v in range(6):
                 m = (a[u, v] + a[u + 1, v] + a[u + 1, v + 1] + a[u, v + 1]) / 4
-                right, up = a[u, v] - a[u + 1, v], a[u, v + 1] - a[u, v]                 # to the right for whoever looks at it from outside, as in R_
+                right, up = a[u + 1, v] - a[u, v], a[u, v + 1] - a[u, v]
                 q.quad(m, right / np.linalg.norm(right), up / np.linalg.norm(up), np.linalg.norm(a[u + 1, v] - a[u, v]) * 1.004, np.linalg.norm(up) * 1.004, "gloss", col=BLACK if i % 2 else SNOWY)
     for z, s in ((h, 1), (-h, -1)):
-        q.lathe([(r - .02, z - .045), (r + .045, z - .04), (r + .055, z), (r + .045, z + .035), (r - .02, z + .04), (r - .02, z - .045)], "gloss", GOUD, 48)
+        q.lathe([(r - .02, z - .045), (r + .045, z - .04), (r + .055, z), (r + .045, z + .035), (r - .02, z + .04)], "gloss", GOUD, 48)
     for i in range(12):                                    # the rods that keep the skin tight
         t = 2 * PI * (i + .5) / 12
         c, d = math.cos(t), math.sin(t)
@@ -1004,7 +958,7 @@ def tvpoot():
         p.cyl((c * .40 - d * .026, d * .40 + c * .026, .062), (c * .40 + d * .026, d * .40 - c * .026, .062), .028, "gloss", GOUD, 14)
     p.lathe([(0, .16), (.085, .16), (.085, .42), (.062, .46), (.062, .88), (.10, .92), (.10, .99), (0, .99)], "gloss", BLACK, 28, hard=40)
     for z in (.44, .90):
-        p.lathe([(.055, z - .016), (.092, z - .014), (.100, z), (.092, z + .014), (.055, z + .016)], "gloss", GOUD, 28)
+        p.lathe([(.088, z - .014), (.100, z), (.088, z + .014)], "gloss", GOUD, 28)
     return p
 
 
@@ -1018,8 +972,8 @@ def tvcamera():
     R = roty(PI / 2)
     q = Part()                                                                   # the lens
     q.lathe([(.088, 0), (.088, .10), (.104, .11), (.104, .20), (.130, .26), (.122, .26), (.096, .20), (0, .17)], "gloss", "#22252a", 32, hard=35)
-    q.lathe([(.100, .117), (.108, .12), (.112, .135), (.108, .15), (.100, .153)], "gloss", GOUD, 32)
-    q.lathe([(.0965, .1995), (.060, .232), (0, .242)], "gloss", "#27406e", 28)
+    q.lathe([(.106, .12), (.112, .135), (.106, .15)], "gloss", GOUD, 32)
+    q.lathe([(.096, .205), (.060, .232), (0, .242)], "gloss", "#27406e", 28)
     p.put(q, [(.19, 0, .18)], R=R)
     p.cyl((-.02, .06, .33), (-.02, .06, .385), .026, "glow", "#ff2413", 16)     # it is on
     p.ball((-.02, .06, .387), .026, "glow", "#ff2413", 14, 8)
@@ -1043,64 +997,9 @@ def tvcamera():
 
 
 CHROOM_ = "#e9edf0"
-
-
-def vlagmast():
-    """The tall flagpoles before the front (Tools/plek/stadion.py), with a star that is cut into the cloth instead of a blob of squares."""
-    from mathutils import Vector
-    from mathutils.geometry import delaunay_2d_cdt
-    p = Part()
-    p.lathe([(.34, 0), (.34, .3), (.12, .5), (0, .5)], "stone", "#a7abad", 20)
-    p.cyl((0, 0, .4), (0, 0, 14.5), .085, "gloss", SNOWY, 12, r2=.05)
-    p.ball((0, 0, 14.6), .15, "gloss", GOUD, 16, 10)
-    w, h, n, m = 4.6, 2.8, 21, 12
-    gold, dark = ster(.98, .5), ster(1.24, .53)
-    P = [(w * i / n, h * j / m) for i in range(n + 1) for j in range(m + 1)]
-    E = [(i * (m + 1) + j, i * (m + 1) + j + 1) for i in range(0, n + 1, 3) for j in range(m)]          # the seams of the stripes
-    for s in (dark, gold):
-        a = len(P)
-        for q0, q1 in zip(s, np.roll(s, -1, 0)):
-            P += [tuple(q0 + (q1 - q0) * t + (w / 2, h / 2)) for t in (0, 1 / 3, 2 / 3)]
-        E += [(a + i, a + (i + 1) % 30) for i in range(30)]
-    V, _, T, *_ = delaunay_2d_cdt([Vector(q) for q in P], E, [], 0, 1e-5)
-    V, T = np.array([tuple(q) for q in V]), np.array([tuple(t) for t in T])
-
-    def inside(s, q):
-        q = q - (w / 2, h / 2)
-        hit = False
-        for a, b in zip(s, np.roll(s, -1, 0)):
-            if (a[1] > q[1]) != (b[1] > q[1]) and q[0] < a[0] + (q[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]):
-                hit = not hit
-        return hit
-    mid = V[T].mean(1)
-    col = [GOUD if inside(gold, q) else BLACK if inside(dark, q) or int(q[0] / w * 7) % 2 == 0 else SNOWY for q in mid]
-    uv = np.stack([V[:, 0] / w, 1 - V[:, 1] / h], 1)
-    pts = np.stack([.06 + V[:, 0], 0 * V[:, 0], 14.3 - h + V[:, 1]], 1)
-    T = T[:, ::-1]
-    p.add("doek", pts, T, np.broadcast_to(np.array([0, 1.0, 0]), (len(T), 3, 3)), uv[T], np.array([rgb(c) for c in col]))
-    return p
-
-
-def kassa():
-    """The booth of Tools/plek/stadion.py with these footballs: the big one on its roof and five on the counter."""
-    import stadion
-    old, stadion.voetbal = stadion.voetbal, voetbal
-    try:
-        return stadion.kassa()
-    finally:
-        stadion.voetbal = old
-
-
-ELDERS = ("VlagMast", "Kassa")                               # they take the place of SM_Plek<Name> (StadionBouw.py), so that everything the game knows about them stays true
-
-
-def file_of(name):
-    return ("SM_Plek" if name in ELDERS else "SM_Stadion") + name
-
-
 MAKE = dict(Trom=grotetrom, TvPoot=tvpoot, TvCamera=tvcamera, Beker=beker, Tunnel=tunnel, Binnen=binnen, Keuze=keuzebord, HendelVoet=hendelvoet, Hendel=hendel, Halo=halo, Led10=lambda: ledlang(10.),
             Led11=lambda: ledlang(10.667), SjaalHek=sjaalhek, DraaiHek=draaihek, DraaiArm=draaiarm, DraaiBoog=poortboog, Bus=bus, Snack=snack, IJskraam=lambda: snack(True), LampBoog=lampboog,
-            Sokkel=sokkel, Pop0=lambda: pop(0), Pop1=lambda: pop(1), Pop2=lambda: pop(2), Straal=straal, Kaart=kaart, Slinger=slinger, Gras=gras, VlagMast=vlagmast, Kassa=kassa)
+            Sokkel=sokkel, Pop0=lambda: pop(0), Pop1=lambda: pop(1), Pop2=lambda: pop(2), Straal=straal, Kaart=kaart, Slinger=slinger, Gras=gras)
 import avond
 import plein
 import fans
@@ -1115,7 +1014,7 @@ def alle(parts, only=None):
             parts[name] = make()
 
 
-LOOSE = ("VlagMast", "Trom", "TvPoot", "TvCamera", "SjaalHek", "Halo", "Led10", "Led11", "Keuze", "Bus", "Pop0", "Pop2", "Straal", "Kaart", "Slinger", "Gras", "Beker", "Binnen", "Tunnel", "DraaiBoog") + tuple(avond.MAKE) + tuple(plein.MAKE) + tuple(fans.MAKE) + tuple(fans.PROEF)
+LOOSE = ("Trom", "TvPoot", "TvCamera", "SjaalHek", "Halo", "Led10", "Led11", "Keuze", "Bus", "Pop0", "Pop2", "Straal", "Kaart", "Slinger", "Gras", "Beker", "Binnen", "Tunnel", "DraaiBoog") + tuple(avond.MAKE) + tuple(plein.MAKE) + tuple(fans.MAKE) + tuple(fans.PROEF)
 
 
 def export(parts, loose=()):
@@ -1127,7 +1026,7 @@ def export(parts, loose=()):
     stats = json.loads(file.read_text()) if file.exists() else {}
     for name in sorted(parts):
         p = parts[name].pack()
-        ob = to_blender(p, file_of(name), basis.material)
+        ob = to_blender(p, "SM_Stadion" + name, basis.material)
         P = np.concatenate([c[0][np.unique(c[1])] for l in p.mats.values() for c in l])
         h = hashlib.sha1()
         for m in sorted(p.mats):
@@ -1139,7 +1038,7 @@ def export(parts, loose=()):
         old = stats.get(name, {}).get("digest")
         stats[name] = dict(tris=p.tris(), slots=sorted(p.mats), box=[round(float(v), 3) for v in (*P.min(0), *P.max(0))], digest=h.hexdigest())
         print("PART %-18s %8d tris  %s  %s" % (name, p.tris(), " ".join(sorted(p.mats)), stats[name]["box"]), flush=True)
-        path = ART / (file_of(name) + ".fbx")
+        path = ART / ("SM_Stadion%s.fbx" % name)
         if old != stats[name]["digest"] or not path.exists():
             bpy.ops.object.select_all(action="DESELECT")
             ob.select_set(True)
@@ -1165,13 +1064,6 @@ if __name__ == "__main__":
                 b = m.node_tree.nodes["Principled BSDF"]
                 b.inputs["Emission Color"].default_value = (1, .95, .85, 1)
                 b.inputs["Emission Strength"].default_value = {"lamp": 6., "glow": 3.}.get(m.name, .6)
-        for m in bpy.data.materials:                         # what is inside out is not there in the game: here it is bright pink
-            out = m.use_nodes and next((n for n in m.node_tree.nodes if n.type == "OUTPUT_MATERIAL"), None)
-            if out and out.inputs["Surface"].links:
-                t, was = m.node_tree, out.inputs["Surface"].links[0].from_socket
-                mix, geo, roze = t.nodes.new("ShaderNodeMixShader"), t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeEmission")
-                roze.inputs[0].default_value, roze.inputs[1].default_value = (1, 0, .6, 1), 6.
-                t.links.new(geo.outputs["Backfacing"], mix.inputs[0]); t.links.new(was, mix.inputs[1]); t.links.new(roze.outputs[0], mix.inputs[2]); t.links.new(mix.outputs[0], out.inputs["Surface"])
         for j, w in enumerate(want):
             for n, o in obs.items():
                 o.hide_render = n != w[0]

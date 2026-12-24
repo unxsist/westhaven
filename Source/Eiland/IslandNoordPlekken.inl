@@ -93,15 +93,15 @@
     {What::Door,"ijs_grot",-204.4,-2600.3,240.89,0.914,1.12,78},      // a tunnel through old ice, blue inside
     {What::Door,"ijs_grot",1012.5,-3574.1,203.23,2.820,1.09,79},      // a tunnel through old ice, blue inside
     {What::Still,"ijs_mammoet",-1233.3,-2027.9,180.63,1.560,1.10,80},      // somebody sleeps in the ice
-    {What::Still,"stone_moss_a2",-863.8,-1894.7,175.43,1.814,1.43,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-866.9,-1889.2,175.42,1.643,1.08,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-870.1,-1887.1,175.59,-2.506,1.22,81},      // round the hot spring
-    {What::Still,"stone_moss_a2",-876.3,-1887.9,175.33,-2.365,1.32,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-880.6,-1892.9,175.27,1.587,0.73,81},      // round the hot spring
+    {What::Still,"stone_moss_a2",-863.8,-1894.7,176.97,1.814,1.43,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-866.9,-1889.2,176.89,1.643,1.08,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-870.1,-1887.1,176.80,-2.506,1.22,81},      // round the hot spring
+    {What::Still,"stone_moss_a2",-876.3,-1887.9,175.97,-2.365,1.32,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-880.6,-1892.9,175.28,1.587,0.73,81},      // round the hot spring
     {What::Still,"stone_moss_b5",-880.7,-1897.8,175.25,0.268,1.38,81},      // round the hot spring
-    {What::Still,"stone_moss_a2",-875.6,-1903.7,175.43,-2.846,1.38,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-870.4,-1904.6,175.66,-0.083,1.37,81},      // round the hot spring
-    {What::Still,"stone_moss_b5",-865.7,-1902.2,176.01,-1.650,0.95,81},      // round the hot spring
+    {What::Still,"stone_moss_a2",-875.6,-1903.7,176.15,-2.846,1.38,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-870.4,-1904.6,176.79,-0.083,1.37,81},      // round the hot spring
+    {What::Still,"stone_moss_b5",-865.7,-1902.2,177.11,-1.650,0.95,81},      // round the hot spring
     {What::Ribs,"bot_walvis",4238.3,-2311.9,3.22,-1.475,1.00,82},      // a whale that lay down here long ago; every rib has its own tone
     {What::Ribs,"bot_walvis",1351.0,-4286.0,1.24,-0.573,1.00,83},      // a whale that lay down here long ago; every rib has its own tone
     {What::Still,"bot_gewei",-172.4,-2603.2,243.12,0.723,1.08,84},      // an arch of antlers

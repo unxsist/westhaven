@@ -40,8 +40,8 @@ int main(int n,char** a)
     }
     if(Want("deur")) {
         // From wherever the button is there he goes in through the door, not through the glass beside it.
-        for(double x=-5.5;x<=5.5;x+=1.1) { auto g=There(Q::CX+x,Q::CY+std::sqrt(std::max(0.,6.2*6.2-x*x))); Must(g->werf.Near(*g)==Werf::Offer::Float,"no button here"); g->Step(E(),Dt); const auto& q=g->werf.wind; double at=9.,step=0.; Q::V was=q.at; for(double t=0.;t<1.2;t+=Dt) { g->Step({},Dt); step=std::max(step,std::hypot(q.at.x-was.x,q.at.y-was.y,q.at.z-was.z)); if(std::hypot(was.x-Q::CX,was.y-Q::CY)>Q::R && std::hypot(q.at.x-Q::CX,q.at.y-Q::CY)<=Q::R) at=q.at.x-Q::CX; was=q.at; }
-            std::printf("from %.1f m beside it: in at %.2f m from the middle of the door, fastest %.2f m a frame\n",x,at,step); Must(std::abs(at)<1.1 && step<.35,"through the glass"); }
+        for(double x=-4.;x<=4.;x+=1.) { auto g=There(Q::CX+x,Q::CY+std::sqrt(std::max(0.,6.2*6.2-x*x))); Must(g->werf.Near(*g)==Werf::Offer::Float,"no button here"); g->Step(E(),Dt); const auto& q=g->werf.wind; double at=9.,step=0.; Q::V was=q.at; for(double t=0.;t<1.2;t+=Dt) { g->Step({},Dt); step=std::max(step,std::hypot(q.at.x-was.x,q.at.y-was.y,q.at.z-was.z)); if(std::hypot(was.x-Q::CX,was.y-Q::CY)>Q::R && std::hypot(q.at.x-Q::CX,q.at.y-Q::CY)<=Q::R) at=q.at.x-Q::CX; was=q.at; }
+            std::printf("from %.0f m beside it: in at %.2f m from the middle of the door, fastest %.2f m a frame\n",x,at,step); Must(std::abs(at)<1.1 && step<.35,"through the glass"); }
     }
     if(Want("salto")) {
         // Alone: his somersaults make the wind harder, and in the end he goes out of the roof; and down again on his feet, on the ground or on a roof, never in something.

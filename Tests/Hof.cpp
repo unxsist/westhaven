@@ -6,7 +6,6 @@
 #include "IslandHof.h"
 #include "IslandKabel.h"
 #include "IslandSim.h"
-#include "IslandSolid.h"
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -70,8 +69,6 @@ int main(int argc,char** argv)
         }
         for(int d=0;d<s->NumDoors;d++) { const auto& D=s->Doors[d]; const double a=b.yaw+double(D.Yaw); double x,y; at(D.X,D.Y,x,y);                          // the steps, as FIslandBuilder::Gevel lays them
             for(int n=0;n<11;n++) { const double top=b.z-.165*(n+1),far=n?.15+.30*n:0.,cx=x+std::cos(a)*far,cy=y+std::sin(a)*far; if(top<Terrain(cx,cy)+.05) break; Block q{cx,cy,n?.155:.305,double(D.Wide)*.5+.2,top,std::min(top-.3,Terrain(cx,cy)-.35)}; q.turn=a; q.deck=true; g.walls.push_back(q); } }
-        if(const auto* cuts=CutsOf(std::string("SM_Gevel")+s->Id)) {                    // the walls that the game lays at the very end (IslandSolid.cpp): they may close nothing
-            Firm firm(g); Firm::Drawn d; d.cuts=cuts; d.x=b.x; d.y=b.y; d.z=b.z; d.ax[0][0]=oy; d.ax[0][1]=-ox; d.ax[1][0]=ox; d.ax[1][1]=oy; firm.Add(d); firm.Settle(); }
         std::string text; char line[300]; int wrong=0; const auto say=[&](bool fail,const char* f,auto... a) { std::snprintf(line,sizeof line,f,a...); text+=std::string(fail?"  FAIL ":"  note ")+line+"\n"; if(fail) wrong++; };
         std::vector<Node> nodes; std::unordered_map<int64_t,int> seen; std::deque<int> todo;
         const auto key=[&](double x,double y,double z) { return (int64_t(std::lround((x-b.mx)/S)+2000)<<32) ^ (int64_t(std::lround((y-b.my)/S)+2000)<<16) ^ int64_t(std::lround((z-b.z)/.3)+2000); };

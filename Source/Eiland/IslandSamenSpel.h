@@ -37,9 +37,6 @@ struct Company
     int asks=-1;                               // to get in with this friend
     int claps=-1;                              // a high five with this one
     bool leaves=false;                         // he got out
-    // ---- The ride went off under the two of them.
-    bool thrown=false;                         // he goes up, and on the way down his parachute opens
-    int again=-1; double since=0.;             // with whom, and how long ago: if that one has his boat back, he is pulled out of the water
     // ---- What the button would do now.
     int lift=-1, hand=-1;                      // the friend whose ride has room for him, and the one he can give a hand
     int paw=-1;                                // the friend whose dog he can stroke now
@@ -69,8 +66,7 @@ struct Company
     double aside=0., waited=0.;
     static int Seats(int model);               // how many can ride along in this
 private:
-    double hopX=0.,hopY=0.,hop=0.,parted=0.;
-    void Flung(Game& g);
+    double hopX=0.,hopY=0.,hop=0.;
     void Look(Game& g);
     void Meet(Game& g,double dt);
 };

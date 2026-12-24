@@ -266,12 +266,8 @@ void FIslandBuilder::Crops()
         Rows.FindOrAdd(Id).Add(FTransform(FRotator(0.,Turn,0.),Point(X,Y,Drawn(X,Y)-.02),FVector(Size,Size,Size*High)));
     };
     static const TCHAR* Kinds[]={TEXT("tulips_red"),TEXT("tulips_yellow"),TEXT("tulips_pink"),TEXT("tulips_violet"),TEXT("tulips_orange"),TEXT("tulips_white")};
-    // A bed is four metres long: none lies with its middle or an end on the road that runs through the field.
-    for(int i=0;i<14;i++) for(int k=0;k<3;k++) for(int n=0;n<47;n++) {
-        const double X=FarmX-118.-92.+n*4.,Y=FarmY+18.+i*8.4-2.4+k*2.4,Turn=Luck.FRand()<.5f?0.:180.,High=Luck.FRandRange(.9f,1.12f);
-        if((Pawn->GroundAt(X-1.9,Y)|Pawn->GroundAt(X,Y)|Pawn->GroundAt(X+1.9,Y))&3) continue;
-        Add(Kinds[(i+k*2)%6],X,Y,Turn,1.,High);
-    }
+    for(int i=0;i<14;i++) for(int k=0;k<3;k++) for(int n=0;n<47;n++)
+        Add(Kinds[(i+k*2)%6],FarmX-118.-92.+n*4.,FarmY+18.+i*8.4-2.4+k*2.4,Luck.FRand()<.5f?0.:180.,1.,Luck.FRandRange(.9f,1.12f));
     static const TCHAR* Corn[]={TEXT("corn_a"),TEXT("corn_b"),TEXT("corn_c")}; static const TCHAR* Suns[]={TEXT("sunflower_a"),TEXT("sunflower_b"),TEXT("sunflower_c")};
     const auto& Fields=Pawn->Growth.Fields;
     if(Fields.Num()<3) return;

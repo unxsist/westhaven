@@ -34,7 +34,7 @@ Windhal::Offer Windhal::Near(const Game& g) const
     if(gone || in || g.active!=Foot || g.airborne || g.Swimming()) return Offer::Nothing;
     const Pose& p=g.fleet[size_t(Foot)]; if(std::abs(p.x-X)>Half || std::abs(p.y-Y)>Half+1. || p.z>Floor+1.5) return Offer::Nothing;
     if(std::hypot(p.x-WheelX,p.y-WheelY)<2.) return Offer::Wheel;
-    const double d=std::hypot(p.x-CX,p.y-CY); return p.y>CY+1.5 && std::abs(p.x-CX)<5.8 && d<R+2.4?Offer::In:Offer::Nothing;
+    const double d=std::hypot(p.x-CX,p.y-CY); return p.y>CY+1.5 && std::abs(p.x-CX)<4.4 && d<R+2.4?Offer::In:Offer::Nothing;
 }
 
 void Windhal::Harder(Game& g,Werf& w,bool his)

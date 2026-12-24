@@ -16,7 +16,7 @@ V Diep::Troon() { return {SchatX,SchatZ_-13.,SchatVloer+1.1}; }
 V Diep::Kwal() { return {SchatX+9.,SchatZ_+3.,SchatVloer-.2}; }
 const Baan& Diep::Bel()
 {
-    static const Baan b=[] { Baan p; const V q=Poort(); p.Trek({q,{SchatX,SchatN+5.,-23.6},{SchatX+.2,SchatN+1.,-28.2},{SchatX+.2,SchatN-2.,-32.6},{SchatX,SchatN-5.,-37.2},{SchatX,SchatN-8.5,-42.2},{SchatX,SchatN-12.,SchatVloer+.6}},3.); return p; }();
+    static const Baan b=[] { Baan p; const V q=Poort(); p.Trek({q,{SchatX,q.y-5.,q.z-1.5},{SchatX+1.5,q.y-10.,q.z-8.},{SchatX+.5,SchatN-5.,SchatVloer+6.},{SchatX,SchatN-9.,SchatVloer+.6}},3.); return p; }();
     return b;
 }
 const Baan& Diep::Kwalbaan() { static const Baan b=[] { Baan p; const V q=Kwal(); p.Trek({{q.x,q.y,q.z+1.4},{q.x,q.y,q.z+9.},{q.x,q.y,q.z+22.},{q.x-1.,q.y-2.,-4.},{q.x-3.,q.y-8.,20.},{q.x-12.,q.y-30.,82.},{q.x-26.,q.y-62.,116.}},6.); return p; }(); return b; }

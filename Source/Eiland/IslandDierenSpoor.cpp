@@ -136,7 +136,7 @@ UStaticMesh* Maak(int Welke,UMaterialInterface* Sneeuw)
     }
     auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
     Mesh->NeverStream=true;
-    Mesh->GetStaticMaterials().Add(FStaticMaterial(Sneeuw,Slot)); Mesh->GetStaticMaterials().Last().UVChannelData=FMeshUVChannelInfo(1.f);      // or the engine complains at every start (StaticMesh.cpp 5282)
+    Mesh->GetStaticMaterials().Add(FStaticMaterial(Sneeuw,Slot));
     UStaticMesh::FBuildMeshDescriptionsParams How;
     How.bFastBuild=true; How.bMarkPackageDirty=false; How.bBuildSimpleCollision=false; How.bCommitMeshDescription=false;
     Mesh->BuildFromMeshDescriptions({&K.Desc},How);

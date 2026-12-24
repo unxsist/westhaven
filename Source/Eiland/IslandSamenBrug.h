@@ -84,10 +84,10 @@ template<class T> static bool HeroSits(T& Who,const island::Model& Type,int Plac
     } else return false;
 }
 // Somebody on his feet or at the wheel, made alive: his feet on the ground, his eyes on whoever is near.
-template<class T,class FBody> static bool Lives(T& Who,int Which,FBody& Body,int Clip,double Frame,double Speed,bool bGround,double Big,const FVector* Looks,double Dt,const FTransform& At,double Fade=.2)
+template<class T,class FBody> static bool Lives(T& Who,int Which,FBody& Body,int Clip,double Frame,double Speed,bool bGround,double Big,const FVector* Looks,double Dt,const FTransform& At)
 {
     if constexpr(requires { typename T::FMateDoes; }) {
-        typename T::FMateDoes Does; Does.Clip=Clip; Does.Frame=Frame; Does.Speed=Speed; Does.bGround=bGround; Does.Looks=Looks; Does.Tall=Big; Does.Fade=Fade;
+        typename T::FMateDoes Does; Does.Clip=Clip; Does.Frame=Frame; Does.Speed=Speed; Does.bGround=bGround; Does.Looks=Looks; Does.Tall=Big;
         Who.EnlivenMate(Which,Body,Does,Dt,At); return true;
     } else return false;
 }

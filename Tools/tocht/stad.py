@@ -84,9 +84,9 @@ def boogpoot():
     begroeid(p, [((1.1, .6, .7), (1, 0, .8)), ((-1.1, -.7, .7), (-1, 0, .8)), ((.4, 1.7, .4), (0, 1, .9)), ((-.6, -1.6, 8.35), (0, -1, 1))], g, .8); return p
 
 
-def schelp(p, r, kl=PAREL, n=9, diep=.28, mat="gladsteen"):
+def schelp(p, r, kl=PAREL, n=9, diep=.28):
     """A scallop against a wall, open side to +x."""
-    a = np.linspace(-1.35, 1.35, n * 4 + 1); t = np.linspace(.08, 1, 9); rib = .5 + .5 * np.cos(np.linspace(0, n * 2 * PI, len(a))); P = np.stack([np.outer(np.sin(t * PI * .55), np.ones(len(a))) * diep * r + np.outer(t, rib) * .07 * r, np.outer(t, np.sin(a)) * r * (1 + .04 * rib), np.outer(t, np.cos(a)) * r * (1 + .04 * rib) - .35 * r], 2); C = np.zeros((8, len(a) - 1, 4), np.float32); C[..., :3] = np.clip(kleur(kl) * (.72 + .30 * .5 * (rib[1:] + rib[:-1]))[None, :, None], 0, 1); C[..., 3] = 1; p.sheet(P, mat, C, two=True); return p
+    a = np.linspace(-1.35, 1.35, n * 4 + 1); t = np.linspace(.08, 1, 9); rib = .5 + .5 * np.cos(np.linspace(0, n * 2 * PI, len(a))); P = np.stack([np.outer(np.sin(t * PI * .55), np.ones(len(a))) * diep * r + np.outer(t, rib) * .07 * r, np.outer(t, np.sin(a)) * r * (1 + .04 * rib), np.outer(t, np.cos(a)) * r * (1 + .04 * rib) - .35 * r], 2); C = np.zeros((8, len(a) - 1, 4), np.float32); C[..., :3] = np.clip(kleur(kl) * (.72 + .30 * .5 * (rib[1:] + rib[:-1]))[None, :, None], 0, 1); C[..., 3] = 1; p.sheet(P, "gladsteen", C, two=True); return p
 
 
 def boogtop():
@@ -171,131 +171,31 @@ def lichtvis():
 
 
 # ---- The treasure hall: dry, round, of mother-of-pearl. Its middle at the origin on the floor, y as in the world (the shaft of the bubble is at y 27).
-# y, half the width, how high, and the floor there: the same list as Schacht in IslandTochtHol.h. From y 20 on it is the shaft that climbs to the gate in the sea floor.
-GROT = [(46., 2.9, 5.6, 20.4), (37., 2.9, 5.6, 20.3), (31., 2.9, 7., 15.), (25., 3.2, 8.2, 5.5), (20., 5.5, 9., 0.), (15., 12.5, 12., 0.), (0., 14.5, 13.5, 0.), (-15., 12.5, 12., 0.), (-25., 3.6, 6., 0.)]
-KWALGAT = (9., 3., 3.3)                                  # where the jellyfish goes up through the vault: x, y, radius
+GROT = [(30 - 3., 3.6, 6.), (30 - 13., 12.5, 12.), (0., 14.5, 13.5), (-15., 12.5, 12.), (-25., 3.6, 6.)]
 BERG = [(-8., 6., 6.4, 3.4), (-7., -7., 5.2, 2.6), (8., -9., 5.6, 3.)]
 
 
 def grot(y):
-    k = np.array(GROT); fijn = np.concatenate([np.column_stack([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * sm(t), a[2] + (b[2] - a[2]) * sm(t), a[3] + (b[3] - a[3]) * sm(t)]) for a, b in zip(k[:-1], k[1:]) for t in [np.linspace(0, 1, 24)]]); y = np.atleast_1d(y); d2 = fijn[None, :, 1] ** 2 - (y[:, None] - fijn[None, :, 0]) ** 2; half = np.sqrt(np.maximum(d2.max(1), .0)); return half, np.interp(-y, -fijn[:, 0], fijn[:, 2])
-
-
-def grond(y):
-    """The floor at y: level in the hall, and up the shaft."""
-    k = np.array(GROT)[::-1]; y = np.atleast_1d(y); i = np.clip(np.searchsorted(k[:, 0], y) - 1, 0, len(k) - 2); return k[i, 3] + (k[i + 1, 3] - k[i, 3]) * sm(np.clip((y - k[i, 0]) / (k[i + 1, 0] - k[i, 0]), 0, 1))
-
-
-RIBBEN = (19., 9.5, 0., -9.5, -18.)                        # where the columns stand, and the ribs of the vault on them
-
-
-def gewelfzaal(p):
-    """Walls and vault: rock that broke in planes, hollow between the ribs, dark in its joints, with veins of mother of pearl. Gives a function that says where the drawn rock is (y, along the section 0..1) and which way is into the hall."""
-    n = Ruis(102); m = 168; fijn = np.concatenate([np.linspace(20., -27.6, 1200), np.linspace(-27.61, -28.5985, 800)]); weg = np.concatenate([[0.], np.cumsum(np.hypot(np.diff(fijn), np.diff(grot(fijn)[0])))]); ys = np.concatenate([np.linspace(39.6, 20.4, 60), np.interp(np.linspace(0, weg[-1], 214), weg, fijn)]); half, hoog = grot(ys); onder = grond(ys); t = np.linspace(0, 1, m); wa = .24; u = np.clip((t - wa) / (1 - 2 * wa), 0, 1) * PI
-    x = np.where(t < wa, -1., np.where(t > 1 - wa, 1., -np.cos(u))); z = np.where(t < wa, .5 * t / wa, np.where(t > 1 - wa, .5 * (1 - t) / wa, .5 + .5 * np.sin(u)))
-    V = np.stack([half[:, None] * x[None], np.repeat(ys[:, None], m, 1), onder[:, None] + hoog[:, None] * z[None] - .4 * (z[None] < .01)], 2); mid = np.stack([0 * V[..., 0], np.where(V[..., 1] > 15, V[..., 1], V[..., 1] * .8), onder[:, None] + 0 * V[..., 2] + np.minimum(4., hoog[:, None] * .5)], 2); N = unit(V - mid).reshape(-1, 3); S = V.reshape(-1, 3); y = S[:, 1]
-    rib = np.array(sorted(RIBBEN)); k = np.clip(np.searchsorted(rib, y) - 1, 0, len(rib) - 2); f = np.clip((y - rib[k]) / (rib[k + 1] - rib[k]), 0, 1); holte = np.sin(f * PI) ** .7 + .8 * ramp(y, -18.5, -23.) + .0 * y
-    schuin = .16 * np.stack([n(S, 3.), n(S + 50., 3.), n(S + 90., 3.)], 1); a, b, wie, scheef = cellen(S / (3.4, 3.4, 2.7) + schuin, 7, True); a2, b2, wie2, scheef2 = cellen(S / (1.25, 1.25, 1.) + schuin, 8, True); naad = 1 - ramp(b - a, 0, .08); naad2 = 1 - ramp(b2 - a2, 0, .10)
-    uit = np.clip(.30 + .85 * holte + .50 * scheef + .30 * (wie % 5) / 5. + .20 * scheef2 + .22 * n(S, 1.6, 3) - .30 * naad - .12 * naad2, .05, 2.3); uit = uit * (1 - .72 * ramp(y, 17., 23.)) * (1 - .6 * ramp(S[:, 2], .9, 0.) * (y < 19.)); V2 = (S + N * uit[:, None]).reshape(-1, m, 3)
-    V2[-1, :, 0] = 0.; V2 = V2.reshape(-1, 3)      # shut at the far end; the other end is the gate
-    k = len(ys); i, j = np.meshgrid(np.arange(k - 1), np.arange(m - 1), indexing="ij"); i, j = i.ravel(), j.ravel(); q = np.stack([i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); vlak = lambda T: np.cross(V2[T[:, 1]] - V2[T[:, 0]], V2[T[:, 2]] - V2[T[:, 0]])
-    T = T[np.linalg.norm(vlak(T), axis=1) > 1e-6]; T = T[:, ::-1] if (vlak(T) * -N[T[:, 0]]).sum() < 0 else T; N2 = geo.vertex_normals(V2, T); T = T[~((np.hypot(V2[:, 0] - KWALGAT[0], V2[:, 1] - KWALGAT[1]) < KWALGAT[2] + .7) & (V2[:, 2] > 7.))[T].any(1)]
-    # Slate of the deep sea, blue and violet in beds; paler where it sticks out, nearly black in the joints; veins of mother of pearl, green weed low on the wall.
-    h = .5 + .5 * np.sin(S[:, 2] * .8 + 2.6 * n(S, 6., 2) + .3 * y); c = meng(kleur("#33535f"), kleur("#5b4a70"), h); c = meng(c, kleur("#7d9aa0"), np.clip(.15 + .35 * scheef + .45 * n(S, 2.2, 3), 0, .75)) * (.95 - .60 * np.maximum(naad, .55 * naad2))[:, None]
-    ad = (1 - ramp(np.abs(n(S, 3.4, 2)), 0, .035)) * np.clip(.3 + 2. * n(S + 30., 7.), 0, 1); c = meng(c, meng(kleur("#e8d3ea"), kleur("#bff0e6"), h), .30 * ad); c = meng(c, kleur("#2f6a4e"), np.clip(ramp(S[:, 2], 2.2, .3) * (.3 + 1.2 * n(S, 1.3, 2)), 0, .7) * (y < 19.)); c = np.where((y > 21.)[:, None], meng(c, kleur("#e9c6e6"), .45), c)
-    huid(p, "grotrots", V2, T, N2, np.column_stack([np.clip(c, 0, 1), np.ones(len(S))])); W, NN = V2.reshape(-1, m, 3), N2.reshape(-1, m, 3)
-    def plek(y, s): i, j = int(np.argmin(np.abs(ys - y))), int(np.clip(round(s * (m - 1)), 0, m - 1)); return W[i, j], unit(np.array(NN[max(0, i - 3):i + 4, max(0, j - 3):j + 4].reshape(-1, 3).sum(0)))
-    return plek
-
-
-def ribben(p, plek):
-    """The ribs: from column to column through the vault, carved like the edge of a shell; thin ones between them, a spine along the top, pearls that shine where they meet."""
-    prof = np.array([(-.36, 1.5), (-.36, .02), (-.27, -.14), (-.20, -.10), (-.13, -.27), (0, -.34), (.13, -.27), (.20, -.10), (.27, -.14), (.36, .02), (.36, 1.5)])[::-1]
-    for y in RIBBEN:
-        h_, H = grot(y); w, hh = float(h_[0]) - 1.0, float(H[0]); s = min(1.15, hh * .062 + .2); z0 = 6.45 * s; u = np.linspace(0, PI, 61); boog = np.column_stack([-np.cos(u) * (w + .55 * np.sin(u)), 0 * u + y, z0 + np.sin(u) ** .92 * (hh - .12 - z0)])
-        if y == 0.: boog[:, 1] -= np.maximum(0, np.sqrt(np.maximum(0, 4.3 ** 2 - (boog[:, 0] - KWALGAT[0]) ** 2)) - KWALGAT[1])      # it goes round the gold ring where the jellyfish rises
-        # The rib as a skin of its own: across (along y) by radial.
-        d = np.gradient(boog, axis=0); r_ = np.stack([d[:, 2], 0 * d[:, 0], -d[:, 0]], 1); r_ = unit(r_ * np.sign((r_ * (boog - (0, y, z0 - 3.))).sum(1))[:, None]); P = boog[:, None] + prof[None, :, 0:1] * np.array([0, 1., 0]) + r_[:, None] * prof[None, :, 1:2]
-        C = np.zeros((60, len(prof) - 1, 4), np.float32); C[..., :3] = kleur("#efe0dc") * (np.array([.62, .8, .7, .72, 1., 1., .72, .7, .8, .62]))[None, :, None]; C[..., 3] = 1.; p.sheet(P, "parel", C, None, True, two=True)
-        for q in (6, 14, 22, 38, 46, 54): p.ball(tuple(boog[q] - r_[q] * .36), .15, "kristal", np.array([1., .92, .80, .15], np.float32), 12, 8)
-        p.ball((0, y, hh - .85), .48, "kristal", np.array([1., .90, .76, .10], np.float32), 20, 14); p.lathe([(.10, .0), (.40, .10), (.62, .34), (.70, .60), (.30, .62)], "parel", rgb(GOUD), 24, (0, y, hh - .95))
-    for y in (14.3, -4.75, -13.75):                                          # these follow the rock itself, from the great shell on one side to that on the other
-        boog = np.array([plek(y, q)[0] + plek(y, q)[1] * .04 for q in np.linspace(.215, .785, 64)])
-        for _ in range(4): boog[1:-1] = (boog[:-2] + 2 * boog[1:-1] + boog[2:]) / 4
-        p.pipe(boog, .19, "parel", rgb("#d9b8cf"), 10)
-    yy = np.linspace(19.4, -24., 70); p.pipe(np.array([[0, y, float(grot(y)[1][0]) - .10] for y in yy]), .20, "parel", rgb("#efe0dc"), 12)
-
-
-def mozaiek(p, R=6.5):
-    """The floor in the middle: small stones in rings, a star with eight points in the sea, waves round it."""
-    g = np.random.default_rng(105); st = .235; P, C = [], []; schuin = .02; ring = 0; r0 = .34
-    a = np.linspace(0, 2 * PI, 33)[:-1]; p.lathe([(0.34, -.05), (.32, .012), (0, .02)], "parel", rgb(PAREL), 32)
-    while r0 + st <= R:
-        k = max(8, int(round(2 * PI * (r0 + st / 2) / st))); da = 2 * PI / k; h = np.arange(k) * da + ring * .37; rm = r0 + st / 2; hm = h + da / 2; ster = rm < 2.6 + 2.5 * np.abs(np.cos(hm * 4)) ** 5; kern = rm < 1.35 + .45 * np.abs(np.cos(hm * 4 + PI / 2)) ** 3; golf = rm > R - 4 * st; rand_ = rm > R - 1.4 * st
-        half = (np.floor((hm * 4 / PI * 1.) + .0) % 2 == 0); licht = g.uniform(.82, 1.12, k)[:, None]
-        c = np.tile(meng(kleur("#0f5f86"), kleur("#27a7b4"), ramp(rm, 5.6, 1.5)), (k, 1)); c = np.where((g.random(k) < .10)[:, None], kleur("#7fd6d0"), c); c = np.where((ster & half)[:, None], kleur("#f2b52c"), c); c = np.where((ster & ~half)[:, None], kleur("#d8842a"), c); c = np.where(kern[:, None], kleur("#fff0d6"), c)
-        c = np.where((golf & (np.sin(hm * 24) * 1.2 > (rm - (R - 2.4 * st)) / st))[:, None], kleur("#f6ecdf"), c); c = np.where(rand_, 1, 0)[:, None] * (np.where((np.arange(k) % 6 < 3)[:, None], kleur("#e8705a"), kleur("#f6ecdf"))) + np.where(rand_, 0, 1)[:, None] * c if np.ndim(rand_) else (np.where((np.arange(k) % 6 < 3)[:, None], kleur("#e8705a"), kleur("#f6ecdf")) if rand_ else c)
-        kier = .012; ra, rb = r0 + kier, r0 + st - kier; ha, hb = h + kier / rm, h + da - kier / rm; top = .004 + g.uniform(-.004, .006, k); vert = lambda r, a, z: np.stack([r * np.cos(a), r * np.sin(a), z], 1)
-        onder = [vert(q, b, 0 * a_ - .03) for q, b, a_ in ((ra, ha, ha), (rb, ha, ha), (rb, hb, hb), (ra, hb, hb))]; boven = [vert(q, b, top) for q, b in ((ra + schuin, ha + schuin / rm), (rb - schuin, ha + schuin / rm), (rb - schuin, hb - schuin / rm), (ra + schuin, hb - schuin / rm))]
-        P.append(np.stack(onder + boven, 1)); C.append(np.clip(c * licht, 0, 1)); r0 += st; ring += 1
-    P, C = np.concatenate(P), np.concatenate(C); F_ = np.array([[4, 5, 6], [4, 6, 7]] + [q for i in range(4) for q in ([i, (i + 1) % 4, 4 + (i + 1) % 4], [i, 4 + (i + 1) % 4, 4 + i])]); T = (F_[None] + 8 * np.arange(len(P))[:, None, None]).reshape(-1, 3); Q = P.reshape(-1, 3)
-    fn = np.cross(Q[T[0, 1]] - Q[T[0, 0]], Q[T[0, 2]] - Q[T[0, 0]]); T = T if fn[2] > 0 else T[:, ::-1]; p.add("parel", Q, T, None, None, np.column_stack([np.repeat(C, 8, 0), np.ones(8 * len(C))]).astype(np.float32)[T])
-    p.lathe([(R + .02, -.012), (0, -.012)], "parel", rgb("#123b44"), 64); p.lathe([(R - .02, -.05), (R, .025), (R + .10, .04), (R + .26, .035), (R + .32, -.06)][::-1], "parel", rgb("#f6ecdf"), 96)
+    k = np.array(GROT); fijn = np.concatenate([np.column_stack([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * sm(t), a[2] + (b[2] - a[2]) * sm(t)]) for a, b in zip(k[:-1], k[1:]) for t in [np.linspace(0, 1, 24)]]); y = np.atleast_1d(y); d2 = fijn[None, :, 1] ** 2 - (y[:, None] - fijn[None, :, 0]) ** 2; half = np.sqrt(np.maximum(d2.max(1), .0)); return half, np.interp(-y, -fijn[:, 0], fijn[:, 2])
 
 
 def schatzaal():
-    p = Part(); g = np.random.default_rng(101); n = Ruis(102); plek = gewelfzaal(p); ribben(p, plek); mozaiek(p)
-    # The floor round the mosaic: sand in ripples, as the sea left it.
-    nx, ny = 104, 236; gx = np.linspace(-16.2, 16.2, nx); gy = np.linspace(-30.2, 39.6, ny); X, Y = np.meshgrid(gx, gy, indexing="ij"); G = np.stack([X, Y, 0 * X], 2).reshape(-1, 3); rr = np.hypot(G[:, 0], G[:, 1]); ver = ramp(rr, 6.7, 8.2); golf = np.sin(G[:, 1] * 4.6 + 2.2 * n(G, 3.4, 2) + .8 * np.sin(G[:, 0] * .5))
-    G[:, 2] = -.035 + (.022 * golf + .035 * n(G, 2.2, 2)) * ver * (1 - ramp(G[:, 1], 17., 20.)) - .05 * (rr < 6.6); hf, _ = grot(G[:, 1]); G[:, 2] += grond(G[:, 1]) + .22 * ramp(np.abs(G[:, 0]) - hf, -1.3, .8) * (G[:, 1] < 17.); c = meng(kleur("#f0dfb4"), kleur("#d9c391"), np.clip(.5 + .5 * n(G, 1.3, 3) - .25 * golf, 0, 1))
-    i, j = np.meshgrid(np.arange(nx - 1), np.arange(ny - 1), indexing="ij"); i, j = i.ravel(), j.ravel(); q = np.stack([i * ny + j, (i + 1) * ny + j, (i + 1) * ny + j + 1, i * ny + j + 1], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); binnen = np.abs(G[:, 0]) < hf + np.where(G[:, 1] > 18, .5, 2.4); T = T[binnen[T].any(1)]; T = T[(rr > 6.35)[T].any(1)]; huid(p, "zand", G, T, geo.vertex_normals(G, T), np.column_stack([np.clip(c, 0, 1), np.ones(len(G))]))
-    # Round the wall: columns that carry the ribs, coral that shines, great shells in the rock between them, small ones up in the vault.
-    for y, e in [(y, e) for y in RIBBEN for e in (-1, 1)]:
-        h_, H = grot(y); w = float(h_[0]) - 1.0; q = Part(); k = 18; a = np.linspace(0, 2 * PI, k * 6 + 1)[:-1]; zz = np.linspace(.42, 5.7, 34); rib = 1 + .075 * np.abs(np.cos(a * k / 2)) - .05; dik = (.44 - .06 * (zz - .42) / 5.3)[:, None] * rib[None]; draai = a[None] + zz[:, None] * .30
-        P = np.stack([dik * np.cos(draai), dik * np.sin(draai), np.repeat(zz[:, None], len(a), 1)], 2); q.sheet(P, "parel", rgb(PAREL), None, True, False, True); q.lathe([(.74, 0), (.74, .16), (.60, .24), (.62, .34), (.44, .46)], "parel", rgb("#f3cfd6"), 32); q.lathe([(.37, 5.6), (.48, 5.72), (.42, 5.84), (.60, 6.15), (.84, 6.34), (.84, 6.6), (0, 6.6)], "parel", rgb("#f3cfd6"), 32); p.put(q, [(e * w, y, 0)], scale=min(1.15, float(H[0]) * .062 + .2))
-    kl = ("#f3a7a0", "#f7d8a8", "#c9a6e0", "#8fd8d2", "#f7c3d6")
-    def zet(y, s, r, kleurtje, n_=11, diep_=.30, dr=0., los=-.10):
-        at, naar = plek(y, s); op = unit(np.array([0, 0, 1.]) - naar * naar[2]) if abs(naar[2]) < .93 else np.array([0, 1., 0]); zij = np.cross(op, naar); q = Part(); schelp(q, r, kleurtje, n_, diep_, "parel"); R = np.column_stack([naar, zij, op]) @ rotx(dr); p.put(q, [at + naar * los * r], R=R); return at, naar
-    for b, y in enumerate((14.3, 4.75, -4.75, -13.75)):
-        for e in (0, 1):
-            at, naar = zet(y, .135 if e == 0 else .865, 1.55, kl[(b + 2 * e) % 5], 13, .34, 0., .14); p.ball(tuple(at + naar * .72 + (0, 0, -.42)), .27, "kristal", np.array([1., .93, .82, .12], np.float32), 16, 11)
-    for k in range(44):
-        s = g.uniform(.20, .80); y = g.uniform(-24., 17.)
-        if min(abs(y - q) for q in RIBBEN) < .9 or (y > -1.5 and y < 7.5 and s > .58): continue
-        zet(y, s, g.uniform(.30, .72), kl[int(g.integers(5))], int(g.integers(7, 12)), g.uniform(.22, .4), g.uniform(-.7, .7))
-    for _ in range(50):
-        y = g.uniform(-24, 18); h_, H = grot(y); e = 1 if g.random() < .5 else -1; koraal(p, (e * (float(h_[0]) - g.uniform(-.2, .7)), y, g.uniform(-.05, .0)), (-e * .25, 0, 1), g.uniform(.6, 1.9), g)
-    for y, s in ((13.2, .34), (4.2, .42), (-5.6, .36), (-14.6, .62), (15.4, .60), (-12.6, .40), (-3.6, .64), (-21., .5)): at, naar = plek(y, s); tros(p, at - naar * .3, unit(naar + (0, 0, -.6)), g.uniform(1.6, 2.8), 7, ["#7ff0ff", "#ff9ad8", "#ffe08a"], int(g.integers(9999)), .5, "kristal", .75, .13)
-    # The way of the bubble: rings of gold with pearls that show it down, a broad shell round the gate on the sea floor, and the shaft of the jellyfish.
-    for y in (37.4, 34.6, 32., 29.6, 27.2, 24.6):
-        h_, H = grot(y); z0 = float(grond(y)[0]); r_ = float(h_[0]) - .16; a = np.linspace(0, PI, 27); hh = float(H[0]); boog = np.column_stack([np.cos(a) * r_, 0 * a + y, z0 - .1 + np.sin(a) ** .8 * (hh - .35)]); p.pipe(boog, .10, "parel", rgb(GOUD), 8)
-        for q in boog[4:-3:3]: p.ball(tuple(q * (.965, 1, 1) + (0, 0, -.06)), .17, "kristal", np.array([1., .90, .80, .12], np.float32), 12, 8)
-    # Its door frame: a thick arch of mother of pearl that shuts the gap between the two shells, one of gold with big pearls inside it, and a round sill over the ragged end of the floor.
-    h_, H = grot(39.7); z0 = float(grond(39.7)[0]); w0, hh = float(h_[0]), float(H[0]); a = np.linspace(-.10, PI + .10, 45)
-    for r_, y, dik, soort in ((w0 + .62, 39.86, .62, PAREL), (w0 + .02, 40.05, .26, GOUD)):
-        boog = np.column_stack([np.cos(a) * r_, 0 * a + y, z0 + np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .8 * (hh + r_ - w0)]); p.pipe(boog, dik, "parel", rgb(soort), 14)
-        if soort == GOUD:
-            for q in boog[3:-2:5]: p.ball((q[0], q[1] + .22, q[2]), .30, "kristal", np.array([1., .92, .84, .15], np.float32), 16, 11)
-    p.box(-w0 - .1, w0 + .1, 38.25, 39.80, 20.2, 21.0, "parel", rgb(PAREL), .14)
-    ro = np.linspace(0, 1, 14); a = np.linspace(0, 2 * PI, 97)[:-1]; W = np.stack([4.2 + (13. - 4.2) * ro[:, None] * (1 + .035 * np.cos(a * 16)[None]), np.broadcast_to(a, (14, 96))], 2); X = W[..., 0] * np.sin(W[..., 1]); Y = 34.6 + W[..., 0] * np.cos(W[..., 1])
-    Z = 20.62 + .06 * X + .34 * np.sin(np.minimum(1, ro * 1.6) * PI / 2)[:, None] - 1.5 * ramp(ro, .72, 1.)[:, None] + .07 * np.cos(a * 32)[None] * ro[:, None]; P = np.stack([X, Y, Z], 2); vrij = (np.abs(X) < 3.05) & (Y > 28.2) & (Y < 39.3); c = np.concatenate([meng(kleur("#f7d3dc"), kleur("#bfe6e2"), .5 + .5 * np.cos(a * 16 + 3 * q)) [None] for q in ro]).reshape(-1, 3)
-    i, j = np.meshgrid(np.arange(13), np.arange(96), indexing="ij"); i, j = i.ravel(), j.ravel(); q = np.stack([i * 96 + j, (i + 1) * 96 + j, (i + 1) * 96 + (j + 1) % 96, i * 96 + (j + 1) % 96], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); Q = P.reshape(-1, 3); T = T[~vrij.reshape(-1)[T].all(1)]; Nq = geo.vertex_normals(Q, T)
-    if Nq[:, 2].sum() < 0: T, Nq = T[:, ::-1], -Nq
-    huid(p, "parel", Q, T, Nq, np.column_stack([c, np.ones(len(Q))]))
-    # Between the plate and the shaft: two strips along it, and over the shaft its back, a ribbed shell, for who swims past.
-    for e in (-1, 1): yy = np.linspace(28., 40.2, 26); xx = np.linspace(3.35, 5.6, 5); Q = np.array([[e * u, v, 20.66 + .06 * e * u] for v in yy for u in xx]); i, j = np.meshgrid(np.arange(25), np.arange(4), indexing="ij"); i, j = i.ravel(), j.ravel(); q = np.stack([i * 5 + j, i * 5 + j + 1, (i + 1) * 5 + j + 1, (i + 1) * 5 + j], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); T = T if e > 0 else T[:, ::-1]; fn = np.cross(Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]]); T = T[:, ::-1] if fn[:, 2].sum() < 0 else T; huid(p, "parel", Q, T, np.tile([0, 0, 1.], (len(Q), 1)), np.tile([*kleur("#dcd8e2"), 1.], (len(Q), 1)))
-    yy = np.linspace(26.5, 39.9, 40); hf, hg = grot(yy); z0 = grond(yy); a = np.linspace(-.12, PI + .12, 49); rib = 1 + .045 * np.cos(yy * 5.2); Q = np.stack([np.cos(a)[None] * (hf * rib + 1.05)[:, None], np.repeat(yy[:, None], 49, 1), z0[:, None] + np.sign(np.sin(a))[None] * np.abs(np.sin(a))[None] ** .8 * (hg * rib + 1.0)[:, None]], 2).reshape(-1, 3); i, j = np.meshgrid(np.arange(39), np.arange(48), indexing="ij"); i, j = i.ravel(), j.ravel(); q = np.stack([i * 49 + j, i * 49 + j + 1, (i + 1) * 49 + j + 1, (i + 1) * 49 + j], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
-    buiten = Q - np.stack([0 * Q[:, 0], Q[:, 1], np.repeat(z0 + 2., 49)], 1); fn = np.cross(Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]]); T = T[:, ::-1] if (fn * buiten[T[:, 0]]).sum() < 0 else T; h = .5 + .5 * np.cos(yy * 5.2); c = np.repeat(meng(kleur("#e79ab8"), kleur("#fbeadc"), h), 49, 0); huid(p, "parel", Q, T, geo.vertex_normals(Q, T), np.column_stack([c, np.ones(len(Q))]))
-    kx, ky, kr = KWALGAT; a = np.linspace(0, 2 * PI, 49)[:-1]; kap = lambda x, y: float(grot(y)[1][0]) * (.5 + .5 * math.sqrt(max(0, 1 - (x / float(grot(y)[0][0])) ** 2)))
-    voet = np.array([[kx + kr * math.cos(b), ky + kr * math.sin(b), kap(kx + kr * math.cos(b), ky + kr * math.sin(b)) + .1] for b in a]); p.pipe(voet, .17, "parel", rgb(GOUD), 8, loop=True)
-    for k in range(0, 48, 2): p.ball(tuple(voet[k] + (0, 0, -.12)), .26 if k % 4 else .2, "kristal", np.array([1., .92, .84, .15], np.float32), 14, 10)
-    ro = np.linspace(0, 1, 5); Q = np.array([[x, y, kap(x, y) - .03 - .10 * math.sin(q * PI)] for q in ro for b in a for x, y in [(kx + (kr - .1 + 1.9 * q) * math.cos(b), ky + (kr - .1 + 1.9 * q) * math.sin(b))]]); i, j = np.meshgrid(np.arange(4), np.arange(48), indexing="ij"); i, j = i.ravel(), j.ravel(); q = np.stack([i * 48 + j, i * 48 + (j + 1) % 48, (i + 1) * 48 + (j + 1) % 48, (i + 1) * 48 + j], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); fn = np.cross(Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]]); T = T[:, ::-1] if fn[:, 2].sum() > 0 else T; huid(p, "parel", Q, T, np.tile([0, 0, -1.], (len(Q), 1)), np.tile([*kleur("#f4e2ea"), 1.], (len(Q), 1)))
-    u = np.linspace(0, 1, 15); S2 = np.stack([np.stack([kx + (kr + .12 * np.sin(q * 30 + a * 5)) * np.cos(a), ky + (kr + .12 * np.sin(q * 30 + a * 5)) * np.sin(a), voet[:, 2] - .15 + (20.75 - voet[:, 2]) * q], 1) for q in u]).reshape(-1, 3); i, j = np.meshgrid(np.arange(14), np.arange(48), indexing="ij"); i, j = i.ravel(), j.ravel(); q = np.stack([i * 48 + j, i * 48 + (j + 1) % 48, (i + 1) * 48 + (j + 1) % 48, (i + 1) * 48 + j], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
-    naar = np.column_stack([kx - S2[:, 0], ky - S2[:, 1], 0 * S2[:, 0]]); fn = np.cross(S2[T[:, 1]] - S2[T[:, 0]], S2[T[:, 2]] - S2[T[:, 0]]); T = T[:, ::-1] if (fn * naar[T[:, 0]]).sum() < 0 else T
-    h = .5 + .5 * np.sin(S2[:, 2] * 1.6 + np.arctan2(S2[:, 1] - ky, S2[:, 0] - kx) * 3); huid(p, "parel", S2, T, unit(naar), np.column_stack([meng(meng(kleur("#bfe6e2"), kleur("#e9c6e6"), h), kleur("#fff1d8"), .3), np.full(len(S2), .75)]))
-    for q in (.33, .66, 1.): rng = np.array([[kx + (kr - .1) * math.cos(b), ky + (kr - .1) * math.sin(b), v + (20.8 - v) * q] for b, v in zip(a, voet[:, 2])]); p.pipe(rng, .10, "kristal", np.array([.45, .95, 1., .2], np.float32), 8, loop=True)
+    p = Part(); g = np.random.default_rng(101); n = Ruis(102); ys = np.concatenate([[30.55], np.linspace(30.2, -28.2, 66), [-28.55]]); half, hoog = grot(ys); m = 56; t = np.linspace(0, 1, m); wa = .24
+    x = np.where(t < wa, -1., np.where(t > 1 - wa, 1., -np.cos(np.clip((t - wa) / (1 - 2 * wa), 0, 1) * PI))); z = np.where(t < wa, .5 * t / wa, np.where(t > 1 - wa, .5 * (1 - t) / wa, .5 + .5 * np.sin(np.clip((t - wa) / (1 - 2 * wa), 0, 1) * PI)))
+    V = np.stack([half[:, None] * x[None], np.repeat(ys[:, None], m, 1), hoog[:, None] * z[None] - .4 * (z[None] < .01)], 2); mid = np.stack([0 * V[..., 0], V[..., 1] * .8, 0 * V[..., 2] + 4.], 2); N = unit(V - mid).reshape(-1, 3); S = V.reshape(-1, 3); rib = np.abs(np.sin(np.arctan2(S[:, 1] * .55, S[:, 0]) * 11)) ; uit = np.clip(.35 + .30 * n(S, 3., 3) + .16 * n(S, .9, 2) + .22 * rib, .05, 1.6); V2 = S + N * uit[:, None]
+    for e in (0, -1): V2 = V2.reshape(-1, m, 3); V2[e, :, 0] = 0.; V2[e, :, 1] += -.4 if e else .4; V2 = V2.reshape(-1, 3)      # shut at both ends
+    k = len(ys); i, j = np.meshgrid(np.arange(k - 1), np.arange(m - 1), indexing="ij"); i, j = i.ravel(), j.ravel(); q = np.stack([i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); fn = np.cross(V2[T[:, 1]] - V2[T[:, 0]], V2[T[:, 2]] - V2[T[:, 0]]); T = T[np.linalg.norm(fn, axis=1) > 1e-6]; fn = np.cross(V2[T[:, 1]] - V2[T[:, 0]], V2[T[:, 2]] - V2[T[:, 0]]); T = T[:, ::-1] if (fn * -N[T[:, 0]]).sum() < 0 else T; N2 = geo.vertex_normals(V2, T)
+    h = .5 + .5 * np.sin(S[:, 2] * .55 + 2.2 * n(S, 4., 2)); c = meng(meng(kleur("#bfe6e2"), kleur("#e9c6e6"), h), kleur("#fff1d8"), .5 + .5 * n(S, 2.2, 2)) * (.55 + .5 * ramp(uit, .1, .9))[:, None]; ad = 1 - ramp(np.abs(n(S, 2.6, 2)), 0, .06); huid(p, "gladsteen", V2, T, N2, np.column_stack([np.clip(meng(c, kleur("#6ff0e6"), .7 * ad), 0, 1), 1 - .55 * ad * ramp(S[:, 2], 1., 3.)]))
+    # The floor: sand that turns to tiles of a mosaic, a great compass in the middle.
+    R = 14.4; gx = np.linspace(-15.4, 15.4, 58); gy = np.linspace(-29.2, 31.2, 112); X, Y = np.meshgrid(gx, gy, indexing="ij"); G = np.stack([X, Y, 0 * X], 2).reshape(-1, 3); G[:, 2] = -.03 + .02 * n(G, 1.1, 2) * ramp(np.hypot(G[:, 0], G[:, 1]), 6.2, 7.); a, b, wie = cellen(G / .8, 5); rr = np.hypot(G[:, 0], G[:, 1]); hk = np.arctan2(G[:, 1], G[:, 0]); ster = rr < 3. + 2.6 * np.abs(np.cos(hk * 4)) ** 3; c = meng(kleur("#e8d9b0"), kleur("#d2bd8c"), .5 + .5 * n(G, 1.3, 3)); moz = np.where(ster[:, None], kleur("#e8b23a"), kleur("#2f9fae")); c = meng(c, moz, 1. * (rr < 6.3)); c = meng(c, kleur("#fff4dc"), 1. * ((rr > 5.9) & (rr < 6.5))); hf, _ = grot(G[:, 1]); i, j = np.meshgrid(np.arange(57), np.arange(111), indexing="ij"); i, j = i.ravel(), j.ravel(); q = np.stack([i * 112 + j, (i + 1) * 112 + j, (i + 1) * 112 + j + 1, i * 112 + j + 1], 1); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); binnen = np.abs(G[:, 0]) < hf + 1.2; T = T[binnen[T].any(1)]; huid(p, "grond", G, T, np.tile([0, 0, 1.], (len(G), 1)), np.column_stack([np.clip(c, 0, 1), np.ones(len(G))]))
+    # Round the wall: columns, coral that shines, crystals; over the shaft a ring of pearls.
+    for y, e in [(y, e) for y in (19, 9.5, 0, -9.5, -18) for e in (-1, 1)]:
+        h_, H = grot(y); w = float(h_[0]) - 1.0; q = Part(); q.lathe([(.62, 0), (.62, .3), (.42, .5), (.36, 5.4), (.55, 6.1), (.75, 6.3), (.75, 6.6)], "gladsteen", rgb(PAREL), 20); q.ball((0, 0, 7.05), .46, "kristal", np.array([1., .92, .76, .10], np.float32), 18, 12); p.put(q, [(e * w, y, 0)], scale=min(1.15, float(H[0]) * .062 + .2))
+    for _ in range(46):
+        y = g.uniform(-24, 26); h_, H = grot(y); e = 1 if g.random() < .5 else -1; koraal(p, (e * (float(h_[0]) - g.uniform(.0, .7)), y, g.uniform(-.05, .0)), (-e * .25, 0, 1), g.uniform(.6, 1.9), g)
+    for y, x, z0 in ((12, -9, 9.6), (3, 6, 12.2), (-6, -5, 12.0), (-16, 5, 10.2), (20, 4, 9.2), (6, -4, 12.8), (-11, 9, 10.)): h_, H = grot(y); z1 = float(H[0]) * (.5 + .5 * math.sqrt(max(0, 1 - (x / float(h_[0])) ** 2))); tros(p, (x, y, z1 + .2), (0, 0, -1), g.uniform(1.8, 3.2), 7, ["#7ff0ff", "#ff9ad8", "#ffe08a"], int(g.integers(9999)), .5, "kristal", .75, .13)
     # The throne of the sea king, empty: anybody may sit there. Its shell is behind the chest.
-    q = Part(); schelp(q, 2.3, "#f7c9d8", 13, .30, "parel"); p.put(q, [(0, -14.9, 1.3)], R=rotz(PI / 2)); p.lathe([(3.2, 0), (3.2, .35), (3.0, .42), (0, .42)], "parel", rgb(PAREL), 40, (0, -13.6, 0)); p.lathe([(2.3, .42), (2.3, .78), (2.1, .85), (0, .85)], "parel", rgb("#f7c9a8"), 40, (0, -13.8, 0)); return p
+    q = Part(); schelp(q, 2.3, "#f7c9d8", 13, .30); p.put(q, [(0, -14.9, 1.3)], R=rotz(PI / 2)); p.lathe([(3.2, 0), (3.2, .35), (3.0, .42), (0, .42)], "gladsteen", rgb(PAREL), 40, (0, -13.6, 0)); p.lathe([(2.3, .42), (2.3, .78), (2.1, .85), (0, .85)], "gladsteen", rgb("#f7c9a8"), 40, (0, -13.8, 0)); return p
 
 
 def goud(i):

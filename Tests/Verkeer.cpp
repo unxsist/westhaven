@@ -210,7 +210,7 @@ int main()
     for(int bad=0;bad<2;bad++) chapter([&road,bad] {
         std::unique_ptr<Game> g[2]={std::make_unique<Game>(),std::make_unique<Game>()}; Rommel r[2]; std::vector<Letter> line; std::mt19937 dice{3}; double now=50.; std::vector<int> all;
         const double from=road.Length()*.35; const Pose go=On(road,from-40.,3.); const auto Ahead=[&](double far,double left) { Pose q=go; q.x+=far*std::cos(go.yaw)-left*std::sin(go.yaw); q.y+=far*std::sin(go.yaw)+left*std::cos(go.yaw); return q; }; /* in his line, for a street bends */ for(int i=0;i<2;i++) for(int k=0;k<18;k++) { const Pose at=k<10?Ahead(40.+k*3.,.4*(k%3-1)):Ahead(78.,k%2?.6:-.6); const int id=g[i]->AddProp(k<10?Toy::Cone:Toy::Box,at.x,at.y,at.yaw,1.,-1,g[i]->Floor(at.x,at.y,at.z+.6)+(k<10?0.:(k-10)/2*1.)); if(!i) all.push_back(id); }
-        g[0]->model[Garage]=FindModel("Sport"); g[0]->present[Garage]=true; g[0]->SetActiveForTest(Garage); { const Pose p=go,q=Ahead(50.,-9.); g[0]->Teleport(p.x,p.y,p.yaw); g[0]->fleet[Garage].speed=16.; g[1]->Teleport(q.x,q.y,q.yaw+1.5); }
+        g[0]->model[Garage]=FindModel("Sport"); g[0]->SetActiveForTest(Garage); { const Pose p=go,q=Ahead(50.,-9.); g[0]->Teleport(p.x,p.y,p.yaw); g[0]->fleet[Garage].speed=16.; g[1]->Teleport(q.x,q.y,q.yaw+1.5); }
         double worst=0.,late=0.,jump=0.; std::vector<Pose> was(all.size()); std::vector<Pose> past; int flew=0,same=0; const double delay=bad?.12:.03,loss=bad?.05:.0;
         for(int n=0;n<60*14;n++) {
             now+=1./60.; Control c; c.go=n<150?.6:0.; c.brake=n<150?0.:1.; past.push_back(g[0]->Player());

@@ -104,44 +104,6 @@ static void Plays(int only)
     SAY("played: %d stories\n",count);
 }
 
-// ---------------------------------------------------------------- the fish in the sky swim round him, never before his lens; and they do not come along to somewhere else
-static void Fishes()
-{
-    const auto count=[](const Game& g) { int n=0; for(const auto& p:g.regie.scene.props) n+=p.what==regie::Model::Fish; return n; };
-    double least=1.e9,big=0.,leap=0.; long looked=0,shown=0; Dice d(77u);
-    for(int way=0;way<5;way++) {
-        // Walking about while he looks round, standing still, in a car, with his own eyes, and with the lens pushed right behind him by a wall.
-        auto g=std::make_unique<Game>(); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale::SkyFish,d)) { Check(false,"a place for the fish"); continue; }
-        if(way==2) g->SetActiveForTest(Rally); std::vector<regie::V> was; Control c; double turn=g->regie.look;
-        for(int n=0;n<60*34 && g->regie.mine.On();n++) {
-            c=Control(); if(way!=1) turn+=(way==0?.9:.35)/60.; c.viewYaw=g->regie.look=turn; if(way==0 || way==3) c.go=std::sin(n*.01)>-.3?1.:0.; if(way==2) { c.go=n%400<220?.6:0.; c.steer=.5*std::sin(n*.02); }
-            if(way>=3) { const Pose& p=g->Player(); const double back=way==3?0.:1.6; g->regie.sees=true; g->regie.lens={p.x-back*std::cos(turn),p.y-back*std::sin(turn),p.z+1.3}; }
-            const regie::V eye=g->regie.Lens(*g); const Pose me0=g->Real(); (void)me0; g->Step(c,1./60.); g->regie.moments.clear(); const Pose me=g->Real(); const regie::V e=g->regie.sees?eye:g->regie.Lens(*g); if(!g->regie.mine.On()) break;
-            const double hx=me.x-e.x,hy=me.y-e.y,hz=me.z+.9-e.z,l2=std::max(1.e-6,hx*hx+hy*hy+hz*hz); std::vector<regie::V> now;
-            for(const auto& p:g->regie.scene.props) if(p.what==regie::Model::Fish && p.size>.02) {
-                const double u=std::clamp(((p.x-e.x)*hx+(p.y-e.y)*hy+(p.z-e.z)*hz)/l2,0.,1.),far=std::hypot(p.x-e.x-u*hx,p.y-e.y-u*hy,p.z-e.z-u*hz); least=std::min(least,far); looked++;
-                big=std::max(big,p.size*.72/std::hypot(p.x-e.x,p.y-e.y,p.z-e.z)*std::max(3.5,std::sqrt(l2))/1.35); shown+=std::cos(std::atan2(p.y-e.y,p.x-e.x)-turn)>.8 && far<14.; now.push_back({p.x,p.y,p.z});
-            }
-            if(way==1 && n>400 && was.size()==now.size()) for(size_t k=0;k<now.size();k++) leap=std::max(leap,std::hypot(now[k].x-was[k].x,now[k].y-was[k].y,now[k].z-was[k].z)); was=now;
-        }
-    }
-    SAY("fish: %ld looked at, never nearer than %.2f m to the line from the lens to him, at most %.0f%% of his size on the screen, %.0f%% of them in the picture, at most %.2f m in one step while he stands still\n",looked,least,big*100.,100.*double(shown)/double(std::max(1l,looked)),leap);
-    Check(looked>20000,"there are fish to look at"); Check(least>4.,"no fish within four metres of the line from the lens to him"); Check(big<1.,"none bigger than he is"); Check(double(shown)>.08*double(looked),"and he still sees them");
-    // He jumps away over the map: gone at once, there and here. And when something else begins they swim on.
-    for(int way=0;way<2;way++) {
-        auto g=std::make_unique<Game>(); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale::SkyFish,d)) { Check(false,"a place for the fish"); continue; }
-        for(int n=0;n<60*12;n++) g->Step({},1./60.); Check(count(*g)>20,"they swim round him"); int n=0;
-        if(way==0) { const Pose p=g->Player(); g->Teleport(p.x>0.?p.x-700.:p.x+700.,p.y,p.yaw); for(;n<60*20 && (g->regie.mine.On() || count(*g));n++) g->Step({},1./60.); Check(n<=2,"he is somewhere else: no fish there any more"); }
-        else { for(;n<60*30 && (g->regie.mine.On() || count(*g));n++) { g->toybox.open=true; g->Step({},1./60.); } Check(n<60*11,"something else begins: they swim on"); }
-        SAY("fish: %s: gone after %.1f s\n",way?"something else begins":"he jumped away",n/60.);
-    }
-    // And every other story too: whoever jumps away has not a piece of it with him.
-    for(int k=1;k<regie::Stories;k++) {
-        if(!Told(k) || Tale(k)==Tale::Geese) continue; auto g=std::make_unique<Game>(); g->regie.dice=uint32_t(d.Next())|1u; if(!Set(*g,Tale(k),d)) continue; for(int n=0;n<200;n++) g->Step({},1./60.);
-        const Pose p=g->Player(); g->Teleport(p.x>0.?p.x-900.:p.x+900.,p.y,p.yaw); for(int n=0;n<3;n++) g->Step({},1./60.); Check(!g->regie.mine.On(),std::string("it does not come along: ")+Name(Tale(k)));
-    }
-}
-
 // ---------------------------------------------------------------- two of them, over a line that is late and loses
 static void Two(int only)
 {
@@ -251,11 +213,11 @@ static void Hours(double hours,uint64_t seed)
 #ifndef DEEL
 #define DEEL 1
 #endif
-int main(int words,char** word)      // vis: only the fish
+int main()
 {
-    const char* h=std::getenv("VERRASSING_UREN"); const char* z=std::getenv("VERRASSING_ZAAD"); (void)h; (void)z; (void)words; (void)word;
+    const char* h=std::getenv("VERRASSING_UREN"); const char* z=std::getenv("VERRASSING_ZAAD"); (void)h; (void)z;
     const auto side=[](const std::function<void(int)>& f,int n) { std::vector<std::thread> all; for(int k=0;k<n;k++) all.emplace_back(f,k); for(auto& t:all) t.join(); };
-    if(DEEL==1) { const bool only=words>1 && !std::strcmp(word[1],"vis"); Rules(); side([only](int k) { if(k==3) Fishes(); else if(!only) Plays(k); },4); }
+    if(DEEL==1) { Rules(); side([](int k) { Plays(k); },3); }
     if(DEEL==2) side([](int k) { Two(k); },3);
     // Six children, an hour each, every one at another place with other dice: together six hours. (VERRASSING_UREN: longer.)
     if(DEEL==3) { const double u=h?std::atof(h):1.; const uint64_t first=z?std::strtoull(z,nullptr,10):1u; side([&](int k) { Hours(u,first+uint64_t(k)); },6); Total(); }

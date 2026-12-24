@@ -258,7 +258,6 @@ void Regie::Clockwork(Game& g,double dt)
 }
 void Regie::Watch(Game& g,double dt)
 {
-    { const Pose at=g.Real(); leapt=hereX<1.e8 && std::hypot(at.x-hereX,at.y-hereY)>60.; hereX=at.x; hereY=at.y; }
     const double fade=std::exp(-dt/600.); for(double* p:{&lately.foot,&lately.car,&lately.boat,&lately.air,&lately.swim,&lately.proud,&lately.together}) *p*=fade;
     const Pose& p=g.Player(); (g.Swimming()?lately.swim:g.active==Foot?lately.foot:g.Driving()?lately.car:g.Sailing()?lately.boat:lately.air)+=dt;
     pace+=(std::hypot(p.speed,0.)-pace)*(1.-std::exp(-dt/2.5)); if(!std::isfinite(pace)) pace=0.;
@@ -269,11 +268,6 @@ void Regie::Watch(Game& g,double dt)
     lately.stars=g.stars; lately.goals=g.goals;
     double least=1.e9; const Pose me=g.Real(); for(const auto& f:g.company.all) if(f.here) least=std::min(least,std::hypot(f.x-me.x,f.y-me.y));
     met=least<220.?std::min(met+dt,20.):std::max(0.,met-dt*2.); if(met>3.) lately.together+=dt;
-}
-V Regie::Lens(const Game& g) const
-{
-    if(sees) return lens;
-    const Pose p=g.Real(); const double a=look<1.e8?look:p.yaw; return {p.x-6.4*std::cos(a),p.y-6.4*std::sin(a),p.z+2.6};
 }
 bool Regie::Calm(const Game& g) const
 {
@@ -444,8 +438,6 @@ void Regie::Owner(Game& g,double dt)
 {
     if(!mine.On()) return;
     const Script* s=ScriptOf(mine.what); if(!s) { Ends(mine); return; }
-    // He jumped away over the map: then it is over at once, also what flies along with him. Whoever plays with him and stayed there keeps it.
-    if(leapt && part.seat<0 && Riders(mine)==0 && Nearest(g,mine.x,mine.y)>120.) { Ends(mine); return; }
     Gather(g,mine,tapped,dt);
     s->run(g,*this,mine,dt);
     // Everybody has gone: then it goes too, as soon as nobody can see it any more.

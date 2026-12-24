@@ -9,19 +9,14 @@ def voor(r, w):
     return np.stack([CO * r + SI * w, SI * r - CO * w], -1)
 
 
-# The floor of the climb, thirty centimetres under the rails (the same list as Klimvloer in IslandShape.cpp): r, w, z, half, high.
-KLIM = [(470,11.2,5,3.4,5.6), (463,11.6,5.27,3.3,5.5), (456,12,5.6,3.2,5.4), (448,12.44,6.3,3.2,5.4), (434,13.22,8.05,3.2,5.4), (420,14,9.63,3.2,5.4), (406,14.73,11.52,3.2,5.4), (392,15.47,13.96,3.2,5.4), (378,16.2,16.67,3.2,5.4), (364,16.94,19.33,3.2,5.4), (350,17.68,21.65,3.2,5.4), (336,18.41,23.49,3.2,5.4), (322,19.16,25.6,3.2,5.4), (308,19.91,28.18,3.2,5.4), (294,20.65,30.98,3.2,5.4), (280,21.4,33.77,3.2,5.4), (266,22.15,36.29,3.2,5.4), (252,22.89,38.31,3.2,5.4), (238,23.64,40,3.2,5.4), (224,24.39,42.06,3.2,5.4), (210,25.13,44.41,3.2,5.4), (196,25.88,46.84,3.2,5.4), (182,26.63,49.13,3.2,5.4), (168,27.37,51.07,3.2,5.4), (154,28.12,52.46,3.22,5.45), (140,28.88,53.91,3.28,5.56), (126,29.64,55.5,3.34,5.67), (112,30.39,56.75,3.39,5.78), (98,31.16,57.27,3.78,6.31), (84,31.94,57.75,4.22,6.89), (72,32.6,58,4.6,7.4)]
-
-
 def lijn(naam):
     """The same smooth line as IslandShape.cpp makes of it, a ring every .7 m: x, y, z, half, high."""
-    t = np.asarray(KLIM if naam == "klim" else MAAT[naam], float); q = voor(t[:, 0], t[:, 1]); c = np.column_stack([q, t[:, 2:]]); n = len(c); uit = []
+    t = np.asarray(MAAT[naam], float); q = voor(t[:, 0], t[:, 1]); c = np.column_stack([q, t[:, 2:]]); n = len(c); uit = []
     for i in range(n - 1):
         for k in range(8):
             e, u, v, w = c[max(0, i - 1)], c[i], c[i + 1], c[min(n - 1, i + 2)]; s = k / 8.
             f = .5 * (2 * u + (v - e) * s + (2 * e - 5 * u + 4 * v - w) * s * s + (3 * u - e - 3 * v + w) * s ** 3)
-            g = np.full(3, float(sm(s))); g[0] = s if naam == "klim" else g[0]          # the climb does not go in waves: as the rails do
-            uit.append([f[0], f[1], *(u[2:] + (v[2:] - u[2:]) * g)])
+            uit.append([f[0], f[1], *(u[2:] + (v[2:] - u[2:]) * float(sm(s)))])
     uit.append(c[-1]); L = np.array(uit)
     run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(L[:, :2], axis=0).T))]); s = np.arange(0, run[-1], .7)
     return s, np.column_stack([np.interp(s, run, L[:, k]) for k in range(5)]), L

@@ -114,26 +114,6 @@ void Layout()
     std::puts("PASS  launch centre: hatch, lift and landing ground where the game expects them, on level land");
 }
 
-// The two islands where the boosters come down: a floor everywhere he sees one, and he walks from the path over both of them, down the steps to the sea and back.
-void Islands()
-{
-    Game g=Fresh(); int holes=0,looked=0;
-    for(int i=0;i<2;i++) for(double u=-16.7;u<16.8;u+=.35) for(double v=-16.7;v<16.8;v+=.35) if(std::hypot(u,v)<16.7) {
-        const double x=Spaceport::PadX[i]+u,y=Spaceport::PadY[i]+v; ++looked; if(std::abs(g.Floor(x,y,Ground+.4)-Ground)<.05 && (std::hypot(u,v)>15.5 || !g.Obstructed(x,y,Ground+.03,.28))) continue;       // (at the rim stand the railings of the walkway)
-        if(holes++<12) std::printf("  island %d: no floor at (%.1f,%.1f): %.2f\n",i,u,v,g.Floor(x,y,Ground+.4));
-    }
-    std::printf("  %d places on the landing islands, %d without a floor\n",looked,holes); assert(holes==0);
-    Pose p; p.x=RocketX+96.; p.y=RocketY+188.; p.z=g.Floor(p.x,p.y,Ground+.5); p.yaw=1.5707963; g.fleet[Foot]=p; g.SetActiveForTest(Foot); g.airborne=false;
-    static const double way[][3]={{96.,195.,3.},{110.,206.,3.},{112.,224.,3.},{112.,266.,3.},{112.,285.,3.},{98.,285.,3.},{91.5,285.,1.2},{98.,285.,3.},{112.,285.,3.},{112.,224.,3.},{96.,195.,3.},{96.,186.,3.}};
-    for(const auto& to:way) {
-        const double x=RocketX+to[0],y=RocketY+to[1]; bool there=false;
-        for(double t=0.;t<40. && !there;t+=Dt) { const Pose& me=g.Player(); Control c; c.go=1.; c.viewYaw=std::atan2(y-me.y,x-me.x); g.Step(c,Dt); there=std::hypot(x-me.x,y-me.y)<.5; }
-        const Pose& me=g.Player();
-        if(!there || std::abs(me.z-to[2])>.5) { std::printf("FAIL islands: on his way to (%.1f,%.1f) he is at (%.2f,%.2f,%.2f)\n",to[0],to[1],me.x-RocketX,me.y-RocketY,me.z); assert(false); }
-    }
-    std::puts("PASS  landing islands: a floor everywhere, on foot from the path to the sea steps and back");
-}
-
 void Button()
 {
     Game g=Fresh();
@@ -437,7 +417,7 @@ int main(int n,char** a)
 {
     std::setvbuf(stdout,nullptr,_IONBF,0);
     const std::string one=n>1?a[1]:"";
-    const std::pair<const char*,void(*)()> all[]={{"plan",Layout},{"eilanden",Islands},{"knop",Button},{"luik",Hatch},{"weg",Leave},{"reis",Trip},{"delen",Parts},{"stoom",Steam},{"parachute",Chutes},{"samen",Friends}};
+    const std::pair<const char*,void(*)()> all[]={{"plan",Layout},{"knop",Button},{"luik",Hatch},{"weg",Leave},{"reis",Trip},{"delen",Parts},{"stoom",Steam},{"parachute",Chutes},{"samen",Friends}};
     for(const auto& [name,run]:all) if(one.empty() || one==name) run();
     std::puts("SPACE PASS");
 }

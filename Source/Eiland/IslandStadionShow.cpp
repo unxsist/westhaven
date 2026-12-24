@@ -240,9 +240,6 @@ void FStadionShow::FeastFire()
     Pawn.StartShow(island::vuur::Stage::Stadium,FVector(PitchX+96.,0.,Ground+4.),FVector2D(PitchX,0.),true,false,.5);
 }
 
-// What is painted once waits for the real letters: while an uncooked game still makes the picture, a grey one stands in for it (24 Dec: a grey patch on his back for a whole film).
-bool FStadionShow::Sharp(UTexture2D* Picture) { return Picture && Picture->GetResource() && !Picture->IsDefaultTexture() && Picture->IsFullyStreamedIn(); }
-
 bool FStadionShow::Paint(UTextureRenderTarget2D*& Into,const FString& Name,int Number)
 {
     if(!Into) {
@@ -251,7 +248,7 @@ bool FStadionShow::Paint(UTextureRenderTarget2D*& Into,const FString& Name,int N
         Into->InitAutoFormat(256,256); Into->UpdateResourceImmediate(true); Into->AddToRoot();
     }
     if(!Letters) { Letters=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Plek/T_PlekLetters.T_PlekLetters")); if(Letters) { Letters->AddToRoot(); Letters->SetForceMipLevelsToBeResident(1.e7f); } }
-    if(!Into->GetResource() || !Sharp(Letters)) return false;
+    if(!Into->GetResource() || !Letters || !Letters->GetResource() || !Letters->IsFullyStreamedIn()) return false;
     FCanvas Canvas(Into->GameThread_GetRenderTargetResource(),nullptr,Pawn.GetWorld(),GMaxRHIFeatureLevel);
     Canvas.Clear(FLinearColor::Black);
     if(!Name.IsEmpty()) plekshow::Write(Canvas,Letters,Name,128.,42.,92.,FLinearColor::White,236.);
@@ -470,9 +467,7 @@ bool FStadionShow::Screen(FCanvas& Canvas,int Wide,int High,double Age)
     if(!bReady || bMissing || !S.here || !S.Busy()) return false;
     const auto Block=[&](double X,double Y,double W,double H,const FLinearColor& C) { FCanvasTileItem Item({X,Y},GWhiteTexture,{W,H},C); Item.BlendMode=SE_BLEND_Translucent; Canvas.DrawItem(Item); };
     if((bReplay || bFace) && Roll && Roll->GetResource()) {
-        // The lens makes every picture as light as day; in the evening the lamps of the screen burn stronger, and it would be one white haze.
-        const float Dim=float(FMath::Lerp(1.,.42,1.-Pawn.Game.weather.Daylight()));
-        FCanvasTileItem Item({0.,0.},Roll->GetResource(),{double(Wide),double(High)},FLinearColor(Dim,Dim,Dim,1.f)); Item.BlendMode=SE_BLEND_Opaque; Canvas.DrawItem(Item);
+        FCanvasTileItem Item({0.,0.},Roll->GetResource(),{double(Wide),double(High)},FLinearColor::White); Item.BlendMode=SE_BLEND_Opaque; Canvas.DrawItem(Item);
         // Two stripes in the colours of the club; a small mark that turns says: this was a moment ago.
         Block(0.,0.,Wide,9.,FLinearColor(.01f,.01f,.012f,1.f)); Block(0.,High-9.,Wide,9.,FLinearColor(.9f,.9f,.88f,1.f));
         if(bReplay) {

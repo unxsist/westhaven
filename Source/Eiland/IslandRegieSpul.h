@@ -28,7 +28,7 @@ enum class Model : uint8_t {
     Wall, Ladder, Roller, Paint, Splat, Sheet, DollCoat, DollLegs, DollHead, DollCap, Key, Tree, Sprout, Mound, Spade, Can, TreeHouse, Lectern, TopFlag, TopCloth, Pad, Pool, Shell, Scope,
     // The later stories.
     Sleeper, Lids, Blanket, Palm, Zed, Egg, EggTop, Dragon, Wing, Loco, Wagon, Rail, Cannon, CannonCart, Pillows, CloudSad, CloudGlad, Leaf, Bow, Flowers, Feather,
-    Penguin, Suitcase, BusStop, Floe, Igloo, Snail, Blower, BlowerArm, Bubble, Letterbox, Letter, Heart, Fish, GoldPot, Coin, Sheep, Fence, Goose, GooseWing, Cake, Candle, Flame, GooseSits,
+    Penguin, Suitcase, BusStop, Floe, Igloo, Snail, Blower, BlowerArm, Bubble, Letterbox, Letter, Heart, Fish, GoldPot, Coin, Sheep, Fence, Goose, GooseWing, Cake, Candle, Flame,
     Count };
 const char* ModelName(Model m);
 

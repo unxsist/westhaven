@@ -58,9 +58,6 @@ inline Dash::Part Emblem(island::Sort Place)
 }
 // And of one particular place, where it has something of its own to show. By name, so that new places may come in anywhere.
 namespace Dash { constexpr int Other=8192; }     // a picture with this added to its X lies on the sheet of the map (ChartArt.inl) and not on the sheet of the symbols
-// Sixteen of his house and his ship, on a sheet of their own, 4 x 4 (Tools/house/plaatjes.py; the same order there).
-namespace Dash { constexpr int Huis=16384; enum class Hapje : int { Taart,Pannenkoek,Popcorn,IJsje,Koekje,Oliebol,Choco,Friet,Sap,Koffer,Boek,Kussen,Kijker,Worst,Trommel,Eend };
-constexpr Part Of(Hapje What) { return {Huis+int(What)%4*256,int(What)/4*256,256,256}; } constexpr Part OnMap(Part P) { P.X+=Other; return P; } }
 Dash::Part Emblem(const FString& Name,island::Sort Place);         // IslandGlass.cpp
 
 // What the interface remembers from one picture to the next: how far everything has moved, grown or counted.
@@ -114,10 +111,6 @@ struct FSketch
     // A symbol with its soft shadow, as large as fits.
     void Mark(Dash::Part P,double X,double Y,double A,double B,double Spin=0.,FLinearColor Color=FLinearColor::White,bool Flat=false) const
     {
-        if(P.X>=Dash::Huis) {
-            if(UTexture2D* Home=Hud->HomeSheet) { const double D=FMath::Min(A,B)*1.1; for(int Pass=Flat?1:0;Pass<2;Pass++) Hud->DrawTexture(Home,(X-D*.5)*S,(Y-D*.5+(Pass?0.:FMath::Max(2.,D*.045)))*S,D*S,D*S,(P.X-Dash::Huis)/1024.f,P.Y/1024.f,P.W/1024.f,P.H/1024.f,Pass?Color:FLinearColor(Shade.R,Shade.G,Shade.B,Shade.A*Color.A*.8f),BLEND_Translucent,1.f,false,float(Spin),{.5f,.5f}); return; }
-            P=Dash::Play::Star;          // the sheet is not there
-        }
         if(P.X>=Dash::Other) { P.X-=Dash::Other; if(!Flat) Art(P,X,Y+FMath::Max(2.,B*.045),A,B,Spin,FLinearColor(Shade.R,Shade.G,Shade.B,Shade.A*Color.A*.8f)); Art(P,X,Y,A,B,Spin,Color); return; }
         if(!Play) return;
         const double K=FMath::Min(A/P.W,B/P.H),Wide=P.W*K,High=P.H*K;
@@ -248,13 +241,7 @@ struct FSketch
             if(KeyName==TEXT("A")) Stamp(Dash::Cross,X,Yk,Size*.52,Size*.52,Faded(Ink(0x8fbcff),Alpha));
             else if(KeyName==TEXT("B")) { Disc(X,Yk,Size*.56,Faded(Ink(0xff7a72),Alpha)); Disc(X,Yk,Size*.36,Faded(Ink(0x2a3558),Alpha)); }
             else if(KeyName==TEXT("X")) { Plate(X,Yk,Size*.50,Size*.50,Faded(Ink(0xff9bd6),Alpha),Size*.06); Plate(X,Yk,Size*.32,Size*.32,Faded(Ink(0x2a3558),Alpha),Size*.03); }
-            else {
-                // Three sides and round corners: a triangle, not an arrow that points up. The wider, thin line below it softens the slanted edges.
-                const double R=Size*.30, Low=Yk+Size*.05, Broad=Size*.105; const FLinearColor Tone=Faded(Ink(0x66e6b4),Alpha);
-                const FVector2D Top(X,Low-R), Right(X+R*.866,Low+R*.5), Left(X-R*.866,Low+R*.5), Foot(X,Low+R*.5);
-                Stroke({Foot,Right,Top,Left,Foot},Broad+1.5/S,Faded(Tone,.4)); Stroke({Foot,Right,Top,Left,Foot},Broad,Tone);
-                for(const FVector2D& At:{Top,Right,Left}) Disc(At.X,At.Y,Broad*1.08,Tone);
-            }
+            else Stamp(Dash::Next,X,Yk-Size*.02,Size*.60,Size*.60,Faded(Ink(0x66e6b4),Alpha),-90.);
             return;
         }
         if(Round) {

@@ -82,10 +82,9 @@ void FIslandBuilder::Noord()
             Sheet->CreateMeshSection_LinearColor(0,P,I,Up,UV,Deep,TArray<FVector2D>(),TArray<FVector2D>(),TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false,false); Sheet->SetMaterial(0,MaterialNamed(TEXT("Ocean"))); Pawn->NoordTide=Sheet; }
         UE_LOG(LogTemp,Display,TEXT("NOORD tide over %d cells"),I.Num()/6);
     }
-    // The pack ice: a row for each shape, the great sheets apart, for those are to be seen from everywhere. The small ones reach far as well: without them the great
-    // ones lay from the air like white confetti, all of one size, in open water.
+    // The pack ice: a row for each shape, the great sheets apart, for those are to be seen from far away.
     const TCHAR* const Shapes[3]={TEXT("ijs_schots_a"),TEXT("ijs_schots_b"),TEXT("ijs_schots_c")}; TArray<FTransform> Ice[3][2]; Pawn->NoordFloes.Reset(); UInstancedStaticMeshComponent* Sheets[3][2]={};
-    for(int K=0;K<3;K++) if(AIslandPilot::LandModel(Shapes[K])) for(int B=0;B<2;B++) { Sheets[K][B]=Pawn->LandRow(Shapes[K],B==1,B?0.f:5200.f); if(Sheets[K][B]) Sheets[K][B]->ComponentTags.AddUnique(TEXT("Zacht")); } else Missing+=FString(TEXT(" "))+Shapes[K];
+    for(int K=0;K<3;K++) if(AIslandPilot::LandModel(Shapes[K])) for(int B=0;B<2;B++) { Sheets[K][B]=Pawn->LandRow(Shapes[K],B==1,B?0.f:900.f); if(Sheets[K][B]) Sheets[K][B]->ComponentTags.AddUnique(TEXT("Zacht")); } else Missing+=FString(TEXT(" "))+Shapes[K];
     for(const Floe& F:Floes()) { const int B=F.size>1.6f; auto& List=Ice[F.kind][B]; Pawn->NoordFloes.Add({Sheets[F.kind][B],List.Num()}); List.Add(FTransform(Turn(F.yaw),Point(F.x,F.y,0.),FVector(F.size,F.size,F.tall))); }
     for(int K=0;K<3;K++) for(int B=0;B<2;B++) if(Sheets[K][B]) Sheets[K][B]->AddInstances(Ice[K][B],false,false);
     UE_LOG(LogTemp,Display,TEXT("NOORD built: %d sorts, %.2f s"),Rows.Num(),FPlatformTime::Seconds()-Began);

@@ -391,9 +391,7 @@ void Wild::Olifanten(Dieren& d,Wezen& w,Troep& t,double dt)
         const double kring=w.jong?1.5:3.2+.7*w.rol; look(); w.feel.ears=-1.;
         if(dh>kring+.8) { Naar(w,h.x+kring*std::cos(way),h.y+kring*std::sin(way),w.jong && dh>6.?a.speelt:a.loopt*1.2,.3); if(w.jong && w.wait<0. && w.speed>2.) { w.wait=5.+4.*Rand(); w.val=.9; d.Tell(Zeg::Bonk,w.x,w.y,w.z+.1,.35,-1); } return; }
         if(w.jong) { w.feel.happy=1.; w.feel.hoist=std::fmod(w.clock,7.)<2.?1.:0.; if(w.wait<0.) { w.wait=6.+4.*Rand(); Roep(d,w); } return; }
-        // Mother stands with him: a moment later comes the shower, and now and then another one. (beurt 4: she has come to him.)
-        if(w.rol==0) { if(w.beurt!=4) { w.beurt=4; w.wait=1.6; } else if(w.wait<0.) { w.wait=15.+6.*Rand(); w.duik=2.1; return; } }
-        const double part=std::fmod(w.clock+w.rol*9.,19.);
+        const double part=std::fmod(w.clock+w.rol*9.,19.); if(part<.1 && w.rol==0) { w.duik=2.1; return; }
         if(part<13.) { w.at.reach=1.; w.at.nose=.1; w.at.to={h.x+.24*std::cos(way),h.y+.24*std::sin(way),h.z+1.30+.10*std::sin(w.clock*1.2)}; } w.feel.happy=.6; return;
     }
     const Wezen& m=alle[size_t(Eerste[w.volk])];

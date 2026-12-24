@@ -83,33 +83,8 @@ Mover MoverOf(const Game& g)
 // Where the one who rides along is drawn (IslandGuests.h, measured in the models), his eyes are too: 72 cm over what he sits on, 1.45 m
 // over where he stands. Behind a driver he looks past his head. Not in that table: beside the one at the wheel, as far to the other
 // side of the middle; is there no seat beside him, then behind him, a little higher.
-static Point Beside(const Cabin& c,const Model& ride,int place);
-// Where he would look into a headrest, a bulkhead, the neck of a duck or the back of a head from there: he sits up, or leans aside
-// (seen and measured in the models with everybody in them).
-static const struct { const char* id; int place; Point eye; } Freer[]={
-    {"Badeend",1,{.72,.36,3.2}},{"Dubbeldekker",1,{.52,0.,2.3}},{"Tandem",1,{-.53,0.,1.75}},{"Bobslee",1,{-.75,0.,1.12}},{"Dragster",1,{-1.4,.12,1.62}},{"Sleepboot",1,{.95,.62,3.62}},
-    {"Vikingschip",1,{-2.54,-.45,1.55}},{"Zweefvliegtuig",1,{.25,.14,1.38}},{"Stuntjet",1,{.45,.16,2.34}},{"SeaRay",1,{1.4,1.1,3.2}},
-    {"Badeend",2,{.72,-.36,3.2}},{"Vikingschip",2,{-2.54,.45,1.55}},{"Sleepboot",2,{.8,-.62,3.55}},{"Sleepboot",3,{1.1,-.45,3.62}},{"Bus",3,{2.8,.2,1.65}},{"Schoolbus",3,{1.4,-.3,2.15}},
-    {"MonsterTruck",2,{-.15,.21,2.78}},{"MonsterTruck",3,{-.25,-.23,2.78}},{"Dinojeep",2,{-1.04,.36,1.95}},{"Dinojeep",3,{-1.04,-.36,1.95}},{"Tractor",3,{-1.6,.3,2.75}},{"SeaRay",2,{-4.17,-1.13,5.1}},
-    {"Ferry",3,{6.6,-1.6,6.5}},{"Treintje",2,{-1.2,-.62,1.75}},{"Treintje",3,{-1.5,.75,1.75}},{"Luchtschip",3,{-.4,0.,2.76}},{"Stuntjet",2,{.75,-.1,2.34}},{"Stuntjet",3,{.45,-.2,2.38}},{"Dragster",2,{-1.5,.45,1.6}},{"Dragster",3,{-1.5,-.45,1.6}},
-    {"Hovercraft",3,{-.97,.34,1.95}},{"Pistenbully",3,{.3,-.3,2.3}},{"Gyrocopter",2,{-.4,-.17,1.5}},{"Tecnomar",3,{-1.49,0.,1.85}}
-};
-// On the back seat he would see two backrests: he leans forward between the two in front, as every child does. In a bus he has a window of
-// his own, and where there is no roof he looks over the heads of those two.
-static bool Forward(const Cabin& c,const Model& ride,int place,Point& e)
-{
-    if(place<2 || c.room==Room::Nose) return false;
-    if(c.room==Room::Car || c.room==Room::Truck || c.room==Room::Plane || c.room==Room::Heli) {
-        const Point one=Beside(c,ride,1);
-        if(one.x<c.eye.x-.5 || std::abs(one.y-c.eye.y)<.4) return false;
-        e={std::min(one.x,c.eye.x)-.22,(one.y+c.eye.y)*.5+(place==2?.07:-.07),c.eye.z}; return true;
-    }
-    return false;
-}
 static Point Beside(const Cabin& c,const Model& ride,int place)
 {
-    for(const auto& f:Freer) if(f.place==place && c.room!=Room::Nose && !std::strcmp(f.id,ride.id)) return f.eye;
-    if(Point e; Forward(c,ride,place,e)) return e;
     if(FGuestPlace at; place>0 && c.room!=Room::Nose && GuestPlaceOf(ride.id,ride.body?ride.body:c.id,nullptr,false,place,at)) {
         if(at.How==EGuest::Stands) return {at.X+.06,at.Y,at.Z+1.45};
         const double back=std::sin(at.Back*Degree)*.62;
@@ -122,7 +97,7 @@ static Point Beside(const Cabin& c,const Model& ride,int place)
     if(place==1 && aside>.18) return {c.eye.x,-c.eye.y,c.eye.z};
     if(place==1) return {c.eye.x-(ride.length<3.6?.46:.9),aside>.05?0.:.12,c.eye.z+(ride.length<3.6?.14:.1)};
     const double wide=std::max(aside,.3);
-    return {c.eye.x-.95,place==2?(c.eye.y<0.?-wide:wide):(c.eye.y<0.?wide:-wide),c.eye.z+(c.own?.03:.3)};
+    return {c.eye.x-.95,place==2?(c.eye.y<0.?-wide:wide):(c.eye.y<0.?wide:-wide),c.eye.z+.03};
 }
 
 // On a skateboard two of them stand close together: never with his eyes in the back of the other one's head.

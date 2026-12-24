@@ -286,7 +286,7 @@ const TCHAR* AIslandPilot::WerfWords() const
 {
     switch(Game.werf.Near(Game)) {
     case Werf::Offer::Board: return TEXT("Meevliegen!");
-    case Werf::Offer::Off: return Game.werf.on==Werf::Blown || Game.werf.on==Werf::Cannon || Game.werf.on==Werf::Beam || Game.werf.zwaai.mine?TEXT("Klaar"):(Game.werf.on==Werf::Zoef && Game.werf.zwaai.plane.at.z>Zwaai::Floor+1.2)?TEXT("Springen!"):Game.werf.on==Werf::Scooped || (Game.werf.on==Werf::Plons && Game.werf.redding.t>Redding::Waits) || (Game.werf.on==Werf::Eend && Game.werf.jachten.t>Jachten::Waits+2.4)?TEXT("Springen!"):TEXT("Uitstappen");
+    case Werf::Offer::Off: return Game.werf.on==Werf::Cannon || Game.werf.on==Werf::Beam || Game.werf.zwaai.mine?TEXT("Klaar"):(Game.werf.on==Werf::Zoef && Game.werf.zwaai.plane.at.z>Zwaai::Floor+1.2)?TEXT("Springen!"):Game.werf.on==Werf::Scooped || (Game.werf.on==Werf::Plons && Game.werf.redding.t>Redding::Waits) || (Game.werf.on==Werf::Eend && Game.werf.jachten.t>Jachten::Waits+2.4)?TEXT("Springen!"):TEXT("Uitstappen");
     case Werf::Offer::Jump: return TEXT("Springen!");
     case Werf::Offer::Crane: return TEXT("Hijskraan!");
     case Werf::Offer::Wand: return TEXT("Zwaaien!");

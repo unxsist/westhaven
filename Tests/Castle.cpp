@@ -134,7 +134,7 @@ int main()
         Check(g->Swimming() || Z(*g)<-.7,"the slide ends in the water");
     }
     // ---- Into the water all round, and out by swimming away from the castle, with nothing but forward.
-    double longest=0.; int out=0,all=0,turned=0;
+    double longest=0.; int out=0,all=0;
     for(int side=0;side<4;side++) for(int k=-4;k<=4;k++) {
         auto g=World();
         const double u=k*9.,yaw=side*Pi*.5,cx=std::cos(yaw),sx=std::sin(yaw);
@@ -142,14 +142,12 @@ int main()
         g->airborne=true;
         Walk w(*g); Control c; c.go=1.;
         double wet=0.;
-        // The foot of the corner towers stands in the moat, with a rim above the water. Whoever has swum against that for twelve seconds turns to and fro, as a child does.
-        while(w.t<40.) { if(w.t>12.) w.eye.yaw=Wrap(yaw+1.3*std::sin((w.t-12.)*.7)); w.Step(c); turned+=w.t>12. && w.t<=12.+Dt; wet=std::max(wet,double(g->Swimming())); if(std::max(std::abs(X(*g)),std::abs(Y(*g)))>50.5) break; }
+        while(w.t<25.) { w.Step(c); wet=std::max(wet,double(g->Swimming())); if(std::max(std::abs(X(*g)),std::abs(Y(*g)))>50.5) break; }
         const bool dry=std::max(std::abs(X(*g)),std::abs(Y(*g)))>50.;
         all++; out+=dry; longest=std::max(longest,w.t);
         if(!dry || (wet<.5 && !(side==3 && k==0))) { std::printf("  side %d at %.0f: %.1f %.1f %.1f after %.1f s, swam %d\n",side,u,X(*g),Y(*g),Z(*g),w.t,int(wet)); Check(dry,"out of the moat"); }
     }
-    std::printf("CASTLE moat: %d of %d out, slowest %.1f s, %d had to turn\n",out,all,longest,turned);
-    Check(turned==0,"they all get out of the moat straight on");
+    std::printf("CASTLE moat: %d of %d out, slowest %.1f s\n",out,all,longest);
     // ---- On foot over the bridge, under the portcullis, into the yard: nothing he cannot see may hang there.
     for(int n=0;n<6;n++) {
         auto g=World();

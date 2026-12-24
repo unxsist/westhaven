@@ -151,15 +151,6 @@ void AIslandPilot::AnimateToneel(double Dt)
     const bool bCome=Which==S.Crowd && Which>=0;
     const double CameWas=S.Come;
     S.Come=Dt<=0.?double(bCome):FMath::Clamp(S.Come+(bCome?Dt/2.6:-Dt/2.4),0.,1.);
-    // Whoever would stand between him and the camera makes room, arms and all.
-    for(FThuis::FShow::FSeat& Q:S.Seats) {
-        const FVector Home=S.Crowd==0?Q.Hall:Q.Stern; double Room=0.;
-        if(T.place==S.Crowd) {
-            const Toneel::Stage& B=Toneel::Places[S.Crowd]; const double K=(Eye.Y-Home.Y)/FMath::Max(1.,Eye.Y-B.y), Line=FMath::Lerp(Eye.X,T.x,K);
-            if(K>-.05 && K<1. && Home.Z+(Q.Kind==2?1.9:2.5)*Q.Size>FMath::Lerp(Eye.Z,B.z+.4,K) && FMath::Abs(Home.X-Line)<1.15) Room=(Home.X+Q.Aside*.5<Line?-1.15:1.15)+Line-Home.X;
-        }
-        Q.Aside=Dt<=0.?Room:FMath::FInterpConstantTo(Q.Aside,Room,Dt,3.4);
-    }
     const bool bFolk=HallFolk(Dt,S.Crowd,bCome,S.Joy,T.On()?T.x:S.MateX);       // the people of the town (IslandToneelVolk.inl); the dolls only when those are not there
     if(S.Come>0. || CameWas>0.) {
         const double Glee=T.finale>=0.?1.:FMath::Clamp(.25+T.warm*.75,0.,1.);
@@ -172,8 +163,15 @@ void AIslandPilot::AnimateToneel(double Dt)
             if(bFolk) { Row->SetVisibility(false); continue; }
             TArray<FTransform> Seated; int n=0;
             for(int i=0;i<S.Seats.Num();i++) if(S.Seats[i].Kind==k) {
-                const FThuis::FShow::FSeat& Q=S.Seats[i];
-                const FVector Home=(S.Crowd==0?Q.Hall:Q.Stern)+FVector(Q.Aside,0.,0.);
+                FThuis::FShow::FSeat& Q=S.Seats[i];
+                FVector Home=S.Crowd==0?Q.Hall:Q.Stern;
+                // Whoever would stand between him and the camera makes room, arms and all.
+                double Room=0.;
+                if(T.place==S.Crowd) {
+                    const Toneel::Stage& B=Toneel::Places[S.Crowd]; const double K=(Eye.Y-Home.Y)/FMath::Max(1.,Eye.Y-B.y);
+                    if(K>-.05 && K<1. && Home.Z+(Q.Kind==2?1.9:2.5)*Q.Size>FMath::Lerp(Eye.Z,B.z+.4,K)) { const double Off=Home.X+Q.Aside*.5-FMath::Lerp(Eye.X,T.x,K); if(FMath::Abs(Home.X-FMath::Lerp(Eye.X,T.x,K))<1.15) Room=(Off<0.?-1.15:1.15)+FMath::Lerp(Eye.X,T.x,K)-Home.X; }
+                }
+                Q.Aside=Dt<=0.?Room:FMath::FInterpConstantTo(Q.Aside,Room,Dt,3.4); Home.X+=Q.Aside;
                 const FVector Out=S.Crowd==0?FVector(Q.Hall.X>0.?7.6:-7.6,-9.-Q.Lag*5.,9.):FVector(Q.Stern.X>0.?15.5:-15.5,143.+Q.Lag*6.,21.);
                 // Each has a moment of its own to start, runs at one pace, and pops up and away where he starts.
                 const double M=FMath::Clamp(S.Come*1.45-.45*Q.Lag,0.,1.);

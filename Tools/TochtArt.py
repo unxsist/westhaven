@@ -1,5 +1,5 @@
 """The long adventure: materials and models (Art/Tocht, made by Tools/tocht) in /Game/Island/Tocht.
-Runs inside the Unreal editor, after StadArt.py: it borrows its helpers and the wood, steel, paint and cloth it made; the rock is that of the land itself (/Game/Land/TA_Ground: 8 sand, 10 pale marble, 15 dark rock, 24 crust of lava).
+Runs inside the Unreal editor, after StadArt.py: it borrows its helpers and the wood, steel, paint and cloth it made; the rock is that of the land (Generated/Textures/World/rock_cliff).
   UnrealEditor-Cmd.exe Eiland.uproject -run=pythonscript -script=<...>/Tools/TochtArt.py -nullrhi -unattended -nop4 -nosplash -stdout
 A model comes in again when its file changed, a material when its own piece of this script changed.
 Log lines: TOCHT_MATERIAL, TOCHT_MESH, TOCHT_READY; anything wrong says TOCHT_FAILED and raises at the end."""
@@ -11,8 +11,7 @@ _real=__file__
 exec(compile(_text[:_text.index('@material("M_StadVast")')],str(_stad),"exec"))
 exec(compile(_text[_text.index("def import_mesh("):_text.index("stats=json.loads(")],str(_stad),"exec"))
 STAD="/Game/Island/Stad"
-ROTS="/Game/Generated/Textures/World/rock_cliff/T_rock_cliff"      # still her skin (M_TochtHuid)
-GROND="/Game/Land/TA_Ground"
+ROTS="/Game/Generated/Textures/World/rock_cliff/T_rock_cliff"
 DEST="/Game/Island/Tocht"
 ART=ROOT/"Art"/"Tocht"
 content=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()))/"Island"/"Tocht"
@@ -37,7 +36,7 @@ def knop(name): return node("CollectionParameter",collection=DIALS,parameter_nam
 def make(name):
     global mat
     f,settings,mark=BOOK[name]
-    mark=digest(HELPERS,mark,DRIE_,*(t for w,t in (("ROTS_",ROTS_),("KORST_",KORST_),("ZEELICHT_",ZEELICHT_)) if w in mark or "rotsen(" in mark),sorted((k,str(v)) for k,v in settings.items()))
+    mark=digest(HELPERS,mark,DRIE_,sorted((k,str(v)) for k,v in settings.items()))
     path=DEST+"/"+name
     if fresh(name,mark): return lib.load_asset(path)
     if lib.does_asset_exist(path):
@@ -76,56 +75,27 @@ float3 q=WP/Span; float2 a=q.yz,b=q.xz,c=q.xy;
 """
 
 
-# The rock of the land laid on from three sides, in two sizes, times the painted colour. What glows is a crack: deep red at its edge, orange in its middle, broken up by the relief of the rock.
-ROTS_=DRIE_+"""
-float4 d=A.Sample(ASampler,float3(a,Laag))*w.x+A.Sample(ASampler,float3(b,Laag))*w.y+A.Sample(ASampler,float3(c,Laag))*w.z;
-float4 g=A.Sample(ASampler,float3(a*.23+.37,Laag))*w.x+A.Sample(ASampler,float3(b*.23+.11,Laag))*w.y+A.Sample(ASampler,float3(c*.23+.71,Laag))*w.z;
-float3 r=d.rgb/max(Mean.rgb,.01), r2=g.rgb/max(Mean.rgb,.01);
-float3 grain=lerp(1.,r*lerp(1.,r2,.55),Strength);
-float beat=.80+.20*sin(T*.9+WP.x*.004+WP.y*.0031);
-float hot=saturate(G*1.35-.55*(1.-G)*(d.a+g.a-.6));
-Glow=lerp(float3(.55,.018,.002),C*float3(1.,.86,.8),hot)*hot*hot*Power*beat*(1.+1.6*Heet);
-Rough=lerp(Matte+.12*(r.g-1.),.6,hot);
-float3 basis=saturate(C*grain)*(1.-.75*hot);
-"""
-# Light of the water: lines that run and fold as under a bright sea; two nets of their own pace, so that nobody sees them repeat. p in metres.
-ZEELICHT_="""
-struct Zeenet {
-  float net(float2 u,float t) {
-    float2 p=fmod(fmod(u,1.)+1.,1.)*6.2832-250.,i=p; float c=1.;
-    for(int n=0;n<4;n++) { float k=t*(1.-3.5/float(n+1)); i=p+float2(cos(k-i.x)+sin(k+i.y),sin(k-i.y)+cos(k+i.x)); c+=1./length(float2(p.x/(sin(i.x+k)*200.),p.y/(cos(i.y+k)*200.))); }
-    c=1.17-pow(c*.25,1.4); return saturate(pow(abs(c),8.));
-  }
-} Zee;
-"""
-def rotsen(licht):
+@material("M_TochtRots")
+def _():
+    """Rock, stone and ground of the mountain: the painted colour times a rock laid on from three sides, in two sizes; what glows breathes slowly and lights up when she sneezes."""
     c=painted(); p=node("WorldPosition"); n=node("VertexNormalWS")
-    more=ZEELICHT_+"""
-float2 z=(WP.xy+WP.z*float2(.42,.31))*.01; z+=.55*float2(sin(z.y*.53+T*.21),sin(z.x*.47-T*.17));
-float lijn=max(Zee.net(z/7.3,T*.42),.7*Zee.net(float2(z.x*.52-z.y*.85,z.x*.85+z.y*.52)/9.1+.37,T*.33+9.));
-Glow+=lijn*Zee_*Water.rgb*(.25+.75*saturate(dot(basis,.6)))*lerp(1.,.55,abs(N.z));""" if licht else ""
-    inputs={"C":(c,"return"),"G":(c,"Gloed"),"WP":p,"N":n,"A":beeld(GROND),"T":node("Time"),"Heet":knop("Heet"),"Laag":number("Laag",10. if licht else 15.),"Mean":colour("Mean",*((.306,.273,.227) if licht else (.051,.042,.039))),"Span":number("Span",900.),"Strength":number("Strength",.85),"Power":number("Power",2.6),"Matte":number("Matte",.82)}
-    if licht: inputs.update({"Zee_":number("Zee_",.5),"Water":colour("Water",.42,1.,.92)})
-    s=code(ROTS_+more+"\nreturn basis;",inputs,3,{"Rough":1,"Glow":3})
+    s=code(DRIE_+"""
+float3 d=D.Sample(DSampler,a).rgb*w.x+D.Sample(DSampler,b).rgb*w.y+D.Sample(DSampler,c).rgb*w.z;
+float3 g=D.Sample(DSampler,a*.23+.37).rgb*w.x+D.Sample(DSampler,b*.23+.11).rgb*w.y+D.Sample(DSampler,c*.23+.71).rgb*w.z;
+float3 r=d/max(Mean.rgb,.02), r2=g/max(Mean.rgb,.02);
+float3 grain=lerp(1.,r*lerp(1.,r2,.55),Strength);
+float beat=.78+.22*sin(T*.9+WP.x*.004+WP.y*.0031);
+float hot=saturate(G*1.25-.12*dot(r,.33));
+Glow=C*float3(1.,.86,.8)*hot*Power*beat*(1.+2.2*Heet);
+Rough=lerp(Matte+.10*(r.g-1.),.6,hot);
+return saturate(C*grain)*(1.-.75*hot);""",{"C":(c,"return"),"G":(c,"Gloed"),"WP":p,"N":n,"D":beeld(ROTS+"_D"),"T":node("Time"),"Heet":knop("Heet"),"Mean":colour("Mean",.155,.130,.108),"Span":number("Span",420.),"Strength":number("Strength",.85),"Power":number("Power",9.),"Matte":number("Matte",.82)},3,{"Rough":1,"Glow":3})
     prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Rough"),MP.MP_ROUGHNESS); prop((s,"Glow"),MP.MP_EMISSIVE_COLOR); prop(node("Constant",r=.3),MP.MP_SPECULAR)
     # The bumps, turned from the three sides into the world.
     mat.set_editor_property("tangent_space_normal",False)
     prop(code(DRIE_+"""
-float2 x=B.Sample(BSampler,float3(a,Laag)).rg*2.-1., y=B.Sample(BSampler,float3(b,Laag)).rg*2.-1., z=B.Sample(BSampler,float3(c,Laag)).rg*2.-1.;
+float3 x=B.Sample(BSampler,a).xyz*2.-1., y=B.Sample(BSampler,b).xyz*2.-1., z=B.Sample(BSampler,c).xyz*2.-1.;
 float3 bump=float3(0.,x.x,x.y)*w.x+float3(y.x,0.,y.y)*w.y+float3(z.x,z.y,0.)*w.z;
-return normalize(N+bump*Relief);""",{"WP":p,"N":n,"B":beeld(GROND+"N"),"Laag":number("Laag",10. if licht else 15.),"Span":number("Span",900.),"Relief":number("Relief",.85)}),MP.MP_NORMAL)
-
-
-@material("M_TochtRots")
-def _():
-    """Rock, stone and ground of the mountain; what glows breathes slowly and lights up when she sneezes."""
-    rotsen(False)
-
-
-@material("M_TochtGrot")
-def _():
-    """The same rock deep under the sea: the light of the water runs over it (the treasure hall)."""
-    rotsen(True)
+return normalize(N+bump*Relief);""",{"WP":p,"N":n,"B":beeld(ROTS+"_N"),"Span":number("Span",420.),"Relief":number("Relief",.75)}),MP.MP_NORMAL)
 
 
 @material("M_TochtHuid")
@@ -182,9 +152,8 @@ def _():
     """A singing crystal: the game gives each its own colour (custom data 0 to 2) and how hard it rings (3)."""
     r,g,b,a=(custom(i,v) for i,v in enumerate((.35,.8,1.,.0)))
     c=code("return float3(R,G,B);",{"R":r,"G":g,"B":b})
-    v=painted()
-    s=code("""float f=pow(1.-saturate(dot(N,V)),2.), vorm=.45+.55*saturate(N.z*.6+.5); return C*P*(.34*vorm+.55*f*vorm+A*(9.+6.*f))+A*A*2.2;""",{"C":c,"A":a,"P":(v,"return"),"N":node("VertexNormalWS"),"V":node("CameraVectorWS")})
-    prop(code("return C*P*.8;",{"C":c,"P":(v,"return")}),MP.MP_BASE_COLOR); prop(s,MP.MP_EMISSIVE_COLOR); prop(node("Constant",r=.10),MP.MP_ROUGHNESS); prop(node("Constant",r=.8),MP.MP_SPECULAR)
+    s=code("""float f=pow(1.-saturate(dot(N,V)),2.); return C*(.55+1.8*f+A*(9.+6.*f))+A*A*2.2;""",{"C":c,"A":a,"N":node("VertexNormalWS"),"V":node("CameraVectorWS")})
+    prop(c,MP.MP_BASE_COLOR); prop(s,MP.MP_EMISSIVE_COLOR); prop(node("Constant",r=.10),MP.MP_ROUGHNESS); prop(node("Constant",r=.8),MP.MP_SPECULAR)
 
 
 @material("M_TochtVonk")
@@ -201,37 +170,37 @@ def _():
     c=painted(); prop((c,"return"),MP.MP_BASE_COLOR); prop(code("return C*.55;",{"C":(c,"return")}),MP.MP_EMISSIVE_COLOR); prop(node("Constant",r=.12),MP.MP_ROUGHNESS)
 
 
-KORST_=(Path(_real).with_name("tocht")/"lava.hlsl").read_text(encoding="utf8")
-@material("M_TochtLava",nanite=False,tangent_space_normal=False)
+LAVA_="""
+float2 p=WP.xy*.01; float2 w=float2(sin(p.y*.21+T*.11),cos(p.x*.19-T*.09))*1.6;
+float3 A=R.Sample(RSampler,(p+w)*.043+T*float2(.0016,.0009)).rgb, B=R.Sample(RSampler,(p-w*.6)*.105-T*float2(.0011,.0021)).rgb, Q=R.Sample(RSampler,(p+w*.3)*.31+T*float2(.0032,-.0018)).rgb;
+float n=(A.g*.50+B.g*.34+Q.g*.16)*Schaal-Nul;
+"""
+@material("M_TochtLava",nanite=False)
 def _():
-    """The lake (Tools/tocht/lava.hlsl): dark crust in pieces that drift, fire in the cracks between them, a little more along the shore; it tears wide open when she sneezes. The crust is the lava rock of the land (24)."""
-    c=painted()
-    s=code("""
-float Px=(WP.x-Mid.x)*.01, Py=(WP.y-Mid.y)*.01, Klok=T, Ver=length(Cam-WP)*.01, Oever=G, Nies=saturate(Heet); float2 rots=WP.xy*.01+T*float2(.126,.084);
-float4 a=TA.Sample(TASampler,float3(rots/6.5,24.)), b=TB.Sample(TBSampler,float3(rots/6.5,24.)), a2=TA.Sample(TASampler,float3(rots.yx/2.3+.37,24.)), b2=TB.Sample(TBSampler,float3(rots.yx/2.3+.37,24.));
-float Ruw=saturate((a2.a-.5)*1.6+.5), Hoog=saturate(a2.a*.6+a.a*.4), Schil=saturate((a.a+a2.a)*.55); float3 Gloed; float Korst,Rand;
-"""+KORST_+"""
-Glow=Gloed*Power*(1.+.7*Heet);
-float2 lean=(b.rg*2.-1.)*.5+(b2.gr*2.-1.)*.9; Lean=normalize(float3(lean*Korst*1.2,1.));
-Rough=lerp(.6,lerp(b.b,b2.b,.5),Korst);
-return lerp(a.rgb,a2.rgb,.6)*Korst*lerp(.35,1.15,Hoog)*lerp(.45,1.,Rand);""",{"WP":node("WorldPosition"),"Mid":node("ObjectPositionWS"),"Cam":node("CameraPositionWS"),"G":(c,"Gloed"),"T":node("Time"),"TA":beeld(GROND),"TB":beeld(GROND+"N"),"Heet":knop("Heet"),"Power":number("Power",1.15)},3,{"Glow":3,"Lean":3,"Rough":1})
-    prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Glow"),MP.MP_EMISSIVE_COLOR); prop((s,"Lean"),MP.MP_NORMAL); prop((s,"Rough"),MP.MP_ROUGHNESS)
+    """The lake: a dark crust that drifts and tears open; bright in the cracks and along the shore, and everywhere brighter when she sneezes. Soft to look at: more honey than fire."""
+    c=painted(); p=node("WorldPosition")
+    s=code(LAVA_+"""
+float open=smoothstep(.62,.30,n-G*.35-Heet*.25);
+float core=smoothstep(.40,.12,n-G*.25-Heet*.2);
+float3 hot=lerp(float3(.55,.012,.001),float3(1.,.115,.006),open); hot=lerp(hot,float3(1.,.40,.045),core);
+Glow=hot*(.10+3.2*open+7.*core*core)*(.92+.08*sin(T*1.1+p.x*.15))*Power*(1.+Heet);
+return lerp(float3(.040,.028,.026),float3(.35,.08,.02),open);""",{"WP":p,"G":(c,"Gloed"),"T":node("Time"),"R":beeld(NOISE),"Heet":knop("Heet"),"Schaal":number("Schaal",2.3),"Nul":number("Nul",.25),"Power":number("Power",1.)},3,{"Glow":3})
+    prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Glow"),MP.MP_EMISSIVE_COLOR); prop(node("Constant",r=.55),MP.MP_ROUGHNESS)
 
 
 @material("M_TochtVal",nanite=False,two_sided=True,blend_mode=u.BlendMode.BLEND_MASKED)
 def _():
-    """The curtain of lava: ropes of it that run down, thin where the model says so. Orange in the ropes, yellow only in their hearts, dark skins of crust that slide down with them and break."""
+    """The curtain of lava: strands that run down, thin where the model says so."""
     c=painted(); uv=node("TextureCoordinate")
     s=code("""
 float2 p=float2(UV.x*9.5,(1.-UV.y)*78.);
-float a=R.Sample(RSampler,float2(p.x*.16+.2*sin(p.y*.10),p.y*.018-T*.085)).g, b=R.Sample(RSampler,float2(p.x*.41,p.y*.045-T*.17)).g, k=R.Sample(RSampler,float2(p.x*.23+.4,p.y*.031-T*.115)).g;
+float a=R.Sample(RSampler,float2(p.x*.16+.2*sin(p.y*.10),p.y*.018-T*.085)).g, b=R.Sample(RSampler,float2(p.x*.41,p.y*.045-T*.17)).g;
 float n=(a*.6+b*.4)*2.2-.25; float strand=.5+.5*sin(p.x*3.3+2.2*a+.8*sin(p.y*.08));
 float dik=saturate(.35+.75*strand-G*.55-n*.35);
 Gat=dik-.16;
-float rond=smoothstep(.16,.85,dik), heet=smoothstep(.62,.98,dik+.30*(.55-n)), huid=smoothstep(.40,.62,k*1.9-.35+.25*(1.-rond));
-float vuur=lerp(.16,1.,rond)*(1.-.88*huid);
-Glow=float3(vuur*(.95+1.5*heet),.030*vuur+.20*vuur*vuur+.62*heet*heet*(1.-huid),.003*vuur+.06*heet*heet*(1.-huid))*Power;
-return float3(.05,.035,.03)*(.4+.6*rond);""",{"UV":uv,"G":(c,"Gloed"),"T":node("Time"),"R":beeld(NOISE),"Power":number("Power",1.1)},3,{"Glow":3,"Gat":1})
+float core=smoothstep(.35,.85,dik+.25*(1.-n));
+Glow=lerp(float3(.85,.045,.003),float3(1.,.36,.04),core)*(1.4+7.*core);
+return float3(.4,.08,.02);""",{"UV":uv,"G":(c,"Gloed"),"T":node("Time"),"R":beeld(NOISE)},3,{"Glow":3,"Gat":1})
     prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Glow"),MP.MP_EMISSIVE_COLOR); prop(code("return G+.3333;",{"G":(s,"Gat")},1),MP.MP_OPACITY_MASK); prop(node("Constant",r=.6),MP.MP_ROUGHNESS)
 
 
@@ -307,38 +276,6 @@ return C*(.45+1.5*f+1.8*G+.55*ring*ring);""",{"C":(c,"return"),"G":(c,"Gloed"),"
     prop((s,"return"),MP.MP_EMISSIVE_COLOR); prop((s,"Dicht"),MP.MP_OPACITY)
 
 
-@material("M_Rivier",nanite=False,tangent_space_normal=False,blend_mode=u.BlendMode.BLEND_MASKED)
-def _():
-    """The water of the rivers of the big island (IslandRivers.inl): clear over gravel, fine lines along the stream, white only where it hurries, a strip of foam along the bank, and an edge that fades over wet stones.
-    First UV: across 0..1, metres from the spring. Second UV: metres of water above the ground as it is drawn, metres from the middle. Worked out as a picture in tmp/riv/proef.py."""
-    c=code("""
-float t=View.GameTime, across=D2.y, run=UV.y, deep=D2.x; float2 M=WP.xy*.01;
-float fast=smoothstep(.010,.11,1.-N.z);
-// Slow bends in the lines, so that nothing runs like a comb; then two streams of their own pace, mixed by how steep it is.
-float x=across+(Noise.SampleLevel(NoiseSampler,float2(across/31.+.13,run/47.-t*.006),3.5).r-.5)*1.6, y1=run-t*1.25, y2=run-t*3.1;
-#define STROOM(u,v,s1,s2,o1,o2) lerp(Noise.Sample(NoiseSampler,float2(u,y1+v)/s1+o1).g,Noise.Sample(NoiseSampler,float2(u,y2+v)/s2+o2).g,fast)
-float a=STROOM(x,0.,float2(9.,27.),float2(10.,24.),0.,.2), b=STROOM(x,0.,float2(3.1,7.9),float2(3.4,7.1),.3,.5), f=Noise.Sample(NoiseSampler,float2(x,y2)/float2(1.1,2.3)+.6).g;
-float2 g=float2(STROOM(x+.05,0.,float2(3.1,7.9),float2(3.4,7.1),.3,.5)-b,STROOM(x,.05,float2(3.1,7.9),float2(3.4,7.1),.3,.5)-b);
-float d=deep+(b-.5)*.07+(f-.5)*.03;
-// The bottom, seen through the water and moving with the ripples; the deeper, the more it is green and blue.
-float3 V=normalize(Cam-WP); float2 low=M-V.xy/max(.35,V.z)*min(deep,1.)*.45+g*.35;
-float3 bed=TA.Sample(TASampler,float3(low/2.6,7)).rgb; float thick=1.-exp(-max(d,0.)*1.35);
-float3 c=lerp(bed*float3(.62,.66,.58)*lerp(1.,1.35,thick),Deep.rgb,thick*.86); c*=1.+.35*(a-.5)*(1.-fast*.5);
-// White: along the bank, in caps where it hurries, and a few thin threads where it is quiet.
-float strip=smoothstep(.02,.07,d)*smoothstep(.30,.12,d)*smoothstep(.36,.62,a*.35+b*.65);
-float caps=smoothstep(.64,.90,a*.52+b*.33+f*.15+fast*.12)*fast;
-float thread=smoothstep(.90,.99,1.-abs(a-.5)*2.)*smoothstep(.52,.75,b)*.30*smoothstep(.25,.6,deep);
-float white=saturate(max(max(caps,strip*(.45+.4*fast)),thread*(1.-fast*.6))*(.72+.56*f));
-c=lerp(c,float3(.76,.86,.89),white);
-Rough=lerp(lerp(.30,.07,smoothstep(.03,.14,d)),.55,white);
-Out=normalize(N+float3(-g*1.2*(1.-white*.5),0.));
-// Its edge: dots that change every frame, so that it melts over the last hand of water into the ground.
-float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy+5.588238*View.StateFrameIndexMod8,float2(.06711056,.00583715))));
-Alpha=saturate(smoothstep(.0,.07,d)*1.02-grain*.66);
-return lerp(c,dot(c,float3(.3,.59,.11))*float3(.76,.93,1.1),Night*.45);""",{"UV":node("TextureCoordinate",coordinate_index=0),"D2":node("TextureCoordinate",coordinate_index=1),"N":node("VertexNormalWS"),"WP":node("WorldPosition"),"Cam":node("CameraPositionWS"),"TA":beeld("/Game/Land/TA_Ground"),"Noise":beeld("/Game/Land/Sheets/Noise"),"Deep":colour("Deep",.020,.125,.135),"Night":dial("Night")},3,{"Alpha":1,"Rough":1,"Out":3})
-    prop((c,"return"),MP.MP_BASE_COLOR); prop((c,"Alpha"),MP.MP_OPACITY_MASK); prop((c,"Rough"),MP.MP_ROUGHNESS); prop(number("Specular",.55),MP.MP_SPECULAR); prop((c,"Out"),MP.MP_NORMAL)
-
-
 # --------------------------------------------------------------- what the parts of a model wear
 for name in BOOK: make(name)
 def instance(name,parent,scalars={},maps={},vectors={}):
@@ -352,14 +289,9 @@ def instance(name,parent,scalars={},maps={},vectors={}):
     ed.update_material_instance(item); lib.save_loaded_asset(item,False); keep(name,mark)
     return item
 WEAR={k:lib.load_asset(DEST+"/M_Tocht"+v) for k,v in dict(huid="Huid",oog="Oog",kristal="Kristal",kam="Kam",klank="Klank",vonk="Vonk",oogwit="Oogwit",lava="Lava",val="Val",vacht="Vacht",sneeuw="Sneeuw",wol="Wol",goud="Goud",bel="Bel",kwal="Kwal").items()}
-DONKER,KORSTEN,MARMER,ZAND=(dict(laag=15.,mean=(.051,.042,.039)),dict(laag=24.,mean=(.045,.041,.044)),dict(laag=10.,mean=(.306,.273,.227)),dict(laag=8.,mean=(.642,.507,.265)))
-def gesteente(name,parent,soort,**k): return instance(name,DEST+"/M_Tocht"+parent,dict(Laag=soort["laag"],**k),{},dict(Mean=soort["mean"]))
-WEAR["rots"]=gesteente("MI_Tocht_rots","Rots",DONKER,Span=1100.)
-WEAR["grond"]=gesteente("MI_Tocht_grond","Rots",KORSTEN,Span=640.,Strength=.75,Relief=.8,Matte=.86)
-WEAR["gladsteen"]=gesteente("MI_Tocht_gladsteen","Rots",MARMER,Span=420.,Strength=.45,Relief=.30,Matte=.52,Power=1.2)
-WEAR["grotrots"]=gesteente("MI_Tocht_grotrots","Grot",DONKER,Span=760.,Strength=.80,Relief=1.,Matte=.60,Power=1.2,Zee_=.55)
-WEAR["parel"]=gesteente("MI_Tocht_parel","Grot",MARMER,Span=300.,Strength=.30,Relief=.20,Matte=.34,Power=1.2,Zee_=.30)
-WEAR["zand"]=gesteente("MI_Tocht_zand","Grot",ZAND,Span=340.,Strength=.80,Relief=.9,Matte=.88,Power=1.2,Zee_=.40)
+WEAR["rots"]=instance("MI_Tocht_rots",DEST+"/M_TochtRots",dict(Span=420.))
+WEAR["grond"]=instance("MI_Tocht_grond",DEST+"/M_TochtRots",dict(Span=300.,Strength=.7,Relief=.55,Matte=.88))
+WEAR["gladsteen"]=instance("MI_Tocht_gladsteen",DEST+"/M_TochtRots",dict(Span=260.,Strength=.30,Relief=.25,Matte=.55))
 for slot,van in dict(hout="wood",metaal="steel",verf="paint",stof="fabric").items(): WEAR[slot]=lib.load_asset(STAD+"/MI_Stad_"+van)
 for slot,item in WEAR.items():
     if not item: problems.append("nothing to wear for "+slot)

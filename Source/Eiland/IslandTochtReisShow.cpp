@@ -60,7 +60,7 @@ bool AIslandPilot::DressReis()
         Row.Body->SetCastShadow(Wat.bShadow); Row.Now.Init(Ver_,Wat.Count); Row.Was=Row.Now; for(int i=0;i<Wat.Count;i++) for(int d=0;d<7;d++) Row.Body->SetCustomDataValue(i,d,d<3?1.f:d<6?-1.f:0.f,false);
     }
     if(auto* Hats=S.Rows[FTochtReisShow::Hoed].Body) { const auto& P=tocht::Bal::Poppen(); for(int i=0;i<24 && i<int(P.size());i++) { const FLinearColor C=Vrolijk(P[size_t(i)].hoed); for(int Row:{i,24+i}) { Hats->SetCustomDataValue(Row,0,C.R,false); Hats->SetCustomDataValue(Row,1,C.G,false); Hats->SetCustomDataValue(Row,2,C.B,false); } } }
-    if(auto* Arrows=S.Rows[FTochtReisShow::Pijl].Body) for(int i=0;i<20;i++) { Arrows->SetCustomDataValue(i,0,1.f,false); Arrows->SetCustomDataValue(i,1,.62f,false); Arrows->SetCustomDataValue(i,2,.03f,false); Arrows->SetCustomDataValue(i,3,.03f,false); }
+    if(auto* Arrows=S.Rows[FTochtReisShow::Pijl].Body) for(int i=0;i<20;i++) { Arrows->SetCustomDataValue(i,0,1.f,false); Arrows->SetCustomDataValue(i,1,.62f,false); Arrows->SetCustomDataValue(i,2,.03f,false); Arrows->SetCustomDataValue(i,3,.35f,false); }
     for(auto& R:S.Rows) if(R.Body) R.Body->MarkRenderStateDirty();
     const auto Lamp=[&](const FLinearColor& Tint,double Reik) { auto* L=NewObject<UPointLightComponent>(this); L->SetupAttachment(GetRootComponent()); L->SetMobility(EComponentMobility::Movable); L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(0.f); L->SetLightColor(Tint); L->SetCastShadows(false); L->SetAttenuationRadius(float(Reik*100.)); L->SetSourceRadius(20.f); L->SetVisibility(false); L->RegisterComponent(); return L; };
     S.Vislamp=Lamp(FLinearColor(1.f,.86f,.45f),26.); S.Zaallamp[0]=Lamp(FLinearColor(1.f,.80f,.48f),46.); S.Zaallamp[1]=Lamp(FLinearColor(.55f,.92f,1.f),40.); S.Zaallamp[2]=Lamp(FLinearColor(.95f,.60f,1.f),26.);
@@ -82,7 +82,7 @@ void AIslandPilot::AnimateReis(double Dt)
         // ---- The arrows: they nod, turn slowly, and the one that comes next is bigger.
         { auto& Row=S.Rows[K::Pijl]; for(int i=0;i<int(Begin.size()) && Row.Now.IsValidIndex(i);i++) {
             const auto& B=Begin[size_t(i)]; const FVector At=Mtr(B.at); const double Ver=FVector::Dist(Eye,At); if(Ver>800. || (T.on!=Rit::Geen && Ver<30.) || (InTunnel(At.X,At.Y,At.Z)!=InTunnel(Eye.X,Eye.Y,Eye.Z) && Ver<400.)) continue;
-            const bool Na=B.na==0?T.gedaan==0u:(T.gedaan>>(B.na-1)&1u)!=0u; const double Groot=B.hoog*(Na?.78:.62)*FMath::Clamp(Ver/34.,.55,2.6)*FMath::SmoothStep(1.2,4.5,Ver),Nik=.5*FMath::Abs(FMath::Sin(Klok*2.6+i)); const double Kijkt=FMath::Atan2(Eye.Y-At.Y,Eye.X-At.X);
+            const bool Na=B.na==0?T.gedaan==0u:(T.gedaan>>(B.na-1)&1u)!=0u; const double Groot=B.hoog*(Na?1.15:.9)*FMath::Clamp(Ver/26.,.62,2.6)*FMath::SmoothStep(1.2,4.5,Ver),Nik=.5*FMath::Abs(FMath::Sin(Klok*2.6+i)); const double Kijkt=FMath::Atan2(Eye.Y-At.Y,Eye.X-At.X);
             Row.Now[i]=FTransform(FQuat(Z_,Kijkt+.35*FMath::Sin(Klok*1.3+i)),(At+FVector(0.,0.,Nik*Groot))*100.,FVector(FMath::Max(.0001,Groot*(1.+.05*FMath::Sin(Klok*5.2+i))))); } Row.Vol=Row.Now.Num(); }
 
         // ---- Who rides what.
@@ -159,7 +159,7 @@ void AIslandPilot::AnimateReis(double Dt)
     }
     const auto Licht=[&](UPointLightComponent* L,bool On,const FVector& At,double Kracht) { if(!L) return; if(L->IsVisible()!=On) L->SetVisibility(On); if(On) { L->SetWorldLocation(At*100.); L->SetIntensity(float(Kracht)); } }; const auto& D=T.diep;
     Licht(S.Vislamp,Shown && D.hier && !D.binnen && FVector::Dist(Eye,Mtr(D.vis))<160.,Mtr(D.vis)+FVector(FMath::Cos(D.vk),FMath::Sin(D.vk),.55)*.9,IslandTune(TEXT("tochtvis"),900.)*(1.+.15*FMath::Sin(Klok*7.)+.8*FMath::Min(1.,D.blij)));
-    const bool Zaal=Shown && D.hier && (D.binnen || ((T.on==Rit::Bel || T.on==Rit::Kwal) && Eye.Z<hol::SchatVloer+20.)); Licht(S.Zaallamp[0],Zaal,FVector(hol::SchatX,hol::SchatZ_+2.,hol::SchatVloer+7.4),IslandTune(TEXT("tochtschat"),900.)); Licht(S.Zaallamp[1],Zaal,FVector(hol::SchatX,hol::SchatN-9.,hol::SchatVloer+8.),IslandTune(TEXT("tochtschat2"),600.)); Licht(S.Zaallamp[2],Zaal,Mtr(tocht::Diep::Kwal())+FVector(0.,0.,3.4),IslandTune(TEXT("tochtkwal"),380.)*(1.+.25*FMath::Sin(Klok*1.8)));
+    const bool Zaal=Shown && D.hier && (D.binnen || ((T.on==Rit::Bel || T.on==Rit::Kwal) && Eye.Z<hol::SchatVloer+20.)); Licht(S.Zaallamp[0],Zaal,FVector(hol::SchatX,hol::SchatZ_+2.,hol::SchatVloer+10.5),IslandTune(TEXT("tochtschat"),2600.)); Licht(S.Zaallamp[1],Zaal,FVector(hol::SchatX,hol::SchatN-9.,hol::SchatVloer+8.),IslandTune(TEXT("tochtschat2"),1200.)); Licht(S.Zaallamp[2],Zaal,Mtr(tocht::Diep::Kwal())+FVector(0.,0.,3.4),IslandTune(TEXT("tochtkwal"),700.)*(1.+.25*FMath::Sin(Klok*1.8)));
     if(Dt<=0. || !Shown) { S.Heard=T.events; return; }
     ReisSpat(Dt); ReisGeluid(Dt);
 }

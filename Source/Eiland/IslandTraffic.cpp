@@ -243,8 +243,6 @@ void RoadNetwork::Country()
     for(const CountryRoad& w:CountryRoads()) if(w.rank<3) {
         std::vector<Waypoint> line=w.line;
         if(!std::strcmp(w.id,"winter")) while(line.size()>2 && line.back().y<WinterY-9.) line.pop_back();
-        // At its end in the volcano's valley the steps of the mountain railway come down on it, and a geyser stands in the turning place: the last hundred metres are his alone.
-        if(!std::strcmp(w.id,"vuur")) while(line.size()>2 && line.back().y<VolcanoY-190.) line.pop_back();
         RoadPlan& r=road(std::move(line),w.speed,w.gap,w.offset,w.half); r.rank=w.rank; r.rise=RoadPlan::Laid; r.way=int(&w-CountryRoads().data());      // the road itself says how high: under a hill or over a gorge the land does not
     }
     // Round the harbour over the red bridge. The stalls of the fair stand close to the road.

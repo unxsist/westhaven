@@ -36,11 +36,10 @@ void Zwaai::Plan()
     if(planned==count && plannedFrom.at.x==from.at.x && plannedFrom.at.y==from.at.y && !way.empty()) return;
     planned=count; plannedFrom=from; way.clear();
     // Written as if it flies off to the east; the town stands there, so the whole line is turned over at the end and it goes to the west, over the runway.
-    constexpr double F=-66.;                                                            // what lies far from the field keeps its place between the buildings, wherever the field is
     const double x0=2.*X-from.at.x,y0=from.at.y,g=Floor,sky=Floor+Sky; const int which=Which();
     std::vector<V> c; const auto P=[&](double x,double y,double z) { c.push_back({x,y,z}); };
     P(x0,y0,g); P(x0,y0+5.,g); P(x0,y0+11.,g); P(x0+.5,y0+18.,g+1.); P(x0+3.,y0+27.,g+4.);
-    P(X+15.,F+55.,g+9.); P(X+35.,F+72.,g+13.); P(X+54.,F+83.,sky); for(int i=0;i<5;i++) { const double a=PI_*.25*i; P(X+66.+13.5*std::sin(a),F+73.5+13.5*std::cos(a),sky); } P(X+52.,StripY,sky); P(X+40.,StripY,sky);
+    P(X+15.,Y+48.,g+9.); P(X+35.,Y+69.,g+13.); P(X+54.,Y+83.,sky); for(int i=0;i<5;i++) { const double a=PI_*.25*i; P(X+66.+13.5*std::sin(a),Y+73.5+13.5*std::cos(a),sky); } P(X+52.,StripY,sky); P(X+40.,StripY,sky);
     const auto Ring=[&](double at,double y,double r,double aside,int n) { for(int i=1;i<n;i++) { const double a=2.*PI_*i/n; P(at-r*std::sin(a),y-aside*i,sky+r-r*std::cos(a)); } };      // upwards and round; a hair aside, so that it does not fly into its own smoke
     if(which==Loop) { P(X+26.,StripY,sky); P(X+13.,StripY,sky); P(X,StripY,sky); Ring(X,StripY,11.,.2,14); P(X-1.,StripY-2.8,sky); P(X-15.,StripY-3.,sky); }
     else if(which==Twice) { P(X+28.,StripY,sky); P(X+16.,StripY,sky); Ring(X+16.,StripY,8.5,.2,12); P(X+15.,StripY-2.4,sky); P(X+2.,StripY-2.6,sky); P(X-12.,StripY-2.8,sky); Ring(X-12.,StripY-2.8,12.5,.2,14); P(X-13.,StripY-5.6,sky); P(X-26.,StripY-6.,sky); }
@@ -48,9 +47,9 @@ void Zwaai::Plan()
     else {                                                                              // an eight that lies on its side, as wide as a house is long
         P(X+27.,StripY,sky+.3); P(X+14.,StripY,sky+2.5); for(int i=0;i<=24;i++) { const double a=2.*PI_*i/24; P(X-19.*std::sin(a),StripY-.15*i,sky+11.+9.*std::sin(2.*a)); } P(X-13.,StripY-4.,sky+17.); P(X-27.,StripY-4.,sky+13.);
     }
-    P(X-38.,StripY-5.,sky); P(X-51.,StripY-11.,g+14.); P(X-60.,F+42.,g+14.); P(X-61.,F+20.,g+13.); P(X-53.,F-6.,g+12.);
+    P(X-38.,StripY-5.,sky); P(X-51.,StripY-11.,g+14.); P(X-60.,Y+42.,g+14.); P(X-61.,Y+20.,g+13.); P(X-53.,Y-6.,g+12.);
     // Round behind him and from there right over his head; over the field, a turn above the runway, and in. (On the other side of the field stands a hangar.)
-    P(X-45.,F-27.,g+11.); P(X-31.,F-43.,g+10.); P(X-14.,F-47.,g+9.); P(X-2.5,F-35.,g+7.8); P(X,SpotY,g+6.5); P(X,SpotY+17.,g+6.6); P(X-.5,SpotY+36.,g+7.6); P(X-1.,SpotY+57.,g+9.4);
+    P(X-45.,Y-27.,g+11.); P(X-31.,Y-43.,g+10.); P(X-14.,Y-47.,g+9.); P(X-2.5,Y-39.,g+7.8); P(X,SpotY,g+6.5); P(X,Y-8.,g+6.6); P(X-.5,Y+14.,g+7.6); P(X-1.,Y+36.,g+9.4);
     P(X+5.,Y+57.,g+10.8); P(X+13.5,Y+73.,g+11.3); P(X+14.,Y+90.,g+11.); P(X+3.,Y+100.,g+10.2); P(X-9.,Y+92.,g+9.2); P(X-9.,Y+77.,g+8.); P(X-2.5,Y+63.,g+6.7);
     P(HomeX,HomeY+48.,g+5.4); P(HomeX,HomeY+36.,g+2.9); P(HomeX,HomeY+25.,g+.9); P(HomeX,HomeY+16.,g+.06); P(HomeX,HomeY+9.,g); P(HomeX,HomeY+4.,g); P(HomeX,HomeY,g);
     for(V& p:c) p.x=2.*X-p.x;
@@ -131,8 +130,8 @@ void Zwaai::Start(double clock)
 void Zwaai::Stand(Game& g)
 {
     // The round floor in strips, the lane to the taxiway, the dot he stands on.
-    for(int i=-5;i<=5;i++) { const double y=i*3.40,half=std::sqrt(std::max(4.9,(Round+.3)*(Round+.3)-(std::abs(y)+.8)*(std::abs(y)+.8))); g.walls.push_back({X,Y+y,half,1.70,Floor,Ground-.4,true}); }
-    g.walls.push_back({X,Y+16.6,7.6,1.2,Ground+.05,Ground-.4,true}); g.walls.push_back({SpotX,SpotY,2.2,2.2,Floor,Ground-.4,true});
+    for(int i=-5;i<=5;i++) { const double y=i*4.42,half=std::sqrt(std::max(4.9,(Round+.3)*(Round+.3)-(std::abs(y)+1.)*(std::abs(y)+1.))); g.walls.push_back({X,Y+y,half,2.21,Floor,Ground-.4,true}); }
+    g.walls.push_back({X,Y+27.6,5.7,3.7,Ground+.05,Ground-.4,true}); g.walls.push_back({SpotX,SpotY,2.2,2.2,Floor,Ground-.4,true});
     // The shed: two low walls, the round roof in strips, the back, the sign; what stands in it.
     constexpr double Wide=4.6,Tall=5.2,Mid=ShedX+4.;
     for(double s:{-1.,1.}) {

@@ -236,17 +236,17 @@ def walls(t):
         for i, (a, b, c) in enumerate(((Z, 5.2, "#1c86cc"), (5.2, 7.2, "#2fb0dc"), (7.2, 8.7, "#5fcfe6"), (8.7, TOP, "#bfe9f7"))):
             t.wall(np.array([(X1, y), (X0, y)])[::s], a, b, "paint", c, closed=False, flip=False)
     # floor: warm stone with a blue current that brings him from the door to the belt
-    t.plate(rect(X0 + 5, X1, Y0, Y1), (), Z + .01, 0, "stone", "#f7efe0")
+    t.plate(rect(X0 + 5, X1, Y0, Y1), (), Z + .02, 0, "stone", "#f7efe0")
     way = curve([(51.6, 14.0, 0), (54.2, 13.9, 0), (55.7, 12.4, 0), (56.0, 9.9, 0)], 24)[:, :2]
     d = unit(np.gradient(way, axis=0))
     q = np.stack([-d[:, 1], d[:, 0]], 1)
-    for w, c, z in ((1.05, "#2f9fd0", .016), (.82, "#7fdcf0", .022)):
+    for w, c, z in ((1.05, "#2f9fd0", .026), (.82, "#7fdcf0", .030)):
         t.plate(np.concatenate([way + q * w, (way - q * w)[::-1]]), (), Z + z, 0, "rubber", c)
     for i in (6, 12, 18, 23):
         a = math.atan2(d[i][1], d[i][0])
-        floor_arrow(t, way[i][0], way[i][1], Z + .018, a, .95, "#ffffff")
+        floor_arrow(t, way[i][0], way[i][1], Z + .034, a, .95, "#ffffff")
     way = np.array([(56.6, 14.0), (60.0, 14.0)])
-    t.plate(rect(56.9, 60.2, 13.1, 14.9), (), Z + .018, 0, "rubber", "#ffc928")
+    t.plate(rect(56.9, 60.2, 13.1, 14.9), (), Z + .026, 0, "rubber", "#ffc928")
     # ceiling with ribs of wood and rings of light
     t.plate(rect(X0, X1, Y0, Y1), (), TOP + .3, .3, "paint", "#eef6f8")
     for y in np.arange(Y0 + 1.2, Y1, 2.4):
@@ -284,14 +284,14 @@ def things(t):
         t.cyl((x + 1.75, y + s * 2.0, Z), (x + 1.75, y + s * 2.0, Z + 5.4), .08, "gloss", W, 12)
     # benches at the glass, palms, suitcases that wait
     for (bx, by, yaw) in L.HALBANKEN:
-        t.put(bench(2.2), [(bx, by, Z + .01)], yaw)
+        t.put(bench(2.2), [(bx, by, Z + .02)], yaw)
     for i, (bx, by) in enumerate(L.HALPALMEN):
-        t.put(tub(1.2, .7, True), [(bx, by, Z + .01)])
+        t.put(tub(1.2, .7, True), [(bx, by, Z + .02)])
         t.put(palm(3.6, i % 3, 13, False, 1.6), [(bx, by, Z + .6)], i)
     for i, (bx, by, yaw, kind) in enumerate(L.HALKOFFERS):
-        t.put(suitcase(Part(), kind, 1.0), [(bx, by, Z + .01)], yaw)
+        t.put(suitcase(Part(), kind, 1.0), [(bx, by, Z + .02)], yaw)
         if i % 2 == 0:
-            t.put(suitcase(Part(), (kind + 2) % 6, .8), [(bx + .05, by - .04, Z + .01 + ((.30, .36, .26, .44, .34, .30)[kind] + .035))], yaw + .5)
+            t.put(suitcase(Part(), (kind + 2) % 6, .8), [(bx + .05, by - .04, Z + .02 + ((.30, .36, .26, .44, .34, .30)[kind] + .035))], yaw + .5)
     # the start of the belt: an arch in all colours, a mat with two feet
     q = ride()[0]
     for i, c in enumerate(RAIN):

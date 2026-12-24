@@ -73,16 +73,13 @@ bool AIslandPilot::SamenCheers(double Dt)
     Stand(C.Hero,Place,true); C.bAway=false;
     return true;
 }
-void AIslandPilot::SamenCheer(FPuppet& One,int Nth,int Many,const FTransform& Place,double Dt,int Friend)
+void AIslandPilot::SamenCheer(FPuppet& One,int Nth,int Many,const FTransform& Place,double Dt)
 {
     // He claps for the others until it is his turn; from then on his arms are up.
     const double T=Contest.Podium(), Mine=T-CupAt(Nth,Many);
     const EClip Which=Mine>=-.12?EClip::Cheer:EClip::Clap;
     const double Frame=(Mine>=-.12?Mine+.12:T+Nth*.21)*30.;
-    Perform(One,&Clips[int(Which)],Frame,Dt,.14);
-    // Each from his own bones: a friend who plays from those of the hero does what the hero does, and the hero what he does.
-    if(Friend<0) { Enliven(One,int(Which),Frame,-1.,Dt,.14,Place,false); return; }
-    FMateDoes Does; Does.Clip=int(Which); Does.Frame=Frame; Does.Fade=.14; Does.bGround=false; Does.Tall=Place.GetScale3D().X; EnlivenMate(Friend,One,Does,Dt,Place);
+    Perform(One,&Clips[int(Which)],Frame,Dt,.14); Enliven(One,int(Which),Frame,-1.,Dt,.14,Place,false);
 }
 
 bool AIslandPilot::SamenAgain() const { return Samen && Samen->Link.In() && !Samen->Duet.On() && Contest.Podium()>1.8; }

@@ -6,26 +6,15 @@ namespace island::tocht
 {
 const Boom::Huis& Boom::Van(int nr)
 {
-    static const std::array<Huis,size_t(Huizen)> all=[] { static const double k[Huizen][4]={{2641.5,2731.9,13.5,6.6},{2634.8,2785.9,12.6,5.2},{2621.8,2837.9,13.3,5.2},{2591.5,2722.5,12.7,6.4}}; std::array<Huis,size_t(Huizen)> v; for(int i=0;i<Huizen;i++) v[size_t(i)]={{k[i][0],k[i][1],Terrain(k[i][0],k[i][1])+k[i][2]},k[i][3]}; return v; }();
+    static const std::array<Huis,size_t(Huizen)> all=[] { static const double k[Huizen][4]={{2660.,2740.,12.5,6.6},{2643.,2800.,13.,5.2},{2612.,2848.,12.,5.2},{2592.,2722.,10.,6.4}}; std::array<Huis,size_t(Huizen)> v; for(int i=0;i<Huizen;i++) v[size_t(i)]={{k[i][0],k[i][1],Terrain(k[i][0],k[i][1])+k[i][2]},k[i][3]}; return v; }();
     return all[size_t(std::clamp(nr,0,Huizen-1))];
 }
 constexpr double StamR=1.35;
 const Boom::Stam& Boom::Klimt(int nr)
 {
-    // On the side where the ground is highest, so that he stands there well and has the shortest way up; but not where he would come up against the wall of the hut.
-    static const std::array<Stam,size_t(Stammen)> all=[] { std::array<Stam,size_t(Stammen)> v; for(int i=0;i<Stammen;i++) { const V m=Van(i).at; double best=-1.e9,w=0.; for(int a=0;a<24;a++) { bool hut=false; for(const Hut& q:Hut_) hut=hut || (q.huis==i && std::abs(Rond(a*.2618-q.hoek))<1.05); if(hut) continue; if(const double h=Terrain(m.x+std::cos(a*.2618)*2.1,m.y+std::sin(a*.2618)*2.1);h>best) { best=h; w=a*.2618; } } v[size_t(i)]={{m.x,m.y,best},StamR,m.z-best,w}; } return v; }();
+    // On the side where the ground is highest, so that he stands there well and has the shortest way up.
+    static const std::array<Stam,size_t(Stammen)> all=[] { std::array<Stam,size_t(Stammen)> v; for(int i=0;i<Stammen;i++) { const V m=Van(i).at; double best=-1.e9,w=0.; for(int a=0;a<24;a++) if(const double h=Terrain(m.x+std::cos(a*.2618)*2.1,m.y+std::sin(a*.2618)*2.1);h>best) { best=h; w=a*.2618; } v[size_t(i)]={{m.x,m.y,best},StamR,m.z-best,w}; } return v; }();
     return all[size_t(std::clamp(nr,0,Stammen-1))];
-}
-const Boom::Richel& Boom::Rots_(int nr)
-{
-    static const std::array<Richel,size_t(Huizen)> all=[] { std::array<Richel,size_t(Huizen)> v; for(int i=0;i<Huizen;i++) { const V m=Van(i).at; double laag=1.e9,gx=0.,gy=0.; for(int a=0;a<8;a++) laag=std::min(laag,Terrain(m.x+std::cos(a*.785)*1.9,m.y+std::sin(a*.785)*1.9)); for(int a=0;a<16;a++) { const double w=a*.3926991,h=Terrain(m.x+std::cos(w)*4.,m.y+std::sin(w)*4.); gx+=std::cos(w)*h; gy+=std::sin(w)*h; } v[size_t(i)]={{m.x,m.y,laag-.35},i%2?5.45:5.,std::atan2(-gy,-gx)}; } return v; }();
-    return all[size_t(std::clamp(nr,0,Huizen-1))];
-}
-double Boom::Steen(double x,double y)
-{
-    double f=Terrain(x,y); if(x<2575. || x>2675. || y<2705. || y>2862.) return f;
-    for(int i=0;i<Huizen;i++) { const Richel& q=Rots_(i); const double d=std::hypot(x-q.voet.x,y-q.voet.y); if(d<q.r+1.6) f=std::max(f,q.voet.z+RichelZ-(d<q.r-.2?0.:(d-q.r+.2)*9.)); }      // its side as steep as a height can be
-    return f;
 }
 const Boom::Touw& Boom::Lijn(int nr)
 {
@@ -40,17 +29,10 @@ const Boom::Schommel& Boom::Zwaai(int nr)
     static const std::array<Schommel,size_t(Zwaaien)> all=[] { const Huis& h=Van(1); std::array<Schommel,size_t(Zwaaien)> v; const double w=3.05; for(int i=0;i<Zwaaien;i++) { const double zij=(i?1.:-1.)*1.05; v[size_t(i)]={{h.at.x+std::cos(w)*(h.r+.55)-std::sin(w)*zij,h.at.y+std::sin(w)*(h.r+.55)+std::cos(w)*zij,h.at.z+7.4},6.7,w}; } return v; }();
     return all[size_t(std::clamp(nr,0,Zwaaien-1))];
 }
-bool Boom::AanRichel(double x,double y,double z)
-{
-    if(x<2575. || x>2675. || y<2705. || y>2862.) return false;
-    for(int i=0;i<Huizen;i++) { const Richel& q=Rots_(i); const double d=std::hypot(x-q.voet.x,y-q.voet.y); if(d>StamR+1.2 && d<q.r+1.5 && z<q.voet.z+RichelZ) return true; }
-    return false;
-}
 double Boom::Vloer(double x,double y,double z,double f)
 {
     if(x<2575. || x>2675. || y<2705. || y>2862.) return f;
     for(int i=0;i<Huizen;i++) { const Huis& h=Van(i); const double d=std::hypot(x-h.at.x,y-h.at.y); if(d<h.r && h.at.z>f && h.at.z<=z+.62) f=h.at.z; }
-    for(int i=0;i<Huizen;i++) { const Richel& q=Rots_(i); const double t=q.voet.z+RichelZ; if(t>f && t<=z+.62 && std::hypot(x-q.voet.x,y-q.voet.y)<q.r-.15) f=t; }
     return f;
 }
 const std::vector<Boom::Open_>& Boom::Open(int nr)
@@ -66,7 +48,6 @@ bool Boom::Vast(double x,double y,double z,double radius)
     if(x<2575. || x>2675. || y<2705. || y>2862.) return false;
     for(int i=0;i<Huizen;i++) {
         const Huis& h=Van(i); const double dx=x-h.at.x,dy=y-h.at.y,d=std::hypot(dx,dy); if(d>h.r+1.) continue;
-        if(const Richel& q=Rots_(i);z<q.voet.z+RichelZ-.62 && d<q.r-.3+radius) { const double u=d>.1?std::max(0.,1.-radius/d):0.; if(Terrain(q.voet.x+dx*u,q.voet.y+dy*u)<z+.62) return true; }      // the ledge from the side; where the hill itself is higher the hill is what stops him
         if(d<StamR-.15+radius && z<h.at.z+9.) return true;      // the trunk goes on through the floor
         if(z<h.at.z-1. || z>h.at.z+2.6) continue;
         // The rail of rope keeps him on it; he can hop over it.
@@ -109,56 +90,33 @@ void Boom::Step(Kern& k,Game& g,const Control& c,double dt)
         if(k.drukt && k.since>.3) { const double w=om; stam=-1; k.Tell(Zeg::Hop,Zitten(k).at); k.Los(g,{q.voet.x+std::cos(w)*(q.r+.9),q.voet.y+std::sin(w)*(q.r+.9),q.voet.z+hoog},w,4.,3.); }
         return;
     }
-    if(k.on==Rit::Geen && Rent(k,g)) return;
     Rots(k,g,c,dt);
-}
-
-void Boom::Pakt(Kern& k,Game& g,int nr,double begin,double vaart)
-{
-    const V a=OpTouw(nr,begin); touw=nr; t=begin; v=std::clamp(vaart,2.2,8.); wieg=vwieg=0.; k.Stap(g,Rit::Touw); k.Tell(Zeg::Rol,a); k.Tell(Zeg::Lach,a);
-}
-
-// In the rail is a gap where the rope begins. Who comes running and shoots through it does not fall twelve metres: he takes the rope as he goes by.
-bool Boom::Rent(Kern& k,Game& g)
-{
-    Pose& p=g.fleet[size_t(Foot)]; if(p.x<2575. || p.x>2675. || p.y<2705. || p.y>2862. || g.active!=Foot) return false;
-    // Whoever is put in the middle of a ledge (an old save, a friend's place) comes out on top of it.
-    for(int i=0;i<Huizen;i++) { const Richel& q=Rots_(i); const double top=q.voet.z+RichelZ; if(p.z<top-.7 && p.z>top-14. && std::hypot(p.x-q.voet.x,p.y-q.voet.y)<q.r-1.2 && Terrain(p.x,p.y)<top-.7) { p.z=top; p.vz=0.; g.airborne=false; } }
-    if(g.chute || g.Hauled() || g.Swimming()) return false;
-    for(int i=0;i<Touwen;i++) {
-        if(i==1 && !open::Rotstouw) continue;
-        const Huis& h=Van(i); const Touw& q=Lijn(i); const double dx=p.x-h.at.x,dy=p.y-h.at.y,d=std::hypot(dx,dy); if(d<h.r+.05 || d>h.r+1.6 || p.z<h.at.z-1.6 || p.z>h.at.z+2.2) continue;
-        if(std::abs(Rond(std::atan2(dy,dx)-std::atan2(q.naar.y-q.van.y,q.naar.x-q.van.x)))*d>1.35) continue;
-        Pakt(k,g,i,std::clamp((d-h.r+.7)/Lang(i),0.,.08),p.speed); return true;
-    }
-    return false;
 }
 
 // Any cliff: he pushes against it for a moment, takes hold, and up he goes. No getting tired, no slipping; at the edge he pulls himself over it.
 void Boom::Rots(Kern& k,Game& g,const Control& c,double dt)
 {
-    const auto Kant=[](double x,double y,double& gx,double& gy) { constexpr double e=.7; gx=(Steen(x+e,y)-Steen(x-e,y))/(2.*e); gy=(Steen(x,y+e)-Steen(x,y-e))/(2.*e); return std::hypot(gx,gy); };
+    const auto Kant=[](double x,double y,double& gx,double& gy) { constexpr double e=.7; gx=(Terrain(x+e,y)-Terrain(x-e,y))/(2.*e); gy=(Terrain(x,y+e)-Terrain(x,y-e))/(2.*e); return std::hypot(gx,gy); };
     if(k.on==Rit::Geen) {
         const Pose& p=g.fleet[size_t(Foot)]; const double ga=std::hypot(c.go-c.brake,c.steer);
         if(g.active!=Foot || g.airborne || g.Hauled() || g.Swimming() || ga<.5 || p.speed>2.2 || (c.go-c.brake)<.2) { duwt=0.; return; }
-        const double w=c.viewYaw+std::atan2(c.steer,c.go-c.brake),dx=std::cos(w),dy=std::sin(w),hier=Steen(p.x,p.y); double gx,gy; if(std::abs(hier-p.z)>.35 || p.z<-.4 || shape::Kept(p.x,p.y)>.3 || Steen(p.x+dx*1.1,p.y+dy*1.1)-hier<1.7 || Steen(p.x+dx*2.4,p.y+dy*2.4)-hier<3.2) { duwt=0.; return; }
+        const double w=c.viewYaw+std::atan2(c.steer,c.go-c.brake),dx=std::cos(w),dy=std::sin(w),hier=Terrain(p.x,p.y); double gx,gy; if(std::abs(hier-p.z)>.35 || p.z<-.4 || shape::Kept(p.x,p.y)>.3 || Terrain(p.x+dx*1.1,p.y+dy*1.1)-hier<1.7 || Terrain(p.x+dx*2.4,p.y+dy*2.4)-hier<3.2) { duwt=0.; return; }
         // Not where somebody put a wall, a door, a tunnel or a road.
-        if(InTunnel(p.x,p.y,p.z+1.) || InTunnel(p.x+dx*2.,p.y+dy*2.,p.z+1.) || (g.Obstructed(p.x+dx*1.2,p.y+dy*1.2,p.z+3.,.3) && !AanRichel(p.x+dx*1.2,p.y+dy*1.2,p.z+3.))) { duwt=0.; return; }
+        if(InTunnel(p.x,p.y,p.z+1.) || InTunnel(p.x+dx*2.,p.y+dy*2.,p.z+1.) || g.Obstructed(p.x+dx*1.2,p.y+dy*1.2,p.z+3.,.3)) { duwt=0.; return; }
         if((duwt+=dt)<.38) return;
         duwt=0.; const double s=Kant(p.x+dx*.7,p.y+dy*.7,gx,gy); if(s<1.) return;
-        rots=true; rx=p.x+dx*.35; ry=p.y+dy*.35; rz=std::max(p.z,Steen(rx,ry)); nx=-gx/s; ny=-gy/s; moe=0.; k.Stap(g,Rit::Klim); k.Tell(Zeg::Greep,{rx,ry,rz+1.}); return;
+        rots=true; rx=p.x+dx*.35; ry=p.y+dy*.35; rz=std::max(p.z,Terrain(rx,ry)); nx=-gx/s; ny=-gy/s; moe=0.; k.Stap(g,Rit::Klim); k.Tell(Zeg::Greep,{rx,ry,rz+1.}); return;
     }
     if(k.on!=Rit::Klim || !rots) return;
     double gx,gy; const double s=Kant(rx,ry,gx,gy); if(s>.2) { const double e=Traag(dt,6.); nx+=(-gx/s-nx)*e; ny+=(-gy/s-ny)*e; const double l=std::max(.01,std::hypot(nx,ny)); nx/=l; ny/=l; }
-    const double op=c.go-c.brake,zij=std::clamp(c.steer,-1.,1.); const double ox=rx,oy=ry,oz=rz; rz+=op*(2.3+2.7*Zacht((rz-duikt-12.)/40.))*dt*(s<1.3?std::max(.35,s/1.3):1.);      // up a high wall he gets quicker and quicker, like a gecko
-    rx+=-ny*-zij*1.5*dt; ry+=nx*-zij*1.5*dt;
-    for(int i=0;i<4;i++) { const double te=rz-Steen(rx,ry); if(std::abs(te)<.01) break; const double stap=std::clamp(te/std::max(.8,s),-.12,.12); rx-=nx*stap; ry-=ny*stap; }
+    const double op=c.go-c.brake,zij=std::clamp(c.steer,-1.,1.); const double ox=rx,oy=ry,oz=rz; rz+=op*2.3*dt*(s<1.3?std::max(.35,s/1.3):1.); rx+=-ny*-zij*1.5*dt; ry+=nx*-zij*1.5*dt;
+    for(int i=0;i<4;i++) { const double te=rz-Terrain(rx,ry); if(std::abs(te)<.01) break; const double stap=std::clamp(te/std::max(.8,s),-.12,.12); rx-=nx*stap; ry-=ny*stap; }
     if((greep-=(std::abs(op)+std::abs(zij))*dt*2.3)<=0.) { greep=.66; k.Tell(Zeg::Greep,{rx,ry,rz+1.2}); }
-    const double nu=Steen(rx,ry); if(std::abs(nu-rz)>1.6) { rz=Naar(oz,nu,3.*dt); rx=ox; ry=oy; moe+=dt; } else moe=std::max(0.,moe-dt);
+    const double nu=Terrain(rx,ry); if(std::abs(nu-rz)>1.6) { rz=Naar(oz,nu,3.*dt); rx=ox; ry=oy; moe+=dt; } else moe=std::max(0.,moe-dt);
     // At the edge, back on the ground, or where a wall begins: he stands.
-    const double verder=Steen(rx-nx*1.3,ry-ny*1.3)-rz,terug=rz-Steen(rx+nx*1.3,ry+ny*1.3); const bool boven=op>.1 && verder<1.05 && k.since>.5,onder=op<-.1 && terug<1.05 && k.since>.5; if(boven || onder || moe>.6 || (k.since>.5 && g.Obstructed(rx-nx*.6,ry-ny*.6,rz+.8,.3) && !AanRichel(rx-nx*.6,ry-ny*.6,rz+.8))) {
+    const double verder=Terrain(rx-nx*1.3,ry-ny*1.3)-rz,terug=rz-Terrain(rx+nx*1.3,ry+ny*1.3); const bool boven=op>.1 && verder<1.05 && k.since>.5,onder=op<-.1 && terug<1.05 && k.since>.5; if(boven || onder || moe>.6 || (k.since>.5 && g.Obstructed(rx-nx*.6,ry-ny*.6,rz+.8,.3))) {
         const double e=boven?-.9:onder?.9:.3,tx=rx+nx*e,ty=ry+ny*e; rots=false; if(boven && rz-duikt>8.) { k.juich=1.2; k.gedaan|=4096u; k.Tell(Zeg::Juich,{tx,ty,rz+1.}); }
-        k.Los(g,{tx,ty,std::max(g.Floor(tx,ty,rz+1.4),Steen(tx,ty))},boven?std::atan2(-ny,-nx):std::atan2(ny,nx),boven?1.6:0.,0.); g.airborne=false; return; }
+        k.Los(g,{tx,ty,std::max(g.Floor(tx,ty,rz+1.4),Terrain(tx,ty))},boven?std::atan2(-ny,-nx):std::atan2(ny,nx),boven?1.6:0.,0.); g.airborne=false; return; }
     if(k.since<.05) duikt=rz;
     if(k.drukt && k.since>.3) { rots=false; k.Tell(Zeg::Hop,{rx,ry,rz}); k.Los(g,{rx+nx*.6,ry+ny*.6,rz+.2},std::atan2(ny,nx),4.5,3.4); }
 }

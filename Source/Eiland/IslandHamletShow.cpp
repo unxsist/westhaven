@@ -2,7 +2,7 @@
 // tones, throws him up and lets sparks, water and coloured fire fly. IslandHamlets.inl puts all of it down.
 #include "IslandGame.h"
 #include "Camera/CameraComponent.h"
-#include "IslandStir.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 
 using namespace island;
@@ -196,7 +196,7 @@ void AIslandPilot::AnimateHamlets(double Dt)
         default: break;
         }
         const FTransform& Rest=Each.Rest;
-        stir::Put(Each.Body,Each.Index,FTransform(Rest.GetRotation()*Turn,Rest.GetLocation()+Rest.GetRotation().RotateVector(Off)*100.*P.size,Rest.GetScale3D()*Big),!bMoves);
+        Each.Body->UpdateInstanceTransform(Each.Index,FTransform(Rest.GetRotation()*Turn,Rest.GetLocation()+Rest.GetRotation().RotateVector(Off)*100.*P.size,Rest.GetScale3D()*Big),true,true,false);
     }
     // ---- Where nobody has touched anything for a while a glint runs over the toys, one after the other: that is where something can be done.
     if(T>=H.NextGlint || H.NextGlint>T+20.) {

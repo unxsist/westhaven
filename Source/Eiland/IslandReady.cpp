@@ -191,12 +191,9 @@ void AIslandPilot::Rouse(double Real)
     Waking+=Real;
     Intro.Load=.66+.34*Now/FMath::Max(1,Looks.Num()); bank::Loaded(Intro.Load);
     Sounds.bReady=false;
-    // The way back has to be walked, also when the time is up between two pictures: without that he stood in the dark for 99 s, and then by the quay in a storm.
-    static bool bBack=false;
-    if(!bBack) {
-        Pose& Me=Game.fleet[Game.active];
-        if(Now<Looks.Num() && Waking<14.) {
+    if(Now<Looks.Num() && Waking<14.) {
         const FLook& L=Looks[Now];
+        Pose& Me=Game.fleet[Game.active];
         if(Frame==0) {
             Made=PipelineStateCache::GetPSORuntimeCreationStats();
             Me=L.At; Game.swim=L.At.z<-1.; ViewYaw=L.At.yaw; ViewPitch=L.Pitch;
@@ -220,9 +217,8 @@ void AIslandPilot::Rouse(double Real)
             Frame=0; Now++;
         }
         if(Now<Looks.Num() && Waking<14.) return;
-        }
         // Back to where he was, as if nothing happened.
-        bBack=true; DouseVuurwerk();
+        DouseVuurwerk();
         Me=Home; Game.swim=Swim; Game.weather=Outside; ViewYaw=Yaw; ViewPitch=Pitch; bMap=false;
         if(bTitle) OpenTitle(Film);
         UpdateWorld(0.);

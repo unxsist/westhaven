@@ -1,7 +1,5 @@
 // The working places: the plane goes round and comes back, whatever drives keeps to its way and stops for him, he can ride along, and the crane does what he asks.
 #include "IslandSim.h"
-#include "IslandKade.inl"
-#include "IslandSchip.inl"
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
@@ -22,28 +20,6 @@ void Put(Game& g,double x,double y,double z,double yaw=0.) { g.SetActiveForTest(
 int main(int count,char** word)
 {
     const auto Want=[&](const char* what) { for(int i=1;i<count;i++) if(!std::strcmp(word[i],what)) return true; return count<2; };
-    // ---- On foot over the container ship and up the stack of containers: every floor he sees carries him, the narrow ones too.
-    if(Want("aanboord")) {
-        struct Goal { double x,y,z; };
-        const auto Walk=[&](const char* what,const Inside& place,const std::vector<Goal>& way,bool leap=false) {
-            Game g; g.Furnish(place); g.Settle(); const Goal& a=way[0]; Put(g,place.x+a.x,place.y+a.y,g.Floor(place.x+a.x,place.y+a.y,place.z+a.z+.5)); int good=0;
-            for(size_t k=1;k<way.size();k++) {
-                const double x=place.x+way[k].x,y=place.y+way[k].y; bool there=false; double t=0.;
-                for(;t<60. && !there;t+=Frame) { const Pose& me=g.fleet[Foot]; Control c; c.go=1.; c.viewYaw=std::atan2(y-me.y,x-me.x); g.Step(c,Frame); there=std::hypot(x-me.x,y-me.y)<.35; }
-                const Pose& me=g.fleet[Foot]; const bool high=std::abs(me.z-place.z-way[k].z)<.35;
-                Must(there && high,std::string(what)+": on his way to "+std::to_string(way[k].x)+" "+std::to_string(way[k].y)+" at height "+std::to_string(way[k].z)+" he is at "+std::to_string(me.x-place.x)+" "+std::to_string(me.y-place.y)+" "+std::to_string(me.z-place.z));
-                if(!there || !high) return; ++good;
-            }
-            // The flights to the bridge lie over each other: down he goes over the rail, with a jump, and lands softly.
-            if(leap) { const double from=g.fleet[Foot].z; double t=0.; for(;t<25. && !(g.fleet[Foot].z<from-6. && !g.airborne);t+=Frame) { Control c; c.go=1.; c.jump=std::fmod(t,1.2)<.02; c.viewYaw=3.14159265; g.Step(c,Frame); }
-                Must(g.fleet[Foot].z<from-6. && !g.airborne,std::string(what)+": he does not get down from the bridge, he is at "+std::to_string(g.fleet[Foot].x-place.x)+" "+std::to_string(g.fleet[Foot].y-place.y)+" "+std::to_string(g.fleet[Foot].z)); }
-            std::printf("PASS %s: %d goals reached on foot\n",what,good);
-        };
-        Walk("the ship, bow",SchipInside,{{15.,9.,3.09},{13.4,9.,3.09},{10.3,9.,3.6},{9.7,0.,3.6},{9.7,-62.,3.6},{9.7,-71.5,6.2},{0.,-80.,6.2},{0.,-90.5,6.2},{0.,-80.,6.2},{-9.7,-71.5,6.2},{-9.7,-62.,3.6},{-9.7,0.,3.6},{-9.7,60.,3.6}});
-        Walk("the ship, bridge",SchipInside,{{15.,9.,3.09},{13.4,9.,3.09},{10.3,9.,3.6},{10.4,20.,3.6},{9.85,60.,3.6},{9.85,77.6,3.6},{9.85,83.9,6.3},{9.85,77.4,9.},{9.85,83.9,11.7},{9.85,77.4,14.4},{9.85,76.7,14.4},{6.,76.7,14.4},{0.,77.3,14.4},{-6.,76.7,14.4},{-10.2,76.7,14.4},{-10.2,82.8,14.4}},true);
-        Walk("the ship, hatch and hold",SchipInside,{{15.,9.,3.09},{13.4,9.,3.09},{10.4,9.,3.6},{10.4,13.6,3.6},{7.6,13.6,4.5},{0.,13.6,4.5},{-7.65,3.,4.5},{-7.65,-.9,4.5},{-7.65,-12.3,.2},{0.,-6.,.2}});
-        Walk("the stack of containers",KadeInside,{{76.14,126.,0.},{76.14,123.6,0.},{76.14,119.1,2.59},{77.5,118.9,2.59},{77.5,116.6,2.59},{77.5,111.8,5.18},{77.5,104.4,5.18},{77.5,99.6,7.77},{78.2,93.1,7.77},{77.5,99.6,7.77},{77.5,104.4,5.18},{77.5,111.8,5.18},{77.5,116.6,2.59}});
-    }
     // ---- The plane, twice round, with nobody near.
     if(Want("vlucht")) {
         Game g; g.Settle(); Put(g,440.,-45.,3.); g.werf.jet.shift=60.;

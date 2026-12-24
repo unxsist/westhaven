@@ -72,8 +72,8 @@ void Berg::Spoor(Kern& k,Game& g,const Control& c,double dt)
     const bool zaalvol=k.Iemand([&](const V& p) { return std::hypot(p.x-Cx,p.y-Cy)<95. && p.z<Vloer0+Hoog0; });
     if(!t.rijdt) {
         t.v=0.; t.rest+=dt; t.roept=elders && !bij && !vol?t.roept+dt:0.;
-        // With him: after a moment, a little later if a friend is still coming; before her nose it stands long enough to look at her and to get off. Empty: to whoever waits at the other halt, and home when nobody is in the hall any more.
-        const bool gaat=ik?k.since>(bij?std::max(6.,t.halte?7.:0.):t.halte?7.:1.8) && t.rest>1.8:!vol && k.Leidt && (t.roept>1.2 || (t.halte==1 && !zaalvol && t.rest>12.));
+        // With him: after a moment, a little later if a friend is still coming. Empty: to whoever waits at the other halt, and home when nobody is in the hall any more.
+        const bool gaat=ik?k.since>(bij?6.:t.halte?3.4:1.8) && t.rest>1.8:!vol && k.Leidt && (t.roept>1.2 || (t.halte==1 && !zaalvol && t.rest>12.));
         if(gaat) { t.rijdt=true; t.v=.4; t.rest=0.; t.roept=0.; const V q=InKar(0,1.,0.,1.).at; k.Tell(Zeg::Vertrek,q); k.Tell(Zeg::Fluit,q); }
     } else {
         const double was=t.s,wil=Wens(t.s,vol); const bool ketting=t.s>r.klim0 && t.s<r.klim1;

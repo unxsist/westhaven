@@ -682,25 +682,10 @@ def tanks():
             p.cyl((x + r * .99 * c, y + r * .99 * s, G + .4), (x + r * .99 * math.cos(a2), y + r * .99 * math.sin(a2), cz - .6), .06, "staal", "#aeb4b8", 6)
             p.lathe([(.7, 0), (.7, .35), (.34, .5)], "beton", "#c9c6bc", 14, (x + r * .99 * c, y + r * .99 * s, G))
         t = np.linspace(-PI * .55, PI * .15, 40)
-        out = r + L.BALL_OUT
-        P = np.column_stack([x + out * np.cos(t), y + out * np.sin(t), np.linspace(G + .2, cz + .2, 40)])
-        p.put(Part().box(-.60, .60, -.30, .30, -.05, 0, "traanplaat", "#c9ced2", .01).box(-.60, .60, -.31, -.25, -.06, .004, "lak", SAFETY, 0), P, t)
-        for o in (-.60, .60):                                                       # its two strings, and a hand rail outside
-            p.sweep(P + [0, 0, -.10] + np.column_stack([o * np.cos(t), o * np.sin(t), t * 0]), [(-.03, -.13), (.03, -.13), (.03, .13), (-.03, .13)], "lak", WIT)
-        p.pipe(P + [0, 0, 1.0] + np.column_stack([.60 * np.cos(t), .60 * np.sin(t), t * 0]), .035, "lak", SAFETY, 8)
-        for k in range(0, 40, 3):
-            o = P[k] + [.60 * math.cos(t[k]), .60 * math.sin(t[k]), 0]
-            p.cyl(o - [0, 0, .1], o + [0, 0, 1.0], .025, "lak", SAFETY, 6)
+        P = np.column_stack([x + (r + .7) * np.cos(t), y + (r + .7) * np.sin(t), np.linspace(G + .2, cz + .2, 40)])
+        p.boxes(np.column_stack([P[:, 0] - .5, P[:, 0] + .5, P[:, 1] - .22, P[:, 1] + .22, P[:, 2] - .04, P[:, 2]]), "traanplaat", "#c9ced2", 0)
+        p.pipe(P + [0, 0, 1.0] + np.column_stack([.5 * np.cos(t), .5 * np.sin(t), t * 0]), .03, "lak", SAFETY, 6)
         p.cyl((x, y, cz + r - .1), (x, y, cz + r + .9), .25, "staal", "#8a9095", 12)
-        for k in range(1, 40, 6):                                                  # arms that hold the steps
-            c, s = math.cos(t[k]), math.sin(t[k])
-            p.cyl((x + (r - .3) * c, y + (r - .3) * s, P[k][2] - .3) if P[k][2] > cz - 5 else (P[k][0], P[k][1], G), P[k] - [0, 0, .04], .05, "staal", "#aeb4b8", 6)
-        bx, by = L.ball_deck(x, y, r)                                               # and where they end: a place to stand at its waist
-        p.box(bx - 1.3, bx + 1.3, by - 1.3, by + 1.3, cz + .08, cz + .2, "traanplaat", "#c9ced2", .02)
-        p.box(bx - 1.36, bx + 1.36, by - 1.36, by + 1.36, cz - .06, cz + .08, "lak", SAFETY, .03)
-        reling(p, [(bx + 1.26, by - 1.26, cz + .2), (bx + 1.26, by + 1.26, cz + .2), (bx - .9, by + 1.26, cz + .2)], 1.1, 1.3, "lak", SAFETY)
-        for s in (-1, 1):
-            p.cyl((bx + s * .9, by, cz - .02), (x + (r - .2) * .92, y + (r - .2) * .28, cz - 2.6), .07, "staal", "#aeb4b8", 8)
     for x, a, b in L.LONG:
         r = 2.4
         zc = G + 3.6
@@ -722,22 +707,6 @@ def tanks():
         p.box(x - .12, x + .12, -30.6, -27.3, G + .5, G + .66, "lak", "#53585d", .02)
         for y in (-30.4, -27.5):
             p.box(x - .10, x + .10, y - .10, y + .10, G, G + .5, "lak", "#53585d", .02)
-    a, b = L.OVER                                                                   # one place where he steps over them
-    for s in (-1, 1):
-        for k in range(6):
-            y = -29.2 + s * (4.8 - .5 * k)
-            z = G + 1.62 * (k + 1) / 6
-            p.box(a, b, min(y, y - s * .54), max(y, y - s * .54), z - .07, z, "traanplaat", "#c9ced2", .01)
-            p.box(a, b, y - .02, y + .03, z - .08, z + .004, "lak", SAFETY, 0)
-        for q_ in (a, b):
-            u0, u1 = np.array([q_, -29.2 + s * 4.8, G]), np.array([q_, -29.2 + s * 1.8, G + 1.62])
-            p.sweep([u0 - [0, 0, .02], u1 - [0, 0, .12]], [(-.04, -.12), (.04, -.12), (.04, .12), (-.04, .12)], "lak", SAFETY)
-            p.pipe([u0, u0 + [0, 0, 1.0], u1 + [0, 0, .95]], .03, "lak", SAFETY, 8)
-            p.cyl((q_, -29.2 + s * 1.6, G), (q_, -29.2 + s * 1.6, G + 2.57), .05, "lak", SAFETY, 8)
-    p.box(a, b, -31.1, -27.3, G + 1.54, G + 1.62, "traanplaat", "#c9ced2", .01)
-    for q_ in (a, b):
-        p.box(q_ - .04, q_ + .04, -31.1, -27.3, G + 1.46, G + 1.66, "lak", SAFETY, .01)
-        p.cyl((q_, -30.9, G + 2.57), (q_, -27.5, G + 2.57), .03, "lak", SAFETY, 8)
     q = Part().pipe(np.column_stack([circle(0, 0, .42, 24), np.full(24, 0.)]), .04, "lak", ROOD, 8, loop=True)
     for t in (0, PI / 3, 2 * PI / 3):
         q.cyl((-.42 * math.cos(t), -.42 * math.sin(t), 0), (.42 * math.cos(t), .42 * math.sin(t), 0), .025, "lak", ROOD, 6)
@@ -1036,34 +1005,10 @@ def tuin():
 
 # ------------------------------------------------------------ the two landing circles and all the ground
 def cirkels():
-    """Two round islands of concrete. The shore runs away under them: the first stands with its back in the beach, the second in the sea, so they have sides down to
-    the sand, a thick rim in the colours of a lifebuoy, tyres, a walkway from the one to the other and steps out of the water (solids: lanceerplan.py, landen)."""
     p = Part()
-    R = L.CIRCLE_R
     for k, (x, y) in enumerate(L.CIRCLES):
         z = G + .014
-        p.plate(circle(x, y, R, 72), (), z, 0, "grondhof")
-        foot = L.CIRCLE_FOOT[k]
-        p.lathe([(R, foot), (R, -.15)], "beton", "#4f5845", 72, (x, y, 0))                          # always wet, green
-        p.lathe([(R, -.15), (R, .30)], "beton", "#77796a", 72, (x, y, 0))                           # where the waves come
-        p.lathe([(R, .30), (R, 2.2)], "beton", "#cbc6ba", 72, (x, y, 0))
-        p.lathe([(R + .06, 1.18), (R + .06, 1.42)], "laknieuw", BLAUW if k else ZON, 72, (x, y, 0))
-        for i in range(16):                                                                          # the rim: a lifebuoy
-            t = np.linspace(i, i + 1, 6) / 16 * 2 * PI
-            a = np.arange(14) / 14 * 2 * PI
-            p.sweep(np.column_stack([x + (R + .02) * np.cos(t), y + (R + .02) * np.sin(t), t * 0 + G - .43]), np.stack([np.cos(a), np.sin(a)], 1) * .44, "laknieuw",
-                    "#f4f4ee" if i % 2 else SIGNAL, caps=False, hard=80)
-        for i in range(12):                                                                          # old tyres, for the boats
-            t = 2 * PI * (i + .5) / 12
-            if k == 0 and math.cos(t) < .1:
-                continue                                                                             # that side is in the sand
-            if k and (abs(math.sin(t)) < .3 and math.cos(t) < 0):
-                continue                                                                             # there are the steps
-            c, s_ = math.cos(t), math.sin(t)
-            q = np.arange(20) / 20 * 2 * PI
-            at = np.array([x + (R + .30) * c, y + (R + .30) * s_, .95])
-            p.pipe(at + np.column_stack([-s_ * np.cos(q) * .62, c * np.cos(q) * .62, np.sin(q) * .62]), .24, "lak", "#24282c", 10, loop=True)
-            p.cyl(at + [0, 0, .6], (x + (R + .1) * c, y + (R + .1) * s_, 2.2), .03, "staal", "#53585d", 6)
+        p.plate(circle(x, y, 17.0, 72), (), z, 0, "grondhof")
         z += .010
         flatten(p, circle(x, y, 13.4, 72), z, "lijnhof", BLAUW)
         z += .006
@@ -1074,60 +1019,7 @@ def cirkels():
         cijfers(p, str(k + 1), x - 10.2, y + 9.6, z, 3.4, "lijnhof", SAFETY, PI / 2)
         a = np.arange(24) / 24 * 2 * PI
         for t in a:
-            if abs(math.cos(t)) < .19 and math.sin(t) * (1 - 2 * k) > 0:
-                continue                                                                             # the walkway begins there
             p.lathe([(.22, 0), (.22, .05), (.13, .10), (.01, .11)], "bordlicht", "#58d0ff" if k else "#ffd24a", 12, (x + 16.6 * math.cos(t), y + 16.6 * math.sin(t), G + .02))
-    # the apron from the end of the path to the first circle
-    x0, x1, y0, y1 = L.APRON
-    p.box(x0, x1, y0, y1, -1.6, G + .006, "beton", "#cbc6ba", 0)
-    p.plate(rect(x0, x1, y0, y1), (), G + .011, 0, "grondhof")
-    for q in (x0 + .25, x1 - .25):
-        lijn(p, [(q, y0 + .2), (q, y1 - .6)], .16, G + .020, "lijnhof", SAFETY)
-    # the walkway over the water: a deck on three pairs of legs, railings with lifebuoys, a dashed line and small lights
-    x0, x1, y0, y1 = L.WALKWAY
-    mid = (x0 + x1) / 2
-    p.box(x0, x1, y0 - .3, y1 + .3, G - .55, G + .004, "beton", "#cbc6ba", 0)
-    p.plate(rect(x0, x1, y0 - .3, y1 + .3), (), G + .010, 0, "grondhof")
-    lijn(p, [(mid, y0 + .4), (mid, y1 - .4)], .16, G + .020, "lijnhof", "#f4f4ee", (1.6, 1.4))
-    for s_ in (-1, 1):
-        e = mid + s_ * (x1 - x0) / 2
-        p.box(e - .12, e + .12, y0, y1, G - .62, G + .16, "laknieuw", SIGNAL, .03)
-        reling(p, [(e, y0 + .1, G), (e, y1 - .1, G)], 1.1, 2.35, "laknieuw", "#f4f4ee", .034)
-        for i, yy in enumerate(np.linspace(y0 + 4, y1 - 4, 5)):
-            q = np.arange(24) / 24 * 2 * PI
-            for h_ in range(4):                                                                       # a lifebuoy in four colours of two
-                w = np.linspace(h_, h_ + 1, 7) / 4 * 2 * PI
-                p.pipe(np.column_stack([w * 0 + e - s_ * .13, yy + .30 * np.cos(w), G + .66 + .30 * np.sin(w)]), .085, "laknieuw", SIGNAL if h_ % 2 else "#f4f4ee", 10, caps=False)
-        for yy in np.arange(y0 + 1.5, y1 - 1, 4.):
-            p.lathe([(.12, 0), (.12, .05), (.02, .09)], "bordlicht", "#ffd24a", 10, (e - s_ * .36, yy, G + .012))
-    for yy in L.LEGS_AT:
-        for s_ in (-1, 1):
-            e = mid + s_ * 2.1
-            p.lathe([(.62, -4.6), (.62, -.15)], "beton", "#4f5845", 24, (e, yy, 0))
-            p.lathe([(.62, -.15), (.62, .30)], "beton", "#77796a", 24, (e, yy, 0))
-            p.lathe([(.62, .30), (.62, G - .95)], "beton", "#cbc6ba", 24, (e, yy, 0))
-        p.box(x0 + .25, x1 - .25, yy - .7, yy + .7, G - .98, G - .54, "beton", "#c3beb2", .06)
-    # the steps out of the sea, on the side of the beach
-    xa, xb, yy, w, za, zb, n = L.SEA_STEPS
-    for i in range(n):                                                                                # from the water up; every step stands on the sand
-        q0, q1 = xa + (xb - xa) * i / n, xa + (xb - xa) * (i + 1) / n
-        top = za + (zb - za) * (i + 1) / n
-        p.box(q0, xb + .5, yy - w, yy + w, top - (zb - za) / n - .02, top, "beton", "#77796a" if top < .35 else "#dedbd2", .015)
-        if top > .3:
-            p.box(q0 - .004, q0 + .10, yy - w + .1, yy + w - .1, top - .02, top + .004, "laknieuw", SAFETY, 0)
-    for s_ in (-1, 1):                                                                                # their cheeks, that go down into the sand
-        q = Part()
-        P = np.array([(xa - .1, za - 1.6), (xb + .3, za - 1.6), (xb + .3, zb - .02), (xb, zb - .02), (xa - .1, za - .02)])
-        for f_ in (-1, 1):
-            opvlak(p, np.column_stack([P[:, 0] * f_, P[:, 1]]) if f_ > 0 else np.column_stack([-P[:, 0], P[:, 1]])[::-1], (0, yy + s_ * w + f_ * .16, 0), (f_, 0, 0), (0, 0, 1), "beton", "#c3beb2")
-        p.box(xa - .1, xa - .08, yy + s_ * w - .16, yy + s_ * w + .16, za - 1.6, za - .02, "beton", "#77796a", 0)
-        d = np.array([xb - xa, 0, zb - za]); nrm = np.array([-(zb - za), 0, xb - xa]) / np.hypot(xb - xa, zb - za)
-        A = np.array([xa - .1, yy + s_ * w, za - .02])
-        B = np.array([xb + .05, yy + s_ * w, zb - .02])
-        p.sheet([[A + [0, -.16, 0], B + [0, -.16, 0]], [A + [0, .16, 0], B + [0, .16, 0]]], "beton", "#dedbd2", None, False, two=True)
-        p.pipe([A + [.3, 0, 0], A + [.3, 0, 1.0], B + [0, 0, .95], B + [0, 0, 0]], .045, "laknieuw", SIGNAL, 10)
-        for t in (.35, .68):
-            p.cyl(A + (B - A) * t, A + (B - A) * t + [0, 0, .97], .035, "laknieuw", SIGNAL, 8)
     return p
 
 
@@ -1345,12 +1237,7 @@ bouw = lambda: dict(LanceerBerg=berg, LanceerTafel=tafel, LanceerToren=toren, La
 
 
 def foto(obs, out, put):
-    to_blender(Part().box(-330, 180, -340, 186, 2.4, G - .0, "turf", "#ffffff", 0).box(-330, 40, 186, 390, 2.4, G - .0, "turf", "#ffffff", 0), "gras", material)
-    X, Y = np.meshgrid(np.linspace(40, 180, 71), np.linspace(186, 390, 103), indexing="ij")          # the shore as it runs there (IslandFormer.cpp, Land)
-    x_, y_ = X + 3560, Y + 10
-    e_ = np.sqrt((x_ / 4030) ** 2 + (y_ / 3350) ** 2)
-    r_ = np.clip((1.002 - e_ + .052 * np.sin(x_ * .0041 + y_ * .005) + .024 * np.cos(.013 * y_ - .007 * x_) + .016 * np.cos(.009 * x_)) * 14, 0, 1)
-    to_blender(Part().sheet(np.stack([X, Y, -4 + 7 * r_ * r_ * (3 - 2 * r_)], 2), "stone", "#d9c596", two=True), "strand", material)
+    to_blender(Part().box(-330, 180, -340, 390, 2.4, G - .0, "turf", "#ffffff", 0), "gras", material)
     to_blender(Part().box(-900, 900, -900, 900, -.5, -.2, "stone", "#2f6f80", 0), "zee", material)
     for n in obs:
         if n in ("LanceerKussen", "LanceerSchotelTop") or n.startswith(("LanceerVaan", "Zoeklicht")):
@@ -1378,15 +1265,6 @@ def foto(obs, out, put):
     put("LanceerArm", 0, 0, SEAT); put("LanceerKraanTop", 0, -24, L.TOWER_TOP + .8, .36); put("LanceerSlede", 0, -18.6, 66.0); put("LanceerVang", 5.6, -18.6, 66.0, -2.9)
     d = put("LanceerDeksel", L.SHAFT[0], L.SHAFT[1], DECK - .05); d = put("LanceerDeksel", L.SHAFT[0], L.SHAFT[1], DECK - .05, PI)
     stage(0)
-    beeld(out / "lm1.png", (56, -14, 4.8), (53, -29, 3.6), 24)
-    beeld(out / "lm2.png", (104, -46, 6), (92, -62, 8), 20)
-    beeld(out / "lm3.png", (112, -56, 14), (97, -58, 13), 26)
-    beeld(out / "lk1.png", (95, 172, 4.7), (112, 222, 3), 22)
-    beeld(out / "lk2.png", (70, 262, 3.6), (112, 244, 2), 20)
-    beeld(out / "lk3.png", (162, 250, 3.5), (108, 246, 1.5), 22)
-    beeld(out / "lk4.png", (80, 291, 1.6), (100, 283, 2.4), 24)
-    beeld(out / "lk5.png", (112, 218, 4.7), (112, 285, 3), 24)
-    beeld(out / "lk6.png", (150, 160, 26), (108, 250, 2), 24)
     beeld(out / "lz.png", (28, -72, 5.2), (24, -66, 4.2), 24)
     beeld(out / "lg.png", (-196, -10, 5.5), (-226, -36, 6), 22)
     beeld(out / "lh.png", (-231, -40, 8.2), (0, -6, 34), 20)

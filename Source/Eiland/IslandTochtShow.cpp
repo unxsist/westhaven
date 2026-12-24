@@ -178,10 +178,10 @@ void AIslandPilot::TochtLicht(bool Binnen,bool Zaal,double Dt)
     using namespace tochtshow; auto& S=*TochtShow; const auto& T=*Game.tocht; const Berg& B=T.berg; const FVector Eye=Camera->GetComponentLocation()*.01; const double Klok=T.klok;
     struct FWil { FVector At; FLinearColor Tint; double Kracht,Reik; }; TArray<FWil,TInlineAllocator<12>> Wil;
     if(Zaal) {
-        const double Flakker=.94+.04*FMath::Sin(Klok*2.3)+.03*FMath::Sin(Klok*5.1),Heet=1.+1.4*S.Heet; const FLinearColor Lava(1.f,.36f,.10f);
-        for(double H:{35.,150.,275.}) { const auto Q=hol::Pool(33.,H*hol::Rad); Wil.Add({FVector(Q.x,Q.y,hol::Lava0+13.),Lava,IslandTune(TEXT("tochtlava"),2800.)*Flakker*Heet,130.}); }
-        Wil.Add({FVector(hol::Cx,hol::Cy,hol::Vloer0+34.),FLinearColor(1.f,.52f,.34f),IslandTune(TEXT("tochthoog"),2200.)*Heet,110.});      // a little light for the middle of the walls; the vault above it stays dark
-        Wil.Add({FVector(hol::Cx,hol::Cy,hol::Vloer0+100.),FLinearColor(.60f,.80f,1.f),IslandTune(TEXT("tochtdag"),1700.),120.});
+        const double Flakker=.94+.04*FMath::Sin(Klok*2.3)+.03*FMath::Sin(Klok*5.1),Heet=1.+1.4*S.Heet; const FLinearColor Lava(1.f,.42f,.13f);
+        for(double H:{35.,150.,275.}) { const auto Q=hol::Pool(33.,H*hol::Rad); Wil.Add({FVector(Q.x,Q.y,hol::Lava0+13.),Lava,IslandTune(TEXT("tochtlava"),9000.)*Flakker*Heet,130.}); }
+        Wil.Add({FVector(hol::Cx,hol::Cy,hol::Vloer0+72.),FLinearColor(1.f,.60f,.38f),IslandTune(TEXT("tochthoog"),14000.)*Heet,150.});
+        Wil.Add({FVector(hol::Cx,hol::Cy,hol::Vloer0+100.),FLinearColor(.60f,.80f,1.f),IslandTune(TEXT("tochtdag"),6000.),120.});
         Wil.Add({Bij(-9.,-4.,9.),FLinearColor(1.f,.72f,.45f),IslandTune(TEXT("tochtdraak"),1500.)*(.8+.4*B.Adem()),46.});
         // A crystal that rings lights up what stands round it.
         int Beste=-1; float Meest=.05f; for(int i=0;i<Berg::Klokken;i++) if(B.klokGloed[size_t(i)]>Meest) { Meest=B.klokGloed[size_t(i)]; Beste=i; }

@@ -2,10 +2,8 @@
 // glass while he floats, and from under him when the siren sounds, up after him into the sky. How it goes is in Game.werf.wind (IslandWindhal.cpp).
 #include "IslandGame.h"
 #include "IslandNaamklank.h"
-double IslandTune(const TCHAR* Key,double Value);
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/PointLightComponent.h"
 
 using namespace island;
 
@@ -55,13 +53,6 @@ void AIslandPilot::AnimateWindhal(double Dt)
 
     // ---- The lids: seen from far away as well.
     const double Open=Q.Open(); if(FMath::Abs(Open-S.Open)>1e-4) { S.Open=Open; for(int k=0;k<2;k++) if(S.Lid[k]) S.Lid[k]->SetWorldRotation(FQuat(FVector::UpVector,k?PI:0.)*FQuat(FVector::RightVector,-FMath::DegreesToRadians(104.)*Open)); }
-    // By day the lamps of the street are off and the sun does not come in here: then the great lamps under the roof burn. They reach no further than the walls.
-    const bool bLamps=bNear && Far<110. && Game.weather.Night()<.97;
-    if(bLamps && !S.Day[0]) for(int k=0;k<2;k++) {
-        auto* Lamp=NewObject<UPointLightComponent>(this); Lamp->SetupAttachment(RootComponent); Lamp->SetMobility(EComponentMobility::Movable); Lamp->SetIntensityUnits(ELightUnits::Candelas); Lamp->SetAttenuationRadius(2300.f); Lamp->SetSourceRadius(60.f);
-        Lamp->SetCastShadows(false); Lamp->SetLightColor(k?FLinearColor(1.f,.95f,.86f):FLinearColor(1.f,.90f,.74f)); Lamp->RegisterComponent(); Lamp->SetWorldLocation((k?FVector(Q_::X,Q_::Y+9.5,Ground+13.5):FVector(Q_::CX,Q_::CY+.5,Ground+15.))*100.); S.Day[k]=Lamp;
-    }
-    if(S.Day[0]) { const double Gives=IslandTune(TEXT("windlamp"),520.)*(1.-Game.weather.Night())*FMath::SmoothStep(0.,1.,(110.-Far)/25.); for(auto* Lamp:S.Day) { if(Lamp->IsVisible()!=bLamps) Lamp->SetVisibility(bLamps); if(bLamps) Lamp->SetIntensity(float(Gives)); } }
     if(!bNear) return;
 
     // ---- The fans: the harder it blows, the faster; the wheel turns on with every pull and comes to rest.
