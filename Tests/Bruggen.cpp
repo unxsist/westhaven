@@ -8,6 +8,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <set>
 #include <sstream>
@@ -24,24 +25,51 @@ static double Buis(double H,double zij,double z)
 static const Game* Baas=nullptr;
 static double Vloer(const Plan& p,const Waypoint& q) { double h=Baas?Baas->Floor(q.x,q.y,q.z+.3):Surface(q.x,q.y); for(const Block& b:p.muur) if(b.deck && std::abs(b.x-q.x)<30. && std::abs(b.y-q.y)<30. && b.Away(q.x,q.y)<=0. && b.top<q.z+.8) h=std::max(h,b.top); return h; }
 
-// The walls the game measures from everything that is drawn (Firm in IslandSolid.cpp; Tests/World.txt is the plan of the last dump): they stand on and beside the crossings too, and until
-// build 9 this test did not know them. Bruggen <file>: another plan. Bruggen kaal: none. Bruggen eigen: only those of my own parts, laid here by the game's own code (so without a new dump).
+// The boxes of every model as measured, so with what OwnBridge takes away again.
+struct Ruw { const char* mesh; int count; };
+static const Cut RuwRij[]={
+#include "IslandCuts.inl"
+};
+#define CUT_NAMES
+static const Ruw RuwNaam[]={
+#include "IslandCuts.inl"
+};
+#undef CUT_NAMES
+static Firm::Drawn Getekend(const Stuk& s,const std::vector<Cut>* cuts)
+{
+    Firm::Drawn d; d.cuts=cuts; d.x=s.x; d.y=s.y; d.z=s.z; const double c=std::cos(s.yaw/57.29578),t=std::sin(s.yaw/57.29578); d.ax[0][0]=c; d.ax[0][1]=t; d.ax[1][0]=-t; d.ax[1][1]=c; d.size[0]=s.sx; d.size[1]=s.sy; d.size[2]=s.sz; return d;
+}
+// The measured walls of my own parts, laid here by the game's own code (Firm in IslandSolid.cpp): as they are in the game, without a dump of it.
+static int Eigen(Game& g,const Plan& p)
+{
+    Firm firm(g); for(const Stuk& s:p.stuk) if(const auto* cuts=CutsOf(std::string("SM_Bruggen")+s.mesh)) firm.Add(Getekend(s,cuts),int(&s-p.stuk.data()));
+    const int n=firm.Settle(); std::vector<Waypoint> deur; for(int i=0;i<2;i++) deur.push_back({p.manden.x[i],p.manden.y[i],p.manden.boven[i]}); for(const Stair& t:p.trap) if(t.half<3.) { deur.push_back({t.x0,t.y0,t.z0}); const double L=std::hypot(t.x1-t.x0,t.y1-t.y0); deur.push_back({t.x0-(t.x1-t.x0)/L,t.y0-(t.y1-t.y0)/L,t.z0}); }
+    for(const Firm::Piece& q:firm.pieces) if(q.why==Firm::Added) for(const Waypoint& w:deur) if(q.b.Away(w.x,w.y)<.3 && q.b.top>w.z+.35 && q.b.low<w.z+1.5) std::printf("in the way at (%.1f,%.1f,%.1f): %s, %.2f to %.2f\n",w.x,w.y,w.z,p.stuk[size_t(q.tag)].mesh,q.b.low,q.b.top);
+    return n;
+}
+// The walls the game measures from everything that is drawn stand on and beside the crossings too. Tests/World.txt has those of the last dump; mine in there are as old as that dump (on 24 December
+// a repaired stair stayed shut in this test for a night), so whatever lies wholly inside a part of mine is left out and laid anew. Bruggen <file>: that plan as it is. Bruggen kaal: none. Bruggen eigen: only mine.
 static int Gemeten(Game& g,const Plan& p,const char* e)
 {
     if(e && !std::strcmp(e,"kaal")) return 0;
-    if(e && !std::strcmp(e,"eigen")) {
-        Firm firm(g); for(const Stuk& s:p.stuk) if(const auto* cuts=CutsOf(std::string("SM_Bruggen")+s.mesh)) { Firm::Drawn d; d.cuts=cuts; d.x=s.x; d.y=s.y; d.z=s.z; const double c=std::cos(s.yaw/57.29578),t=std::sin(s.yaw/57.29578); d.ax[0][0]=c; d.ax[0][1]=t; d.ax[1][0]=-t; d.ax[1][1]=c; d.size[0]=s.sx; d.size[1]=s.sy; d.size[2]=s.sz; firm.Add(d,int(&s-p.stuk.data())); }
-        const int n=firm.Settle(); std::vector<Waypoint> deur; for(int i=0;i<2;i++) deur.push_back({p.manden.x[i],p.manden.y[i],p.manden.boven[i]}); for(const Stair& t:p.trap) if(t.half<3.) { deur.push_back({t.x0,t.y0,t.z0}); const double L=std::hypot(t.x1-t.x0,t.y1-t.y0); deur.push_back({t.x0-(t.x1-t.x0)/L,t.y0-(t.y1-t.y0)/L,t.z0}); }
-        for(const Firm::Piece& q:firm.pieces) if(q.why==Firm::Added) for(const Waypoint& w:deur) if(q.b.Away(w.x,w.y)<.3 && q.b.top>w.z+.35 && q.b.low<w.z+1.5) std::printf("in the way at (%.1f,%.1f,%.1f): %s, %.2f to %.2f\n",w.x,w.y,w.z,p.stuk[size_t(q.tag)].mesh,q.b.low,q.b.top);
-        return n; }
+    if(e && !std::strcmp(e,"eigen")) return Eigen(g,p);
+    std::vector<Firm::Piece> mijn; int weg=0;
+    if(!e) {
+        std::map<std::string,std::vector<Cut>> ruw; const Cut* row=RuwRij; for(const Ruw& r:RuwNaam) { if(!std::strncmp(r.mesh,"SM_Bruggen",10)) { auto& its=ruw[r.mesh]; its.insert(its.end(),row,row+r.count); } row+=r.count; }
+        auto kopie=std::make_unique<Game>(g); Firm firm(*kopie); for(const Stuk& s:p.stuk) if(const auto at=ruw.find(std::string("SM_Bruggen")+s.mesh); at!=ruw.end()) firm.Add(Getekend(s,&at->second),0);
+        firm.Settle(); mijn=std::move(firm.pieces);
+    }
+    const auto VanMij=[&](const Block& b) { const double bc=std::cos(b.turn),bs=std::sin(b.turn); for(const Firm::Piece& q:mijn) { const double dx=b.x-q.b.x,dy=b.y-q.b.y; if(dx*dx+dy*dy>1600. || b.low<q.b.low-.8 || b.top>q.b.top+.8) continue; const double c=std::cos(q.b.turn),t=std::sin(q.b.turn); bool in=true;
+        for(double i:{-1.,1.}) for(double j:{-1.,1.}) { const double x=dx+bc*b.halfX*i-bs*b.halfY*j,y=dy+bs*b.halfX*i+bc*b.halfY*j; if(std::abs(x*c+y*t)>q.b.halfX+.2 || std::abs(-x*t+y*c)>q.b.halfY+.2) in=false; } if(in) return true; } return false; };
     std::ifstream in(e?e:"Tests/World.txt"); std::vector<Waypoint> bij; std::string line; int n=0;
     for(const Lijn& l:p.lijn) for(double s=-20.;s<=l.L+20.;s+=20.) bij.push_back(l.Op(s)); for(const auto& v:p.rivier) for(size_t i=0;i<v.pad.size();i+=20) bij.push_back({v.pad[i].x,v.pad[i].y,0.}); for(const Stair& t:p.trap) bij.push_back({t.x0,t.y0,0.});
     double x0=1.e9,x1=-1.e9,y0=1.e9,y1=-1.e9; for(const Waypoint& w:bij) { x0=std::min(x0,w.x-60.); x1=std::max(x1,w.x+60.); y0=std::min(y0,w.y-60.); y1=std::max(y1,w.y+60.); }
     while(std::getline(in,line)) if(!line.empty() && line[0]=='W') {
         Block b{}; int deck=0,firm=0; double turn=0.; if(std::sscanf(line.c_str()+1,"%lf %lf %lf %lf %lf %lf %d %lf %d",&b.x,&b.y,&b.halfX,&b.halfY,&b.top,&b.low,&deck,&turn,&firm)<9 || !firm || b.x<x0 || b.x>x1 || b.y<y0 || b.y>y1) continue;
         const double ver=50.+std::max(b.halfX,b.halfY); bool dicht=false; for(const Waypoint& w:bij) if(std::abs(w.x-b.x)<ver && std::abs(w.y-b.y)<ver) { dicht=true; break; } if(!dicht) continue;
-        b.turn=turn; b.deck=deck!=0; b.firm=true; b.stays=firm==2; b.goes=firm==3; if(b.low<-98.) b.low=-1.e9; g.walls.push_back(b); ++n; }
-    return n;
+        b.turn=turn; b.deck=deck!=0; b.firm=true; b.stays=firm==2; b.goes=firm==3; if(b.low<-98.) b.low=-1.e9; if(firm==2 && VanMij(b)) { ++weg; continue; } g.walls.push_back(b); ++n; }
+    if(e) return n;
+    const int zelf=Eigen(g,p); std::printf("%d walls of others, %d of mine left out of the dump, %d of mine laid by the game's own code\n",n,weg,zelf); return n+zelf;
 }
 // One stair, up or down, with the stick forward from its foot (its head): does he come to the other end?
 static bool Loopt(const Game& van,const Stair& t,bool op)
@@ -56,7 +84,7 @@ int main(int argc,char** argv)
     const Plan& p=Overgangen(); const char* only=std::getenv("BRUG"); const bool kort=std::getenv("KORT")!=nullptr; const auto fresh=std::make_unique<Game>(); Zet(*fresh); Baas=fresh.get();
     const auto kaal=std::make_unique<Game>(*fresh); { const int n=Gemeten(*fresh,p,argc>1?argv[1]:nullptr); std::printf("%d measured walls stand round the crossings\n",n); }
     // ---- Every stair on foot, up and down: what works with my own walls has to work with the measured ones.
-    if(!only) { int al=0,dicht=0,zelf=0; for(const Stair& t:p.trap) if(t.half<3.) for(bool op:{true,false}) { ++al; if(Loopt(*fresh,t,op)) continue; if(!Loopt(*kaal,t,op)) { ++zelf; continue; } ++dicht; NEED(false,"stair shut by a measured wall: (%.1f,%.1f) %.1f to %.1f, %s",t.x0,t.y0,t.z0,t.z1,op?"up":"down"); }
+    if(!only) { int al=0,dicht=0,zelf=0; for(const Stair& t:p.trap) if(t.half<3.) for(bool op:{true,false}) { ++al; if(Loopt(*fresh,t,op)) continue; if(!Loopt(*kaal,t,op)) { ++zelf; std::printf("not with the stick straight on, measured walls or none: (%.1f,%.1f) %.1f to %.1f, %s\n",t.x0,t.y0,t.z0,t.z1,op?"up":"down"); continue; } ++dicht; NEED(false,"stair shut by a measured wall: (%.1f,%.1f) %.1f to %.1f, %s",t.x0,t.y0,t.z0,t.z1,op?"up":"down"); }
       std::printf("stairs: %d walks, %d shut by a measured wall, %d that this straight walk does not manage without them either\n",al,dicht,zelf); }
     // ---- Every part that is asked for has been made.
     if(std::filesystem::exists("Art/Bruggen/maat")) { std::set<std::string> seen; const auto ask=[&](const char* m) { if(std::strcmp(m,"Tij") && seen.insert(m).second) NEED(std::filesystem::exists("Art/Bruggen/maat/"+std::string(m)+".json"),"model %s is not in Art/Bruggen",m); }; for(const Stuk& s:p.stuk) ask(s.mesh); for(const Los& l:p.los) ask(l.mesh); std::printf("%zu kinds of parts, %zu parts, %zu that move, %zu walls\n",seen.size(),p.stuk.size(),p.los.size(),p.muur.size()); }

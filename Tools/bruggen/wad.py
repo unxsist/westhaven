@@ -30,7 +30,7 @@ def dek(soort=0):
         P = np.column_stack([q[0] + np.cos(a) * r * 1.0, q[1] + np.sin(a) * r * 1.7, 0 * a + .009])
         M = np.array([q[0], q[1], .010])
         S = np.stack([np.vstack([P, P[:1]]), np.tile(M, (29, 1))], 1)
-        p.sheet(S, "gloss", rgb("#6d8790", .95), None, True, flip=True)
+        p.sheet(S, "gloss", rgb("#6d8790", .95), None, True)
     for _ in range(5):                                     # sand along the kerb, weed and shells in it
         s, u = rng.choice((-1, 1)), rng.uniform(-2.5, 2.5)
         p.ball((u, s * (RAND - 1.15 - rng.uniform(0, .5)), -.015), (rng.uniform(.5, 1.1), rng.uniform(.2, .45), rng.uniform(.03, .055)), "klei", rgb("#dcc79c", .05), 18, 6)

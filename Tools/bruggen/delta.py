@@ -132,8 +132,8 @@ def trap():
     pts = np.stack([G + rr * q[0] + u * q[1] for q in prof], 1)
     baan = np.linspace(0, len(REGENBOOG), len(x) - 1, endpoint=False).astype(int)
     C = np.array([rgb(REGENBOOG[i]) for i in baan], F)[:, None].repeat(len(prof) - 1, 1)
-    p.sheet(pts, "gloss", C, None, True, flip=True)
-    p.sheet(pts - u[:, None] * .05, "gloss", C, None, True)
+    p.sheet(pts, "gloss", C, None, True)
+    p.sheet(pts - u[:, None] * .05, "gloss", C, None, True, flip=True)
     for s in (-1, 1):
         p.pipe(G + rr * (-.80 + s * r) + u * .74, .065, "gloss", "#ffffff", 8)
     # the steps: level treads, one for every 17 centimetres
@@ -249,8 +249,8 @@ def kroon():
     u, v = np.meshgrid(U, V, indexing="ij")
     golf = 1 + .07 * np.cos(u * 16) * v
     R = np.stack([np.cos(u) * 3.1 * v * golf, np.sin(u) * 3.1 * v * golf, 8.55 - 1.45 * v ** 2.1 + .10 * np.cos(u * 16) * v], 2)
-    p.sheet(R, "verf", WIT, None, True, flip=False)
-    p.sheet(R - [0, 0, .09], "goud", WHITE, None, True, flip=True)
+    p.sheet(R, "verf", WIT, None, True, flip=True)
+    p.sheet(R - [0, 0, .09], "goud", WHITE, None, True)
     p.pipe(R[:-1, -1] - [0, 0, .04], .06, "straal", rgb("#ffe6bd", .8), 6, True)
     p.lathe([(.34, 0), (.30, .25), (.12, .5), (.10, 1.3), (.22, 1.45), (.26, 1.65), (.18, 1.85), (.05, 2.0), (.03, 3.2), (.001, 3.25)], "goud", WHITE, 20, (0, 0, 8.45))
     p.cyl((0, 0, 7.9), (0, 0, 8.5), .16, "goud", WHITE, 14)

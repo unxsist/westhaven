@@ -261,8 +261,8 @@ def krokkop():
         rr = 3.2 + 2.7 * R_
         z = 1.15 * R_ ** 2 * np.cos(A) ** 2 - .35 * R_ ** 1.5 * np.sin(A) ** 2
         S = np.stack([rr * np.cos(A), rr * np.sin(A) * np.where(np.sin(A) > 0, .92, 1.0), z], 2)          # in front it ends before the eyes
-        q.sheet(S + [0, 0, .1], "klei", rgb("#b87a3e"), None, True, flip=False)
-        q.sheet(S - [0, 0, .1], "klei", rgb("#8f5a2a"), None, True, flip=True)
+        q.sheet(S + [0, 0, .1], "klei", rgb("#b87a3e"), None, True, flip=True)
+        q.sheet(S - [0, 0, .1], "klei", rgb("#8f5a2a"), None, True, flip=False)
         q.pipe(S[:-1, -1], .14, "klei", rgb("#a56a32"), 8, True)
         b = Klei(.5)
         b.buis([(0, 0, -.2), (0, 0, 1.6), (0, 0, 3.2)], [3.25, 3.0, 2.2], "#b87a3e")

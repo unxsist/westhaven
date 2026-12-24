@@ -9,6 +9,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "plek"), str(HERE.parent / "stad")]
 import basis_plek as plek                      # Tools/plek/basis.py under another name (see bouw.py): both are called basis
 from basis_plek import *
+from kant import kant
 
 HERE = Path(__file__).resolve().parent          # the star brought that of the great buildings
 ROOT = HERE.parents[1]
@@ -28,6 +29,8 @@ def export(parts, fbx=True, loose=(), only=None):
         p = parts[name].pack()
         if not p.mats:
             continue
+        if name != "Tij":                                   # (that sheet is made by the game itself)
+            kant(p, name)                                   # what he would only see from behind is turned round, what he sees from both sides gets a back
         ob = to_blender(p, "SM_Bruggen" + name, material)
         obs[name] = ob
         P = np.concatenate([c[0][np.unique(c[1])] for l in p.mats.values() for c in l])
