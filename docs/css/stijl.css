@@ -1,0 +1,144 @@
+/* Westhaven. The game fills the screen; what is written stands on it. One family of letters (Cooper), one colour for what can be touched: the yellow of the stars in the game. */
+@font-face{font-family:Cooper;src:url(../letter/cooper.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:Cooper;src:url(../letter/cooper-i.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
+:root{--ster:#ffc917;--inkt:#05202e;--diep:#073b4f;--wit:#fffdf6;--rand:clamp(20px,4.4vw,72px);--vol:100svh}
+*,*::before,*::after{box-sizing:border-box;margin:0}
+html{background:var(--inkt);color:var(--wit);font:500 clamp(18px,.9vw + 14.5px,40px)/1.36 Cooper,Georgia,serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body{overflow-x:clip}
+img,video,canvas,svg{display:block}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ster);outline-offset:5px;border-radius:4px}
+.vol{position:relative;height:var(--vol);min-height:520px;overflow:hidden}
+.beeld,.beeld img,.beeld video,.beeld canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.groot{font-style:italic;font-weight:800;line-height:1.02;letter-spacing:-.018em;text-wrap:balance}
+.alleen-oor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.beeld video{opacity:0;transition:opacity .7s}
+.beeld video.loopt{opacity:1}
+.open .beeld video{transition:none}   /* the still picture is its first picture: no melting, else there are two planes */
+
+/* the opening: it stays where it is while the sea comes up over it */
+.open{position:sticky;top:0;z-index:0}
+.open .beeld img,.open .beeld video{object-position:var(--ox,50%) var(--oy,50%)}
+@media (min-aspect-ratio:2/1){.open{--oy:18%}}   /* a very wide screen cuts off above and below: keep the sky for the word */
+.open::after{content:"";position:absolute;inset:0;background:linear-gradient(#4a1c4a52,#4a1c4a00 40%),linear-gradient(#04202e00 62%,#04202ea6);pointer-events:none}
+.kop{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(52px,6.2svh,96px) var(--rand) clamp(26px,5svh,54px);text-align:center}
+.merk{width:min(100%,clamp(330px,56vw,1700px));margin-top:0}
+.merk svg{width:100%;height:auto;filter:drop-shadow(0 .05em .42em #5a163866)}
+/* the plane comes over first, then the word */
+@keyframes komt-op{from{opacity:0;translate:0 .22em;scale:.965}}
+.js .merk{animation:komt-op 1.1s cubic-bezier(.16,.9,.3,1) .75s backwards}
+.js .voet{animation:komt-op .9s ease-out 1.5s backwards}
+.voet{display:flex;flex-direction:column;align-items:center;gap:clamp(16px,2.6svh,26px)}
+@media (min-aspect-ratio:5/4){.voet{align-self:flex-end;align-items:flex-start;text-align:left;margin-right:clamp(0px,3vw,120px)}.speel{margin-left:-14px}}
+.zin{font-style:italic;font-weight:600;font-size:clamp(21px,1.5vw + 15px,62px);line-height:1.16;letter-spacing:-.01em;text-wrap:balance;text-shadow:0 1px 22px #04202eb3}
+.speel{text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:.55em;padding:6px 10px;border-radius:99px;text-shadow:0 1px 16px #04202ecc}
+.speel svg{width:clamp(56px,3vw + 42px,130px);height:auto;transition:transform .5s cubic-bezier(.2,1.7,.4,1)}
+.speel:hover svg,.speel:focus-visible svg{transform:rotate(-14deg) scale(1.12)}
+.taal{position:absolute;z-index:4;top:max(14px,env(safe-area-inset-top));right:var(--rand);font-size:clamp(16px,.5vw + 13px,26px);font-weight:600;text-decoration:none;padding:10px 0;text-shadow:0 1px 12px #04202e99}
+.taal:hover{text-decoration:underline;text-underline-offset:.25em}
+
+/* the journey: one picture that stands still while the page goes by under it */
+.reis{position:relative;z-index:1;height:calc(var(--vol)*var(--lang,9))}
+.plak{position:sticky;top:0;height:var(--vol);min-height:520px;overflow:hidden;background:var(--diep);will-change:clip-path}
+.niets{position:absolute;inset:0;z-index:3;display:grid;place-content:center;text-align:center;padding:0 var(--rand);font-size:clamp(42px,6.6vw,210px);opacity:var(--woord,1);translate:0 calc((1 - var(--woord,1))*-9svh);pointer-events:none}
+.niets span{max-width:13ch}
+.plak::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(#7fe3dd 0,#1fa3ad 26px,#0b7288 15svh,#065067 44svh,#04303f 86svh) 0 calc(var(--water,-36px) - 26px) no-repeat,#04303f;opacity:var(--diepte,1);pointer-events:none}
+.golf{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:4;fill:none;stroke-linejoin:round;pointer-events:none}
+.golf path:first-child{stroke:#c9fff4;stroke-width:26;opacity:.28}
+.golf path:last-child{stroke:#f4fffb;stroke-width:7;opacity:.9}
+
+/* the film with sound */
+.film{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:#000}
+.film::backdrop{background:#000}
+.film video{width:100%;height:100%;object-fit:contain}
+.film form{position:absolute;top:max(14px,env(safe-area-inset-top));right:var(--rand);z-index:1}
+.film button{font:600 18px/1 Cooper,serif;color:var(--wit);background:none;border:0;padding:14px 0;cursor:pointer;text-shadow:0 1px 10px #000}
+
+/* together: the same second, seen by two */
+.samen{position:relative;z-index:2}
+.schuif{--x:50%;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize}
+.schuif .rechts{clip-path:inset(0 0 0 var(--x))}
+.samen .links::after,.samen .rechts::after{content:"";position:absolute;inset:0;background:linear-gradient(#04202e00 58%,#04202eb8)}
+@media (min-aspect-ratio:2/1){.samen .rechts img,.samen .rechts video{object-position:50% 16%}}   /* a very wide screen: his head stays in the picture */
+.lijn{position:absolute;z-index:3;top:0;bottom:0;left:var(--x);width:0;border:0;padding:0;background:none;color:inherit;cursor:ew-resize}
+.lijn::before{content:"";position:absolute;inset:0 -2px;background:var(--wit)}
+.lijn svg{position:absolute;top:50%;left:0;width:clamp(74px,5vw + 40px,120px);translate:-50% -50%;overflow:visible;filter:drop-shadow(0 4px 14px #04202e80)}
+@media (max-aspect-ratio:4/5){.lijn svg{top:62%}}   /* never on top of the friend */
+.zeg{position:absolute;z-index:2;bottom:clamp(30px,6svh,70px);font-size:clamp(25px,3.6vw,120px);max-width:min(9.4ch,42vw);text-shadow:0 1px 24px #04202e8c}
+.zeg.l{left:var(--rand)}.zeg.r{right:var(--rand);text-align:right}
+
+/* every next part comes up over the one before with the edge of the sea */
+.kaart,.parade,.samen,.wonder,.eigen,.groei,.nacht,footer{--golf:clamp(20px,2vw,46px);margin-top:calc(var(--golf)*-1);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 30' preserveAspectRatio='none'%3E%3Cpath d='M0%2019.1L19%2020.4L38%2020.2L56%2020.3L75%2021.0L94%2021.1L112%2020.2L131%2019.5L150%2020.5L169%2022.6L188%2023.6L206%2021.2L225%2016.3L244%2011.2L262%208.2L281%207.0L300%206.3L319%205.8L338%206.4L356%208.9L375%2012.1L394%2013.5L412%2012.5L431%2010.8L450%2010.9L469%2013.7L487%2017.8L506%2021.0L525%2022.9L544%2024.4L562%2025.8L581%2025.9L600%2023.4L619%2018.7L638%2014.4L656%2012.9L675%2013.7L694%2014.6L712%2013.8L731%2011.7L750%209.8L769%208.8L788%207.6L806%205.6L825%204.1L844%205.2L862%209.5L881%2015.1L900%2019.1V31H0Z'/%3E%3C/svg%3E") 0 0/clamp(700px,64vw,2200px) var(--golf) repeat-x,linear-gradient(#000 0 0) 0 calc(var(--golf) - 1px)/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 30' preserveAspectRatio='none'%3E%3Cpath d='M0%2019.1L19%2020.4L38%2020.2L56%2020.3L75%2021.0L94%2021.1L112%2020.2L131%2019.5L150%2020.5L169%2022.6L188%2023.6L206%2021.2L225%2016.3L244%2011.2L262%208.2L281%207.0L300%206.3L319%205.8L338%206.4L356%208.9L375%2012.1L394%2013.5L412%2012.5L431%2010.8L450%2010.9L469%2013.7L487%2017.8L506%2021.0L525%2022.9L544%2024.4L562%2025.8L581%2025.9L600%2023.4L619%2018.7L638%2014.4L656%2012.9L675%2013.7L694%2014.6L712%2013.8L731%2011.7L750%209.8L769%208.8L788%207.6L806%205.6L825%204.1L844%205.2L862%209.5L881%2015.1L900%2019.1V31H0Z'/%3E%3C/svg%3E") 0 0/clamp(700px,64vw,2200px) var(--golf) repeat-x,linear-gradient(#000 0 0) 0 calc(var(--golf) - 1px)/100% 100% no-repeat}
+.parade,.wonder:nth-of-type(odd),.nacht{-webkit-mask-position:-300px 0,0 calc(var(--golf) - 1px);mask-position:-300px 0,0 calc(var(--golf) - 1px)}
+
+/* the map: as high as the screen; on a narrow one it can be pulled along sideways */
+.kaart,.parade,.wonder,.nacht{z-index:2;background:var(--diep)}
+.veld{position:absolute;inset:0;overflow:auto hidden;scrollbar-width:none;outline:0;overscroll-behavior-x:contain}
+.veld::-webkit-scrollbar{display:none}
+.land{position:relative;width:max(100%,calc(max(var(--vol),520px)*16/9));aspect-ratio:16/9;top:50%;translate:0 -50%}
+@media (min-aspect-ratio:1/1){html:not(.js) .veld{overflow:hidden}html:not(.js) .land{left:50%;translate:-50% -50%}}
+.sterren{list-style:none;padding:0;position:absolute;inset:0}
+.sterren li{position:absolute;translate:-50% -50%}   /* the star itself stands on the place, its name hangs under it */
+.sterren a{position:relative;display:block;text-decoration:none;font-weight:700;padding:8px;outline-offset:0;text-shadow:0 1px 14px #04202ecc}
+.sterren svg{width:clamp(46px,3.2vw,92px);transition:transform .5s cubic-bezier(.2,1.7,.4,1);filter:drop-shadow(0 3px 7px #04202e80)}
+@keyframes wieg{50%{rotate:9deg;scale:1.08}}
+.sterren svg{animation:wieg 3.4s ease-in-out infinite}.sterren li:nth-child(3n) svg{animation-duration:4.3s}.sterren li:nth-child(3n+1) svg{animation-duration:3.8s;animation-direction:reverse}
+.sterren a:hover svg,.sterren a:focus-visible svg{transform:scale(1.3) rotate(-14deg)}
+.sterren span{position:absolute;left:50%;top:calc(100% - 6px);translate:-50% 0;white-space:nowrap}
+.sterren span,.dag{-webkit-text-stroke:.24em #05202ee6;paint-order:stroke fill;stroke-linejoin:round}   /* names on a map: a dark edge round the letters, as on a paper map */
+@media (max-aspect-ratio:4/5){.sterren span{font-size:16px;white-space:normal;width:max-content;max-width:7.2em;text-align:center;text-wrap:balance;line-height:1.08}}
+.sterren .boven span{top:auto;bottom:calc(100% - 6px)}   /* two stars close together: the name of the upper one stands above it */
+.land .beeld::after{content:"";position:absolute;inset:0 0 auto;height:30%;background:linear-gradient(#04202ec4,#04202e00);pointer-events:none}
+.kaart>.zeg{left:var(--rand);top:clamp(26px,5svh,60px);bottom:auto;max-width:none;pointer-events:none}
+.plek{position:absolute;inset:0;z-index:5;visibility:hidden;clip-path:circle(0 at var(--ox,50%) var(--oy,50%));transition:clip-path .75s cubic-bezier(.5,0,.15,1),visibility 0s .75s;background:var(--inkt)}
+.plek.is-open,html:not(.js) .plek:target{visibility:visible;clip-path:circle(150% at var(--ox,50%) var(--oy,50%));transition-delay:0s}
+.plek::after,.wonder::after,.parade::after,.nacht::after{content:"";position:absolute;inset:0;background:linear-gradient(#04202e00 58%,#04202eb0);pointer-events:none}
+.plek figcaption{position:absolute;z-index:2;left:var(--rand);bottom:clamp(30px,6svh,70px);font-size:clamp(40px,6vw,190px);text-shadow:0 1px 24px #04202e8c}
+.plek .weg{position:absolute;z-index:3;top:max(14px,env(safe-area-inset-top));right:calc(var(--rand) - 14px)}
+.weg svg{width:clamp(62px,3.6vw + 30px,110px);transition:transform .5s cubic-bezier(.2,1.7,.4,1)}.weg:hover svg{transform:rotate(18deg)}
+
+/* the parade and the small wonders: one picture, one sentence */
+.wat{display:inline-block;transition:opacity .2s,translate .35s cubic-bezier(.2,1.4,.4,1)}
+.wat.weg{opacity:0;translate:0 .3em}
+.parade .zeg,.wonder .zeg,.nacht .zeg{font-size:clamp(34px,5vw,160px);max-width:none;left:var(--rand);right:var(--rand)}
+.wonder.hond .zeg,.wonder.muis .zeg{text-align:right}
+.wonder.dino .zeg{top:clamp(30px,7svh,90px);bottom:auto}
+.wonder.dino::after{background:linear-gradient(#04202ea0,#04202e00 40%)}
+
+/* his own cars */
+.eigen{position:relative;z-index:2;background:var(--diep);display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(28px,5vw,110px);align-items:center;padding:clamp(70px,14svh,190px) var(--rand)}
+.raam{position:relative;aspect-ratio:1360/820;border-radius:clamp(12px,1.2vw,26px);overflow:hidden;box-shadow:0 30px 80px #04202e99}
+.eigen h2{font-size:clamp(38px,4.6vw,150px);margin-bottom:.5em}
+.eigen p{max-width:34ch;text-wrap:pretty}
+.mods+.mods{margin-top:.7em}
+.mods{margin-top:1.4em;max-width:44ch!important;font-size:max(15px,.78em);color:#cfe6ea}
+@media (max-aspect-ratio:1/1){.eigen{grid-template-columns:minmax(0,1fr)}}@media (max-aspect-ratio:4/5){.raam{aspect-ratio:860/820}}
+
+/* then and now: the same window, the words on the other side */
+.groei{position:relative;z-index:2;background:#0a5266;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:clamp(28px,5vw,110px);align-items:center;padding:clamp(70px,14svh,190px) var(--rand)}
+.groei .raam{aspect-ratio:16/9;isolation:isolate}
+.groei h2{font-size:clamp(38px,4.6vw,150px);margin-bottom:.5em}
+.groei .tekst p{max-width:30ch;text-wrap:pretty}
+.groei .lijn svg{width:clamp(58px,3vw + 30px,92px)}
+.dag{position:absolute;z-index:2;bottom:clamp(10px,1.4vw,26px);font-weight:700;font-size:clamp(16px,1vw + 8px,34px);text-shadow:0 1px 4px #04202e,0 1px 16px #04202e;pointer-events:none}.dag.l{left:clamp(14px,1.6vw,30px)}.dag.r{right:clamp(14px,1.6vw,30px)}
+@media (max-aspect-ratio:1/1){.groei{grid-template-columns:minmax(0,1fr)}.groei .raam{order:-1}}
+
+.nacht .zeg{text-align:center;font-size:clamp(44px,8vw,260px)}
+footer{position:relative;z-index:2;background:var(--inkt);padding:clamp(56px,11svh,150px) var(--rand) clamp(40px,7svh,90px);text-align:center;display:grid;justify-items:center;gap:clamp(22px,4svh,44px)}
+.staat{max-width:32ch;font-size:clamp(21px,1.3vw + 14px,48px);line-height:1.3;font-weight:600;text-wrap:balance}
+.code{display:inline-flex;align-items:center;gap:.5em;font-weight:700;text-underline-offset:.25em;padding:8px}
+.code svg{width:46px;transition:transform .5s cubic-bezier(.2,1.7,.4,1)}.code:hover svg{transform:rotate(-14deg) scale(1.15)}
+.kleintjes{max-width:74ch;font-size:max(15px,.76em);line-height:1.6;color:#b9d3d9;text-wrap:pretty}
+
+/* without script, or for who wants no movement: the journey as pictures below each other */
+.stil{display:none}
+html:not(.js) .reis,html.rustig .reis{height:auto}
+html:not(.js) .plak,html.rustig .plak{position:relative}
+html:not(.js) .plak canvas,html.rustig .plak canvas{display:none}
+html:not(.js) .stil,html.rustig .stil{display:block}
+.stil{background:var(--inkt)}
+.stil div{position:sticky;top:0}
+.stil img{width:100%;height:var(--vol);object-fit:cover}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.tekst{position:relative;z-index:1}   /* above the shadow of the window */
