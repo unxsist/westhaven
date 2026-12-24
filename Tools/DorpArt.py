@@ -260,7 +260,7 @@ for plan_file in sorted((ART/"stats").glob("*.json")):
     file=ART/(mesh+".fbx")
     if not file.exists():
         problems.append("%s is missing"%file); continue
-    mark=digest(plan["digest"],"2" if "sneeuw" in plan["slots"] else "1"); before=len(problems)
+    mark=digest(plan["digest"],"2" if "sneeuw" in plan["slots"] else "3" if "riet" in plan["slots"] else "1"); before=len(problems)
     if fresh(mesh,mark):
         count+=1; continue
     if lib.does_asset_exist(path) and not lib.delete_asset(path):

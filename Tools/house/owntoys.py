@@ -70,6 +70,7 @@ def picture(by, file):
 
 
 if __name__ == "__main__":
+    (OUT / "Props").mkdir(parents=True, exist_ok=True)
     table = json.loads((OUT / "props.json").read_text()); minis = {k: v for k, v in json.loads((OUT / "minis.json").read_text()).items() if not k.startswith("mini_")}; table["props"] = {k: v for k, v in table["props"].items() if not k.startswith("toy_")}
     for place, (name, paint, long, high) in PLACES.items():
         for kind, most in SIZES.items():

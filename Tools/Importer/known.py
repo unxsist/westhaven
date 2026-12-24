@@ -66,11 +66,31 @@ TYPES = {"PLANE": "plane", "HELI": "heli", "BLIMP": "airliner", "BOAT": "speedbo
 CLASSES = {"SUPER": "fast", "SPORT": "fast", "OPEN_WHEEL": "racing", "OFF_ROAD": "jeep", "SUV": "jeep", "VAN": "van", "COMMERCIAL": "lorry", "INDUSTRIAL": "lorry", "UTILITY": "lorry", "SERVICE": "bus", "MOTORCYCLE": "motorbike", "MILITARY": "lorry"}
 
 
-def guess(index, model, raw, files):
-    """Name and kind for a ride that isn't on the list, out of what the maker wrote down with it."""
+# The colour a maker picked is a number between 0 and 159. Which number is which broad colour, first number of every stretch:
+COLOURS = [(0, "#20282d"), (3, "#aeb9bf"), (7, "#59646b"), (11, "#20282d"), (14, "#aeb9bf"), (15, "#20282d"), (17, "#aeb9bf"), (19, "#59646b"), (21, "#20282d"), (23, "#aeb9bf"), (27, "#e2261c"), (36, "#ff8a1f"), (37, "#ffc917"), (38, "#ff8a1f"),
+           (39, "#e2261c"), (41, "#ff8a1f"), (42, "#ffc917"), (43, "#e2261c"), (49, "#2fa84f"), (61, "#1f56c4"), (68, "#1ba7b8"), (69, "#1f56c4"), (74, "#1ba7b8"), (75, "#1f56c4"), (78, "#1ba7b8"), (81, "#1f56c4"), (87, "#1ba7b8"), (88, "#ffc917"), (90, "#7b4a24"),
+           (91, "#ffc917"), (92, "#2fa84f"), (93, "#f7f7f2"), (94, "#7b4a24"), (106, "#f7f7f2"), (108, "#7b4a24"), (111, "#f7f7f2"), (113, "#7b4a24"), (117, "#aeb9bf"), (118, "#59646b"), (119, "#aeb9bf"), (121, "#f7f7f2"), (123, "#ff8a1f"), (125, "#2fa84f"),
+           (126, "#ffc917"), (127, "#1f56c4"), (128, "#2fa84f"), (129, "#7b4a24"), (130, "#ff8a1f"), (131, "#f7f7f2"), (133, "#2fa84f"), (134, "#f7f7f2"), (135, "#ff7fb2"), (138, "#ff8a1f"), (139, "#2fa84f"), (140, "#1f56c4"), (141, "#20282d"), (144, "#2fa84f"),
+           (145, "#6b3fc4"), (146, "#1f56c4"), (147, "#20282d"), (148, "#6b3fc4"), (150, "#e2261c"), (151, "#2fa84f"), (153, "#7b4a24"), (155, "#2fa84f"), (156, "#aeb9bf"), (157, "#1f56c4"), (158, "#ffc917"), (160, "")]
+
+
+def written(raw):
+    """Everything the maker wrote down with it."""
     text = ""
     for f in sorted(Path(raw, "_meta").glob("*.meta")) if Path(raw, "_meta").is_dir() else ():
         if f.stat().st_size < 8 << 20: text += f.read_text(encoding="utf-8", errors="replace")
+    return text
+
+
+def colour(model, raw):
+    """The colour its maker gave it, or nothing: then it stays as it came."""
+    m = re.search(r"(?is)<modelName>\s*%s\s*</modelName>\s*<colors>\s*<Item>\s*<indices[^>]*>\s*(\d{1,3})\b" % re.escape(model), written(raw))
+    return [c for first, c in COLOURS if first <= int(m[1])][-1] if m else ""
+
+
+def guess(index, model, raw, files):
+    """Name and kind for a ride that isn't on the list, out of what the maker wrote down with it."""
+    text = written(raw)
     here = next((t for t in re.findall(r"(?is)<item>(?:(?!</item>\s*<item>).)*?<modelName>[^<]*</modelName>.*?(?=<modelName>|\Z)", text) if re.search(r"(?i)<modelName>\s*%s\s*<" % re.escape(model), t)), text)
     sort = re.search(r"VEHICLE_TYPE_([A-Z_]+)", here)
     group = re.search(r"\bVC_([A-Z_]+)", here)

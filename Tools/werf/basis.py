@@ -21,7 +21,7 @@ INK, BLACKISH, STEEL, ALU, CONCRETE = "#1c2126", "#24282c", "#9aa3a9", "#c9ced2"
 SAFETY, HIVIS, SIGNAL = "#f3b61f", "#d7f02c", "#e4572e"
 OWNPAINT = rgb("#ffffff", 1.0)       # M_WerfLak: every copy brings its own colour
 basis_plek.OWN.update({k: "#8f8d86" for k in ("grondplaat", "grondbaan0", "grondbaan1", "grondtaxi", "grondkade", "grondhof", "grondpuin", "beton", "kadewand")})
-basis_plek.OWN.update({k: None for k in ("lijnplaat", "lijnbaan0", "lijnbaan1", "lijntaxi", "lijnkade", "lijnhof", "lijnpuin", "lak", "laknieuw", "lakroest", "bordlicht", "knipper", "pierhout", "traanplaat")})
+basis_plek.OWN.update({k: None for k in ("lijnplaat", "lijnbaan0", "lijnbaan1", "lijntaxi", "lijnkade", "lijnhof", "lijnpuin", "lak", "laknieuw", "lakroest", "bordlicht", "lava", "knipper", "pierhout", "traanplaat")})
 basis_plek.OWN.update(band="#2a2b2e", gaas="#9aa3a9", glass="#bcd6e0", helder="#dff2f8")
 LOOSE = set()                        # parts, or slots of parts, that are single sheets on purpose
 

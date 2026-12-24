@@ -14,7 +14,7 @@ UP = [DECK + 2.7 * k for k in range(5)]        # the storeys; the last is the br
 ROOM = (74.6, 83.0, 7.5)
 ROOF = UP[4] + 2.75
 GANG = (7.6, 10.4)                             # the gap in the bulwark for the gangway
-SX, SW = 9.85, .62                             # the outside stairs: x, half the width
+LANES, SW, SOUT = (10.20, 9.16), .47, 10.70    # the outside stairs: flights side by side, the first beside the quay; half the width; the edge of the landings
 DOOR = (75.9, 77.5)
 
 
@@ -92,26 +92,26 @@ def plan():
     s(-HOUSE[2], HOUSE[2], HOUSE[0], HOUSE[1], DECK - .1, UP[4])
     s(-11.4, 11.4, 74.4, 78.25, UP[4] - .25, UP[4])                                        # up to the last step, without a gap
     s(-11.4, -HOUSE[2], 78.0, 84.0, UP[4] - .25, UP[4])
-    for k in range(4):                                                                     # the zigzag at the side of the quay
+    mid = (LANES[0] + LANES[1]) / 2
+    for k in range(4):                                                                     # the zigzag at the side of the quay, up and down side by side
         a, b = (78.2, 83.0) if k % 2 == 0 else (83.0, 78.2)
-        # The flights lie over each other. Where the next one begins it hangs so low over this one that he could neither step onto it nor
-        # go on below it (Floor offers 0.60 m, his step takes 0.55): its first half metre is flat, and from there it is out of his reach.
-        c = a + (.46 if b > a else -.46)
-        if k:
-            stairs.append((SX, a, UP[k], SX, c, UP[k], SW))
-        stairs.append((SX, c if k else a, UP[k] + (.36 if k else 0), SX, b, UP[k + 1], SW))
+        x = LANES[k % 2]
+        stairs.append((x, a, UP[k], x, b, UP[k + 1], SW))
         if k < 3:
             y0, y1 = (83.0, 84.7) if k % 2 == 0 else (76.5, 78.2)
-            s(HOUSE[2], SX + SW, y0, y1, UP[k + 1] - .14, UP[k + 1])
-            s(HOUSE[2], SX + SW, *((y1 - .06, y1) if k % 2 == 0 else (y0, y0 + .06)), UP[k + 1], UP[k + 1] + 1.05)
-        if k:
-            s(SX + SW, SX + SW + .06, 76.5, 84.7, UP[k] + .15, UP[k] + 1.05)
-    s(SX + SW, SX + SW + .06, 78.4, 84.7, UP[4] - .9, UP[4] + 1.05)
-    s(HOUSE[2], 11.4, 84.64, 84.7, UP[3] + 1.2, UP[4] + 1.05)
+            s(HOUSE[2], SOUT, y0, y1, UP[k + 1] - .14, UP[k + 1])
+            s(HOUSE[2], SOUT, *((y1 - .06, y1) if k % 2 == 0 else (y0, y0 + .06)), UP[k + 1], UP[k + 1] + 1.05)
+            s(SOUT, SOUT + .06, y0, y1, UP[k + 1] - .1, UP[k + 1] + 1.05)
+        n = 5                                                                              # the rails of a flight rise with it
+        for i in range(n):
+            y0, y1 = sorted((a + (b - a) * i / n, a + (b - a) * (i + 1) / n))
+            low, high = (UP[k] + (UP[k + 1] - UP[k]) * (i + q) / n for q in (0, 1))
+            for c in ((mid, SOUT + .03) if k % 2 == 0 else (mid,)):
+                s(c - .03, c + .03, y0, y1, low - .1, high + .95)
     # rails round the bridge deck
     s(-11.4, 11.4, 74.36, 74.44, UP[4], UP[4] + 1.05)
     s(11.36, 11.44, 74.4, 78.0, UP[4], UP[4] + 1.05)
-    s(SX + SW, 11.4, 77.96, 78.04, UP[4], UP[4] + 1.05)
+    s(mid, 11.4, 77.96, 78.04, UP[4], UP[4] + 1.05)
     s(-11.44, -11.36, 74.4, 84.0, UP[4], UP[4] + 1.05)
     s(-11.4, -HOUSE[2], 83.96, 84.04, UP[4], UP[4] + 1.05)
     s(-HOUSE[2], HOUSE[2], 89.92, 90.0, UP[4], UP[4] + 1.05)
