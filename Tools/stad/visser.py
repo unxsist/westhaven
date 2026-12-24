@@ -185,7 +185,7 @@ def huis4(rng, kleur=MINT, deurkleur=CORAL):
             p.box(-3.1, 3.1, .01 + k * .245, .235 + k * .245, -.07, 0, "wood", ("#c79a66", "#b98a58")[k % 2], .006)
         p.box(-3.1, 3.1, 1.60, 1.71, -.30, -.07, "wood", PAAL, 0)
         A = np.array([[(-3.1, 1.6, 2.62), (3.1, 1.6, 2.62)], [(-3.1, 0., 3.02), (3.1, 0., 3.02)]], float)
-        grid(p, A + [0, 0, .06], "leisteen", "#ffffff", False); grid(p, A, "wood", "#d0a672", True)
+        grid(p, A + [0, 0, .06], "leisteen", "#ffffff", True); grid(p, A, "wood", "#d0a672", False)
         p.box(-3.1, 3.1, 1.56, 1.64, 2.56, 2.70, "paint", WHITE, 0)
         boeien(p, -2.35, 2.3, rng, 4, .12); bak(p, .7, 2.2, .72, rng)
     return huis(6.2, 7.6, 2.95, 6.0, kleur, deurkleur, [(.75, 2.15, 1.0, 2.25)], -.95, paal=True, rng=rng, extra=meer)
@@ -239,16 +239,16 @@ def romp(p, wit, rand, rng, L=4.6, B=.85, binnen=True):
             P[i, :, 1] = np.sign(a) * (breed[i] * k) * np.sin(s * PI / 2) ** .75
             P[i, :, 2] = kiel[i] + dz + (boord[i] - kiel[i] - dz) * (1 - np.cos(s * PI / 2)) ** .95
         return P
-    grid(p, vel(1., 0.), "paint", wit, True); grid(p, vel(.93, .06), "wood", "#c79a66", False)
+    grid(p, vel(1., 0.), "paint", wit, False); grid(p, vel(.93, .06), "wood", "#c79a66", True)
     # a floor of boards, higher than the sea outside: else the water would stand in the boat
     hoog = .15
     w = breed * .93 * np.sin(np.arccos(np.clip(1 - np.clip((hoog - kiel - .06) / (boord - kiel - .06), 0, 1) ** (1 / .95), -1, 1))) ** .75
     ja = np.where(kiel + .06 < hoog)[0]
-    grid(p, np.stack([np.stack([t[ja] * L / 2, np.full(len(ja), 0.) + e * w[ja], np.full(len(ja), hoog)], 1) for e in (-1, 0, 1)], 1), "wood", "#a9794c", False)
+    grid(p, np.stack([np.stack([t[ja] * L / 2, np.full(len(ja), 0.) + e * w[ja], np.full(len(ja), hoog)], 1) for e in (-1, 0, 1)], 1), "wood", "#a9794c", True)
     # the stern is a flat board
     q = vel(1., 0.)[0]
     P = np.vstack([q, [(q[0, 0], 0, .2)]]); k = len(q)
-    p.add("paint", P, [(i, i + 1, k) for i in range(k - 1)] + [(k - 1, 0, k)], None, None, rgb(rand)); p.add("paint", P + [.05, 0, 0], [(i + 1, i, k) for i in range(k - 1)] + [(0, k - 1, k)], None, None, rgb(rand))
+    p.add("paint", P, [(i + 1, i, k) for i in range(k - 1)] + [(0, k - 1, k)], None, None, rgb(rand)); p.add("paint", P + [.05, 0, 0], [(i, i + 1, k) for i in range(k - 1)] + [(k - 1, 0, k)], None, None, rgb(rand))
     for s in (0, -1):
         p.pipe(vel(1., 0.)[:, s] + [0, 0, .01], .045, "paint", rand, 8)
     for x in (-1.15, .0, 1.05):

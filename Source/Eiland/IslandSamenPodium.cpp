@@ -220,7 +220,8 @@ void FSketch::SamenCups()
         if(FVector::DotProduct(At-Eye,Ahead)<30.) continue;
         const FVector Flat=Canvas->Project(At); const double X=Flat.X/S,Y=Flat.Y/S, K=FMath::Clamp(700./FMath::Max(1.,FVector::Dist(At,Eye)),.5,1.3);
         if(Nth<3) Label(FString::FromInt(Nth+1),X,Y,62.*K*FMath::Min(1.,Step.High+.25),Navy,true);
-        Card(X,Y+66.*K,132.*K,38.*K,Is==Pawn->Samen->Link.slot?Coral:Ink(0x173780,.92f),17.*K); Label(Time(Each<0?R.finishTime:R.racers[size_t(Each)].finish),X,Y+66.*K,22.*K,White,true,120.*K);
+        const double Under=FMath::Min(Y+66.*K,H-112.-19.*K);      // never behind the buttons
+        Card(X,Under,132.*K,38.*K,Is==Pawn->Samen->Link.slot?Coral:Ink(0x173780,.92f),17.*K); Label(Time(Each<0?R.finishTime:R.racers[size_t(Each)].finish),X,Under,22.*K,White,true,120.*K);
     }
     Shout(TEXT("HOERA!"),X0,92.,84.*(1.+.06*Beat)*samenpodium::Pop(T),Lemon,W-120.);
     static bool bThrown=false; if(T<.3) bThrown=false;

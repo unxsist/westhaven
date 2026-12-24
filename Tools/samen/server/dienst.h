@@ -76,7 +76,7 @@ inline int Serve(const Wish& wish,const volatile std::sig_atomic_t& stop,const s
     };
     hub->send=[&](const Where& to,const uint8_t* what,int size) { if(poor) queue(to,what,size,true); else post(to,what,size); };
     if(!wish.quiet) hub->tell=say;
-    char said[96]; std::snprintf(said,sizeof said,"Westhaven samen: ready on port %d%s",wish.port,wish.local?", this machine only":", home network only"); say(said);
+    char said[96]; std::snprintf(said,sizeof said,"Westhaven samen: ready on port %d, %s%s",wish.port,Mark(),wish.local?", this machine only":", home network only"); say(said);
 
     const double until=wish.seconds>0.?Now()+wish.seconds:1.e18;
     double next=Now(); bool heard=false;

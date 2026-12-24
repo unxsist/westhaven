@@ -29,7 +29,7 @@ bool Tocht::Use(Game& g)
     case Aanbod::Steen: k.berg.Nies(k,true); return true;
     case Aanbod::Vlot: {
         // The raft of a friend who still lies at the jetty, or one of his own.
-        Vlot& v=k.vlot; v.Los(9.); v.kolkNr=-1; v.baas=g.words.on?g.words.me:0; v.plaats=0;
+        Vlot& v=k.vlot; v.Los(9.); if(const double s=g.Swimming()?Vlot::Drijft({p.x,p.y,p.z}):-1.;s>Vlot::Begin+6.) { v.s=s; v.z=Vlot::Rivier().loop.Op(s).at.z+.22; v.vertrek=1.2; } v.kolkNr=-1; v.baas=g.words.on?g.words.me:0; v.plaats=0;
         for(int i=0;i<Words::Friends;i++) if(const auto& a=k.ander[size_t(i)];a.hier && a.on==Rit::Vlot && a.baas==i && a.s<Vlot::Begin+3.) { bool vrij[Vlot::Zitplaatsen]={true,true,true,true}; for(const auto& b:k.ander) if(b.hier && b.on==Rit::Vlot && b.baas==i) vrij[b.plaats&3]=false; for(int q=0;q<Vlot::Zitplaatsen;q++) if(vrij[q]) { v.baas=i; v.plaats=q; break; } break; }
         k.Stap(g,Rit::Vlot); k.Tell(Zeg::Stap,{p.x,p.y,p.z}); return true; }
     case Aanbod::Bal: { Bal& b=k.bal; const V q=Bal::Start(); const double w=std::atan2(p.y-q.y,p.x-q.x); const auto weg=b.weg; b=Bal(); b.weg=weg; b.x=q.x; b.y=q.y; b.z=q.z+b.r; if(g.words.on && g.words.me%2) { b.x+=std::cos(w)*2.; b.y+=std::sin(w)*2.; b.z=Terrain(b.x,b.y)+b.r; } k.Stap(g,Rit::Bal); k.Tell(Zeg::Bons,q,.8); k.Tell(Zeg::Lach,q); return true; }
@@ -77,7 +77,7 @@ double Tocht::Floor(double x,double y,double z,double f) const
         const Punt q=Vlot::Rivier().loop.Op(Vlot::Begin); const double rx=x-q.at.x,ry=y-q.at.y,dek=q.at.z+.40; if(std::abs(rx*q.ahead.x+ry*q.ahead.y)<2.4 && std::abs(ry*q.ahead.x-rx*q.ahead.y)<1.6 && dek>f && dek<=z+.8) f=dek;
     }
     const double dx=x-hol::Cx,dy=y-hol::Cy; if(dx*dx+dy*dy>7200.) return f;
-    if(const double r=std::hypot(dx,dy);z>hol::KraterZ-3. && r<62.) {      // in the crater: the lake, the cone, and the stone when it lies on top of the chimney
+    if(const double r=std::hypot(dx,dy);r<hol::TongR && z>hol::KraterZ-(r<hol::MeerR?3.:13.)) {      // in the crater: the lake, the cone, and the stone when it lies on top of the chimney
         if(const double k=hol::KraterVloer(r);k>f && k<=z+(r<hol::KegelR?.7:3.)) f=k;
         if(const double t=hol::SchijfZ+.55+kern->berg.steenZ;r<hol::PijpR && kern->berg.steenZ>1. && t>f && t<=z+.6) f=t;
         return f;
@@ -142,7 +142,7 @@ Aanbod Kern::Wat(const Game& g) const
     const Pose& p=g.fleet[size_t(Foot)]; const V me{p.x,p.y,p.z};
     // The beginnings of the journey (what is far away costs one comparison each).
     if(std::abs(me.x+1420.)<40. && std::abs(me.y+3400.)<40.) if(const V j=Vlot::Steiger();std::hypot(me.x-j.x,me.y-j.y)<(me.z<j.z-.8?10.:5.4) && me.z<j.z+2.6 && me.z>j.z-6.) return Aanbod::Vlot;      // also for who fell in beside it
-    if(g.Swimming()) return Aanbod::Niets;
+    if(g.Swimming()) return Vlot::Drijft(me)>=0.?Aanbod::Vlot:Aanbod::Niets;      // slipped into the river: the raft comes to him, he never has to climb back up the fall
     if(std::abs(me.x-SummitX)<90. && std::abs(me.y-SummitY)<90.) { if(const V b=Bal::Start();std::hypot(me.x-b.x,me.y-b.y)<3.4 && std::abs(me.z-b.z)<3.) return Aanbod::Bal; for(int d=0;d<2;d++) if(const V a=Lucht::Start(d);std::hypot(me.x-a.x,me.y-a.y)<3.2 && std::abs(me.z-a.z)<3.) return d?Aanbod::Scherm:Aanbod::Pak; }
     for(int i=0;i<(open::Zeekanon?Kanon::Stuks:1);i++) if(const V& a=Kanon::Van(i).at;std::hypot(me.x-a.x,me.y-a.y)<3.4 && std::abs(me.z-a.z)<2.5) return Aanbod::Kanon;
     if(me.x>2570. && me.x<2680. && me.y>2700. && me.y<2865.) {

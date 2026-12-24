@@ -7,7 +7,7 @@ import bpy, json, math, sys
 from pathlib import Path
 
 mods, out = Path(sys.argv[-2]), Path(sys.argv[-1])
-sizes = json.loads((Path(__file__).resolve().parent / "ModScales.json").read_text())
+sizes = json.loads(next(f for f in (mods / "ModScales.json", Path(__file__).resolve().parent / "ModScales.json") if f.exists()).read_text())
 
 
 def hull(points):

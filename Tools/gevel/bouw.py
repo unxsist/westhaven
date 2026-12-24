@@ -1564,6 +1564,9 @@ def export(parts, fbx=True, loose=()):
         p = parts[name].pack()
         if not p.mats:
             continue
+        if not name.startswith("Flank") and "zonderkant" not in sys.argv:        # pictures on a wall have no behind
+            from kant import kant
+            p = parts[name] = kant(p, name)
         h = hashlib.sha1()
         for m in sorted(p.mats):
             for c in p.mats[m]:
@@ -1581,7 +1584,7 @@ def export(parts, fbx=True, loose=()):
         bad += new["bad"]
         print("PART %-18s %8d tris %s %s  %s" % (name, p.tris(), "same" if same else "NEW ", new["box"], " ".join(new["slots"])), flush=True)
         path = ART / ("SM_Gevel%s.fbx" % name)
-        if fbx is None or (fbx and not new["bad"] and (new["fbx"] != new["digest"] or not path.exists())):
+        if fbx is None or (fbx and not new["bad"] and (new["fbx"] != new["digest"] or not (path.exists() or "alleennieuw" in sys.argv))):
             ob = to_blender(p, "SM_Gevel" + name, material)
             obs[name] = ob
             if fbx:

@@ -18,6 +18,7 @@ struct Vlot
     struct Water { Baan loop; std::vector<float> half,vaart; double zee=0.; };              // zee: where the river ends; from there it drifts to the beach
     static const Water& Rivier();
     struct Steen { double s,w,r; }; static const std::vector<Steen>& Stenen(); static const std::vector<double>& Kolken();      // rocks to bump off softly, and where the water goes round
+    static double Drijft(const V& me);                          // who swims in the first part of the river: how far along it he is (else -1); the raft comes to him there
     static V Steiger();                                         // where he gets on
     double s=Begin,w=0.,v=0.,vw=0.,z=0.,vz=0.,draai=0.,vd=0.,rol=0.,neus=0.; bool lucht=false; double inLucht=0.,kolk=0.,bots=0.,nat=0.;
     int plaats=0,baas=-1,kolkNr=-1; double vertrek=0.; double slag=0.,rust=0.,samen=0.,hop=0.; int kant=1; double anderSlag=-9.;
@@ -46,7 +47,7 @@ struct Lucht
     struct Bel { double x,y,r,top,kracht; }; static const std::vector<Bel>& Warmte();     // columns of warm air
     static constexpr int Routes=3; static const Baan& Route(int nr);                       // 0 from the summit to the volcano, 1 from the crater to the trees, 2 with the great bird back to the summit
     static constexpr int Ganzen=7;
-    Doek doek=Doek::Pak; int route=0; double x=0.,y=0.,z=0.,v=0.,vz=0.,koers=0.,rol=0.,neus=0.,in=0.,warm=0.,wind=0.,zucht=0.;
+    Doek doek=Doek::Pak; int route=0; double x=0.,y=0.,z=0.,v=0.,vz=0.,koers=0.,rol=0.,neus=0.,in=0.,warm=0.,wind=0.,zucht=0.,klonk=0.;      // klonk: this column has been heard
     struct Gans { double x=0.,y=0.,z=0.,koers=0.,rol=0.,slag=0.; }; std::array<Gans,size_t(Ganzen)> gans; double gs=0.; bool vliegen=false;      // gs: how far along the route the first one is
     static V Start(int doek);
     void Op(Kern& k,Game& g,Doek d,int nr,V at,double yaw,double vaart,double stijgt);

@@ -133,13 +133,13 @@ float down=dot(n.xy,w); float lee=smoothstep(.30,.44,down); float lay=saturate(1
 float pu=dot(p,w), pv=dot(p,v), al=pu+.17*sin(pv*1.1+2.1*sin(pu*.37)+pu*.23)+.055*sin(pv*2.9+pu*1.3+1.7*sin(pv*.41))+(Noise.SampleLevel(NoiseSampler,p/7.9,6).r-.5)*.30+(Noise.SampleLevel(NoiseSampler,p/2.3,5).g-.5)*.035, r1=al*6.2832/.17,      // a slow bend only: with the fine grain of the noise in it the small ripples curled into black squiggles
  r2=al*6.2832/1.35, r3=(dot(p,w)+(Noise.SampleLevel(NoiseSampler,p/61.,5).r-.5)*22.+(Noise.SampleLevel(NoiseSampler,p/17.,5).g-.5)*3.)*6.2832/4.1; float n1=smoothstep(26.,7.,dist), n2=smoothstep(150.,40.,dist), n3=smoothstep(620.,160.,dist);
 float s1=cos(r1+.55*sin(r1)), s2=cos(r2+.6*sin(r2)), s3=cos(r3+.7*sin(r3)); float tongue=Noise.Sample(NoiseSampler,float2(dot(p,v)/1.4,dot(p,w)/11.)).r-.5;
-float2 bump=-w*(s1*.20*n1+s2*.055*n2+s3*.085*n3)*lay+v*tongue*.30*lee+(f-.5)*.05*n1;
+float2 bump=-w*(s1*.115*n1+s2*.055*n2+s3*.085*n3)*lay+v*tongue*.30*lee+(f-.5)*.05*n1;
 // His furrow: pressed down, darker and rough at its edges.
 float2 tr=track.rg*2.-1.; float went=saturate(max(track.b,track.a)); bump+=(b-.5)*went*.7; bump*=lerp(1.,.6,went);
 Out=normalize(n+float3(bump,0.));
 float crest=smoothstep(.12,.02,abs(down-.06))*smoothstep(2.,7.,UV.x); float fine=Noise.Sample(NoiseSampler,float2(dot(p,w)/3.1-t*.9+(a-.5)*.45,dot(p,v)/.7+(patchy-.5)*1.6)).r*.55+Noise.Sample(NoiseSampler,float2(dot(p,w)/1.05-t*2.1,dot(p,v)/.19)).g*.45; float blows=smoothstep(.50,.92,fine)*saturate(.15+1.3*patchy)*lay*(.35+.65*crest)*(1.-saturate(Wet*3.))*n2;      // a thin veil of grains in threads, never a patch with an edge
 
-float3 c=lerp(Low,High_,saturate(.56+.35*(big-.5)+.07*(a-.5)+.18*s1*n1*lay+.10*s2*n2*lay+.09*s3*n3*lay)); c=lerp(c,High_*1.14,blows*.30); c*=lerp(1.,.80,went*.7); c*=lerp(.94,1.06,f);
+float3 c=lerp(Low,High_,saturate(.56+.35*(big-.5)+.07*(a-.5)+.14*s1*n1*lay+.10*s2*n2*lay+.09*s3*n3*lay)); c=lerp(c,High_*1.14,blows*.30); c*=lerp(1.,.80,went*.7); c*=lerp(.94,1.06,f);
 c*=lerp(1.,.55,saturate(Wet)); Rgh=lerp(.94,.6,saturate(Wet));
 return lerp(c,dot(c,float3(.3,.59,.11))*float3(.76,.93,1.1),Night*.45);""",{"UV":node("TextureCoordinate",coordinate_index=0),"WP":node("WorldPosition"),"N":node("VertexNormalWS"),"Cam":node("CameraPositionWS"),"Noise":sheet(NOISE),"Trail":sheet(TRAIL,"Trail"),"Him":(spot("Him"),""),"Wind":number("Wind",.43),"Low":colour("Low",.43,.155,.062),"High_":colour("High",.72,.335,.160),"Wet":dial("Wet"),"Night":dial("Night")},3,{"Alpha":1,"Rgh":1,"Out":3})
     prop((c,"return"),MP.MP_BASE_COLOR); prop((c,"Alpha"),MP.MP_OPACITY_MASK); prop((c,"Rgh"),MP.MP_ROUGHNESS); prop(number("Specular",.22),MP.MP_SPECULAR); prop((c,"Out"),MP.MP_NORMAL)

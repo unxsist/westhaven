@@ -11,7 +11,7 @@ struct Ganger
 {
     enum Deel : int { DBal, DVlot, DKanon, DVleugels, DMijn, DSteen, DTouw0, DTouw1, DTouw2, DZeekanon, DVis, DGoud, DKwal, DThuis, DKlaar };
     static const char* Naam(int d) { static const char* const n[]={"snowball","raft","cannon","wings","mine train","sneeze","first rope","second rope","third rope","cannon into the sea","lantern fish","treasure","jellyfish and bird","back to the snowball","done"}; return n[std::clamp(d,0,int(DKlaar))]; }
-    int deel=DBal,punt=0,gevallen=0; double t=0.,rust=.8,vast=0.,om=0.,zij=1.; bool zat=false;
+    int deel=DBal,punt=0,gevallen=0; double t=0.,rust=.8,vast=0.,om=0.,zij=1.; bool zat=false,opBrug=false;
 
     // The ride that belongs to a part, and what the game offers there.
     static bool Hoort(int d,Rit r) { switch(d) { case DBal: return r==Rit::Bal; case DVlot: return r==Rit::Vlot; case DKanon: case DZeekanon: return r==Rit::Kogel; case DVleugels: return r==Rit::Vlieg; case DMijn: return r==Rit::Trein; case DSteen: return r==Rit::Lift || r==Rit::Vlieg; case DTouw0: case DTouw1: case DTouw2: return r==Rit::Touw; case DVis: return r==Rit::Bel; case DKwal: return r==Rit::Kwal || r==Rit::Vogel; default: return false; } }
@@ -29,7 +29,7 @@ struct Ganger
         case DVleugels: q=Lucht::Start(0); dicht=1.6; return true;
         case DMijn: { const hol::Plat a=hol::Voor(hol::PoortR+6.,0.); const V b=Berg::Op(Berg::Halte(0)).at; q=punt?V{b.x,b.y,p.z}:V{a.x,a.y,p.z}; dicht=punt?2.3:3.; return punt>0; }      // through the mouth, then to the arrow over the carts
         case DSteen: {      // round over the ring to the foot of the bridge, and over the bridge to the stone in the middle
-            const double dx=p.x-hol::Cx,dy=p.y-hol::Cy,r=std::hypot(dx,dy),h=std::atan2(dy,dx),weg=Rond(hol::Poort-h); hol::Plat a{hol::Cx,hol::Cy}; const bool brug=std::abs(weg)*r<1.6 || r<13.;
+            const double dx=p.x-hol::Cx,dy=p.y-hol::Cy,r=std::hypot(dx,dy),h=std::atan2(dy,dx),weg=Rond(hol::Poort-h); hol::Plat a{hol::Cx,hol::Cy}; { const hol::Plat m=hol::Voor(58.,0.); if(std::hypot(p.x-m.x,p.y-m.y)<2.6) opBrug=true; else if(r>68.) opBrug=false; } const bool brug=opBrug || std::abs(weg)*r<1.6 || r<13.;      // once at the mouth of the bridge he walks at the arrow, as a child does
             if(!brug) a=std::abs(weg)<.06?hol::Voor(58.,0.):hol::Pool(61.,h+std::clamp(weg,-.22,.22)); q={a.x,a.y,p.z}; dicht=brug?1.5:.6; return brug; }
         case DGoud: q=Diep::Troon(); dicht=2.4; return true;
         case DKwal: q=Diep::Kwal(); dicht=2.6; return true;
@@ -53,7 +53,9 @@ struct Ganger
             zat=zat || Hoort(deel,k.on); vast=0.; if(k.on==Rit::Klim) c.go=1.;
             if(k.on==Rit::Trein && k.berg.trein.halte==1 && !k.berg.trein.rijdt && k.since>2.5 && rust<=0.) { c.use=true; rust=1.5; }      // before her nose he gets off
             return; }
-        if(g.airborne) return;      // under his parachute, or in a hop
+        if(g.airborne && deel==DSteen && hol::InLava(p.x,p.y) && p.z<hol::Lava0+8. && std::hypot(p.x-hol::Cx,p.y-hol::Cy)<hol::Oever(std::atan2(p.y-hol::Cy,p.x-hol::Cx))) { opBrug=false; c.go=1.; c.viewYaw=std::atan2(hol::Cy-p.y,hol::Cx-p.x); return; }      // bouncing on the lava he keeps his key down, towards the arrow
+        if(g.airborne) { opBrug=false; return; }      // under his parachute, or in a hop
+        if(deel==DVlot && g.Swimming() && rust<=0. && k.Wat(g)==Aanbod::Vlot) { c.use=true; rust=1.5; return; }      // slipped into the river: the button is on the screen, he presses it
         const auto Verder=[&] { ++deel; t=0.; rust=1.2; punt=0; zat=false; vast=om=0.; };
         if(zat || (deel==DGoud && k.diep.kist>0.)) { Verder(); return; }
         V q; double dicht=2.; const bool eind=Heen(k,p,q,dicht); const double dx=q.x-p.x,dy=q.y-p.y,ver=std::hypot(dx,dy); const int nr=Huis(deel); const bool onder=nr>=0 && p.z<Boom::Van(nr).at.z-3.;

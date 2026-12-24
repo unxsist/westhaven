@@ -98,6 +98,11 @@ for g in old.values():                                     # a front door that l
                 nieuw.append([x0, x1, y0, y1, z + hoog + .3, top, False])
             nieuw.append([x0, x1, y0, y1, min(low, z - .6), z, True])
         g["dozen"] = nieuw
+# Lamps that hang more than .75 m from anything that glows in their model (measured on the whole world, 24 Dec): they give light, but show no ball in the air (size below zero, IslandWeather.cpp).
+KAAL = dict(Aqua=(1,), Balk2=(1,), Bioscoop=(4,), Boom2=(0,), Fabriek=(0,), HofDoolhof=(4,), HofDraak=(5,), HofGiraf3=(3,), HofGiraf4=(3,), HofLaars=(3,4), HofOlifant=(3,), HofSchip=(6,), HofSlak=(3,), HofTafel=(5,), HofTrein=(6,7), HofWalvis=(0,7), HofZand=(0,6), Hotel=(2,3), Huis9=(0,), Kerk=(0,2,3,4,5,6,7,8,9,10,11,12), Markthal=(1,4), Museum=(0,1,2,3), Muziek=(0,), Naald=(0,), Politie=(1,), Potlood=(1,), Raket=(0,), Robot=(1,2), School=(0,), Schuit2=(1,), Schuit6=(1,), Snoep1=(1,), Stadhuis=(2,), Taart=(1,), Theater=(0,1,2), Twee=(1,), Woonboot2=(1,), Woonboot4=(1,))
+for k, nrs in KAAL.items():
+    for i in nrs:
+        old[k]["lampen"][i][7] = -1.
 for k, g in old.items():
     boxes = g["dozen"] or [(-g["front"] / 2, g["front"] / 2, -g["diep"], 0, 0, 10, False)]
     out.append("static const FBox3 Boxes_%s[]={%s};" % (k, ",".join("{%s,%s}" % (",".join(n(v) for v in b[:6]), "true" if b[6] else "false") for b in boxes)))

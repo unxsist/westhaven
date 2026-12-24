@@ -85,7 +85,11 @@ UMaterialInterface* MaterialNamed(const FString& Name)
 UStaticMesh* VehiclePart(const FString& Id,const TCHAR* Suffix)
 {
     static const TSet<FString> Parts={
+#if __has_include("Mine/IslandParts.inl")
+#include "Mine/IslandParts.inl"
+#else
 #include "IslandParts.inl"
+#endif
     };
     const FString Name=TEXT("SM_")+Id+Suffix;
     if(*Suffix && !Parts.Contains(Name)) return nullptr;
@@ -132,7 +136,7 @@ class FIslandBuilder
     void LavaWeg(); void LavaStroom(); void LavaMeer();                   // the streams of lava on the volcano (IslandLavaStroom.inl)
     void Waterkraag(const FVector& Brim,double R,double Down);      // water that falls from the brim of a bowl (there too)
     // The library models in use, one instanced component each.
-    struct FStock { UInstancedStaticMeshComponent* Group=nullptr; FVector Lo=FVector::ZeroVector,Hi=FVector::ZeroVector; const struct FRoof* Shape=nullptr; };
+    struct FStock { UInstancedStaticMeshComponent* Group=nullptr; FVector Lo=FVector::ZeroVector,Hi=FVector::ZeroVector; const struct FRoof* Shape=nullptr; FTransform Own; };       // Own: how a stand-in stands in for it (StandIn)
     // The highest standing place of every large building: a flat deck, or the top of its last block.
     struct FTop { FVector At; double Half; bool bFlat; };
     TArray<FTop> Tops;
@@ -558,7 +562,7 @@ public:
     void Regenboog();                  // IslandRegenboog.inl: the fishing hamlet in the cove
     void Koepel();                     // IslandKoepel.inl: the white village in the wall of the Kettle
     std::vector<island::lines::Front> LineFronts; TArray<FVector> LineTrees; void Lines();    // over the narrow streets, from front to front (IslandLines.inl)
-    std::vector<island::flank::Wall> FlankWalls; void FlankOf(const TCHAR* Id,const FVector2D& Front,double Yaw,double Z); void Flanks();    // bare side walls, and what dresses them (IslandFlank.inl)
+    std::vector<island::flank::Wall> FlankWalls; double UnderRoof=0.; void FlankOf(const TCHAR* Id,const FVector2D& Front,double Yaw,double Z); void Flanks();    // bare side walls, and what dresses them (IslandFlank.inl)
     int InTown=0; bool bWestern=true;          // the town that is being built, and whether it wears the clothes of an old one
     void Enter(int Town); void Settle(int Town); static const island::wijk::Street* Inward(int Town,double X,double Y,double Far,double& Run);
     void Harbour(const island::wijk::Canal& C); void HarbourBridge(double Half,double Reach,int Street_,double Run); void Skyway(const island::wijk::Flyover& F); void StarFountain(double X,double Y,double Z,double Ring_); void Plaza(const island::wijk::Patch& F); void Lookout(double X,double Y,double Yaw,double R); void SingingStairs(const char* Name); void StartArch(int Town); void Pinwheels(double X,double Y,double Yaw,int Many); void GlowStreet(const char* Name);
@@ -780,7 +784,17 @@ public:
         #undef S
         FString Long; const double Began=FPlatformTime::Seconds();
         island::wijk::Warm();
-        for(const FStep& Each:Steps) { const double At=FPlatformTime::Seconds(); (this->*Each.Do)(); const double Took=FPlatformTime::Seconds()-At; if(Took>.15) Long+=FString::Printf(TEXT(" %s %.2f"),Each.Name,Took); }
+        // The bar on the picture he looks at moves along with every step, by how long each one takes (seconds, measured in the package of 24 Dec); what is not named is short.
+        const auto Weight=[](const TCHAR* Name) {
+            const TPair<const TCHAR*,double> Slow[]={{TEXT("Region"),1.3},{TEXT("Vehicles"),.6},{TEXT("Garage"),.8},{TEXT("Railroad"),1.9},{TEXT("GroundMesh"),1.4},{TEXT("People"),.9},{TEXT("Nature"),.95},{TEXT("Noord"),.6},{TEXT("Solids"),2.}};
+            for(const auto& Each:Slow) if(!FCString::Strcmp(Each.Key,Name)) return Each.Value;
+            return .1;
+        };
+        double All=0.,Done=0.,Drawn=Began; for(const FStep& Each:Steps) All+=Weight(Each.Name);
+        for(const FStep& Each:Steps) {
+            const double At=FPlatformTime::Seconds(); (this->*Each.Do)(); const double Now=FPlatformTime::Seconds(),Took=Now-At; if(Took>.15) Long+=FString::Printf(TEXT(" %s %.2f"),Each.Name,Took);
+            Done+=Weight(Each.Name); if(Now-Drawn>.3) { Pawn->ShowLoading(.12+.5*Done/All); Drawn=FPlatformTime::Seconds(); }
+        }
         UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_CLOCK built in %.2f s:%s"),FPlatformTime::Seconds()-Began,*Long);
     }
 };
@@ -1107,7 +1121,6 @@ void FIslandBuilder::Roadbed()
 namespace island::shape { bool Sill(double x,double y,double& z); }      // IslandShape.cpp
 void FIslandBuilder::GroundMesh()
 {
-    Pawn->ShowLoading(.36);
     // Match the simulation's coast and passes, in individually culled tiles.
     constexpr int Span=LandSpan,NX=LandNX,NY=LandNY;
     const auto Coordinate=[](int I) { return LandAt(I); };
@@ -1908,8 +1921,10 @@ void FIslandBuilder::Vehicles()
     // local finishes. Keep the tyres and panels on separate suspension pivots.
     using AutoRig=AIslandPilot::FAuto;
     auto RioModel=[&](USceneComponent* Parent,int Tint,AutoRig* Rig) {
-        auto* Shell=FleetModel(Parent,TEXT("Rio"),Tint,Ink,Rig);
-        Shell->SetRelativeLocation(FVector(0,0,5.));
+        // Not everybody has that model: then our own small jeep does it.
+        static const bool bThere=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Island/Scenery/SM_Rio.SM_Rio"),nullptr,LOAD_NoWarn|LOAD_Quiet)!=nullptr;
+        auto* Shell=bThere?FleetModel(Parent,TEXT("Rio"),Tint,Ink,Rig):FleetModel(Parent,TEXT("Uplander"),Tint,0x293f58,Rig);
+        Shell->SetRelativeLocation(FVector(0,0,bThere?5.:6.));
         if(Rig) Rig->Shell=Shell;
         else {
             const auto Slots=Shell->GetMaterialSlotNames();
@@ -1923,8 +1938,8 @@ void FIslandBuilder::Vehicles()
         }
         for(int j=0;j<4;j++) {
             auto* Hub=Part<USceneComponent>(Parent);
-            Hub->SetRelativeLocation(FVector(j<2?139.1:-127.,j%2?77.5:-77.5,36.26));
-            auto* Wheel=FleetModel(Hub,TEXT("RioWheel"),Tint);
+            Hub->SetRelativeLocation(bThere?FVector(j<2?139.1:-127.,j%2?77.5:-77.5,36.26):FVector(j<2?149.:-149.,j%2?93.:-93.,41.8));
+            auto* Wheel=FleetModel(Hub,bThere?TEXT("RioWheel"):TEXT("RoadWheel"),bThere?Tint:Ink);
             Wheel->SetRelativeRotation(FRotator(0,j%2?180.:0.,0.));
             if(Rig) { Wheel->SetCullDistance(48000.f); Rig->Axle[j]=Hub; }
             else Pawn->Wheels[3][j]=Hub;
@@ -2156,17 +2171,18 @@ void FIslandBuilder::Vehicles()
         const auto Route=SeaTraffic(Race?0:j,0.);
         const int Tint=Race?(j==SeaCount?0xec4313:0x017db6):Livery[Route.colour];
         const bool Canal=!Race && j>=CanalBoat;
+        const auto Helm=[&](const FVector& At) { auto* Seat=Part<USceneComponent>(Boat); Seat->SetRelativeLocation(At); Pawn->Callout.Helms.Add({Seat,-1}); };
         if(Canal) {
             const FVector2D Size=Footprint(TEXT("ship/ship_waterbus_1998_a"));
             UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_WIJK canal boat %.1f by %.1f"),Size.X,Size.Y);
             if(auto* Hull=Solo(Boat,TEXT("ship/ship_waterbus_1998_a"),FVector::ZeroVector,0.)) Hull->SetCullDistance(90000.f);
         } else if(Route.model==Vessel::Runabout && Borrow(Boat,"Boat",Tint,90000.f)) {
-            Coxswain(Boat,j%3?0xe6c47b:0x819ab6)->SetRelativeLocation(Point(-.62,-.144,.12));
+            Helm(Point(-.62,-.144,.12));
         } else if(Route.model==Vessel::Runabout) {
             auto* LaunchHull=Craft(Boat,false);
             LaunchHull->SetMaterial(0,Color(Tint));
             LaunchHull->SetMaterial(5,Color(White));
-            Coxswain(Boat,j%3?0xe6c47b:0x819ab6);
+            Helm(Point(-.58,-.59,.48));
         } else if(Route.model==Vessel::Ferry || Route.model==Vessel::Sailing) {
             Keel(Boat,Route.model==Vessel::Ferry?TEXT("Ferry"):TEXT("Sail"),Tint,160000.f);
         } else if(!Borrow(Boat,"Yacht",Tint,160000.f)) {

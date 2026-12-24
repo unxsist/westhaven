@@ -152,6 +152,13 @@ void FSketch::Lens(int Index,double X,double Y,double D,double Alpha) const
 
 bool FSketch::Ride(int Model,double X,double Y,double A,double B,double Spin,FLinearColor Color) const
 {
+    if(UTexture2D* Own=Hud->OwnRide(Model)) {
+        const double Across=Own->GetSizeX(),Up=Own->GetSizeY(),K=FMath::Min(A/Across,B/Up),Wide=Across*K,High=Up*K;
+        for(int Pass=0;Pass<2;Pass++)
+            Hud->DrawTexture(Own,(X-Wide*.5)*S,(Y-High*.5+(Pass?0.:FMath::Max(2.,High*.04)))*S,Wide*S,High*S,0.f,0.f,1.f,1.f,
+                Pass?Color:FLinearColor(Shade.R,Shade.G,Shade.B,Shade.A*Color.A*.8f),BLEND_Translucent,1.f,false,float(Spin),{.5f,.5f});
+        return true;
+    }
     UTexture2D* Sheet2=Hud->Album(1);
     static TArray<int> Where;
     if(!Where.Num()) for(int i=0;i<ModelCount();i++) {

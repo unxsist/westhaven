@@ -62,7 +62,7 @@ def write(path, x, sr=SR, extra=b"", circle=False):
     rng = np.random.default_rng(1); d = (rng.random(len(y)) - rng.random(len(y))) * (np.abs(y) > 0)      # a breath of noise hides the rounding
     data = np.clip(np.round(y * 32767 + d * .5), -32768, 32767).astype("<i2").tobytes()
     chunks = b"fmt " + struct.pack("<IHHIIHH", 16, 1, 1, sr, sr * 2, 2, 16) + extra + b"data" + struct.pack("<I", len(data)) + data
-    path.write_bytes(b"RIFF" + struct.pack("<I", 4 + len(chunks)) + b"WAVE" + chunks)
+    new = path.with_suffix(".nieuw"); new.write_bytes(b"RIFF" + struct.pack("<I", 4 + len(chunks)) + b"WAVE" + chunks); new.replace(path)      # never in place: the old file can be a hard link into zes
 
 
 # ---- filters, by the spectrum

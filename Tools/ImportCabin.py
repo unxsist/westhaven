@@ -320,7 +320,7 @@ for file in sorted((root / "Art" / "Cabin").glob("SM_*.fbx")):
     mark.write_text(stamp)
     u.log("CABIN_OWN " + file.stem)
 
-skipped = json.loads((HERE / "Seats.json").read_text(encoding="utf8"))      # no good from inside: he looks from the bonnet
+skipped = json.loads((HERE / "Seats.json").read_text(encoding="utf8")) if (HERE / "Seats.json").exists() else {}      # no good from inside: he looks from the bonnet
 # The rides he drives most go first.
 FIRST = ["Aventador", "Chiron", "Mini", "Politie", "Scania", "Stinger", "Wrangler", "LionsCity", "Brandweer", "Cirrus", "Niniette", "Ecureuil", "RedBullF1", "Kart", "Quad", "Tractor"]
 line = sorted((d.parent for d in (root / "Art" / "Cabin").glob("*/cabin.json") if not skipped.get(d.parent.name, {}).get("skip")), key=lambda d: (FIRST.index(d.name) if d.name in FIRST else 99, d.name))
