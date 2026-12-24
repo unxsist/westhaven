@@ -51,10 +51,6 @@ def grondkart():
     return grondvlak("kart")
 
 
-def grondzon():
-    return grondvlak("zon")
-
-
 # ------------------------------------------------------------------ along a line
 def lijn(naam):
     t = INL.read_text()
@@ -164,18 +160,8 @@ def balk_(p, A, B, d, col, rng, mat="wood"):
 
 
 def sleebaan():
-    return gootbaan("Slee", "slee", "Slee", "Bok")
-
-
-def asbaan():
-    """The run down the volcano: black iron worn smooth by ash, an edge that glows like lava, banks of ash instead of snow."""
-    return gootbaan("As", "vuur", "As", "Asbok", True)
-
-
-def gootbaan(spoor, kaart, deel, bok, as_=False):
     """The gutter: polished ice in the middle, packed snow up the sides, a rim of planks on the outside of the bends and on the bridges."""
-    S, uit = Spoor(spoor, kaart), {}
-    HOUTK, SNEEUW, WIT = ("#4a3a34", "grond", (.155, .140, .140, 1.)) if as_ else (globals()["HOUTK"], "sneeuw", (1., 1., 1., 1.))
+    S, uit = Spoor("Slee", "slee"), {}
     n = int(round(S.lang / 92.))
     grenzen = np.linspace(0, S.lang, n + 1)
     rng = np.random.default_rng(4)
@@ -193,24 +179,7 @@ def gootbaan(spoor, kaart, deel, bok, as_=False):
         col = np.ones((len(a), len(w), 4)) * np.array([1., 1., 1., 1.])
         streep = .5 + .5 * np.sin(a[:, None] * .7 + 3 * np.sin(a[:, None] * .13) + w * 4)
         col[..., :3] = np.array([.93, .965, 1.]) - (e[None] * (.55 + .45 * streep))[..., None] * np.array([.42, .17, .03])
-        if as_:
-            # iron plates, darker in the seams, bright where the boards run; every nine metres an arrow of glowing paint that points down
-            glad = (.17 + .15 * e[None] * (.6 + .4 * streep)) * (1 - .45 * (np.abs(np.modf(a / 4.6)[0]) < .06)[:, None])
-            col[..., :3] = glad[..., None] * np.array([1.04, .98, .96])
-            vel(p, "steel", naar(G, mid), col, om=True)
-            for s_ in np.arange(np.ceil(a0 / 13.) * 13., a1 - 1.6, 13.):
-                for q0, q1 in (((-.62, 0.), (0., .85)), ((.62, 0.), (0., .85))):
-                    rij_ = []
-                    for t in np.linspace(0, 1, 5):
-                        w_, d_ = q0[0] + (q1[0] - q0[0]) * t, q0[1] + (q1[1] - q0[1]) * t
-                        k_ = []
-                        for dik in (0., .42):
-                            C_, F_, R_, U_ = S.op(s_ + d_ + dik)
-                            k_.append(C_ + R_ * (GOOT - .012) * np.sin(w_) + U_ * (GOOT - (GOOT - .012) * np.cos(w_)))
-                        rij_.append(k_)
-                    vel(p, "glowpaint", naar(np.array(rij_), mid), (1., .42, .08, 1.), om=q0[0] > 0)
-        else:
-            vel(p, "ijs", naar(G, mid), col, om=True)
+        vel(p, "ijs", naar(G, mid), col, om=True)
         # --- its back, and the rim
         diep = .16
         for zij in (-1, 1):
@@ -219,7 +188,7 @@ def gootbaan(spoor, kaart, deel, bok, as_=False):
             ring = [(x0, z0), (x0 + zij * .03, z0 + .07), (x1 - zij * .05, z0 + .09), (x1, z0 + .02)]
             K = np.stack([c + r * x + u * z for x, z in ring], 1)
             laag = over < STUT
-            vel(p, "glowpaint" if as_ else "sneeuw", naar(K, mid), (1., .36, .06, 1.) if as_ else (.99, .99, 1., 1.), om=zij > 0)
+            vel(p, "sneeuw", naar(K, mid), (.99, .99, 1., 1.), om=zij > 0)
             # a bank of snow down to the ground, or nothing where it is a bridge
             top = c + r * x1 + u * (z0 + .02)
             uitw = r * zij * np.array([1, 1, 0])
@@ -237,7 +206,7 @@ def gootbaan(spoor, kaart, deel, bok, as_=False):
             zoom = b + uitw * .55                          # a skirt that goes on under the land, whose triangles are larger than ours
             zoom[:, 2] = np.minimum(b[:, 2], S.H(zoom[:, 0], zoom[:, 1])) - .95
             B.append(onder * (1 - los[:, None]) + zoom * los[:, None])
-            vel(p, SNEEUW, naar(np.stack(B, 1), mid), WIT, om=zij > 0)
+            vel(p, "sneeuw", naar(np.stack(B, 1), mid), (1., 1., 1., 1.), om=zij > 0)
         # --- the bridges: beams under the gutter, planks up its sides, a rope on posts, lights
         hoog = over > STUT - .3
         W = np.linspace(-RAND - .05, RAND + .05, 11)
@@ -263,7 +232,7 @@ def gootbaan(spoor, kaart, deel, bok, as_=False):
                     q = np.arange(i, j + 1, 2)
                     voet = c[q] + r[q] * zij * 1.66 + u[q] * .72
                     kop = voet + np.array([0, 0, 1.12]) + r[q] * zij * .10
-                    balk_(p, naar(voet - u[q] * .5, mid), naar(kop, mid), .10, "#c8431e" if as_ else "#a8703c", rng)
+                    balk_(p, naar(voet - u[q] * .5, mid), naar(kop, mid), .10, "#a8703c", rng)
                     for h in (.98, .52):
                         t = voet * (1 - h / 1.12) + kop * h / 1.12
                         for s0, s1 in zip(t[:-1], t[1:]):
@@ -285,7 +254,7 @@ def gootbaan(spoor, kaart, deel, bok, as_=False):
             p.box(q[0] - .10, q[0] + .10, q[1] - .10, q[1] + .10, q[2] + 1.25, q[2] + 1.29, "steel", "#33383d", .01)
             p.box(q[0] - .07, q[0] + .07, q[1] - .07, q[1] + .07, q[2] + 1.29, q[2] + 1.50, "glow", (1., .70, .32, 1.), .01)
             p.box(q[0] - .12, q[0] + .12, q[1] - .12, q[1] + .12, q[2] + 1.50, q[2] + 1.55, "steel", "#33383d", .02)
-        naam = "%s%02d" % (deel, k)
+        naam = "Slee%02d" % k
         uit[naam] = p
         STUKKEN[naam] = [float(v) for v in mid]
     # --- the trestles, the same rule as dorp::Bokken()
@@ -336,15 +305,14 @@ def gootbaan(spoor, kaart, deel, bok, as_=False):
                     if e:
                         balk_(p, naar([at(q0, t0)], mid), naar([at(q1, t0)], mid), dik * .8, HOUTK, rng)
                     if (top - g) * (t1 - t0) > 1.6:
-                        balk_(p, naar([at(q0, t0), at(q1, t0)], mid), naar([at(q1, t1), at(q0, t1)], mid), (.07, .20), "#5a463e" if as_ else "#9a6a3c", rng)
+                        balk_(p, naar([at(q0, t0), at(q1, t0)], mid), naar([at(q1, t1), at(q0, t1)], mid), (.07, .20), "#9a6a3c", rng)
             # snow lies on the cap
             q = naar(c + np.array([0, 0, -.52]), mid)
-        naam = "%s%02d" % (bok, k)
+        naam = "Bok%02d" % k
         uit[naam] = p
         STUKKEN[naam] = [float(v) for v in mid]
-    oud = json.loads((RUW / "stukken.json").read_text()) if (RUW / "stukken.json").exists() else {}
-    (RUW / "stukken.json").write_text(json.dumps({**oud, **STUKKEN}))
+    (RUW / "stukken.json").write_text(json.dumps(STUKKEN))
     return uit
 
 
-DINGEN = (grondwinter, grondgoud, grondboer, grondrace, grondkart, grondzon, sleebaan, asbaan)
+DINGEN = (grondwinter, grondgoud, grondboer, grondrace, grondkart, sleebaan)

@@ -137,7 +137,7 @@ void Write(Pen& pen,const State& s)
     if(s.mode==Mode::Ride) {
         pen.Byte(s.model); pen.Three(s.paint); pen.Byte(s.form);
         pen.Fix(s.steer,1./120.,1); pen.Byte(uint32_t(std::lround(std::clamp(s.gas,0.,1.)*255.))); pen.Byte(uint32_t(std::lround(std::clamp(s.revs,0.,1.)*255.)));
-        pen.Byte((s.sits&1u?s.sits&7u:0u)|uint32_t(std::min<int>(s.wear,31))<<3);
+        pen.Byte(s.sits&1u?s.sits&7u:0u);
         if(s.sits&1u) { for(double v:{s.sx,s.sy,s.sz}) pen.Fix(v,.0025,2); pen.Fix(s.back,.01,1); }
         if(s.flags&Work) { pen.Fix(std::remainder(s.aim,Tau),Way,2); pen.Fix(s.lift,Way,2); }
     }
@@ -174,8 +174,8 @@ bool Read(Reader& in,State& s)
     if(s.mode==Mode::Ride) {
         s.model=uint8_t(in.Byte()); s.paint=in.Three(); s.form=uint8_t(in.Byte());
         s.steer=std::clamp(in.Fix(1./120.,1),-1.,1.); s.gas=in.Byte()/255.; s.revs=in.Byte()/255.;
-        const uint32_t how=in.Byte(); s.sits=uint8_t(how&7u); s.wear=uint8_t(how>>3);
-        if(s.sits && !(s.sits&1u)) return false;
+        s.sits=uint8_t(in.Byte());
+        if(s.sits>7u || (s.sits && !(s.sits&1u))) return false;
         if(s.sits) { for(double* v:{&s.sx,&s.sy,&s.sz}) *v=in.Fix(.0025,2); s.back=in.Fix(.01,1); }
         if(s.flags&Work) { s.aim=in.Fix(Way,2); s.lift=std::clamp(in.Fix(Way,2),-1.5,1.5); }
     }

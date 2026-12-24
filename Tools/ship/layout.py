@@ -162,8 +162,8 @@ WARM, WHITE, CYAN, PINK, AMBER = (1, .78, .52), (1, .93, .82), (.35, .85, 1), (1
 
 
 # ------------------------------------------------------------------ curves for the slides
-def spline(points, step=1.5, up=False):
-    """Catmull-Rom through the points, about `step` metres between samples, never going up (unless asked)."""
+def spline(points, step=1.5):
+    """Catmull-Rom through the points, about `step` metres between samples, never going up."""
     p = [points[0]] + list(points) + [points[-1]]
     out = []
     for i in range(1, len(p) - 2):
@@ -175,7 +175,7 @@ def spline(points, step=1.5, up=False):
                                    + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3) for j in range(3)))
     out.append(tuple(points[-1]))
     for i in range(1, len(out)):
-        if not up and out[i][2] > out[i - 1][2] - .02:
+        if out[i][2] > out[i - 1][2] - .02:
             out[i] = (out[i][0], out[i][1], out[i - 1][2] - .02)
     return out
 
@@ -335,6 +335,7 @@ def promenade_things():
     slab(-13.35, x1, y0, y1, Z_PROM, Z_PROM + 2.35, "booth")
     slab(x0, x1, ARCADE[2], y0, Z_PROM, Z_PROM + 2.35, "booth")
     slab(-15.05, -14.15, -13.1, -12.2, Z_PROM, Z_PROM + 3.4, "lighttower")
+    slab(-9.12, -8.70, -18.19, -17.56, Z_PROM, Z_HALL, "column")      # the pilaster in the middle of the front
     slab(-12.7, -9.9, -13.05, -12.2, Z_PROM, Z_PROM + 1.9, "cabinet")
     slab(-19.9, -16.2, -12.75, -12.2, Z_PROM, Z_PROM + 2.6, "prizewall")
     # his cabin: the two beds, one above the other, the wardrobe, the seat under the window, the table
@@ -901,160 +902,6 @@ def terminal_top(y):
     return 15.9 + 1.5 * math.cos(2 * PI * (y - 14) / 116)
 
 
-# ------------------------------------------------------------------ the roof of the terminal: a lagoon to play on (dak.py draws it)
-ROOF = (46.5, 78.0, -45.0, 73.0)          # x0 x1 y0 y1
-KWALLEN = [(54.6, 9.0), (60.6, 2.4), (55.4, -5.4), (61.4, -12.6), (55.6, -19.4)]       # the jellyfish that throw him up, from the dragon to the beach
-KWAL_R, KWAL_UP = 1.75, .42               # how wide, and how far their crown lies above the roof
-KWALLIFT = (44.95, -6.0)                  # the lift that goes up from the quay: in from the west, out on the roof
-DRAAK = (50.0, 27.0)                      # the head of the sea dragon: he walks in at the back and slides down her tongue
-DRAAK_HUMPS = [(57.6, 30.6, 2.5, .95, .50), (65.0, 35.4, 2.1, .78, .62)]               # x y radius thickness and which way the loops of her body stand
-DRAAK_TAIL = (71.6, 40.6)
-BUBBLES = [(74.6, y) for y in (-33.0, -21.0, -9.0, 3.0, 15.0, 27.0, 50.0, 62.0)]       # the domes of glass over the hall
-DAKPALMS = [(51.0, -38.6), (71.4, -38.8), (66.0, -31.4), (50.6, 66.8)]
-DAKBEDDEN = [(56.0, -40.6), (56.0, -38.2), (62.6, -40.8), (62.6, -38.4)]                # loungers, the feet to the ship
-DAKSCHERM = [(57.3, -39.4), (63.9, -39.6)]                                              # and the parasols between them
-KASTEEL = (68.6, -35.2)                   # the sand castle
-TONGPALEN = []                            # what carries the tongue: (x, y, top), filled by dak()
-RIM = .62                                 # the edge of foam round it
-
-
-def dak():
-    """The wave itself is the floor: slopes that follow it to a centimetre, on blocks that stay just below them."""
-    x0, x1, y0, y1 = ROOF
-    n, z = 24, terminal_top
-    ys = [y0 + (y1 - y0) * i / n for i in range(n + 1)]
-    for a, b in zip(ys, ys[1:]):
-        slab(x0, x1, a, b, 13.0, min(z(a), z(b)) - .03, "terminalroof")
-        stair((x0 + x1) / 2, a, z(a), (x0 + x1) / 2, b, z(b), (x1 - x0) / 2, "dak")
-    # the edge: open where the lift arrives and where the tongue leaves
-    lift, tongue = KWALLIFT[1], DRAAK[1]
-    gaps = {0: [(lift - 1.35, lift + 1.35), (tongue - 1.45, tongue + 1.45)], 1: []}
-    for k, x in enumerate((x0, x1 - .35)):
-        cut = sorted(set(ys) | {v for g in gaps[k] for v in g})
-        for a, b in zip(cut, cut[1:]):
-            if b - a > .02 and not any(g0 - .01 <= a and b <= g1 + .01 for g0, g1 in gaps[k]):
-                slab(x, x + .35, a, b, 13.0, max(z(a), z(b)) + RIM, "dakrand")
-    for y in (y0, y1 - .35):
-        slab(x0, x1, y, y + .35, 13.0, z(y) + RIM, "dakrand")
-    # the lift: glass at both sides, open to the quay and to the roof; upstairs closed on the side of the ship
-    x, y = KWALLIFT
-    top = z(y)
-    slab(x - 1.25, x0 + .1, y - 1.3, y + 1.3, top - .3, top, "liftvloer")
-    for h in (ZQ, top):
-        for t in (-1.35, 1.35):
-            slab(x - 1.3, x + 1.3, y + t - .05, y + t + .05, h, h + 3.1, "liftglass")
-    slab(x - 1.40, x - 1.30, y - 1.4, y + 1.4, top, top + 3.1, "liftglass")
-    glide("lift_7", [(x, y, ZQ), (x, y, top)], 5.0, True, look="kwal")
-    for (x, y), k in zip(KWALLEN, range(9)):
-        h = KWAL_R * .90
-        slab(x - h, x + h, y - h, y + h, z(y) - .6, z(y) + KWAL_UP, "kwal")
-        SOFTS.append((x - h, x + h, y - h, y + h, z(y) + KWAL_UP, .86, 2.2, 12.6, 0))
-    # the dragon: her cheeks beside the way through her mouth, the legs of her loops, her tail
-    x, y = DRAAK
-    for s in (-1, 1):
-        slab(x - 2.5, x + 1.5, *sorted((y + s * 1.62, y + s * 2.75)), z(y) - .4, z(y) + 4.0, "draak")
-    slab(x - 2.1, x + 1.3, y - 1.62, y + 1.62, z(y) + 3.62, z(y) + 4.6, "draak")
-    for hx, hy, r, thick, a in DRAAK_HUMPS:
-        for s in (-1, 1):
-            cx, cy, h = hx + s * r * math.cos(a), hy + s * r * math.sin(a), thick * .84
-            slab(cx - h, cx + h, cy - h, cy + h, z(cy) - .5, z(cy) + r * .75, "draak")
-    x, y = DRAAK_TAIL
-    slab(x - .62, x + .62, y - .62, y + .62, z(y) - .5, z(y) + 3.4, "draak")
-    for x, y in BUBBLES:
-        slab(x - 1.05, x + 1.05, y - 1.05, y + 1.05, z(y) - .3, z(y) + .72, "luchtbel")
-    for x, y in DAKPALMS:
-        slab(x - .32, x + .32, y - .32, y + .32, z(y) - .4, z(y) + 3.2, "dakpalm")
-    # her tongue: out over the quay, along the front of the hall, and at the end round to the ship
-    x, y = DRAAK
-    top = z(y)
-    line = [(x + .3, y, top + .16), (x - 1.6, y, top + .02), (x - 3.4, y + .05, top - .34), (x - 4.9, y + .75, top - .85), (x - 5.75, y + 2.6, top - 1.45),
-            (x - 5.9, y + 5.4, top - 2.35), (x - 5.35, y + 9.0, top - 3.75), (x - 4.75, y + 13.0, top - 5.35), (x - 4.85, y + 17.0, top - 6.85), (x - 5.55, y + 21.0, top - 8.25),
-            (x - 5.75, y + 25.0, top - 9.75), (x - 5.45, y + 28.8, top - 11.15), (x - 5.9, y + 32.2, top - 12.2), (x - 7.7, y + 34.6, top - 12.95), (x - 10.4, y + 35.3, top - 13.45), (x - 12.4, y + 35.1, top - 13.68)]
-    line = spline(line, 1.4)
-    glide("draaktong", line, 9.5, look="tongue", radius=1.05)
-    for py in (33.5, 41.0, 49.0, 56.5):
-        q = min(line, key=lambda w: abs(w[1] - py))
-        TONGPALEN.append((q[0], q[1], q[2] - .30))
-        slab(q[0] - .2, q[0] + .2, q[1] - .2, q[1] + .2, ZQ, q[2] - .5, "tongpaal")
-    for x, y in DAKBEDDEN:
-        slab(x - .95, x + .95, y - .31, y + .31, z(y) - .2, z(y) + .40, "strandbed")
-    for x, y in DAKSCHERM:
-        slab(x - .12, x + .12, y - .12, y + .12, z(y) - .2, z(y) + 1.6, "strandscherm")
-    x, y = KASTEEL
-    slab(x - .95, x + .95, y - .95, y + .95, z(y) - .2, z(y) + .55, "zandkasteel")
-
-
-# ------------------------------------------------------------------ the hall of the terminal and the belt of the suitcases (koffer.py draws it)
-HAL = (51.0, 65.0, -28.5, 24.0, 12.4)     # x0 x1 y0 y1 and the ceiling
-HALDEUR = (11.5, 16.5)                    # the opening in the glass, the door of the ship twice
-HELIX = (60.2, -23.0, 4.2)                # where the belt winds up round the mountain of suitcases
-BUIS_Y, BUIS_Z = -18.8, 10.45             # the tube of glass over the quay: where it goes through the front, and the middle of the hole
-BUISPALEN = [43.6, 49.2]
-SCAN = (56.0, 2.6)                        # the middle of the scanner
-SCHERM = (4.0, 3.0)                       # how big its screens are
-SCHERMEN = [(58.4, 2.6, 6.1), (56.0, -7.0, 7.9)]                    # beside the belt, looking to the quay; over the belt, looking to him
-STEMPEL = (56.0, -11.6, 8.6)              # the gate of the stamp, and how high it hangs
-BALIE = (61.4, 14.0)
-HALBANKEN = [(53.0, 21.0, PI / 2), (53.0, -8.0, 0.0), (53.0, -12.0, 0.0)]
-HALPALMEN = [(52.4, 9.6), (52.4, 18.4), (63.6, 6.6), (63.6, 21.6), (52.6, -26.6), (63.8, -13.2)]
-HALKOFFERS = [(58.6, 10.4, .4, 0), (59.6, 9.2, 1.9, 3), (62.2, 8.6, -.5, 1), (52.7, 6.6, 1.2, 4), (52.8, 3.6, 1.7, 2), (62.8, -2.0, .3, 5), (62.4, -4.0, 1.2, 0)]
-
-
-def hal():
-    """The hall is cut out of the block of the terminal; the belt he rides on, from the arch to the landing before the door of the ship."""
-    x0, x1, y0, y1 = TERMINAL
-    a, b, c, d, top = HAL
-    slab(x0, x1, d, y1, ZQ, 13.0, "terminal")
-    slab(x0, x1, y0, c, ZQ, 13.0, "terminal")
-    slab(b, x1, c, d, ZQ, 13.0, "terminal")
-    slab(a, b, c, d, top, 13.0, "hal")
-    d0, d1 = HALDEUR
-    h0, h1 = BUIS_Y - 1.5, BUIS_Y + 1.5
-    for p, q, lo in ((c, h0, ZQ), (h1, d0, ZQ), (d1, d, ZQ), (d0, d1, ZQ + 3.5)):
-        slab(a - .1, a + .1, p, q, lo, top, "halglas")
-    slab(a - .1, a + .1, h0, h1, ZQ, BUIS_Z - 1.3, "halglas")
-    DOORS.append(("SM_ShipDoor", a - .02, 15.25, ZQ, 0.0, 2.45, 1))
-    DOORS.append(("SM_ShipDoor", a - .02, 12.75, ZQ, PI, 2.45, 1))
-    # the ride
-    cx, cy, r = HELIX
-    turn = [(cx + r * math.cos(PI + 1.5 * PI * i / 18), cy + r * math.sin(PI + 1.5 * PI * i / 18), 5.85 + 3.70 * i / 18) for i in range(19)]
-    line = [(56.0, 9.0, 3.55), (56.0, 6.0, 3.55), (56.0, 2.0, 3.55), (56.0, -3.0, 3.60), (56.0, -7.0, 3.75), (56.0, -12.0, 4.35), (56.0, -17.5, 5.10)] + turn + \
-           [(56.5, BUIS_Y, 9.72), (51.0, BUIS_Y, 9.80), (45.0, BUIS_Y, 9.76), (40.0, BUIS_Y, 9.62), (37.0, BUIS_Y, 9.45), (35.0, BUIS_Y, 9.28)]
-    line = spline(line, 1.3, True)
-    glide("koffers", line, 4.4, look="belt", radius=.8)
-    # the cheeks of the belt keep him out where it runs past; higher up the block under it does
-    for s in (-1, 1):
-        slab(*sorted((56.0 + s * .76, 56.0 + s * 1.36)), -7.2, 7.8, ZQ, ZQ + 1.1, "band")
-        slab(*sorted((56.0 + s * 1.05, 56.0 + s * 1.45)), 7.8, 9.0, ZQ, ZQ + 2.6, "poort")
-    slab(55.24, 56.76, -7.2, 7.6, ZQ, ZQ + .46, "band")
-    ys = [-7.2, -9.4, -11.6, -13.8, -16.0, -18.2, -20.4, -23.0]
-    for p, q in zip(ys, ys[1:]):
-        z = min(w[2] for w in line if w[0] < 56.3 and q - 1 <= w[1] <= p + 1)
-        if z - .35 > ZQ + .25:
-            slab(54.8, 57.2, q, p, ZQ, z - .35, "band")
-    slab(cx - 2.0, cx + 2.0, cy - 1.9, cy + 1.9, ZQ, 8.4, "berg")
-    for i in range(3, 18, 3):                                # its legs outside the mountain
-        w = turn[i]
-        slab(w[0] - .25, w[0] + .25, w[1] - .25, w[1] + .25, ZQ, w[2] - .6, "band")
-    x, y = BALIE
-    slab(x - .75, x + .65, y - 3.2, y + 3.2, ZQ, ZQ + 1.0, "balie")
-    for s in (-1, 1):
-        slab(x + 1.6, x + 1.9, y + s * 2.0 - .15, y + s * 2.0 + .15, ZQ, ZQ + 5.4, "balie")
-        slab(56.0 + s * 1.5 - .17, 56.0 + s * 1.5 + .17, STEMPEL[1] - .17, STEMPEL[1] + .17, ZQ, STEMPEL[2] + .6, "poort")
-        slab(56.0 + s * 2.35 - .14, 56.0 + s * 2.35 + .14, -7.35, -7.05, ZQ, 9.5, "poort")
-        slab(58.5, 58.75, SCAN[1] + s * 1.2 - .13, SCAN[1] + s * 1.2 + .13, ZQ, ZQ + 1.6, "poort")
-    slab(58.4, 58.8, SCAN[1] - 2.2, SCAN[1] + 2.2, 4.45, 7.8, "poort")
-    for bx, by, yaw in HALBANKEN:
-        w, l = (.3, 1.1) if abs(math.cos(yaw)) > .5 else (1.1, .3)
-        slab(bx - w, bx + w, by - l, by + l, ZQ, ZQ + .45, "halbank")
-    for bx, by in HALPALMEN:
-        slab(bx - .62, bx + .62, by - .62, by + .62, ZQ, ZQ + .75, "halpalm")
-    for bx, by, yaw, kind in HALKOFFERS:
-        slab(bx - .45, bx + .45, by - .45, by + .45, ZQ, ZQ + .42, "halkoffer")
-    for x in BUISPALEN:
-        slab(x - .25, x + .25, BUIS_Y - .25, BUIS_Y + .25, ZQ, 8.6, "buispaal")
-
-
 # The land beyond both ends of the quay, at x 28, as the island had it on 2026-12-15: flat at 3.0, then down into the harbour.
 SLOPE = [(196.0, 3.0), (196.5, 2.78), (197.0, 2.71), (197.5, 2.59), (198.0, 2.44), (198.5, 2.25), (199.0, 2.03), (199.5, 1.77), (200.0, 1.49),
          (200.5, 1.18), (201.0, 0.85), (201.5, 0.50), (202.0, 0.13), (202.5, -0.25), (203.0, -0.65), (203.5, -1.05)]
@@ -1091,8 +938,11 @@ QBENCH = [(43.5, y) for y in range(-70, 176, 24) if not -34 < y < 26]
 def quay_slabs():
     slab(QUAY, 85, -190, 190, -12, ZQ, "quay")
     x0, x1, y0, y1 = TERMINAL
-    dak()
-    hal()
+    n = 20                                                  # in steps that he walks over without noticing
+    for i in range(n):
+        a, b = y0 - 3 + (y1 - y0 + 6) * i / n, y0 - 3 + (y1 - y0 + 6) * (i + 1) / n
+        slab(x0 - 4.5, x1 + 2, a, b, 13.0, terminal_top((a + b) / 2), "terminalroof")
+    slab(x0, x1, y0, y1, ZQ, 13.0, "terminal")
     for x, y, _ in SHELTERS:
         slab(x - 4.4, x + 4.4, y - 1.3, y - 1.1, ZQ, ZQ + 2.5, "shelter")
         slab(x - 4.7, x + 4.7, y - 1.5, y + 1.7, ZQ + 2.6, ZQ + 2.8, "shelter")
@@ -1107,8 +957,7 @@ def quay_slabs():
     a, b, c, d = LAND
     slab(a, b, c, d, 8.5, Z_PROM, "landing")
     slab(a, b, c - .1, c + .05, Z_PROM, 12.9, "gangglass")
-    slab(b - .05, b + .1, c, BUIS_Y - 1.25, Z_PROM, 12.9, "gangglass")                  # between them the tube of the suitcases comes in
-    slab(b - .05, b + .1, BUIS_Y + 1.25, d, Z_PROM, 12.9, "gangglass")
+    slab(b - .05, b + .1, c, d, Z_PROM, 12.9, "gangglass")
     slab(a, GANG_X - 1.8, d - .05, d + .1, Z_PROM, 12.9, "gangglass")
     slab(GANG_X + 1.8, b + .1, d - .05, d + .1, Z_PROM, 12.9, "gangglass")
     slab(a, b + .3, c - .3, d + .3, 12.9, 13.2, "gangroof")
@@ -1164,8 +1013,6 @@ def nooks():
         nook("grijper", -18.42, y + .3, Z_PROM, W, 1.35)
     for x in (-12.05, -10.55):
         nook("speelkast", x, -13.75, Z_PROM, S, .85)               # IslandKast.h
-    for s, y, dy in ((-1, -32.75, 1.2), (-1, -26.792, 1.6), (-1, -8.918, 0), (-1, 2.998, -1.2), (-1, 8.956, 0), (-1, 14.914, 0), (-1, 20.872, 0), (-1, 26.83, -1.5), (-1, 32.788, 0), (1, -32.9, 1.6), (1, 22.6, 1.0), (1, 32.7, 0)):
-        nook("etalage", s * 7.9, y + dy, Z_PROM, W if s < 0 else E, 1.5)       # Koor::At, a step beside the plants and the benches
     nook("fotohokje", -15.45, -21.7, Z_PROM, N, 1.25)
     nook("bed", -21.8, -3.75, Z_PROM, N, 1.3)
     nook("periscoop", SCOPE[0], SCOPE[1] - .75, Z_PROM, S, 1.15)
@@ -1213,8 +1060,6 @@ def lamps():
     lamp(12.5, -3.8, 12.4, 12, WARM, 350)
     for x in (-16, 0, 16):
         lamp(x, -131, 41.4, 17, (.80, .9, 1), 520)
-    for x in (-5.5, 5.5):                                    # behind the chart table, or he stands there as a black shape in its shadow
-        lamp(x, -125.8, 41.2, 12, WARM, 420)
     lamp(0, -129, 24.8, 12, WHITE, 300)
     for x, y in ((-14, -104), (14, -104), (0, -124)):
         lamp(x, y, 54, 32, WARM, 2200)
@@ -1243,19 +1088,12 @@ def lamps():
     lamp(40, -50, 8.6, 24, WARM, 900)
     lamp(40, 60, 8.6, 24, WARM, 900)
     lamp(59, -99, 9.0, 28, WHITE, 1600)
-    lamp(52.5, 27.0, 19.8, 15, WARM, 700)
-    lamp(60.5, 14.0, 8.6, 15, WARM, 620)
-    lamp(58.5, 1.0, 8.8, 14, WHITE, 520)
-    lamp(55.0, -14.0, 9.4, 14, WARM, 560)
-    lamp(62.5, -18.0, 10.6, 15, CYAN, 520)
-    lamp(58.0, -5.0, 19.6, 22, CYAN, 900)
-    lamp(60.0, -36.0, 20.0, 18, WARM, 700)
     lamp(30.5, -19, 12.2, 12, WHITE, 350)
 
 
 OUT = ["HullBow", "HullMid", "HullStern", "Letters", "SideEA", "SideEB", "SideEC", "SideED", "SideWA", "SideWB", "SideWC", "SideWD",
        "Park", "Stern", "Boats", "DeckN", "DeckM", "DeckS", "ThingsN", "ThingsM", "ThingsS", "Slides", "SlideTower", "SlideGlass", "Dome", "DomeGlass",
-       "DomeInside", "BridgeGlass", "Funnel", "WheelBase", "Rails", "DeckGlass", "Quay", "QuaySea", "QuayThings", "Terminal", "TerminalZee", "TerminalWereld", "TerminalGlass", "TerminalDak", "TerminalDraak", "TerminalLantaarn", "TerminalHal", "Gangway", "GangwayGlass", "Fore"]
+       "DomeInside", "BridgeGlass", "Funnel", "WheelBase", "Rails", "DeckGlass", "Quay", "QuaySea", "QuayThings", "Terminal", "TerminalGlass", "Gangway", "GangwayGlass", "Fore"]
 IN = ["Promenade", "Toneel", "Speelhal", "Hut", "HutGlas", "Shops", "ShopGlass", "Carousel", "Bridge", "HeliHall", "Lounges", "Machine"]
 
 
@@ -1265,11 +1103,6 @@ def pieces():
     for n in IN:
         PIECES.append(("SM_Ship" + n, True, 0, 0, 0, 0))
     # what moves has its origin on its own axis
-    for x, y, z in SCHERMEN:
-        PIECES.append(("SM_ShipRontgen2", False, x, y, z, 0 if x > 57 else PI / 2 * 3))
-    PIECES.append(("SM_ShipStempel", False, STEMPEL[0], STEMPEL[1], STEMPEL[2] - 1.6, 0))
-    for i, (x, y) in enumerate(KWALLEN):
-        PIECES.append(("SM_ShipTerminalKwal%d" % i, False, x, y, terminal_top(y), 0))
     PIECES.append(("SM_ShipCarouselTop", True, CAROUSEL[0], CAROUSEL[1], Z_PROM, 0))
     x, y, r, z = WHEEL
     PIECES.append(("SM_ShipWheel", False, x, y, z, 0))
@@ -1279,8 +1112,8 @@ def pieces():
     for g in GLIDES:
         if g["lift"]:
             w = g["line"][0]
-            yaw = {"lift_1": -PI / 2, "lift_2": -PI / 2, "lift_3": PI / 2, "lift_4": -PI / 2, "lift_5": PI / 2, "lift_6": 0, "lift_7": 0}[g["id"]]
-            PIECES.append(("SM_ShipLiftKwal" if g["id"] == "lift_7" else "SM_ShipLift", g["id"] == "lift_4", w[0], w[1], w[2], yaw))
+            yaw = {"lift_1": -PI / 2, "lift_2": -PI / 2, "lift_3": PI / 2, "lift_4": -PI / 2, "lift_5": PI / 2, "lift_6": 0}[g["id"]]
+            PIECES.append(("SM_ShipLift", g["id"] == "lift_4", w[0], w[1], w[2], yaw))
 
 
 BALLPIT = (-20.6, 8.0, Z_TOP)      # the middle of the ball pit on the pool deck; the model is SM_BallPit of the house (Tools/house/ballen.py)
@@ -1300,16 +1133,6 @@ def deckgames():
     """The mats under the climbing wall throw him up again; the red button on the roof (sport.py, party())."""
     SOFTS.append((-6.4, 6.4, 121.35, 123.70, Z_TOP, .42, 1.4, 7.0, 3))
     slab(-.42, .42, 130.88, 131.72, CASING[4], CASING[4] + .92, "knop")
-    # the terminal: her lift on the quay, the head of the dragon, the jellyfish in the middle
-    NOOKS.append(("bagage", 56.0, 10.6, ZQ, -PI / 2, 1.8))
-    for x, y, yaw in ((54.6, -43.2, PI / 2), (62.4, -43.2, PI / 2), (70.4, -43.2, PI / 2), (49.8, -34.6, 0.)):      # the great aquarium: anywhere along the glass
-        NOOKS.append(("zeeraam", x, y, ZQ, yaw, 4.0))
-    for y in (28.0, 35.0, 42.0, 49.0, 56.0, 64.0):                                       # the little world: anywhere along the long window
-        NOOKS.append(("wereld", 49.7, y, ZQ, 0., 3.8))
-    NOOKS.append(("incheck", BALIE[0] - 1.9, BALIE[1], ZQ, 0., 2.0))
-    NOOKS.append(("kwallift", KWALLIFT[0] - 2.4, KWALLIFT[1], ZQ, 0., 1.8))
-    NOOKS.append(("zeedraak", DRAAK[0] + 3.4, DRAAK[1], terminal_top(DRAAK[1]), PI, 2.0))
-    NOOKS.append(("kwallen", KWALLEN[2][0] - 3.6, KWALLEN[2][1], terminal_top(KWALLEN[2][1]), 0., 2.2))
 
 
 def build():

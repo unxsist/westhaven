@@ -5,7 +5,6 @@ import numpy as np
 import layout as L
 from kit import *
 import atlas
-import koor
 from props import *
 
 Z = L.Z_PROM
@@ -71,13 +70,13 @@ def shopfront(t, g, s, y0, y1, pic, name, col, seedv=0, awn=True):
     pw = min(ww, 3.0)
     # the pictures stand side by side, mirrored, so that the room runs on
     n = max(1, int(round(ww / 2.7)))
-    own = koor.back(t, s, y0, y1, z, koor.SORTS[name])
-    for i in range(0 if own else n):
+    for i in range(n):
         uv = atlas.shop_uv(pic)
         if i % 2:
             uv = uv[[2, 1, 0, 3]]
         atlas.pictures(t, [(x + d * .62, y0 + .22 + ww * (i + .5) / n, z + 1.76)], r, (0, 0, 1), ww / n, 2.70, [uv], [rgb(WHITE)], "shop")
-    for y in (yc - 1.41, yc + 1.41):                         # between the heads of the choir, never before one of them
+    for i in range(1, n):
+        y = y0 + .22 + ww * i / n
         t.box(*sorted((x + d * .02, x + d * .10)), y - .035, y + .035, z + .42, z + 3.1, "gloss", col, .01)
     P = np.array([(x + d * .06, y0 + .2, z + .42), (x + d * .06, y1 - .2, z + .42), (x + d * .06, y1 - .2, z + 3.1), (x + d * .06, y0 + .2, z + 3.1)])
     T = np.array([(0, 1, 2), (0, 2, 3)])
@@ -86,7 +85,21 @@ def shopfront(t, g, s, y0, y1, pic, name, col, seedv=0, awn=True):
     # things in the window, in front of the picture
     rng = np.random.default_rng(int(abs(yc) * 10) + 3)
     t.box(*sorted((x + d * .12, x + d * .6)), y0 + .22, y1 - .22, z + .42, z + .50, "wood", "#f0c890", .01)
-    # on it stands the choir (koor.py, IslandKoorShow.cpp)
+    for y in np.arange(y0 + .6, y1 - .5, .62):
+        c = CHEER[int(rng.integers(0, 6))]
+        p = (x + d * .32, y, z + .50)
+        k = pic
+        if k == 0:
+            for j in range(int(rng.integers(2, 5))):
+                t.box(p[0] - .11, p[0] + .11, y - .16, y + .16, p[2] + j * .05, p[2] + j * .05 + .045, "paint", CHEER[int(rng.integers(0, 6))], .006)
+        elif k == 1:
+            t.lathe([(0, 0), (.12, 0), (.12, .02), (.02, .04), (.02, .22), (.09, .25), (.12, .42), (.08, .60), (0, .61)], "fabric", c, 12, p)
+        elif k == 2:
+            t.lathe([(0, 0), (.15, 0), (.15, .02), (.03, .04), (.03, .14), (.20, .16), (.20, .18), (.15, .18), (.15, .27), (.0, .29)], "gloss", ("#fff3e0", "#f7c6d6", "#8a5638")[int(rng.integers(0, 3))], 18, p)
+            t.ball((p[0], y, p[2] + .31), .03, "gloss", "#d8242b", 8, 6)
+        else:
+            t.box(p[0] - .12, p[0] + .12, y - .14, y + .14, p[2], p[2] + .24, "gloss", c, .015)
+            t.box(p[0] - .125, p[0] + .125, y - .025, y + .025, p[2], p[2] + .245, "gloss", "#f7f3e8", .004)
     for y in np.arange(y0 + .8, y1 - .5, 1.3):
         t.cyl((x + d * .35, y, z + 3.06), (x + d * .35, y, z + 3.1), .08, "lamp", rgb("#fff0d0"), 12)
     if awn:
@@ -134,7 +147,7 @@ def walls(parts):
                 t.box(*sorted((x - s * .95, x - s * .65)), y - .7, y + .7, z0 + .32, z0 + .80, "gloss", W, .03)
                 greenery(t, [(x - s * .80, y - .35, z0 + .76), (x - s * .80, y + .35, z0 + .76)], rng, ("fern",), 1.1, .1, True)
         for y in np.arange(y0 + .25, y1, 6.0 - .0417):
-            if s > 0 and (L.LOBBY[2] + .5 < y < L.LOBBY[3] - .5 or L.TOYS[2] + .5 < y < L.TOYS[3] - .5 or L.ICE[2] + .5 < y < L.ICE[3] - .5) or s < 0 and L.ARCADE[2] + .8 < y < L.ARCADE[3] - .8:      # the arcade is open over its whole width
+            if s > 0 and (L.LOBBY[2] + .5 < y < L.LOBBY[3] - .5 or L.TOYS[2] + .5 < y < L.TOYS[3] - .5 or L.ICE[2] + .5 < y < L.ICE[3] - .5):
                 pilaster(t, s, y, 13.0)
             else:
                 pilaster(t, s, y)

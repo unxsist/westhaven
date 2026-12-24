@@ -12,8 +12,6 @@
 #include "Engine/World.h"
 #include "TextureResource.h"
 
-namespace bank { bool Sony(); bool Five(); }       // he holds a controller of the PlayStation sort (IslandSamenBank.h)
-
 inline FLinearColor Ink(uint32 Rgb,float Alpha=1.f)
 {
     auto Value=FLinearColor::FromSRGBColor(FColor((Rgb>>16)&255,(Rgb>>8)&255,Rgb&255));
@@ -58,9 +56,6 @@ inline Dash::Part Emblem(island::Sort Place)
 }
 // And of one particular place, where it has something of its own to show. By name, so that new places may come in anywhere.
 namespace Dash { constexpr int Other=8192; }     // a picture with this added to its X lies on the sheet of the map (ChartArt.inl) and not on the sheet of the symbols
-// Sixteen of his house and his ship, on a sheet of their own, 4 x 4 (Tools/house/plaatjes.py; the same order there).
-namespace Dash { constexpr int Huis=16384; enum class Hapje : int { Taart,Pannenkoek,Popcorn,IJsje,Koekje,Oliebol,Choco,Friet,Sap,Koffer,Boek,Kussen,Kijker,Worst,Trommel,Eend };
-constexpr Part Of(Hapje What) { return {Huis+int(What)%4*256,int(What)/4*256,256,256}; } constexpr Part OnMap(Part P) { P.X+=Other; return P; } }
 Dash::Part Emblem(const FString& Name,island::Sort Place);         // IslandGlass.cpp
 
 // What the interface remembers from one picture to the next: how far everything has moved, grown or counted.
@@ -114,10 +109,6 @@ struct FSketch
     // A symbol with its soft shadow, as large as fits.
     void Mark(Dash::Part P,double X,double Y,double A,double B,double Spin=0.,FLinearColor Color=FLinearColor::White,bool Flat=false) const
     {
-        if(P.X>=Dash::Huis) {
-            if(UTexture2D* Home=Hud->HomeSheet) { const double D=FMath::Min(A,B)*1.1; for(int Pass=Flat?1:0;Pass<2;Pass++) Hud->DrawTexture(Home,(X-D*.5)*S,(Y-D*.5+(Pass?0.:FMath::Max(2.,D*.045)))*S,D*S,D*S,(P.X-Dash::Huis)/1024.f,P.Y/1024.f,P.W/1024.f,P.H/1024.f,Pass?Color:FLinearColor(Shade.R,Shade.G,Shade.B,Shade.A*Color.A*.8f),BLEND_Translucent,1.f,false,float(Spin),{.5f,.5f}); return; }
-            P=Dash::Play::Star;          // the sheet is not there
-        }
         if(P.X>=Dash::Other) { P.X-=Dash::Other; if(!Flat) Art(P,X,Y+FMath::Max(2.,B*.045),A,B,Spin,FLinearColor(Shade.R,Shade.G,Shade.B,Shade.A*Color.A*.8f)); Art(P,X,Y,A,B,Spin,Color); return; }
         if(!Play) return;
         const double K=FMath::Min(A/P.W,B/P.H),Wide=P.W*K,High=P.H*K;
@@ -234,29 +225,7 @@ struct FSketch
         const bool Down=KeyName.Equals(TEXT("v"),ESearchCase::CaseSensitive);      // the V of the keyboard is a capital
         const bool Cross=KeyName.Len()==1 && (Down || KeyName==TEXT("+") || KeyName==TEXT("<") || KeyName==TEXT(">"));
         const bool Round=Pad && KeyName.Len()==1 && !Cross;
-        const double A=KeyWide(KeyName,Size);        // as wide as the word was: what stands beside it was measured by that
-        const bool Small=Pad && bank::Sony() && (KeyName==TEXT("View") || KeyName==TEXT("Menu"));
-        if(Pad && KeyName.Len()>1 && bank::Sony()) {
-            // The same places have other names there.
-            static const TCHAR* Names[][2]={{TEXT("LB"),TEXT("L1")},{TEXT("RB"),TEXT("R1")},{TEXT("LT"),TEXT("L2")},{TEXT("RT"),TEXT("R2")},{TEXT("LS"),TEXT("L3")},{TEXT("RS"),TEXT("R3")},{TEXT("View"),TEXT("Share")},{TEXT("Menu"),TEXT("Options")}};
-            for(const auto& Each:Names) if(KeyName==Each[0]) { KeyName=Each[1]; break; }
-        }
-        if(Round && bank::Sony()) {
-            // No letters but shapes: what is X on the one is the square of the other, and its cross sits where the A is.
-            Disc(X,Y+Size*.08,Size*1.14,Faded(Navy,Alpha)); Disc(X,Y-Size*.03,Size*.96,Faded(Ink(0x2a3558),Alpha)); Stamp(Dash::Glint,X,Y-Size*.03,Size*.96,Size*.96,Faded(White,.5*Alpha));
-            const double Yk=Y-Size*.03;
-            if(KeyName==TEXT("A")) Stamp(Dash::Cross,X,Yk,Size*.52,Size*.52,Faded(Ink(0x8fbcff),Alpha));
-            else if(KeyName==TEXT("B")) { Disc(X,Yk,Size*.56,Faded(Ink(0xff7a72),Alpha)); Disc(X,Yk,Size*.36,Faded(Ink(0x2a3558),Alpha)); }
-            else if(KeyName==TEXT("X")) { Plate(X,Yk,Size*.50,Size*.50,Faded(Ink(0xff9bd6),Alpha),Size*.06); Plate(X,Yk,Size*.32,Size*.32,Faded(Ink(0x2a3558),Alpha),Size*.03); }
-            else {
-                // Three sides and round corners: a triangle, not an arrow that points up. The wider, thin line below it softens the slanted edges.
-                const double R=Size*.30, Low=Yk+Size*.05, Broad=Size*.105; const FLinearColor Tone=Faded(Ink(0x66e6b4),Alpha);
-                const FVector2D Top(X,Low-R), Right(X+R*.866,Low+R*.5), Left(X-R*.866,Low+R*.5), Foot(X,Low+R*.5);
-                Stroke({Foot,Right,Top,Left,Foot},Broad+1.5/S,Faded(Tone,.4)); Stroke({Foot,Right,Top,Left,Foot},Broad,Tone);
-                for(const FVector2D& At:{Top,Right,Left}) Disc(At.X,At.Y,Broad*1.08,Tone);
-            }
-            return;
-        }
+        const double A=KeyWide(KeyName,Size);
         if(Round) {
             const auto Tint=KeyName==TEXT("Y")?Lemon:KeyName==TEXT("X")?Ink(0x71bcff):KeyName==TEXT("B")?Ink(0xff7357):Ink(0x69ed81);
             Disc(X,Y+Size*.08,Size*1.14,Faded(Navy,Alpha)); Disc(X,Y+Size*.03,Size,Faded(Mixed(Tint,Navy,.45),Alpha)); Disc(X,Y-Size*.03,Size*.96,Faded(Tint,Alpha)); Stamp(Dash::Glint,X,Y-Size*.03,Size*.96,Size*.96,Faded(White,Alpha));
@@ -267,11 +236,7 @@ struct FSketch
         Nine(Dash::Body,X,Y+Size*.04,A+Size*.15,Size*1.15,Size*.34,64.,Faded(Navy,Alpha));
         Nine(Dash::Cap,X,Y+Size*.02,A,Size,Size*.28,46.,Faded(White,Alpha));
         const double Mid=Y-Size*.035;
-        if(Small && bank::Five()) {
-            // The two small ones beside the touch pad have no name on them: three rays on the left, three lines on the right.
-            const bool Rays=KeyName==TEXT("Share");
-            for(int i=-1;i<2;i++) if(Rays) Stamp(Dash::Body,X+i*Size*.24,Mid-(i?0.:Size*.05),Size*.10,Size*.40,Faded(Navy,Alpha),i*32.); else Rect(Faded(Navy,Alpha),X-Size*.24,Mid+i*Size*.18-Size*.045,Size*.48,Size*.09);
-        } else if(Cross) {
+        if(Cross) {
             // The cross on the pad, with the arm that he has to press.
             const double Turn=Down?90.:KeyName==TEXT("+")?-90.:KeyName==TEXT("<")?180.:0.;
             Stamp(Dash::Plus,X,Mid,Size*.92,Size*.92,Faded(Navy,Alpha));
@@ -436,9 +401,7 @@ struct FSketch
     void Gamepad(double X,double Y,double D,double Alpha=1.) const;          // a controller
     void Sofa(double X,double Y,double A) const;                             // two on one sofa: he with the keyboard, his father with a controller
     Dash::Part FunPicture(int Sort1) const; const TCHAR* FunWord(int Sort1) const;     // a game for all of them: its picture and its name
-    void Kijker() const;                                                     // what he looks through: the periscope, a telescope
-    bool Nacht(); void Boekje();                                                           // the little book of secrets (IslandRegieShow.cpp)
-    void SamenSticker(); void SamenPages(); void SamenBoard(int Shows,double Pop) const; void Sticker(int Which,const island::Gedaan::Sticker& Is,double X,double Y,double D,bool bHas) const;      // the picture book of the two of them
+    void SamenSticker(); void SamenPages(); void Sticker(int Which,const island::Gedaan::Sticker& Is,double X,double Y,double D,bool bHas) const;      // the picture book of the two of them
     void SamenHand();                                                        // what they can do with two, as a row of pictures, and what they do now
     void SamenKijk() const;                                                  // what somebody points at (IslandSamenKijk.cpp)
     void SamenChest() const;                                                 // the chest with two locks (IslandSamenSchatShow.cpp)

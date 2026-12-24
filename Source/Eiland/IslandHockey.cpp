@@ -89,19 +89,17 @@ void Hockey::Slide(int which,double wantU,double wantV,double fast,double sharp,
 // The robot. It looks a few times a second where the puck goes, and it is slower and less sure the less skill it has.
 void Hockey::Robot(int which,double dt)
 {
-    const double tired=Tired(),fit=skill*(1.-tired);
     const Side& a=side[which]; const double s=which?1.:-1.,pu=u*s,pvu=vu*s;    // seen from its own end: + is towards itself
     think-=dt;
-    if(think<=0.) { think=.62-.47*fit; aim=(Roll()-.5)*(.95-.87*fit); }
-    double wantU=.80,wantV=v*(.2+.4*fit)+aim;
+    if(think<=0.) { think=.62-.47*skill; aim=(Roll()-.5)*(.95-.87*skill); }
+    double wantU=.80,wantV=v*(.2+.4*skill)+aim;
     if(wait>0. || winner>=0) wantV=0.;
     else if(pu>0.) {
         if(pvu>.5) { const double t=Clamp((.80-pu)/pvu,0.,.6); wantV=v+vv*t+aim; }                       // it comes: stand in its way
         else { wantU=pu+.10; wantV=v+aim*.6; if(pu+.02<a.u*s && std::abs(a.v-v)<.10) wantU=pu-.10; }     // it lies here: behind it, and hit
         if(pu>a.u*s-.02) { wantU=std::min(HalfL,pu+.16); wantV=v+(std::abs(a.v-v)<.13?(a.v>v?.2:-.2):0.); }  // it is past: round it
     }
-    if(tired>0.) wantV+=(.30*(a.v<0.?-1.:1.)-wantV)*tired;                     // and it leans beside its goal instead of before it (see Move)
-    Slide(which,wantU*s,wantV,.26+1.9*fit,4.+7.*fit,dt);
+    Slide(which,wantU*s,wantV,.26+1.9*skill,4.+7.*skill,dt);
 }
 
 void Hockey::Move(double dt)
@@ -129,9 +127,6 @@ void Hockey::Move(double dt)
         const double into=(vu-a.vu)*dx+(vv-a.vv)*dy;
         if(into<0.) {
             vu-=1.85*into*dx; vv-=1.85*into*dy; spin+=((a.vu-vu)*dy-(a.vv-vv)*dx)*4.;
-            // A rally without an end is no fun for a young child: after three quarters of a minute his shots bend to where the robot is not.
-            const double kind=s==mine && side[1-s].who==Who::Robot?Tired():0.,way=s?-1.:1.;
-            if(kind>0. && vu*way>.2) vv+=(((side[1-s].v>0.?-.11:.11)-v)*vu*way/std::max(.2,HalfL-u*way)-vv)*kind;
             if(-into>.12) { Say(What::Bat,s,-into); if(s==mine) told=true; }
         }
         // Held against the side it cannot go anywhere: it slips out from under the bat, back into the game.

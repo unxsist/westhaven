@@ -45,7 +45,7 @@ class RoadNetwork;
 enum class Brittle : uint8_t { Lamp, Signal, Sign, Barrier, Fence, Bollard, Tree, Stall, Parasol, Bench, Flag,
                               Oak, Hay, Glass, Scrapped, Chimney, Count };
 // What a piece of debris looks like.
-enum class Scrap : uint8_t { Panel, Bar, Wheel, Glass, Plank, Leaf, Stone, Count };
+enum class Scrap : uint8_t { Panel, Bar, Wheel, Glass, Plank, Leaf, Count };
 
 // Things on a map of squares, so that a look-up touches a handful instead of everything.
 class Squares
@@ -157,7 +157,6 @@ public:
     std::array<Bit,MostBits> bits{};
     std::vector<Frail> frails;
     std::vector<Happening> events;
-    std::vector<Happening> later;                   // what broke or went off in the game of a friend: here it does so in the next step
     // Scripted cars outside the lanes: the two jumpers, the sprint rival and whoever joins.
     struct Extra { Pose p; double halfL=2.4,halfW=1.,mass=1.4; bool on=false, gone=false; };
     std::array<Extra,8> extras{};                   // the last four: the lorries of the sand yards
@@ -233,7 +232,6 @@ public:
     bool Unseen(double x,double y,double far=150.) const;
     Pose GiveWay(const Game& g,Pose ship,double length) const;   // a ship steering clear of his boat
     static double Mass(const Model& m);
-    Body2 Shape(const Game& g,int ride) const;   // the box other things feel of a ride
 private:
     void Hurt(Game& g,double dv,bool blast=false);
     void Arrive(Game& g);
@@ -258,6 +256,7 @@ private:
     double Mow(Game& g,const Body2& me,bool mine);        // tonnes of scenery he went through
     static bool Climbs(const Model& m);          // the monster truck rolls over cars
     void Say(Happening::Type type,double x,double y,double z,double power,double nx=0.,double ny=0.,int id=-1,bool mine=false);
+    Body2 Shape(const Game& g,int ride) const;
     double Ground(const Game& g,double x,double y,double z) const;
     double Chance();
     mutable Squares blocks,spots;

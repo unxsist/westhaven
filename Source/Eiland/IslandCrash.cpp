@@ -22,7 +22,7 @@ const Nature& Of(Brittle kind)
         {5.,.16,Scrap::Glass,0xfff2c8,7},     // Lamp
         {5.,.2,Scrap::Glass,0x14e68a,8},      // Signal
         {4.,.08,Scrap::Bar,0x9aa3a8,3},       // Sign
-        {10.,.6,Scrap::Stone,0xc9c6bc,5},     // Barrier
+        {10.,.6,Scrap::Panel,0xc9c6bc,6},     // Barrier
         {4.,.05,Scrap::Bar,0x82878b,5},       // Fence
         {5.,.08,Scrap::Panel,0x30353b,3},     // Bollard
         {7.,.45,Scrap::Leaf,0x4c8a36,14},     // Tree
@@ -34,7 +34,7 @@ const Nature& Of(Brittle kind)
         {3.,.12,Scrap::Leaf,0xffd21f,20},     // Hay
         {3.,.05,Scrap::Glass,0xbfe3f2,20},    // Glass
         {5.,.7,Scrap::Panel,0x83898f,9},      // Scrapped: an old car in the demolition yard
-        {6.,.9,Scrap::Stone,0x7a1a14,22}};    // Chimney
+        {6.,.9,Scrap::Panel,0x7a1a14,22}};    // Chimney
     return table[int(kind)];
 }
 double MassOf(Body type)
@@ -295,8 +295,7 @@ void Crash::Scatter(double x,double y,double z,double vx,double vy,double power,
         b.tip=(Chance()-.5)*22.; b.tumble=(Chance()-.5)*22.;
         const double s=.7+Chance()*.7;
         switch(kind) {
-        case Scrap::Panel: b.size[0]=.66*s; b.size[1]=.42*s; b.size[2]=.13*s; break;      // bent: the sheet itself is thin (IslandBreak.inl)
-        case Scrap::Stone: b.size[0]=.40*s; b.size[1]=.30*s; b.size[2]=.22*s; break;
+        case Scrap::Panel: b.size[0]=.75*s; b.size[1]=.5*s; b.size[2]=.06; break;
         case Scrap::Bar: b.size[0]=1.2*s; b.size[1]=.13; b.size[2]=.13; break;
         case Scrap::Wheel: b.size[0]=b.size[1]=b.size[2]=1.; break;
         case Scrap::Glass: b.size[0]=.2*s; b.size[1]=.15*s; b.size[2]=.02; break;
@@ -408,8 +407,8 @@ void Crash::Strike(Game& g,Body2& me,int index,const Contact& c)
         crunch=.12;
         Say(Happening::Crunch,c.x,c.y,p.z+.7,s,c.nx,c.ny,int(l.owner),true);
         if(s>Hard) {
-            const int tint=l.owner==Owner::Driver?-1-l.id:l.owner==Owner::Ride && l.id>=0 && l.id<VehicleCount?g.paint[size_t(l.id)]:0x9aa3a8;      // in its own paint: grey ones looked like paving
-            Scatter(c.x,c.y,p.z+.6,(vx+other.vx)*.5,(vy+other.vy)*.5,s,int(std::min(4.,s*.16)),Scrap::Panel,tint);
+            const int tint=l.owner==Owner::Driver?-1-l.id:0x9aa3a8;
+            Scatter(c.x,c.y,p.z+.6,(vx+other.vx)*.5,(vy+other.vy)*.5,s,int(std::min(9.,s*.26)),Scrap::Panel,tint);
             Scatter(c.x,c.y,p.z+.9,(vx+other.vx)*.5,(vy+other.vy)*.5,s*.7,int(std::min(10.,s*.3)),Scrap::Glass,0xbfe2ee);
             if(s>24.) Scatter(c.x,c.y,p.z+.5,other.vx,other.vy,s,1,Scrap::Wheel,0x15191e);
             if(s>16.) Scatter(c.x,c.y,p.z+.5,(vx+other.vx)*.5,(vy+other.vy)*.5,s,2,Scrap::Bar,0x30353b);
@@ -794,7 +793,6 @@ void Crash::Movers(Game& g)
             box(body::Tag::Ride,g.active,s,p,Climbs(g.Ride())?.75:.2,s.mass,p.speed*std::cos(way)+kickX,p.speed*std::sin(way)+kickY,g.airborne || g.Aloft()?p.vz:0.);
         }
     }
-    if(Dieren::Duw q; g.dieren.Duwt(q) && world.Busy(q.x,q.y,q.halfL+2.)) { Pose at; at.x=q.x; at.y=q.y; at.z=q.z; at.yaw=q.yaw; put(body::Tag::Parked,1200,body::BoxForm({q.halfL,q.halfW,q.half}),0.,q.half+.1,at,q.vx,q.vy,0.); }      // the animal he rides
     if(roads) for(int i:close) {
         const Driver& c=roads->Cars()[size_t(i)];
         if(c.loose || !world.Busy(c.p.x,c.p.y,4.5)) continue;
@@ -1021,10 +1019,10 @@ void Crash::Knocks(Game& g)
         if(b.tag==body::Tag::Wreck) {
             if(b.bump<3.5) continue;
             b.bumped=.22;
-            const int tint=b.id<1000?-1-b.id:b.id>=1000 && b.id<1000+VehicleCount?g.paint[size_t(b.id-1000)]:0x9aa3a8;
+            const int tint=b.id<1000?-1-b.id:0x9aa3a8;
             if(b.bump>6.5) {
                 Say(Happening::Crunch,b.x.x,b.x.y,b.x.z,b.bump*.75);
-                Scatter(b.x.x,b.x.y,b.x.z,b.v.x,b.v.y,b.bump*.5,b.bump>10.?2:1,Scrap::Panel,tint);
+                Scatter(b.x.x,b.x.y,b.x.z,b.v.x,b.v.y,b.bump*.5,b.bump>10.?3:1,Scrap::Panel,tint);
             } else Say(Happening::Thump,b.x.x,b.x.y,b.x.z,b.bump);
             continue;
         }
@@ -1440,7 +1438,7 @@ bool Crash::Bounce(Game& g,const Pose& prev,double radius,double gas,double stee
             crunch=.2;
             Say(Happening::Wall,cx,cy,p.z+.6,into,nx,ny,-1,true);
             if(into>Hard) {
-                Scatter(cx,cy,p.z+.6,nx*into*.4+left*tx,ny*into*.4+left*ty,into,int(std::min(3.,into*.13)),Scrap::Panel,g.Driving()?g.paint[size_t(g.active)]:0);
+                Scatter(cx,cy,p.z+.6,nx*into*.4+left*tx,ny*into*.4+left*ty,into,int(std::min(7.,into*.2)),Scrap::Panel,0);
                 Scatter(cx,cy,p.z+.8,nx*into*.4,ny*into*.4,into*.6,int(std::min(8.,into*.25)),Scrap::Glass,0xbfe2ee);
             }
         }
@@ -1596,22 +1594,6 @@ bool Crash::Topple(Game& g,int id,double vx,double vy,double power)
     return true;
 }
 
-// How hard a thing is hit. A long barrier only counts what goes across it: who scrapes along it leaves it standing, also where one piece ends and
-// the next begins (its end counts for whoever really stands before it). A pole is hit or it is not, and so is a crate, a wreck or a pile of
-// tyres. (What is wide otherwise is a crown of leaves, and he only drives under that.)
-static double Blow(const Frail& f,const Body2& me,double nx,double ny)
-{
-    const double wide=std::max(f.halfX,f.halfY),thin=std::min(f.halfX,f.halfY),into=std::abs(me.vx*nx+me.vy*ny);
-    const bool block=f.kind==Brittle::Stall || f.kind==Brittle::Scrapped || f.kind==Brittle::Chimney || f.kind==Brittle::Hay || f.kind==Brittle::Bollard;
-    if(wide<=1. || block) return std::hypot(me.vx,me.vy);
-    const bool pane=f.kind==Brittle::Glass || f.kind==Brittle::Barrier || f.kind==Brittle::Fence;
-    if(!pane || wide<=2.2*thin) return into;                                          // (askew its box says nothing about the way it runs)
-    const bool east=f.halfX>f.halfY;
-    const double c=std::abs(std::cos(me.yaw)),s=std::abs(std::sin(me.yaw)),mine=east?s*me.halfL+c*me.halfW:c*me.halfL+s*me.halfW;
-    const double over=mine+thin-std::abs(east?me.y-f.y:me.x-f.x),across=std::abs(east?me.vy:me.vx);
-    return over<.4?across:std::max(into,across);
-}
-
 // Everything breakable under a moving body. Returns the weight of what it went through.
 double Crash::Mow(Game& g,const Body2& me,bool mine)
 {
@@ -1628,16 +1610,16 @@ double Crash::Mow(Game& g,const Body2& me,bool mine)
         Contact c;
         if(!Touching(me,post,c)) return;
         const Nature& n=Of(f.kind);
-        const double v=std::hypot(me.vx,me.vy);
-        // (Something wide counts from where it is really touched, not from beside it.)
-        if((c.depth<.2 && std::min(f.halfX,f.halfY)>1.?std::abs(me.vx*c.nx+me.vy*c.ny):Blow(f,me,c.nx,c.ny))<n.speed) return;
+        const double into=me.vx*c.nx+me.vy*c.ny,v=std::hypot(me.vx,me.vy);
+        // A long barrier only counts what goes straight into it. A pole is hit or it is not.
+        if((f.halfX>1. || f.halfY>1.?into:v)<n.speed) return;
         if(Topple(g,id,me.vx,me.vy,v)) weight+=n.mass;
     });
     if(weight>0. && mine && crunch<=0.) crunch=.05;
     return weight;
 }
 
-void Crash::Plough(Game& g,const Pose& prev)
+void Crash::Plough(Game& g,const Pose&)
 {
     Pose& p=g.fleet[g.active];
     if(frails.empty() || std::abs(p.speed)<2.) return;
@@ -1646,20 +1628,8 @@ void Crash::Plough(Game& g,const Pose& prev)
     me.halfL+=.3;
     me.vx=p.speed*std::cos(p.yaw-g.motion.slip)+kickX;
     me.vy=p.speed*std::sin(p.yaw-g.motion.slip)+kickY;
-    double weight=Mow(g,me,true);
-    // And whatever would stop him gives way by the same measure, with his real outline. Full speed into the middle of a row of crates used to be
-    // a dead stop: one of them flew off, and the walls of its two neighbours, which he caught with the corners of his bumper, still stood.
-    const Outline& o=OutlineOf(g.Ride());
-    spots.Near(p.x,p.y,o.reach+.5,[&](int id) {
-        const Frail& f=frails[size_t(id)];
-        if(f.down || f.wall<0 || f.wall>=int(g.walls.size())) return;
-        const Block& b=g.walls[size_t(f.wall)];
-        Dent d;
-        if(b.Away(p.x,p.y)>o.reach || !Meets(o.rims[0],p,o.reach,b) || !Dented(o.rims[0],p,prev,b,d) || d.deep<.02 || Blow(f,me,d.nx,d.ny)<Of(f.kind).speed) return;
-        if(Topple(g,id,me.vx,me.vy,std::hypot(me.vx,me.vy))) weight+=Of(f.kind).mass;
-    });
+    const double weight=Mow(g,me,true);
     if(weight<=0.) return;
-    if(crunch<=0.) crunch=.05;
     const double mass=me.mass*1.6;
     p.speed*=mass/(mass+weight);
     g.motion.springSpeed=std::max(g.motion.springSpeed,std::min(1.,weight*2.));
@@ -1984,7 +1954,6 @@ double Crash::Pace(double real)
 // The renderer draws them in the same place.
 Pose Crash::GiveWay(const Game& g,Pose ship,double length) const
 {
-    if(g.klein.Wijk(g,ship.x,ship.y,g.fleet[Foot].z,length*.4,45.)) return ship;             // a giant wades through the bay (IslandKlein.h)
     if(!g.Sailing() || g.Submerged() || std::abs(g.Player().speed)<4.) return ship;
     const Pose& p=g.Player();
     const double c=std::cos(p.yaw),s=std::sin(p.yaw),dx=ship.x-p.x,dy=ship.y-p.y;
@@ -2003,9 +1972,6 @@ Pose Crash::GiveWay(const Game& g,Pose ship,double length) const
 void Crash::Begin(Game& g,double seconds)
 {
     events.clear();
-    for(const Happening& h:later) if(h.type==Happening::Blast) Blast(g,h.x,h.y,h.z,h.power);
-        else if(h.type==Happening::Break) { if(h.id>=0 && h.id<int(frails.size()) && std::hypot(frails[size_t(h.id)].x-h.x,frails[size_t(h.id)].y-h.y)<.6) Topple(g,h.id,h.nx*h.power,h.ny*h.power,h.power); }
-    later.clear();
     const Pose& p=g.Player();
     if(!watched) eye=p;
     close.clear(); ships.clear();
@@ -2025,7 +1991,6 @@ void Crash::Begin(Game& g,double seconds)
             const Pose& q=g.fleet[v];
             if(std::abs(q.x-p.x)<230. && std::abs(q.y-p.y)<230. && q.z-Surface(q.x,q.y)<1.5) roads->hazards.push_back(q);
         }
-        g.dieren.Opweg(g,roads->hazards);                       // animals on the road: an elephant, a duck with her little ones
         // So do the wagons behind a road train or a little train (round six).
         if(const wagen::Show& w=g.wagens; w.ride>=0 && w.ride<VehicleCount && g.KindOf(Vehicle(w.ride))==Kind::Car) for(int i=0;i<w.wagons;i++) {
             const wagen::Wagon& q=w.train[size_t(i)]; Pose at; at.x=q.x; at.y=q.y; at.z=q.z; at.yaw=q.yaw;
@@ -2040,7 +2005,6 @@ void Crash::Begin(Game& g,double seconds)
                 if(slack) for(int i:q.toys) if(g.props[size_t(i)].moved || g.props[size_t(i)].awake) return;
                 roads->built.push_back({place(q,b),b[3],b[4],slack});
             });
-        g.klein.Weg(g,*roads);
         for(size_t i=0;i<waiting.size();) {
             roads->Respawn(waiting[i],eye);
             if(roads->Cars()[waiting[i]].loose) ++i;
@@ -2207,11 +2171,11 @@ void Crash::Debris(Game& g,double dt)
         if(b.kind!=Scrap::Glass && b.kind!=Scrap::Leaf) {
             if(slot<0) {
                 // Sheets, bars, planks and wheels have weight.
-                const bool wheel=b.kind==Scrap::Wheel,sheet=b.kind==Scrap::Panel,stone=b.kind==Scrap::Stone;
+                const bool wheel=b.kind==Scrap::Wheel,sheet=b.kind==Scrap::Panel;
                 const body::Form form=wheel?body::LatheForm({{.28,-.12},{.34,-.07},{.34,.07},{.28,.12}}):
                     body::BoxForm({b.size[0]*.5,b.size[1]*.5,std::max(.03,b.size[2]*.5)});
                 body::Quat q=body::Attitude(b.yaw,wheel?0.:b.pitch,wheel?Round*.25:b.bank);
-                slot=b.body=world.Add(body::Tag::Piece,int(b.kind)*1000+i,form,wheel?.02:stone?.03:sheet?.008:.006,{b.x,b.y,b.z+.1},q);
+                slot=b.body=world.Add(body::Tag::Piece,int(b.kind)*1000+i,form,wheel?.02:sheet?.008:.006,{b.x,b.y,b.z+.1},q);
                 body::Body& o=world.bodies[size_t(slot)];
                 o.friction=wheel?.7:.45; o.bounce=wheel?.5:.25; o.roll=wheel?.004:0.; o.ghost=.45;
                 o.drag=sheet?.02:.004; o.sail=sheet?.16:b.kind==Scrap::Plank?.05:0.; o.sink=b.kind==Scrap::Plank?.6:0.;
@@ -2225,7 +2189,6 @@ void Crash::Debris(Game& g,double dt)
             b.q=ahead>0.?body::Spun(o.q,o.w*ahead):o.q;
             if(b.kind==Scrap::Wheel) b.q=b.q*body::Turned({1.,0.,0.},Round*.25);
             b.still=!o.awake;
-            if(o.lain>.9) b.life=std::min(b.life,.35);        // caught on the roof all the same: it goes
             if(o.afloat && o.sink<=0. && b.z<-1.) b.life=0.;
             continue;
         }

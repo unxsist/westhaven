@@ -159,7 +159,6 @@ void FChartRoom::Begin(TSharedRef<FChartHarvest> All)
         for(const auto& Cloth:All->Cloths) P.AddFacets(Cloth.Skin.c_str(),&Cloth.Points.GetData()->X,Cloth.Points.Num(),Cloth.Corners.GetData(),Cloth.Corners.Num());
         P.lamps=MoveTemp(All->Lamps); P.pools=MoveTemp(All->Pools);
         P.AddRoads(All->Roads,All->Corners,All->Ways,All->Paved,All->Turns);
-        for(chart::Course& Each:All->Runs) P.courses.push_back(MoveTemp(Each));
         Lap(0);
         if(bStop) return;
         P.Settle(chartroom::Crew);

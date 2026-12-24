@@ -19,8 +19,7 @@ bool Outside(ESound Which)
     case S::rain_light: case S::rain_heavy: case S::wind_gusts: case S::sea_waves: case S::crowd_murmur: case S::crowd_stadium: case S::fair_crowd: case S::jungle_ambience: case S::waterfall:
     case S::spoor_stoomfluit: case S::spoor_hoorn: case S::spoor_bel: case S::spoor_puf: case S::spoor_diesel:
     case S::brug_schipshoorn: case S::brug_scholekster: case S::brug_havik: case S::werf_scheepshoorn: case S::werf_dolfijnhoorn: case S::werf_touchdown: case S::noord_ijs_val: case S::noord_windgolf:
-    case S::noord_licht: case S::dorp_alphoorn: case S::boem_flat: case S::boem_schoorsteen: case S::boem_sirene: case S::raket_start: case S::raket_vuur: case S::raket_landt:
-    case S::stadium_roar: case S::stadium_ooh: case S::stadium_drum: case S::stadion_klap: case S::stadion_trom: case S::stadion_hoe: case S::stadion_zang: return true;      // the stand through the walls of the dressing room
+    case S::noord_licht: case S::dorp_alphoorn: case S::boem_flat: case S::boem_schoorsteen: case S::boem_sirene: case S::raket_start: case S::raket_vuur: case S::raket_landt: return true;
     default: return false;
     }
 }

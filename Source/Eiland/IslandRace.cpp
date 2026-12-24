@@ -489,9 +489,6 @@ void Contest::Step(Game& g,double dt)
     if(!Active()) return;
     const Loop& line=Line();
     since+=dt;
-    // One clock for everybody during the race as well. A game that hangs for a moment takes at most a tenth of a second in one step, so its own count
-    // falls behind; whoever was ten seconds behind came in after the stage was over for him, and never saw it.
-    const auto runs=[&] { const double late=Shared()?-wait-clock-dt:0., goes=late>.05?dt+late:dt; clock+=goes; return goes; };
     if(Shared() && Holding()) {
         // One clock for everybody: the lamps count down to the moment that the server gave.
         if(stage==Grid) since=min(since,GridTime*.99);
@@ -545,7 +542,7 @@ void Contest::Step(Game& g,double dt)
         if(theirs.speed>1. && abs(theirs.x-mine.x)<130. && abs(theirs.y-mine.y)<130.) g.Furrow(2000+i,theirs,ModelAt(racers[size_t(i)].model).length,ModelAt(racers[size_t(i)].model).width);
     }
     if(stage==Running) {
-        lapTime+=runs();
+        clock+=dt; lapTime+=dt;
         const double was=along;
         const int old=place;
         Mark(g,dt);
@@ -579,7 +576,7 @@ void Contest::Step(Game& g,double dt)
         // He wandered off for a minute or two: the marshals pack up.
         if(off>45.) Quit(g);
     } else if(stage==Finished) {
-        runs();
+        clock+=dt;
         Mark(g,dt);
         if(Shared()) {
             wait-=dt;

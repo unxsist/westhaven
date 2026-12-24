@@ -57,14 +57,14 @@ def hat(k):
     """The hat of a cook. In the space of his head: the origin is where it turns on his neck (1.033 m up), y ahead; his hair is .29 wide and .33 long there and ends .29 above it."""
     n = 97; th = np.linspace(0, math.tau, n); cy = .004
     def ring(r, z, pleat=0.):
-        w = r + pleat * np.cos(16 * th); return np.stack([w * .161 * np.cos(th), cy + w * .180 * np.sin(th), np.broadcast_to(z, th.shape)], -1)
+        w = r + pleat * np.cos(16 * th); return np.stack([w * .152 * np.cos(th), cy + w * .170 * np.sin(th), np.broadcast_to(z, th.shape)], -1)
     def skin(rows, mat, col, back=False):
         Q = np.array(rows); N = np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)); L = np.linalg.norm(N, axis=-1, keepdims=True); N = N / np.maximum(L, 1e-9); out = Q - np.array([0, cy, .32]); N = np.where((N * out).sum(-1, keepdims=True) < 0, -N, N)
         N[:, -1] = N[:, 0] = (N[:, 0] + N[:, -1]) / np.maximum(1e-9, np.linalg.norm(N[:, 0] + N[:, -1], axis=-1, keepdims=True)); k.grid(Q, N, np.stack([np.broadcast_to(th, Q.shape[:2]), Q[..., 2]], -1), mat, col)
     skin([ring(.985, .158), ring(1., .150), ring(1.015, .152), ring(1.02, .158), ring(1.03, .20), ring(1.035, .242), ring(1.02, .250)], "Fabric", "#ffffff")
     puff = [(1.0, .246, .0), (1.06, .262, .03), (1.20, .30, .050), (1.33, .345, .055), (1.40, .395, .050), (1.38, .440, .045), (1.24, .478, .040), (.98, .502, .030), (.62, .512, .018), (.28, .511, .006), (.02, .508, 0.)]
     t = np.linspace(0, len(puff) - 1, 34); a = np.array(puff); i = np.arange(len(puff)); skin([ring(np.interp(u, i, a[:, 0]), np.interp(u, i, a[:, 1]), np.interp(u, i, a[:, 2])) for u in t], "Fabric", "#fbfaf6")
-    k.tube([(1.045 * .161 * math.cos(q), cy + 1.045 * .180 * math.sin(q), .160) for q in np.linspace(0, math.tau, 49)[:-1]], .0045, "Fabric", SEA, 8, closed=True)
+    k.tube([(1.045 * .152 * math.cos(q), cy + 1.045 * .170 * math.sin(q), .160) for q in np.linspace(0, math.tau, 49)[:-1]], .0045, "Fabric", SEA, 8, closed=True)
 
 
 def build(P):

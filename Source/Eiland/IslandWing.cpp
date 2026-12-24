@@ -140,8 +140,7 @@ void Game::Fly(const Control& c,double dt)
         if(over>1.) lift=std::max(lift,std::min(over*1.15,48.));
     }
     // Too slow the wings carry less and less: it sinks, the nose goes down, and that gives it its speed back.
-    // (They carry from the speed at which it leaves the ground: a gyrocopter does that at half the speed of the others, and used to drop straight back.)
-    const double carries=inner::Ease((p.speed/craft.top-((Ride().wagen?Ride().wagen->lift:.37)-.15))/.16);
+    const double carries=inner::Ease((p.speed/craft.top-.22)/.16);
     if(!helped && aloft.touch<=0.) lift=std::min(lift,lift*carries-(gas>.5 && c.up>-.2?2.5:9.)*(1.-carries));
     // Near the ground the air under the wings holds it up: it floats, and comes down softly. Not when he dives at it with the throttle open.
     if(lift<0. && (helped || gas<.5 || aloft.touch>0.)) lift=std::max(lift,-(1.2+(helped?.95:.8)*high));

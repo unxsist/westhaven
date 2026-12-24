@@ -85,7 +85,6 @@ struct Body {
     double sail=0.;                  // a flat thing that flutters
     double foot=-1.e9;               // hinged to the ground: below this height of its own nothing holds it up but the hinge
     double calm=0.,ghost=0.;         // seconds of rest; seconds that he walks through it
-    int atop=-1; double lain=0.,slip=.45;     // a piece of debris: the car it lies on, for how long, and its own friction
     double bump=0.,bumped=0.;        // the hardest knock of this step, and the time until it may sound again
     int bumper=-1;                   // what gave it
     double pressed=0.;               // push that a mover feels, tonne metres a second this step

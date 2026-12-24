@@ -12,7 +12,7 @@ using namespace island;
 namespace samenkijk
 {
 constexpr double Stays=9.;                         // seconds that it can be seen
-constexpr uint32 Points1=1u, Strokes1=2u;                          // the first byte of what is told: what it is about
+constexpr uint32 Points1=1u;                          // the first byte of what is told: what it is about
 FLinearColor Tinted(int Who) { const uint32 C=samen::Colours[Who&7]; return FLinearColor::FromSRGBColor(FColor((C>>16)&255,(C>>8)&255,C&255)); }
 }
 using namespace samenkijk;
@@ -70,13 +70,9 @@ void AIslandPilot::SamenPoints(double Dt)
     FSamen& S=*Samen;
     for(Words::Word W;Game.words.Take(Topic::Samen,W);) {
         Unbag U(W.bytes); const uint32 What1=U.Byte(); const double X=U.Fix(.01,3), Y=U.Fix(.01,3), Z=U.Fix(.01,3);
-        if(What1==Strokes1 && U.End() && W.who>=0 && W.who<samen::Most) { const auto& F=Game.company.all[size_t(W.who)]; if(F.here) Game.pet.Loved(W.who,F.x,F.y,F.z); continue; }      // a friend strokes his dog
         if(What1!=Points1 || !U.End() || W.who<0 || W.who>=samen::Most || FMath::Abs(X)>20000. || FMath::Abs(Y)>20000. || Z<-60. || Z>4000.) continue;
         SamenSpot(W.who,FVector(X,Y,Z));
     }
-    auto& C=Game.company; if(C.strokes) { C.strokes=false; Bag B; B.Byte(Strokes1).Fix(0.,.01,3).Fix(0.,.01,3).Fix(0.,.01,3); Game.words.Tell(Topic::Samen,B.bytes,C.patted); }
-    if(FVector Head; C.hearts!=S.Hearts && SamenPats(Head)) { auto& One=PetShow.Rising[PetShow.Next++%FPetShow::Most]; auto& R=Effects.Random; One.At=Head*.01+FVector(R.FRandRange(-.16f,.16f),R.FRandRange(-.16f,.16f),.15); One.Age=0.; One.Lean=R.FRandRange(-14.f,14.f); PetSound(ESound::pop,.16,1.5); }
-    S.Hearts=C.hearts;
     S.Kijk.Arm=FMath::Max(0.,S.Kijk.Arm-Dt);
     const FVector Eye=Camera->GetComponentLocation()*.01;
     for(int i=0;i<samen::Most;i++) {

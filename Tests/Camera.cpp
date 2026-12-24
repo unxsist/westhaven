@@ -64,7 +64,7 @@ void Load(Game& g,const char* file)
     while(std::getline(in,line)) {
         std::istringstream s(line);
         char sort=0; s>>sort;
-        if(sort=='W') { Block b{}; int deck=0; s>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(double turn=0.;s>>turn) b.turn=turn; if(int firm=0;s>>firm) { b.firm=firm!=0; b.stays=firm==2; b.goes=firm==3; } if(b.low<-98.) b.low=-1.e9; b.deck=deck!=0; g.walls.push_back(b); ++cityWalls; }
+        if(sort=='W') { Block b{}; int deck=0; s>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(double turn=0.;s>>turn) b.turn=turn; if(int firm=0;s>>firm) b.firm=firm!=0; if(b.low<-98.) b.low=-1.e9; b.deck=deck!=0; g.walls.push_back(b); ++cityWalls; }
         else if(sort=='S') { Stair t{}; s>>t.x0>>t.y0>>t.z0>>t.x1>>t.y1>>t.z1>>t.half; g.stairs.push_back(t); }
         else if(sort=='F') { int kind=0,wall=-1; double px,py,pz,high,wide,hx,hy; s>>kind>>px>>py>>pz>>high>>wide>>hx>>hy>>wall; const int id=g.crash.AddFrail(Brittle(kind),px,py,pz,high,wide,hx,hy,wall<0?-1:first+wall); if(double core,cx,cy; s>>core>>cx>>cy) g.crash.Core(id,core,cx,cy); }
     }
@@ -136,10 +136,8 @@ struct Eye
     }
 };
 
-enum Area { Outside, Town, House, Ship, Stations_, City, Mountain, Rough, Boats, Planes, Helis, Flycar, Water, Steep, Areas };
-// Everything he does on his own feet.
-constexpr bool Afoot(int a) { return a<=Stations_ || a==Water || a==Steep; }
-const char* AreaName[Areas]={"buiten","stadje","huis","schip","station","stad","berg","veld","boot","vliegtuig","heli","vliegauto","zwemmen","steil"};
+enum Area { Outside, Town, House, Ship, Stations_, City, Mountain, Rough, Boats, Planes, Helis, Flycar, Water, Areas };
+const char* AreaName[Areas]={"buiten","stadje","huis","schip","station","stad","berg","veld","boot","vliegtuig","heli","vliegauto","zwemmen"};
 
 // Walls, floors and ceilings between two places. What stands loose is not drawn when it stands before him (IslandVeil.cpp).
 double Solid(const Game& g,const Point& a,const Point& b)
@@ -147,7 +145,7 @@ double Solid(const Game& g,const Point& a,const Point& b)
     const Point d=b-a;
     double free=1.;
     g.crash.Walls(g.walls).Near((a.x+b.x)*.5,(a.y+b.y)*.5,std::max(std::abs(d.x),std::abs(d.y))*.5+.1,[&](int i) {
-        if(sight::Post(g.walls[size_t(i)]) || g.walls[size_t(i)].goes) return;
+        if(sight::Post(g.walls[size_t(i)])) return;
         if(const double t=sight::Touch(g.walls[size_t(i)],a,d,.01); t<free && !sight::Loose(g,i)) free=t;
     });
     return free;
@@ -159,7 +157,6 @@ struct Tally
     double seconds=0.,moving=0.,hidden=0.,outside=0.,close=0.,away=0.,wall=0.,asked=0.,longest=0.,through=0.,room=0.,front=0.,open=0.,wide=0.,apart=0.;
     int jumps=0,turns=0,lost=0,cuts=0;
     std::vector<float> turn,turnKick,nod,nodKick,bounce,roll,lens,wait;
-    std::vector<float> seat[3];          // the bounce once more, with his own seat: inside, on the way in or out, and behind the ride
     struct Moment { float v; uint64_t seed; float t,x,y,z; };
     std::vector<Moment> worst[5];        // turning, turn kick, bounce, hidden, cut open
     void Note(int k,double v,uint64_t seed,double t,const Pose& p)
@@ -177,7 +174,7 @@ struct Tally
         seconds+=o.seconds; moving+=o.moving; hidden+=o.hidden; outside+=o.outside; close+=o.close; away+=o.away; wall+=o.wall; asked+=o.asked; through+=o.through; room+=o.room; front+=o.front; open+=o.open; wide+=o.wide; longest=std::max(longest,o.longest); apart=std::max(apart,o.apart);
         jumps+=o.jumps; turns+=o.turns; lost+=o.lost; cuts+=o.cuts;
         const auto join=[](std::vector<float>& a,const std::vector<float>& b) { a.insert(a.end(),b.begin(),b.end()); };
-        join(turn,o.turn); join(turnKick,o.turnKick); join(nod,o.nod); join(nodKick,o.nodKick); join(bounce,o.bounce); join(roll,o.roll); join(lens,o.lens); join(wait,o.wait); for(int k=0;k<3;k++) join(seat[k],o.seat[k]);
+        join(turn,o.turn); join(turnKick,o.turnKick); join(nod,o.nod); join(nodKick,o.nodKick); join(bounce,o.bounce); join(roll,o.roll); join(lens,o.lens); join(wait,o.wait);
         for(int k=0;k<5;k++) { for(const auto& m:o.worst[k]) worst[k].push_back(m); std::sort(worst[k].begin(),worst[k].end(),[](const Moment& a,const Moment& b) { return a.v>b.v; }); if(worst[k].size()>8) worst[k].resize(8); }
     }
 };
@@ -196,7 +193,6 @@ public:
     Tally out;
     uint64_t seed=0;
     bool trace=false;
-    double seated=0.;                   // how far he is in his own seat (Tests/Seat.cpp)
     void See(const Game& g,const Control& c,const sight::Lens& e,double asked,double t,double dt)
     {
         const Pose& p=g.Player();
@@ -218,7 +214,7 @@ public:
                 out.nod.push_back(float(std::abs(nod))); out.nodKick.push_back(float(std::abs(nodKick)));
                 out.Note(0,std::abs(turn),seed,t,p); out.Note(1,std::abs(kick),seed,t,p);
             }
-            if(quiet<=0.) { out.bounce.push_back(float(std::abs(bounce))); out.seat[seated>=1.?0:seated>0.?1:2].push_back(float(std::abs(bounce))); out.Note(2,std::abs(bounce),seed,t,p); }
+            if(quiet<=0.) { out.bounce.push_back(float(std::abs(bounce))); out.Note(2,std::abs(bounce),seed,t,p); }
             out.roll.push_back(float(std::abs(e.roll)/Degree)); out.lens.push_back(float(std::abs(opening)));
             // A jump: the lens is somewhere else than half a picture's movement away.
             const double reach=std::max(4.,sight::Long(at)),step=sight::Long(at-rel);
@@ -276,7 +272,7 @@ public:
         // The inside of a wall: the picture begins in the middle of one.
         bool inside=false;
         const Point from=e.eye+way*(e.clip+.01);
-        g.crash.Walls(g.walls).Near(from.x,from.y,.1,[&](int i) { inside|=!sight::Post(g.walls[i]) && !g.walls[i].goes && sight::Within(g.walls[i],from,-.02) && !sight::Loose(g,i); });
+        g.crash.Walls(g.walls).Near(from.x,from.y,.1,[&](int i) { inside|=!sight::Post(g.walls[i]) && sight::Within(g.walls[i],from,-.02) && !sight::Loose(g,i); });
         inside|=!lifted && !g.Swimming() && ahead>.2 && sight::Soil(g,from,-1.e9)>from.z+.05;
         out.wall+=inside && !lifted?dt:0.;
         // Something cut open: where the picture begins (the plane at `clip`) it runs through the inside of a wall, a floor or the
@@ -284,7 +280,7 @@ public:
         if(e.clip>.12 && !g.Swimming()) {
             int cut=0; const int across=12,upward=6;
             std::vector<int> walls;
-            g.crash.Walls(g.walls).Near(e.eye.x+way.x*e.clip,e.eye.y+way.y*e.clip,e.clip*wide+.2,[&](int i) { if(!sight::Post(g.walls[size_t(i)]) && !g.walls[size_t(i)].goes && !sight::Loose(g,i)) walls.push_back(i); });
+            g.crash.Walls(g.walls).Near(e.eye.x+way.x*e.clip,e.eye.y+way.y*e.clip,e.clip*wide+.2,[&](int i) { if(!sight::Post(g.walls[size_t(i)]) && !sight::Loose(g,i)) walls.push_back(i); });
             for(int i=0;i<=across;i++) for(int j=0;j<=upward;j++) {
                 const Point q=e.eye+(way+right*((2.*i/across-1.)*wide)+top*((2.*j/upward-1.)*high))*e.clip;
                 bool in=sight::Soil(g,q,-1.e9)>q.z+.05;
@@ -347,8 +343,7 @@ public:
             g.Step(given,dt);
             const sight::Lens lens=view.Follow(g,given,dt);
             sight::Lens seen=lens; seen.cut|=view.seated && g.active==Foot;      // from his seat: what he sees on foot is judged elsewhere
-            judge.seated=view.inside.in; judge.See(g,given,seen,asked,t,dt);
-            if(judge.trace && std::getenv("CAMERA_FINE")) std::printf("        pitch %.1f crane %.1f lift %.2f arm %.2f range %.2f\n",view.chase.pitch/Degree,view.chase.crane/Degree,view.chase.lift,view.chase.arm,view.chase.range);
+            judge.See(g,given,seen,asked,t,dt);
             c.use=c.jump=c.reset=false;
         }
         return judge.out;
@@ -409,16 +404,6 @@ private:
             break; }
         case Flycar: Call("Vliegauto",dice.Chance(.5)?-3700.:-738.,dice.Chance(.5)?44.:505.,dice.R(-Pi,Pi)); break;
         case Water: { const double a=dice.R(-Pi,Pi); Put(PierX-30.+20.*std::cos(a),420.+60.*std::sin(a),0.,a); g.fleet[Foot].z=-1.; if(g.Obstructed(g.Player().x,g.Player().y,-1.,1.,1.)) { Start(); return; } break; }
-        case Steep: {
-            // The snow mountains, the red canyon, the volcano and the pass: somewhere on a slope he can only just climb, or cannot.
-            const double high[][3]={{-1213.,-2063.,90.},{-629.,-2171.,90.},{-109.,-2674.,70.},{1051.,-3604.,70.},{2640.,2060.,160.},{-3080.,2380.,140.}};
-            for(int i=0;i<400;i++) {
-                const auto& h=high[dice.N(6)]; const double x=h[0]+dice.R(-h[2],h[2]),y=h[1]+dice.R(-h[2],h[2]),z=Terrain(x,y);
-                const double slope=std::hypot(Terrain(x+1.,y)-Terrain(x-1.,y),Terrain(x,y+1.)-Terrain(x,y-1.))*.5;
-                if(z<4. || slope<.45 || slope>1.6 || (i<300 && g.Obstructed(x,y,z+.5,.5,1.6))) continue;
-                Put(x,y,z+.3,dice.R(-Pi,Pi)); break;
-            }
-            break; }
         default: break;
         }
         wheels=g.active!=Foot;
@@ -884,11 +869,7 @@ void Pools(const Game& world)
     int walks=0; double nod=0.,turn=0.,longest=0.,unseen=0.,all=0.;
     for(const Basin& b:world.basins) if(b.depth>.7) for(int spot=0;spot<9;spot++) for(int way=0;way<8;way++) for(const bool dives:{false,true}) {
         const double x=b.x+(spot%3-1)*std::max(0.,b.halfX-.5),y=b.y+(spot/3-1)*std::max(0.,b.halfY-.5);
-        Stage s(world); bool stone=false;          // no start in the middle of a wall (the sill of the castle's gate stands in the moat): he never is there
-        double from=b.level-.3;                   // and where the stone ends at the water line (the foot of the castle's walls) he stands on it, not in it
-        for(const Block& w:s.g.walls) if(w.low<b.level-.5 && w.top>from && std::abs(x-w.x)<w.halfX && std::abs(y-w.y)<w.halfY) { if(w.top>b.level+.2) stone=true; else from=w.top; }
-        if(stone) continue;
-        s.Walk(x,y,from,way*Pi*.25);
+        Stage s(world); s.Walk(x,y,b.level-.3,way*Pi*.25);
         double run=0.,worst=0.;
         for(int part=0;part<4;part++) {
             s.c={}; (part==1?s.c.steer:s.c.go)=part==3?-1.:1.; if(part==2) s.c.jump=true; if(dives && part<3) s.c.up=-1.;
@@ -909,7 +890,7 @@ void Judged(std::vector<Tally>& all)
     for(int a=0;a<Areas;a++) {
         Tally& t=all[size_t(a)];
         if(t.seconds<=0.) continue;
-        const bool foot=Afoot(a),flies=a==Planes;
+        const bool foot=a<=Stations_ || a==Water,flies=a==Planes;
         const double pc=100./t.seconds;
         most(a,"turning (degrees/s)",At(t.turn,1.),131.); most(a,"turning, 99% (degrees/s)",At(t.turn,.99),126.);
         most(a,"gathering speed (degrees/s2)",At(t.turnKick,1.),800.);
@@ -929,7 +910,7 @@ void Judged(std::vector<Tally>& all)
     for(int group=0;group<3;group++) {
         std::vector<float> nod,bounce;
         double cut=0.,whole=0.;
-        for(int a=0;a<Areas;a++) if((Afoot(a)?0:a==Planes || a==Helis || a==Flycar?2:1)==group) {
+        for(int a=0;a<Areas;a++) if((a<=Stations_ || a==Water?0:a==Planes || a==Helis || a==Flycar?2:1)==group) {
             nod.insert(nod.end(),all[size_t(a)].nod.begin(),all[size_t(a)].nod.end()); bounce.insert(bounce.end(),all[size_t(a)].bounce.begin(),all[size_t(a)].bounce.end());
             cut+=all[size_t(a)].open; whole+=all[size_t(a)].seconds;
         }
@@ -1022,7 +1003,7 @@ int main()
     if(std::getenv("CAMERA_FAIR")) { Fairground(*world); return 0; }
     if(std::getenv("CAMERA_POOLS")) { Pools(*world); return 0; }
     Keys(*world); Mouse(*world); Aim(*world); Drive(*world); Wider(*world); Jumps(*world); Ring(*world); Arms(*world); Rates(*world); Country(*world); Lifts(*world); Pools(*world); Fairground(*world);
-    auto all=PlayAll(*world,Areas*6,1,60.,before,4,only,false);        // six minutes for every sort of place: in three a single fall off a rock said too much, and a rare fault was missed
+    auto all=PlayAll(*world,Areas*3,1,60.,before,4,only,false);
     Table(all,false);
     Judged(all);
     std::printf("ok camera\n");

@@ -19,16 +19,13 @@ struct Slaap
     static const Place& Bed(int which);
     int bed=-1; double at=0.;                              // which one he lies in, and since when
     bool taken[Beds]{};                                    // a friend lies there: then he takes the other one
-    int lies=0,mornings=0,ups=0,wriggles=0,earlies=0;      // counted for the sounds
-    bool early=false;                                      // he slept through the night that the game was off: only the waking up is left
+    int lies=0,mornings=0,ups=0,wriggles=0;                // counted for the sounds
     double turn=0.;                                        // how far he has turned over: -1 to 1
     bool On() const { return bed>=0; }
     double Dark() const;                                   // how dark the picture is, 0 to 1
     double Lids() const;                                   // his eyes: 1 = closed
     double Dream() const;                                  // how far the cloud has come, 0 to 1
     bool Begin(Game& g,const char* nook);
-    bool Wake(Game& g,int which);                          // the game begins in the bed where the last one ended
-    static bool Beside(const Game& g,int which,double& x,double& y,double& z,double& yaw);      // where the button of that bed is
     void Keys(Game& g,Control& c);
     bool Step(Game& g,const Control& c,double dt);         // true: he lies there, nothing else moves him
 private:

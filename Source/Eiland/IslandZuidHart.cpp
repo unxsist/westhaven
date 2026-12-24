@@ -1,5 +1,4 @@
 #include "IslandZuidHart.h"
-#include "IslandDorp.h"
 #include <span>
 #include <unordered_map>
 #include "IslandSim.h"
@@ -7,7 +6,6 @@
 #include "IslandSites.h"
 #include "IslandCityPlan.h"
 #include "IslandRail.h"
-#include "IslandLavaStroom.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -68,24 +66,20 @@ const std::vector<Wonder>& Wonders()
 const std::vector<Wonder>& Shapes() { static const std::vector<Wonder> all=[] { std::vector<Wonder> v; for(const Wonder& w:Wonders()) if(w.what==Find::Pool || w.what==Find::Dune || w.what==Find::Hole) v.push_back(w); return v; }(); return all; }
 double Dunes(double x,double y) { double top=0.; for(const Wonder& w:Shapes()) if(w.what==Find::Dune && std::abs(x-w.x)<w.size*3.) top=std::max(top,Barchan(w,x,y)); return top; }
 bool Bare=false;
-double Basins(double x,double y,double h)
-{
-    if(Bare) return h;
-    for(const Wonder& w:Shapes()) if(w.what==Find::Pool) {
-        const double dx=x-w.x,dy=y-w.y; if(std::abs(dx)>w.size+9. || std::abs(dy)>w.size+9.) continue;
-        const double d=std::hypot(dx,dy),rim=w.size*(1.+.06*std::sin(3.*std::atan2(dy,dx)+w.x)); if(d>=rim+8.) continue;
-        h=d<rim?w.z-w.a*Soft((rim-d)/(rim*.62)):w.z+(h-w.z)*Soft((d-rim)/8.);
-    }
-    return h;
-}
 double Relief(double x,double y,double h)
 {
     if(Bare) return h;
-    h=Basins(x,y,h);
-    for(const Wonder& w:Shapes()) if(w.what==Find::Hole) { const double d=std::hypot(x-w.x,y-w.y); if(d<w.size) h=std::min(h,h-w.a*Soft((w.size-d)/(w.size*.30))); }
+    for(const Wonder& w:Shapes()) {
+        if(w.what==Find::Pool) {
+            const double dx=x-w.x,dy=y-w.y; if(std::abs(dx)>w.size+9. || std::abs(dy)>w.size+9.) continue;
+            const double d=std::hypot(dx,dy),rim=w.size*(1.+.06*std::sin(3.*std::atan2(dy,dx)+w.x)); if(d>=rim+8.) continue;
+            h=d<rim?w.z-w.a*Soft((rim-d)/(rim*.62)):w.z+(h-w.z)*Soft((d-rim)/8.);
+        } else if(w.what==Find::Hole) {
+            const double d=std::hypot(x-w.x,y-w.y); if(d<w.size) h=std::min(h,h-w.a*Soft((w.size-d)/(w.size*.30)));
+        }
+    }
     return h+Dunes(x,y);
 }
-double Margin(double x,double y,double h,double kept) { return Bare?h:Basins(x,y,h)+Dunes(x,y)*(1.-kept); }
 bool Reaches(double x,double y,double within) { if(Bare) return false; for(const Wonder& w:Shapes()) { const double far=within+(w.what==Find::Pool?1.5*w.size+13.:w.what==Find::Dune?4.3*w.size:w.size); if(std::abs(x-w.x)<far && std::abs(y-w.y)<far) return true; } return false; }
 bool Mine(double x,double y) { for(const Wonder& w:Wonders()) if(w.what==Find::Pool && std::abs(w.x-x)<1. && std::abs(w.y-y)<1.) return true; return false; }
 
@@ -112,25 +106,11 @@ const std::vector<Rock>& Rocks()
     return all;
 }
 
-// Would this piece of cliff stand in the bore of a railway tunnel? In there no land is asked for, and a train comes by. (spoor)
-static bool InBore(const Cliff& r)
-{
-    static const std::vector<RailPoint> bores=[] { std::vector<RailPoint> v; for(const RailSpan& t:RailSpans()) if(t.on==Footing::Tunnel) for(double s=t.from;s<=t.to;s+=1.5) v.push_back(RailAt(s)); return v; }();
-    const RockSort& kind=RockKinds[r.kind]; const double c=std::cos(r.yaw),s=std::sin(r.yaw),deep=r.size*r.deep,far=r.size*30.*std::max(1.,r.deep);
-    for(const RailPoint& p:bores) if(std::abs(p.x-r.x)<far && std::abs(p.y-r.y)<far && p.z+7.>r.z-20.*r.size && p.z<r.z+60.*r.size)
-        for(double off=-4.8;off<4.9;off+=1.2) for(double up=.2;up<7.;up+=1.1) {
-            const double x=p.x-std::sin(p.yaw)*off-r.x,y=p.y+std::cos(p.yaw)*off-r.y,u=(x*c+y*s)/deep,v=(y*c-x*s)/r.size,h=(p.z+up-r.z)/r.size;
-            for(int i=0;i<kind.n;i++) { const RockBox& b=kind.box[i]; if(std::abs(u-b.x)<b.hx+.3 && std::abs(v-b.y)<b.hy+.3 && h<b.top+.2 && (b.low<=0.f || h>b.low-.2)) return true; }
-        }
-    return false;
-}
-
 const std::vector<Cliff>& Cliffs()
 {
     static const std::vector<Cliff> all=[] {
-        std::vector<Cliff> out; const int kinds[6]={RockKind("wand_a"),RockKind("wand_b"),RockKind("wand_c"),RockKind("wand_d"),RockKind("wand_e"),RockKind("wand_f")};       // e and f: bastions, a high and a low one, for where a wall ends
-        for(const Step& s:Steps) if(s.kind && kinds[s.kind-'a']>=0) out.push_back({kinds[s.kind-'a'],s.x,s.y,s.z,s.yaw,s.size,s.deep,s.skin});
-        out.erase(std::remove_if(out.begin(),out.end(),InBore),out.end());
+        std::vector<Cliff> out; const int kinds[4]={RockKind("wand_a"),RockKind("wand_b"),RockKind("wand_c"),RockKind("wand_d")};
+        for(const Step& s:Steps) if(s.kind) out.push_back({kinds[s.kind-'a'],s.x,s.y,s.z,s.yaw,s.size,s.deep,s.skin});
         return out;
     }();
     return all;
@@ -182,8 +162,6 @@ bool Taken(double x,double y,double within)
 {
     double away,z,along; int which; if(RoadNear(x,y,within+7.,away,z,which,along) && away<CountryRoads()[size_t(which)].half+1.2+within) return true;
     double s,side; if(RailNear(x,y,within+5.,s,side,z)) return true;
-    if(stroom::Near(x,y,within)) return true;      // the lava that runs down the volcano
-    if(within>=2.) { if(shape::Shelved(x,y)>.02) return true; for(int k=0;k<8;k++) if(shape::Shelved(x+within*std::cos(k*.7854),y+within*std::sin(k*.7854))>.05) return true; }      // the shelves of rock are for the pools: no cliff, trunk or boulder on them, only what is small
     return SiteAt(x,y,within)!=nullptr || InCityZone(x,y);      // and a town is a town: no head of stone on a crossing
 }
 
@@ -196,42 +174,17 @@ bool Garden(double x,double y)
     static constexpr Open open[]={{Tx+44.,Ty-62.,13.},{Tx-38.,Ty+18.,10.},{Tx+30.,Ty-40.,11.},{Tx+130.,Ty+28.,34.},{Tx-70.,Ty-66.,5.},{Tx+58.,Ty-78.,5.},{Tx+104.,Ty+8.,5.},{Tx+30.,Ty+82.,5.},{Tx-92.,Ty+30.,5.},{Tx-120.,Ty-30.,4.},{Tx+10.,Ty-118.,5.},
         {Px,Py,26.},{Px-18.,Py-28.,5.},{Px-40.,Py-46.,7.}};
     for(const Open& o:open) if(std::hypot(x-o.x,y-o.y)<o.r) return false;
-    if(dorp::Schatvrij(x,y)) return false;       // the skull and the rope from its crown
     return !(std::abs(x-Tx)<4. && y<Ty-30. && y>Ty-200.);      // from the jetty up the beach
-}
-
-const std::vector<SandLane>& SandLanes()
-{
-    static const std::vector<SandLane> all=[] {
-        std::vector<SandLane> out; constexpr double Leg=1.1;
-        for(const Wonder& w:Shapes()) if(w.what==Find::Dune && w.a>=11.5) {
-            const double c=std::cos(w.yaw),s=std::sin(w.yaw); std::vector<SandLane> pair;
-            for(int side:{-1,1}) {
-                SandLane l; l.yaw=w.yaw; l.great=w.a>18.; const double v=side*LaneApart*.5,q=v/w.size,crest=w.size*(.75*q*q-.1)+w.size*.05*std::sin(q*5.+w.x); bool good=true;      // the crest as Barchan has it
-                const auto at=[&](double u,double aside) { const double x=w.x+u*c-(v+aside)*s,y=w.y+u*s+(v+aside)*c; return SandLane::Dot{x,y,Terrain(x,y)}; };
-                for(int k=0;k<70;k++) {
-                    const double u=crest-.5+k*Leg; SandLane::Dot d=at(u,0.); d.z=std::max({d.z,at(u,-.35).z,at(u,.35).z}); if(d.z<1.2 || Taken(d.x,d.y,1.9)) { good=false; break; }
-                    if(k>12) { const double fall=l.line.back().z-d.z; if(fall<-.10) break; l.line.push_back(d); if(fall<.10 && k*Leg>w.a*1.7+7.) break; } else l.line.push_back(d); }
-                const size_t n=l.line.size(); if(!good || n<16) break;
-                for(int turn=0;turn<2;turn++) for(size_t k=1;k+1<n;k++) l.line[k].z=std::max(l.line[k].z,(l.line[k-1].z+2.*l.line[k].z+l.line[k+1].z)*.25);      // over the edge and out at the foot without a jolt
-                for(auto& d:l.line) { d.z+=.10; for(const Rock& r:Rocks()) if(std::hypot(r.x-d.x,r.y-d.y)<RockWide(r.kind)*r.size+2.) good=false; }
-                if(!good || l.line.front().z-l.line.back().z<w.a*.6) break;
-                double run=0.; for(size_t k=0;k<n;k++) { if(k) { const auto &a=l.line[k-1],&b=l.line[k]; run+=std::hypot(std::hypot(b.x-a.x,b.y-a.y),b.z-a.z); } l.far.push_back(run); }
-                pair.push_back(std::move(l)); }
-            if(pair.size()==2) for(SandLane& l:pair) out.push_back(std::move(l)); }
-        return out; }();
-    return all;
 }
 
 // ---- The lilies: over every dark pool a crooked row of trays from bank to bank, a hop apart; round them what is small
 const std::vector<Lily>& Lilies()
 {
     static const std::vector<Lily> all=[] {
-        std::vector<Lily> v; const auto floats=[](double x,double y,double level,double size) { if(level-Terrain(x,y)<.10) return false; for(int k=0;k<10;k++) if(level-Terrain(x+std::cos(k*.6283)*Tray*size*1.04,y+std::sin(k*.6283)*Tray*size*1.04)<.05) return false; return true; };      // also at its rim, or a leaf sticks in the bank
-        const auto dice=[](uint32_t& h) { h=h*1664525u+1013904223u; uint32_t q=h; q^=q>>16; q*=0x7feb352du; q^=q>>15; return (q&0xffffffu)/16777216.; };
+        std::vector<Lily> v; const auto dice=[](uint32_t& h) { h=h*1664525u+1013904223u; uint32_t q=h; q^=q>>16; q*=0x7feb352du; q^=q>>15; return (q&0xffffffu)/16777216.; };
         for(const Wonder& w:Wonders()) if(w.what==Find::Pool) {
             const bool still=!std::strcmp(w.name,"moeras"),oasis=!std::strcmp(w.name,"oase"); if(!still && !oasis) continue; uint32_t h=uint32_t(int(w.x*7.)*31+int(w.y*13.)); const double level=w.z-w.b; const size_t first=v.size();
-            if(still) { const double way=6.2832*dice(h),c=std::cos(way),s=std::sin(way); double bow=(dice(h)-.5)*w.size*.5; for(double u=-w.size*.93;u<w.size*.95;u+=2.75+.35*dice(h)) { const double q=u/w.size,side=bow*(1.-q*q)+(dice(h)-.5)*1.3,x=w.x+c*u-s*side,y=w.y+s*u+c*side; const double turn=6.2832*dice(h),big=.86+.22*dice(h); if(floats(x,y,level,big)) v.push_back({x,y,level,turn,big,0}); } }
+            if(still) { const double way=6.2832*dice(h),c=std::cos(way),s=std::sin(way); double bow=(dice(h)-.5)*w.size*.5; for(double u=-w.size*.93;u<w.size*.95;u+=2.75+.35*dice(h)) { const double q=u/w.size,side=bow*(1.-q*q)+(dice(h)-.5)*1.3,x=w.x+c*u-s*side,y=w.y+s*u+c*side; if(level-Terrain(x,y)<.10) continue; v.push_back({x,y,level,6.2832*dice(h),.86+.22*dice(h),0}); } }
             for(int k=0,n=0;k<260 && n<(still?17:6);k++) { const double a=6.2832*dice(h),d=w.size*.9*std::sqrt(dice(h)),x=w.x+std::cos(a)*d,y=w.y+std::sin(a)*d; if(level-Terrain(x,y)<.14) continue; bool open=true; for(size_t i=first;i<v.size();i++) if(std::hypot(v[i].x-x,v[i].y-y)<(v[i].kind?1.7:2.3)) { open=false; break; } if(!open) continue; v.push_back({x,y,level,6.2832*dice(h),.8+.35*dice(h),dice(h)<.6?1:2}); n++; }
         }
         return v; }();
@@ -248,7 +201,7 @@ std::vector<Crack> Cracks()
         const auto walk=[&](double x,double y,double way,int steps,double wide,double hot,const auto& self) -> void {
             Crack c; const uint32_t g=h+uint32_t(steps)*911u+uint32_t(all.size())*131u; double bend=0.;
             for(int k=0;k<=steps;k++) {
-                const double z=Terrain(x,y),gx=(Terrain(x+1.5,y)-Terrain(x-1.5,y))/3.,gy=(Terrain(x,y+1.5)-Terrain(x,y-1.5))/3.; if(z<1.2 || gx*gx+gy*gy>.85 || Taken(x,y,3.) || shape::Stream(x,y)<1.6 || (k && shape::Part(shape::Biome::Lava,x,y)<.62)) break;      // and never on into the grass of the wood beside it
+                const double z=Terrain(x,y),gx=(Terrain(x+1.5,y)-Terrain(x-1.5,y))/3.,gy=(Terrain(x,y+1.5)-Terrain(x,y-1.5))/3.; if(z<1.2 || gx*gx+gy*gy>.85 || Taken(x,y,3.) || shape::Stream(x,y)<1.6) break;
                 bool rock=false; for(const auto& w:Wonders()) if((w.what==Find::Pool || w.what==Find::Geyser) && std::hypot(w.x-x,w.y-y)<(w.what==Find::Pool?w.size+2.5:6.)) { rock=true; break; } if(rock) break;
                 const double u=double(k)/steps,taper=std::pow(std::sin(3.14159*std::clamp(.12+.88*u,0.,1.)),.6); c.line.push_back({float(x),float(y),float(std::max(.02,wide*taper*(.65+.7*dice(g+uint32_t(k)*7u)))),float(hot*(.55+.45*taper))});
                 if(steps>12 && k>3 && k<steps-4 && dice(g+uint32_t(k)*13u)<.10) self(x,y,way+(dice(g+uint32_t(k)*17u)<.5?-1.:1.)*(.9+.5*dice(g+uint32_t(k)*19u)),5+int(6*dice(g+uint32_t(k)*23u)),wide*.62,hot*.85,self);
@@ -256,12 +209,6 @@ std::vector<Crack> Cracks()
             }
             if(c.line.size()>=4) all.push_back(std::move(c)); };
         walk(x0,y0,dice(h+4)*6.2832,14+int(16*dice(h+5)),.13+.17*dice(h+6)*dice(h+7),.55+.45*dice(h+8),walk);
-    }
-    // Molten rock tears in bends, not in straight pieces with corners: every corner is cut off twice, and the thin line trembles a little.
-    for(auto& c:all) for(int turn=0;turn<2;turn++) {
-        std::vector<Crack::Dot> s{c.line.front()}; const auto mix=[](const Crack::Dot& a,const Crack::Dot& b,float t) { return Crack::Dot{a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.wide+(b.wide-a.wide)*t,a.hot+(b.hot-a.hot)*t}; };
-        for(size_t k=0;k+1<c.line.size();k++) { const auto &a=c.line[k],&b=c.line[k+1]; const float shift=(float(dice(uint32_t(k)*7919u+uint32_t(int(a.x*8.f)))-.5))*(turn?.10f:.22f),dx=b.x-a.x,dy=b.y-a.y; auto one=mix(a,b,.25f),two=mix(a,b,.75f); one.x-=dy*shift; one.y+=dx*shift; two.x+=dy*shift; two.y-=dx*shift; s.push_back(one); s.push_back(two); }
-        s.push_back(c.line.back()); c.line=std::move(s);
     }
     return all;
 }
@@ -310,20 +257,6 @@ static double HeadTop(double x,double y)
     double top=-1.e9; for(const Rock* r:HeadsAt(x,y)) { const double c=std::cos(r->yaw),s=std::sin(r->yaw),dx=(x-r->x)/r->size,dy=(y-r->y)/r->size,u=dx*c+dy*s,v=dy*c-dx*s; for(int i=0;i<RockKinds[r->kind].n;i++) { const RockBox& b=RockKinds[r->kind].box[i]; if(std::abs(u-b.x)<b.hx && std::abs(v-b.y)<b.hy) top=std::max(top,r->z+b.top*r->size); } }
     return top;
 }
-double Heat(double x,double y,double z,const Sky& sky)
-{
-    if(const double over=z-std::max(0.,Terrain(x,y)); over<14. && stroom::Near(x,y,7.)) return (stroom::Near(x,y,2.)?1.:.45)*std::clamp(1.-(over-5.)/9.,0.,1.);      // over the lava the air trembles, day and night
-    const double sun=std::clamp((sky.hour-9.2)/2.,0.,1.)*std::clamp((17.6-sky.hour)/1.6,0.,1.)*(1.-sky.wet)*(1.-std::min(1.,sky.snow*4.)); if(sun<=0.) return 0.;
-    const double land=std::min(1.,shape::Part(shape::Biome::Desert,x,y)+.75*shape::Part(shape::Biome::Savanna,x,y)+.9*shape::Part(shape::Biome::Lava,x,y)); if(land<=0.) return 0.;
-    return sun*land*std::clamp(1.-(z-std::max(0.,Terrain(x,y))-12.)/30.,0.,1.);
-}
-double ReefTop(double x,double y) { return std::max(Terrain(x,y),HeadTop(x,y)); }
-double HeadOver(double x,double y,double half) { double top=-1.e9; for(int i=-1;i<2;i++) for(int j=-1;j<2;j++) top=std::max(top,HeadTop(x+i*half,y+j*half)); return top; }
-bool HeadIn(double& x,double& y,double half)
-{
-    const double mx=x,my=y; double most=0.; for(double u=-half;u<=half+1.;u+=half) for(double v=-half;v<=half+1.;v+=half) for(const Rock* r:HeadsAt(mx+u,my+v)) if(std::abs(r->x-mx)<half && std::abs(r->y-my)<half) { const double high=RockHigh(r->kind)*r->size; if(high>most) { most=high; x=r->x; y=r->y; } }
-    return most>0.;
-}
 // What grows on a head: on top whatever wants light, on the walls fans, plates and sponges. Every spot lies on a face of one of its boxes that no other box covers.
 static void Coat(const Rock& r,std::vector<Sprout>& out)
 {
@@ -343,52 +276,16 @@ static void Coat(const Rock& r,std::vector<Sprout>& out)
         out.push_back({row,float(x-nx*.22),float(y-ny*.22),float(Z-(up?.20:.05)),float(fan?std::atan2(ny,nx)+1.5708:Chance(h+10)*6.2832),float(size),float(nx*lean),float(ny*lean)});
     }
 }
-// Where the reef falls away into the blue: from the edge down to where the light ends hang fans, sponges and plates, all leaning out over the depth.
-static void Drop(double X,double Y,uint32_t dice,std::vector<Sprout>& out)
-{
-    double lo=1.e9,hi=-1.e9; for(int i=0;i<3;i++) for(int j=0;j<3;j++) { const double z=Terrain(X+i*GardenCell*.5,Y+j*GardenCell*.5); lo=std::min(lo,z); hi=std::max(hi,z); } if(hi-lo<7. || hi<-30.) return;
-    static const auto rows=[] { std::vector<uint8_t> v; for(const char* n:{"koraal_waaier_a","koraal_waaier_c","koraal_blad_a","koraal_waaier_b","koraal_buis_a","koraal_tafel_b","koraal_waaier_a","koraal_buis_b","koraal_blad_a"}) for(size_t i=0;i<std::size(ReefRows);i++) if(!ReefRows[i].white && !std::strcmp(ReefRows[i].model,n)) { v.push_back(uint8_t(i)); break; } return v; }();
-    for(uint32_t k=0;k<150u;k++) {
-        const uint32_t h=dice+0x3d1u+k*104729u; const double x=X+Chance(h+1)*GardenCell,y=Y+Chance(h+2)*GardenCell,z=Terrain(x,y); if(z>-2.8 || z<-34.) continue;
-        const double dx=(Terrain(x-.8,y)-Terrain(x+.8,y))/1.6,dy=(Terrain(x,y-.8)-Terrain(x,y+.8))/1.6,steep=std::hypot(dx,dy); if(steep<.75) continue;
-        const uint8_t row=rows[std::min(rows.size()-1,size_t((Cloudy(x/4.+z*.23,y/4.,83)*.6+Chance(h+3)*.4)*double(rows.size())))]; const Coral& c=ReefRows[row]; const bool fan=c.spin<=0.;
-        const double size=std::min(.7+1.5*Chance(h+4)*Chance(h+5)+(fan?.3:0.),(-z-.6)*.6),nx=dx/steep,ny=dy/steep,lean=fan?.45:1.3;
-        out.push_back({row,float(x-nx*.12),float(y-ny*.12),float(z-.12),float(fan?std::atan2(ny,nx)+1.5708+(Chance(h+6)-.5)*.7:Chance(h+6)*6.2832),float(size),float(nx*lean),float(ny*lean)});
-    }
-}
-// The shelves of rock at the edge of the sea (shape::Shelved): looked for once over the whole world, in steps of sixteen metres.
-bool PoolNear(double x,double y,double within)
-{
-    static const auto all=[] { std::vector<std::array<float,2>> v; for(double b=-world::HalfY;b<world::HalfY;b+=16.) for(double a=-world::HalfX;a<world::HalfX;a+=16.) if(shape::Shelved(a,b)>.15) v.push_back({float(a),float(b)}); return v; }();
-    for(const auto& p:all) if(std::hypot(p[0]-x,p[1]-y)<within) return true;
-    return false;
-}
-static void Pools(double X,double Y,uint32_t dice,std::vector<Sprout>& out)
-{
-    double most=0.; for(int i=0;i<3;i++) for(int j=0;j<3;j++) most=std::max(most,shape::Shelved(X+i*GardenCell*.5,Y+j*GardenCell*.5)); if(most<.2) return;
-    int row=-1;
-    for(const Coral& c:ReefRows) {
-        row++; if(!c.pool) continue;
-        for(int k=0;k<int(c.many);k++) {
-            const uint32_t h=dice+0x51edu+uint32_t(row)*7919u+uint32_t(k)*104729u; const double x=X+Chance(h+1)*GardenCell,y=Y+Chance(h+2)*GardenCell;
-            const double g=Soft((Cloudy(x/c.wide,y/c.wide,uint32_t(std::abs(c.kin?c.kin:row+50)))-.42)/.26),grove=c.kin<0?1.-g:g; if(Chance(h+3)>1.-c.clump+c.clump*grove) continue;
-            const double z=Terrain(x,y); if(z<c.low || z>c.high || shape::Shelved(x,y)<.35) continue;
-            const double dx=(Terrain(x-.4,y)-Terrain(x+.4,y))/.8,dy=(Terrain(x,y-.4)-Terrain(x,y+.4))/.8; if(std::hypot(dx,dy)>c.steep || Taken(x,y,.6)) continue;
-            const double size=c.small+(c.big-c.small)*Chance(h+4)*(.4+.6*Chance(h+5)); out.push_back({uint8_t(row),float(x),float(y),float(z-c.sink*size),float(Chance(h+6)*6.2832),float(size),float(dx*c.tilt),float(dy*c.tilt)});
-        }
-    }
-}
 void Garden(int cx,int cy,std::vector<Sprout>& out)
 {
     out.clear(); const double X=cx*GardenCell,Y=cy*GardenCell;
-    Pools(X,Y,uint32_t(cx)*73856093u^uint32_t(cy)*19349663u,out);
     for(const Rock* r:HeadsAt(X+GardenCell*.5,Y+GardenCell*.5)) if(r->x>=X && r->x<X+GardenCell && r->y>=Y && r->y<Y+GardenCell) Coat(*r,out);
     const auto bed=shape::SeabedAt(X+GardenCell*.5,Y+GardenCell*.5); if(bed!=shape::Seabed::Reef && bed!=shape::Seabed::White) return;
     const bool white=bed==shape::Seabed::White; const double deep=Terrain(X+GardenCell*.5,Y+GardenCell*.5); if(deep>-.2 || deep<-34.) return;
     // Islands of coral with lanes of sand between them that he can swim through.
     uint32_t dice=uint32_t(cx)*73856093u^uint32_t(cy)*19349663u; const bool head=!HeadsAt(X+GardenCell*.5,Y+GardenCell*.5).empty(); const double lush=white?4.:14.; int row=-1;
     for(const Coral& c:Corals()) {
-        row++; if(c.white!=white || c.pool) continue; const double most=c.many*lush*GardenCell*GardenCell*1.e-4; int n=int(most)+(Chance(dice+uint32_t(row)*977u)<most-int(most));
+        row++; if(c.white!=white) continue; const double most=c.many*lush*GardenCell*GardenCell*1.e-4; int n=int(most)+(Chance(dice+uint32_t(row)*977u)<most-int(most));
         for(int k=0;k<n;k++) {
             const uint32_t h=dice+uint32_t(row)*7919u+uint32_t(k)*104729u; const double x=X+Chance(h+1)*GardenCell,y=Y+Chance(h+2)*GardenCell;
             const double lane=white?1.:Soft((Cloudy(x/23.+(y/61.),y/19.,7)-.27)/.22); const double g=Soft((Cloudy(x/c.wide,y/c.wide,uint32_t(std::abs(c.kin?c.kin:row+50)))-.42)/.30),grove=c.kin<0?1.-g:g;
@@ -400,7 +297,6 @@ void Garden(int cx,int cy,std::vector<Sprout>& out)
             out.push_back({uint8_t(row),float(x),float(y),float(z-c.sink*size),float(c.spin>0.?Chance(h+6)*6.2832:Chance(h+6)*.5-.25),float(size),float(dx*c.tilt),float(dy*c.tilt)});
         }
     }
-    if(!white) Drop(X,Y,dice,out);
 }
 // ---- Green on the limestone. Which spots of a rock lie open is asked once for every sort of rock; which of them grow something, for every rock by itself
 const std::vector<Sprout>& Ledges()

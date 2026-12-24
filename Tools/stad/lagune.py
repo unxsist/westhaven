@@ -22,7 +22,7 @@ def planken(p, x0, x1, y0, y1, z, rng, along="x", thick=.07):
         p.box(*b, z - thick, z, "wood", HOUT[int(rng.integers(4))], .006)
 
 
-def paal(p, x, y, top, r=.13, col=PAAL, low=-12.):
+def paal(p, x, y, top, r=.13, col=PAAL, low=-8.):
     p.cyl((x, y, low), (x, y, top), r, "wood", col, 12)
     p.lathe([(0, 0), (r * 1.15, 0), (r * 1.15, .05), (r * .6, .10), (0, .11)], "wood", "#f3ead6", 12, (x, y, top), hard=40)
 

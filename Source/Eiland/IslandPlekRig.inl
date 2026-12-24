@@ -21,15 +21,13 @@ void FIslandBuilder::Platform()
     Pawn->Galas.Add({FVector(Rx-21.+8.7,Ry-8.8,Top+26.),FLinearColor(1.f,.5f,.16f),9000.f,90.f,0});
     Pawn->Galas.Add({Tower+FVector(9.,9.,8.),FLinearColor(1.f,.86f,.66f),5200.f,56.f,0});
     Pawn->Galas.Add({FVector(Rx,Ry,Top-14.),FLinearColor(1.f,.84f,.6f),5200.f,60.f,0});
-    // Every lamp hangs on something: the drill tower, the house, the stack of containers and the crane.
-    Lantern({Rx-19.9,Ry-14.7,Top+9.2},FLinearColor(1.f,.78f,.5f),3600.,.5); Lantern({Rx-21.,Ry+14.15,Top+6.7},FLinearColor(1.f,.78f,.5f),3600.,.5);
-    Lantern({Rx+27.3,Ry-21.,Top+6.},FLinearColor(.95f,.97f,1.f),3000.,.5); Lantern({Rx+28.,Ry+16.62,Top+5.75},FLinearColor(.95f,.97f,1.f),3000.,.5);
+    for(double S:{-1.,1.}) { Lantern({Rx-21.,Ry+S*12.,Top+9.},FLinearColor(1.f,.78f,.5f),3600.,.5); Lantern({Rx+28.,Ry+S*21.,Top+6.},FLinearColor(.95f,.97f,1.f),3000.,.5); }
     Centre(TEXT("prop/prop_site_crane_1960_a"),Rx+28.,Ry+16.,Top,0.,.6);
     for(int i=0;i<4;i++) G.AddBarrel(Rx+17.+(i%2)*1.1,Ry+18.+(i/2)*1.1,1.,Top);
     if(auto* Jib=Solo(nullptr,TEXT("prop/prop_site_crane_1960_a_jib"),{Rx+28.,Ry+16.,Top+17.4},90.,.5)) Pawn->Jibs.Add(Jib);
     Centre(TEXT("building/container_stack_1975_a"),Rx+14.,Ry-18.5,Top,0.,.8); Centre(TEXT("building/container_stack_1975_b"),Rx+24.,Ry-18.5,Top,0.,.8);
     Centre(TEXT("prop/load_tank_a"),Rx+3.,Ry+18.,Top,0.); Centre(TEXT("prop/load_drums_a"),Rx+8.,Ry+18.,Top,0.); Centre(TEXT("prop/prop_quay_crates_a"),Rx+13.,Ry+19.,Top,0.);
-    for(int i=0;i<6;i++) Pawn->Folk[Pawn->AddFolk(EFigure::Crew,i,Rx-(i?4.:7.6)+i*5.,Ry+(i%2?13.:-12.),Top+.04,i*70.,0.,i%2==0)].bDeck=true;
+    for(int i=0;i<6;i++) Pawn->Folk[Pawn->AddFolk(EFigure::Crew,i,Rx-4.+i*5.,Ry+(i%2?13.:-12.),Top+.04,i*70.,0.,i%2==0)].bDeck=true;
     auto* Landing=Piece(nullptr,TEXT("SM_Helipad"));
     if(Landing) Landing->SetRelativeLocation(Point(Rx+8.,Ry,Top+.03));
     // Plons, the lifeboat on its slide over the edge, the gantry that fetches it back, and the two valves of the flame (Tools/werf/boor.py, IslandRedding.h).
@@ -45,7 +43,7 @@ void FIslandBuilder::Platform()
         G.walls.push_back({Lx-6.47,Ly,.05,1.75,Top+R::Platform+1.1,Top+R::Platform-.2});
         Boat.Boat=Loose(TEXT("BoorBoot"),{Lx,Ly,Top+R::LieZ}); Boat.Cat=Loose(TEXT("BoorKat"),{Lx,Ly,Top+R::Beam}); Boat.Hook=Hidden(TEXT("BoorHaak")); Boat.Rope=Hidden(TEXT("KraanKabel"));
         for(int k=0;k<3;k++) { const FVector At(Lx-.22,Ly-2.37,Top+4.2+.7*k); KitPiece(nullptr,Yard,TEXT("BoorLamp"),At,0.); if((Boat.Glow[k]=Loose(k==2?TEXT("BoorGloei1"):TEXT("BoorGloei0"),At))) { Boat.Glow[k]->SetVisibility(false); Boat.Glow[k]->SetCastShadow(false); } }
-        for(int k=0;k<2;k++) { const FVector At(Rx+R::ValveX[k],Ry+R::ValveY[k],Top); KitPiece(nullptr,Yard,TEXT("BoorKraan"),At,0.); Boat.Wheel[k]=Loose(TEXT("BoorWiel"),At+FVector(.35,0.,1.45)); Wall(At.X,At.Y,.8,.8,Top+1.5); Lantern(At+FVector(0.,0.,1.52),FLinearColor(1.f,.80f,.50f),700.,.24); }
+        for(int k=0;k<2;k++) { const FVector At(Rx+R::ValveX[k],Ry+R::ValveY[k],Top); KitPiece(nullptr,Yard,TEXT("BoorKraan"),At,0.); Boat.Wheel[k]=Loose(TEXT("BoorWiel"),At+FVector(.35,0.,1.45)); Wall(At.X,At.Y,.8,.8,Top+1.5); Lantern(At+FVector(1.,0.,2.4),FLinearColor(1.f,.80f,.50f),700.,.3); }
         for(int k=0;k<3;k++) Boat.Ducks[k]=Hidden(TEXT("SterEend")); Boat.Octo=Hidden(TEXT("OctoKop")); for(int k=0;k<2;k++) Boat.OctoEye[k]=Hidden(TEXT("OctoOog")); Boat.Crab=Hidden(TEXT("VangstKrab"));
         Pawn->Galas.Add({FVector(Lx,Ly-3.,Top+9.),FLinearColor(1.f,.86f,.66f),4200.f,40.f,0});
     }

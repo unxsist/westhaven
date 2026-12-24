@@ -27,7 +27,7 @@ struct FRailShow
     // The bodies: what each needs to know about its own lamps, fire and glass.
     struct FShell { UStaticMeshComponent *Body=nullptr, *Glass=nullptr; double Half=8.; float Lit=-1.f, Told=-1.f, Burns=-1.f; int Beat=0; bool bBored=false; };
     TArray<FShell> Shells;                  // as AIslandPilot::RailCars
-    TArray<UPrimitiveComponent*> Halls,HallGlass; int Bare=16;       // the station buildings; Bare: what is left out of a picture to measure what it costs (railkaal= in a list)
+    TArray<UPrimitiveComponent*> Halls,HallGlass; int Bare=0;       // the station buildings; Bare: what is left out of a picture to measure what it costs (railkaal= in a list)
 
     struct FRun { double S=0., Rolled=0., Bell=0., Swing=0., Whistle=0., Coal=0., NextPuff=0., NextJet=0., NextStroke=0., Doors=0., Joint=0., Stroke=0., Side=1.; int Beat=0, Bells=0, Whistles=0, Horns=0, Coals=0, Stop=-1; bool bNear=false, bKnown=false; };
     FRun Runs[island::TrainCount];

@@ -9,7 +9,6 @@
 #include "IslandRail.h"
 #include "IslandCityPlan.h"
 #include "IslandHavens.h"
-#include "IslandTochtHol.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -49,7 +48,7 @@ struct Baked
     Baked():h(size_t(GridW)*GridH),d(h.size()),steep(h.size())
     {
         for(size_t k=0;k<h.size();k++) h[k]=float(int16_t(uint16_t(Grid[k/4]>>(k%4*16))))/32.f;
-        Weather(); Drain(); Unstep(); Drain(); Capes(); Lake();
+        Weather(); Capes();
         const auto far=[&](bool land) {       // the exact distance to the nearest spot of the other sort (Felzenszwalb and Huttenlocher)
             constexpr double Far=1.e12; std::vector<double> f(h.size()); for(size_t k=0;k<h.size();k++) f[k]=(h[k]>0.f)==land?Far:0.;
             const int most=std::max(GridW,GridH); std::vector<double> in(size_t(most),0.),out(size_t(most),0.),z(size_t(most)+1,0.); std::vector<int> v(size_t(most),0);
@@ -110,44 +109,6 @@ struct Baked
         }
         for(int j=0;j<n;j++) for(int i=0;i<n;i++) h[size_t(j0+j)*GridW+size_t(i0+i)]=worn[size_t(j*n+i)];
     }
-    // Where the notches of the rain broke off, single samples lay ten to thirty metres deep in level ground: shafts he fell into and could not climb out of.
-    // Every hollow deeper than a metre and a half and smaller than some fifty metres across fills up to where its water would run over the edge.
-    void Drain()
-    {
-        std::vector<int> in,rim; const int around[8]={-1,1,-GridW,GridW,-GridW-1,-GridW+1,GridW-1,GridW+1};
-        for(int j=2;j<GridH-2;j++) for(int i=2;i<GridW-2;i++) {
-            const int k=j*GridW+i; const float low=h[size_t(k)]; if(low<1.5f) continue;
-            bool least=true; for(int a:around) if(h[size_t(k+a)]<low) { least=false; break; } if(!least) continue;
-            in.assign(1,k); rim.clear(); float level=low; bool out=false;
-            while(in.size()<=24) {
-                for(int a:around) { const int q=in.back()+a,x=q%GridW,y=q/GridW; if(x<1 || y<1 || x>=GridW-1 || y>=GridH-1) { out=true; break; } if(std::find(in.begin(),in.end(),q)==in.end() && std::find(rim.begin(),rim.end(),q)==rim.end()) rim.push_back(q); }
-                if(out) break;
-                const auto next=std::min_element(rim.begin(),rim.end(),[&](int a,int b) { return h[size_t(a)]<h[size_t(b)]; });
-                if(h[size_t(*next)]<level) { out=true; break; }                 // here it runs over
-                level=h[size_t(*next)]; in.push_back(*next); *next=rim.back(); rim.pop_back();
-            }
-            if(!out || level-low<1.5f) continue;
-            for(int q:in) h[size_t(q)]=std::max(h[size_t(q)],level);
-            for(int turn=0;turn<2;turn++) for(int q:in) { float sum=0.f; for(int a:around) sum+=h[size_t(q+a)]; h[size_t(q)]=std::max(level,sum*.125f); }      // no flat lid: it follows the ground round it
-        }
-    }
-    // A cliff that runs askew over a grid of ten metres comes out as a row of equal teeth. Along the foot and the brink the line is drawn straight again
-    // (every contour moves by how sharply it bends): how high and how steep the cliff is stays, and so do its coves and noses.
-    void Unstep()
-    {
-        std::vector<float> now(h.size()); for(int pass=0;pass<4;pass++) {
-            now=h; for(int j=1;j<GridH-1;j++) for(int i=1;i<GridW-1;i++) {
-                const size_t k=size_t(j)*GridW+size_t(i); const auto at=[&](int m,int n) { return double(h[size_t(j+n)*GridW+size_t(i+m)]); };
-                const double hx=(at(1,0)-at(-1,0))*.5,hy=(at(0,1)-at(0,-1))*.5,sum=hx*hx+hy*hy; if(sum<12.) continue; const double z=h[k],grade=std::sqrt(sum)/GridStep;
-                const double hxx=at(1,0)-2.*z+at(-1,0),hyy=at(0,1)-2.*z+at(0,-1),hxy=(at(1,1)-at(1,-1)-at(-1,1)+at(-1,-1))*.25;
-                double lo=z,hi=z; for(int n=-1;n<=1;n++) for(int m=-1;m<=1;m++) { lo=std::min(lo,at(m,n)); hi=std::max(hi,at(m,n)); }
-                now[k]=float(std::clamp(z+.2*Ease((grade-.34)/.3)*(hxx*hy*hy-2.*hx*hy*hxy+hyy*hx*hx)/sum,lo,hi));      // (never lower or higher than all that lies round it: that made shafts and needles)
-            }
-            h.swap(now);
-        }
-    }
-    // Metres outside the box of a place, below zero inside it.
-    static double Beside_(const Site& s,double x,double y) { const double a=std::abs(x-s.nx)-s.hx,b=std::abs(y-s.ny)-s.hy; return std::hypot(std::max(0.,a),std::max(0.,b))+std::min(0.,std::max(a,b)); }
     // Two islands were cut out round the place that lies on them, and it shows. The sea bed round them comes up into capes with a head of rock, spits and coves between:
     // never less land than there was, and nothing in the way of a road, the railway or a boat.
     void Capes()
@@ -160,36 +121,14 @@ struct Baked
             for(const Haven& w:Havens) Along(w.x,w.y,w.Along(260.,0.),w.Across(260.,0.));
             const int i0=int((site->nx-site->hx-far-GridX)/GridStep),i1=int((site->nx+site->hx+far-GridX)/GridStep),j0=int((site->ny-site->hy-far-GridY)/GridStep),j1=int((site->ny+site->hy+far-GridY)/GridStep);
             for(int j=std::max(0,j0);j<=std::min(GridH-1,j1);j++) for(int i=std::max(0,i0);i<=std::min(GridW-1,i1);i++) {
-                float& z=h[size_t(j)*GridW+size_t(i)]; const double x=GridX+i*GridStep,y=GridY+j*GridStep,off=Beside_(*site,x,y),away=off-q.wide; if(off<-46. || away>q.reach*1.4 || x<q.x0 || y<q.y0 || x>q.x1 || y>q.y1) continue;
+                float& z=h[size_t(j)*GridW+size_t(i)]; const double x=GridX+i*GridStep,y=GridY+j*GridStep,away=std::hypot(std::max(0.,std::abs(x-site->nx)-site->hx),std::max(0.,std::abs(y-site->ny)-site->hy))-q.wide; if(away<-q.wide*.5 || away>q.reach*1.4) continue;
                 double room=200.; for(const auto& a:kept) { const double dx=a[2]-a[0],dy=a[3]-a[1],t=std::clamp(((x-a[0])*dx+(y-a[1])*dy)/std::max(1.e-6,dx*dx+dy*dy),0.,1.); room=std::min(room,std::hypot(x-a[0]-t*dx,y-a[1]-t*dy)); }
                 double s,side,track; if(RailNear(x,y,130.,s,side,track)) room=std::min(room,std::abs(side));
-                const double free=Ease((room-40.)/70.)*Ease(std::min({x-q.x0,y-q.y0,q.x1-x,q.y1-y})/70.); if(free<=0.) continue;
+                const double free=Ease((room-40.)/70.); if(free<=0.) continue;
                 const double reach=free*q.reach*(1.15*Ease((Noise(x*.0052+q.seed,y*.0052)-.40)/.34)+.22*(Noise(x*.019,y*.019+q.seed)-.5)),in=reach-away;      // metres inland of the new shore
-                const double head=Ease((Noise(x*.0105+q.seed*2.,y*.0105+7.)-.52)/.16)*Ease((reach-60.)/50.),land=in>0.?std::min(3.4,.075*in)+q.head*head*(4.+15.*Noise(x*.021+4.,y*.021+q.seed))*Ease((in-4.)/26.)+1.2*Ease((in-30.)/60.)*Noise(x*.03,y*.03):in*Mix(.07,.34,head);
+                const double head=Ease((Noise(x*.0105+q.seed*2.,y*.0105+7.)-.52)/.16)*Ease((reach-60.)/50.),land=in>0.?std::min(3.4,.075*in)+head*(4.+15.*Noise(x*.021+4.,y*.021+q.seed))*Ease((in-4.)/26.)+1.2*Ease((in-30.)/60.)*Noise(x*.03,y*.03):in*Mix(.07,.34,head);
                 if(reach>8. && land>z) z=float(land);
             }
-        }
-    }
-    // The mountain lake: the deep end of the bay of the mud flats, under the wall of the mountains. How much of it is here, 0 to 1: to the south it goes
-    // over into the flats and the way for boats.
-    static double InLake(double x,double y)
-    {
-        if(x<-2470. || x>-1900. || y<-1680. || y>-1020.) return 0.;
-        const double edge=Mix(-1222.,-1088.,Ease((x+2235.)/95.))+46.*(Noise(x*.017+3.,y*.017)-.5);
-        return Ease((edge-y)/46.)*Ease((x+2462.+30.*(Noise(y*.02,x*.02)-.5))/60.);
-    }
-    // The rivers had filled it with silt to a hand under the water. Now it is a bowl: a clean beach all along its shore that runs out for twenty metres,
-    // and then the bottom goes down to where a boat has room and he can dive.
-    void Lake()
-    {
-        const int i0=int((-2470.-GridX)/GridStep),i1=int((-1900.-GridX)/GridStep),j0=int((-1680.-GridY)/GridStep),j1=int((-1020.-GridY)/GridStep);
-        std::vector<std::array<double,2>> shore; const auto at=[&](int i,int j) -> float& { return h[size_t(j)*GridW+size_t(i)]; };
-        for(int j=j0-6;j<=j1+6;j++) for(int i=i0-6;i<=i1+6;i++) if(at(i,j)>1.5f && (at(i-1,j)<=1.5f || at(i+1,j)<=1.5f || at(i,j-1)<=1.5f || at(i,j+1)<=1.5f)) shore.push_back({double(i),double(j)});
-        for(int j=j0;j<=j1;j++) for(int i=i0;i<=i1;i++) {
-            float& z=at(i,j); const double x=GridX+i*GridStep,y=GridY+j*GridStep,k=InLake(x,y); if(k<=0. || z>1.5f) continue;
-            double off=1.e9; for(const auto& q:shore) off=std::min(off,std::hypot(q[0]-i,q[1]-j)); off*=GridStep;
-            const double to=off<30.?1.35-.075*off:std::max(-9.5+2.6*Noise(x*.012,y*.012+5.),-.9-.19*(off-30.));
-            z=float(z+(std::min(double(z),to)-z)*k);
         }
     }
     double Smooth(const std::vector<float>& f,double x,double y) const
@@ -237,15 +176,11 @@ double Own(const Site& s,double x,double y)
     static const int islet=[] { int n=0; for(const Site& t:SiteTable) { if(&t-SiteTable>=0 && !std::strcmp(t.name,"meereiland1")) return n; ++n; } return -99; }();
     if(const int n=int(&s-SiteTable)-islet;n>=0 && n<5 && n!=2) return Islet(n>2?n-1:n,x-s.nx,y-s.ny);      // two in the fjord, the harbour of the lagoon between them in the table, two in the lagoon
     static constexpr double KartX=at::kartbaan.X(-3050.),KartY=at::kartbaan.Y(2450.),GoldX=at::goudstad.X(1600.),GoldY=at::goudstad.Y(-1700.);
-    double z=Former(x-s.nx+s.x,y-s.ny+s.y)+s.lift;
+    const double z=Former(x-s.nx+s.x,y-s.ny+s.y)+s.lift;
     if(s.nx==KartX && s.ny==KartY) return std::clamp(z,Ground,Ground+.5);
     if(s.nx==GoldX && s.ny==GoldY) return std::clamp(z,57.4,61.);
     // Where a cape begins the old shore of the place is gone.
-    // Water of the old island along the edge of the box goes too, along a line that wanders: else a straight ditch stays behind.
-    for(const Ragged& q:Rags) if(!std::strcmp(s.name,q.site)) if(const double off=Baked::Beside_(s,x,y)+44.*Noise(x*.017+q.seed,y*.017+5.)*Ease((1.5-z)/1.6),near=Ease(std::min({x-q.x0,y-q.y0,q.x1-x,q.y1-y})/70.);off>0. && near>0.)
-        if(const double cape=Land_().Smooth(Land_().h,x,y);cape>z) z+=(cape-z)*Ease(off/(26.+46.*Noise(x*.021,y*.021+q.seed)))*near;
-    // The empty field north of the container harbour is sand that blew together: rows of dunes with a hollow between them.
-    if(!std::strcmp(s.name,"overkant") && y<-640.) { const double rows=1.-std::abs(2.*Noise(x*.013+y*.009+3.,y*.031-x*.007)-1.),free=Ease((-640.-y)/48.)*Ease((z-2.1)/.8)*Ease((1660.-x)/70.); return z+free*(8.5*rows*rows+2.2*(Noise(x*.06,y*.06+4.)-.35)); }
+    for(const Ragged& q:Rags) if(!std::strcmp(s.name,q.site)) if(const double out=std::hypot(std::max(0.,std::abs(x-s.nx)-s.hx),std::max(0.,std::abs(y-s.ny)-s.hy));out>0.) { const double cape=Land_().Smooth(Land_().h,x,y); if(cape>z) return z+(cape-z)*Ease(out/28.); }
     return z;
 }
 int Biome_(int i,int j) { const int k=std::clamp(j,0,BiomeH-1)*BiomeW+std::clamp(i,0,BiomeW-1); return int(BiomeGrid[k/16]>>(k%16*4))&15; }
@@ -386,11 +321,8 @@ double Natural(double x,double y)
         const double rock=Ease((s-.32)/.4),up=Ease((h-2.5)/9.);
         h+=up*(1.1*(Noise(x*.031,y*.031+3.)-.5)+.45*(Noise(x*.083+5.,y*.083)-.5));
         h+=up*rock*(7.*(Noise(x*.024+9.,y*.024)-.5)+4.2*(Noise(x*.058,y*.058+2.)-.5)+1.7*(Noise(x*.13+4.,y*.13)-.5));
-        // Along flat water the sand runs up slowly: a beach, and a low bank of turf behind it. Further inland that ends little by little (it stopped all at once at 70 metres: a wall of five metres along every coast).
-        const double soft=(1.-Ease((s-.10)/.22))*(1.-lava)*(1.-Ease((d-60.)/75.)); if(soft>0.) {
-            const double sand=Ground*(1.-std::exp(-std::max(0.,d)/19.)),over=std::max(0.,h-sand-std::max(0.,d-26.)*.16);
-            h-=over*soft*(1.-Ease((d-40.)/35.)*Ease((over-17.)/15.));      // high land behind the shore is no bank: that stays (a gully of twelve metres ran beside the houses of Kaapkamp)
-        }
+        // Along flat water the sand runs up slowly: a beach, and a low bank of turf behind it.
+        const double soft=(1.-Ease((s-.10)/.22))*(1.-lava); if(soft>0. && d<70.) { const double sand=Ground*(1.-std::exp(-std::max(0.,d)/19.)); h+=(std::min(h,sand+std::max(0.,d-26.)*.16)-h)*soft; }
         return Bedded(x,y,h);
     }
     if(d<-14.) h-=Ease((-d-14.)/70.)*(1.8*Noise(x*.043,y*.043)+4.*Ease((Noise(x*.0071+11.,y*.0071-4.)-.56)*5.));
@@ -574,11 +506,6 @@ Paths::Paths()
         cross_(16.);      // and once more: near an end that had pulled the rails out of the road
         // Where that lifts it off the ground of a site, the ground comes along.
         if(r.rank<3 && std::strcmp(r.id,"heuvel")) for(int i=0;i<m;i++) { const Waypoint& p=w.line[size_t(i)]; if(Weight(p.x,p.y,shape::Around(p.x,p.y,0.))<=.5 || std::abs(z[size_t(i)]-Level(p.x,p.y))<.3) continue; for(int k=-6;k<=6;k++) if(i+k>=0 && i+k<m) free[size_t(i+k)]=std::max(free[size_t(i+k)],1.-Ease((std::abs(k)-2)/4.)); }
-        // Where the old ground of a place leans aside under a road, the asphalt stuck into the slope on one side and hung over it on the other: there it gets a bed of its own as well. (Not where a bridge goes over it or lands.)
-        if(r.rank<3) for(int i=1;i+1<m;i++) { if(std::strcmp(r.id,"heuvel")) { bool no=Weight(w.line[size_t(i)].x,w.line[size_t(i)].y,shape::Around(w.line[size_t(i)].x,w.line[size_t(i)].y,0.))<=.5; for(const RoadSpan& b:spans) no=no || (b.way==int(ways.size()) && w.run[size_t(i)]>b.from-30. && w.run[size_t(i)]<b.to+30.); if(no) continue; } const Waypoint &p=w.line[size_t(i)],&a=w.line[size_t(i-1)],&b=w.line[size_t(i+1)]; const double long_=std::max(.01,std::hypot(b.x-a.x,b.y-a.y)),nx=-(b.y-a.y)/long_*w.half,ny=(b.x-a.x)/long_*w.half;
-            if(std::max(std::abs(z[size_t(i)]-Level(p.x+nx,p.y+ny)),std::abs(z[size_t(i)]-Level(p.x-nx,p.y-ny)))>.3) for(int k=-7;k<=7;k++) if(i+k>=0 && i+k<m) free[size_t(i+k)]=std::max(free[size_t(i+k)],1.-Ease((std::abs(k)-3)/4.)); }
-        // And a round foot: from nothing to one in two within ten metres is a kerb, the cars hung over it.
-        if(!std::strcmp(r.id,"heuvel")) for(int turn=0;turn<60;turn++) { const auto old=z; for(int i=1;i+1<m;i++) z[size_t(i)]+=.25*(old[size_t(i-1)]-2.*old[size_t(i)]+old[size_t(i+1)])*free[size_t(i)]; }
         // A rope bridge hangs through.
         for(const RoadSpan& b:spans) if(b.way==int(ways.size()) && b.look==3) for(int i=0;i<m;i++) { const double t=(w.run[size_t(i)]-b.from)/(b.to-b.from); if(t>0. && t<1.) z[size_t(i)]-=std::min(4.2,.065*(b.to-b.from))*4.*t*(1.-t); }
         for(int i=0;i<m;i++) { w.line[size_t(i)].z=z[size_t(i)]; w.lift.push_back(z[size_t(i)]-std::max(land[size_t(i)],-1.e5)); }
@@ -618,7 +545,6 @@ double Loose(double x,double y,const std::vector<Stretch>& roads)
     const Paths& all=Laid(); double most=0.;
     for(const Stretch& s:roads) { const std::vector<double>& v=all.loose[size_t(s.way)]; const CountryRoad& w=all.ways[size_t(s.way)];
         for(int k=s.from;k<=s.to;k++) if(v[size_t(k)]>0. || v[size_t(k+1)]>0.) { double t; const double d=Onto(w.line[size_t(k)],w.line[size_t(k+1)],x,y,t); most=std::max(most,(v[size_t(k)]+(v[size_t(k+1)]-v[size_t(k)])*t)*(1.-Ease((d-w.half-6.)/40.))); } }
-    for(const Bay& q:Bays) if(std::abs(q.x-x)<40. && std::abs(q.y-y)<40.) most=std::max(most,1.-Ease((std::hypot(x-q.x,y-q.y)-14.)/24.));      // a lay-by with a view lies level, also on the hill of a place
     return most;
 }
 // The roads along the cliffs and through the red canyons lie between rocks. All others have soft shoulders.
@@ -633,9 +559,9 @@ double Graded(double x,double y,double h,double inland,double kept,const std::ve
         const CountryRoad& w=all.ways[size_t(s.way)]; double last=1.e9,here=1.e9,t0=0.; bool falling=false; const bool rocky=Rocky_(w);
         const auto keep=[&](int k,double d,double t) {
             if(d>=Reach_ || hits>=24) return;
-            const size_t i=size_t(k); double deck=0.,bore=0.,steep=0.,mouth=0.,drop=.8,sunk=0.;      // sunk: under the first metres of a bridge the ground already lies half a metre lower, or grass and rock stick up through the deck. drop: how steeply the ground goes down under a bridge; steep: 1 beside a bridge or a tunnel, 0 from ninety metres on. mouth: beside a tunnel
-            for(const RoadSpan& n:all.spans) if(n.way==s.way) { const double at=w.run[i]+(w.run[i+1]-w.run[i])*t; const double gap=std::max(n.from-at,at-n.to); steep=std::max(steep,1.-Ease((gap-4.)/90.)); if(n.look==2) mouth=std::max(mouth,1.-Ease(gap/60.)); if(n.look==2) bore=std::max(bore,std::min(at-n.from,n.to-at)); else { const double in=std::min(at-n.from,n.to-at)-7.; if(w.rank<3) sunk=std::max(sunk,.55*Ease((in+5.7)/4.)); if(in>deck) { deck=in; drop=n.look==3?4.:n.look==1?1.3:.8; } } }      // the ground goes on under both ends of a bridge
-            hit[hits++]={d,w.line[i].z+(w.line[i+1].z-w.line[i].z)*t-sunk,w.rank==3?w.half-.9:w.half,deck,bore,rocky,steep,mouth,drop,w.rank==3}; };
+            const size_t i=size_t(k); double deck=0.,bore=0.,steep=0.,mouth=0.,drop=.8;      // drop: how steeply the ground goes down under a bridge; steep: 1 beside a bridge or a tunnel, 0 from ninety metres on. mouth: beside a tunnel
+            for(const RoadSpan& n:all.spans) if(n.way==s.way) { const double at=w.run[i]+(w.run[i+1]-w.run[i])*t; const double gap=std::max(n.from-at,at-n.to); steep=std::max(steep,1.-Ease((gap-4.)/90.)); if(n.look==2) mouth=std::max(mouth,1.-Ease(gap/60.)); if(n.look==2) bore=std::max(bore,std::min(at-n.from,n.to-at)); else { const double in=std::min(at-n.from,n.to-at)-7.; if(in>deck) { deck=in; drop=n.look==3?4.:n.look==1?1.3:.8; } } }      // the ground goes on under both ends of a bridge
+            hit[hits++]={d,w.line[i].z+(w.line[i+1].z-w.line[i].z)*t,w.rank==3?w.half-.9:w.half,deck,bore,rocky,steep,mouth,drop,w.rank==3}; };
         // Every place where this road comes nearest: both sides of a hairpin count.
         for(int k=s.from;k<=s.to;k++) {
             double t; const double d=Onto(w.line[size_t(k)],w.line[size_t(k+1)],x,y,t);
@@ -665,9 +591,7 @@ double Graded(double x,double y,double h,double inland,double kept,const std::ve
         if(i!=first && mine>0.) { const double z=hit[first].z-(hit[first].deck>0.?1.6+hit[first].deck:0.); over+=(std::max(over,z)-over)*mine; under+=(std::min(under,z)-under)*mine; }
         if(over<top) { top=over; topOut=u; } if(under>low) { low=under; lowOut=u; }
     }
-    // The sea is not filled up for a road, but the road itself lies on something: a steep bank goes down from its shoulder. Without that the ground broke off right beside the asphalt on a cliff, along the mountain lake and at the head of a bridge.
-    double bank=-1.e9; for(int i=0;i<hits;i++) if(const Touch& t=hit[i];t.deck<=0. && t.bore<=0. && !t.path) { const double u=std::max(0.,t.a-t.half-2.); bank=std::max(bank,t.z-u*u/(u+1.5)*(1.25+.3*rough)); }
-    low=std::min(low,std::max({inland>0. || before>.4?inland*.9+1.6+mine*2.5:-1.e9,low>before && (inland>0. || before>.4)?std::min(low,3.4):-1.e9,bank}));
+    low=std::min(low,std::max(inland*.9+1.6+mine*2.5,low>before?std::min(low,3.4):-1.e9));
     if(low<=top) {
         // Where the bank meets the hill there is no sharp edge: a car that flies over one comes down hard.
         const double k=std::min(6.,.3*std::max(0.,hit[first].a-hit[first].half-3.));
@@ -678,16 +602,6 @@ double Graded(double x,double y,double h,double inland,double kept,const std::ve
     // And where the old ground lies a hand higher or lower than the road, across a lookout or by the beach, the road is level all the same.
     const double level=first>=0 && hit[first].bore<=0. && hit[first].deck<=0. && kept>.5?(1.-Ease((hit[first].a-hit[first].half)/3.))*(1.-Ease((std::abs(h-before)-.18)/.12)):0.;
     return before+(h-before)*std::max(level,std::max(on,Ease((1.-kept)*3.)));
-}
-
-// So close to a road that lies on the ground here that it has to carry it, also where the water was.
-bool Carries(double x,double y,const std::vector<Stretch>& roads)
-{
-    const Paths& all=Laid();
-    for(const Stretch& s:roads) { const CountryRoad& w=all.ways[size_t(s.way)]; if(w.rank==3) continue;
-        for(int k=s.from;k<=s.to;k++) { double t; const double d=Onto(w.line[size_t(k)],w.line[size_t(k+1)],x,y,t); if(d>w.half+12.) continue;
-            const double at=w.run[size_t(k)]+(w.run[size_t(k+1)]-w.run[size_t(k)])*t; bool aloft=false; for(const RoadSpan& n:all.spans) aloft=aloft || (n.way==s.way && at>n.from+7. && at<n.to-7.); if(!aloft) return true; } }
-    return false;
 }
 
 // The roads threw their banks into the rivers: the bed is dug once more, up to the edge of the road and of the railway, and whole under a bridge.
@@ -711,10 +625,10 @@ const std::vector<Bore>& Bores_()
 {
     static const std::vector<Bore> all=[] {
         std::vector<Bore> out;
-        const auto smooth=[](Bore& b,const Cavern* c,int n,double even=0.) {      // even: how much of the climb goes straight on from knot to knot (rails do not go in waves)
+        const auto smooth=[](Bore& b,const Cavern* c,int n) {
             for(int i=0;i+1<n;i++) for(int k=0;k<8;k++) { const Cavern &p=c[std::max(0,i-1)],&q=c[i],&r=c[i+1],&s=c[std::min(n-1,i+2)]; const double t=k/8.;
                 const auto f=[&](double e,double u,double v,double z) { return .5*(2.*u+(v-e)*t+(2.*e-5.*u+4.*v-z)*t*t+(3.*u-e-3.*v+z)*t*t*t); };
-                b.line.push_back({f(p.x,q.x,r.x,s.x),f(p.y,q.y,r.y,s.y),Mix(q.z,r.z,Mix(Ease(t),t,even))}); b.half.push_back(Mix(q.half,r.half,Ease(t))); b.high.push_back(Mix(q.high,r.high,Ease(t))); }
+                b.line.push_back({f(p.x,q.x,r.x,s.x),f(p.y,q.y,r.y,s.y),Mix(q.z,r.z,Ease(t))}); b.half.push_back(Mix(q.half,r.half,Ease(t))); b.high.push_back(Mix(q.high,r.high,Ease(t))); }
             b.line.push_back({c[n-1].x,c[n-1].y,c[n-1].z}); b.half.push_back(c[n-1].half); b.high.push_back(c[n-1].high); };
         for(const auto& c:Caverns) { Bore b; b.name="grot"; b.cave=true; b.open0=1.; b.open1=c.through?1.:0.; int n=0; while(n<8 && c.line[size_t(n)].half>0.) n++; smooth(b,c.line.data(),n); b.Close(); out.push_back(b); }
         const Paths& p=Laid();
@@ -723,18 +637,10 @@ const std::vector<Bore>& Bores_()
             for(int i=0;i<=bits;i++) { b.line.push_back(RoadAt(w,n.from+(n.to-n.from)*i/bits)); b.half.push_back(w.half+1.7); b.high.push_back(7.2); }
             b.Close(); out.push_back(b);
         }
-        // The volcano (IslandTochtHol.h): from the door to the hall, and where the mine train goes up.
-        const auto berg=[&](const auto& knik,const char* name,double open,double even) { Bore b; b.name=name; b.cave=true; b.open0=open; b.open1=0.; std::vector<Cavern> c; for(const auto& k:knik) { const tocht::hol::Plat q=tocht::hol::Voor(k.r,k.w); c.push_back({q.x,q.y,k.z,k.half,k.high}); } smooth(b,c.data(),int(c.size()),even); b.Close(); out.push_back(b); };
-        berg(tocht::hol::Gang,"vuurberg",1.,0.); 
-        // The floor of the climb lies thirty centimetres under the rails, a knot every fourteen metres (reckoned from them: the same list as KLIM in Tools/tocht/gang.py).
-        constexpr std::array<tocht::hol::Knik,31> Klimvloer{{{470,11.2,5,3.4,5.6},{463,11.6,5.27,3.3,5.5},{456,12,5.6,3.2,5.4},{448,12.44,6.3,3.2,5.4},{434,13.22,8.05,3.2,5.4},{420,14,9.63,3.2,5.4},{406,14.73,11.52,3.2,5.4},{392,15.47,13.96,3.2,5.4},{378,16.2,16.67,3.2,5.4},{364,16.94,19.33,3.2,5.4},{350,17.68,21.65,3.2,5.4},{336,18.41,23.49,3.2,5.4},{322,19.16,25.6,3.2,5.4},{308,19.91,28.18,3.2,5.4},{294,20.65,30.98,3.2,5.4},{280,21.4,33.77,3.2,5.4},{266,22.15,36.29,3.2,5.4},{252,22.89,38.31,3.2,5.4},{238,23.64,40,3.2,5.4},{224,24.39,42.06,3.2,5.4},{210,25.13,44.41,3.2,5.4},{196,25.88,46.84,3.2,5.4},{182,26.63,49.13,3.2,5.4},{168,27.37,51.07,3.2,5.4},{154,28.12,52.46,3.22,5.45},{140,28.88,53.91,3.28,5.56},{126,29.64,55.5,3.34,5.67},{112,30.39,56.75,3.39,5.78},{98,31.16,57.27,3.78,6.31},{84,31.94,57.75,4.22,6.89},{72,32.6,58,4.6,7.4}}};
-        berg(Klimvloer,"vuurklim",0.,1.);
-        { Bore b; b.name="vuurschat"; b.cave=true; b.open0=1.; b.open1=0.; std::vector<Cavern> c; for(const auto& t:tocht::hol::Schacht) c.push_back({tocht::hol::SchatX,t.y,t.z,t.half,t.high}); smooth(b,c.data(),int(c.size())); b.Close(); out.push_back(b); }      // the treasure hall under the sunken city
         return out;
     }();
     return all;
 }
-const Bore& Berghal_() { static const Bore b=[]{ Bore h; h.name="vuurhal"; h.cave=true; h.open0=h.open1=0.; return h; }(); return b; }
 struct Hole { double room=-1.e9,floor=0.,top=0.,edge=0.,side=0.; const Bore* in=nullptr; };       // room: metres to the wall, above zero inside; edge: metres to the nearest open end
 bool Hollow_(double x,double y,double within,Hole& h)
 {
@@ -750,7 +656,6 @@ bool Hollow_(double x,double y,double within,Hole& h)
             h.room=room; h.in=&b; h.side=a; h.floor=z; h.top=z+high*(.5+.5*std::sqrt(1.-part*part)); h.edge=std::min(b.open0>0.?s:1.e9,b.open1>0.?b.run.back()-s:1.e9);
         }
     }
-    if(tocht::hol::Gat q;tocht::hol::Hal(x,y,q) && q.room>=-within && (!h.in || q.room>h.room)) { h.room=q.room; h.in=&Berghal_(); h.side=q.side; h.floor=q.floor; h.top=q.top; h.edge=1.e9; }      // the hall under the crater
     if(!h.in) return false;
     if(Flowing f;h.in->cave && h.in->open1>0. && River_(x,y,f)) h.floor=std::min(h.floor,f.d<f.half?f.z-Deep(f.half)*Ease((f.half-f.d)/(f.half*.75)):h.floor);      // the river runs through it
     if(h.in->cave) for(const Bowl& w:Bowls) if(w.cave) { const double d=std::hypot(x-w.x,y-w.y); if(d<w.r) h.floor=std::min(h.floor,w.z-w.deep*Ease((w.r-d)/(w.r*.62))); }
@@ -764,13 +669,11 @@ double Washed(double x,double y)
     return w;
 }
 // What the land has to do for them: open up at a mouth, close over the rest, and make bowls for the small lakes.
-// kept above 0: the strip round an old place. There only the pools are dug (without their hollows the water lay on the grass as a flat disc) and the dunes run out (they were cut off like a wall).
-double Hollows(double x,double y,double h,bool shaped,double kept=0.)
+double Hollows(double x,double y,double h,bool shaped)
 {
-    const double was=h; const bool margin=kept>0.; if(!margin) h=noord::Relief(x,y,h);
-    if(shaped) h=margin?zuid::Margin(x,y,h,kept):zuid::Relief(x,y,h);
+    const double was=h; h=noord::Relief(x,y,h);
+    if(shaped) h=zuid::Relief(x,y,h);
     if(Flowing f;h>was+.01 && River_(x,y,f) && !f.under && f.d<f.half*1.9) h=was+(h-was)*Ease((f.d/f.half-1.2)/.7);      // a pond beside a river does not dam it
-    if(margin) return h;
     for(const Bowl& w:Bowls) if(!w.cave && std::abs(x-w.x)<w.r+7. && std::abs(y-w.y)<w.r+7.) { const double d=std::hypot(x-w.x,y-w.y); if(d<w.r+7.) h=d<w.r?w.z-w.deep*Ease((w.r-d)/(w.r*.62)):w.z+(h-w.z)*Ease((d-w.r)/7.); }
     Hole o; if(!Hollow_(x,y,14.,o) || !o.in->cave) return h;
     const double out=std::max(0.,-o.room);
@@ -786,40 +689,6 @@ double Bar_(double x,double y,double& off)
     for(int i=0;i+1<n;i++) { const Sand &p=Sandbar[size_t(i)],&q=Sandbar[size_t(i+1)]; double t; const Waypoint a{p.x,p.y,0.},b{q.x,q.y,0.}; const double d=Onto(a,b,x,y,t); if(d<off) { off=d; z=Mix(p.z,q.z,Ease(t)); half=Mix(p.half,q.half,t); } }
     const double out=std::max(0.,off-half*(.8+.5*Noise(x*.03+7.,y*.03)));
     return z-out*.06-Sq(out)*.0016;
-}
-
-// The shelves of rock: a frayed edge, humps and pools, and the rock at the end. in: metres inside its edge (below zero outside); land: 0 at its foot in the beach, 1 from there on.
-double Shelf_(const Shelf& q,double x,double y,double& in,double& land)
-{
-    const double a=q.dir*.017453292519943295,c=std::cos(a),s=std::sin(a),dx=x-q.x,dy=y-q.y,u=dx*c+dy*s,v=-dx*s+dy*c,side=std::abs(v)/q.wide;
-    const double fray=15.*(Noise(x*.047+q.seed,y*.047)-.5)+7.*(Noise(x*.12,y*.12+q.seed)-.5);
-    in=std::min(q.out*(1.-.62*side*side)+fray-u,q.wide*(1.-.25*Ease((u-8.)/q.out))+fray*.7-std::abs(v)); in=std::min(in,u+16.); land=Ease((u+15.)/11.);
-    const double ku=q.out*.60,kv=(Dice(int(q.seed*7.),3)-.5)*q.wide*.8,far=std::hypot((u-ku)*(u>ku?1.25:.8),(v-kv)*.95)+4.*(Noise(x*.09+q.seed*3.,y*.09)-.5),knoll=1.-Ease((far-2.5)/12.);      // steep to the sea, easy to climb from the beach
-    double z=.42+.95*Noise(x*.071+q.seed*2.,y*.071)+.35*Noise(x*.19,y*.19+q.seed)+q.knoll*knoll;
-    const double pool=Ease((Noise(x*.064+q.seed*5.,y*.064+2.)-.50)/.10)*Ease((in-4.5)/4.5)*(1.-Ease((knoll-.02)/.14));
-    return z+(-.62-z)*pool;
-}
-// A headland: sand along its foot, a back of turf, and a head of rock at the end that falls into the sea.
-double Head_(const Head& q,double x,double y,double h,bool& there)
-{
-    const double a=q.dir*.017453292519943295,c=std::cos(a),s=std::sin(a),dx=x-q.x,dy=y-q.y,u=dx*c+dy*s,t=u/q.far; if(t<-.5 || t>1.6) return h;
-    const double v=-dx*s+dy*c-q.bend*t*std::abs(t),fray=17.*(Noise(x*.031+q.seed,y*.031)-.5)+8.*(Noise(x*.083,y*.083+q.seed)-.5),half=Mix(q.wide,q.tip,Ease(std::clamp(t*1.25,0.,1.)));
-    const double in=(t<1.?half-std::abs(v):q.tip-std::hypot(u-q.far,v))+fray; if(in<-60.) return h;
-    const double rock=Ease((t-.40)/.30)*Ease((Noise(x*.024+q.seed,y*.024+4.)-.16)/.2),low=in>0.?std::min(3.2,Mix(.25+.085*in,.6+.42*in,rock)):in*Mix(.085,.62,rock);
-    const double z=low+(in>0.?rock*q.high*Ease((in-1.5)/11.)*(.62+.76*Noise(x*.042,y*.042+q.seed)):0.)+Ease((in-22.)/30.)*1.1*Noise(x*.03,y*.03)+std::min(0.,u)*.085;      // at its root it goes under the land that is there
-    if(z>h) { h=z; there=true; }
-    return h;
-}
-double Shelved_(double x,double y,double h,bool& there)
-{
-    for(const Head& q:Heads) if(std::hypot(x-q.x,y-q.y)<q.far+q.wide+70.) h=Head_(q,x,y,h,there);
-    for(const Shelf& q:Shelves) {
-        const double reach=std::max(q.out,q.wide)+34.; if(std::abs(x-q.x)>reach || std::abs(y-q.y)>reach) continue;
-        double in,land; const double z=Shelf_(q,x,y,in,land); if(in<-24.) continue;
-        const double on=in>=0.?Mix(z,std::max(h,z),Ease((h-1.1)/1.1)):std::max(h,z+in*(.55+.5*Noise(x*.08,y*.08+q.seed))-.02*in*in);
-        h+=(on-h)*land; there=true;
-    }
-    return h;
 }
 
 // ---- The net
@@ -838,8 +707,6 @@ Square_* Make(int tx,int ty)
     // What lies too far away to matter anywhere in this square is not asked for at every knot.
     const double midX=left+Per*Cell*.5,midY=top+Per*Cell*.5,round=(Per*.5+2.)*Cell*1.4143; const bool shaped=zuid::Reaches(midX,midY,round); bool sandy=false;
     for(const Sand& q:Sandbar) sandy|=std::hypot(q.x-midX,q.y-midY)<round+300.;
-    bool stony=false; for(const Shelf& q:Shelves) stony|=std::hypot(q.x-midX,q.y-midY)<round+q.out+q.wide+34.; for(const Head& q:Heads) stony|=std::hypot(q.x-midX,q.y-midY)<round+q.far+q.wide+70.;
-    bool heaped[Wide_*Wide_]={};
     std::array<const Plot*,Plots.size()> plots{}; int flat=0; for(const Plot& q:Plots) if(std::hypot(q.x-midX,q.y-midY)<round+q.r+q.edge) plots[size_t(flat++)]=&q;
     for(int j=0;j<Wide_;j++) for(int i=0;i<Wide_;i++) { const double x=left+(i-1)*Cell,y=top+(j-1)*Cell; const float in=near.sites.empty()?0.f:float(Weight(x,y,near)),k=in>0.f?float(in*(1.-std::max(Loose(x,y,roads),Washed(x,y)))):0.f;
         site[j*Wide_+i]=in; kept[j*Wide_+i]=k; full+=k>=1.f; none+=k<=0.f; }
@@ -851,7 +718,7 @@ Square_* Make(int tx,int ty)
     double d[M*M],lean[M*M];
     for(int j=0;j<M;j++) for(int i=0;i<M;i++) {
         const double x=left+(i-2)*Mesh,y=top+(j-2)*Mesh; d[j*M+i]=land.Smooth(land.d,x,y);
-        lean[j*M+i]=wide.empty() || d[j*M+i]<=0.?0.:Lean(x,y,wide)*Ease(d[j*M+i]/90.)*(1.-wijk::Built(x,y));      // a town lies on the hills as they are: it was planned on them
+        lean[j*M+i]=wide.empty() || d[j*M+i]<=0.?0.:Lean(x,y,wide)*Ease(d[j*M+i]/90.);
     }
     for(int j=0;j<=Per/4;j++) for(int i=0;i<=Per/4;i++) { s.shore[j*(Per/4+1)+i]=float(d[(j+2)*M+i+2]); s.rocky[j*(Per/4+1)+i]=float(Nearest(left+i*Mesh,top+j*Mesh).c); }
     double rail=230.;
@@ -868,21 +735,16 @@ Square_* Make(int tx,int ty)
         if(!i) rail=230.;
         h=Dug(x,y,h,inland,k,near,&rail);
         const auto level=[&](const Plot& q) { if(k>=1.) return; const double off=std::hypot(x-q.x,y-q.y); if(off<q.r+q.edge) h+=(q.z-h)*(1.-Ease((off-q.r)/q.edge))*(1.-k); };
-        if(k<1.f) for(const Bay& q:Bays) { const double off=std::hypot(x-q.x,y-q.y); if(off<26.) h=q.z+(h-q.z)*Ease((off-8.6)/17.4); }
+        if(k<=0.) for(const Bay& q:Bays) { const double off=std::hypot(x-q.x,y-q.y); if(off<26.) h=q.z+(h-q.z)*Ease((off-8.6)/17.4); }
         for(int n=0;n<flat;n++) if(plots[size_t(n)]->early) level(*plots[size_t(n)]);
-        if((h>.4 || inland>0. || (k<=0.f && !roads.empty() && Carries(x,y,roads))) && !((stony || sandy) && k>=1.f)) h=Graded(x,y,h,k<1.f?inland:1.e4,k,roads);      // (the squares beside a shelf leave the old land alone altogether: no step between them)
+        if(h>.4 || inland>0.) h=Graded(x,y,h,k<1.f?inland:1.e4,k,roads);
         if(k<1.f) h=Rebed(x,y,h,k,roads);
-        if(k<=0. || (shaped && k<1.)) h=Hollows(x,y,h,shaped,k);
+        if(k<=0.) h=Hollows(x,y,h,shaped);
         for(int n=0;n<flat;n++) if(!plots[size_t(n)]->early) level(*plots[size_t(n)]);
-        if(sandy) { double off; const double bar=Bar_(x,y,off); if(bar>h) { h=bar; barred=true; heaped[j*Wide_+i]=true; } }
-        if(stony) { const double was=h; bool on=false; h=Shelved_(x,y,h,on); barred|=on; heaped[j*Wide_+i]=std::abs(h-was)>.004; }
+        if(sandy) { double off; const double bar=Bar_(x,y,off); if(bar>h) { h=bar; barred=true; } }
         s.h[j*Wide_+i]=float(h);
     }
-    // The sandbar, a shelf or a headland also runs over ground that a place keeps for itself: there, and one knot round it, the place lets go.
-    if(barred) {
-        for(int j=0;j<=Per;j++) for(int i=0;i<=Per;i++) { bool on=false; for(int b=0;b<=2;b++) for(int a=0;a<=2;a++) on|=heaped[(j+b)*Wide_+i+a]; if(on) s.kept[j*(Per+1)+i]=0.f; }
-        s.all=1;
-    }
+    if(barred) s.all=0;                                // the sandbar also runs over ground that a place keeps for itself
     return made.release();
 }
 const Square_& At(int tx,int ty)
@@ -902,14 +764,6 @@ double Deep_(double x,double y) { return -29.5+3.*(Noise(x*.011,y*.011)-.5); }
 }
 
 const std::vector<Waypoint>& Bar() { static const std::vector<Waypoint> all=[] { std::vector<Waypoint> v; for(const Sand& q:Sandbar) v.push_back({q.x,q.y,q.z}); return v; }(); return all; }
-// Did a shelf or a headland set down by hand make the shore here?
-bool Handmade(double x,double y) { bool there=false; Shelved_(x,y,-4.,there); return there; }
-// How much of the ground here is the bare rock of such a shelf.
-double Shelved(double x,double y)
-{
-    double most=0.; for(const Shelf& q:Shelves) { const double reach=std::max(q.out,q.wide)+20.; if(std::abs(x-q.x)>reach || std::abs(y-q.y)>reach) continue; double in,land; Shelf_(q,x,y,in,land); most=std::max(most,Ease((in+9.)/6.)*Ease((land-.35)/.5)); }
-    return most;
-}
 bool Fords(double x,double y) { double off; const double z=Bar_(x,y,off); return off<17. && z>-.6; }
 double Land(double x,double y)
 {
@@ -957,7 +811,7 @@ double RedRock(double x,double y) { const double d=std::hypot(x-Strata.x+260.*(N
 const char* const BiomeNames[Biomes]={"zee","wei","bos","dennen","sneeuw","woestijn","jungle","moeras","lava","heide","bloemen","stad","savanne","reuzenbos","palmstrand","toendra","steppe"};
 // The map holds sixteen kinds; the seventeenth is the dry grass land of the cold side: savanna north of this line.
 constexpr double Steppes=-1000.;
-static Country Wild_(double x,double y)
+Country CountryAt(double x,double y)
 {
     const double u=(x+46.*(Noise(x*.0117+3.,y*.0117)-.5)+17.*(Noise(x*.041,y*.041+7.)-.5)-GridX)/BiomeStep-.5,v=(y+46.*(Noise(x*.0117,y*.0117+11.)-.5)+17.*(Noise(x*.041+5.,y*.041)-.5)-GridY)/BiomeStep-.5;
     const int i=int(std::floor(u)),j=int(std::floor(v)); const double a=u-i,b=v-j; double part[16]={};
@@ -970,19 +824,11 @@ static Country Wild_(double x,double y)
     int one=0,two=0; for(int k=1;k<16;k++) if(part[k]>part[one]) one=k; two=one?0:1; for(int k=0;k<16;k++) if(k!=one && part[k]>part[two]) two=k;
     c.first=Kind(one); c.second=Kind(two); c.share=Ease(part[two]/std::max(1.e-9,part[one]+part[two])*1.); return c;
 }
-// Between the houses of a city lies lawn, with a tree of the meadows here and there; behind the last street the wood of that country begins (wijk).
-Country CountryAt(double x,double y)
-{
-    Country c=Wild_(x,y); const double t=c.first==Biome::Sea?0.:wijk::Lawn(x,y); if(t<=0.) return c;
-    if(t<=.5) return {c.first,Biome::Town,t};
-    return t<.75?Country{Biome::Town,c.first,1.-t}:Country{Biome::Town,Biome::Meadow,.25};
-}
 // What the bottom of the sea is made of, with a border that frays.
 Seabed SeabedAt(double x,double y)
 {
     const int i=int(std::lround((x+34.*(Noise(x*.021+3.,y*.021)-.5)+16.*(Noise(x*.083,y*.083+7.)-.5)-GridX)/BiomeStep)),j=int(std::lround((y+34.*(Noise(x*.021,y*.021+11.)-.5)+16.*(Noise(x*.083+5.,y*.083)-.5)-GridY)/BiomeStep));
-    const int k=std::clamp(j,0,BiomeH-1)*BiomeW+std::clamp(i,0,BiomeW-1); const Seabed bed=Seabed(int(BedGrid[k/16]>>(k%16*4))&15);
-    return bed==Seabed::Mud && Baked::InLake(x,y)>.45?Seabed::Any:bed;          // the mountain lake has clean sand, and no tide
+    const int k=std::clamp(j,0,BiomeH-1)*BiomeW+std::clamp(i,0,BiomeW-1); return Seabed(int(BedGrid[k/16]>>(k%16*4))&15);
 }
 double Part(Biome what,double x,double y) { const Country c=CountryAt(x,y); return (c.first==what?1.-c.share:0.)+(c.second==what?c.share:0.); }
 // The two highest tops besides the summit itself, each on a mountain of its own.
@@ -1023,9 +869,6 @@ double Below(double x,double y,double z,double floor)
 bool Roofed(double x,double y,double z,double& top) { Hole h; if(!Hollow_(x,y,1.,h) || z>=h.top+.4 || z<h.floor-3.) return false; top=h.top; return true; }
 bool Vault(double x,double y,double& top) { Hole h; if(!Hollow_(x,y,1.,h)) return false; top=h.top; return true; }
 bool Mouth(double x,double y,double z) { Hole h; return Hollow_(x,y,.1,h) && h.edge>(h.in->cave?5.:7.) && h.edge<36. && z>h.floor-.35 && z<h.top+.6; }
-// The first metres of a road tunnel, from the mouth to where the hill is cut away (Mouth: 7 m; not further, or a slit opens above the front): here the land is drawn no higher than the road (z). Only for GroundMesh() in IslandWorld.cpp, which declares it itself.
-bool Sill(double x,double y,double& z);
-bool Sill(double x,double y,double& z) { Hole h; if(!Hollow_(x,y,1.5,h) || h.in->cave || h.edge>7.2) return false; z=h.floor; return true; }
 // ---- Guard rails: where the land falls away beside a road, and all along the outside of a sharp bend that has anything lower behind it.
 const std::vector<Guard>& Guards()
 {

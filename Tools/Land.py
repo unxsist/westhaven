@@ -50,15 +50,13 @@ def picture(file,name=None,folder="Sheets",srgb=False,masks=False,normal=False,s
 def pile(name,files,srgb):
     """Sixteen pictures in one: the ground picks three of them for every spot."""
     path=DEST+"/"+name
-    mark=digest(*files)+"-2"; array=None       # -2: arrays from before 23 December 12:45 can hold old pictures under a new stamp, see below
+    mark=digest(*files); array=None
     if lib.does_asset_exist(path):
         array=lib.load_asset(path)
         if lib.get_metadata_tag(array,"stamp")==mark: return array
     parts=[picture(f,folder="Sources",srgb=srgb) for f in files]
     # The one that is there gets other pictures: throwing it away fails as long as a material uses it.
     if not array: array=tools.create_asset(name,DEST,u.Texture2DArray,u.Texture2DArrayFactory())
-    # The pictures were imported again under the same names: to the engine the list is then the same list, and the array silently keeps its OLD content. First another list, then the real one.
-    array.set_editor_property("source_textures",parts[:1])
     array.set_editor_property("source_textures",parts)
     array.set_editor_property("srgb",srgb)
     array.set_editor_property("compression_settings",u.TextureCompressionSettings.TC_BC7)
@@ -71,15 +69,11 @@ def pile(name,files,srgb):
 
 
 # ------------------------------------------------------------------ what moves the plants: he, and where the lens is
-SHARED="8f70c4c723cbabcde0588764dfa1da23"      # change it only together with every copy
 def dials():
     path=DEST+"/MPC_Land"
     item=lib.load_asset(path) if lib.does_asset_exist(path) else tools.create_asset("MPC_Land",DEST,u.MaterialParameterCollection,u.MaterialParameterCollectionFactoryNew())
     rows=list(item.get_editor_property("vector_parameters")); there=[str(e.get_editor_property("parameter_name")) for e in rows]
-    if "ShakeB" in there:      # a material holds on to a collection by an inner key, not by name: made with another copy of it, all that grows was black in the joint game (23 December)
-        file=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()))/"Land/MPC_Land.uasset"
-        if hashlib.md5(file.read_bytes()).hexdigest()!=SHARED: raise RuntimeError("MPC_Land is not the one we share: copy Content/Land/MPC_Land.uasset of natuur-noord first")
-        return item
+    if "ShakeB" in there: return item
     for name in [n for n in ("Him","Eye","ShakeA","ShakeB") if n not in there]:       # metres; the last number of Him is how tall what he sits in is, of Eye 1 when the lens is his own
         e=u.CollectionVectorParameter(); e.set_editor_property("parameter_name",name); e.set_editor_property("default_value",u.LinearColor(0,0,-9000,0)); rows.append(e)
     item.set_editor_property("vector_parameters",rows)
@@ -132,9 +126,6 @@ def sheet(tex,name=None):
     return n
 
 
-# Names in Saved/again.txt are made again once, whatever their stamp says (when what they were made with was wrong).
-AGAIN=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir()))/"again.txt"
-FORCED=AGAIN.read_text().split() if AGAIN.exists() else []
 RECIPES=[]
 def recipe(name,where=ISLAND,uses=(),helpers=(),**looks):
     """The function under this builds the material `name`; again only when it, or what it uses, changed."""
@@ -146,8 +137,7 @@ def recipe(name,where=ISLAND,uses=(),helpers=(),**looks):
             path=where+"/"+name
             if lib.does_asset_exist(path):
                 mat=lib.load_asset(path)
-                if lib.get_metadata_tag(mat,"stamp")==mark and name not in FORCED: return
-                if name in FORCED: FORCED.remove(name)
+                if lib.get_metadata_tag(mat,"stamp")==mark: return
                 ed.delete_all_material_expressions(mat)
             else: mat=tools.create_asset(name,where,u.Material,u.MaterialFactoryNew())
             settings=dict(two_sided=False,shading_model=u.MaterialShadingModel.MSM_DEFAULT_LIT,blend_mode=u.BlendMode.BLEND_OPAQUE,tangent_space_normal=True); settings.update(looks)
@@ -187,21 +177,6 @@ CLIMATE=blank("T_Climate",1,1,0,255)       # every 10 m: R the kind of country (
 SOILS=blank("T_Soils",1,1,1,1)             # a column for each kind of country, what lies there: flora::Soil (IslandGrowth.cpp, MapLand)
 
 
-# How much snow belongs here, 0 at its lowest edge and 1 where all is white: `belt`, from the height in the picture of the climate (its alpha). On a mountain that takes 62 metres of height;
-# where two kinds of country meet, the line drops hundreds of metres within a few steps, and there it takes seventy metres of ground (mooi). Give it `spot_` (metres) and `tall_`.
-SNOWAT="""float belt; { float2 su=(spot_+float2(6405.,4905.))/float2(12810.,9810.); float s0=Climate.SampleLevel(ClimateSampler,su,0).a, sx=Climate.SampleLevel(ClimateSampler,su+float2(25./12810.,0.),0).a, sy=Climate.SampleLevel(ClimateSampler,su+float2(0.,25./9810.),0).a;
-belt=.5+(tall_-(s0*900.-100.)-31.)/max(62.,length(float2(sx-s0,sy-s0))*2520.); }
-"""
-
-# What glitters in low sun (mooi): one grain in so many is a small mirror that leans its own way. Grains of a centimetre close by, larger further on, never smaller than what the screen can show.
-# Needs WP, Cam and N0; gives `grain_` (0 or 1) and `lean_`; `dew_` is how much dew there is by the height of the sun: from sunrise until it stands 25 degrees up, only in the morning (it rises at -112 degrees).
-GLITTER="""float grain_; float3 lean_; float dew_; { float3 sun_=View.AtmosphereLightDirection[0].xyz;
-dew_=smoothstep(-.02,.05,sun_.z)*smoothstep(.46,.20,sun_.z)*smoothstep(.10,.30,dot(sun_.xy,float2(-.375,-.927)))*smoothstep(.3,.05,Snow);
-float wide_=.011*exp2(max(0.,ceil(log2(length(Cam-WP)*.0000155/.011)))); float2 at_=WP.xy*.01/wide_+WP.z*.37, cell_=floor(at_); float2 h_=cell_-1024.*floor(cell_/1024.);
-float3 dice_=frac(sin(float3(dot(h_,float2(127.1,311.7)),dot(h_,float2(269.5,183.3)),dot(h_,float2(419.2,371.9))))*4375.85453);
-grain_=step(.90,dice_.z)*smoothstep(.55,.35,length(at_-cell_-.5)); lean_=float3(dice_.xy-.5,0.)*1.05; }
-"""
-
 # Where the volcano stands now (IslandSites.inl).
 import re as _re
 VOLCANO="%s,%s"%_re.search(r'"vulkaan",(?:[-0-9. ]+,){5}\s*([-0-9.]+),([-0-9.]+)',(HERE.parents[1]/"Source/Eiland/IslandSites.inl").read_text(encoding="utf-8")).groups()
@@ -220,10 +195,10 @@ ROLL="""
 float roll; { float t9=View.GameTime, al=dot(WP.xy*.01,float2(.911,.412)), ac=dot(WP.xy*.01,float2(-.412,.911)), ph=frac((al-t9*9.+9.*sin(ac*.045+t9*.07))/110.);
 roll=smoothstep(1.,.86,ph)*smoothstep(.15,.86,ph)*smoothstep(.25,.8,.5+.5*sin(al*.0031+t9*.05)*sin(ac*.0047-t9*.03)); }
 """
-@recipe("M_Meadow",two_sided=True,tangent_space_normal=False,helpers=(TRACK,VOLCANO,ROLL,SNOWAT,GLITTER))
+@recipe("M_Meadow",two_sided=True,tangent_space_normal=False,helpers=(TRACK,VOLCANO,ROLL))
 def meadow():
     p=node("WorldPosition")
-    common=dict(Drifts=number("Drifts",.5),TA=sheet(LAYERS_A),TB=sheet(LAYERS_B),Noise=sheet(NOISE),Map=sheet(LANDMAP,"Map"),Trail=sheet(TRAIL,"Trail"),Climate=sheet(CLIMATE,"Climate"),Soils=sheet(SOILS,"Soils"),
+    common=dict(TA=sheet(LAYERS_A),TB=sheet(LAYERS_B),Noise=sheet(NOISE),Map=sheet(LANDMAP,"Map"),Trail=sheet(TRAIL,"Trail"),Climate=sheet(CLIMATE,"Climate"),Soils=sheet(SOILS,"Soils"),
         VC=(node("VertexColor"),""),Land=node("TextureCoordinate",coordinate_index=1),WP=p,N=node("VertexNormalWS"),Cam=node("CameraPositionWS"),Him=(spot("Him"),""),
         Wet=dial("Wet"),Snow=dial("Snow"),Night=dial("Night"))
     ground=code(TRACK+"""
@@ -240,27 +215,19 @@ float road=map.r*16.-4.+(near-.5)*1.1+(fine-.5)*.7;      // metres from the edge
 float wood=saturate(map.g*1.15+(near-.5)*.5*step(.02,map.g)), field=smoothstep(.86,1.,map.a), damp=saturate(map.a*1.38)*(1.-field), wild=map.b+(near-.5)*.22+(fine-.5)*.10;
 
 // ---- in what kind of country this is: the two that count most here, and how much there is of the second. The border wanders and has tongues; nowhere is it a line.
-float2 cell=(M.xy+(float2(a2.r,a2.b)-.5)*46.+(float2(near,fine)-.5)*5.+float2(6400.,4900.))/10.; int2 c0=int2(floor(cell)); float2 cf=cell-c0;
-// Of everything the four points round here hold together the largest two count, each less what the third one has. So nothing jumps: where second and third change places their part is
-// nothing, where first and second change places it is a half, and the noise turns its sign with them. (It was the one nearest point: straight strips and corners where three kinds meet. vorm)
-int first=0,second=0; bool mud=false; int id_[8]; float am_[8];
-{ float4 q=Climate.Load(int3(clamp(c0+int2(cf+.5),int2(0,0),int2(1280,980)),0)); int q0=int(q.r*255.+.5); mud=(q0&31)==0 && (q0>>5)==5; }      // mud: a sea floor that falls dry (natuur-noord)
+float2 cell=(M.xy+(float2(a2.r,a2.b)-.5)*22.+(float2(near,fine)-.5)*5.+float2(6400.,4900.))/10.; int2 c0=int2(floor(cell)); float2 cf=cell-c0;
+int first=0,second=0; bool mud=false; float much1=0.,much2=0.;
+{ float4 q=Climate.Load(int3(clamp(c0+int2(cf+.5),int2(0,0),int2(1280,980)),0)); int q0=int(q.r*255.+.5); first=q0&31; second=int(q.g*255.+.5)&31; mud=first==0 && (q0>>5)==5; }      // mud: a sea floor that falls dry (natuur-noord)
 [unroll] for(int cy=0;cy<2;cy++) [unroll] for(int cx=0;cx<2;cx++) {
-    float4 q=Climate.Load(int3(clamp(c0+int2(cx,cy),int2(0,0),int2(1280,980)),0)); float at=(cx?cf.x:1.-cf.x)*(cy?cf.y:1.-cf.y), part=q.b*.5; int k7=(cy*2+cx)*2;
-    id_[k7]=int(q.r*255.+.5)&31; am_[k7]=at*(1.-part); id_[k7+1]=int(q.g*255.+.5)&31; am_[k7+1]=at*part;
+    float4 q=Climate.Load(int3(clamp(c0+int2(cx,cy),int2(0,0),int2(1280,980)),0)); int qa=int(q.r*255.+.5)&31,qb=int(q.g*255.+.5)&31;
+    float at=(cx?cf.x:1.-cf.x)*(cy?cf.y:1.-cf.y), part=q.b*.5;
+    much1+=at*((qa==first?1.-part:0.)+(qb==first && qb!=qa?part:0.)); if(second!=first) much2+=at*((qa==second?1.-part:0.)+(qb==second && qb!=qa?part:0.));
 }
-float m1=-1.,m2=-1.,m3=0.; first=id_[0]; second=id_[0];
-[unroll] for(int k8=0;k8<8;k8++) {
-    float all_=0.; bool seen=false; [unroll] for(int k9=0;k9<8;k9++) if(id_[k9]==id_[k8]) { all_+=am_[k9]; if(k9<k8) seen=true; }
-    if(!seen) { if(all_>m1) { m3=max(m3,m2); m2=m1; second=m1<0.?id_[k8]:first; m1=all_; first=id_[k8]; } else if(all_>m2) { m3=max(m3,m2); m2=all_; second=id_[k8]; } else m3=max(m3,all_); }
-}
-m3=max(m3,0.); m2=max(m2,m3); float share_=(m2-m3)/max(.01,m1+m2-2.*m3);
-float other=second==first?0.:smoothstep(.28,.72,share_+((near-.5)*.40+(a2.g-.5)*.36+(fine-.5)*.24)*(first<second?1.:-1.)*saturate(share_*5.));
+float other=second==first?0.:smoothstep(.34,.66,much2/max(.01,much1+much2)+(near-.5)*.34+(fine-.5)*.22);
 // What lies there: a column of the little table for each of the two (flora::Soil).
 #define SOIL(b,r) Soils.Load(int3(b,r,0))
 float4 s0a=SOIL(first,0)*255.,s1a=SOIL(first,1)*255.,s2a=SOIL(first,2),s0b=SOIL(second,0)*255.,s1b=SOIL(second,1)*255.,s2b=SOIL(second,2);
-if(mud && first==0) { s0a=18.; s1a.x=18.; s1a.w=18.; s2a=float4(0.,0.,0.,0.); }
-if(mud && second==0) { s0b=18.; s1b.x=18.; s1b.w=18.; s2b=float4(0.,0.,0.,0.); }
+if(mud) { s0a=18.; s1a.x=18.; s1a.w=18.; s2a=float4(0.,0.,0.,0.); }
 float4 kind=lerp(s2a,s2b,other);                       // how much in patches, may there be a lawn, moss under the trees, does turf hold on flat rock
 float lush=kind.z;
 float cliff=smoothstep(.34,.50,steep+(near-.5)*.12);
@@ -274,10 +241,6 @@ float w[PARTS]; for(int k0=0;k0<PARTS;k0++) w[k0]=0.;
 #define LAY(i,much) { float q=saturate(much); [unroll] for(int k=0;k<PARTS;k++) w[k]*=1.-q; w[i]+=q; }
 w[0]=1.;
 LAY(1,smoothstep(1.02-kind.x,1.30-kind.x,a2.r*.62+near*.26+a3.b*.34)*.92*smoothstep(1.,5.,road))
-// Where the floor is that of a wood (leaves, needles, mud) but no tree stands, light comes in and grass grows: a glade. Without this every cleared piece lay there as a brown field (mooi).
-#define WOODS(q) (abs(q-4.)<.5||abs(q-5.)<.5||abs(q-6.)<.5||abs(q-25.)<.5?1.:0.)
-float glade=lerp(WOODS(s0a.x),WOODS(s0b.x),other)*smoothstep(.36,.03,map.g+(near-.5)*.36+(fine-.5)*.14)*smoothstep(.22,.44,a2.r*.5+near*.3+a3.b*.2+.10);
-LAY(9,glade*.92*(mud?0.:1.))
 float tidy=smoothstep(.56,.32,wild)*kind.y;
 // Narrow paths that sheep, deer and horses keep open in the open country of the north (natuur-noord; the same lines as noord::Track in IslandNoordHart.cpp: there nothing grows). Two families of long bent lines that meet and split.
 float path=0.; { float gone=first==9?-.75:first==10?-.4:first==16?-.35:first==1||first==2?-.2:first==15?-.1:first==13?0.:first==3?.1:9.;
@@ -311,24 +274,12 @@ LAY(7,beach*smoothstep(.42,.60,a2.g))
 LAY(7,shore*(1.-beach)*smoothstep(.55,.7,a2.g)*.5)
 // Whatever it is made of, a wall is rock.
 LAY(5,cliff)
-// Blue ice hangs only in the gullies of a wall, in narrow curtains; over half of every cliff it looked like the floor of a swimming pool (mooi).
-float icy=lerp(step(abs(s1a.z-16.),.5),step(abs(s1b.z-16.),.5),other);
-LAY(6,cliff*smoothstep(.38+.15*icy,.64+.06*icy,seam+icy*(near-.5)*.10))
+LAY(6,cliff*smoothstep(.38,.64,seam))
 // Snow: from the height where it is cold enough, and what falls from the sky. On the steep it does not hold.
-// Where two kinds of country meet the line drops hundreds of metres within a few steps: there the snow runs out over seventy metres of ground, in tongues and loose patches, longest on the side away from the sun (mooi).
-float2 spot_=M.xy+(float2(a2.r,a2.b)-.5)*64.+(float2(near,fine)-.5)*9.; float tall_=M.z;
-"""+SNOWAT+"""belt-=N0.y*.16*step(0.,M.z);
-float high=smoothstep(.40,.56,belt+(near-.5)*.34+(mid-.5)*.30+(fine-.5)*.16);
+float snowline=Climate.SampleLevel(ClimateSampler,(M.xy+float2(6405.,4905.))/float2(12810.,9810.),0).a*900.-100.;
+float high=smoothstep(.34,.60,smoothstep(0.,1.,(M.z-snowline)/62.)+(near-.5)*.30+(mid-.5)*.22+(fine-.5)*.12);
 float flat_=smoothstep(.45,.8,N0.z+(near-.5)*.25);
-// Just under the snow little grows: turf that lies flat, brown earth and loose stones.
-float scree=smoothstep(.02,.40,belt+(mid-.5)*.5)*(1.-tidy)*(1.-field)*step(0.,M.z)*smoothstep(-.2,1.,road);
-LAY(4,scree*smoothstep(.58,.36,a2.b*.6+near*.4)*.7)
-LAY(11,scree*smoothstep(.44,.62,near*.5+a2.g*.5)*.8)
 float white=max(high*smoothstep(.42,.70,N0.z+(near-.5)*.22+(fine-.5)*.1),saturate(Snow*1.25-.12+(near-.5)*.5*step(.01,Snow))*flat_)*step(0.,M.z);
-// Where the wind sweeps the flat snow away old blue ice lies bare, in long tongues (natuur-noord; 4 = the white land). What falls now covers it again.
-float swept=(mud?0.:1.)*smoothstep(.55,.95,(first==4?1.-other:0.)+(second==4 && second!=first?other:0.))*smoothstep(.60,.68,a2.r*.5+mid*.36+near*.14)*smoothstep(.13,.06,steep)*smoothstep(1.2,2.4,M.z)*(1.-saturate(Snow*1.6));
-LAY(6,swept*smoothstep(.24,.40,near*.55+a2.g*.45))      // the ice itself: the loose stones of just under the snow lay over it, and penguin land got brown patches (mooi)
-white*=1.-.94*swept;
 LAY(13,white)
 // Under water: ripples of sand, with stones between them.
 float below=saturate(-M.z/.7-.1);
@@ -343,8 +294,7 @@ int pic_[23]; float much_[23]; float3 dye[23];
     int pa[9]={int(s0a.x+.5),int(s0a.y+.5),int(s0a.z+.5),int(s0a.w+.5),int(s1a.x+.5),int(s1a.y+.5),int(s1a.z+.5),int(s1a.w+.5),int(s1a.w+.5)==8?9:int(s1a.w+.5)};
     int pb[9]={int(s0b.x+.5),int(s0b.y+.5),int(s0b.z+.5),int(s0b.w+.5),int(s1b.x+.5),int(s1b.y+.5),int(s1b.z+.5),int(s1b.w+.5),int(s1b.w+.5)==8?9:int(s1b.w+.5)};
     float3 ga=SOIL(first,3).rgb*2.,da=SOIL(first,4).rgb*2.,ra=SOIL(first,5).rgb*2.,ba=SOIL(first,6).rgb*2., gb=SOIL(second,3).rgb*2.,db=SOIL(second,4).rgb*2.,rb=SOIL(second,5).rgb*2.,bb=SOIL(second,6).rgb*2.;
-    if(mud && first==0) { ga=1.; da=1.; ba=1.; }
-    if(mud && second==0) { gb=1.; db=1.; bb=1.; }
+    if(mud) { ga=1.; da=1.; ba=1.; }
     [unroll] for(int k5=0;k5<9;k5++) {
         pic_[k5]=pa[k5]; much_[k5]=w[k5]*(1.-other); dye[k5]=k5<2?ga:k5<5?da:k5<7?ra:ba;
         pic_[k5+9]=pb[k5]; much_[k5+9]=w[k5]*other; dye[k5+9]=k5<2?gb:k5<5?db:k5<7?rb:bb;
@@ -360,9 +310,9 @@ int id[3]={0,0,0}; float top[3]={0.,0.,0.}; float3 dip[3]={float3(1,1,1),float3(
 }
 // For every picture: metres across, how deep its relief is, and what it is: 1 green, 2 rock, 4 loose (a wheel sinks in), 8 sand, 16 stands up as a wall.
 //                               0   1   2   3   4   5   6   7   8   9   10  11  12  13  14  15  16  17  18  19  20  21  22  23  24  25  26  27
-static const float Tile[28]={2.1,2.6,3.1,2.2,2.9,2.6,3.3,3.6,3.9,3.1,21.,7.5,4.2,4.4,8.5,7.,6.,2.7,4.6,5.2,2.6,2.2,4.8,2.8,6.5,3.6,4.4,9.};
-static const float Bump[28]={.8,.9,.9,1.,1.,1.,1.,1.1,1.0,.9,1.35,1.3,.8,1.1,1.3,1.35,.7,1.,.9,1.2,1.,1.1,1.1,1.1,1.3,1.,1.2,1.3};
-static const int Is[28]={1,1,1,1,4,4,4,2,12,12,18,18,4,12,18,18,18,1,4,2,1,1,4,1,18,4,4,18};
+static const float Tile[28]={2.1,2.6,3.1,2.2,2.9,2.6,3.3,3.6,3.9,3.1,21.,7.5,4.2,4.4,8.5,7.,6.,2.7,4.6,5.2,2.6,2.2,4.8,3.4,6.5,3.6,4.4,9.};
+static const float Bump[28]={.8,.9,.9,1.,1.,1.,1.,1.1,1.0,.9,1.35,1.3,.8,1.1,1.3,1.35,.7,1.,.9,1.2,1.,1.1,1.1,.8,1.3,1.,1.2,1.3};
+static const int Is[28]={1,1,1,1,4,4,4,2,12,12,18,18,4,12,18,18,18,1,4,2,1,1,4,12,18,4,4,18};
 // Farther away every tile is laid larger, so there is no row of equal tiles from any height.
 float lod=max(0.,log2(max(1.,dist)/26.)*.5+(a2.r-.5)*.9);
 float l0=floor(lod), lf=smoothstep(.36,.64,frac(lod)); lf=lf<.03?0.:lf>.97?1.:lf;
@@ -377,7 +327,6 @@ float3 colour[3], bump[3]; float rough[3], shade[3], tall[3]; float best=0.;
         int n=id[j];
         bool wall=((Is[n]&16) && max(steep,sheer-.04)+(a1.r-.5)*.08>.40) || (!(Is[n]&1) && sheer+(a1.r-.5)*.06>.46);
         float2 c=wall?float2(alongY?M.y:M.x,-M.z):M.xy, cx=wall?float2(alongY?dx.y:dx.x,-dx.z):dx.xy, cy=wall?float2(alongY?dy.y:dy.x,-dy.z):dy.xy;
-        if(n==16 && wall) { c.y*=.24; cx.y*=.24; cy.y*=.24; }      // frozen while it ran down: long threads, no tiles
         float3 Eu=wall?(alongY?float3(0,1,0):float3(1,0,0)):float3(1,0,0), Ev=wall?float3(0,0,-1):float3(0,1,0);
         float4 A=0,B=0; float3 P=0;
         [unroll] for(int s=0;s<2;s++) {
@@ -390,10 +339,6 @@ float3 colour[3], bump[3]; float rough[3], shade[3], tall[3]; float best=0.;
                 float2 t=sb.rg*2.-1.;
                 A+=sa*share; B+=sb*share; P+=(t.x*(Eu*cs-Ev*sn)+t.y*(Eu*sn+Ev*cs))*share;
             }
-        }
-        if(n==16) {      // from close by you see the cracks; farther off only milky ice, bluer where it is thick
-            float vein=smoothstep(.25,.95,dot(A.rgb,.3333)), run_=wall?Noise.Sample(NoiseSampler,float2(c.x/23.,c.y/60.)).g:a2.g, far_=smoothstep(12.,90.,dist);
-            float3 milk=lerp(float3(.30,.50,.63),float3(.74,.84,.90),smoothstep(.25,.75,run_)); A.rgb=lerp(lerp(float3(.33,.53,.66),float3(.86,.92,.95),vein),milk,lerp(.35,.92,far_)); P*=lerp(.8,.25,far_);
         }
         colour[j]=A.rgb*dip[j]; tall[j]=top[j]+A.a*.55*smoothstep(0.,.25,top[j]); bump[j]=P*Bump[n]; rough[j]=B.b; shade[j]=B.a;
         best=max(best,tall[j]);
@@ -425,19 +370,6 @@ c*=lerp(1.,.72,streak*rocky*(1.-red)*saturate(steep*2.5-.4));
 c*=lerp(.84,1.05,VC.g);
 c*=lerp(1.,.82,damp*(1.-white)*.7);
 
-// The wind has combed the snow: long low drifts and fine ribs across them, blue in the hollows and warm on the backs. Without them a snow field at noon was one even white (mooi).
-[branch] if(white>.02) {
-    float2 w1=float2(dot(M.xy,float2(.42,.907)),dot(M.xy,float2(-.907,.42)))+(a2.rb-.5)*9.; float lo=max(0.,log2(max(1.,dist)*.0011*1024./15.)), l2=max(0.,log2(max(1.,dist)*.0011*1024./4.6)); const float e=.45;
-#define DRIFT(q) (NoiseSnow((q)/float2(52.,15.),lo).g*.40+NoiseSnow((q)/float2(15.,4.6)+.37,l2).r*.10)
-#define NoiseSnow(q,l) Noise.SampleLevel(NoiseSampler,q,l)
-    float d0=DRIFT(w1), d1=DRIFT(w1+float2(e,0.)), d2=DRIFT(w1+float2(0.,e)); float2 g=float2(d1-d0,d2-d0)/e;
-    // Only here and there, a third as deep as at first (it was a washboard that swallowed the stepping stones), hardly any close to his feet, and none beside a road or where people live.
-    float comb=white*smoothstep(.30,.62,wild)*smoothstep(1.,6.,road)*(1.-.9*track.a)*lerp(.25,1.,smoothstep(.38,.62,a3.g*.6+a2.a*.4))*lerp(.45,1.,smoothstep(8.,45.,dist));
-    P.xy-=(g.x*float2(.42,.907)+g.y*float2(-.907,.42))*comb*Drifts; c*=lerp(1.,lerp(float3(.93,.965,1.02),float3(1.035,1.02,.995),smoothstep(.12,.36,d0)),lerp(.45*white,white,comb));
-}
-// Between the last patches of snow and the green: a thin powder on what lies flat, and in the lee of every tuft.
-float powder=(1.-white)*smoothstep(.10,.50,belt+(a2.g-.5)*.3)*flat_*smoothstep(.60,.34,fine*.6+near*.4)*step(0.,M.z);
-c=lerp(c,float3(.70,.76,.86),powder*.62);
 // The sand of the beach is pale and warm; in the troughs of the ripples it is a little deeper, and here and there the wind left a lighter tongue.
 sandy*=(1.-white)*(1.-below)*saturate(shore*1.4)*(1.-red);
 float grain=dot(c,float3(.3,.59,.11));
@@ -445,7 +377,7 @@ float3 warm=lerp(c,grain*float3(1.19,1.0,.735),.72)*lerp(1.30,1.52,smoothstep(.3
 c=lerp(c,min(warm,.80),sandy);
 
 // The fire that still shows through the cracks near the top.
-float2 cone=(M.xy-float2("""+VOLCANO+"""))/float2(320.,300.);
+float2 cone=(M.xy-float2(VOLCANO))/float2(320.,300.);
 Ember=fire*smoothstep(.36,.12,length(cone))*smoothstep(.36,.08,tall[0]-top[0])*lerp(.5,1.3,near);
 // Wet sand along the water, and a line of weed where the last wave came.
 float tide=saturate(1.-(M.z-.10-(near-.5)*.35)/.75)*step(-4.,M.z)*(1.-below)*saturate(shore+beach);
@@ -454,9 +386,6 @@ float wrack=smoothstep(.09,.0,abs(M.z-1.02-(near-.5)*.5))*smoothstep(.45,.75,fin
 c=lerp(c,float3(.075,.055,.03),wrack*.7);
 // Under water: weed on the bottom.
 c=lerp(c,c*float3(.32,.55,.24),smoothstep(.5,.78,wide+(near-.5)*.5)*saturate(-M.z/2.4-.5)*.8*below);
-// The mud between the mangroves (natuur-zuid): dark and shining, with pools in it that hold the sky.
-float marsh=((first==7?1.-other:0.)+(second==7?other:0.))*smoothstep(2.2,1.,M.z+(near-.5)*.7)*(1.-below)*(1.-white)*(1.-cliff), pools=marsh*smoothstep(.49,.55,a2.g*.25+a1.b*.35+near*.40)*smoothstep(.11,.04,steep);
-c=lerp(c,c*float3(.47,.46,.47),marsh); c=lerp(c,float3(.021,.022,.018),pools*.85);
 // What drove or walked here pressed it down.
 soft=max(soft,white);
 float dent=track.a;
@@ -472,20 +401,13 @@ c=lerp(c,dot(c,float3(.3,.59,.11))*float3(.76,.93,1.1),Night*.45);
 Rough=lerp(lerp(.72,.97,R),.42,white*.5);
 Rough=lerp(Rough,.36,soak*.7);
 Rough=lerp(Rough,.12,tide*.9);
-Rough=lerp(lerp(Rough,.36,marsh*.85),.05,pools);
 Occ=lerp(1.,S,.8);
-Out=normalize(N0+P*(1.-.93*pools)*lerp(1.,.6,tide)*lerp(1.,.55,saturate(dist/900.)));
-// Snow glitters, and in the morning the dew on the grass.
-"""+GLITTER+"""Spark=grain_*saturate(max(white*.9+powder*.4,dew_*green*(1.-white)*.8))*step(.02,M.z);
-Out=normalize(Out+lean_*Spark); Rough=lerp(Rough,.17,Spark);
-// Alpenglow: when the valley is already blue the last light still lies on the high snow, rose and gold. The edge of the shadow climbs to the tops while the sun goes down (mooi).
-{ float3 low_=View.AtmosphereLightDirection[0].xyz; float hour_=smoothstep(-.17,-.05,low_.z)*smoothstep(.13,.02,low_.z), foot_=lerp(30.,250.,smoothstep(.03,-.13,low_.z));
-Alp=hour_*white*smoothstep(foot_-25.,foot_+70.,M.z+(mid-.5)*60.)*saturate(dot(Out.xy,normalize(low_.xy+1e-4))*.75+.42); }
-return c;""",common,3,{"Rough":1,"Ember":1,"Occ":1,"Out":3,"Spark":1,"Alp":1})
+Out=normalize(N0+P*lerp(1.,.6,tide)*lerp(1.,.55,saturate(dist/900.)));
+return c;""".replace("VOLCANO",VOLCANO),common,3,{"Rough":1,"Ember":1,"Occ":1,"Out":3})
     prop((ground,"return"),MP.MP_BASE_COLOR)
-    prop(code("return float3(1.,.2,.025)*E*lerp(2.2,6.,Night)+float3(1.,.40,.33)*A*Alpen*(1.-Rain);",{"E":(ground,"Ember"),"Night":dial("Night"),"A":(ground,"Alp"),"Alpen":number("Alpen",.30),"Rain":dial("Rain")}),MP.MP_EMISSIVE_COLOR)
+    prop(code("return float3(1.,.2,.025)*E*lerp(2.2,6.,Night);",{"E":(ground,"Ember"),"Night":dial("Night")}),MP.MP_EMISSIVE_COLOR)
     prop((ground,"Rough"),MP.MP_ROUGHNESS)
-    prop(code("return lerp(.30,1.,S);",{"S":(ground,"Spark")},1),MP.MP_SPECULAR)
+    prop(code("return .30;",{},1),MP.MP_SPECULAR)
     prop((ground,"Out"),MP.MP_NORMAL)
     prop((ground,"Occ"),MP.MP_AMBIENT_OCCLUSION)
 
@@ -499,8 +421,8 @@ PAINTS=picture(ART/"Land"/"T_Paints.png",srgb=True)
 PAINTS.set_editor_property("mip_gen_settings",u.TextureMipGenSettings.TMGS_NO_MIPMAPS); PAINTS.set_editor_property("compression_settings",u.TextureCompressionSettings.TC_EDITOR_ICON); PAINTS.set_editor_property("srgb",True)
 if not lib.save_loaded_asset(PAINTS,False): raise RuntimeError("T_Paints")
 # Whoever writes FROST at the head of his code gets `frost`: the snow that lies there always, and what fell. It needs Snow and WP; the picture of the climate is linked by code().
-FROST="""float2 spot_=WP.xy*.01; float tall_=WP.z*.01;
-"""+SNOWAT+"""float frost=max(Snow,smoothstep(0.,1.,belt));"""
+FROST="""float snowline=Climate.SampleLevel(ClimateSampler,(WP.xy*.01+float2(6405.,4905.))/float2(12810.,9810.),0).a*900.-100.;
+float frost=max(Snow,smoothstep(0.,1.,(WP.z*.01-snowline)/62.));"""
 BREEZE=ROLL+"""
 float t=View.GameTime; float h=max(0.,L.z)*.01;
 float gust=.55+.45*sin(t*.53+WP.x*.00031+WP.y*.00023);
@@ -528,7 +450,7 @@ o.z-=spare*max(0.,h-max(.10,sight-foot-.40));
 o.z-=h*Sink*saturate(max(Snow,0.)*1.2)*(.72+.42*frac(R*9.7));
 // Grass thins out far away, tuft by tuft, before it ends.
 if(Reach>0.) o.z-=h*smoothstep(Reach*.72,Reach,far+R*Reach*.22);"""
-@recipe("M_Grow",where=DEST,uses=GROWS,helpers=(FROST,BREEZE,LIES,TRACK,GLITTER),two_sided=True,tangent_space_normal=False,shading_model=u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+@recipe("M_Grow",where=DEST,uses=GROWS,helpers=(FROST,BREEZE,LIES,TRACK),two_sided=True,tangent_space_normal=False,shading_model=u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
 def grow():
     wp=node("WorldPosition")
     noise=sheet(NOISE)
@@ -546,9 +468,6 @@ float4 a2=Noise.Sample(NoiseSampler,float2(M.y,-M.x)/171.+.37), a3=Noise.Sample(
 float3 tint=lerp(float3(1.02,1.06,.72),float3(.80,1.05,.80),saturate(a3.r*1.2-.1))*lerp(.86,1.16,a2.g);
 tint=lerp(tint,float3(1.18,1.10,.68),smoothstep(.72,.95,a3.g)*.5);
 c*=lerp(1.,tint,Meadow);
-// Trees belong together: a grove shares its hue, blue green here and olive there, one darker than the next; deeper and cooler in the cold north, a little of the neon taken out. One green over a whole forest was a carpet (mooi).
-float cold=smoothstep(-900.,-2600.,M.y); float3 grove=lerp(float3(.78,.92,.92),float3(1.20,1.05,.74),smoothstep(.30,.72,a2.r*.55+a3.b*.45))*lerp(.78,1.14,smoothstep(.25,.75,a2.g*.6+a3.r*.4))*lerp(1.,float3(.76,.87,.96),cold);
-float leafy=saturate((c.g-max(c.r,c.b))/max(.02,c.g)*3.)*(1.-Meadow); c=lerp(c,lerp(dot(c,float3(.3,.59,.11)),c,.86)*grove,leafy*Grove);
 c*=1.+.20*roll*Meadow;
 c*=lerp(lerp(.30,1.,Deep),1.,Data.x)*Fresh;
 float cap=saturate(frost*1.3-.1)*smoothstep(.05,.6,N.z)*SnowTake*smoothstep(.35,.7,Data.x+.15);
@@ -557,15 +476,14 @@ c*=lerp(1.,.72,Wet*(1.-cap));
 c=lerp(c,dot(c,float3(.3,.59,.11))*float3(.72,.92,1.12),Night*.5);
 Cap=cap;
 return c;""",{"T":(paint,"RGB"),"Noise":noise,"Leaf":node("TextureCoordinate",coordinate_index=1),"Data":node("TextureCoordinate",coordinate_index=2),"R":node("PerInstanceRandom"),"WP":wp,
-        "N":node("VertexNormalWS"),"Snow":dial("Snow"),"Wet":dial("Wet"),"Night":dial("Night"),"Vein":number("Vein",1.),"Meadow":number("Meadow",0.),"Deep":number("Deep",.25),"Fresh":colour("Fresh",1,1,1),"SnowTake":number("SnowTake",1.),"Grove":number("Grove",1.)},3,{"Cap":1})
+        "N":node("VertexNormalWS"),"Snow":dial("Snow"),"Wet":dial("Wet"),"Night":dial("Night"),"Vein":number("Vein",1.),"Meadow":number("Meadow",0.),"Deep":number("Deep",.25),"Fresh":colour("Fresh",1,1,1),"SnowTake":number("SnowTake",1.)},3,{"Cap":1})
     prop((leaf,"return"),MP.MP_BASE_COLOR)
     prop(code("return C*float3(1.08,1.12,.50)*S*lerp(1.,.4,Night)*(1.-Cap*.7);",{"C":(leaf,"return"),"S":number("Through",.65),"Night":dial("Night"),"Cap":(leaf,"Cap")}),MP.MP_SUBSURFACE_COLOR)
-    drops=code("float3 N0=N;\n"+GLITTER+"""Lean=lean_; return grain_*saturate(dew_*smoothstep(1.2,.2,L.z*.01)*Meadow+Cap*.8);""",{"WP":wp,"Cam":node("CameraPositionWS"),"N":node("VertexNormalWS"),"Snow":dial("Snow"),"L":node("LocalPosition"),"Meadow":number("Meadow",0.),"Cap":(leaf,"Cap")},1,{"Lean":3})
-    prop(code("return lerp(lerp(Rough,.38,Wet*.7),.17,Spark);",{"Rough":number("Roughness",.66),"Wet":dial("Wet"),"Spark":(drops,"return")},1),MP.MP_ROUGHNESS)
-    prop(code("return lerp(S,1.,Spark);",{"S":number("Specular",.24),"Spark":(drops,"return")},1),MP.MP_SPECULAR)
+    prop(code("return lerp(Rough,.38,Wet*.7);",{"Rough":number("Roughness",.66),"Wet":dial("Wet")},1),MP.MP_ROUGHNESS)
+    prop(number("Specular",.24),MP.MP_SPECULAR)
     prop(code("return lerp(.55,1.,D.x);",{"D":node("TextureCoordinate",coordinate_index=2)},1),MP.MP_AMBIENT_OCCLUSION)
     # The engine turns the normal round on the back of a leaf; ours always point out of the crown, so turn it back.
-    prop(code("return normalize(N+Lean*Spark)*S;",{"N":node("VertexNormalWS"),"S":node("TwoSidedSign"),"Lean":(drops,"Lean"),"Spark":(drops,"return")}),MP.MP_NORMAL)
+    prop(code("return N*S;",{"N":node("VertexNormalWS"),"S":node("TwoSidedSign")}),MP.MP_NORMAL)
     moves=dict(WP=wp,L=node("LocalPosition"),D=node("TextureCoordinate",coordinate_index=2),R=node("PerInstanceRandom"),Sway=number("Sway",1.),Flutter=number("Flutter",.018),ShakeA=(spot("ShakeA"),""),ShakeB=(spot("ShakeB"),""))
     wind=code(BREEZE+"\nreturn o*100.;",moves)
     lies=code(TRACK+BREEZE+LIES+"\nreturn o*100.;",dict(moves,Trail=sheet(TRAIL,"Trail"),Him=(spot("Him"),""),Eye=(spot("Eye"),""),Cam=node("CameraPositionWS"),Bend=number("Bend",1.),Keep=number("Keep",0.),Reach=number("Reach",0.),Sink=number("Sink",0.),Snow=dial("Snow")))
@@ -855,8 +773,6 @@ SUITS["wet"]=suit("MI_Stone_wet","M_Rock",(("Moss",1.),("Soak",.9)),(("Tint",STO
 
 # The halves of nature bring materials and suits of their own (notes/natuur.md).
 for part in ("LandNoord.py","LandZuid.py"):
-    if part=="LandZuid.py" and not (ART/"Land"/"suits-zuid.json").exists(): continue      # a copy that has none of the south's models
-    if part=="LandNoord.py" and not (ART/"Land"/"suits-noord.json").exists(): continue      # a copy that has not got the pictures of the north here
     if (HERE.parent/part).exists(): exec(compile((HERE.parent/part).read_text(encoding="utf-8"),str(HERE.parent/part),"exec"),globals())
 
 
@@ -877,7 +793,7 @@ SLOW=set(SLOWS.read_text().split()) if SLOWS.exists() else set()
 if BUSY.exists(): SLOW.add(BUSY.read_text().strip()); SLOWS.write_text("\n".join(sorted(SLOW))); BUSY.unlink()
 def body(file,field):
     """A model from its FBX, as Nanite, in its own clothes. `field` keeps the shape for bounced light and shadows far away."""
-    name=file.stem; path=DEST+"/Plants/"+name; leafy=not (name.startswith(("SM_stone_","SM_ijs_","SM_sneeuw_","SM_trunk_wrak")) or name.endswith("_wood")); mark=digest(file)+("3" if leafy else "2")      # ice and wrecks have no leaves: PRESERVE_AREA would blow them up from afar (gevel)
+    name=file.stem; path=DEST+"/Plants/"+name; leafy=not (name.startswith("SM_stone_") or name.endswith("_wood")); mark=digest(file)+("3" if leafy else "2")
     if lib.does_asset_exist(path):
         old=lib.load_asset(path)
         if lib.get_metadata_tag(old,"stamp")==mark: return 0

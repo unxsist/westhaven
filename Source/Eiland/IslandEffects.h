@@ -44,8 +44,6 @@ struct FIslandEffects
     FStream Planes[40],Wings[2],Foam[2];
     TArray<FMote> Motes;
     bool bDek=false;                     // what is made now belongs to the cruise ship (AIslandPilot::FDekView)
-    struct FRope { FVector From,Go; double Falls,Time; };
-    TArray<FRope> Ropes;                 // jets of water in this picture: each a rope that swells and tears on its way
     FRandomStream Random{249753};
     double OldTime=-1.,NextSpray=0.,NextBurst=0.,NextDust=0.,LastShow=0.,LastCheer=0.;
     double NextFlame=0.,NextHose=0.,NextLine=0.,NextSoak=0.,NextCloud=0.,NextTrack=0.,NextChurn=0.,NextLamp=0.;

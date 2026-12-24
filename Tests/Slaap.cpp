@@ -63,15 +63,6 @@ int main()
             Wait(g,{},2.); CHECK(s.On()); Press(g,false,true); Wait(g,{},6.); const Pose& q=g.fleet[Foot]; CHECK(!s.On()); double off=99.; for(const auto& each:g.spots) if(!std::strcmp(each.id,"bed") && std::fabs(q.z-each.z)<.2) off=std::fmin(off,std::hypot(q.x-each.x,q.y-each.y)); CHECK(off<1.2);
         }
     }
-    // ---- The next day: the game begins in the bed where the last one ended.
-    for(int bed=0;bed<Slaap::Beds;bed++) for(const bool key:{false,true}) {
-        Game day; day.Furnish(HouseInside); day.Furnish(ShipInside); day.SetActiveForTest(Foot); Slaap& zz=day.slaap; double x=0.,y=0.,z=0.,yaw=0.;
-        CHECK(Slaap::Beside(day,bed,x,y,z,yaw)); CHECK(zz.Wake(day,bed)); CHECK(zz.On() && zz.bed==bed); CHECK(!zz.Wake(day,bed)); Wait(day,{},.1); CHECK(zz.Dark()>.95); CHECK(zz.Lids()>.95);
-        double lay=.1; Control c; if(key) c.go=1.; while(zz.On() && lay<20.) { if(lay>1.) day.Step(c,Dt); else day.Step({},Dt); lay+=Dt; }
-        Wait(day,{},3.); const Pose& q=day.fleet[Foot]; CHECK(!zz.On()); CHECK(zz.mornings==0); CHECK(key?lay<1.2:lay>3. && lay<4.5); CHECK(std::hypot(q.x-x,q.y-y)<2.5); CHECK(std::fabs(q.z-z)<.4);
-        if(!key) std::printf("wakes up in bed %d after %.1f s\n",bed+1,lay);
-    }
-    { Game day; day.Furnish(HouseInside); day.SetActiveForTest(Foot); CHECK(!day.slaap.Wake(day,-1)); CHECK(!day.slaap.Wake(day,9)); day.slaap.taken[0]=true; CHECK(!day.slaap.Wake(day,0)); CHECK(!day.slaap.Wake(day,2)); }
     std::printf("%d beds\n",beds); CHECK(beds==3); for(bool each:seen) CHECK(each);
     if(bad) std::printf("Slaap: %d WRONG\n",bad); else std::printf("Slaap ok\n");
     return bad?1:0;

@@ -354,12 +354,12 @@ void Spaceport::Float(Game& g,const Control& c,double dt)
 void Spaceport::Blow(Game& g)
 {
     if(g.active!=Foot || Busy() || g.Hauled() || g.chute || g.skydive) return;
-    Pose& p=g.fleet[Foot]; constexpr double Heavy=15.6;   // how hard he falls (his leap in Step)
+    Pose& p=g.fleet[Foot];
     const auto Push=[&](double x,double y,double reach,double low,double high) {
         const double dx=p.x-x,dy=p.y-y,far_=std::hypot(dx,dy); if(far_>reach || p.z<low || p.z>high) return false;
-        const double way=far_>.5?std::atan2(dy,dx):Pi,up=7.5+7.5*(1.-far_/reach); p.yaw=way; p.vz=std::max(p.vz,up); p.speed=std::max(p.speed,std::max(11.,(reach+3.-far_)*Heavy/(2.*up))); g.airborne=true; events|=Blown; return true;
+        const double way=far_>.5?std::atan2(dy,dx):Pi; p.yaw=way; p.speed=std::max(p.speed,11.+5.*(1.-far_/reach)); if(p.z-g.Floor(p.x,p.y,p.z+.5)<2.5) p.vz=std::max(p.vz,7.5+4.*(1.-far_/reach)); g.airborne=true; events|=Blown; return true;
     };
-    if(g.airborne && (p.vz>2. || p.speed>7.)) return;   // one great leap, as far as he has to go, and then he stands
+    if(g.airborne && p.vz>2.) return;
     const bool roars=(stage==Counting && clock<Ignition-.5) || (stage==Rising && height<90.) || (stage==Landing && clock<Held && height<70. && Thrust()>.1);
     if(roars && p.z<HatchZ-12. && Push(RocketX,RocketY,44.,Ground-3.,Ground+30.)) return;
     for(int i=0;i<2;i++) { const Loose b=Side(i); if(b.flame>.1 && b.z<Ground+26. && std::hypot(b.x-RocketX,b.y-RocketY)>40.) Push(b.x,b.y,15.,Ground-3.,Ground+9.); }

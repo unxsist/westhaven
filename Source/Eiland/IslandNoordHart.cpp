@@ -1,7 +1,6 @@
 #include "IslandNoordHart.h"
 #include "IslandSim.h"
 #include "IslandShape.h"
-#include "IslandHavens.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -159,15 +158,8 @@ const char* const CragName[CragKinds]={"ijs_rug_a","ijs_rug_b","ijs_rug_c","ijs_
 const std::vector<Crag>& Crags()
 {
     static const std::vector<Crag> all=[] {
-        std::vector<Crag> out; struct Round { float x,y,r; }; std::vector<Round> hard; const auto free=[&](double x,double y,double r) { for(const Haven& h:Havens) { const double c=std::cos(h.dir*Haven::Circle/360.),t=std::sin(h.dir*Haven::Circle/360.),u=(x-h.x)*c+(y-h.y)*t,v=(y-h.y)*c-(x-h.x)*t; if(u>-24.-r && u<h.Long()+6.+r && std::abs(v)<10.+r) return false; }      // (bruggen: not on the jetty of a small harbour, nor on the way up from it)
-        double away,z,along; int which; if(shape::Kept(x,y)>.05 || Near(x,y,r+3.) || RoadNear(x,y,r+12.,away,z,which,along)) return false; for(const Round& q:hard) if(std::hypot(q.x-x,q.y-y)<q.r+r) return false; for(const auto& line:Slides()) if(std::hypot(line[0].x-x,line[0].y-y)<90.) for(const Dot& p:line) if(std::hypot(p.x-x,p.y-y)<r+2.5) return false; return true; };
+        std::vector<Crag> out; struct Round { float x,y,r; }; std::vector<Round> hard; const auto free=[&](double x,double y,double r) { double away,z,along; int which; if(shape::Kept(x,y)>.05 || Near(x,y,r+3.) || RoadNear(x,y,r+12.,away,z,which,along)) return false; for(const Round& q:hard) if(std::hypot(q.x-x,q.y-y)<q.r+r) return false; for(const auto& line:Slides()) if(std::hypot(line[0].x-x,line[0].y-y)<90.) for(const Dot& p:line) if(std::hypot(p.x-x,p.y-y)<r+2.5) return false; return true; };
         const auto each=[&](double step,uint32_t k,auto what) { const int W=int(2*world::HalfX/step),H=int((900.+world::HalfY)/step); for(int j=0;j<H;j++) for(int i=0;i<W;i++) { const double x=-world::HalfX+(i+Dice(i,j,k))*step,y=-world::HalfY+(j+Dice(i,j,k+1))*step; what(i,j,x,y); } };
-        // The foot of the ice: along the water of the cold land the swell piles up broken ice, in banks with openings of ten metres and more between them, so that he gets ashore everywhere.
-        each(5.5,131,[&](int i,int j,double x,double y) {
-            if(!Polar(x,y) || Wave(x/31.,y/31.,132)<.47) { return; }
-            const double z=Terrain(x,y); if(z<.10 || z>1.0) return;
-            const double gx=Terrain(x+3.,y)-Terrain(x-3.,y),gy=Terrain(x,y+3.)-Terrain(x,y-3.),s=std::hypot(gx,gy)/6.; if(s<.02 || s>.55) return; const int kind=Dice(i,j,134)<.45?0:Dice(i,j,134)<.80?1:2; const double size=.62+.36*Dice(i,j,135),r=(kind==0?6.6:kind==1?4.4:2.8)*size; if(!free(x,y,r*.72)) return;
-            const double yaw=std::atan2(gx,-gy); double low=z; for(double d:{-.8,-.4,.4,.8}) low=std::min(low,Terrain(x+std::cos(yaw)*r*d,y+std::sin(yaw)*r*d)); if(z-low>1.4) return; hard.push_back({float(x),float(y),float(r*.72)}); out.push_back({float(x),float(y),float(low*.5+z*.5-.12),float(yaw),float(size),int8_t(kind)}); });
         // Ridges follow the lines where two fields of ice met: where a slow wave passes its middle. Plates on edge stand near them.
         const auto seam=[](double x,double y) { return Wave(x/88.,y/88.,101)*.8+Wave(x/27.,y/27.,102)*.2-.5; };
         each(9.,103,[&](int i,int j,double x,double y) {
@@ -176,7 +168,7 @@ const std::vector<Crag>& Crags()
             const double yaw=std::atan2(gx,-gy); double low=z; for(double d:{-.8,-.4,.4,.8}) low=std::min(low,Terrain(x+std::cos(yaw)*r*d,y+std::sin(yaw)*r*d)); if(z-low>1.6) return; hard.push_back({float(x),float(y),float(r)}); out.push_back({float(x),float(y),float(low*.6+z*.4-.05),float(yaw),float(size),int8_t(kind)}); });
         each(13.,111,[&](int i,int j,double x,double y) {
             if(!Polar(x,y)) return;
-            const double z=Terrain(x,y); if(z<.4 || Dice(i,j,112)>(std::abs(seam(x,y))<.07?.36:.006)) return; const int kind=3+int(Dice(i,j,113)*2.999); const double size=.7+.7*Dice(i,j,114); if(!free(x,y,2.6*size)) return; hard.push_back({float(x),float(y),float(2.2*size)}); out.push_back({float(x),float(y),float(z-.04),float(Dice(i,j,115)*6.2832),float(size),int8_t(kind)}); });
+            const double z=Terrain(x,y); if(z<.4 || Dice(i,j,112)>(std::abs(seam(x,y))<.07?.36:.035)) return; const int kind=3+int(Dice(i,j,113)*2.999); const double size=.7+.7*Dice(i,j,114); if(!free(x,y,2.6*size)) return; hard.push_back({float(x),float(y),float(2.2*size)}); out.push_back({float(x),float(y),float(z-.04),float(Dice(i,j,115)*6.2832),float(size),int8_t(kind)}); });
         // Banks of snow: over all open snow, in fields; the wind comes from the west.
         each(15.,121,[&](int i,int j,double x,double y) {
             const double f=Wave(x/120.,y/120.,122); if(Dice(i,j,123)>(f-.36)*1.5) return; const shape::Country c=shape::CountryAt(x,y); if(c.first!=shape::Biome::Snow || c.share>.3) return; const double z=Terrain(x,y); if(z<1.2) return; const double s=std::hypot(Terrain(x+5.,y)-Terrain(x-5.,y),Terrain(x,y+5.)-Terrain(x,y-5.))*.1; if(s>.24) return;
@@ -214,8 +206,7 @@ const std::vector<std::vector<Dot>>& Slides()
             // The best one is long, not too steep, and people come near it.
             const double mean=steep/n; r.worth=n*Leg*.5+drop-60.*std::abs(mean-.34)+(!ice && RoadNear(r.line.back().x,r.line.back().y,170.,away,q,which,along)?45.:0.)+(ice?200.:0.); runs.push_back(std::move(r)); };
         for(double y=-world::HalfY-800.;y<0.;y+=19.) for(double x=-world::HalfX;x<world::HalfX;x+=19.) {
-            const bool ice=Polar(x,y); if(!ice) { const shape::Country c=shape::CountryAt(x,y); if(c.first!=shape::Biome::Snow || c.share>.2) continue; } const double z=Terrain(x,y); if(z<(ice?6.:9.)) continue; trace(x,y,ice);
-            if(ice) for(int k=1;k<9;k++) trace(x+(k%3-1)*6.3,y+(k/3-1)*6.3,true); }          // the ice island is small and low: looked at three times as closely
+            const bool ice=Polar(x,y); if(!ice) { const shape::Country c=shape::CountryAt(x,y); if(c.first!=shape::Biome::Snow || c.share>.2) continue; } if(Terrain(x,y)<9.) continue; trace(x,y,ice); }
         std::stable_sort(runs.begin(),runs.end(),[](const Run& a,const Run& b) { return a.worth>b.worth; });
         std::vector<std::vector<Dot>> out; int ices=0,snows=0; for(Run& r:runs) { int& n=r.ice?ices:snows; if(n>=(r.ice?4:8)) continue; bool free=true; for(const auto& o:out) if(std::hypot(o[0].x-r.line[0].x,o[0].y-r.line[0].y)<(r.ice?170.:420.)) { free=false; break; } if(free) { n++; out.push_back(std::move(r.line)); } }
         return out; }();

@@ -161,7 +161,7 @@ def hap_lijf():
         L = np.linalg.norm(d, axis=1)[:, None]
         q = mid + d * (1 - i / np.maximum(L, 1))
         grid.append(np.column_stack([np.full(len(q), x), q]))
-    p.sheet(np.array(grid), "laknieuw", huid, None, True, False, True, False)      # was inside out: he looked into its head
+    p.sheet(np.array(grid), "laknieuw", huid, None, True, False, True, True)
     for x, i, f in ((xs[0], ins[0], False), (xs[-1], ins[-1], True)):
         d = prof - mid
         q = mid + d * (1 - i / np.maximum(np.linalg.norm(d, axis=1)[:, None], 1))
@@ -195,18 +195,12 @@ def hap_lijf():
         p.pipe(np.column_stack([(.25 + 1.3 * t) * math.cos(a) * .7 + .1 * np.sin(6 * t + k), 1.2 + (.2 + .8 * t) * .5 * math.sin(a * 1.7 + k), HT + 4.6 + 1.5 * t - 1.1 * t * t]), .05 + .02 * (k % 2), "rubber", [ROOD, PAARS, BLAUW][k % 3], 7)
     # its name, and what it says when somebody comes out
     write_on(p, "HAP!", (0, -HD - .60, HT + 3.0 - .35), (-1, 0, 0), unit(np.array([0, .24, 1.0])), 1.5, .10, "laknieuw", WIT2) if False else None
-    b = Part().box(-3.5, 3.5, -.14, .14, 0, 2.1, "laknieuw", BLAUW, .12)
-    write_on(b, "HAP!", (0, -.15, .42), (-1, 0, 0), (0, 0, 1), 1.75, .07, "laknieuw", WIT2)
-    write_on(b, "LEKKER!", (0, .15, .55), (1, 0, 0), (0, 0, 1), 1.25, .07, "laknieuw", WIT2)
-    for k in range(40):                                                    # little lamps all round, on both sides
-        t = k / 40 * 18.0
-        x, z = (-3.4 + t, .10) if t < 6.8 else (3.4, .10 + t - 6.8) if t < 8.7 else (3.4 - (t - 8.7), 2.0) if t < 15.5 else (-3.4, 2.0 - (t - 15.5) / 2.5 * 1.9)
-        for s in (-1, 1):
-            b.ball((x, s * .16, z), .075, "bordlicht", ["#ffd24a", "#ff7a4a"][k % 2], 8, 4)
-    p.put(b, [(0, .6, HT + 9.0)])                                          # above the eyes: from the ground they hide whatever stands lower
+    b = Part().box(-2.5, 2.5, -.12, .12, 0, 1.35, "laknieuw", BLAUW, .10)
+    write_on(b, "HAP!", (0, -.13, .30), (-1, 0, 0), (0, 0, 1), 1.05, .05, "laknieuw", WIT2)
+    write_on(b, "LEKKER!", (0, .13, .36), (1, 0, 0), (0, 0, 1), .82, .05, "laknieuw", WIT2)
+    p.put(b, [(0, .3, HT + 7.0)])
     for q in (-1, 1):
-        p.cyl((q * 2.4, .6, HT + 4.4), (q * 2.4, .6, HT + 9.1), .10, "lak", donker, 10)
-        p.cyl((q * 2.4, .6, HT + 8.6), (q * 2.4, 2.6, HT + 4.4), .06, "lak", donker, 8)
+        p.cyl((q * 1.9, .3, HT + 4.4), (q * 1.9, .3, HT + 7.1), .08, "lak", donker, 10)
     # the housing of the jaw from below, dark, with lamps
     p.box(-HH, HH, -HD + .1, HD - .1, HT + .28, HT + .34, "lak", "#24282c", 0)
     for x in (-2.3, 2.3):
@@ -220,7 +214,7 @@ def hap_lijf():
     u = np.linspace(-1, 1, 15)
     z = .055 + .055 * np.sqrt(np.clip((y + HD + 2.6) / 1.0, 0, 1))
     g = np.array([np.column_stack([w[i] * u, np.full(15, y[i]), z[i] * np.sqrt(np.clip(1 - u ** 4, 0, 1)) - .03 * np.exp(-(u / .07) ** 2)]) for i in range(n)])
-    p.sheet(g, "rubber", TONG, None, True, flip=True)
+    p.sheet(g, "rubber", TONG, None, True)
     # bed: plates of steel beside the tongue
     p.box(-HH, HH, -HD, HD, 0, .035, "traanplaat", "#8d949a", 0)
     # stumps of teeth at the sides below
@@ -503,7 +497,7 @@ def pijpring(band):
             w = 2 * PI / 18 / 2 * .955
             g = np.linspace(t - w, t + w, 4)
             q = np.array([[(r * math.cos(u), r * math.sin(u), z) for u in g] for z in (z0, z1)])
-            p.sheet(q, "stone", "#efece4" if wit else steen[int(seed.integers(4))], None, True, flip=True)
+            p.sheet(q, "stone", "#efece4" if wit else steen[int(seed.integers(4))], None, True, False, False, False)
     p.lathe([(r - .30, h), (r, h)], "stone", "#8c3f2c", n)
     p.lathe([(r, -h), (r - .30, -h)], "stone", "#8c3f2c", n)
     p.lathe([(r - .30, h), (r - .30, -h)], "stone", "#4a332c", n)                      # black from the inside
@@ -524,7 +518,7 @@ def zandzak(p, x, y, z, yaw, col="#c9b48a"):
     c = lambda t, e: np.sign(np.cos(t)) * np.abs(np.cos(t)) ** e
     s = lambda t, e: np.sign(np.sin(t)) * np.abs(np.sin(t)) ** e
     g = np.array([[(.36 * c(a, .55) * c(b, .55), .20 * c(a, .55) * s(b, .55), .105 * s(a, .8)) for b in v] for a in u])
-    q = Part().sheet(g, "fabric", col, None, True, False, True, True)
+    q = Part().sheet(g, "fabric", col, None, True, False, True)
     p.put(q, [(x, y, z)], yaw)
 
 
@@ -714,7 +708,7 @@ def lijnen(p, path, w, x, mat="laknieuw", col=INKT, loop=False):
     d = unit(np.gradient(q, axis=0))
     n = np.column_stack([-d[:, 1], d[:, 0]]) * w / 2
     g = np.array([np.column_stack([np.full(len(q), x), (q + s * n)[:, 0], (q + s * n)[:, 1]]) for s in (-1, 1)])
-    p.sheet(g, mat, col, None, False)                                      # looks west: it lay face down on the wall, and nobody saw a line of it
+    p.sheet(g, mat, col, None, False, False, False, True)
     e = np.cross(g[0, 1] - g[0, 0], g[1, 0] - g[0, 0])
     return e
 
@@ -861,14 +855,12 @@ def kubus(k):
             e = np.maximum(np.abs(A), np.abs(B)) ** 6
             V = P * h + N * (kreukel(P) * (1 - .8 * e[..., None])) * 1.2
             V[..., 2] += h + .06
-            M = (P[:-1, :-1] + P[1:, 1:]) / 2                              # what is left of its paint, the black of its underside, its windows
-            vlek = np.sin(M[..., (ax + 2) % 3] * 5 + q[4 + ax] + 1.4 * np.sin(M[..., (ax + 1) % 3] * 3 + q[8]))
-            col = np.zeros((n - 1, n - 1, 4), F)
-            col[...] = paint(1)
-            col[..., :3] *= r.uniform(.72, 1.0, (n - 1, n - 1, 1))
-            col[vlek < -.62] = rgb("#33363a")
-            col[(vlek > .86) & (r.uniform(size=vlek.shape) > .25)] = rgb("#9fc3cf")
-            p.sheet(V, "lakroest", col, None, False, False, False, s < 0)
+            col = np.zeros((n, n, 4))
+            own = np.sin(P[..., (ax + 2) % 3] * 5 + q[4 + ax] + 1.4 * np.sin(P[..., (ax + 1) % 3] * 3 + q[8])) > -.25
+            col[...] = np.where(own[..., None], paint(1), rgb("#3a3d41"))
+            p.sheet(V, "lakroest", WHITE, None, False, False, False, s < 0)
+            g = p.pack() if False else None
+            del g, col
     # strips of its own colour laid over it
     for i in range(16):
         ax, s = int(r.integers(3)), 1 if r.uniform() > .5 else -1
@@ -897,7 +889,7 @@ def schroot():
     n, m = 25, 11
     a, t = np.linspace(0, 2 * PI, n)[:-1], np.linspace(0, 1, m)
     g = np.array([[((.2 + 2.9 * (1 - s)) * math.cos(u) * (1 + .12 * math.sin(3 * u)), (.2 + 2.6 * (1 - s)) * math.sin(u) * (1 + .1 * math.sin(4 * u + 1)), 1.75 * math.sin(s * PI / 2) ** 1.3 + .10 * math.sin(u * 7 + s * 9)) for u in a] for s in t])
-    p.sheet(g, "lakroest", "#5b4a3f", None, False, False, True, True)
+    p.sheet(g, "lakroest", "#5b4a3f", None, False, False, True)
     H = lambda x, y: max(0, 1.75 * math.sin((1 - min(1, math.hypot(x / 2.9, y / 2.6))) * PI / 2) ** 1.3)
     for k in range(70):
         x, y = r.normal(0, 1.3), r.normal(0, 1.15)

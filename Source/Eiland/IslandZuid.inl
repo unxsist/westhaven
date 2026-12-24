@@ -39,15 +39,7 @@ void FIslandBuilder::ZuidVoor()
         if(const int* Skin=Dress.Find(Row.Key)) if(auto* Cloth=MaterialAt(*FString::Printf(TEXT("Skins/MI_Z_%s"),zuidland::Skins[*Skin]))) Group->SetMaterial(0,Pawn->Living(Cloth));
         Group->AddInstances(Row.Value,false,false); Drawn_+=Row.Value.Num();
     }
-    Gloed(); Duinzand(); LavaStroom();
-    // Down the great dunes on a sled: a gate with flags on the crest for every lane, and one of the game's own slides for each (IslandRooms.inl). The sleds themselves move: AnimateZuid draws them.
-    if(auto* Gate=SandLanes().empty()?nullptr:Pawn->LandRow(TEXT("duin_vlag"),true,1600.f)) {
-        TArray<FTransform> Gates; Gate->ComponentTags.AddUnique(TEXT("Zacht"));
-        for(size_t K=0;K<SandLanes().size();K++) {
-            const SandLane& L=SandLanes()[K]; Chute Down{"duinglijbaan",{},L.far,L.great?11.5:9.,false}; for(const auto& D:L.line) { Down.line.push_back({D.x,D.y,D.z}); Mark(D.x,D.y,2.,2.,0.,zuidland::Clear); }
-            const auto& D=L.line[0]; Gates.Add(FTransform(Turn(L.yaw),Point(D.x,D.y,D.z-.12),FVector(1.))); FZuidShow::FSled Sled; Sled.Lane=int(K); Sled.Chute=int(Pawn->Game.chutes.size()); Pawn->ZuidShow.Sleds.Add(Sled); Pawn->Game.chutes.push_back(std::move(Down)); }
-        Gate->AddInstances(Gates,false,false);
-    } else if(!SandLanes().empty()) Missing+=TEXT(" duin_vlag");
+    Gloed(); Duinzand();
     for(const auto& L:island::zuid::Lilies()) {
         if(!L.kind) Pawn->ZuidShow.Pads.Add({FVector(L.x,L.y,L.z),L.yaw,L.size});      // the trays move: AnimateZuid draws them
         else if(auto* Row=Bed(L.kind==1?TEXT("lelie_a"):TEXT("lelie_b"),false,260.f)) Row->AddInstance(FTransform(Turn(L.yaw),Point(L.x,L.y,L.z+.004),FVector(L.size)));
@@ -118,21 +110,16 @@ void FIslandBuilder::Duinzand()
     if(X1<X0) return; constexpr double Step=1.6; constexpr int Side=56; const int Nx=FMath::CeilToInt((X1-X0)/(Step*Side)),Ny=FMath::CeilToInt((Y1-Y0)/(Step*Side)); int Made=0,Faces=0;
     struct FSheet { TArray<FVector> P,N; TArray<FVector2D> UV; TArray<int32> I; }; TArray<FSheet> All; All.SetNum(Nx*Ny);
     ParallelFor(All.Num(),[&](int32 T) {
-        FSheet& S=All[T]; const double Bx=X0+(T%Nx)*Side*Step,By=Y0+(T/Nx)*Side*Step; TArray<int32> Known; Known.Init(-1,(Side+1)*(Side+1)); TArray<float> High,Reach; High.SetNum((Side+1)*(Side+1)); Reach.SetNum((Side+1)*(Side+1)); bool bAny=false;
-        for(int J=0;J<=Side;J++) for(int I=0;I<=Side;I++) { High[J*(Side+1)+I]=float(island::zuid::Dunes(Bx+I*Step,By+J*Step)); }
-        // How far the sand runs out over the ground beside the dune: fourteen metres from where it is a hand thick, looked for a rim further than the sheet so that two sheets agree; none of it on a road.
-        { constexpr int Rim=10,Big=Side+1+2*Rim; TArray<float> Off; Off.Init(1.e6f,Big*Big); for(int J=0;J<Big;J++) for(int I=0;I<Big;I++) { const int A=I-Rim,B=J-Rim; const bool bIn=A>=0 && B>=0 && A<=Side && B<=Side; if((bIn?double(High[B*(Side+1)+A]):island::zuid::Dunes(Bx+A*Step,By+B*Step))>.22) { Off[J*Big+I]=0.f; bAny=true; } } if(!bAny) return;
-          constexpr float One=float(Step),Two=float(Step*1.4142); for(int J=1;J<Big;J++) for(int I=1;I<Big-1;I++) { float& O=Off[J*Big+I]; O=FMath::Min(O,FMath::Min(FMath::Min(Off[J*Big+I-1],Off[(J-1)*Big+I])+One,FMath::Min(Off[(J-1)*Big+I-1],Off[(J-1)*Big+I+1])+Two)); } for(int J=Big-2;J>=0;J--) for(int I=Big-2;I>0;I--) { float& O=Off[J*Big+I]; O=FMath::Min(O,FMath::Min(FMath::Min(Off[J*Big+I+1],Off[(J+1)*Big+I])+One,FMath::Min(Off[(J+1)*Big+I+1],Off[(J+1)*Big+I-1])+Two)); }
-          for(int J=0;J<=Side;J++) for(int I=0;I<=Side;I++) { float C=FMath::Clamp(1.f-Off[(J+Rim)*Big+I+Rim]/14.f,0.f,1.f); if(C>0.f && C<1.f && island::zuid::Taken(Bx+I*Step,By+J*Step,1.5)) C=0.f; Reach[J*(Side+1)+I]=C; } }
+        FSheet& S=All[T]; const double Bx=X0+(T%Nx)*Side*Step,By=Y0+(T/Nx)*Side*Step; TArray<int32> Known; Known.Init(-1,(Side+1)*(Side+1)); TArray<float> High; High.SetNum((Side+1)*(Side+1)); bool bAny=false;
+        for(int J=0;J<=Side;J++) for(int I=0;I<=Side;I++) { High[J*(Side+1)+I]=float(island::zuid::Dunes(Bx+I*Step,By+J*Step)); bAny|=High[J*(Side+1)+I]>.1f; } if(!bAny) return;
         // Between two points of the sheet the coarse land below can still peep out: there both points go up. One row more to every side, so that two sheets find the same height at their seam.
         constexpr int Wide=Side+3; TArray<double> Z,Up; Z.SetNumUninitialized(Wide*Wide); Up.Init(0.,Wide*Wide); const auto Slot=[&](int I,int J) { return (J+1)*Wide+I+1; };
         for(int J=-1;J<=Side+1;J++) for(int I=-1;I<=Side+1;I++) { const double X=Bx+I*Step,Y=By+J*Step; Z[Slot(I,J)]=FMath::Max(Terrain(X,Y),Drawn(X,Y))+.045; }
         for(int J=-1;J<=Side;J++) for(int I=-1;I<=Side;I++) { const int Q[4]={Slot(I,J),Slot(I+1,J),Slot(I,J+1),Slot(I+1,J+1)}; double Need=0.;
-            // The sheet lies there as two flat triangles, cut one way or the other: the lower of the two ways counts. Five by five spots, or a corner of the land peeps through between them.
-            const double A=Z[Q[0]],B=Z[Q[1]],C=Z[Q[2]],D=Z[Q[3]]; for(int N=0;N<25;N++) { const double U=(N%5)*.25,V=(N/5)*.25,One=U>=V?(1.-U)*A+(U-V)*B+V*D:(1.-V)*A+(V-U)*C+U*D,Two=U+V<=1.?A+(B-A)*U+(C-A)*V:D+(C-D)*(1.-U)+(B-D)*(1.-V); Need=FMath::Max(Need,Drawn(Bx+(I+U)*Step,By+(J+V)*Step)+.05-FMath::Min(One,Two)); }
+            for(const FVector2D& P:{FVector2D(.5,0.),FVector2D(0.,.5),FVector2D(.5,.5),FVector2D(1.,.5),FVector2D(.5,1.),FVector2D(.25,.25),FVector2D(.75,.75),FVector2D(.75,.25),FVector2D(.25,.75)}) Need=FMath::Max(Need,Drawn(Bx+(I+P.X)*Step,By+(J+P.Y)*Step)+.035-FMath::Lerp(FMath::Lerp(Z[Q[0]],Z[Q[1]],P.X),FMath::Lerp(Z[Q[2]],Z[Q[3]],P.X),P.Y));
             if(Need>0.) for(const int K:Q) Up[K]=FMath::Max(Up[K],Need); }
-        const auto Dot=[&](int I,int J) { int32& Id=Known[J*(Side+1)+I]; if(Id>=0) return Id; const double X=Bx+I*Step,Y=By+J*Step,E=.5; Id=S.P.Num(); S.P.Add(Point(X,Y,Z[Slot(I,J)]+Up[Slot(I,J)])); S.N.Add(FVector(Terrain(X-E,Y)-Terrain(X+E,Y),Terrain(X,Y-E)-Terrain(X,Y+E),2.*E).GetSafeNormal()); S.UV.Add(FVector2D(High[J*(Side+1)+I],Reach[J*(Side+1)+I])); return Id; };
-        for(int J=0;J<Side;J++) for(int I=0;I<Side;I++) { const auto H=[&](int A,int B) { return High[(J+B)*(Side+1)+I+A]; }; const auto R=[&](int A,int B) { return Reach[(J+B)*(Side+1)+I+A]; }; if(FMath::Max(FMath::Max(R(0,0),R(1,0)),FMath::Max(R(0,1),R(1,1)))<=0.f) continue;
+        const auto Dot=[&](int I,int J) { int32& Id=Known[J*(Side+1)+I]; if(Id>=0) return Id; const double X=Bx+I*Step,Y=By+J*Step,E=.5; Id=S.P.Num(); S.P.Add(Point(X,Y,Z[Slot(I,J)]+Up[Slot(I,J)])); S.N.Add(FVector(Terrain(X-E,Y)-Terrain(X+E,Y),Terrain(X,Y-E)-Terrain(X,Y+E),2.*E).GetSafeNormal()); S.UV.Add(FVector2D(High[J*(Side+1)+I],0.)); return Id; };
+        for(int J=0;J<Side;J++) for(int I=0;I<Side;I++) { const auto H=[&](int A,int B) { return High[(J+B)*(Side+1)+I+A]; }; if(FMath::Max(FMath::Max(H(0,0),H(1,0)),FMath::Max(H(0,1),H(1,1)))<.12f) continue;
             const int A=Dot(I,J),B=Dot(I+1,J),C=Dot(I,J+1),D=Dot(I+1,J+1); if(FMath::Abs(H(0,0)-H(1,1))<FMath::Abs(H(1,0)-H(0,1))) for(const int Q:{A,D,B,A,C,D}) S.I.Add(Q); else for(const int Q:{A,C,B,B,C,D}) S.I.Add(Q); }
     });
     for(auto& S:All) if(S.I.Num()) { auto* Sheet=Part<UProceduralMeshComponent>(); Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision); Sheet->SetCastShadow(false); Sheet->CreateMeshSection_LinearColor(0,S.P,S.I,S.N,S.UV,TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false,false); Sheet->SetMaterial(0,Pawn->Living(Skin)); Made++; Faces+=S.I.Num()/3; }
@@ -148,7 +135,7 @@ void FIslandBuilder::Spring(const island::zuid::Wonder& W)
     for(int J=0;J<=Rings;J++) for(int K=0;K<Row;K++) {
         const double A=K*2.*PI/(Row-1),D=R*FMath::Pow(double(J)/Rings,.8),X=W.x+FMath::Cos(A)*D,Y=W.y+FMath::Sin(A)*D,Ground=Drawn(X,Y),Deep=Level-Ground;
         // Under water by its depth, on the bank by how far it is from it.
-        const double Q=Deep>0.?1.-FMath::Clamp(Deep/FMath::Max(.05,W.a-W.b),0.,1.):1.+FMath::Min(.4,-Deep*(W.size>60.?3.:.7));
+        const double Q=Deep>0.?1.-FMath::Clamp(Deep/FMath::Max(.05,W.a-W.b),0.,1.):1.+FMath::Min(.4,-Deep*(W.size>60.?3.:1.1));
         P.Add(Point(X,Y,Deep>0.?Level:Ground+.025)); N.Add(FVector::UpVector); UV.Add(FVector2D(FMath::Cos(A),FMath::Sin(A))*FMath::Max(.001,Q)); C.Add(FLinearColor::White);
         if(K && J) { const int T=J*Row+K; for(const int E:{T-Row-1,T-1,T,T-Row-1,T,T-Row}) I.Add(E); }
     }

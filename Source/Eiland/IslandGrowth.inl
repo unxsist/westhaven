@@ -163,7 +163,6 @@ void FIslandBuilder::RockFaces()
             const double Z=Drawn(X,Y); if(Z<.5) continue;
             FVector2D G((Drawn(X+7.,Y)-Drawn(X-7.,Y))/14.,(Drawn(X,Y+7.)-Drawn(X,Y-7.))/14.);
             const double Steep=G.Size(); if(Steep<.95) continue;
-            if(shape::Part(shape::Biome::Lava,X,Y)>.2) continue;                                   // the volcano has walls of basalt of its own (IslandZuidWanden.inl): pale stone with moss does not belong there
             // In the snow the rock comes through in bands and heads with clean snow between them, large and small, and never as single slabs on a white slope.
             const double Cold=Snowfield(X,Y,Z);
             const double Head=FMath::PerlinNoise2D(FVector2D(X+Z*.6,Y-Z*.4)/83.)+.45*FMath::PerlinNoise2D(FVector2D(X-311.,Y+97.)/29.);
@@ -266,12 +265,8 @@ void FIslandBuilder::Crops()
         Rows.FindOrAdd(Id).Add(FTransform(FRotator(0.,Turn,0.),Point(X,Y,Drawn(X,Y)-.02),FVector(Size,Size,Size*High)));
     };
     static const TCHAR* Kinds[]={TEXT("tulips_red"),TEXT("tulips_yellow"),TEXT("tulips_pink"),TEXT("tulips_violet"),TEXT("tulips_orange"),TEXT("tulips_white")};
-    // A bed is four metres long: none lies with its middle or an end on the road that runs through the field.
-    for(int i=0;i<14;i++) for(int k=0;k<3;k++) for(int n=0;n<47;n++) {
-        const double X=FarmX-118.-92.+n*4.,Y=FarmY+18.+i*8.4-2.4+k*2.4,Turn=Luck.FRand()<.5f?0.:180.,High=Luck.FRandRange(.9f,1.12f);
-        if((Pawn->GroundAt(X-1.9,Y)|Pawn->GroundAt(X,Y)|Pawn->GroundAt(X+1.9,Y))&3) continue;
-        Add(Kinds[(i+k*2)%6],X,Y,Turn,1.,High);
-    }
+    for(int i=0;i<14;i++) for(int k=0;k<3;k++) for(int n=0;n<47;n++)
+        Add(Kinds[(i+k*2)%6],FarmX-118.-92.+n*4.,FarmY+18.+i*8.4-2.4+k*2.4,Luck.FRand()<.5f?0.:180.,1.,Luck.FRandRange(.9f,1.12f));
     static const TCHAR* Corn[]={TEXT("corn_a"),TEXT("corn_b"),TEXT("corn_c")}; static const TCHAR* Suns[]={TEXT("sunflower_a"),TEXT("sunflower_b"),TEXT("sunflower_c")};
     const auto& Fields=Pawn->Growth.Fields;
     if(Fields.Num()<3) return;
@@ -286,13 +281,9 @@ void FIslandBuilder::Crops()
 // The pond behind the farm: standing water with an uneven edge, reeds and lilies along it, stones. The ducks swim there, and it splashes round his feet.
 void FIslandBuilder::Pond()
 {
-    Vijver(FarmX+150.,FarmY+96.,20.,12.,1152,-.55);
-    Vijver(CircuitX+70.,CircuitY-8.,27.,15.,1153,.55);       // the pond in the middle of the kart track; its open side looks at the finish
-}
-void FIslandBuilder::Vijver(double X,double Y,double Rx,double Ry,int Seed,double Open)
-{
-    auto* Skin=MaterialAt(TEXT("M_Pond")); const double Z=Drawn(X,Y);
-    if(!Skin) { Put(Cylinder,0x2f7fb5,{X,Y,Z+.05},{Rx*2.,Ry*2.,.06}); return; }
+    auto* Skin=MaterialAt(TEXT("M_Pond"));
+    const double X=FarmX+150.,Y=FarmY+96.,Rx=20.,Ry=12.,Z=Drawn(X,Y);
+    if(!Skin) { Put(Cylinder,0x2f7fb5,{X,Y,Z+.05},{40.,24.,.06}); return; }
     constexpr int Rings=12,Row=49;
     TArray<FVector> V,N; TArray<FVector2D> UV; TArray<int32> I;
     for(int j=0;j<=Rings;j++) for(int i=0;i<Row;i++) {
@@ -304,15 +295,15 @@ void FIslandBuilder::Vijver(double X,double Y,double Rx,double Ry,int Seed,doubl
     auto* Mesh=Part<UProceduralMeshComponent>(); Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); Mesh->SetCastShadow(false);
     Mesh->CreateMeshSection_LinearColor(0,V,I,N,UV,TArray<FVector2D>(),TArray<FVector2D>(),TArray<FVector2D>(),TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false,false);
     Mesh->SetMaterial(0,Skin);
-    for(double E:{-.45,0.,.45}) Pawn->Growth.Muds.Add({FVector(X+E*Rx,Y,Z),Ry*.79,0.,true});
-    FRandomStream Luck(Seed);
+    for(double E:{-9.,0.,9.}) Pawn->Growth.Muds.Add({FVector(X+E,Y,Z),9.5,0.,true});
+    FRandomStream Luck(1152);
     TMap<FString,TArray<FTransform>> Rows;
     const auto Lay2=[&](const TCHAR* Id,double Px,double Py,double Pz,double Size) { Rows.FindOrAdd(Id).Add(FTransform(FRotator(0.,Luck.FRandRange(0.f,360.f),0.),Point(Px,Py,Pz),FVector(Size))); };
     for(int i=0;i<150;i++) {
         const double A=Luck.FRandRange(0.f,6.2832f),Patch=FMath::PerlinNoise1D(A*1.6+4.),Edge=1.+.05*FMath::Sin(A*5.);
         const auto At=[&](double R) { return FVector2D(X+FMath::Cos(A)*Rx*R,Y+FMath::Sin(A)*Ry*R); };
         // On the side of the farm it stays open: there he runs in.
-        if(Open<0.?FMath::Cos(A)<Open:FMath::Sin(A)>Open) continue;
+        if(FMath::Cos(A)<-.55) continue;
         if(Patch>.0) { const auto P=At(Edge*Luck.FRandRange(.90f,1.06f)); Lay2(TEXT("reeds_a"),P.X,P.Y,Z-.12,Luck.FRandRange(.75f,1.2f)); }
         else if(i%5==0) { const auto P=At(Edge*Luck.FRandRange(.62f,.84f)); Lay2(TEXT("lilypads_a"),P.X,P.Y,Z+.06,Luck.FRandRange(.8f,1.3f)); }
         else if(i%5==1) { const auto P=At(Edge*Luck.FRandRange(1.02f,1.12f)); Lay2(i%2?TEXT("stone_moss_b1"):TEXT("stone_moss_b4"),P.X,P.Y,Z-.16,Luck.FRandRange(.35f,.75f)); }

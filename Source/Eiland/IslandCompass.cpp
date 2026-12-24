@@ -5,7 +5,6 @@
 #include "IslandPaint.h"
 #include "IslandChartRoom.h"
 #include "ChartArt.inl"
-#include "IslandKabel.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -266,20 +265,6 @@ void FSketch::Compass()
         }
         Pot.Pour();
     }
-    // The zip lines over the city, red and blue, and the giraffes they hang on: as far as the glass reaches.
-    if(!G.Swimming()) {
-        const auto Posts=kabel::Posts(); Dash::Part Neck=Dash::Kaart::Giraffe; Neck.X+=Dash::Other;
-        for(const kabel::Line& Each:kabel::Lines()) {
-            const Waypoint &P0=Each.path[0].front(),&Q0=Each.path[0].back(); const double Long=std::hypot(Q0.x-P0.x,Q0.y-P0.y);
-            if(std::hypot((P0.x+Q0.x)*.5-Me.x,(P0.y+Q0.y)*.5-Me.y)>Long*.5+R*2.2/FMath::Max(.05,K)) continue;
-            for(int e:{0,1}) {
-                const Waypoint &P1=Each.path[e].front(),&Q1=Each.path[e].back(); TArray<FVector2D> Run; FVector2D At;
-                for(int n=0;n<=48;n++) { if(Inside(P1.x+(Q1.x-P1.x)*n/48.,P1.y+(Q1.y-P1.y)*n/48.,At)) Run.Add(At); else if(Run.Num()) break; }
-                if(Run.Num()>1) { Stroke(Run,4.6,Ink(0x102246,.5f)); Stroke(Run,2.6,Ink(e?0x2f8bff:0xff5031)); }
-            }
-        }
-        for(int i=0;i<int(Posts.size());i++) if(i!=0 && i!=7 && i!=11) if(FVector2D At;Inside(Posts[i].x,Posts[i].y,At)) Mark(Neck,At.X,At.Y-9.,30.,33.);
-    }
     Living(Inside,9.,Night);
     // ---- Small pictures that would lie on top of one another step aside, each its own way.
     struct FSign { FVector2D At,Own; double Size; int Id; double Weight; TFunction<void(double,double)> Draw; };
@@ -419,50 +404,4 @@ void FSketch::Compass()
         }
     }
     if(!Pawn->Contest.Active()) Key(Pad?TEXT("+"):TEXT("M"),X-70.,Y+80.,34.);
-}
-
-// Through the periscope or a telescope: round glass in a ring of brass, dark about it, and marks along the top that slide past as he looks round.
-void FSketch::Kijker() const
-{
-    static double In=0.;
-    const auto& Life=Pawn->HomeLife;
-    const bool bLooks=Life.Scope>0. && Pawn->Game.active==Foot;
-    In=FMath::Clamp(In+(bLooks?Dt/.28:-Dt/.16),0.,1.);
-    if(In<=0. || (!bLooks && In<.35)) { if(!bLooks) In=0.; return; }
-    static bool bDeep=false; if(bLooks) bDeep=Life.bDeep;
-    compass::FPot Pot(*this);
-    const double K=FMath::SmoothStep(0.,1.,In), R=H*.465*(1.5-.5*K), C=FMath::Min(R*(bDeep?1.02:.66),FMath::Max(0.,W*.485-R));
-    const FVector2D M(W*.5,H*.5);
-    // Two rounds of glass: with the periscope one long window, with a telescope for two eyes.
-    const auto Edge=[&](double A) {
-        const double Co=FMath::Abs(FMath::Cos(A)), Si=FMath::Abs(FMath::Sin(A)), Round=C*Co+FMath::Sqrt(FMath::Max(0.,R*R-C*C*Si*Si));
-        return bDeep && Si>1.e-6 && R*Co/Si<=C?R/Si:Round;
-    };
-    constexpr int N=96;
-    const FLinearColor Dark=Ink(0x050b1c,.985f*float(K)), Clear=Ink(0x050b1c,0.f);
-    for(int i=0;i<N;i++) {
-        const double A=i*2.*PI/N, B=(i+1)*2.*PI/N, Ra=Edge(A), Rb=Edge(B);
-        const FVector2D Da(FMath::Cos(A),FMath::Sin(A)), Db(FMath::Cos(B),FMath::Sin(B));
-        const auto Band=[&](double From,double To,FLinearColor Ca,FLinearColor Cb,FLinearColor Cc,FLinearColor Cd) {      // from so far out to so far out, in units of the picture
-            const FVector2D P0=M+Da*(Ra+From),P1=M+Db*(Rb+From),P2=M+Db*(Rb+To),P3=M+Da*(Ra+To);
-            Pot.Plain(P0,P1,P2,Ca,Cb,Cc); Pot.Plain(P0,P2,P3,Ca,Cc,Cd);
-        };
-        const auto Brass=[&](double At,double Up) { return Faded(Mixed(Ink(0x6e4413),Ink(0xffe2a0),FMath::Pow(.5-.5*FMath::Sin(At)*Up,1.6)),K); };
-        const FLinearColor Half=Faded(Dark,.55);
-        Band(-58.,-12.,Clear,Clear,Half,Half); Band(-12.,0.,Half,Half,Dark,Dark);
-        Band(0.,9.,Brass(A,-1.),Brass(B,-1.),Brass(B,1.),Brass(A,1.)); Band(9.,22.,Brass(A,1.),Brass(B,1.),Brass(B,.4),Brass(A,.4)); Band(22.,27.,Brass(A,.4),Brass(B,.4),Dark,Dark);
-        Band(27.,W,Dark,Dark,Dark,Dark);
-    }
-    if(bDeep) {
-        const double View=FMath::RadiansToDegrees(Pawn->ViewYaw), Wide=FMath::Tan(FMath::DegreesToRadians(36.));
-        for(int k=-9;k<=9;k++) {
-            const double Mark10=(FMath::FloorToDouble(View/5.)+k)*5., Off=Mark10-View; if(FMath::Abs(Off)>33.) continue;
-            const double X=M.X+FMath::Tan(FMath::DegreesToRadians(Off))/Wide*W*.5; if(FMath::Abs(X-M.X)>C+R*.25) continue;
-            const bool bLong=FMath::Abs(FMath::Fmod(Mark10,15.))<.1; const double Fade=K*FMath::Clamp(1.4-FMath::Abs(X-M.X)/FMath::Max(1.,C+R*.25)*1.4,0.,1.), Y=M.Y-R+16.;
-            const FLinearColor Ink1=Ink(0xffe9b0,float(.85*Fade));
-            Pot.Quad({X,Y+(bLong?11.:6.)},{0.,bLong?11.:6.},{bLong?1.8:1.2,0.},Dash::Flat,Ink1);
-        }
-        Pot.Plain({M.X-8.,M.Y-R+44.},{M.X+8.,M.Y-R+44.},{M.X,M.Y-R+57.},Ink(0xffd04a,float(K)));
-    }
-    Pot.Pour();
 }

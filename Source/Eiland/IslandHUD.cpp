@@ -1,8 +1,6 @@
 // What stands on the glass while he plays. Little, and large: while he goes there is the map and the speed, and what he is
 // asked to do; what he can do besides comes up when he stands still. Every screen that covers the picture has a file of its own.
 #include "IslandPaint.h"
-#include "ChartArt.inl"
-#include "IslandSamenBank.h"
 #include "IslandSamenGame.h"
 #include "IslandSpelSport.h"
 #include "IslandPace.h"
@@ -11,7 +9,6 @@
 #include "Misc/ConfigCacheIni.h"
 
 using namespace island;
-#include "IslandWerfTeken.inl"
 
 namespace
 {
@@ -33,7 +30,7 @@ struct FFirstSteps
         bRead=true;
         if(!bKeep || !GConfig) return;
         int32 Known=0;
-        GConfig->GetInt(TEXT("Westhaven"),bank::Right()?TEXT("FirstStepsPapa"):TEXT("FirstSteps"),Known,GGameUserSettingsIni);
+        GConfig->GetInt(TEXT("Westhaven"),TEXT("FirstSteps"),Known,GGameUserSettingsIni);
         Able=uint32(Known);
     }
     void Learn(int Sort,bool bKeep)
@@ -41,7 +38,7 @@ struct FFirstSteps
         if(Able&(1u<<Sort)) return;
         Able|=1u<<Sort;
         if(!bKeep || !GConfig) return;
-        GConfig->SetInt(TEXT("Westhaven"),bank::Right()?TEXT("FirstStepsPapa"):TEXT("FirstSteps"),int32(Able),GGameUserSettingsIni);
+        GConfig->SetInt(TEXT("Westhaven"),TEXT("FirstSteps"),int32(Able),GGameUserSettingsIni);
         GConfig->Flush(false,GGameUserSettingsIni);
     }
     // How far the hint is on the screen, from 0 to 1. `bQuiet`: there is room for it and he can use it.
@@ -65,21 +62,18 @@ FFirstSteps FirstSteps;
 }
 
 // The picture that belongs to something he can do in his house or on the ship.
-Dash::Part RegiePicture(const island::Game& G);         // IslandRegieShow.cpp
 static Dash::Part NookPicture(const char* Id)
 {
-    using H=Dash::Hapje;
     static const struct { const char* Id; Dash::Part Picture; } Art[]={
-        {"bed",Dash::Play::Moon},{"kleedkast",Dash::Play::Shirt},{"garage",Dash::Play::Garage},{"tv",Dash::Play::Fireworks},{"koelkast",Dash::Of(H::Sap)},
-        {"arcade",Dash::Play::Helmet},{"racestoel",Dash::Play::Wheel},{"piano",Dash::Play::Music},{"telescoop",Dash::Of(H::Kijker)},{"bad",Dash::Play::Drop},
-        {"geheim",Dash::Play::Chest},{"ijswinkel",Dash::Of(H::IJsje)},{"sapbar",Dash::Of(H::Sap)},{"speelgoed",Dash::Play::Toys},{"theater",Dash::Play::Mic},{"grijper",Dash::Play::Toys},{"speelkast",Dash::Play::Rocket},{"etalage",Dash::Play::Music},{"fotohokje",Dash::Play::Smile},{"periscoop",Dash::Play::Diver},
+        {"bed",Dash::Play::Moon},{"kleedkast",Dash::Play::Shirt},{"garage",Dash::Play::Garage},{"tv",Dash::Play::Fireworks},{"koelkast",Dash::Play::Pizza},
+        {"arcade",Dash::Play::Helmet},{"racestoel",Dash::Play::Wheel},{"piano",Dash::Play::Music},{"telescoop",Dash::Play::Lens},{"bad",Dash::Play::Drop},
+        {"geheim",Dash::Play::Chest},{"ijswinkel",Dash::Play::Pizza},{"sapbar",Dash::Play::Drop},{"speelgoed",Dash::Play::Toys},{"theater",Dash::Play::Star},{"grijper",Dash::Play::Toys},{"speelkast",Dash::Play::Rocket},{"fotohokje",Dash::Play::Smile},{"periscoop",Dash::Play::Diver},
         {"podium",Dash::Play::Mic},{"draaimolen",Dash::Play::Ferris},{"reuzenrad",Dash::Play::Ferris},{"kapitein",Dash::Play::Anchor},{"stuurwiel",Dash::Play::Wheel},{"entree",Dash::Play::Anchor},
-        {"scheepshoorn",Dash::Play::Horn},{"kerst_klok",Dash::Play::Music},{"kerst_pakje",Dash::Play::Gift},{"kerst_kamer",Dash::Play::Star},{"kerst_post",Dash::Play::Star},{"kerst_choco",Dash::Of(H::Choco)},{"kerst_oliebol",Dash::Of(H::Oliebol)},
-        {"kerst_koek",Dash::Of(H::Koekje)},{"kerst_bal",Dash::Play::Star},{"kerst_speelgoed",Dash::Play::Toys},{"kerst_vuurwerk",Dash::Play::Fireworks},
-        {"treintje",Dash::Play::Train},{"bakken",Dash::Of(H::Taart)},{"pannenkoek",Dash::Of(H::Pannenkoek)},{"boekdeur",Dash::Of(H::Boek)},{"popcorn",Dash::Of(H::Popcorn)},{"bioscoop",Dash::Play::Star},{"machine",Dash::Play::Wheel},{"wc",Dash::Play::Drop},{"bliep",Dash::Play::Smile},{"album",Dash::Play::Photo},{"hondenbak",Dash::Play::Bone},{"airhockey",Dash::Play::Star},
-        {"raketlamp",Dash::Play::Rocket},{"aquarium",Dash::Play::Dolphin},{"zeeraam",Dash::Play::Dolphin},{"giraf",Dash::OnMap(Dash::Kaart::Giraffe)},{"wereld",Dash::Play::Train},{"zwemdier",Dash::Play::Swan},{"kussens",Dash::Of(H::Kussen)},{"klimmuur",Dash::Play::Mountain},{"surfen",Dash::Play::Swimmer},{"schaken",Dash::Play::Crown},{"sportveld",Dash::Play::Ball},{"feestknop",Dash::Play::Fireworks},{"uitkijk",Dash::Of(H::Kijker)},{"koepel",Dash::Of(H::Kijker)},
-        {"misthoorn",Dash::Play::Horn},{"stadion_hemd",Dash::Play::Shirt},{"stadion_ander",Dash::Play::Shirt},{"stadion_nummer",Dash::Play::Shirt},{"stadion_hendel",Dash::Play::Star},{"stadion_friet",Dash::Of(H::Friet)},{"stadion_ijs",Dash::Of(H::IJsje)},{"stadion_drums",Dash::Of(H::Trommel)},{"stadion_trommel",Dash::Of(H::Trommel)},{"stadion_rijden",Dash::Play::Wheel},{"loodsmotor",Dash::Play::Wheel},{"boorknop",Dash::Play::Drop},{"piratenroer",Dash::Play::Wheel},{"scheepsbel",Dash::Play::Music},{"piratenkist",Dash::Play::Coin},{"troon",Dash::Play::Crown},{"kasteelvlag",Dash::Play::Flag},{"kasteelput",Dash::Play::Coin},{"draak",Dash::Play::Palmed},
-        {"drumstel",Dash::Of(H::Trommel)},{"fontein",Dash::Play::Coin},{"bbq",Dash::Of(H::Worst)},{"kampvuur",Dash::Of(H::Worst)},{"bubbelbad",Dash::Play::Drop},{"minigolf",Dash::Play::Flag},{"tafelvoetbal",Dash::Play::Ball},{"voetbal",Dash::Play::Ball},{"halbalie",Dash::Of(H::Koffer)},{"halband",Dash::Of(H::Koffer)},{"incheck",Dash::Of(H::Koffer)},{"halkijker",Dash::Of(H::Kijker)},{"halijs",Dash::Of(H::IJsje)},{"schiptoeter",Dash::Play::Horn},{"schipkijker",Dash::Of(H::Kijker)},{"bakeend",Dash::Of(H::Eend)},{"vluchtkoek",Dash::Of(H::Koekje)},{"dakkijker",Dash::Of(H::Kijker)},{"torenkijker",Dash::Of(H::Kijker)},{"torenboog",Dash::Play::Drop},{"torenradio",Dash::Play::Speech},{"schotel",Dash::Play::Loud},{"raketmuts",Dash::Play::Cap},{"rookkleur",Dash::Play::Brush},{"raketverf0",Dash::Play::Brush},{"raketverf1",Dash::Play::Brush},{"raketverf2",Dash::Play::Brush},{"raketverf3",Dash::Play::Brush},{"raketverf4",Dash::Play::Brush},{"stadion_beker",Dash::Play::Trophy},{"stadion_handschoen",Dash::Play::Hand},{"kerst_boom",Dash::Play::Tree},{"schelpbel",Dash::Play::Music},{"wadbel_a",Dash::Play::Music},{"wadbel_b",Dash::Play::Music},{"boogbel_a",Dash::Play::Music},{"boogbel_b",Dash::Play::Music},{"klaphendel_a",Dash::OnMap(Dash::Kaart::DrawBridge)},{"klaphendel_b",Dash::OnMap(Dash::Kaart::DrawBridge)},{"kussen",Dash::Play::Jump},{"rivierhendel_0",Dash::Play::Swimmer},{"rivierhendel_1",Dash::Play::Swimmer},{"rivierhendel_2",Dash::Play::Swimmer},{"rivierhendel_3",Dash::Play::Swimmer},{"rivierhendel_4",Dash::Play::Swimmer}};
+        {"scheepshoorn",Dash::Play::Horn},{"kerst_klok",Dash::Play::Music},{"kerst_pakje",Dash::Play::Gift},{"kerst_kamer",Dash::Play::Star},{"kerst_post",Dash::Play::Star},{"kerst_choco",Dash::Play::Pizza},{"kerst_oliebol",Dash::Play::Pizza},
+        {"kerst_koek",Dash::Play::Pizza},{"kerst_bal",Dash::Play::Star},{"kerst_speelgoed",Dash::Play::Toys},{"kerst_vuurwerk",Dash::Play::Fireworks},
+        {"treintje",Dash::Play::Horn},{"bakken",Dash::Play::Pizza},{"pannenkoek",Dash::Play::Pizza},{"boekdeur",Dash::Play::Chest},{"popcorn",Dash::Play::Pizza},{"bioscoop",Dash::Play::Star},{"machine",Dash::Play::Wheel},{"wc",Dash::Play::Drop},{"bliep",Dash::Play::Smile},{"album",Dash::Play::Lens},{"hondenbak",Dash::Play::Smile},{"airhockey",Dash::Play::Star},
+        {"raketlamp",Dash::Play::Moon},{"aquarium",Dash::Play::Dolphin},{"zwemdier",Dash::Play::Drop},{"kussens",Dash::Play::Smile},{"klimmuur",Dash::Play::Star},{"surfen",Dash::Play::Drop},{"schaken",Dash::Play::Crown},{"sportveld",Dash::Play::Toys},{"feestknop",Dash::Play::Fireworks},{"uitkijk",Dash::Play::Lens},{"koepel",Dash::Play::Lens},
+        {"misthoorn",Dash::Play::Horn},{"stadion_hemd",Dash::Play::Shirt},{"stadion_ander",Dash::Play::Shirt},{"stadion_nummer",Dash::Play::Shirt},{"stadion_hendel",Dash::Play::Star},{"stadion_friet",Dash::Play::Pizza},{"stadion_ijs",Dash::Play::Pizza},{"stadion_drums",Dash::Play::Music},{"stadion_rijden",Dash::Play::Wheel},{"loodsmotor",Dash::Play::Wheel},{"boorknop",Dash::Play::Drop},{"piratenroer",Dash::Play::Wheel},{"scheepsbel",Dash::Play::Music},{"piratenkist",Dash::Play::Coin},{"troon",Dash::Play::Crown},{"kasteelvlag",Dash::Play::Flag},{"kasteelput",Dash::Play::Coin},{"draak",Dash::Play::Palmed}};
     for(const auto& Each:Art) if(!FCStringAnsi::Strcmp(Each.Id,Id)) return Each.Picture;
     return Dash::Play::Star;
 }
@@ -117,18 +111,15 @@ void FSketch::Meters(bool Launching)
 {
     const auto& G=Pawn->Game;
     const Pose& P=G.Player();
-    // Beside a friend he sees the instruments of that ride, as his friend sees them.
-    const Company::Friend* const Host=G.company.Busy() && G.company.all[size_t(G.company.host)].model>0?&G.company.all[size_t(G.company.host)]:nullptr;
-    const Model& Type=Host?ModelAt(Host->model):G.Ride();
-    const Kind Sort=Host?Type.kind:G.KindOf(G.active);
-    const bool Walking=G.active==Foot && !Host, Aloft=Sort==Kind::Plane || Sort==Kind::Heli;
-    const double Speed=Host?std::hypot(Host->vx,Host->vy):FMath::Abs(P.speed);
+    const Kind Sort=G.KindOf(G.active);
+    const bool Walking=G.active==Foot, Aloft=Sort==Kind::Plane || Sort==Kind::Heli;
+    const double Speed=FMath::Abs(P.speed);
     const double In=glass::Slide(glass::Id(KDial),!Walking && !Launching?1.:0.,10.);
     if(In>.01) {
         const double X=W-124.+(1.-In)*320., Y=H-124., D=212., Push=glass::Slide(glass::Id(KBoost),G.boost>.3?1.:0.,9.);
         if(Push>.01) Stamp(Dash::Glow,X,Y,D*(1.75+.08*FMath::Sin(Now*23.)),D*1.75,Ink(0x25d8ff,float(.55*Push)));
         Coin(X,Y,D,Ink(0x12296a,.95f));
-        const double Limit=Type.drive.top*(Sort==Kind::Car?1.4:Sort==Kind::Plane?1.6:Sort==Kind::Heli?1.3:1.45);
+        const double Limit=G.Ride().drive.top*(Sort==Kind::Car?1.4:Sort==Kind::Plane?1.6:Sort==Kind::Heli?1.3:1.45);
         const double Part=FMath::Clamp(Speed/FMath::Max(1.,Limit),0.,1.), Whole=270.;
         Arc(Dash::Ring,X,Y,D-14.,135.,135.+Whole,Ink(0x050f2c,.85f),Ink(0x050f2c,.85f));
         Stamp(Dash::Ticks,X,Y,D-14.,D-14.,Ink(0xbfd6ff,.75f));
@@ -141,25 +132,25 @@ void FSketch::Meters(bool Launching)
             Disc(X+FMath::Cos(T)*R,Y+FMath::Sin(T)*R,24.,White);
         }
         // How hard it turns: right up to the change of gear.
-        const double Revs=glass::Slide(glass::Id(KRoll),Host && Pawn->Samen?Pawn->Samen->Buddies[G.company.host].Now.revs:G.motion.revs,18.);
+        const double Revs=glass::Slide(glass::Id(KRoll),G.motion.revs,18.);
         Arc(Dash::Thin,X,Y,D*.635,135.,135.+Whole,Ink(0x050f2c,.7f),Ink(0x050f2c,.7f));
         Arc(Dash::Thin,X,Y,D*.635,135.,135.+Whole*FMath::Clamp(Revs,0.,1.),Ink(0x36d06b),Revs>.86?Coral:Mixed(Ink(0x36d06b),Lemon,(Revs-.3)/.5));
         Label(FString::FromInt(FMath::RoundToInt(Speed*3.6)),X-2.,Y-7.,50.,White,true,112.);
         Label(TEXT("KM/U"),X,Y+31.,12.,Ink(0xbfdbff));
         const double Hot=1.+.75*Push+(Push>.1?.10*FMath::Sin(Now*31.)+.06*FMath::Sin(Now*47.):0.);
-        if(!Host) Mark(Dash::Play::Flame,X+(Pad?20.:30.),Y+78.-9.*Push,40.*Hot,44.*Hot,3.*Beat);
-        if(!Host) Key(Pad?TEXT("RB"):TEXT("Shift"),X-(Pad?18.:24.),Y+82.,28.);
+        Mark(Dash::Play::Flame,X+(Pad?20.:30.),Y+78.-9.*Push,40.*Hot,44.*Hot,3.*Beat);
+        Key(Pad?TEXT("RB"):TEXT("Shift"),X-(Pad?18.:24.),Y+82.,28.);
         // From his own seat, and back behind it. The first times it hops, until he has found it.
         {
             const bool Within=Pawn->OwnSeat.Wants(G); const double Tap=FMath::Clamp(1.-Pawn->SeatShow.Pressed*3.,0.,1.), Hop=Pawn->SeatShow.Pressed>90. && Speed<1.?3.*FMath::Abs(FMath::Sin(Now*2.4)):0.;
             const double Bx=X+52., By=Y-150.-Hop, Size=80.*(1.-.10*FMath::Sin(PI*Tap));
             Peek(Bx,By,Size,Within,true);
             // And what his other hand can do.
-            if(!Pad || Host || (!G.Flying() && G.Ride().kind!=Kind::Heli)) Worp(X-38.,Y-146.,62.*(1.+.10*Pawn->MaatShown.Swing),Helper::ToyOf(Type),G.weather.white>.2,Pawn->MaatShown.bWorks);
+            if(!Pad || (!G.Flying() && G.Ride().kind!=Kind::Heli)) Worp(X-38.,Y-146.,62.*(1.+.10*Pawn->MaatShown.Swing),Helper::ToyOf(G.Ride()),G.weather.white>.2,Pawn->MaatShown.bWorks);
         }
     }
     // On foot, and beside a friend who drives: the same button, by itself in the corner.
-    if((Walking || (Pawn->OwnSeat.rides && !Host)) && !Launching && !G.toybox.open && (Pawn->OwnSeat.rides || Pawn->PerchSort>=0 || seat::Eyes::Free(G))) {
+    if((Walking || Pawn->OwnSeat.rides) && !Launching && !G.toybox.open && (Pawn->OwnSeat.rides || Pawn->PerchSort>=0 || seat::Eyes::Free(G))) {
         const bool Rides1=Pawn->OwnSeat.rides, Within=Pawn->PerchSort>=0?Pawn->OwnPerch.wish[Pawn->PerchSort]:Rides1?Pawn->OwnSeat.Wants(G):Pawn->OwnEyes.wish;
         const double Tap=FMath::Clamp(1.-FMath::Min(Pawn->OwnEyes.asked,Pawn->OwnSeat.asked)*3.,0.,1.), Aside=glass::Slide(glass::Id(KHeight,1),(G.airborne && (G.skydive || G.chute)) || G.Swimming()?1.:0.,9.);
         Peek(W-62.-92.*Aside,H-58.,68.*(1.-.10*FMath::Sin(PI*Tap)),Within,Rides1);
@@ -167,7 +158,7 @@ void FSketch::Meters(bool Launching)
     }
     // The height: in whatever flies, and under the parachute it counts down.
     const bool Dropping=Walking && G.airborne && (G.skydive || G.chute), Under=G.Swimming() && Pawn->Lore.WordsTime<=0.;
-    const bool High=(Aloft && (Host?Host->aloft:G.airborne)) || Dropping;
+    const bool High=(Aloft && G.airborne) || Dropping;
     const double Up=glass::Slide(glass::Id(KHeight),(High || Under) && !Launching?1.:0.,9.);
     static bool bWet=false; if(High || Under) bWet=Under;
     if(Up>.01) {
@@ -177,7 +168,7 @@ void FSketch::Meters(bool Launching)
             Gauge(*this,X,Y,196.,1.-FMath::Sqrt(FMath::Clamp(Depth/30.,0.,1.)),Below?Dash::Play::Diver:Dash::Play::Swimmer,FString::Printf(TEXT("%.0f M"),Depth),Ink(0x7fe9ff),Ink(0x1f74f5),Beat*4.);
         } else {
             const double Tall=FMath::Max(0.,Dropping?P.z-G.Floor(P.x,P.y,P.z):P.z);
-            Gauge(*this,X,Y,196.,FMath::Sqrt(FMath::Clamp(Tall/700.,0.,1.)),Dropping?Dash::Play::Glide:Type.trick==Trick::Gift?Dash::Play::Sleigh:Family(Sort),FString::Printf(TEXT("%.0f M"),Tall),Ink(0x9ad7ff),Ink(0x36d06b),Dropping?Beat*5.:0.);
+            Gauge(*this,X,Y,196.,FMath::Sqrt(FMath::Clamp(Tall/700.,0.,1.)),Dropping?Dash::Play::Glide:G.Ride().trick==Trick::Gift?Dash::Play::Sleigh:Family(Sort),FString::Printf(TEXT("%.0f M"),Tall),Ink(0x9ad7ff),Ink(0x36d06b),Dropping?Beat*5.:0.);
         }
     }
 }
@@ -296,7 +287,7 @@ void FSketch::Hurray()
     }
     case Toast::Boom: Symbol=Dash::Play::Boom; Cry=TEXT("KABOEM!"); Under=TEXT("Niks aan de hand"); break;
     case Toast::Fresh: Symbol=Dash::Play::Gift; Cry=TEXT("EEN NIEUWE!"); Under=TEXT("Stap maar weer in"); break;
-    case Toast::Skydive: Symbol=Dash::Play::Jump; Cry=TEXT("SPRING!"); Under=!Pad?TEXT("E  Parachute"):bank::Sony()?TEXT("Driehoek: parachute"):TEXT("Y  Parachute"); break;
+    case Toast::Skydive: Symbol=Dash::Play::Jump; Cry=TEXT("SPRING!"); Under=Pad?TEXT("Y  Parachute"):TEXT("E  Parachute"); break;
     default: Symbol=Dash::Play::Glide; Cry=TEXT("GELAND!"); Under=TEXT("Mooi gedaan"); break;
     }
     // It lands with a bounce, and leaves upwards.
@@ -325,7 +316,6 @@ void AIslandHUD::DrawHUD()
     if(!Sheet) Sheet=LoadObject<UTexture2D>(nullptr,Dash::Asset);
     if(!Sheet) return;
     if(!PlaySheet) PlaySheet=LoadObject<UTexture2D>(nullptr,Dash::Play::Asset);
-    if(!bHomeAsked) { bHomeAsked=true; HomeSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/House/T_House_Plaatjes.T_House_Plaatjes")); }
     if(!WorkSheet) WorkSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Island/Scenery/T_WesthavenWork.T_WesthavenWork"));
     FSketch Pen(this,Canvas,Pawn);
     glass::Step(Pen.Dt);
@@ -339,7 +329,7 @@ void AIslandHUD::DrawHUD()
     ON_SCOPE_EXIT { Pen.Confetti(); Pen.Curtain(); };
     Pawn->Zones.Reset();
     Pawn->Desk=FVector2D(Pen.W,Pen.H);
-    if(Pawn->bWaking || Pen.Nacht()) return;
+    if(Pawn->bWaking) return;
     if(Pawn->bFilm) { Pen.Cinema(); return; }
     if(Pawn->bMap) { Pen.Chart(); return; }
     if(Pawn->bDress) { Pen.Closet(); return; }
@@ -373,8 +363,7 @@ void FSketch::Playing()
     // What he can do besides waits until he has stood still for a moment, so that nothing flits in and out as he walks about.
     static double Rest=9.; Rest=Speed<1. && !Launching?(G.airborne?FMath::Min(Rest,.3):Rest+Dt):0.;
     bCalm=Rest>.45 || (Pawn->bTest && Still);
-    Kijker();
-    if(!Launching) { SamenGame(); SamenKijk(); SamenChest(); SamenHeads(); SamenHand(); SamenSticker(); SpelGlas(); Boekje(); }
+    if(!Launching) { SamenGame(); SamenKijk(); SamenChest(); SamenHeads(); SamenHand(); SamenSticker(); SpelGlas(); }
     Meters(Launching);
     RailBoard(!Launching && Pawn->Lore.WordsTime<=0.);
     if(!Racing) Purse(bCalm && !Launching);
@@ -574,24 +563,18 @@ void FSketch::Ask() const
     const bool ByRail=G.rail.aboard>=0 || (Walking && (G.rail.Boardable(G,Front)>=0 || G.rail.AtLever(G)>=0));
     const double Px=Middle+Wide*.5-54., Py=Y-15.+Beat*2.5;
     const TCHAR* Deed=Walking?Pawn->NookWords(G.nook):nullptr;
-    if(Walking && G.slaap.On()) Mark(Dash::Play::Sun,Px,Py-2.,92.,92.,Now*8.);                       // out of bed: the sun, not a parachute
-    else if(Jumping || (G.space.aboard && Verb==TEXT("Springen!"))) Mark(Dash::Play::Glide,Px,Py-4.,108.,108.,-4.);
-    else if(G.dieren.Busy()) Mark(Dash::Play::Dino,Px,Py-4.,100.,96.,-4.);
-    else if(Walking && Verb==TEXT("Klaar") && (G.Playing() || Pawn->HomeLife.Scope>0.)) Mark(Dash::Play::StepOut,Px,Py,112.,96.,-3.);
+    if(Jumping || (G.space.aboard && Verb==TEXT("Springen!"))) Mark(Dash::Play::Glide,Px,Py-4.,108.,108.,-4.);
     else if(Walking && G.rail.AtWheel(G)) Mark(Dash::Play::Chest,Px,Py-2.,104.,100.,-4.);
     else if(ByRail) Mark(Dash::Play::Train,Px,Py,104.,96.,-4.);
     else if(G.space.trip==Spaceport::Floating) {
         const auto There=G.ruimte.Near(G); using O=Ruimte::Offer;
-        Mark(There==O::Sledge?Dash::Play::Sleigh:There==O::Zoef?Dash::Play::Rocket:There==O::Off?Dash::Play::StepOut:There==O::Lights?Dash::Play::Star:There==O::Flag?Dash::Play::Flag:There==O::Bite?Dash::Play::Pizza:Dash::Play::House,Px,Py,96.,92.,-4.);
+        Mark(There==O::Sledge?Dash::Play::Rocket:There==O::Off?Dash::Play::StepOut:There==O::Lights?Dash::Play::Star:There==O::Flag?Dash::Play::Flag:There==O::Bite?Dash::Play::Pizza:Dash::Play::House,Px,Py,96.,92.,-4.);
     }
     else if(G.space.aboard || G.space.AtLift(G) || G.space.AtButton(G)) Mark(Dash::Play::Rocket,Px,Py,96.,96.,-6.);
     else if(G.space.AtSuit(G)) Mark(Dash::Play::Shirt,Px,Py,92.,90.,-6.);
     else if(const auto Dino=G.dinos.Near(G); Walking && Dino!=Dinos::Offer::Nothing && Dino!=Dinos::Offer::Stroke) Mark(Dino==Dinos::Offer::Melon || Dino==Dinos::Offer::Mount || Dino==Dinos::Offer::Off?Dash::Play::Dino:Dino==Dinos::Offer::Down?Dash::Play::Again:Dash::Play::Jump,Px,Py-4.,100.,96.,-4.);
-    else if(const auto Dier=G.dieren.Near(G); Walking && (Dier==Dieren::Offer::Mount || Dier==Dieren::Offer::Achter || Dier==Dieren::Offer::Off || Dier==Dieren::Offer::Pick)) Mark(Dier==Dieren::Offer::Pick?Dash::Play::Hug:Dash::Play::Dino,Px,Py-4.,100.,96.,-4.);
-    else if(Walking && (Dier==Dieren::Offer::Appel || Dier==Dieren::Offer::Gooi)) Mark(Dier==Dieren::Offer::Gooi?Dash::Play::Ball:Dash::Play::Gift,Px,Py-4.,94.,94.,-4.);
-    else if(const TCHAR* Yard=Pawn->WerfWords(); Walking && Yard) Mark(WerfPicture(G,Verb),Px,Py-4.,104.,96.,-4.);
+    else if(const TCHAR* Yard=Pawn->WerfWords(); Walking && Yard) Mark(Verb==TEXT("Springen!")?Dash::Play::Glide:G.werf.Near(G)==Werf::Offer::Board || G.werf.Near(G)==Werf::Offer::Wand?Dash::Play::Plane:G.werf.Near(G)==Werf::Offer::Crane || G.werf.Near(G)==Werf::Offer::Winch?Dash::Play::Crane:G.werf.Near(G)==Werf::Offer::Boat?Dash::Play::Glide:Verb==TEXT("Boem!")?Dash::Play::Boom:Verb==TEXT("Hap!")?Dash::Play::Dino:Verb==TEXT("Verfkanon!")?Dash::Play::Paint:Dash::Play::StepOut,Px,Py-4.,104.,96.,-4.);
     else if(Walking && G.schat.Near(G)) Mark(Dash::Play::Chest,Px,Py-2.,104.,100.,-4.);
-    else if(const TCHAR* Story=Walking?Pawn->RegieWords():nullptr; Story && Verb==Story) Mark(RegiePicture(G),Px,Py-3.,104.,100.,-4.);
     else if(const TCHAR* Toy=Walking?Pawn->HamletWords():nullptr; Toy && Verb==Toy) Mark(Verb==TEXT("Slaan!")?Dash::Play::Music:Verb==TEXT("Blazen!")?Dash::Play::Horn:Verb==TEXT("Toveren!")?Dash::Play::Flame:Verb==TEXT("Spuiten!")?Dash::Play::Rain:Dash::Play::Jump,Px,Py-3.,98.,96.,-4.);
     else if(Walking && Verb==TEXT("Aaien")) Mark(Dash::Play::Hug,Px,Py-4.,104.,100.,-3.);
     else if(Weide::Toy Toy=Weide::None; Walking && [&] { int Side=0; if(G.spel.busy) Toy=G.spel.Play().weide.me.on; else G.spel.Play().weide.Near(G,Toy,Side); return Toy!=Weide::None; }()) Mark(G.spel.busy?Dash::Play::StepOut:Toy==Weide::Wip?Dash::Play::Jump:Toy==Weide::Plons?Dash::Play::Drop:Toy==Weide::Trek?Dash::Play::Palm:Toy==Weide::Zwaai?Dash::Play::Glide:Toy==Weide::Koe?Dash::Play::Hug:Dash::Play::Pins,Px,Py-4.,98.,96.,-4.);

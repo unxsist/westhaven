@@ -416,13 +416,13 @@ void AIslandPilot::AnimateRailway(double Dt)
     RailThings(Dt,Eye);
     RailPeople(Dt,Eye);
     // Only to measure what it costs, in a list of pictures: railkaal=1 without the glass, 2 without the carriages, 4 without the lamps in them, 8 without the halls,
-    // 16 the halls with the panes of before, that ask every lamp and mirror in the neighbourhood (now they mirror the sky and the sun and nothing else), 32 the halls without a shadow, 64 no people of the railway, 128 a shadow for everybody who sits in a train (added up).
+    // 16 the halls with panes that mirror only the sky and the sun, 32 the halls without a shadow, 64 no people of the railway (added up).
     if(const int Bare=int(IslandTune(TEXT("railkaal"),0.));Bare || S.Bare) {
         for(R::FShell& Shell:S.Shells) { if(Shell.Glass) Shell.Glass->SetVisibility(!(Bare&3)); if(Shell.Body) Shell.Body->SetVisibility(!(Bare&2)); }
         for(auto* Each:S.HallGlass) Each->SetVisibility(!(Bare&9));
         for(auto* Each:S.Halls) Each->SetVisibility(!(Bare&8));
         if((Bare^S.Bare)&16) {
-            static TArray<UMaterialInterface*> First; const bool bSky=!(Bare&16);
+            static TArray<UMaterialInterface*> First; const bool bSky=(Bare&16)!=0;
             auto* Sky=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Rail/MI_glasdak.MI_glasdak"),nullptr,LOAD_NoWarn|LOAD_Quiet);
             if(Sky) for(int i=0;i<S.HallGlass.Num();i++) { if(!First.IsValidIndex(i)) { Cupboard.AddUnique(S.HallGlass[i]->GetMaterial(0)); First.Add(S.HallGlass[i]->GetMaterial(0)); } S.HallGlass[i]->SetMaterial(0,bSky?Sky:First[i]); }
         }

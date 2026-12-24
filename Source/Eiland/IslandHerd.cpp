@@ -1,38 +1,11 @@
 #include "IslandHerd.h"
 #include "IslandSim.h"
 #include "IslandTraffic.h"
-#include "IslandShape.h"
-#include "IslandSites.h"
 #include <algorithm>
 #include <cmath>
 
 namespace island
 {
-const std::vector<Herds::Field>& Herds::Fields()
-{
-    static const std::vector<Field> fields=[]() {
-        using shape::Biome;
-        std::vector<Field> t;
-        const auto flat=[](double x,double y) {
-            const double z=Terrain(x,y); if(z<2.4 || Snowfield(x,y,z)>.25 || Reserved(x,y) || SiteAt(x,y,45.)) return false;
-            double away=0.,high=0.,along=0.; int which=0; if(RoadNear(x,y,24.,away,high,which,along)) return false;
-            for(int k=0;k<12;k++) { const double r=k%2?26.:13.,a=k*.5236,q=Terrain(x+r*std::cos(a),y+r*std::sin(a)); if(std::abs(q-z)>.21*r || q<1.2) return false; }
-            return true;
-        };
-        const auto good=[&](double x,double y) { return shape::Part(Biome::Meadow,x,y)+shape::Part(Biome::Heath,x,y)+shape::Part(Biome::Flowers,x,y)>=.55 && flat(x,y); };
-        // The four of the old island, where the land still has room for them.
-        for(const Field& f:std::initializer_list<Field>{{-860.,690.,Kind::Cow,9},{-590.,-575.,Kind::Sheep,12},{420.,360.,Kind::Horse,5},{620.,-430.,Kind::Sheep,9}}) if(flat(f.x,f.y)) t.push_back(f);
-        unsigned dice=20261223u; const auto roll=[&]() { dice=dice*1664525u+1013904223u; return double(dice>>8)*(1./16777216.); };
-        for(const CountryRoad& way:CountryRoads()) if(way.rank<3) for(double s=140.;s<RoadLength(way)-100.;s+=70.) for(double side:{-1.,1.,-2.1,2.1}) {
-            if(t.size()>=34) return t;
-            double yaw=0.; const Waypoint p=RoadAt(way,s,&yaw); const double off=side*(34.+22.*roll()),x=p.x-off*std::sin(yaw),y=p.y+off*std::cos(yaw); bool near=false;
-            for(const Field& f:t) near|=std::hypot(f.x-x,f.y-y)<340.;
-            if(near || !good(x,y)) continue;
-            const double luck=roll(); const Kind kind=luck<.42?Kind::Cow:luck<.76?Kind::Sheep:Kind::Horse; t.push_back({x,y,kind,kind==Kind::Cow?8:kind==Kind::Sheep?11:5});
-        }
-        return t; }();
-    return fields;
-}
 namespace herd
 {
 constexpr double Cell=2.;
@@ -191,7 +164,7 @@ void Herds::Step(Game& g,double dt)
 
     for(size_t fi=0;fi<flocks.size();fi++) {
         Flock& f=flocks[fi];
-        if(!f.awake || f.led>=0) continue;
+        if(!f.awake) continue;
         const herd::Nature& is=herd::Of(f.kind);
         // Where the flock is and how many of them are frightened.
         double mx=0.,my=0.; int count=0,scared=0;

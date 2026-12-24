@@ -29,29 +29,17 @@ def plan():
     nooks.append(("bakeend", x - 3.6, y, .165, 0, 1.6))
     lamps.append((x + 1.0, y, BH - .35, 8, 1, .82, .55, 45))
     for cx, cy, n in CLIMB:
-        s(cx - 1.22, cx + 1.22, cy - 6.1, cy + 6.2, -1, n * BH)                              # up to the last step of the flight that ends there
+        s(cx - 1.22, cx + 1.22, cy - 6.1, cy + 6.1, -1, n * BH)
     # flight one stands in the street beside the first box; two and three on the boxes
     x0, y0 = CLIMB[0][0] - 1.22 - .64, CLIMB[0][1] + 4.6
     stairs.append((x0, y0, 0, x0, y0 - RUN, BH, WIDE))
-    s(x0 - WIDE, x0 + WIDE + .10, y0 - RUN - 1.1, y0 - RUN, BH - .12, BH)                     # against the box, without a gap
+    s(x0 - WIDE, x0 + WIDE, y0 - RUN - 1.1, y0 - RUN, BH - .12, BH)
     pieces.append(("SM_WerfKadeTrap", False, x0, y0, 0, -PI / 2))
     for k in (0, 1):
         cx, cy, n = CLIMB[k]
         top = cy - 6.18
         stairs.append((cx - .5, top + RUN, n * BH, cx - .5, top, (n + 1) * BH, WIDE))
         pieces.append(("SM_WerfKadeTrapKort", False, cx - .5, top + RUN, n * BH, -PI / 2))
-    for p, q in list(zip(CHUTE, CHUTE[1:]))[2:]:                                              # the chute itself, closed to the ground where he would walk through it; its end stays free
-        if math.dist(q, CHUTE[-1]) < 1.0:
-            continue
-        n = max(1, round(math.dist(p, q) / 1.1))
-        for k in range(n):
-            e, f = [[p[i] + (q[i] - p[i]) * (k + o) / n for i in range(3)] for o in (0, 1)]
-            d = math.dist(e[:2], f[:2]) or 1.0
-            u, v = abs(f[0] - e[0]) / d, abs(f[1] - e[1]) / d
-            hx, hy, top = d / 2 * u + .78 * v, d / 2 * v + .78 * u, min(e[2], f[2]) - .06
-            low = top - .3 if top - .3 > .55 else -.1
-            if top > .1:
-                s((e[0] + f[0]) / 2 - hx, (e[0] + f[0]) / 2 + hx, (e[1] + f[1]) / 2 - hy, (e[1] + f[1]) / 2 + hy, low, top)
     pieces.extend([("SM_WerfBakHol", False, x, y, 0, PI), ("SM_WerfKoker", False, 0, 0, 0, 0)])
     # rails on the highest box, open at the chute and at the steps
     cx, cy, n = CLIMB[2]

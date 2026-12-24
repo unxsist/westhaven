@@ -43,11 +43,6 @@ void AIslandPilot::AnimateSlaap(double Dt)
     // For the pictures (slaap= in a list): he lies there already, so many seconds.
     if(!bTest || IslandTune(TEXT("slaap"),0.)<.5) T.bGave=false;
     else if(Dt>0. && !S.On() && Game.hoist<=0. && S.Begin(Game,"bed")) { T.bGave=true; Game.hoist=.001; S.at=IslandTune(TEXT("slaap"),0.); }
-    // And wek=1..4: the last game ended in that bed.
-    if(const int Bed=bTest?int(IslandTune(TEXT("wek"),0.)):0; Bed<1) T.bRung=false; else if(!T.bRung && Dt>0.) { T.bRung=true; T.Early=FMath::Min(Bed,Slaap::Beds)-1; }
-    // He put himself to bed when the last game ended: this one begins there, behind the title.
-    if(T.Early>=0 && !bTitle && !bFilm && !bWaking) { if(S.Wake(Game,T.Early)) ViewYaw=Slaap::Bed(T.Early).yaw; T.Early=-1; }
-    if(S.On()) { T.Slept=S.bed; T.SleptAt=Now; } else if(T.Slept>=0 && T.Early<0 && (Now-T.SleptAt>240. || T.SleptAt>Now)) T.Slept=-1;      // four minutes later he is up and about
     const bool bOn=S.On(), bLies=bOn && Game.hoist<=0.; const bool bShip=bOn && S.bed>=2;
     for(int b=0;b<Slaap::Beds;b++) { S.taken[b]=false; for(const auto& M:T.Mates) S.taken[b]|=M.Who>=0 && M.Bed==b && Now-M.Heard<9. && M.Heard<=Now; }
     // ---- What happens once.
@@ -60,7 +55,6 @@ void AIslandPilot::AnimateSlaap(double Dt)
             // The stars on his ceiling come out.
             if(S.bed<2 && Thuiswerk->Lamplight!=1) { Thuiswerk->Lamplight=1; Thuiswerk->LampSince=0.; T.bLamp=true; Sounds.Play(ESound::magic_sparkle,.35,0.,.8); }
         }
-        if(S.earlies!=T.Earlies) { T.Woken=S.mornings-1; Game.weather.Set(Game.weather.now,8.); Voice.Say(TEXT("huis_morgen"),3.,4.); Sounds.Play(ESound::rooster_crow,.45,0.,1.,.9); Sounds.Play(ESound::chime_star,.3,0.,1.,.3); }
         if(S.wriggles!=T.Wriggles) { T.Shimmy=0.; Sounds.Play(ESound::leaf_burst,.20,0.,.9); }
         if(S.mornings!=T.Mornings) {
             const bool bLate=Game.weather.Night()>.3 || Game.weather.hour>17.;
@@ -73,7 +67,7 @@ void AIslandPilot::AnimateSlaap(double Dt)
             if(S.mornings!=T.Woken) { ++Lore.Cheered; Sounds.Play(ESound::kids_yay,.4,0.,1.15); }
         }
     }
-    T.bKnown=true; T.Lies=S.lies; T.Mornings=S.mornings; T.Ups=S.ups; T.Wriggles=S.wriggles; T.Earlies=S.earlies;
+    T.bKnown=true; T.Lies=S.lies; T.Mornings=S.mornings; T.Ups=S.ups; T.Wriggles=S.wriggles;
     if(!bOn && T.bLamp) { T.bLamp=false; Thuiswerk->Lamplight=0; }
     // ---- The friends know which bed.
     if(HomeOthers.Num() && HomeTold.Num()<16 && (S.bed!=T.Told || (bOn && (Now>T.NextTell || T.NextTell>Now+4.)))) { T.Told=S.bed; T.NextTell=Now+2.5; HomeTold.Add({FName(TEXT("slaap")),uint32(S.bed+1),FVector(P.x,P.y,P.z)}); }
@@ -84,16 +78,10 @@ void AIslandPilot::AnimateSlaap(double Dt)
         if(!bUsed) for(const auto& M:T.Mates) if(M.Who>=0 && M.Bed==b && Now-M.Heard<9. && M.Heard<=Now)
             for(const FOther& Mate:HomeOthers) bUsed|=Mate.Who==M.Who && FVector::Dist2D(Mate.At,FVector(Bed.x,Bed.y,Bed.z))<.8 && FMath::Abs(Mate.At.Z-Bed.z)<1.;
         double& K=T.Cover[b]; const double Was=K; K=Dt<=0. || T.bGave?double(bUsed):FMath::Clamp(K+(bUsed?Dt/.55:-Dt/.28),0.,1.);
-        // The bear makes room: with a little hop to the far side of the pillow, where he does not sit before the sleeper's face, and there he lies down as well.
-        if(auto* Bear=b<2?T.Bears[b]:nullptr; Bear && (K>0. || Was>0.)) {
-            const double Go=FMath::SmoothStep(0.,1.,K), Side=b?-1.:1., Rubs=bMine?FMath::Exp(-T.Shimmy*4.)*FMath::Abs(FMath::Sin(T.Shimmy*13.)):0.;
-            const FVector Sits(HomeX+2.52,HomeY+(b?20.45:14.35),HomeZ+5.6), Lies(Bed.x-.36,Bed.y+Side*.40,HomeZ+5.70);
-            Bear->SetWorldLocationAndRotation((FMath::Lerp(Sits,Lies,Go)+FVector(0.,0.,.26*FMath::Sin(PI*Go)+.07*Rubs))*100.,FQuat::Slerp(FRotator(0.,b?17.:9.,0.).Quaternion(),FRotator(58.,-Side*16.,Side*6.*FMath::Sin(Now*.9)).Quaternion(),Go));
-        }
         if(K<=0.) { if(Was>0. || Dt==0.) Sheet->SetVisibility(false); continue; }
         if(!Sheet->IsVisible()) Sheet->SetVisibility(true);
-        const double Up=FMath::SmoothStep(0.,1.,K), Tall=bMine?FMath::Clamp(HeroTall,.8,1.35):1., Breath=.02+.022*FMath::Sin(Now*2.*PI/3.6+b*1.7)+(bMine?.22*FMath::Abs(S.turn):0.), Rub=bMine?FMath::Exp(-T.Shimmy*5.)*FMath::Sin(T.Shimmy*34.):0.;
-        const FVector Size((.30+.70*Up)*Tall,1.+.03*Rub,(.40+.60*Up)*(Tall+Breath)); const FVector At(Bed.x+.92*Tall-.92*Size.X,Bed.y+.018*Rub,Bed.z);
+        const double Up=FMath::SmoothStep(0.,1.,K), Tall=bMine?FMath::Clamp(HeroTall,.8,1.35):1., Breath=.035*FMath::Sin(Now*2.*PI/3.6+b*1.7), Rub=bMine?FMath::Exp(-T.Shimmy*5.)*FMath::Sin(T.Shimmy*34.):0.;
+        const FVector Size((.30+.70*Up)*Tall,1.+.03*Rub,(.40+.60*Up)*(Tall+Breath)); const FVector At(Bed.x+.84*Tall-.84*Size.X,Bed.y+.018*Rub,Bed.z);
         Sheet->SetWorldTransform(Aan(FTransform(FRotator(0.,2.2*Rub,0.),At*100.,Size),b>=2));
     }
     // ---- The dream. The newest photographs, in the order in which it happened; without any it is whatever is on television.

@@ -466,7 +466,7 @@ void kept()
 
 int main(int argc,char**)
 {
-    std::setvbuf(stdout,nullptr,_IONBF,0);
+    std::setvbuf(stdout,nullptr,_IOLBF,0);
     loud=argc>1;
     if(std::getenv("ONLY")) { knocked(); return 0; }
     sums();

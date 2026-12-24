@@ -1,7 +1,7 @@
 // The magic pencil. Whatever he scribbles can be ridden: never too steep, no bend too sharp, never in the ground, never through a
 // road with cars; it never stops half way and always lets him out. What he drew stays, small, and is the same tomorrow.
 //   Potlood            all checks
-//   Potlood teken DIR  writes the test lines to DIR, for a picture
+//   Potlood teken DIR  writes the test lines to DIR, for a picture (work/potlood/teken.py)
 #include "IslandSim.h"
 #include "IslandCityPlaces.h"
 #include "IslandAtlas.h"
@@ -27,11 +27,7 @@ namespace
 constexpr double Tau=6.283185307179586;
 int bad=0;
 void Say(bool yes,const char* what,const std::string& more="") { if(!yes) { ++bad; std::printf("FAIL  %s  %s\n",what,more.c_str()); } }
-#ifdef _WIN32      // there is no such clock there: the time since the program began (std::clock counts wall time on Windows) is what comes closest
-double Clock() { return double(std::clock())*1.e3/CLOCKS_PER_SEC; }
-#else
 double Clock() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t); return t.tv_sec*1.e3+t.tv_nsec*1.e-6; }     // of this test alone: the machine is shared
-#endif
 std::string F(const char* f,double a=0.,double b=0.,double c=0.,double d=0.) { char t[200]; std::snprintf(t,sizeof t,f,a,b,c,d); return t; }
 // The mouth of a tunnel: there it comes up out of the ground.
 bool Mouth(const pen::Line& l,int i) { const int n=int(l.nodes.size()); for(int k=-9;k<=9;k++) { const int j=l.closed?(i+k+n)%n:std::max(0,std::min(n-1,i+k)); if(l.nodes[size_t(j)].tag&pen::Tunnel) return true; } return false; }
@@ -96,11 +92,11 @@ void Judge(const Game& g,const Line& l,const std::string& name)
         if(near && i%2==0) std::printf("    %4d  %8.1f %8.1f  line %6.2f ground %6.2f road %s tag %d\n",i,q.x,q.y,q.z,Surface(q.x,q.y),on?F("%.2f",h).c_str():"-",int(q.tag)); }
     if(std::getenv("PRAAT")) std::printf("  %-22s %4d m%s %d loops %d leaps %5.1f s  turn %.3f twist %.3f  up %.2f down %.2f  under %.2f  road %.2f  g %.1f..%.1f side %.1f  v %.1f..%.1f  self %.0f  posts %zu  %s\n",name.c_str(),n,l.closed?" round":"",l.loops,l.leaps,l.lasts,w.turn,w.twist,w.up,w.down,w.ground,w.road,w.heavy,w.light,w.side,w.slow,w.fast,w.self,l.posts.size(),deep>.3?where.c_str():"");
     Say(w.gap<.06,"a metre is a metre",name+F(" %.3f",w.gap)+hole);
-    Say(w.turn<1.45/std::min({s.radius,s.hill,s.dale}) || l.loops>0,"no bend too sharp",name+F(" %.3f",w.turn)+sharp);
+    Say(w.turn<1.4/std::min({s.radius,s.hill,s.dale}) || l.loops>0,"no bend too sharp",name+F(" %.3f",w.turn)+sharp);
     Say(w.turn<(l.sort==pen::Sort::Lamps?.30:.24),"no kink",name+F(" %.3f",w.turn));
     Say(w.twist<.36,"no jerk sideways",name+F(" %.3f",w.twist));
     Say(w.up<s.up*1.12+.05 && w.down<s.down*1.12+.05,"never too steep",name+F(" %.2f %.2f",w.up,w.down));
-    Say(w.ground<(l.sort==pen::Sort::Slide || l.sort==pen::Sort::River?.9:l.sort==pen::Sort::Mine?1.15:.5),"not in the ground",name+F(" %.2f ",w.ground)+where);
+    Say(w.ground<(l.sort==pen::Sort::Slide || l.sort==pen::Sort::River?.8:l.sort==pen::Sort::Mine?1.05:.45),"not in the ground",name+F(" %.2f ",w.ground)+where);
     Say(w.road<(l.sort==pen::Sort::Zip?2.6:1.),"the cars fit under it",name+F(" %.2f",w.road)+cross);
     Say(w.slow>3.,"it never stops half way",name+F(" %.1f",w.slow));
     Say(w.heavy<5.6 && w.light>-1.6,"not too heavy, not too light",name+F(" %.1f %.1f",w.heavy,w.light));
@@ -213,7 +209,7 @@ struct Play {
         for(int i=0;i<90*60 && g->airborne;i++) Step();
         Wait(3.); const Pose& p=g->fleet[Foot];
         Say(!g->airborne || g->swim,"he stands with both feet on the ground afterwards",name+F(" %.1f %.1f %.1f",p.x,p.y,p.z));
-        Say(g->Swimming() || !g->Obstructed(p.x,p.y,p.z+.05,.3),"and nowhere inside something",name+F(" %.2f %.2f %.2f",p.x,p.y,p.z)+F(" free at %.0f %.0f %.0f cm",g->Obstructed(p.x,p.y,p.z+.05,.28)?0.:28.,g->Obstructed(p.x,p.y,p.z+.05,.2)?0.:20.,g->Obstructed(p.x,p.y,p.z+.05,.05)?0.:5.));
+        Say(g->Swimming() || !g->Obstructed(p.x,p.y,p.z+.05,.3),"and nowhere inside something",name);
         const double bx=p.x,by=p.y; double most2=0.; for(double way:{0.,1.57,3.14,4.71}) { g->fleet[Foot].yaw=way; Control c; c.go=1.; for(int i=0;i<90;i++) { Step(c); most2=std::max(most2,std::hypot(g->fleet[Foot].x-bx,g->fleet[Foot].y-by)); } }
         Say(most2>1.5,"he can walk away",name+F(" %.1f",most2));
     }
@@ -407,10 +403,7 @@ void Unrolls()
         for(const Line& l:p.g->pencil.lines) { Say(!l.open,"every road is finished",p.name); if(l.nodes.size()>8) { const auto& e=l.nodes; double gap=0.; for(size_t i=1;i<e.size();i++) gap=std::max(gap,std::hypot(e[i].x-e[i-1].x,e[i].y-e[i-1].y)); Say(gap<1.3,"and whole",p.name+F(" %.2f",gap)); } }
     }
     { Play p("he gets out up there"); const Vehicle v=Car(p,-1000,62,0.); p.Wait(.5); p.Take(); Control c; c.go=1.; c.up=1.; for(int i=0;i<60*8;i++) p.Step(c); Control stop; stop.brake=1.; for(int i=0;i<60*5 && p.g->fleet[size_t(v)].speed>.3;i++) { p.Step(stop); }
-      const double z=p.g->fleet[size_t(v)].z; p.Press(); p.Wait(3.); const Pose& me=p.g->fleet[Foot]; Say(p.g->active==Foot,"he is out",p.name); std::printf("  out at %.1f, stands at %.1f; the car at %.1f\n",z,me.z,p.g->fleet[size_t(v)].z); Say(std::abs(me.z-z)<2.5,"he stands on the road beside it",p.name+F(" %.1f %.1f",me.z,z)); Say(std::abs(p.g->fleet[size_t(v)].z-z)<2.5,"and his car stays there too",p.name+F(" %.1f %.1f",p.g->fleet[size_t(v)].z,z)); 
-      // All of it wiped away: his car does not stay behind in the sky, it comes down and stands there, level.
-      if(p.g->active==Foot && v!=p.g->active) { p.g->pencil.Clear(*p.g); double jump=0.,at=p.g->fleet[size_t(v)].z; for(int i=0;i<60*20;i++) { p.Step(); jump=std::max(jump,std::abs(p.g->fleet[size_t(v)].z-at)); at=p.g->fleet[size_t(v)].z; } const Pose& car=p.g->fleet[size_t(v)];
-        Say(car.z>-.1 && std::abs(car.z-p.g->Floor(car.x,car.y,car.z+.3))<.1 && std::abs(car.pitch)<.05,"his car comes down when the road is wiped away",p.name+F(" %.1f floor %.1f pitch %.2f",car.z,p.g->Floor(car.x,car.y,car.z+.3),car.pitch)); Say(jump<.15,"gently",p.name+F(" %.2f",jump)); } }
+      const double z=p.g->fleet[size_t(v)].z; p.Press(); p.Wait(3.); const Pose& me=p.g->fleet[Foot]; Say(p.g->active==Foot,"he is out",p.name); std::printf("  out at %.1f, stands at %.1f; the car at %.1f\n",z,me.z,p.g->fleet[size_t(v)].z); Say(std::abs(me.z-z)<2.5,"he stands on the road beside it",p.name+F(" %.1f %.1f",me.z,z)); Say(std::abs(p.g->fleet[size_t(v)].z-z)<2.5,"and his car stays there too",p.name+F(" %.1f %.1f",p.g->fleet[size_t(v)].z,z)); }
     { Play p("back and forth on his own road up there"); // he backs up, comes back, and goes on at its end: it stays one road, and it carries him all the time
       const Vehicle v=Car(p,-1000,62,0.); p.Wait(.5); p.Take(); Control up; up.go=1.; up.up=1.; for(int i=0;i<60*6;i++) p.Step(up); Control level; level.go=1.; for(int i=0;i<60*3;i++) p.Step(level);
       double air=0.,low=1.e9; const auto step=[&](const Control& c) { p.Step(c); const Pose& me=p.g->fleet[size_t(v)]; air+=p.g->airborne && me.z-p.g->Floor(me.x,me.y,me.z)>.6?1./60.:0.; low=std::min(low,me.z); };
@@ -501,20 +494,15 @@ void Wilds(int third)
 {
     struct Spot2 { const char* name; double x,y; }; const auto city=[](const char* n,const char* place) { const auto* s=wijk::Find(place); return s?Spot2{n,s->x,s->y}:Spot2{n,-1000.,62.}; };
     const Spot2 spots[]={{"home",-1000,62},city("town","nieuw/plein"),city("old town","oud/Markt"),city("harbour","nieuw/haven"),city("park","nieuw/Stadspark"),{"mountain",SummitX+260.,SummitY+420.},{"summit",SummitX,SummitY},{"beach",BeachX,BeachY},{"runway",325,60},{"volcano",VolcanoX+260.,VolcanoY-120.},{"at sea",-420,300}};
-    double slow=0.; int n=0,loops=0,leaps=0,all=0,good=0; double metres=0.;
+    double slow=0.; int n=0,loops=0,leaps=0; double metres=0.;
     int where=0; for(const Spot2& s:spots) { if(where++%3!=third) continue; for(int k=0;k<pen::Sorts;k++) {
         Play p(std::string("surprise ")+s.name+" "+pen::Of(pen::Sort(k)).id,s.x,s.y,k*.9); p.g->pencil.sort=pen::Sort(k); p.g->pencil.open=true;
         Control c; c.pen.wild=true; p.Step(c); for(int i=0;i<16;i++) p.Step(); slow=std::max(slow,p.worst); p.g->pencil.Finish(*p.g);
         Say(p.g->pencil.lines.size()==1,"there is always something",p.name); if(p.g->pencil.lines.empty()) continue;
-        const Line& l=p.g->pencil.lines[0]; Judge(*p.g,l,p.name); Posts(p); ++n;
-        // He has to see it come: a good piece of it lies before him, and not at the other end of the world.
-        { const double yaw=k*.9; int before=0; double least=1.e9; for(const Node& q:l.nodes) { const double dx=q.x-s.x,dy=q.y-s.y,off=std::hypot(dx,dy); least=std::min(least,off); double a=std::atan2(dy,dx)-yaw; a=std::remainder(a,6.283185307179586); before+=off>8. && off<260. && std::abs(a)<.62; }
-          ++all; good+=before>=20; if(before<20) std::printf("  little to see: %-34s %3d m of it before him, nearest %.0f m\n",p.name.c_str(),before,least); }
-        loops+=l.loops; leaps+=l.leaps; metres+=l.Long();
+        const Line& l=p.g->pencil.lines[0]; Judge(*p.g,l,p.name); Posts(p); ++n; loops+=l.loops; leaps+=l.leaps; metres+=l.Long();
         if(k==0) { p.Wait(1.); p.Ride(); }
     } }
-    Say(good>=all*85/100,"a surprise stands before his eyes",F("%.0f",good)+F(" of %.0f",all));
-    std::printf("surprises: %d, %d in his view, %.0f m each, %d loopings, %d leaps, the press takes %.1f ms at most\n",n,good,metres/std::max(1,n),loops,leaps,slow);
+    std::printf("surprises: %d, %.0f m each, %d loopings, %d leaps, the press takes %.1f ms at most\n",n,metres/std::max(1,n),loops,leaps,slow);
 }
 // What it costs, with everything full.
 void Cost()

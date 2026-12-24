@@ -36,11 +36,6 @@ void AIslandPilot::SpeelHeard(int Who,const FTouch& What)
     if(Sort==1) S.Follow(FMath::Clamp(What.At.Z,0.,1.e6),int(What.Seed>>4),What.At.X,What.At.Y,FMath::Clamp(double(What.A),-9.,9.),FMath::Clamp(double(What.B),-9.,9.),What.C,What.D);
     else if(Sort==2) S.Far(int(What.Seed>>4&1u),What.A,What.B);
     else if(Sort==5) KastHeard(What);
-    else if(Sort==7) KofferHeard(What);
-    else if(Sort==8) BakKnock(1+Who%80,What.At);
-    else if(Sort==9) PaddoHeard(1+Who%80,What);
-    else if(Sort==10) WereldPress(1+Who%80,What.At);
-    else if(Sort==6) Thuiswerk->Koortje.K.Friend(int(What.Seed>>4&15u),What.B>.5f,What.A+.15/Koor::Beat);
     else if(Sort==3) { Thuiswerk->Speel.Flash=1.; if(FVector::Dist(FVector(LinerX+Speel::BoothX,LinerY+Speel::BoothY,Speel::Ground),EyeIn(true)*1.)<30.) Sounds.Play(ESound::camera_flash,.3); }
 }
 

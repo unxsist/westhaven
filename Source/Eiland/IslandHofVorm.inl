@@ -1,6 +1,6 @@
 // Made by Tools/gevel/vorm.py out of Tools/gevel/hof.py. Do not edit.
 struct Kind { const char* model; double r; };
-constexpr Kind Kinds[]={{"gevel/HofDoolhof",11.60},{"gevel/HofDraak",11.20},{"gevel/HofGiraf3",8.60},{"gevel/HofGiraf4",8.60},{"gevel/HofGroente",11.60},{"gevel/HofLaars",8.60},{"gevel/HofOctopus",11.20},{"gevel/HofOlifant",8.60},{"gevel/HofSchip",11.60},{"gevel/HofSlak",8.60},{"gevel/HofTafel",11.40},{"gevel/HofTrein",11.60},{"gevel/HofWalvis",11.40},{"gevel/HofZand",11.60}};
+constexpr Kind Kinds[]={{"gevel/HofDoolhof",11.60},{"gevel/HofDraak",11.20},{"gevel/HofGroente",11.60},{"gevel/HofLaars",8.60},{"gevel/HofOctopus",11.20},{"gevel/HofOlifant",8.60},{"gevel/HofSchip",11.60},{"gevel/HofSlak",8.60},{"gevel/HofTafel",11.40},{"gevel/HofTrein",11.60},{"gevel/HofWalvis",11.40},{"gevel/HofZand",11.60}};
 constexpr double Largest=11.60,Smallest=8.60;
 struct Thing { const char* model; Toy kind; double x,y,z,turn,size; int note; };            // in the metres of the model
 constexpr Thing Things[]={
@@ -9,8 +9,6 @@ constexpr Thing Things[]={
     {"gevel/HofDoolhof",Toy::Mushroom,-2.05,-3.40,0.05,0.000,0.70,7},
     {"gevel/HofDoolhof",Toy::Tulip,0.00,-15.70,0.05,0.000,1.00,0},
     {"gevel/HofDoolhof",Toy::Honk,8.20,-13.65,0.05,0.000,1.00,2},
-    {"gevel/HofGiraf3",Toy::Gong,3.90,-14.00,0.05,0.000,1.00,2},
-    {"gevel/HofGiraf4",Toy::Gong,-3.90,-14.00,0.05,0.000,1.00,2},
     {"gevel/HofGroente",Toy::Tulip,5.60,-3.20,0.05,0.000,0.90,0},
     {"gevel/HofGroente",Toy::Tulip,8.00,-5.50,0.05,0.000,0.80,4},
     {"gevel/HofGroente",Toy::Pump,-9.00,-6.90,0.05,0.800,0.90,0},
@@ -47,12 +45,6 @@ constexpr Body People[]={
     {"gevel/HofDoolhof",false,-1.90,-0.95,0.05,-2.955,"Wave"},
     {"gevel/HofDraak",true,2.30,-13.00,0.05,-2.159,"Hop"},
     {"gevel/HofDraak",false,-3.00,-3.00,0.05,2.595,"Photo"},
-    {"gevel/HofGiraf3",true,3.20,-9.80,28.00,-2.614,"Wave"},
-    {"gevel/HofGiraf3",false,5.60,-7.80,0.05,1.713,"Photo"},
-    {"gevel/HofGiraf3",true,-3.20,-15.00,0.05,-0.464,"Point"},
-    {"gevel/HofGiraf4",true,-3.20,-9.80,28.00,2.614,"Wave"},
-    {"gevel/HofGiraf4",false,-5.60,-7.80,0.05,-1.713,"Photo"},
-    {"gevel/HofGiraf4",true,3.20,-15.00,0.05,0.464,"Point"},
     {"gevel/HofGroente",true,0.40,-3.20,0.05,2.749,"Hop"},
     {"gevel/HofGroente",false,-1.00,-2.40,0.05,-2.823,"Photo"},
     {"gevel/HofLaars",true,4.10,-3.90,0.05,-0.395,"Hop"},
@@ -79,10 +71,6 @@ struct Blow { const char* model; Act act; double x,y,z,dx,dy,dz; };
 const Blow Blows[]={
     {"gevel/HofDoolhof",Act::Petals,0.25,-11.60,5.95,0.000,0.000,1.000},
     {"gevel/HofDraak",Act::Smoke,1.71,-6.90,1.25,-0.026,0.876,0.482},
-    {"gevel/HofGiraf3",Act::Petals,0.00,-11.50,32.00,0.000,-0.958,0.287},
-    {"gevel/HofGiraf3",Act::Bubbles,-4.80,-8.00,19.20,-0.600,0.000,0.800},
-    {"gevel/HofGiraf4",Act::Petals,0.00,-11.50,32.00,0.000,-0.958,0.287},
-    {"gevel/HofGiraf4",Act::Bubbles,4.80,-8.00,19.20,0.600,0.000,0.800},
     {"gevel/HofGroente",Act::Rain,-0.70,-10.00,6.60,0.000,0.000,1.000},
     {"gevel/HofLaars",Act::Frogs,4.60,-2.70,0.10,0.000,0.000,1.000},
     {"gevel/HofLaars",Act::Frogs,-4.90,-3.60,0.10,0.000,0.000,1.000},
@@ -101,8 +89,6 @@ struct Chute { const char* model; double tx,ty,tz,ex,ey,ez; };
 const Chute Chutes[]={
     {"gevel/HofDoolhof",-0.80,-11.60,2.97,-9.50,-16.30,0.32},
     {"gevel/HofDraak",-7.24,-9.97,2.99,1.72,-7.20,0.34},
-    {"gevel/HofGiraf3",3.29,-4.38,18.06,0.07,-3.04,0.34},
-    {"gevel/HofGiraf4",-3.29,-4.38,18.06,-0.07,-3.04,0.34},
     {"gevel/HofGroente",0.90,-13.60,3.99,-1.55,-6.20,0.35},
     {"gevel/HofLaars",-0.60,-9.55,4.70,4.15,-4.60,0.35},
     {"gevel/HofOctopus",1.50,-8.67,2.77,6.99,-5.83,0.34},

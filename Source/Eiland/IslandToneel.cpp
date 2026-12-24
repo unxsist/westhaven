@@ -125,7 +125,7 @@ bool Toneel::Step(Game& g,const Control& c,double dt)
     if(act==Leap) me.yaw=Turned(looks+spin); else me.yaw=Turned(me.yaw+Turned(looks-me.yaw)*(1.-std::exp(-dt*18.)));
     me.speed=me.vz=me.pitch=me.bank=0.; g.airborne=false; g.airTime=0.; g.motion.gait=0.; g.motion.squat=0.; g.motion.landing=0.;
     g.motion.lean+=(0.-g.motion.lean)*(1.-std::exp(-dt*7.));
-    g.framing.hold=true; g.framing.x=LinerX+x*.45; g.framing.y=LinerY+s.y; g.framing.z=s.z+(place?1.7:1.55); g.framing.yaw=-Tau*.25; g.framing.tilt=place?.13:.12; g.framing.away=place?8.4:8.;       // over the heads of the people
+    g.framing.hold=true; g.framing.x=LinerX+x*.45; g.framing.y=LinerY+s.y; g.framing.z=s.z+(place?1.7:1.55); g.framing.yaw=-Tau*.25; g.framing.tilt=place?.07:.045; g.framing.away=place?9.5:9.2;
     return true;
 }
 }

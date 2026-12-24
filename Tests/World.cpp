@@ -61,8 +61,7 @@ static void Swims()
     // R brings him ashore.
     Control reset; reset.reset=true;
     g.Step(reset,1./30.);
-    if(g.swim || g.Player().z<1.35) std::printf("  R from the sea: %.1f %.1f %.2f\n",g.Player().x,g.Player().y,g.Player().z);
-    assert(!g.swim && g.Player().z>1.35);       // on the dry part of the nearest beach (Nearest in IslandSim.cpp: 1.4)
+    assert(!g.swim && g.Player().z>2.);
 
     // Out of the harbour: he swims against the pier and pulls himself up.
     g.fleet[Foot]={PierX-12.,150.,Game::Float,0.};

@@ -91,7 +91,7 @@ def krabduim(s):
 
 
 # ------------------------------------------------------------------ the shell with the pearl
-def schelpvlak(ri, ro, n=306, m=72, a0=-9., a1=189., ribben=17, diep=2.7):
+def schelpvlak(ri, ro, n=136, m=26, a0=-9., a1=189., ribben=17, diep=2.7):
     a = np.radians(np.linspace(a0, a1, n + 1))
     t = np.linspace(0, 1, m + 1)
     A, T = np.meshgrid(a, t, indexing="ij")
@@ -139,7 +139,7 @@ def schelppoort():
 
 def parel():
     p = Part()
-    ell(p, (0, 0, 0), (1.45, 1.45, 1.45), rgb("#fff3ea", .8), "bol", 64, 40)
+    ell(p, (0, 0, 0), (1.45, 1.45, 1.45), rgb("#fff3ea", .8), "bol", 40, 26)
     return p
 
 

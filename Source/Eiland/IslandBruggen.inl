@@ -24,7 +24,7 @@ void FIslandBuilder::Bruggen()
             }
             auto* Sheet=Part<UProceduralMeshComponent>(); Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision); Sheet->SetCastShadow(false);
             Sheet->CreateMeshSection_LinearColor(0,V,I,N,Uv,Deep,TArray<FVector2D>(),TArray<FVector2D>(),TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false,false);
-            Sheet->SetMaterial(0,Pawn->Living(MaterialNamed(TEXT("Ocean"))));      // the sea itself is only made after the bridges (GroundMesh): asked for its skin, there was none, and at high water a chessboard of 648 by 432 metres lay in the bay (mooi)
+            if(Pawn->Waters.Num()) Sheet->SetMaterial(0,Pawn->Waters[0]->GetMaterial(0));
             Sheet->SetVisibility(false); Sheet->ComponentTags.Add(TEXT("Zacht")); B.Vloed=Sheet; B.Los.Add(nullptr); B.Was.Add(FVector(1.e9)); B.Gloed.Add(-1.f); continue;
         }
         auto* One=KitPiece(nullptr,TEXT("Bruggen"),UTF8_TO_TCHAR(L.mesh),FVector(L.x,L.y,L.z),L.yaw); B.Los.Add(One); B.Was.Add(FVector(1.e9)); B.Gloed.Add(-1.f);

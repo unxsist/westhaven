@@ -364,8 +364,6 @@ def texture(folder, file, bump=False):
     path = folder + "/" + name
     if lib.does_asset_exist(path):
         return lib.load_asset(path)
-    if file.stem == "black" and file.stat().st_size < 100 and (root / "Art" / "Cabin" / "black.png").exists():
-        file = root / "Art" / "Cabin" / "black.png"          # this one had come out white (Tools/ImportCabin.py)
     item = bring(folder, file)
     here = item.get_path_name().split(".")[0]
     if here != path:

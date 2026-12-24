@@ -65,7 +65,7 @@ def tong(p, W, col="#e85a6a"):
     p.put(q)
 
 
-def klaar(k, cel=.15, ruw=.012, grof=1.1, shine=.25, extra=None, **a):
+def klaar(k, cel=.15, ruw=.04, grof=1.1, shine=.25, extra=None, **a):
     p = Part()
     k.af(p, cel, ruw=ruw, grof=grof, kleur=.06, shine=shine, **a)
     if extra:
@@ -100,7 +100,7 @@ def eendkop():
         for t in (-1, 1):                                  # ribbons at the back
             q.box(t * .5 - .18, t * .5 + .18, -2.75, -2.62, -1.7, .3, "stof" if False else "lint", "#d8322b", .02)
         p.put(q, [(-.9, -2.7, 12.55)], R=rotx(-.10) @ roty(-.17))
-    return klaar(k, shine=.8, ruw=.012, extra=pet)
+    return klaar(k, shine=.8, ruw=.02, extra=pet)
 
 
 def eendstaart():
@@ -115,7 +115,7 @@ def eendstaart():
         for i in range(3):
             k.buis([(s * 7.7, -1.2 + .3 * i, 7.0 - 1.35 * i), (s * 8.0, -4.2 + .5 * i, 7.5 - 1.45 * i), (s * 7.7, -7.0 + .9 * i, 8.6 - 1.6 * i)], [1.05, .95, .28], EEND2, .25)
     gang(k, W, H, rond=.6)
-    return klaar(k, shine=.8, ruw=.012)
+    return klaar(k, shine=.8, ruw=.02)
 
 
 # ------------------------------------------------------------------ the beaver: two teeth hang over the river, his tail stands up as a slab
@@ -148,7 +148,7 @@ def beverkop():
         q.pipe([(0, -2.6, .9), (0, -1.9, 2.05), (0, 0, 2.62), (0, 1.9, 2.05), (0, 2.6, .9)], .24, "gloss", "#ffd75a", 10)
         q.box(-1.5, 1.5, 2.4, 4.0, .02, .2, "gloss", "#ffc21a", .08)
         p.put(q, [(.5, -2.6, 12.0)], R=rotx(-.12) @ roty(.12))
-    return klaar(k, ruw=.012, grof=.6, shine=.1, extra=rest)
+    return klaar(k, ruw=.07, grof=.6, shine=.1, extra=rest)
 
 
 def beverstaart():
@@ -175,7 +175,7 @@ def beverstaart():
         w = Part()
         q.af(w, .11, ruw=.03, grof=.6, kleur=.06, shine=.4)
         p.put(w, [(0, -4.6, 10.2)], R=rotx(.30))
-    return klaar(k, ruw=.012, grof=.6, shine=.1, extra=staart)
+    return klaar(k, ruw=.07, grof=.6, shine=.1, extra=staart)
 
 
 # ------------------------------------------------------------------ the otter: a round face with whiskers, a snorkel mask on its forehead
@@ -207,7 +207,7 @@ def otterkop():
         p.pipe(np.column_stack([np.cos(a) * 6.0, .75 - 3.4 * np.sin(a) * 0 - 2.6 * np.abs(np.cos(a)) ** 2, 8.8 + 2.35 * np.sin(a)]), .20, "gloss", "#ff5a36", 8)
         p.pipe([(6.7, -1.0, 7.6), (7.2, -.8, 10.4), (7.1, -.9, 13.6)], .28, "gloss", "#ffd21f", 12)       # and the snorkel
         p.pipe([(7.1, -.9, 13.2), (7.1, -.9, 13.9)], .34, "gloss", "#ff5a36", 12)
-    return klaar(k, ruw=.012, grof=.6, shine=.35, extra=rest)
+    return klaar(k, ruw=.06, grof=.6, shine=.35, extra=rest)
 
 
 def otterstaart():
@@ -217,7 +217,7 @@ def otterstaart():
     voet(k, W, OTTER, 2.5, 4.6, 0, 4.6)
     k.buis([(0, -1.0, 7.0), (0, -4.6, 9.0), (1.0, -7.4, 11.8), (3.4, -8.0, 14.2), (6.2, -7.4, 14.0), (7.0, -7.0, 12.2)], [3.2, 2.3, 1.75, 1.3, .9, .3], OTTER2, .9)
     gang(k, W, H, rond=.6)
-    return klaar(k, ruw=.012, grof=.6, shine=.35)
+    return klaar(k, ruw=.06, grof=.6, shine=.35)
 
 
 # ------------------------------------------------------------------ the crocodile of the red hills: a cowboy hat, and teeth that are quite blunt
@@ -259,7 +259,7 @@ def krokkop():
         A, R_ = np.meshgrid(a, r, indexing="ij")
         rr = 3.2 + 2.7 * R_
         z = 1.15 * R_ ** 2 * np.cos(A) ** 2 - .35 * R_ ** 1.5 * np.sin(A) ** 2
-        S = np.stack([rr * np.cos(A), rr * np.sin(A) * np.where(np.sin(A) > 0, .92, 1.0), z], 2)          # in front it ends before the eyes
+        S = np.stack([rr * np.cos(A), rr * np.sin(A) * 1.12, z], 2)
         q.sheet(S + [0, 0, .1], "klei", rgb("#b87a3e"), None, True, flip=False)
         q.sheet(S - [0, 0, .1], "klei", rgb("#8f5a2a"), None, True, flip=True)
         q.pipe(S[:-1, -1], .14, "klei", rgb("#a56a32"), 8, True)
@@ -269,8 +269,8 @@ def krokkop():
         b.af(q, .13, ruw=.02, kleur=.05)
         q.lathe([(3.34, .15), (3.42, .2), (3.36, .95), (3.28, 1.0)], "lint", "#d8322b", 44)
         q.ball((0, 3.45, .6), (.55, .14, .55), "goud", "#ffcf4a", 5 * 4, 10)
-        p.put(q, [(.4, -5.2, 11.55)], R=rotx(-.05) @ roty(.10))
-    return klaar(k, cel=.17, ruw=.012, grof=.8, shine=.35, extra=rest)
+        p.put(q, [(.4, -4.4, 11.55)], R=rotx(-.05) @ roty(.10))
+    return klaar(k, cel=.17, ruw=.05, grof=.8, shine=.35, extra=rest)
 
 
 def krokstaart():
@@ -292,7 +292,7 @@ def krokstaart():
         for y in (-2.4, 0, 2.4):
             k.bol((x, y, 4.8 + 4.8 * math.sqrt(max(0, 1 - (x / 10.6) ** 2 - (y / 5.6) ** 2))), (.8, .75, .4), KROK2, .25)
     gang(k, W, H, rond=.6)
-    return klaar(k, cel=.17, ruw=.012, grof=.8, shine=.35)
+    return klaar(k, cel=.17, ruw=.05, grof=.8, shine=.35)
 
 
 # ------------------------------------------------------------------ the frog of the racers: a mouth from ear to ear, a helmet with goggles
@@ -321,7 +321,7 @@ def kikkerkop():
             q.ball((s * 1.12, 2.55, 1.15), (.95, .45, .7), "gloss", "#8fd8f0", 20, 12)
             q.pipe([(s * 1.12 + 1.0 * math.cos(t), 2.72 - .1 * abs(math.cos(t)), 1.15 + .76 * math.sin(t)) for t in np.linspace(0, 2 * PI, 26)[:-1]], .13, "gloss", "#e2251f", 8, True)
         p.put(q, [(0, -2.9, 10.55)], R=rotx(-.12))
-    return klaar(k, cel=.17, ruw=.012, grof=1.0, shine=.75, extra=rest)
+    return klaar(k, cel=.17, ruw=.03, grof=1.0, shine=.75, extra=rest)
 
 
 def kikkerstaart():
@@ -349,7 +349,7 @@ def kikkerstaart():
             w = Part()
             words(w, "1", 0, .0, 0, 2.3, "#14181a", .1, "gloss", .3)
             p.put(w, [(0, -4.5, 7.7)], R=rotz(PI) @ rotx(-.0))
-    return klaar(k, cel=.17, ruw=.012, grof=1.0, shine=.75, extra=nummer)
+    return klaar(k, cel=.17, ruw=.03, grof=1.0, shine=.75, extra=nummer)
 
 
 # ------------------------------------------------------------------ on the road: three metres of deck with the skin of the animal as its parapet
@@ -358,38 +358,38 @@ def dek(soort):
     rng = np.random.default_rng(len(soort) * 7)
     X = 1.5
     huid_, donker, buik = dict(eend=(EEND, EEND2, SNAVEL), bever=(BEVER, BEVER2, BEVERBUIK), otter=(OTTER, OTTER2, OTTERBUIK), krok=(KROK, KROK2, KROKBUIK), kikker=(KIKKER, KIKKER2, KIKKERBUIK))[soort]
-    p.box(-X, X, -RAND + .1, RAND - .1, -.36, -.02, "klei", rgb(buik, .2), 0)          # thin: he has to float under it with his camera
+    p.box(-X, X, -RAND + .1, RAND - .1, -.62, -.02, "klei", rgb(buik, .2), 0)
     for x in (-1.0, 0., 1.0):                              # ribs under it, for whoever floats by and looks up
-        p.pipe([(x, y, -.33 - .05 * math.cos(y / RAND * PI / 2)) for y in np.linspace(-RAND + .3, RAND - .3, 14)], .10, "klei", rgb(tone(buik, .88), .2), 8)
+        p.pipe([(x, y, -.60 - .16 * math.cos(y / RAND * PI / 2)) for y in np.linspace(-RAND + .3, RAND - .3, 14)], .16, "klei", rgb(tone(buik, .88), .2), 8)
     for s in (-1, 1):
         y = s * (RAND - .20)
         def rug(h, r, c, golf=0.):                         # the round top
             p.pipe([(x, y, h + golf * math.sin((x + X) / 3 * 2 * PI)) for x in np.linspace(-X, X, 13)], r, "klei", rgb(c, .4), 12, caps=False)
         if soort == "eend":                                # rows of feathers
-            p.box(-X, X, y - .13, y + .13, -.55, 1.0, "klei", rgb(donker, .4), 0)
+            p.box(-X, X, y - .13, y + .13, -.9, 1.0, "klei", rgb(donker, .4), 0)
             for t in (-1, 1):
-                for r, z in enumerate((-.24, .06, .36, .66, .94)):
+                for r, z in enumerate((-.78, -.36, .06, .48, .88)):
                     for i in range(4):
                         x = -X + (i + (.5 if r % 2 else 0.)) * .75 + .1875
-                        p.ball((x, y + t * (.13 + .012 * r), z), (.41, .075, .33), "klei", rgb((EEND, "#ffdb4a", "#ffc81a")[(i + r) % 3], .6), 16, 10)
+                        p.ball((x, y + t * (.13 + .012 * r), z), (.41, .075, .40), "klei", rgb((EEND, "#ffdb4a", "#ffc81a")[(i + r) % 3], .6), 16, 10)
             rug(1.05, .20, EEND)
         elif soort == "bever":                             # gnawed logs, one on another
-            p.box(-X, X, y - .10, y + .10, -.50, .9, "klei", rgb(BEVER2, .1), 0)
-            for r, z in enumerate((-.34, -.01, .32, .65, .97)):
+            p.box(-X, X, y - .10, y + .10, -.9, .9, "klei", rgb(BEVER2, .1), 0)
+            for r, z in enumerate((-.70, -.28, .14, .56, .96)):
                 for t in (-1, 1):
                     k = r * .37 % 1.5
                     c = ("#a8713f", "#8f5c32", "#b98350")[(r + (t > 0)) % 3]
                     q = y + t * .10
-                    p.cyl((-X, q, z), (X, q, z), .19, "stam", tone(c, 1.), 12, caps=False)
+                    p.cyl((-X, q, z), (X, q, z), .215, "stam", tone(c, 1.), 12, caps=False)
                     x = -1.1 + (r * 1.13 + (t > 0) * .8) % 2.4                                   # where he has gnawed
                     p.lathe([(.23, -.34), (.15, -.10), (.15, .10), (.23, .34)], "klei", rgb("#e9c48c", .1), 14, (0, 0, 0)) if False else None
                     p.ball((x, q + t * .10, z), (.26, .14, .16), "klei", rgb("#ecca94", .15), 12, 8)
         elif soort == "otter":                             # wet fur, a fish on every field
-            p.box(-X, X, y - .14, y + .14, -.55, 1.0, "klei", rgb(OTTER, .4), 0)
+            p.box(-X, X, y - .14, y + .14, -.9, 1.0, "klei", rgb(OTTER, .4), 0)
             for t in (-1, 1):
                 for i in range(15):
                     x = -X + .1 + i * .2
-                    p.pipe([(x + .05 * math.sin(z * 5 + i), y + t * .14, z) for z in np.linspace(-.52, .95, 6)], .055, "klei", rgb(OTTER2 if i % 3 else OTTER, .5), 6)
+                    p.pipe([(x + .05 * math.sin(z * 5 + i), y + t * .14, z) for z in np.linspace(-.85, .95, 7)], .055, "klei", rgb(OTTER2 if i % 3 else OTTER, .5), 6)
                 f = y + t * .22
                 p.ball((-.08, f, .34), (.56, .10, .27), "gloss", "#6fc3dc", 22, 12)
                 p.ball((-.16, f + t * .015, .26), (.44, .10, .17), "gloss", "#eaf7fb", 18, 10)
@@ -398,20 +398,20 @@ def dek(soort):
                 p.ball((-.40, f + t * .085, .42), (.07, .05, .07), "gloss", ZWART, 10, 7)
             rug(1.02, .21, OTTER2, .05)
         elif soort == "krok":                              # scales, and a comb on top
-            p.box(-X, X, y - .13, y + .13, -.55, 1.0, "klei", rgb(KROK, .4), 0)
+            p.box(-X, X, y - .13, y + .13, -.9, 1.0, "klei", rgb(KROK, .4), 0)
             for t in (-1, 1):
-                for r, z in enumerate((-.36, .0, .36, .72)):
+                for r, z in enumerate((-.70, -.25, .20, .65)):
                     for i in range(5):
                         x = -X + .3 + i * .6
-                        p.ball((x, y + t * .13, z), (.27, .09, .175), "klei", rgb((KROK, KROK2, "#66b04a")[(i * 2 + r) % 3], .5), 12, 8)
+                        p.ball((x, y + t * .13, z), (.27, .09, .20), "klei", rgb((KROK, KROK2, "#66b04a")[(i * 2 + r) % 3], .5), 12, 8)
             rug(1.0, .18, KROK)
             for i in range(3):
                 x = -1. + i
                 p.lathe([(.26, 0), (.20, .16), (.10, .30), (.001, .36)], "klei", rgb(KROK2, .4), 10, (x, y, 1.08))
         else:                                              # smooth and green with spots
-            p.box(-X, X, y - .14, y + .14, -.55, 1.0, "klei", rgb(KIKKER, .75), 0)
+            p.box(-X, X, y - .14, y + .14, -.9, 1.0, "klei", rgb(KIKKER, .75), 0)
             for t in (-1, 1):
-                for x, z, r in ((-1.05, .55, .30), (-.25, .1, .22), (.55, .62, .34), (1.1, -.1, .26), (-.7, -.28, .24), (.4, -.36, .18)):
+                for x, z, r in ((-1.05, .55, .30), (-.25, .1, .22), (.55, .62, .34), (1.1, -.1, .26), (-.7, -.5, .28), (.4, -.55, .2)):
                     p.ball((x, y + t * .13, z), (r, .055, r * .9), "klei", rgb(KIKKER2 if r < .3 else "#e8e04a", .8), 16, 8)
             rug(1.0, .24, KIKKERBUIK)
         p.box(-X, X, s * (RAND - .62) if s > 0 else -RAND + .34, RAND - .34 if s > 0 else -(RAND - .62), -.02, .07, "steenrond", "#cfc6b4", .02)       # a kerb
@@ -515,8 +515,7 @@ def vlaggenlijn():
     p.pipe(np.column_stack([x, 0 * x, z]), .03, "touw", WHITE, 6)
     for i in range(20):
         u, h = (x[i] + x[i + 1]) / 2, (z[i] + z[i + 1]) / 2
-        p.sheet(np.array([[[u - .21, 0, h], [u + .21, 0, h]], [[u - .02, .03, h - .55], [u + .02, .03, h - .55]]]), "vlagdoek", rgb(("#e2251f", "#ffd21f", "#2f7fe0", "#58c22f", "#ffffff")[i % 5]),
-                np.array([[[0, 0], [0, 1]], [[.4, 0], [.4, 1]]], float), False, two=True)           # the wind takes hold with U: none at the line, a little at the tip
+        p.sheet(np.array([[[u - .21, 0, h], [u + .21, 0, h]], [[u - .02, .03, h - .55], [u + .02, .03, h - .55]]]), "vlagdoek", rgb(("#e2251f", "#ffd21f", "#2f7fe0", "#58c22f", "#ffffff")[i % 5]), None, False, two=True)
     return dwars(p)
 
 

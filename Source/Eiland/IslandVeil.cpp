@@ -1,10 +1,9 @@
 // What the lens would cut open is not drawn at all, and comes back when the lens is past it: a branch, a lamp post, a stall
 // disappears as a whole, never half (its shadow stays). The crown of a tree between him and the lens goes the same way.
-// What drives, sails, flies or is parked does not disappear (only while the lens stands in the middle of it): it turns to glass, and only when there is no other way (sight::Hiding
+// What drives, sails, flies or is parked never disappears: it turns to glass, and only when there is no other way (sight::Hiding
 // in IslandView.h, played in Tests/Beside.cpp). Walls, floors, houses and the ground are not here: the camera itself stays out
 // of those (IslandView.cpp).
 #include "IslandGame.h"
-#include "IslandSolid.h"
 #include "IslandView.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -61,7 +60,7 @@ void AIslandPilot::WeaveVeil()
         for(const auto* Each:ToyMesh) bToy|=Each==Row;
         for(const auto* Each:Making.Row) bToy|=Each==Row;
         if(bToy) continue;
-        const FString Name=Mesh->GetName(); const std::string Known(TCHAR_TO_ANSI(*Name));
+        const FString Name=Mesh->GetName();
         if(Name.Contains(TEXT("grass_")) || Name.Contains(TEXT("flowers_"))) continue;
         // What is low or bends away by itself (Tools/Land.py, M_Grow) needs no help.
         bool bLow=false;
@@ -80,8 +79,9 @@ void AIslandPilot::WeaveVeil()
             const FIntVector Foot(FMath::RoundToInt(Home.GetLocation().X),FMath::RoundToInt(Home.GetLocation().Y),FMath::RoundToInt(Home.GetLocation().Z));
             if(bTree || bBush) { if(const int32* Found=Trees.Find(Foot)) Id=*Found; }
             else {
-                // Nothing as big as a house: by the same rule the lens knows what it has to stay in front of.
-                if(Stays(Known,Size.X,Size.Y,Size.Z) || (!Set && (Wide.Z<.12 || FMath::Max3(Size.X,Size.Y,Size.Z)<.06))) continue;
+                // Not a wall, not a floor and nothing as big as a house; a thin thing (a fence, a sign) may be longer.
+                const double Short=FMath::Min(Size.X,Size.Y),Long=FMath::Max(Size.X,Size.Y);
+                if(Long>(Short<.5 || Name.Contains(TEXT("rock_")) || Name.StartsWith(TEXT("SM_stone_")) || Name.Contains(TEXT("_prop_")) || Name.Contains(TEXT("haystack"))?4.6:2.6) || Size.Z>16. || (!Set && (Wide.Z<.12 || FMath::Max3(Size.X,Size.Y,Size.Z)<.06))) continue;
                 if(Set) if(const int32* Found=Whole.Find(*Set)) Id=*Found;
             }
             if(Id==INDEX_NONE) {
@@ -294,13 +294,12 @@ void AIslandPilot::DrawVeil(double Dt,bool bOwn)
                 // Its body. Between a wing and a tail, under a rotor or beside a mast there is only air: whoever walked up to
                 // his plane used to be "in" it from the moment that he came under a wing.
                 FVector Low=Box.Min*.01, Top=Box.Max*.01;
-                const double Long=Top.X-Low.X, High3=Top.Z;
+                const double Long=Top.X-Low.X;
                 const auto Slim=[&](double Side,double Tall3) { Low.Y=FMath::Max(Low.Y,-Side); Top.Y=FMath::Min(Top.Y,Side); Top.Z=FMath::Min(Top.Z,Low.Z+Tall3); };
                 if(Hull==EHull::Plane) Slim(FMath::Clamp(Long*.08,.8,3.4),FMath::Clamp(Long*.2,2.4,8.));
                 else if(Hull==EHull::Heli) { Slim(1.5,2.8); Low.X=FMath::Max(Low.X,-3.4); Top.X=FMath::Min(Top.X,3.4); }
                 else if(Hull==EHull::Boat) Top.Z=FMath::Min(Top.Z,Low.Z+FMath::Max(2.,Long*.32));
                 B.Middle=(Low+Top)*.5; B.Half=((Top-Low)*.5*FVector(.96,.95,.96)).ComponentMax(FVector(.01));
-                B.Tall=(Hull==EHull::Boat?High3:Top.Z)-B.Middle.Z;
             }
         }
         if(B.Half.IsZero()) return;
@@ -315,15 +314,6 @@ void AIslandPilot::DrawVeil(double Dt,bool bOwn)
         const bool bHide=B.Rule.Step(sight::Cuts(Glass,Size,B.bHidden?.2:0.),bBefore && sight::Behind(Glass.eye,There,Sought,Size),bParked,Dt);
         B.Frame=V.Frame;
         if(bHide!=B.bHidden) Glaze(B,bHide);
-        // The lens itself stands in it or right against it, and not just for a moment (a yacht moored right behind him, a bus he got out of): glass
-        // all over the picture tells him nothing, so then it is not drawn until the lens is out of it. All of it counts here, a wheelhouse too.
-        const double Edge=B.bAway?.8:.5;
-        const bool bIn=B.bHidden && bParked && FMath::Abs(Glass.eye.x)<Size.x+Edge && FMath::Abs(Glass.eye.y)<Size.y+Edge && Glass.eye.z>-Size.z-Edge && Glass.eye.z<B.Tall+Edge;
-        B.Within=bIn?FMath::Min(.5,B.Within+Dt):FMath::Max(0.,B.Within-Dt);
-        if(const bool bAway=B.bHidden && B.Within>(B.bAway?0.:.2); bAway!=B.bAway) {
-            B.bAway=bAway;
-            for(UStaticMeshComponent* Part:B.Parts) if(Part) Part->SetRenderInMainPass(!bAway);
-        }
     };
     const auto Shape=[](Kind Sort) { return Sort==Kind::Plane?EHull::Plane:Sort==Kind::Heli?EHull::Heli:Sort==Kind::Boat?EHull::Boat:EHull::Car; };
     for(int v=1;v<VehicleCount;v++) if(v!=Game.active) Moving(Rides[v],Shape(Game.Ride(Vehicle(v)).kind));
@@ -431,8 +421,7 @@ void AIslandPilot::Glaze(FShroud::FBody& B,bool bGlass)
     if(B.bHidden==bGlass) return;
     B.bHidden=bGlass;
     if(!bGlass) {
-        B.Rule=sight::Hiding(); B.Within=0.;
-        if(B.bAway) { B.bAway=false; for(UStaticMeshComponent* Part:B.Parts) if(Part) Part->SetRenderInMainPass(true); }
+        B.Rule=sight::Hiding();
         for(int i=0;i<B.Parts.Num();i++) if(B.Parts[i] && B.Wore.IsValidIndex(i)) {
             const auto& Wore=B.Wore[i];
             for(int m=0;m<B.Parts[i]->GetNumMaterials();m++) if(B.Parts[i]->GetMaterial(m)==RideGlass) B.Parts[i]->SetMaterial(m,Wore.IsValidIndex(m)?Wore[m]:nullptr);

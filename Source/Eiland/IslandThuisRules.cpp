@@ -64,7 +64,7 @@ void Thuis::Rail(double s,double& x,double& y,double& yaw)
 
 void Thuis::Roll(double dt,bool awake)
 {
-    hurry=std::max(0.,hurry-dt); if(geleid) return;
+    hurry=std::max(0.,hurry-dt);
     const double want=!awake?0.:hurry>0.?2.1:.8;
     pace+=(want-pace)*(1.-std::exp(-dt*1.6));
     train=std::fmod(train+pace*dt,Around());

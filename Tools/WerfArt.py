@@ -35,9 +35,6 @@ def make(name):
     """As in StadArt, but its version is the text of this file's piece and of the shader code it shares."""
     global mat
     f,settings,mark=BOOK[name]
-    if "sneeuw()" in mark or "lak(" in mark:                       # without gevel's picture of the snow line it would come out without snow, and stay so
-        if not lib.does_asset_exist(STAD+"/T_StadSneeuwgrens"): raise RuntimeError("WERF_FAILED no snow line: ./op-zes.sh werf beeld first")
-        mark+=" snow line, but not in the air"
     mark=digest(HELPERS,mark,*[SHARED[k] for k in sorted(SHARED) if k in mark],sorted((k,str(v)) for k,v in settings.items()))
     path=DEST+"/"+name
     if fresh(name,mark): return lib.load_asset(path)
@@ -167,11 +164,6 @@ def _():
 # ---------------------------------------------------------------- things
 SHARED["OWN_CODE"]=OWN_CODE="""
 float3 a_=abs(N); return (a_.z>.62?L.xy:a_.x>a_.y?float2(L.y,-L.z):float2(L.x,-L.z))/Span;"""
-def sneeuw():
-    """frost() of StadArt.py says snow for all that is above the snow line; what flies or hangs in the sky (planes, the space station, the way through the earth) has none."""
-    return code("return Snow*(1.-smoothstep(440.,520.,WP.z*.01));",{"Snow":frost(),"WP":node("WorldPosition")},1)
-
-
 def lak(corrugated=False):
     """The paint of machines and containers. Fourth number of a colour 0: the copy brings its own colour (custom data 0 to 2, or Tint)."""
     loc=node("LocalPosition"); up=node("VertexNormalWS"); vc=node("VertexColor"); vn=node("Transform",transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,transform_type=u.MaterialVectorCoordTransform.TRANSFORM_LOCAL)
@@ -195,7 +187,7 @@ Rough=lerp(lerp(lerp(Base,.86,r),.6,cap),.14,wet*.7);
 Metal=0.;
 return lerp(c*lerp(1.,.78,wet),float3(.86,.9,.97),cap);""",{"Fine":(fine,"RGB"),"Streak":(streak,"RGB"),"RustD":(rust,"RGB"),"C":(vc,""),"A":(vc,"A"),"L":loc,"N":up,
         "Own":code("return float3(X,Y,Z);",{"X":custom(0,1.),"Y":custom(1,1.),"Z":custom(2,1.)}),"Tint":colour("Tint",1.,1.,1.),"Rust":number("Rust",.18),"Grime":number("Grime",.7),"Fade":number("Fade",.5),"Base":number("Base",.40),
-        "Wet":dial("Wet"),"Snow":sneeuw()},3,{"Rough":1,"Metal":1})
+        "Wet":dial("Wet"),"Snow":frost()},3,{"Rough":1,"Metal":1})
     prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Rough"),MP.MP_ROUGHNESS); prop((s,"Metal"),MP.MP_METALLIC)
 
 
@@ -216,7 +208,7 @@ float lum=dot(D,float3(.3,.59,.11)), wide=saturate(Broad.r*1.9-.3);
 float3 c=lerp(D*1.5,lum.xxx*float3(1.95,1.9,1.8),lerp(.35,.8,wide))*pow(max(C,0.),2.2)*lerp(.8,1.15,wide);
 float cap=saturate(Snow*1.3-.1)*smoothstep(.55,.85,N.z), wet=Wet*saturate(N.z+.35)*(1.-cap);
 Rough=lerp(lerp(M.g*.5+.42,.6,cap),.17,wet*.8);
-return lerp(c*lerp(1.,.52,wet),float3(.86,.9,.97),cap);""",{"D":(d,"RGB"),"M":(m,"RGB"),"C":(vc,""),"N":up,"Broad":(broad,"RGB"),"Wet":dial("Wet"),"Snow":sneeuw()},3,{"Rough":1})
+return lerp(c*lerp(1.,.52,wet),float3(.86,.9,.97),cap);""",{"D":(d,"RGB"),"M":(m,"RGB"),"C":(vc,""),"N":up,"Broad":(broad,"RGB"),"Wet":dial("Wet"),"Snow":frost()},3,{"Rough":1})
     prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Rough"),MP.MP_ROUGHNESS); prop((n,"RGB"),MP.MP_NORMAL); prop((m,"R"),MP.MP_AMBIENT_OCCLUSION)
 
 
@@ -282,18 +274,6 @@ return c*(1.+.30*rim*rim);""",{"D":(d,"RGB"),"E":(e,"RGB"),"C":(vc,""),"UV":uv,"
     prop(code("return normalize(float3(A.xy*1.3+B.xy*1.6,A.z*B.z));",{"A":(n,"RGB"),"B":(f,"RGB")}),MP.MP_NORMAL)
 
 
-@material("M_WerfHemel")
-def _():
-    """For what hangs above the clouds (the space station, the moon, the rooms on the way through the earth): the colour of the model and nothing of the weather. The
-    materials of the towns lay snow on everything that is higher than the snow line."""
-    vc=node("VertexColor"); loc=node("LocalPosition")
-    prop(code("""
-float3 c=pow(max(C,0.),2.2)*Tint;
-float g=.5+.5*sin((P.x+P.y)*.55+sin(P.z*.05)*2.6+P.z*.31);
-return c*lerp(1.,.74+.42*g,Grain);""",{"C":(vc,""),"P":loc,"Tint":colour("Tint",1.,1.,1.),"Grain":number("Grain",0.)}),MP.MP_BASE_COLOR)
-    prop(number("Rough",.6),MP.MP_ROUGHNESS); prop(number("Metal",0.),MP.MP_METALLIC)
-
-
 @material("M_WerfDruppel",nanite=False,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE)
 def _():
     """A ball of water that floats: clear in the middle, bright at its edge, never quite round."""
@@ -303,16 +283,6 @@ def _():
     prop(code("return lerp(float3(.02,.05,.07),float3(.25,.42,.5),R)*.55;",{"R":(rim,"")}),MP.MP_EMISSIVE_COLOR)
     prop(code("return lerp(.20,.88,R);",{"R":(rim,"")},1),MP.MP_OPACITY); prop(node("Constant",r=.03),MP.MP_ROUGHNESS); prop(node("Constant",r=1.),MP.MP_SPECULAR)
     prop(code("return N*(sin(P.x*.045+T*2.3)+sin(P.y*.051-T*1.9)+sin(P.z*.048+T*2.7))*1.1;",{"N":up,"P":loc,"T":node("Time")}),MP.MP_WORLD_POSITION_OFFSET)
-
-
-@material("M_WerfHelder",nanite=False,two_sided=True,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE)
-def _():
-    """The glass of the wind tube: as good as nothing in the middle, a cool edge where it bends away, and threads of wind that run up along it."""
-    up=node("VertexNormalWS"); eye=node("CameraVectorWS"); loc=node("LocalPosition")
-    rim=code("return pow(1.-saturate(abs(dot(normalize(N),normalize(V)))),3.);",{"N":up,"V":eye},1)
-    wind=code("float a=atan2(P.y,P.x)*9.; float s=sin(a*3.1+sin(P.z*.004-T*1.3)*1.7)*.5+.5; float z=frac(P.z*.0011-T*.55+sin(floor(a*1.7))*7.3); return pow(s,14.)*smoothstep(0.,.25,z)*smoothstep(1.,.45,z);",{"P":loc,"T":node("Time")},1)
-    prop(code("return lerp(float3(.75,.88,.95),float3(.55,.78,.88),R);",{"R":(rim,"")}),MP.MP_BASE_COLOR)
-    prop(code("return lerp(.022,.34,R)+W*.10;",{"R":(rim,""),"W":(wind,"")},1),MP.MP_OPACITY); prop(node("Constant",r=.06),MP.MP_ROUGHNESS); prop(node("Constant",r=.6),MP.MP_SPECULAR)
 
 
 @material("M_WerfVlies",nanite=False,two_sided=True,blend_mode=u.BlendMode.BLEND_ADDITIVE,shading_model=u.MaterialShadingModel.MSM_UNLIT)
@@ -325,29 +295,6 @@ float veil=.5+.25*sin(q.x*3.1+T*.9+sin(q.y*2.3-T*.6)*1.6)+.25*sin(q.y*3.7-T*.7+s
 float r=length(P.xy)/176., ring=exp(-pow((r-Ripple*.85)/.09,2.))+.6*exp(-pow((r-Ripple*.85+.28)/.08,2.));
 float glow=.05+.22*pow(saturate(veil),4.)+.75*pow(m,2.2)+ring*1.6*saturate(1.6-Ripple);
 return lerp(float3(.10,.85,.55),float3(.35,.75,1.),veil)*glow*Gain;""",{"C":(vc,""),"P":loc,"T":node("Time"),"Ripple":number("Ripple",9.),"Gain":number("Gain",1.1)}),MP.MP_EMISSIVE_COLOR)
-
-
-@material("M_WerfStraal",nanite=False,two_sided=False,blend_mode=u.BlendMode.BLEND_ADDITIVE,shading_model=u.MaterialShadingModel.MSM_UNLIT)
-def _():
-    """The beam of a great lamp (Schijn): along u its length, soft at its edge from whatever side one looks (also along it), full of drifting haze; by day only a breath of it."""
-    wp=node("WorldPosition"); uv=node("TextureCoordinate")
-    prop(code("""
-float3 ax=normalize(Axis); float along=dot(ax,V), across=sqrt(saturate(1.-along*along));
-float h=saturate(UV.x), e=saturate(abs(dot(normalize(N),V))/max(across,.05)), deep=min(2.4,.75+.25/max(across,.08)); float3 q=WP*.01;
-float haze=.72+.28*sin(q.x*.13+q.z*.21+T*.35+sin(q.y*.11-T*.2)*1.7);
-float fall=pow(1.-h,1.5)*.9+.10*(1.-h)+.05*smoothstep(1.,.86,h);
-return Tint*pow(e,2.2)*deep*fall*haze*Power*lerp(Day,Dark,saturate(Night));""",{"WP":wp,"N":node("VertexNormalWS"),"V":node("CameraVectorWS"),"UV":uv,"T":node("Time"),"Axis":colour("Axis",1.,0.,0.),"Tint":colour("Tint",1.,.95,.84),"Power":number("Power",1.),"Day":number("Day",.10),"Dark":number("Dark",.20),"Night":dial("Night")}),MP.MP_EMISSIVE_COLOR)
-
-
-@material("M_WerfBeeld",nanite=False,two_sided=True,blend_mode=u.BlendMode.BLEND_ADDITIVE,shading_model=u.MaterialShadingModel.MSM_UNLIT)
-def _():
-    """A picture of light on the clouds (Schijn): the colour of the model, u says how faint; it lies on something that drifts, so it lives a little."""
-    vc=node("VertexColor"); uv=node("TextureCoordinate"); loc=node("LocalPosition")
-    prop(code("""
-float m=pow(saturate(1.-UV.x),1.5); float2 q=P.yz*.01;
-float cloud=.80+.20*sin(q.x*5.3+T*.5+Phase+sin(q.y*4.1-T*.33)*1.5)*sin(q.y*6.1-T*.41+sin(q.x*3.7+T*.27)*1.6);
-float grain=.94+.06*sin(q.x*31.+T*1.1)*sin(q.y*27.-T*.9);
-return C.rgb*m*cloud*grain*Power*lerp(Day,Dark,saturate(Night));""",{"C":(vc,""),"UV":uv,"P":loc,"T":node("Time"),"Phase":number("Phase",0.),"Power":number("Power",1.),"Day":number("Day",1.7),"Dark":number("Dark",1.5),"Night":dial("Night")}),MP.MP_EMISSIVE_COLOR)
 
 
 # ------------------------------------------------------ what the parts wear
@@ -397,14 +344,8 @@ for slot in ("paint","glowpaint","gloss","rubber","stone","fabric","wood","steel
 WEAR["goud"]=lib.load_asset(PLEK+"/M_PlekGoud"); WEAR["leaf"]=lib.load_asset(SHIP+"/MI_Ship_leaf"); WEAR["raam"]=lib.load_asset(STAD+"/M_StadRaam"); WEAR["scherm"]=lib.load_asset(STAD+"/M_StadScherm"); WEAR["glass"]=lib.load_asset(SHIP+"/MI_Ship_glass")
 for slot,name in dict(golf="MI_Plek_golf",staal="MI_Plek_staal",roest="M_PlekStaal",doek="M_PlekDoek",touw="MI_Plek_touw",plank="MI_Plek_plank",plankdonker="MI_Plek_plankdonker",steen="MI_Plek_steen",steenrond="MI_Plek_steenrond",leien="MI_Plek_leien",brugbol="M_PlekBol",beeld="M_PlekBeeld").items(): WEAR[slot]=lib.load_asset(PLEK+"/"+name)
 WEAR["vlam"]=lib.load_asset(DEST+"/M_WerfVlam")
-WEAR["maan"]=lib.load_asset(DEST+"/M_WerfMaan"); WEAR["druppel"]=lib.load_asset(DEST+"/M_WerfDruppel"); WEAR["helder"]=lib.load_asset(DEST+"/M_WerfHelder"); WEAR["vlies"]=lib.load_asset(DEST+"/M_WerfVlies"); WEAR["wolkstraal"]=lib.load_asset(DEST+"/M_WerfStraal"); WEAR["wolkbeeld"]=lib.load_asset(DEST+"/M_WerfBeeld")
-# In the sky: slot, how it is tinted, rough, metal, grain. (lak and laknieuw stay: sneeuw() leaves them clean up there, and some copies bring their own colour.)
-HEMEL={slot:instance("MI_Werf_hemel_"+slot,"M_WerfHemel",{"Rough":rough,"Metal":metal,"Grain":grain},{},{"Tint":tint}) for slot,tint,rough,metal,grain in (
-    ("gloss",(1.,1.,1.),.16,0.,0.),("fabric",(1.,1.,1.),.92,0.,0.),("paint",(1.,1.,1.),.55,0.,0.),("rubber",(1.,1.,1.),.82,0.,0.),("stone",(.9,.9,.88),.88,0.,0.),
-    ("teak",(.75,.55,.40),.62,0.,1.),("wood",(.75,.55,.40),.66,0.,1.),("bark",(.55,.45,.38),.9,0.,1.),("touw",(.85,.70,.50),.9,0.,.5),("beton",(.35,.34,.31),.85,0.,0.),("goud",(1.,.62,.16),.24,1.,0.),("staal",(.62,.63,.65),.34,1.,0.),("steel",(.62,.63,.65),.34,1.,0.))}
-AARDS=("AardePijp","AardeDeksel","AardeHoop","AardeHendel","AardeArm","AardeBord","AardeBoor","AardeKind")       # these stand on the ground
-def zweeft(name): return name.startswith(("Ster","Maan","Aarde")) and name not in AARDS
-SHEETS=("gaas","glass","helder","vlam","druppel","vlies","wolkstraal","wolkbeeld")      # masked or see-through: not for Nanite
+WEAR["maan"]=lib.load_asset(DEST+"/M_WerfMaan"); WEAR["druppel"]=lib.load_asset(DEST+"/M_WerfDruppel"); WEAR["vlies"]=lib.load_asset(DEST+"/M_WerfVlies")
+SHEETS=("gaas","glass","vlam","druppel","vlies")      # masked or see-through: not for Nanite
 for slot,item in WEAR.items():
     if not item: problems.append("nothing to wear for "+slot)
 
@@ -417,7 +358,7 @@ for plan_file in sorted((ART/"stats").glob("*.json")):
     file=ART/(mesh+".fbx")
     if not file.exists():
         problems.append("%s is missing"%file); continue
-    mark=digest(plan["digest"],sorted(plan["slots"]),"3" if {"plankdonker","steen","steenrond","leien"}&set(plan["slots"]) else "2",*(["in the sky"] if zweeft(name) else []))
+    mark=digest(plan["digest"],sorted(plan["slots"]),"3" if {"plankdonker","steen","steenrond","leien"}&set(plan["slots"]) else "2")
     if fresh(mesh,mark):
         count+=1; continue
     if lib.does_asset_exist(path) and not lib.delete_asset(path):
@@ -438,7 +379,7 @@ for plan_file in sorted((ART/"stats").glob("*.json")):
     for e in entries:
         slot=str(e.material_slot_name)
         if not WEAR.get(slot): bare=True; problems.append("%s has an unknown slot %s"%(mesh,slot))
-        else: e.set_editor_property("material_interface",HEMEL.get(slot,WEAR[slot]) if zweeft(name) else WEAR[slot])
+        else: e.set_editor_property("material_interface",WEAR[slot])
         worn.append(e)
     model.set_editor_property("static_materials",worn,u.PropertyAccessChangeNotifyMode.ALWAYS)
     lib.save_loaded_asset(model,False)

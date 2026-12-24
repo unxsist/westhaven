@@ -111,8 +111,6 @@ void AIslandPilot::FetchCast()
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Hero/Meshes"),Found,false);
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Pet/Meshes"),Found,false);    // and his dog, the kennel, the gulls
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Dino/Meshes"),Found,false);   // and the dinosaurs
-    FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Dieren/Meshes"),Found,false); // and the animals he rides on
-    FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Stadion/Meshes"),Found,false);          // and the two teams of the stadium, with the zebra
     for(const FAssetData& Each:Found) {
         Fetching++;
         LoadPackageAsync(Each.PackageName.ToString(),FLoadPackageAsyncDelegate::CreateWeakLambda(this,[this,Name=Each.AssetName](const FName&,UPackage* Pack,EAsyncLoadingResult::Type) {
@@ -128,7 +126,6 @@ void AIslandPilot::FetchCast()
     // What only shows once it is needed: tracks in the snow, the parachute of a present, and the glass of a ride he stands behind.
     for(const TCHAR* Each:{TEXT("Pootje"),TEXT("Voetstap"),TEXT("Bandspoor"),TEXT("Parachute"),TEXT("SnoerWarm"),TEXT("Sneeuwpop")}) Wanted.Add(FString::Printf(TEXT("/Game/Kerst/SM_Kerst%s.SM_Kerst%s"),Each,Each));
     Wanted.Add(TEXT("/Game/Island/Mods/M_ModGlass.M_ModGlass"));
-    for(const TCHAR* Each:{TEXT("/Game/Stadion/SM_StadionBeker.SM_StadionBeker"),TEXT("/Game/Stadion/SM_StadionIjsBal.SM_StadionIjsBal"),TEXT("/Game/Stadion/Textures/T_held_bones.T_held_bones"),TEXT("/Game/Plek/SM_PlekBal.SM_PlekBal")}) Wanted.Add(Each);
     for(const FString& Each:Wanted) {
         const FString Pack_=FPackageName::ObjectPathToPackageName(Each);
         if(Each.IsEmpty() || !FPackageName::DoesPackageExist(Pack_)) continue;
@@ -176,7 +173,6 @@ void AIslandPilot::Rouse(double Real)
         for(const Spot& Each:Atlas->Spots()) for(int Trip:Trips) if(Each.trip==Trip) Around(UTF8_TO_TCHAR(Each.name),Each.x,Each.y);
         Look(TEXT("dinopoort"),dino::Gate.X(),dino::Gate.Y()-20.,Ground,PI*.5,-.05); Look(TEXT("dinodal"),dino::Valley.X()+30.,dino::Valley.Y()-20.,Ground,2.2,-.05);
         for(double D=10.;D<500.;D+=10.) if(const double X=BeachX+(Terrain(BeachX+D,BeachY)<-6.?D:-D); Terrain(X,BeachY)<-6.) { Look(TEXT("onder water"),X,BeachY,-4.,0.,-.1); Looks.Last().Sky=Climate::Sunny; Looks.Last().Hour=12.; break; }
-        Look(TEXT("stadion"),664.,-34.,Ground,.55,-.02); Look(TEXT("het veld"),PitchX,-20.,Ground+.16,UE_DOUBLE_HALF_PI,.05);
         Look(TEXT("raketbasis"),RocketX+9.,RocketY+137.1,3.06,-PI*.5,.3);
         Look(TEXT("ruimtestation"),Spaceport::StationX,Spaceport::StationY,Spaceport::StationZ+2.,0.,-.1);
         // Every sort of weather at every time of the day, by the quay of the ship and in the village.
@@ -191,12 +187,9 @@ void AIslandPilot::Rouse(double Real)
     Waking+=Real;
     Intro.Load=.66+.34*Now/FMath::Max(1,Looks.Num()); bank::Loaded(Intro.Load);
     Sounds.bReady=false;
-    // The way back has to be walked, also when the time is up between two pictures: without that he stood in the dark for 99 s, and then by the quay in a storm.
-    static bool bBack=false;
-    if(!bBack) {
-        Pose& Me=Game.fleet[Game.active];
-        if(Now<Looks.Num() && Waking<14.) {
+    if(Now<Looks.Num() && Waking<14.) {
         const FLook& L=Looks[Now];
+        Pose& Me=Game.fleet[Game.active];
         if(Frame==0) {
             Made=PipelineStateCache::GetPSORuntimeCreationStats();
             Me=L.At; Game.swim=L.At.z<-1.; ViewYaw=L.At.yaw; ViewPitch=L.Pitch;
@@ -220,9 +213,8 @@ void AIslandPilot::Rouse(double Real)
             Frame=0; Now++;
         }
         if(Now<Looks.Num() && Waking<14.) return;
-        }
         // Back to where he was, as if nothing happened.
-        bBack=true; DouseVuurwerk();
+        DouseVuurwerk();
         Me=Home; Game.swim=Swim; Game.weather=Outside; ViewYaw=Yaw; ViewPitch=Pitch; bMap=false;
         if(bTitle) OpenTitle(Film);
         UpdateWorld(0.);

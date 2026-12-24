@@ -11,7 +11,6 @@ using namespace measure;
 int main(int argc,char** argv)
 {
     int bad=0,runs=0,all=0; const bool trace=std::getenv("MUUR_TRACE")!=nullptr;      // MUUR_TRACE=1: how it came to that
-    const char* other=std::getenv("MUUR_VAR"); const double shift=other?std::atof(other):0.;        // MUUR_VAR=3: the same all over again from slightly other spots, to find the one in ten thousand
     std::mutex one; std::atomic<int> next{0}; std::vector<std::thread> crew;      // two side by side: a minute instead of five
     const auto Rides=[&] { for(int k=next++;k<wagen::Count();k=next++) {
         const wagen::Row& w=wagen::At(k); const int model=FindModel(w.id); const Model& m=ModelAt(model);
@@ -22,7 +21,7 @@ int main(int argc,char** argv)
             Game g=empty;
             g.walls.push_back({0.,0.,thick*.5,wide,Ground+high});
             Pose& p=g.fleet[Garage]; p={}; const bool drop=how<5; const double yaw=(how%5)*.39;
-            p.yaw=yaw; p.x=drop?.12*(how-2):-14.*std::cos(yaw); p.y=drop?0.:-14.*std::sin(yaw); p.z=Ground+(drop?high+1.2:0.); p.x+=.013*shift; p.y+=.007*shift; p.yaw+=.011*shift;
+            p.yaw=yaw; p.x=drop?.12*(how-2):-14.*std::cos(yaw); p.y=drop?0.:-14.*std::sin(yaw); p.z=Ground+(drop?high+1.2:0.);
             g.SetActiveForTest(Garage); if(drop) g.airborne=true;
             const int was=g.nets; double still=0.,far=0.; Pose from=g.Player(); std::array<Pose,720> trail; ran++; mine++;
             for(int i=0;i<60*12;i++) {

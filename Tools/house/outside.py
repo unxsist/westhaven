@@ -51,7 +51,7 @@ def court(P):
         a = math.pi / 2 + math.pi * i / 64; x, y = -42 + 14.1 * math.cos(a), (13. if math.sin(a) > 0 else -13.) + 14.1 * math.sin(a); pts.append((x, y))
     path = [(-14., 27.1), (-28., 27.1)] + pts + [(gx - 4.1, -27.1)]
     for seg in (path, [(gx + 4.1, -27.1), (-14., -27.1)]):
-        q = np.array([(x, y, 0) for x, y in seg]); k.sweep([(-.13, -.5), (-.13, .045), (-.11, .065), (.11, .065), (.13, .045), (.13, -.5)], q, "Stone", LIME)      # deep and wide enough to cover the edge of the slab where the lawn lies lower
+        q = np.array([(x, y, 0) for x, y in seg]); k.sweep([(-.09, -.1), (-.09, .05), (-.075, .065), (.075, .065), (.09, .05), (.09, -.1)], q, "Stone", LIME)
     # hedges: along the road, beside the gate and around the court
     h = P.mesh("Hedges")
     for a in ((-62., -42.4, gy - .4, gy + .5), (-25.6, -14., gy - .4, gy + .5), (-14.9, -14., gy + .6, -29.)):
@@ -67,8 +67,6 @@ def court(P):
     # low posts of light along the edge
     for x, y in ((-17.5, 3.6), (-17.5, -3.6), (-24., 26.2), (-34., 26.2), (-24., -26.2), (-52.5, 8.), (-52.5, -8.), (gx - 3.6, -36.), (gx + 3.6, -36.)):
         post(k, x, y)
-    for x, y, reach, power in ((-24., 25.7, 11., 52.), (-34., 25.7, 11., 48.), (-24., -25.7, 11., 48.), (-52., 8., 11., 48.), (-52., -8., 11., 48.), (-18., 3.6, 7., 26.), (-18., -3.6, 7., 26.)):      # what the posts throw on the stones
-        P.lamp(x, y, .95, reach, power, (1., .72, .42))
     P.nook("voordeur", -15.4, 0., 0., 0., 2.); P.nook("oprit", -23., 14.5, 0., -90., 3.)
     patio(P)
 
@@ -79,9 +77,8 @@ def S_rot(a):
 
 
 def post(k, x, y, h=.85):
-    k.box(x - .06, x + .06, y - .06, y + .06, 0, h - .2, "Metal", "#2c2f31", .006)
-    k.box(x - .052, x + .052, y - .052, y + .052, h - .2, h - .045, "Lamp", WARMLAMP, .004)
-    k.box(x - .066, x + .066, y - .066, y + .066, h - .045, h, "Metal", "#2c2f31", .006)
+    k.box(x - .06, x + .06, y - .06, y + .06, 0, h, "Metal", "#2c2f31", .006)
+    k.box(x - .052, x + .052, y - .052, y + .052, h - .2, h - .05, "Lamp", WARMLAMP, .004)
     for dx, dy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
         k.box(x + dx * .052 - .009, x + dx * .052 + .009, y + dy * .052 - .009, y + dy * .052 + .009, h - .21, h - .04, "Metal", "#2c2f31", .002)
 

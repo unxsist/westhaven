@@ -98,26 +98,6 @@ public:
     std::vector<Round> rounds;
     int GateLanes() const { return int(bars.size()); }   // the lanes and turns that cross a gate
     bool lookout=false;          // he is on a timed run: every driver waits for him at a crossing
-    // Two games on one road (IslandTrafficSamen.cpp; IslandSamenVerkeer.h carries it): friends, for whom everybody brakes as well; what the
-    // traffic lights add to the clock, so they show the same in both; and cars that think in the other game and here only drive along.
-    struct Other { Pose p; double halfL=.3,halfW=.3; bool foot=false; };
-    std::vector<Other> others;
-    double lamps=0.;
-    bool afoot=true;                                           // he walks or drives here himself; false: he sits beside the one who leads
-    struct Place { int path=-1,next=-1; double s=0.,speed=0.,e=0.,slope=0.; bool honks=false,winks=false; };
-    bool Tells(int car,Place& at) const;                       // where it is in its lane, for the other game; false: it is not in one
-    bool Stands(const Place& at,Pose& where) const;            // where that is in the world; false: that place is not on these roads
-    bool Heeds(int car,const Place& at,double late,bool leaps); // from now on it goes along with the one over there, which was at that place `late` seconds ago; `leaps`: nobody would see it if it came from elsewhere
-    int inWay=-1;                                              // who stood where it had to come (Heeds said no), or -1
-    bool Guided(int car) const { return size_t(car)<guests.size() && guests[size_t(car)].until>clock; }
-    void Frees(int car);                                       // it thinks for itself again
-    bool Steers(int car) const { return states[size_t(car)].back>0.; }      // on its way back into its lane
-    bool Lands(int car,const Place& at);                       // whoever was knocked over there is in his lane again
-    bool Slips(int car,double speed);                          // the same, when only its place in the world is known
-    int Turn(int path,int nth) const;                          // the nth way on at the end of a lane, or -1
-    int Nth(int path,int next) const;
-    void Away(int car,double x,double y,double least);         // to somewhere at least that far from there
-    uint32_t Stamp() const;                                    // the same roads and the same cars give the same number
     double rideLength=4.9,rideWidth=2.1;   // what he drives, if the game cares to tell
     // For the tests and for maps: how the network is put together, and where a car is in it.
     struct Route { int road=-1,junction=-1,turn=0; bool wide=false,lamps=false,eastWest=false; double still=0.; };
@@ -245,15 +225,6 @@ private:
     bool Room(int car,int path,double s) const;
     void About(int car);
     void Empty(const Pose& player);
-    struct Guest { double until=0.; Place at; bool held=false; };                // empty as long as nobody leads him
-    std::vector<Guest> guests;
-    void Guide(int car,double dt);
-    bool Before(int car) const;                                // is he right in front of it?
-    std::vector<int> lone;                                      // while others are led: who near him is not, or is held up by one of those, so whoever is led has to mind them
-    double Clear(int car) const;                               // how many metres are free before it, of those
-    void Rolls(Place& at,double far) const;
-    bool Reach(int car,const Place& at,double& gap,int& way) const;
-    bool Puts(int car,const Place& at,bool steers);
 
     std::vector<RoadPlan> added,plans;
     std::vector<Point> points;

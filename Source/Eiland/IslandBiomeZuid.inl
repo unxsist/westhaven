@@ -34,10 +34,10 @@ constexpr Plant ZuidPlants[]={
     {.biome=Biome::Desert,.model="stone_rots_plaat_b",.many=4.,.small=.3,.big=1.6,.clump=.7,.wide=50.,.kin=507,.steep=1.3,.road=4.,.trunk=1.1,.rock=true,.tall=2.2,.tilt=.8,.sink=.3},
     // ---- The savanna (the cooler half in the north belongs to natuur-noord: rows of the same Biome with .high do not know that, IslandBiomes.cpp splits it off as Steppe).
     // Wide gold with a tree here and there: umbrella trees in loose company, a baobab alone, yellow fever trees and the sausage tree only where water is near, candles and thorns in between.
-    {.biome=Biome::Savanna,.model="tree_acacia_a",.many=13.,.small=.75,.big=1.2,.clump=.52,.wide=95.,.kin=601,.high=260.,.steep=.35,.road=6.,.trunk=.32,.tall=8.8,.crown=6.6,.sink=.12,.apart=8.},
-    {.biome=Biome::Savanna,.model="tree_acacia_b",.many=15.,.small=.75,.big=1.2,.clump=.52,.wide=95.,.kin=601,.high=260.,.steep=.35,.road=6.,.trunk=.30,.tall=7.,.crown=5.6,.sink=.12,.apart=7.},
-    {.biome=Biome::Savanna,.model="tree_acacia_c",.many=9.,.small=.8,.big=1.2,.clump=.52,.wide=95.,.kin=601,.high=260.,.steep=.35,.road=6.,.trunk=.36,.tall=11.,.crown=5.4,.sink=.12,.apart=8.},
-    {.biome=Biome::Savanna,.model="tree_acacia_d",.many=22.,.small=.6,.big=1.2,.clump=.7,.wide=90.,.kin=601,.high=260.,.steep=.4,.road=4.,.trunk=.13,.tall=4.3,.crown=2.4,.apart=3.5},
+    {.biome=Biome::Savanna,.model="tree_acacia_a",.many=2.0,.small=.75,.big=1.2,.clump=.65,.wide=130.,.kin=601,.high=260.,.steep=.35,.road=6.,.trunk=.32,.tall=8.8,.crown=6.6,.sink=.12,.apart=8.},
+    {.biome=Biome::Savanna,.model="tree_acacia_b",.many=2.4,.small=.75,.big=1.2,.clump=.65,.wide=130.,.kin=601,.high=260.,.steep=.35,.road=6.,.trunk=.30,.tall=7.,.crown=5.6,.sink=.12,.apart=7.},
+    {.biome=Biome::Savanna,.model="tree_acacia_c",.many=1.4,.small=.8,.big=1.2,.clump=.65,.wide=130.,.kin=601,.high=260.,.steep=.35,.road=6.,.trunk=.36,.tall=11.,.crown=5.4,.sink=.12,.apart=8.},
+    {.biome=Biome::Savanna,.model="tree_acacia_d",.many=4.0,.small=.6,.big=1.2,.clump=.7,.wide=90.,.kin=601,.high=260.,.steep=.4,.road=4.,.trunk=.13,.tall=4.3,.crown=2.4,.apart=3.5},
     {.biome=Biome::Savanna,.model="tree_acacia_dood",.many=.35,.small=.8,.big=1.2,.high=260.,.steep=.25,.road=6.,.trunk=.3,.tall=3.4,.sink=.05,.apart=7.},
     {.biome=Biome::Savanna,.model="tree_baobab_a",.many=.42,.small=.85,.big=1.2,.clump=.55,.wide=260.,.kin=602,.high=220.,.steep=.22,.damp=-.4,.road=9.,.trunk=2.0,.tall=16.8,.crown=6.6,.sink=.25,.apart=16.},
     {.biome=Biome::Savanna,.model="tree_baobab_b",.many=.34,.small=.85,.big=1.2,.clump=.55,.wide=260.,.kin=602,.high=220.,.steep=.22,.damp=-.4,.road=9.,.trunk=2.4,.tall=13.3,.crown=6.2,.sink=.25,.apart=16.},
@@ -193,8 +193,8 @@ constexpr Low ZuidLows[]={
 constexpr Soil ZuidSoils[]={
     // Red sand with cracked river mud in it; the walls are layered cliff.
     {.biome=Biome::Desert,.floor=13,.patch=14,.patches=.30,.shade=13,.wet=26,.earth=13,.rock=27,.rock2=27,.sand=13,.wild=.35},
-    // Dry gold grass, greener where it lies lower, on red earth. The tint is strong because it also has to turn the green blades that travel with him into straw; picture 23 is made for it.
-    {.biome=Biome::Savanna,.floor=23,.patch=2,.patches=.36,.shade=2,.wet=4,.earth=13,.rock=11,.rock2=10,.sand=8,.grass={1.55f,.98f,.95f},.dirt={1.f,.92f,.82f},.stone={1.42f,1.05f,.74f},.wild=.6},
+    // Dry gold grass on red earth.
+    {.biome=Biome::Savanna,.floor=2,.patch=13,.patches=.20,.shade=2,.wet=4,.earth=4,.rock=11,.rock2=10,.sand=8,.grass={1.36f,.94f,.58f},.dirt={1.f,.92f,.82f},.stone={1.42f,1.05f,.74f},.wild=.6},
     // Leaves and moss, black earth; red rock where a slope is too steep for it.
     {.biome=Biome::Jungle,.floor=25,.patch=3,.patches=.42,.shade=25,.wet=4,.earth=4,.rock=11,.rock2=10,.sand=8,.grass={.72f,1.02f,.62f},.wild=.35},
     {.biome=Biome::Swamp,.floor=4,.patch=3,.patches=.46,.shade=25,.wet=4,.earth=4,.rock=11,.rock2=10,.sand=4,.grass={.74f,.86f,.52f},.dirt={.62f,.60f,.54f},.beach={.70f,.68f,.62f},.wild=.6},

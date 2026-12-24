@@ -104,10 +104,7 @@ Dash::Part Emblem(const FString& Name,Sort Place)
         {TEXT("Scheepsribben"),Far(Kaart::Bones)},{TEXT("Geiser"),Far(Kaart::Geyser)},{TEXT("Regenboogbron"),Far(Kaart::Rainbow)},{TEXT("Oase"),Far(Kaart::Palms)},
         {TEXT("Zingend Duin"),Far(Kaart::Dune)},{TEXT("Tempel"),Far(Kaart::Temple)},{TEXT("Baobab"),Far(Kaart::Baobab)},{TEXT("Leeuwenrots"),Far(Kaart::Lion)},
         {TEXT("Lachend Hoofd"),Far(Kaart::Temple)},{TEXT("Steenorgel"),Far(Kaart::Organ)},{TEXT("Lavabuis"),Far(Kaart::OldFire)},{TEXT("Diepe Put"),Far(Kaart::BlueHole)},
-        {TEXT("Blauwe Gat"),Far(Kaart::BlueHole)},{TEXT("Zonnezaal"),Far(Kaart::SunHall)},{TEXT("Zeepoort"),Far(Kaart::RockGate)},
-        {TEXT("Paaldorp"),Far(Kaart::Stilt)},{TEXT("Regenboogbaai"),Far(Kaart::Fishers)},{TEXT("Koepeldorp"),Far(Kaart::Domes)},
-        {TEXT("Stadsgiraf"),Far(Kaart::Giraffe)},{TEXT("Havengiraf"),Far(Kaart::Giraffe)},{TEXT("Heuvelgiraf"),Far(Kaart::Giraffe)},
-        {TEXT("Draak"),Far(Kaart::OldFire)},{TEXT("Klimbomen"),Far(Kaart::TreeHouse)},{TEXT("Wildwater"),Dash::Play::Swimmer}};      // the long adventure (tocht)
+        {TEXT("Blauwe Gat"),Far(Kaart::BlueHole)},{TEXT("Zonnezaal"),Far(Kaart::SunHall)},{TEXT("Zeepoort"),Far(Kaart::RockGate)}};
     static const TMap<FString,Dash::Part> Of=[] { TMap<FString,Dash::Part> All; for(const auto& Each:Lands) All.Add(Each.Part,Each.Picture); return All; }();
     if(const Dash::Part* Found=Of.Find(Name)) return *Found;
     static const struct { const TCHAR* Part; Dash::Part Picture; } Own[]={

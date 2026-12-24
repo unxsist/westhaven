@@ -70,11 +70,6 @@ FIslandEffects::FMote& FIslandEffects::Emit(const FVector& P,const FVector& Velo
     if(Thrift<.99 && (Shape==EIslandMask::Drop || Shape==EIslandMask::Core || Shape==EIslandMask::Spray || Shape==EIslandMask::Paper) && Random.FRand()>Thrift) return Nobody;      // two games on one PC: fewer small ones
     FMote& M=Motes.Add_GetRef({P,Velocity,Colour,Shape,0.,Life,Radius,Growth,Gravity,Random.FRand()*6.28,Spin});
     M.bDek=bDek && AIslandPilot::OfShip(P.X,P.Y,P.Z);          // on board of the cruise ship
-    // Drops, drawn larger than a metre and a half, are a net with holes in it: what grows further than that is mist.
-    if(Shape==EIslandMask::Spray && Radius+Growth*Life>1.6) {
-        if(Life>1.2 || Random.FRand()<.5) { Shape=EIslandMask::Smoke; M.Colour.A*=.5f; }
-        else { M.Radius=FMath::Min(Radius,1.1); M.Growth=(1.6-M.Radius)/Life; }
-    }
     const bool bWarm=Colour.R>.8f && Colour.B<.7f;
     // No two clouds alike. A big warm glow is fire, that rolls and turns into soot; a small one sparkles.
     if(Shape==EIslandMask::Smoke) { static const EIslandMask Any[]={EIslandMask::Smoke,EIslandMask::Smoke2,EIslandMask::Smoke3,EIslandMask::Dust}; M.Shape=Any[Random.RandRange(0,3)]; 
@@ -547,28 +542,24 @@ void AIslandPilot::AnimateEffects(double Dt)
             Sample(1.2,2.6),.45,1.9,-.5,Sample(-1.,1.)); M.Drag=1.; M.Wind=1.;
         if(Sample(0.,1.)<.25) { auto& S=Fx.Emit(Goal+FVector(Sample(-.7,.7),Sample(-.7,.7),-.5),Throw*.12,FLinearColor(.84f,.95f,1.f,.8f),Mask::Splash,Sample(.25,.4),Sample(.4,.7),Sample(.5,1.1),0.); S.Pose=FMote::Standing; }
     }
-    // The jet itself: one rope of water that swells and tears on its way; the same for the cannons that somebody else works (MaatShow).
+    // The jet itself: one rope of water that swells and tears on its way.
     if(Game.hose>=0 && Game.hose<int(Game.fires.size()) && Dt>0.) {
         const auto& Fire=Game.fires[Game.hose];
         const FVector Nozzle=Origin+Ahead*1.4+Sky*2.7, Goal(Fire.x,Fire.y,Fire.z+.4);
         const double Time=FMath::Clamp(FVector::Dist(Nozzle,Goal)/22.,.35,1.6);
         FVector Throw=(Goal-Nozzle)/Time; Throw.Z+=.5*18.*Time;
-        Fx.Ropes.Add({Nozzle,Throw,18.,Time});
-    }
-    for(const auto& One:Fx.Ropes) {
-        FVector L=One.From,R=One.From; FLinearColor Was(.82f,.95f,1.f,.95f); const double Own=One.From.X*.7+One.From.Y;
+        FVector L=Nozzle,R=Nozzle; FLinearColor Was(.82f,.95f,1.f,.95f);
         constexpr int Steps=22;
         for(int k=0;k<=Steps;k++) {
-            const double U=double(k)/Steps, S=U*One.Time; FVector At=One.From+One.Go*S; At.Z-=.5*One.Falls*S*S;
-            FVector Way=One.Go; Way.Z-=One.Falls*S;
-            const FVector Across=FVector::CrossProduct(Way,At-Eye).GetSafeNormal()*(.05+.30*U*U+.035*FMath::Sin(T*43.-k*1.9+Own)*U);
-            At+=Across*.5*FMath::Sin(T*29.-k*1.3+Own)*U;
+            const double U=double(k)/Steps, S=U*Time; FVector At=Nozzle+Throw*S; At.Z-=9.*S*S;
+            FVector Way=Throw; Way.Z-=18.*S;
+            const FVector Across=FVector::CrossProduct(Way,At-Eye).GetSafeNormal()*(.05+.30*U*U+.035*FMath::Sin(T*43.-k*1.9)*U);
+            At+=Across*.5*FMath::Sin(T*29.-k*1.3)*U;
             const FLinearColor Now(.82f,.95f,1.f,float(.95-.55*U));
             if(k) Fx.Cloud.Quad(L,R,At+Across,At-Across,Was,Now,Mask::Trail);
             L=At-Across; R=At+Across; Was=Now;
         }
     }
-    Fx.Ropes.Reset();
     if(Game.siren && Game.active!=Foot) {
         const auto Local=Rides[Game.active]->GetComponentTransform();
         for(int k=0;k<2;k++) {
@@ -706,8 +697,7 @@ void AIslandPilot::AnimateEffects(double Dt)
         }
         // A flash gives light, it does not hang in front of things; and whoever rides through one is not blinded.
         if(M.Shape==Mask::Halo && Width>.8 && !M.bHot) { Tint.A*=float(.30*FMath::Clamp(FMath::Sqrt(double(O.Far))/(Width*1.5)-.45,0.,1.)); if(Tint.A>.004f) Sprite(Fx.Light,M.P,M.Shape,Width,Height,Tint,Angle); continue; }
-        // A crown of water stands on its foot; tumbling through the air it looks like fur, so there it is drops.
-        Sprite(Fx.Cloud,M.P,M.Shape==Mask::Splash?Mask::Spray:M.Shape,Width,Height,Tint,Angle);
+        Sprite(Fx.Cloud,M.P,M.Shape,Width,Height,Tint,Angle);
         if(M.bGlint) {
             // It twinkles while it falls.
             const double Wink=.35+.65*FMath::Pow(FMath::Abs(FMath::Sin(M.Age*9.+M.Rotation)),6.), Big=Width*(3.4+5.*Wink);

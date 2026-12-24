@@ -17,9 +17,6 @@ void Fjordbrug(Bouw& b)
             b.Lamp(t-3.6,k*8.7,9.2,5200.f,46.f,1.f,.58f,.22f); b.Lamp(t+3.6,k*8.7,9.2,5200.f,46.f,1.f,.58f,.22f);
         }
         b.Muur(t,0.,4.3,12.6,-40.,-1.2); b.p.muur.back().low=diep-3.;
-        // Where he sails and wades it is wider, with round noses: as wide as it is drawn at the water.
-        { constexpr double F[5]={0.,.44,.45,.79,.80},Op_[5]={12.2,12.6,13.0,14.0,14.6},Langs[5]={4.0,4.4,4.7,5.2,5.8}; const double f=std::clamp((w.z-3.2-1.)/v.sz,0.,.99); int i=0; while(i<4 && F[i+1]<=f) i++; const double hx=i<4?Meng(Op_[i],Op_[i+1],(f-F[i])/(F[i+1]-F[i])):14.8,hy=i<4?Meng(Langs[i],Langs[i+1],(f-F[i])/(F[i+1]-F[i])):6.;
-          b.Muur(t,0.,hy,hx-.65*hy,diep-3.-w.z,3.5-w.z); b.Muur(t,0.,.72*hy,hx-.3*hy,diep-3.-w.z,3.5-w.z); }
         b.Muur(t,0.,1.9,8.,9.9,18.5); b.Muur(t,0.,1.5,8.,27.6,38.);                      // the wall over the gate and the hall: for whoever flies
         // Dragons on the ends of both roofs, and the ship that turns with the wind.
         for(double k:{-1.,1.}) { Stuk& d=b.Zet("Draak",t,k*6.1,36.9,k*90.); d.sx=d.sy=d.sz=1.25; Stuk& e=b.Zet("Draak",t,k*6.7,18.15,k*90.); e.sx=e.sy=e.sz=.8; }
@@ -164,8 +161,9 @@ void Kwallenbrug(Bouw& b)
         b.Zet("KwalPaal",s,z*(l.rand-.02),0.,z>0.?0.:180.); b.Zet(Soort3[k],s,z*(l.rand+.98),5.58); b.Muur(s,z*(l.rand+.02),.14,.14,-.6,5.);
         if((i+(z>0.?0:1))%2==0) b.Lamp(s,z*(l.rand+.4),4.2,1000.f,19.f,k==1?1.f:k==2?.5f:.72f,k==2?.8f:.55f,1.f);
     }
-    // The great one floats over the road as if the air were the sea, on nothing at all (ropes only cut through his view), and breathes.
+    // The great one is a balloon: it hangs over the road on four ropes and nods in the wind.
     const double s=18.; b.p.ballon=b.Los_("KwalGroot",s,0.,17.2);
+    for(double z:{-1.,1.}) for(double u:{-5.,5.}) { b.p.touwen.push_back({b.l.Op(s+u,z*(l.rand-.26),1.5),{u*.72,z*3.3,-3.9}}); Los t; t.mesh="KwalKoord"; t.Rust(); b.p.touwlos.push_back(int(b.p.los.size())); b.p.los.push_back(t); }
     b.Lamp(s,0.,11.,2600.f,30.f,.86f,.60f,1.f); Springkwallen(b);
 }
 // The way of the ship: a path across the road through the deepest water there is, straight under the bridge itself. Looked up on the land as it is.
@@ -193,9 +191,7 @@ void Ophaalbrug(Bouw& b,const Stijl& w)
 {
     const Lijn& l=b.l; Plan& p=b.p; Klapbrug& k=p.klapbrug; for(size_t i=0;i<p.lijn.size();i++) if(&p.lijn[i]==&l) k.lijn=int(i);
     k.geul=Vaargeul(l,96.,k.s); if(k.geul.empty()) { Laag(b,w); return; }
-    const double M=k.s,O=k.open,Rij=l.rand,B=k.boom; Laag(b,w,{{M-O,M+O,1.},{M-O,M+O,-1.}},{{M-O,M+O,0.}}); p.gat.push_back({l.span->way,l.span->from+M-O,l.span->from+M+O});
-    // The railings of the leaves go up with them: when it is open, masts and low flyers get through where one sees nothing.
-    k.muurRand=int(p.muur.size()); for(double z:{-1.,1.}) b.Leuning(M-O,M+O,z*(l.rand-.26),1.35,.12,-.7); k.randen=int(p.muur.size())-k.muurRand;
+    const double M=k.s,O=k.open,Rij=l.rand,B=k.boom; Laag(b,w,{},{{M-O,M+O,0.}}); p.gat.push_back({l.span->way,l.span->from+M-O,l.span->from+M+O});
     // The two leaves, each with its pier, and the barriers with their lights.
     for(int i=0;i<2;i++) {
         const double e=i?1.:-1.,s=M+e*O,t=M+e*B; k.klap[i]=b.Los_("Klap",s,0.,0.,i?180.:0.); { Los& q=p.los.back(); q.pitch=(i?-1.:1.)*l.Helling(s); q.Rust(); } b.Zet("KlapHuis",s,0.,0.,i?180.:0.);
@@ -324,13 +320,12 @@ void Tunnel(Bouw& b,const char* begin,const char* eind,double top=12.4)
         const bool smal=!e && !std::strcmp(begin,"BergPoortSmal"); for(double z:{-1.,1.}) { const double breed=smal && z>0.?4.6:W-H; b.Muur(s+in*8.1,z*(H+.15+breed*.5),2.6,breed*.5,-7.,top-1.); }
         if(smal) { b.Muur(13.4,11.2,2.8,2.0,-7.,8.6); b.Muur(18.2,11.4,2.2,2.2,-5.,8.6); b.Muur(22.8,11.0,2.6,1.8,-3.,8.); }
         b.Muur(s+in*8.1,0.,2.6,H+.3,7.3,top); b.Vrij(s+in*8.,0.,14.,H+9.);
-        if(!std::strcmp(e?eind:begin,"DasPoort")) for(double z:{-1.,1.}) { b.Muur(s+in*3.,z*12.1,2.8,1.7,-3.,6.); b.Muur(s-in*1.6,z*11.2,2.3,2.2,-3.,1.9); }      // the arms and the paws of the badger
         for(double z:{-1.,1.}) b.Lamp(s-in*1.5,z*(H+1.6),4.6,1500.f,20.f,1.f,.80f,.55f);
     }
 }
 void Bergtunnel(Bouw& b)
 {
-    const double L=b.l.L,H=b.l.weg->half+1.7; double rs=0.,rz=0.,rail=0.; const Waypoint vleugel=b.l.Op(8.1,H+8.); Tunnel(b,RailNear(vleugel.x,vleugel.y,8.,rs,rz,rail)?"BergPoortSmal":"BergPoort","BergPoort"); b.Ringen("BergRing",5.6,L-5.6,10.,H);
+    const double L=b.l.L,H=b.l.weg->half+1.7; double rs=0.,rz=0.,rail=0.; const Waypoint vleugel=b.l.Op(8.1,H+8.); Tunnel(b,RailNear(vleugel.x,vleugel.y,8.,rs,rz,rail)?"BergPoortSmal":"BergPoort","BergPoort"); b.Rij("BergRing",5.6,L-5.6,10.,0.,0.,0.,0.,true);
     // Crystals on the walls, one side after the other: blue at the ends, violet towards the middle, and one green place right in the heart.
     const int n=int((L-24.)/11.); for(int i=0;i<=n;i++) {
         const double s=12.+(L-24.)*i/n,z=i%2?1.:-1.,m=std::abs(double(i)/n-.5)*2.; const int k=m<.16?2:m<.58?1:0; constexpr const char* Naam[3]={"KristalBlauw","KristalPaars","KristalGroen"}; constexpr float Kleur[3][3]={{.50f,.80f,1.f},{.66f,.52f,1.f},{.45f,1.f,.78f}};
@@ -352,7 +347,7 @@ void Havikstunnel(Bouw& b)
 void Trollentunnel(Bouw& b)
 {
     const Lijn& l=b.l; Plan& p=b.p; const double L=l.L,H=l.weg->half+1.7,M=L*.5; Tunnel(b,"TrolPoort","TrolPoort",18.);
-    b.Ringen("TrolRing",5.6,M-31.,10.,H); b.Ringen("TrolRing",M+31.,L-5.6,10.,H);
+    b.Rij("TrolRing",5.6,M-31.,10.,0.,0.,0.,0.,true); b.Rij("TrolRing",M+31.,L-5.6,10.,0.,0.,0.,0.,true);
     // The face at both ends looks at who comes.
     for(int e=0;e<2;e++) { const double s=e?L:0.,uit=e?1.:-1.; Ogen(b,s,uit*-4.0,3.7,14.5,1.75,"OoglidGroen",e?0.:180.,150.); }
     // Lamps: the lantern of every second post, one side after the other, and mushrooms that glow in between.
@@ -381,7 +376,7 @@ void Walvistunnel(Bouw& b)
 // The burrow of the badgers: six windows with a room, a head in five of them that follows him (one sleeps), and a great badger over both mouths.
 void Dassentunnel(Bouw& b)
 {
-    const Lijn& l=b.l; Plan& p=b.p; const double L=l.L,H=l.weg->half+1.7; Tunnel(b,"DasPoort","DasPoort",13.); b.Ringen("DasRing",5.6,L-5.6,10.,H);
+    const Lijn& l=b.l; Plan& p=b.p; const double L=l.L,H=l.weg->half+1.7; Tunnel(b,"DasPoort","DasPoort",13.); b.Rij("DasRing",5.6,L-5.6,10.,0.,0.,0.,0.,true);
     for(int e=0;e<2;e++) {
         const double s=e?L+2.6:-2.6,uit=e?1.:-1.; const int kop=b.Los_("DasKop",s+uit*-3.8,0.,11.6,e?0.:180.); p.loer.push_back({kop,38.,false,false});
         Kijk k; k.ouder=kop; k.bereik=150.; for(int i=0;i<2;i++) { k.oog[i]=b.Los_("Oog",s,0.,12.); k.lid[i]=b.Los_("OoglidZwart",s,0.,12.); for(int j:{k.oog[i],k.lid[i]}) { p.los[size_t(j)].maat=.58; p.los[size_t(j)].Rust(); } k.plek[i]={3.02,i?1.32:-1.32,2.26}; } p.kijk.push_back(k);
@@ -476,7 +471,6 @@ void Deltaboog(Bouw& b)
 #define BRUG_RIVIER {"De Rivierbrug",Rivierbrug},
 #else
 #define BRUG_RIVIER
-void Welven(Lijn&) {}
 #endif
 
 struct Soort { const char* naam; void (*maak)(Bouw&); };

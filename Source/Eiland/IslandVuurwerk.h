@@ -36,10 +36,9 @@ struct FVuurwerk
     struct FPress { int Who; uint32 Seed; FVector At; double T; bool bUsed; };
     TArray<FPress> Presses;
     int Pairs=0; double PairWas=-99.; bool bHeard=false;                     // bHeard: this show comes from a friend, so it is not told on
-    // The volcano (IslandVulkaan.cpp): the stones of its last eruption, the way its lava goes (w: how wide), where that ends in the sea,
-    // and the crack below the road where it wells up. Hop, Hiss: when he last jumped off it, when the sea last hissed.
+    // The volcano (IslandVulkaan.cpp): the stones of its last eruption, the way its lava goes (w: how wide), and where that ends in the sea.
     struct FStone { FVector Way; double Late, Down; FVector Spot; double Size; };
-    struct FBerg { uint32 Number=0; TArray<FStone> Stones; TArray<FVector4> Stream; TArray<FVector> Seas; FVector Vent=FVector::ZeroVector; double Glow=0., Hop=0., Hiss=0.; };
+    struct FBerg { uint32 Number=0; TArray<FStone> Stones; TArray<FVector4> Stream; FVector Sea=FVector::ZeroVector; bool bSea=false; double Glow=0.; };
     FBerg Berg;
     double Thrift=1.;                                                        // 1: this PC draws one game; .5: two at a time (split screen), so half the sparks
     bool Running(island::vuur::Stage Which) const { return Runs.ContainsByPredicate([&](const FRun& R) { return R.Stage==Which; }); }

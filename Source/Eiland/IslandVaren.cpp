@@ -82,7 +82,7 @@ void AIslandPilot::SailOut(double Dt)
 {
     const Voyage& V=Game.voyage;
     const bool bWas=bVaart; const FTransform Old=Vaart;
-    bVaart=V.Away(); Vaart=IslandVaren::Moved(V); KleinDuwt(bVaart,Vaart);          // the bath toy of a giant
+    bVaart=V.Away(); Vaart=IslandVaren::Moved(V);
     if(Dek && (bVaart || bWas)) Dek->SetRelativeTransform(Vaart);
     // Until now the lens stood in the world. The camera behind him thinks in his own places: tell it where it is in those.
     const int Crossed=Game.crossed!=0?Game.crossed:bVaart!=bWas && (Game.aboard || (!bVaart && VaartCrossed>0))?(bVaart?1:-1):0;

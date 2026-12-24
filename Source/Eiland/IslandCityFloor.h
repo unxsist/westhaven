@@ -22,7 +22,6 @@ void Warm();
 // How far the drawn floor stands above the ground of the game here; 0 in the grass.
 double Crust(double x,double y);
 bool Driven(double x,double y);        // on the asphalt
-bool Beyond(double x,double y,double from=.3);        // just past the gate of a town, where its street is over and the road of the country begins; from: metres outside the line of the gate
 // The asphalt of a crossing, as a closed line.
 struct Crossroad { int node=-1; double x=0.,y=0.,reach=0.; std::vector<Waypoint> edge; };
 const std::vector<Crossroad>& Crossroads(int town);

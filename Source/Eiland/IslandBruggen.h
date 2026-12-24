@@ -35,8 +35,6 @@ struct Lijn {
     static constexpr double Aan=14.;
     double rug=-1.,rugHalf=0.,rugOp=0.;                                             // where a train passes close under it the deck rises a little: around `rug`, flat over 2 x rugHalf, `rugOp` high, and over `Glooi` metres down again
     static constexpr double Glooi=40.;
-    bool bol=false;                                                                 // the back of an animal in the river: one smooth arch, `rugHalf` to both sides of `rug`
-    double RugVer() const { return bol?rugHalf:rugHalf+Glooi; }                     // so far from `rug` it is level again
     double Rug(double s) const;
     double Bult(double s) const;
     // s metres from its start, `zij` to the right of the middle, `op` above the deck.
@@ -60,7 +58,7 @@ struct Wad { bool aan=false; int water=-1,klok=-1,touw[2]{-1,-1},boot[3]{-1,-1,-
 // The drawbridge: two leaves, a barrier on both sides, two levers, and the ship that wants to go through. Everything lies along the road from `s`.
 struct Klapbrug {
     bool aan=false; int lijn=-1; double s=0.,open=7.5,boom=19.5; int klap[2]{-1,-1},slag[4]{-1,-1,-1,-1},licht[4]{-1,-1,-1,-1},arm[2]{-1,-1},schip=-1;
-    int muurBoom[2]{-1,-1},muurKlap[2]{-1,-1},muurSchip=-1,schepen=0,muurRand=-1,randen=0;                                   // numbers of walls that come and go
+    int muurBoom[2]{-1,-1},muurKlap[2]{-1,-1},muurSchip=-1,schepen=0;                                     // numbers of walls that come and go
     std::vector<Waypoint> geul; double langs=0.;                                                          // the way of the ship, a point every three metres, and how long; its middle lies under the bridge
 };
 struct Papegaai { int kop=-1,vleugel[2]{-1,-1}; double x=0.,y=0.; };

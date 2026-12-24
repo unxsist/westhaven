@@ -211,8 +211,6 @@ void AIslandPilot::TestCrash(int Step,Control& Input,bool First,double Frame)
         if(First) {
             Game.weather.Set(Climate::Sunny,15.);
             Take({"MonsterTruck","Raptor"},{BoomX,BoomY-97.,Ground,UE_TWO_PI*.25});
-            // He would get into the one that stands ready there. This is another one, and two in one place push each other out of the way.
-            for(int V=1;V<VehicleCount;V++) if(V!=Garage && Game.present[V] && Distance(Game.fleet[V],Game.fleet[Garage])<9.) Game.present[V]=false;
             PlayIndex=0;
         }
         static int Broken=0,Bangs=0,Shown=0;

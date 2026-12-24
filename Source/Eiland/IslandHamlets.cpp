@@ -1,6 +1,4 @@
 #include "IslandHamlets.h"
-#include "IslandCityPlan.h"
-#include "IslandHamletSpel.h"
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
@@ -64,41 +62,6 @@ std::span<const House> Houses() { return HouseTable; }
 const std::vector<std::vector<Waypoint>>& Paths() { return PathTable; }
 const std::vector<Tread>& Treads() { return All().treads; }
 const std::vector<Lamp>& Lamps() { return All().lamps; }
-const std::vector<Guest>& Guests()
-{
-    static const std::vector<Guest> made=[] {
-        std::vector<Guest> out; const auto toys=Plays(); const Made& a=All();
-        for(const Place& P:PlaceTable) {
-            const size_t first=out.size(); std::vector<int> here; for(int k=0;k<int(toys.size());k++) if(std::hypot(toys[size_t(k)].x-P.x,toys[size_t(k)].y-P.y)<34.) here.push_back(k);
-            // Dry and nearly level, beside the houses, the toys, the paths, the lanterns and each other, and on no road.
-            const auto fits=[&](double x,double y) {
-                const double z=Terrain(x,y); if(z<.45) return false;
-                for(int h=P.house;h<P.house+P.houses;h++) if(Off(HouseTable[h],x,y)<.95) return false;
-                for(int k:here) if(std::hypot(toys[size_t(k)].x-x,toys[size_t(k)].y-y)<WideOf(toys[size_t(k)])+(toys[size_t(k)].kind==Toy::Swing || toys[size_t(k)].kind==Toy::Seesaw?2.4:.75)) return false;
-                for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++) if(const auto it=a.rows.find(Key(x+i*Cell,y+j*Cell));it!=a.rows.end()) for(int k:it->second) if(std::hypot(a.treads[size_t(k)].x-x,a.treads[size_t(k)].y-y)<.80) return false;
-                for(const Lamp& l:a.lamps) if(std::hypot(l.x-x,l.y-y)<.7) return false;
-                for(size_t k=first;k<out.size();k++) if(std::hypot(out[k].x-x,out[k].y-y)<1.15) return false;
-                for(int k=0;k<8;k++) if(std::abs(Terrain(x+.6*std::cos(k*.7854),y+.6*std::sin(k*.7854))-z)>.26) return false;
-                for(int t:{0,1}) if(wijk::Clear(wijk::Of(t),x,y,12.)<1.4) return false;
-                return true; };
-            const auto stand=[&](double x,double y,double tx,double ty,bool child,const char* does,int holds) { out.push_back({x,y,Terrain(x,y),std::atan2(ty-y,tx-x),child,does,holds}); };
-            // Somebody at a distance r from (mx,my) who looks at it; where, the number decides.
-            const auto round=[&](double mx,double my,double r,int n,bool child,const char* does,int holds) { for(double far=r;far<r+2.6;far+=.5) for(int k=0;k<16;k++) { const double w=(n*2.4+Dice(mx,my,7)*6.28)+(k%2?1:-1)*(k+1)/2*.3927,x=mx+far*std::cos(w),y=my+far*std::sin(w); if(fits(x,y)) { stand(x,y,mx,my,child,does,holds); return true; } } return false; };
-            int fire=-1; for(int k:here) if(toys[size_t(k)].kind==Toy::Fire) { fire=k; break; }
-            if(fire>=0) { const Play& F=toys[size_t(fire)]; round(F.x,F.y,2.3,0,false,"Talk",1); round(F.x,F.y,2.3,1,true,"Eat",2); round(F.x,F.y,2.3,2,false,"Hips",0); }
-            // A child at what sounds, and one that cannot wait.
-            std::vector<int> groups; for(int k:here) { const Play& T=toys[size_t(k)]; bool had=T.kind==Toy::Fire || T.kind==Toy::Honk; for(int g:groups) had=had || g==T.group; if(!had) groups.push_back(T.group); }
-            for(size_t g=0;g<groups.size() && g<2;g++) { double mx=0.,my=0.; int n=0; for(int k:here) if(toys[size_t(k)].group==groups[g]) { mx+=toys[size_t(k)].x; my+=toys[size_t(k)].y; n++; } mx/=n; my/=n;
-                const Play* one=nullptr; for(int k:here) if(toys[size_t(k)].group==groups[g] && (!one || Dice(toys[size_t(k)].x,toys[size_t(k)].y,5)<Dice(one->x,one->y,5))) one=&toys[size_t(k)];
-                round(one->x,one->y,WideOf(*one)+1.1,int(g)+1,true,g?"Clap":"Dance",0); if(!g) round(one->x,one->y,WideOf(*one)+1.5,3,true,"Hop",0); if(!g && fire<0) round(mx,my,5.4,4,false,"Photo",3); }
-            // Two who have not seen each other for an hour.
-            for(int k=0;k<40;k++) { const double w=k*2.4+Dice(P.x,P.y,9)*6.28,r=6.5+(k%8),x=P.x+r*std::cos(w),y=P.y+r*std::sin(w),v=w+1.2,u=x+1.35*std::cos(v),q=y+1.35*std::sin(v); if(!fits(x,y) || !fits(u,q) || std::abs(Terrain(x,y)-Terrain(u,q))>.3) continue; stand(x,y,u,q,false,"Talk",0); stand(u,q,x,y,false,k%2?"Hips":"Talk",k%2?0:1); break; }
-            // Whoever lives there, before his door, waves at who comes.
-            for(int h=P.house,n=0;h<P.house+P.houses && n<2;h++) { const House& H=HouseTable[h]; const double ox=std::cos(H.yaw),oy=std::sin(H.yaw); for(double e:{2.1,-2.1,2.9,-2.9}) { const double v=double(H.y1)+1.7,x=H.x+oy*e+ox*v,y=H.y-ox*e+oy*v; if(!fits(x,y) || std::abs(Terrain(x,y)-H.z)>1.6) continue; stand(x,y,x+ox,y+oy,false,n?"Stand":"Wave",0); n++; break; } }
-        }
-        return out; }();
-    return made;
-}
 bool Taken(double x,double y,double within)
 {
     bool any=false; for(const Place& P:PlaceTable) { const double dx=x-P.x,dy=y-P.y; if(dx*dx+dy*dy<170.*170.) { any=true; if(dx*dx+dy*dy<(within+7.)*(within+7.)) return true; } }

@@ -28,7 +28,7 @@ MATS = {
     "Marble": pbr("Marble", 1.8, (1., .1), .3), "Granite": pbr("Granite", .8, (1., .16), .5), "Concrete": pbr("Concrete", 1.6, (1., .1), .8), "Epoxy": pbr("Concrete", 1.6, (.45, .02), .25),
     "Fabric": pbr("Fabric", .45, normal=1.), "Plush": pbr("Plush", .5, (1., .3), 1.3), "Towel": pbr("Towel", .35, (1., .15), 1.2), "Leather": pbr("Leather", .55, (1., .04), .8),
     "Mosaic": pbr("Mosaic", .62, (1., 0.), 1.), "Tile": pbr("Tile", .7, (1., 0.), 1.), "Turf": pbr("Turf", 1.4, (1., .2), 1.2),
-    "Plain": flat(.48), "Satin": flat(.3), "Gloss": flat(.1, coat=1.), "Lak": flat(.1, coat=1., two=True), "Metal": flat(.3, 1.), "Chrome": flat(.07, 1.), "Frame": flat(.38, .4),
+    "Plain": flat(.48), "Satin": flat(.3), "Gloss": flat(.1, coat=1.), "Metal": flat(.3, 1.), "Chrome": flat(.07, 1.), "Frame": flat(.38, .4),
     "Lamp": glow(.9, 9.), "Strip": glow(.5, 7.), "Neon": glow(1.6, 8.), "Stars": glow(.04, 2.6),
     "Pics": pic("Pics", .5), "PicsGlow": pic("Pics", .25, 1.1, 2.2), "RoadRug": pic("RoadRug", .92), "Screen": pic("Screen", .2, 1.3, 2.2), "Foto": pic("Screen", .34, .05, .30),
     "Aquarium": dict(kind="aquarium", tex="Aquarium", day=1.4, dark=2.6), "Fish": dict(kind="fish", rough=.35),

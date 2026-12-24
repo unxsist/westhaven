@@ -35,7 +35,7 @@ void AIslandPilot::PickVolk()
 {
     const FVector Eye=Camera->GetComponentLocation()*.01, Ahead=Camera->GetForwardVector(); const Pose& P=Game.Player(); const FVector2D Him(P.x,P.y);
     const bool bSlow=FMath::Abs(P.speed)<12. && !InMenu();
-    const auto Fits=[&](const FFolk& F) { return F.Person>=0 && !F.bAway && F.Rolls==Nobody && F.Mate!=FPlekShow::Keeper && F.Does!=uint8(IslandTown::EDo::Swing) && !OnStage(F) && F.Size>.3; };
+    const auto Fits=[&](const FFolk& F) { return F.Person>=0 && !F.bAway && F.Rolls==Nobody && F.Mate!=FPlekShow::Keeper && F.Does!=uint8(IslandTown::EDo::Swing) && F.Size>.3; };
     const auto Far=[&](const FFolk& F) {
         const FVector To=FVector(F.Spot.X,F.Spot.Y,F.Height+1.)-Eye; const double D=FMath::Min(To.Size(),FVector2D::Distance(F.Spot,Him)+1.5);
         return D+(FVector::DotProduct(To,Ahead)<-1.?9.:0.)+(F.Shy>0.?4.:0.);
@@ -65,7 +65,7 @@ void AIslandPilot::PickVolk()
     if(Free>=Nearby.Num()) Nearby.SetNum(Free+1);
     while(VolkBones.Num()<=Free) VolkBones.Add(BoneCard());
     FNearby& One=Nearby[Free]; FFolk& F=Folk[Best]; UTexture2D* Card=VolkBones[Free]; if(!Card) return;
-    if(One.Person!=F.Person) { if(!VolkWears(Free,0,IslandTown::People[F.Person].Mesh)) { F.Lives=255; return; } One.Person=F.Person; One.Warm=-1; }
+    if(One.Person!=F.Person) { if(!VolkWears(Free,0,IslandTown::People[F.Person].Mesh)) { F.Lives=255; return; } One.Person=F.Person; }
     const int Now=F.bBrolly?int(IslandTown::EHold::Brolly):F.Holds==Nobody?-1:int(F.Holds); const TCHAR* Has=VolkHolds(F.Person,Now);
     if(!Has) { if(One.Holds>=0 && One.Body.Body[1]) { One.Body.Body[1]->DestroyComponent(); One.Body.Body[1]=nullptr; } One.Holds=-1; }
     else if(VolkWears(Free,1,Has)) One.Holds=Now;
@@ -116,7 +116,7 @@ void AIslandPilot::LiveVolk(double Dt)
         if(A.bFresh && F.Clip==1) A.Phase=FMath::Frac(F.Frame/double(K.Of->Strips[W.Walks].Frames));
         W.Does=Do; W.Row=F.Frame; W.Beat=F.Beat; W.Speed=W.bKin?Goes.Size2D():0.;
         W.bOwn=!bSits && What!=EDo::Hop && What!=EDo::Cheer && What!=EDo::Dance && What!=EDo::Kick && What!=EDo::Scatter;
-        W.Fade=F.Clip==2?.12:F.bMood || What==EDo::Rug?.45:.26;
+        W.Fade=F.Clip==2?.12:F.bMood?.45:.26;
         // What he has in his hand stays there; it is his other hand that waves.
         const bool bFull=F.bBrolly || (F.Holds!=Nobody && F.bHandFull && F.Holds!=uint8(IslandTown::EHold::Cup));
         if(bFull && F.Clip>=Answers && What!=EDo::Hop) {
@@ -127,7 +127,7 @@ void AIslandPilot::LiveVolk(double Dt)
         // His eyes: where the game has his head go, but never through his own shoulder. And whoever sees him, smiles.
         W.Look=-FMath::RadiansToDegrees(F.Look); W.Nod=FMath::RadiansToDegrees(F.Nod);
         const double Dist=FVector2D::Distance(F.Spot,FVector2D(P.x,P.y)); const bool bSees=Dist<9. && FMath::Abs(F.Look)>.02;
-        if(SmallLife.Chat.Who==One.Who && SmallLife.Chat.Age<1.6) W.Speaks=1.; else if(What==EDo::Phone || What==EDo::Sittalk) W.Speaks=.55; else if(What==EDo::Rug) W.Speaks=.35;
+        if(SmallLife.Chat.Who==One.Who && SmallLife.Chat.Age<1.6) W.Speaks=1.; else if(What==EDo::Phone || What==EDo::Sittalk) W.Speaks=.55;
         W.Glad=F.Clip>=Answers || bWith?1.:bSees?.35+.4*FMath::Frac(F.Luck*13.7):0.;
         const double Lift=.62*FMath::Sin(PI*F.Hop); W.bGround=F.Hop<=0. || Lift<.02; W.Climb=W.bGround?0.:Goes.Z; W.Gap=Lift;
         duo::Hold H; const FTwo& Two=WithTown.Does;
@@ -148,11 +148,6 @@ void AIslandPilot::LiveVolk(double Dt)
                 [&](const duo::Dot& D) { return FVector3f(Body.InverseTransformVectorNoScale(FVector(D.x,D.y,D.z))); },Big,Dt,S,Bent); },Bones);
         ToKin(K,Card,Bones,L.Was,!One.Body.bSeen);
         L.Eye=Bones.P[B::Head].Z;
-        // His knitted hat and scarf when it is cold; the hair goes in under the hat.
-        if(const int Cosy=WarmNow(F.Person)?WarmFor(F.Person):-2;Cosy!=One.Warm) {
-            One.Warm=Cosy; HideHair(One.Body.Body[0],Cosy==int(IslandTown::EHold::Wol));
-            if(const TCHAR* Path=VolkHolds(F.Person,Cosy)) VolkWears(n,2,Path); else if(One.Body.Body[2]) { One.Body.Body[2]->DestroyComponent(); One.Body.Body[2]=nullptr; }
-        }
         Body.SetScale3D(FVector(Size)); Stand(One.Body,Body,true);
         // For a high five he puts away what he has in his hand. When it rains his umbrella opens instead of it, and closes again afterwards.
         const int Wish=F.bBrolly?int(IslandTown::EHold::Brolly):F.Holds==Nobody?-1:int(F.Holds); const bool bOther=Wish!=One.Holds;
@@ -192,21 +187,19 @@ int AIslandPilot::TownFriend(EDuo& What) const
 }
 const TCHAR* AIslandPilot::TownWords() const
 {
-    if(Grounds) if(const TCHAR* Zebra=Grounds->MascotWords()) return Zebra;          // the mascot of the stadium goes first
     EDuo What=EDuo::None; if(TownFriend(What)<0) return nullptr;
     return What==EDuo::Hug?TEXT("Knuffel!"):What==EDuo::Duet?TEXT("Dansen!"):What==EDuo::Selfie?TEXT("Selfie!"):TEXT("High five!");
 }
 // Before the game takes his step: the key that asks for it, and what happens to his keys while it lasts.
 void AIslandPilot::TownJoins(Control& Input)
 {
-    if(Grounds && Grounds->MascotJoins(Input)) return;
     auto& W=WithTown;
     if(W.What==EDuo::None) {
         if(!Input.use || Prompt()!=(TownWords()?TownWords():TEXT(""))) return;
         EDuo What=EDuo::None; const int Who=TownFriend(What); if(Who<0) return;
         const FFolk& F=Folk[Who]; const int Slot=F.Lives; if(!Nearby.IsValidIndex(Slot)) return;
         Input.use=false; W.What=What; W.Who=Who; W.T=0.; W.Off=-1.; W.Times++; W.Him=DuoHere();
-        W.Them.x=F.Spot.X; W.Them.y=F.Spot.Y; W.Them.z=F.Height+F.Lift; W.Them.yaw=FMath::DegreesToRadians(F.Face); W.Them.tall=F.Size*KinOf(IslandTown::People[F.Person].Rig).Tall; W.Theirs=DuoAt(W.Them); W.Does=FTwo();
+        W.Them.x=F.Spot.X; W.Them.y=F.Spot.Y; W.Them.z=F.Height; W.Them.yaw=FMath::DegreesToRadians(F.Face); W.Them.tall=F.Size*KinOf(IslandTown::People[F.Person].Rig).Tall; W.Theirs=DuoAt(W.Them); W.Does=FTwo();
     }
     // For as long as their hands are on their way he stays where he is; after that he may go when he likes.
     const double Bound=W.What==EDuo::Five?.55:W.What==EDuo::Hug?1.1:W.What==EDuo::Selfie?2.5:.8;
@@ -225,7 +218,7 @@ void AIslandPilot::StepWithTown(double Dt)
         const bool Child=TownChild(F); F.Say=uint8(Child || F.Luck<.4?IslandTown::EDo::Cheer:IslandTown::EDo::Wave); F.SayLeft=Child?1.5:2.; F.bFaces=true; F.Calm=2.; if(Child) F.Hop=1.;
         W.Off=1.; Ends(); return;
     }
-    duo::Spot Now=W.Them; Now.x=F.Spot.X; Now.y=F.Spot.Y; Now.z=F.Height+F.Lift; Now.yaw=FMath::DegreesToRadians(F.Face);
+    duo::Spot Now=W.Them; Now.x=F.Spot.X; Now.y=F.Spot.Y; Now.z=F.Height; Now.yaw=FMath::DegreesToRadians(F.Face);
     FMateDoes Does; DuoStep(W.What,W.T,true,0,W.Him,W.Them,Now,Does,W.Theirs,W.Off); W.Does=Does.Duo;
     if(W.Off>=0.) return;
     // What is heard and seen of it.

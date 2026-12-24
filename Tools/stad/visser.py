@@ -85,7 +85,7 @@ def vlak(p, x, y, w, z0, z1, kant, as_="x", luik=None):
             lat(*sorted((s * (e + .10), s * (e + .50))), z0 - .02, z1 + .02, .05, luik)
 
 
-def voet(p, b, d, paal=False, z=-4.6):
+def voet(p, b, d, paal=False, z=-3.2):
     if paal:
         for x in np.linspace(-b / 2 + .25, b / 2 - .25, 3):
             for y in np.linspace(-.25, -d + .25, 4):
@@ -194,7 +194,7 @@ def huis4(rng, kleur=MINT, deurkleur=CORAL):
 def huis5(rng):
     """The boat house: two big doors that stand open, a boat inside, a beam to hoist with."""
     p = Part(); b, d, h, nok, kleur = 7.2, 9.0, 3.5, 7.0, "#b8402f"
-    e = b / 2; voet(p, b, d, z=-6.4)     # the bay is deeper here than under the others
+    e = b / 2; voet(p, b, d)
     gat = [(-1.9, 1.9, .03, 3.2), (-.6, .6, 4.0, 5.3)]
     top = lambda x: h + (nok - h) * (1 - abs(x) / e)
     upright(p, np.array([(-e, 0.), (e, 0.), (e, h), (0, nok), (-e, h)]), [rect(a, c, u, v) for a, c, u, v in gat], 0., .22, "paint", kleur)
@@ -265,9 +265,9 @@ def sloep(wit, rand):
     return maak
 
 
-def kotter(rng, kleur="#e8503a", rand="#ffffff"):
+def kotter(rng):
     """A little fishing boat with a wheel house, a mast and a string of lamps; it looks along x."""
-    p = Part(); romp(p, kleur, rand, rng, 7.2, 1.35)
+    p = Part(); romp(p, "#e8503a", "#ffffff", rng, 7.2, 1.35)
     q = Part(); q.box(-1.9, -.3, -.72, .72, .25, 2.05, "paint", WHITE, .03); q.box(-2.05, -.12, -.85, .85, 2.05, 2.17, "paint", "#2f6f9a", .03); p.merge(q)
     for s in (-1, 1):
         vlak(p, -1.1, s * .72, .95, 1.15, 1.80, s)

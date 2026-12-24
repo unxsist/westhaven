@@ -17,7 +17,7 @@ bool Dug(int cx,int cy,double& x,double& y,double& z)
 {
     const uint32_t h=uint32_t(cx)*73856093u^uint32_t(cy)*19349663u; if(Chance(h+5)>.46) return false;
     x=(cx+.15+.7*Chance(h+1))*Hole; y=(cy+.15+.7*Chance(h+2))*Hole; z=Terrain(x,y); if(z<.22 || z>1.9) return false;
-    const double gx=Terrain(x+1.,y)-z,gy=Terrain(x,y+1.)-z; return gx*gx+gy*gy<.09 && (Warm3(x,y) || shape::Shelved(x,y)>.3) && !Taken(x,y,1.5);
+    const double gx=Terrain(x+1.,y)-z,gy=Terrain(x,y+1.)-z; return gx*gx+gy*gy<.09 && Warm3(x,y) && !Taken(x,y,1.5);
 }
 }
 void Beach::Few(double dt,const Hand& him,const Sky& sky)
@@ -48,33 +48,6 @@ void Beach::Few(double dt,const Hand& him,const Sky& sky)
             if((c.wait-=dt)<=0.) { c.wait=1.2+4.*Next(c.dice); const double a=6.283*Next(c.dice),r=.2+1.1*Next(c.dice); c.goX=c.hx+std::cos(a)*r; c.goY=c.hy+std::sin(a)*r; }
         }
         const bool home=std::hypot(c.x-c.hx,c.y-c.hy)<.07; const double want=c.flees && home?0.:1.; c.up=std::clamp(c.up+(want>c.up?1.6:-5.)*dt,0.,1.); c.z=Terrain(c.x,c.y);
-    }
-}
-// The pools in the shelves of rock: at most one small fish to every square of a metre and a half that is deep enough.
-void Beach::Small(double dt,const Hand& him)
-{
-    constexpr double Square=1.6,Deep=-.34; const auto wet=[](double x,double y) { return Terrain(x,y)<Deep && shape::Shelved(x,y)>.4; };
-    after-=dt; if(after<=0.) {
-        after=.3; bool any=false; for(Goby& g:gobies) if(g.on) { if(std::hypot(g.x-him.x,g.y-him.y)>17.) g.on=false; else any=true; }
-        if((any || PoolNear(him.x,him.y,26.)) && him.z<9.) {
-            const int mx=int(std::floor(him.x/Square)),my=int(std::floor(him.y/Square));
-            for(int j=-7;j<=7;j++) for(int i=-7;i<=7;i++) {
-                const int cx=mx+i,cy=my+j; const uint32_t h=uint32_t(cx)*73856093u^uint32_t(cy)*19349663u^0x60b1u; if(Chance(h+1)>.42) continue;
-                bool have=false; Goby* free=nullptr; for(Goby& g:gobies) { if(g.on && g.cx==cx && g.cy==cy) { have=true; break; } if(!g.on && !free) free=&g; } if(have) continue; if(!free) return;
-                const double x=(cx+.1+.8*Chance(h+2))*Square,y=(cy+.1+.8*Chance(h+3))*Square; if(!wet(x,y)) continue;
-                Goby g; g.on=true; g.cx=cx; g.cy=cy; g.x=g.goX=x; g.y=g.goY=y; g.dice=h|1u; g.yaw=6.283*Next(g.dice); g.wait=2.*Next(g.dice); g.z=std::min(-.16,Terrain(x,y)+.12); *free=g; }
-        }
-    }
-    const double speed=std::hypot(him.vx,him.vy);
-    for(Goby& g:gobies) if(g.on) {
-        const double far=std::hypot(g.x-him.x,g.y-him.y); g.wait-=dt; const bool fright=far<.75+.28*std::min(5.,speed) && him.z<g.z+1.9;
-        if((fright && g.fast<.4) || (g.wait<=0. && !fright)) {
-            const double away=std::atan2(g.y-him.y,g.x-him.x),was=g.goX; const uint32_t old=g.dice; bool found=false;
-            for(int k=0;k<7 && !found;k++) { const double a=fright?away+(Next(g.dice)-.5)*(.9+.45*k):6.283*Next(g.dice),l=fright?(1.1+1.3*Next(g.dice))*(1.-.09*k):.15+.6*Next(g.dice),x=g.x+std::cos(a)*l,y=g.y+std::sin(a)*l; if(wet(x,y) && wet((x+g.x)*.5,(y+g.y)*.5)) { g.goX=x; g.goY=y; found=true; } }
-            if(found && fright) { g.fast=1.; if(old!=g.dice && was!=g.goX) darted++; } g.wait=fright?.5+Next(g.dice):.8+3.5*Next(g.dice); }
-        const double dx=g.goX-g.x,dy=g.goY-g.y,to=std::hypot(dx,dy),run=std::min(to*(g.fast>.1?9.:1.6),g.fast>.1?3.6:.22);
-        if(to>.02) { g.x+=dx/to*std::min(to,run*dt); g.y+=dy/to*std::min(to,run*dt); g.yaw=Turn(g.yaw+std::clamp(Turn(std::atan2(dy,dx)-g.yaw),-dt*(g.fast>.1?26.:4.),dt*(g.fast>.1?26.:4.))); }
-        g.fast=std::max(0.,g.fast-dt*(to<.05?4.:.8)); g.beat+=dt*(5.+run*14.); const double bed=std::min(-.16,Terrain(g.x,g.y)+.12+.03*std::sin(g.beat*.13)); g.z+=(bed-g.z)*std::min(1.,dt*6.);
     }
 }
 // From dry sand straight down to water that carries her: the way the land falls, a step at a time.
@@ -127,5 +100,5 @@ void Beach::Slow(double dt,const Sky& sky,const Hand& him,double lookX,double lo
     const double push=wet<-.1?1.:std::pow(std::max(0.,std::sin(m.beat)),.7); m.beat+=dt*(wet<-.1?2.2:3.0); m.s+=m.way*dt*(wet<-.1?.75:.92*push); m.roll=wet<-.1?0.:.05*std::sin(m.beat*.5); Along(m,dt,true);
     if(tale==Up && m.s>=whole-.3) { tale=Digs; m.digs=0.; } else if(tale==Down && m.s<=.1) { m.on=false; tale=None; rest=300.; }
 }
-void Beach::Step(double dt,const Sky& sky,const Hand& him,double lookX,double lookY) { Few(dt,him,sky); Small(dt,him); Slow(dt,sky,him,lookX,lookY); }
+void Beach::Step(double dt,const Sky& sky,const Hand& him,double lookX,double lookY) { Few(dt,him,sky); Slow(dt,sky,him,lookX,lookY); }
 }

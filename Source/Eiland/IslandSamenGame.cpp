@@ -2,7 +2,6 @@
 // about himself: his figure and his ride exactly as they were just drawn. Without a server this calls over the home network now
 // and then, 160 bytes, and that is all it does. Nothing in here can stop the game or put an error on the screen.
 #include "IslandSamenGame.h"
-#include "IslandSamenBank.h"
 #include "IslandSamenBrug.h"
 #include "Async/Async.h"
 #include "Components/SceneComponent.h"
@@ -149,7 +148,6 @@ void AIslandPilot::SamenFilm(int Count,double X,double Y,double Behind,double La
 // The same for a photograph: samen=3 (0: a server, and nobody there yet), samenbuiten=1 he himself has not pressed the button, samenbord=1 the screen with all of them.
 void AIslandPilot::SamenStill(TFunctionRef<double(const TCHAR*,double)> Tune)
 {
-    bank::Pretend(int(Tune(TEXT("knoppen"),0.)));                 // knoppen=3 with pad=1: as with a controller of the PlayStation 5 (2: of the 4; 13: and Steam runs beside it)
     SamenFilm(int(Tune(TEXT("samen"),-1.)),Tune(TEXT("samenx"),0.),Tune(TEXT("sameny"),3.),.3,.02,.01,0.);
     bSamen=Samen && Tune(TEXT("samenbord"),0.)>0.;
     if(!Samen) return;
@@ -158,14 +156,9 @@ void AIslandPilot::SamenStill(TFunctionRef<double(const TCHAR*,double)> Tune)
         bSamen=Samen->Book.bOpen=true; Samen->Book.Leaf=FMath::Clamp(Leaf,1,int(Gedaan::Leaves))-1; SamenDeeds=Gedaan();
         samen::Face One; One.head=3; One.outfit=2; One.hair=1; One.hat=1; One.tall=56; for(int i=0;i<Gedaan::Many;i++) if(i%5!=3 && i%7!=6) SamenDeeds.Did(i,One);
     }
-    // samenmuur=9: so many stickers on the board in his trophy room.
-    if(const int Up=int(Tune(TEXT("samenmuur"),0.)); Up>0) {
-        SamenDeeds=Gedaan(); samen::Face One; One.head=3; One.outfit=2; One.hair=1; One.hat=1; One.tall=56;
-        for(int i=0;i<FMath::Min(Up,int(Gedaan::Many));i++) SamenDeeds.Did((i*7)%Gedaan::Many,One);
-    }
     const Pose& P=Game.Player();
     Samen->Heading=P.yaw; Samen->Began=FVector(P.x,P.y,P.z); Samen->Pick=1;
-    for(const TCHAR* Key:{TEXT("samenx"),TEXT("sameny"),TEXT("samenrijd"),TEXT("samenvaart"),TEXT("samenweg1"),TEXT("samenroep"),TEXT("samenrace"),TEXT("samenspel"),TEXT("samenpaar"),TEXT("samenplak"),TEXT("samengast"),TEXT("samentot"),TEXT("samenmee")}) if(const double Set=Tune(Key,-1.e9); Set>-1.e8) Samen->Wish.Add(Key,Set);
+    for(const TCHAR* Key:{TEXT("samenx"),TEXT("sameny"),TEXT("samenrijd"),TEXT("samenvaart"),TEXT("samenweg1"),TEXT("samenroep"),TEXT("samenrace"),TEXT("samenspel"),TEXT("samenpaar")}) if(const double Set=Tune(Key,-1.e9); Set>-1.e8) Samen->Wish.Add(Key,Set);
     if(Tune(TEXT("samenbuiten"),0.)>0.) Samen->Link.Leave();
 }
 
@@ -219,11 +212,11 @@ void AIslandPilot::SamenHear(double Dt)
             N.x=At.X; N.y=At.Y; N.z=At.Z; N.q={Q.X,Q.Y,Q.Z,Q.W}; N.vx=V.X; N.vy=V.Y; N.vz=V.Z;
         }
     }
-    SamenNews(Dt); SamenWords(Dt); SamenPoints(Dt);
+    SamenNews(Dt); SamenWords(); SamenPoints(Dt);
     S.Link.news.clear();
     SamenRomp(Dt);
     SamenStory(Dt);
-    SamenHands(Dt); SamenChest(Dt); SamenBeams(Dt); SamenBook(Dt); SamenWall(Dt);
+    SamenHands(Dt); SamenChest(Dt); SamenBeams(Dt); SamenBook(Dt);
     SamenWheel(Dt);
     SamenBank(Dt);
 }
@@ -250,17 +243,16 @@ void AIslandPilot::SamenSend(double Dt)
         // His figure looks along +Y, the game along +X.
         const FTransform Face(FRotator(0.,-90.,0.));
         FTransform Place;
-        M.flags=0; M.mode=bFoot?samen::Mode::Foot:samen::Mode::Ride; M.sits=0; M.wear=0; M.deck=bFoot && bVaart && Game.aboard;
+        M.flags=0; M.mode=bFoot?samen::Mode::Foot:samen::Mode::Ride; M.sits=0; M.deck=bFoot && bVaart && Game.aboard;
         if(bFoot) {
             if(One.bSeen) { Place=Face.Inverse()*One.Was; if(M.deck) Place=Place.GetRelativeTransform(Vaart); }      // he is drawn where she sails now
             else Place=FTransform(FRotator(0.,FMath::RadiansToDegrees(P.yaw),0.),WorldPoint(P));
-            // In the train they see him in his seat (IslandRailSamen.cpp). In the big wheel: that moves on his own island only. Then they see just his face over the place.
-            if((!One.bSeen && !Game.space.Hidden() && Game.rail.aboard<0) || Game.fair.Busy()) M.flags|=Flag::Hides;
+            // In the train they see him in his seat (IslandRailSamen.cpp). In the big wheel, on a dinosaur: that moves on his own island only. Then they see just his face over the place.
+            if((!One.bSeen && !Game.space.Hidden() && Game.rail.aboard<0) || Game.fair.Busy() || Game.dinos.Busy()) M.flags|=Flag::Hides;
         } else {
             const FRig* Own=RigOf(Game.active);
             Place=(Own && Own->Root?Own->Root:Rides[Game.active])->GetComponentTransform();
             M.model=uint8(Game.model[Game.active]); M.paint=uint32(Game.paint[Game.active])&0xffffffu; M.form=uint8(Game.KindOf(Game.active));
-            M.wear=uint8(Game.crash.fuse>0. && Game.crash.fused==Game.active?31:FMath::Clamp(FMath::RoundToInt(Game.crash.Wear()*30.),0,30));      // his friends see it smoke and burn as well
             M.steer=Game.motion.steering; M.gas=Game.motion.throttle; M.revs=Game.motion.revs;
             if(One.bSeen) {
                 const FTransform In=Face.Inverse()*One.Was.GetRelativeTransform(Place);

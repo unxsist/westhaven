@@ -70,8 +70,8 @@ void AIslandPilot::UpdateAir(double Dt)
             const auto Spot=[&](double Time) {
                 return Home+FVector(FMath::Sin(Time*.8+S)*1.9+FMath::Sin(Time*2.1+S*2.)*.45,FMath::Cos(Time*.63+S*1.3)*1.9+FMath::Cos(Time*1.9+S)*.4,.75+.4*FMath::Sin(Time*1.3+S)+.22*FMath::Sin(Time*3.7+S*3.));
             };
-            FVector At=Spot(T), Ahead=(Spot(T+.06)-At).GetSafeNormal2D(); double Flap=.2+1.15*FMath::Abs(FMath::Sin(T*(9.+i%4)+S)); DierVlinder(i,T,At,Ahead,Flap); const FVector Side(-Ahead.Y,Ahead.X,0.);
-            const double Big=.75+.5*FMath::Frac(i*.377);
+            const FVector At=Spot(T), Ahead=(Spot(T+.06)-At).GetSafeNormal2D(), Side(-Ahead.Y,Ahead.X,0.);
+            const double Flap=.2+1.15*FMath::Abs(FMath::Sin(T*(9.+i%4)+S)), Big=.75+.5*FMath::Frac(i*.377);
             const FLinearColor Coat=Coats[i%6], Rim=Coat*.12f;
             for(double D:{-1.,1.}) {
                 const FVector Out=(Side*D*FMath::Cos(Flap)+FVector(0.,0.,FMath::Sin(Flap)))*Big;

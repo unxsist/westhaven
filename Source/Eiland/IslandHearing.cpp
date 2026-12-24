@@ -48,7 +48,6 @@ void AIslandPilot::Listen(double Dt)
     // Behind the wheel or at the window of a train: the world comes through the glass.
 #if __has_include("IslandSeat.h")
     H.inside=OwnSeat.Inside();
-    H.eyes=OwnEyes.in;
 #endif
 #if __has_include("IslandRailShow.h")
     H.inside=FMath::Max(H.inside,RailInside());

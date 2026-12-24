@@ -33,7 +33,6 @@ struct Dinos
         double notice=0.;                                // how much it has eyes for him, 0 to 1
         double stroke=0.;                                // seconds that he still strokes it
         double lag=0.;
-        int8_t led=-1; bool taken=false;                 // playing together: the game of that friend thinks for it (IslandSamenBeest.h); and he sits on it
         dino::Body body; dino::Feel feel; dino::Place at;
     };
     static constexpr int Count=22, Rex=0, Tric=1, Stego=3, Lang=5, Klein=7, Ptero=14, Baby=19, Kleins=7, Pteros=5, Babies=3;
@@ -49,8 +48,7 @@ struct Dinos
     bool Sliding() const { return on==Neck && all[size_t(Lang)].what==Do::Slide; }
     // Where he sits: under his hips, which way he looks and which way is up.
     struct Seat { double x,y,z,fx,fy,fz,ux,uy,uz; };
-    Seat Sits() const { return Sits(mount,slide); }
-    Seat Sits(int which,double far) const;               // on that one, and so far down its back
+    Seat Sits() const;
     double Pace() const;
     enum class Offer : uint8_t { Nothing, Mount, Climb, Melon, Stroke, Off, Down };
     Offer Near(const Game& g) const;                     // what E would do, standing where he stands
@@ -65,7 +63,7 @@ struct Dinos
 
     bool awake=false;                                    // he is near enough for them to live
     // ---- The melon.
-    struct Melon { bool flies=false; double x=0.,y=0.,z=0.,vx=0.,vy=0.,vz=0.,spin=0.,t=0.,took=1.; bool his=true; } melon;      // his: he threw it, not a friend
+    struct Melon { bool flies=false; double x=0.,y=0.,z=0.,vx=0.,vy=0.,vz=0.,spin=0.,t=0.,took=1.; } melon;
     double juice=0.; dino::V3 juiceAt;                   // seconds of it, and where
     int fed=0;
     double petting=0.; int pats=-1;                      // seconds that he strokes one, and which
@@ -90,7 +88,6 @@ struct Dinos
     double HeBeside(double x,double y) const { return Gap(all[size_t(pats)],x,y); }      // from the side of the one he strokes to a place
 
 private:
-    friend struct Beesten;
     struct Him { double x=0.,y=0.,z=0.,speed=0.,yaw=0.; bool foot=false,flies=false,car=false,swims=false; double size=.3; } him;
     struct Blob { double x,y,r,low,high; };
     std::vector<Blob> blobs;

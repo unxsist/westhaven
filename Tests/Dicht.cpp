@@ -2,7 +2,6 @@
 // many different ones, and how often one of the three is missing altogether. STEIL=1: only slopes of 30 to 49 degrees. Prints the emptiest spots too, so that I can go and look there.
 #include "IslandSim.h"
 #include "IslandShape.h"
-#include "IslandCityPlan.h"
 #include "IslandBiomes.h"
 #include "IslandNoordHart.h"
 #if __has_include("IslandZuidHart.h")
@@ -32,7 +31,7 @@ int main(int c,char** a)
         struct Spot { double x,y,score; int s,m,b; }; std::vector<Spot> spots; double sn=0,sk=0,mn=0,mk=0,bn=0,bk=0; int s0=0,m0=0,b0=0,two=0,tries=0;
         while(int(spots.size())<want && tries<60000) {
             tries++; const double x=(hash(tries,int(o.b)*7+1)*2-1)*world::HalfX,y=(hash(tries,int(o.b)*7+2)*2-1)*world::HalfY; const shape::Country k=shape::CountryAt(x,y); if(k.first!=o.b || k.share>.3) continue; const double z=Terrain(x,y); double away,q,w; int which;
-            const double slope=std::hypot(Terrain(x+4,y)-Terrain(x-4,y),Terrain(x,y+4)-Terrain(x,y-4))/8.; if(z<1.5 || (steep?slope<.55 || slope>1.15:slope>.55) || shape::Kept(x,y)>.1 || InCityZone(x,y) || RoadNear(x,y,14.,away,q,which,w) || noord::Polar(x,y)) continue;
+            const double slope=std::hypot(Terrain(x+4,y)-Terrain(x-4,y),Terrain(x,y+4)-Terrain(x,y-4))/8.; if(z<1.5 || (steep?slope<.55 || slope>1.15:slope>.55) || shape::Kept(x,y)>.1 || RoadNear(x,y,14.,away,q,which,w) || noord::Polar(x,y)) continue;
             std::set<std::string> small,middle,big; int s=0,m=0,b=0; std::vector<std::array<double,3>> crowns;
             for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++) { const int u=int(std::floor(x/flora::Square))+i,v=int(std::floor(y/flora::Square))+j; auto [at,fresh]=squares.try_emplace(long(u)*100000+v); if(fresh) flora::Sow(u*flora::Square,v*flora::Square,[](double px,double py,double in) { return ZUID(px,py,in) || noord::Near(px,py,in); },at->second);
                 for(const auto& g:at->second) { const flora::Plant& p=rows[g.row]; const double d=std::hypot(g.x-x,g.y-y),h=p.tall>0?p.tall*g.size:p.rock?1.*g.size:p.trunk>0?6.:1.*g.size; if(p.crown>0 && d<40) crowns.push_back({g.x,g.y,p.crown*g.size}); if(h>=2.6) { if(d<45) { b++; big.insert(p.model); } } else if(d<14) { m++; middle.insert(p.model); } } }

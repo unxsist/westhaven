@@ -154,11 +154,6 @@ int main(int n,char** v)
         if(!places) { std::printf("%-15s has no room for a second one  <<\n",id); ++bad; }
     }
     std::printf("%d places for somebody else\n",guests);
-    // Whoever drives in the traffic keeps his hair under the roof, in every model that has one, and does not become a dwarf for it.
-    for(const auto& R:GuestRoofs) for(int rig=0;rig<3;rig++) for(double down:{0.,.05,.10}) {
-        const double big=RiderFits(R.Id,nullptr,rig,down,rig==2?1.03:.95),top=big*RiderTop[rig]-down; ++rides;
-        if(top>.79+R.Room-.015 || (big<.72 && rig<2)) { std::printf("%-15s somebody of kind %d: head %.2f m over the seat, roof at %.2f, size %.2f  <<\n",R.Id,rig,top,.79+R.Room,big); ++bad; }
-    }
     std::printf(bad?"ZIT: %d of %d rides are wrong\n":"ZIT OK, %d of %d\n",bad?bad:rides,rides);
     return bad?1:0;
 }

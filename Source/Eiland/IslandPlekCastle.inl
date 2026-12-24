@@ -20,8 +20,6 @@ void FIslandBuilder::Castle()
     Show.Leaf=Set(TEXT("KKlep"),{0.,-36.5,0.});
     Show.Grate=Set(TEXT("KHek"),{0.,-34.,0.});
     for(int i=0;i<2;i++) Show.Chain[i]=Set(TEXT("KKetting"),{0.,-36.7,9.},0.,false);
-    // They move: no wall of their own (IslandSolids.inl). The portcullis hangs low while the world is made, and kept him out for ever as something he could not see.
-    for(auto* Each:{Show.Leaf,Show.Grate,Show.Chain[0],Show.Chain[1]}) if(Each) Each->ComponentTags.AddUnique(TEXT("Zacht"));
     // ---- On the high tower, and the friend on the roof of the keep.
     Show.Flag=Set(TEXT("KVlag"),{TowerX,TowerY,TowerTop+4.2},24.);
     if(Show.Flag) Show.Flag->SetBoundsScale(1.4f);

@@ -60,9 +60,8 @@ def plan():
     s, t = SIDE, THICK / 2
     # ---- the yard, the bridge
     slab(-31.6, 31.6, -31.6, 31.6, -.5, .06)
-    slab(-4.6, 4.6, -36.6, -31.6, -2.6, .06)        # down to the bottom of the moat: under a thin sill he swam into a hollow where nobody could see him
+    slab(-4.6, 4.6, -36.6, -31.6, -.5, .06)
     slab(-3.2, 3.2, -52.5, -36.6, -.45, .06)
-    slab(-3.2, 3.2, -52.2, -44.4, -2.6, .06)       # its foot in the bank: between the side walls was a pocket under the deck where he could stand unseen in the water
     for q in (-1, 1):
         slab(min(q * 3.2, q * 3.7), max(q * 3.2, q * 3.7), -52.2, -45.6, -2.4, .95)
     # ---- walls, towers, gate
@@ -72,21 +71,9 @@ def plan():
         slab(q * GATE - 2.7, q * GATE + 2.7, -34 - 2.7, -34 + 2.7, -2.6, 14)
         slab(min(q * 3.7, q * 5.2), max(q * 3.7, q * 5.2), -36.4, -31.6, -2.6, 6.2)
     slab(-s, s, s - t, s + t, -2.6, HIGH)
-    # their foot, drawn 70 cm thicker up to just above the water: hollow it was a slit he could stand in, out of sight
-    foot = -.54
-    slab(-s, s, s + t, s + t + .7, -2.6, foot)
-    for q in (-1, 1):
-        slab(min(q * (s + t), q * (s + t + .7)), max(q * (s + t), q * (s + t + .7)), -s, s, -2.6, foot)
-        slab(min(q * 10, q * s), max(q * 10, q * s), -s - t - .7, -s - t, -2.6, foot)
-        for a, b in ((2.3, 3.2), (1.15, 3.6)):                          # and of the towers beside the gate
-            slab(q * GATE - a, q * GATE + a, -34 - b, -34, -2.6, foot)
     slab(-5, 5, -36.4, -31.6, 6.2, 12.6)
     for x, y, r, h, _ in CORNERS:
         slab(x - r * .8, x + r * .8, y - r * .8, y + r * .8, -2.6, h + 1)
-        # their round foot, drawn wider than that core: behind its thin outline were two pockets of 3.5 m2 he could hop into and not swim out of
-        for a, b in ((4.8, 4.13), (5.2, 3.68), (5.55, 3.11), (5.87, 2.46), (6.12, 1.61)):
-            slab(x - a, x + a, y - b, y + b, -2.6, foot)
-            slab(x - b, x + b, y - a, y + a, -2.6, foot)
     # ---- the keep: a hall with a throne, and a flat roof
     x0, x1, y0, y1, top = KEEP
     w = 1.6
@@ -156,7 +143,7 @@ def plan():
     slab(x - .95, x + .95, y - .7, y + .7, 20, 21.2)                      # his head
     # ---- the moat: deep, and a shallow edge on the outside
     a, b, c = SIDE + THICK / 2, BANK0, BANK0 + 1.5
-    for lo, hi, d in ((a, b, DEEP), (b, c, .93)):
+    for lo, hi, d in ((a, b, DEEP), (b, c, 1.2)):
         m, h = (lo + hi) / 2, (hi - lo) / 2
         basins.extend([(0, -m, hi, h, LEVEL, d), (0, m, hi, h, LEVEL, d), (-m, 0, h, lo, LEVEL, d), (m, 0, h, lo, LEVEL, d)])
     # ---- what he can do

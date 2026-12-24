@@ -31,7 +31,7 @@ struct Ruimte
     std::vector<Thing> things;
 
     // ---- What happened, for the pictures and the sounds.
-    enum class Say : uint8_t { Bump, Push, Burst, Home, Glow, Aboard, Hop, Step, Touch, Squeak, Flag, Bite, Sing, Membrane, Dance, Puff };
+    enum class Say : uint8_t { Bump, Push, Burst, Home, Glow, Aboard, Hop, Step, Touch, Squeak, Flag, Bite, Sing, Membrane, Dance };
     struct Event { Say what=Say::Bump; double x=0.,y=0.,z=0.,size=1.; int which=-1; };
     std::array<Event,24> ring; int events=0;
     void Tell(Say what,double x,double y,double z,double size=1.,int which=-1) { ring[size_t(events%24)]={what,x,y,z,size,which}; ++events; }
@@ -54,17 +54,9 @@ struct Ruimte
     double lights=0.; int colour=0;                          // the lamps of the play room
 
     // ---- What it means to him.
-    enum class Offer : uint8_t { Nothing, Sledge, Off, Lights, Flag, Bite, Home, Zoef };
+    enum class Offer : uint8_t { Nothing, Sledge, Off, Lights, Flag, Bite, Home };
     Offer Near(const Game& g) const;
-    bool Use(Game& g);                                       // false: he stands at the door of the capsule, and the button takes him home
-    // The way home: the hatch in the floor of the hall, and the capsule that hangs below it. Not in the first moments: he comes in through that very hatch
-    // with his finger still on the button; and not while he is puffing about, or one puff too many would end his trip.
-    static constexpr double DoorZ=-6.,DoorWide=3.,CapsuleZ=-11.5,CapsuleWide=5.,Early=5.,Calm=1.6;
-    bool AtDoor(const Pose& p) const;
-    double spent=0.;                                         // seconds that he has been up here
-    // Everywhere else the button is a puff of the little jets on his back: he shoots off to where he looks. The third in a row turns him head over heels.
-    double puff=9.,roll=9.,lookYaw=0.,lookPitch=0.; int puffs=0;
-    static constexpr double PuffFast=7.5,PuffRest=.35,RollTime=1.15;
+    bool Use(Game& g);                                       // false: nothing here, the button takes him home
     void Arrive(Game& g);
     void Leave(Game& g);
     void Swim(Game& g,const Control& c,double dt);

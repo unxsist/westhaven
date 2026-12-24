@@ -101,7 +101,7 @@ void AIslandPilot::UpdateWeather(double Dt)
     if(SunShadow!=H.bSunShadow) { H.bSunShadow=SunShadow; H.Sun->SetCastShadows(SunShadow); }
     if(!SunShadow!=H.bMoonShadow) { H.bMoonShadow=!SunShadow; H.Moonlight->SetCastShadows(!SunShadow); }
     // The captured sky lights the shade. At night it is lifted so he can still see the world.
-    H.Ambient->SetIntensity(float((Tune(TEXT("sky"),1.45)*(1.-Dark)+Tune(TEXT("nightsky"),2.9)*Dark)*(1.+Tune(TEXT("duskfill"),.5)*Dusk+Tune(TEXT("lowfill"),1.75)*Ease(.85,.2,Height)*(1.-Dark))*(1.+5.*W.flash*W.flash)*(1.+Tune(TEXT("mistsky"),.4)*W.mist*Day)*(Game.werf.aarde.Inside()?Tune(TEXT("aardehemel"),.05):1.)));                    // no sky shines right through the earth
+    H.Ambient->SetIntensity(float((Tune(TEXT("sky"),1.45)*(1.-Dark)+Tune(TEXT("nightsky"),2.9)*Dark)*(1.+Tune(TEXT("duskfill"),.5)*Dusk+Tune(TEXT("lowfill"),1.75)*Ease(.85,.2,Height)*(1.-Dark))*(1.+5.*W.flash*W.flash)*(1.+Tune(TEXT("mistsky"),.4)*W.mist*Day)));
     const double Blue=Tune(TEXT("moonblue"),1.);
     H.Moonlight->SetLightColor(Blend(FLinearColor(.5f,.68f,1.f),FLinearColor(.26f,.5f,1.f),Blue*Ease(.9,.1,-Height)));
     // Purple light from the evening sky would paint the grass brown and the pavements mauve: what lights the land is held neutral.
@@ -133,7 +133,7 @@ void AIslandPilot::UpdateWeather(double Dt)
     // Ozone turns the sky blue once the sun is down. While it still shines there is only a little: with more of it all the land turned purple.
     H.Air->SetOtherAbsorptionScale(float(.00188*(1.+Tune(TEXT("ozone"),1.2)*Low+Tune(TEXT("blauw"),1.6)*Ease(.0,-.13,Height))));
     // The blue of a holiday: deeper and less grey than the air is by itself, on a clear day.
-    H.Air->SetSkyAndAerialPerspectiveLuminanceFactor(Blend(FLinearColor(1.f,1.f,1.f),FLinearColor(float(Tune(TEXT("airr"),.62)),float(Tune(TEXT("airg"),.9)),float(Tune(TEXT("airb"),1.2))),Ease(.0,.45,Height)*FMath::Max((1.-Shade)*(1.-.35*W.mist),.8*W.mist*(1.-W.rain))      // in mist too: thick air by itself makes a yellow green sky (mooi)
+    H.Air->SetSkyAndAerialPerspectiveLuminanceFactor(Blend(FLinearColor(1.f,1.f,1.f),FLinearColor(float(Tune(TEXT("airr"),.62)),float(Tune(TEXT("airg"),.9)),float(Tune(TEXT("airb"),1.2))),Ease(.0,.45,Height)*(1.-Shade)*(1.-.35*W.mist)
         // And the blue hour: what is left of the light up there is blue, with the gold only low above the sea.
         )+(FLinearColor(float(Tune(TEXT("duskr"),.2)),float(Tune(TEXT("duskg"),.5)),float(Tune(TEXT("duskb"),1.35)))-FLinearColor(1.f,1.f,1.f))*float(Ease(.05,-.12,Height)*Ease(-.6,-.3,Height)*(1.-.8*Shade)));
     // Mist that lies in the low places: thick in the early morning, a breath of it in the evening and after rain.
@@ -147,7 +147,6 @@ void AIslandPilot::UpdateWeather(double Dt)
     H.Haze->SetStartDistance(float(9000./(1.+W.mist*9.+W.rain*1.5)));
     // Beams show best in thin night air, after rain and early in the morning.
     H.Haze->SetVolumetricFogExtinctionScale(float(1.+1.5*Dark+.7*Low));
-    VerteLucht(Dt,Day,Dark,Low);      // IslandVerte.cpp
     Grade(Dt,Day,Dark,Low*(1.-Shade),Dusk);
     if(H.Dials) if(auto* Set3=GetWorld()->GetParameterCollectionInstance(H.Dials)) {
         Set3->SetScalarParameterValue(TEXT("Snow"),float(Tune(TEXT("white"),W.white)));
@@ -233,7 +232,7 @@ void AIslandPilot::UpdateWeather(double Dt)
         const FVector Room(42.,42.,26.);
         const FVector Corner=EyeM+Camera->GetForwardVector()*9.-Room*.5;
         const FVector Seen=Fall-Drift;
-        const FVector Trace=Seen*FMath::Min(Tune(TEXT("rainlong"),.058),3.4/FMath::Max(1.,Seen.Size()));      // fine and long: they were white splinters as thick as a finger (mooi)
+        const FVector Trace=Seen*FMath::Min(.036,2.6/FMath::Max(1.,Seen.Size()));
         const float Tone=float(.34+.5*Day+.6*W.flash);
         for(int i=0;i<Drops;i++) {
             FVector Q(Scatter(i*3+1)*Room.X,Scatter(i*3+2)*Room.Y,Scatter(i*3+3)*Room.Z);
@@ -244,9 +243,9 @@ void AIslandPilot::UpdateWeather(double Dt)
             const FVector Head=Corner+Q, Tail=Head-Trace;
             const double Far=FVector::Dist(Head,EyeM);
             if(Far<.6 || (Head.Z<.05 && Terrain(Head.X,Head.Y)<0.) || Covered(Head,EyeM.Z)) continue;       // not in a room, and not through the water
-            const FVector Across=FVector::CrossProduct(Trace,Head-EyeM).GetSafeNormal()*(Tune(TEXT("rainfat"),.0032)+Far*.0008);
+            const FVector Across=FVector::CrossProduct(Trace,Head-EyeM).GetSafeNormal()*(.011+Far*.0011);
             const FLinearColor Wet(.74f*Tone,.8f*Tone,.9f*Tone,float(Tune(TEXT("rainsee"),.42)*FMath::Min(1.,Far*.5)*FMath::Min(1.,W.rain*2.)));
-            H.Flakes.Quad(Tail-Across,Tail+Across,Head+Across,Head-Across,Wet.CopyWithNewOpacity(Wet.A*.3f),Wet.CopyWithNewOpacity(FMath::Min(1.f,Wet.A*1.5f)),Mask::Core);
+            H.Flakes.Quad(Tail-Across,Tail+Across,Head+Across,Head-Across,Wet,Wet,Mask::Core);
         }
         // Where drops land: little bursts on whatever is underneath, roads and roofs alike.
         const int Splashes=int(70.*W.rain);
@@ -290,7 +289,6 @@ void AIslandPilot::UpdateWeather(double Dt)
             Tint.A=float(Lit*.62*Ease(1500.,900.,Far));
             Spark(Post.At,Post.Size+Far*.0042,Tint);
         }
-        VerteLichten(EyeM,Lit);      // and the lights of the towns on the other shore (IslandVerte.cpp)
         if(BigWheel && FVector::Dist(BigWheel->GetComponentLocation()*.01,EyeM)<1600.) {
             // The lamps round the big wheel.
             const FTransform Hub=BigWheel->GetComponentTransform();
@@ -541,12 +539,6 @@ void AIslandPilot::UpdateLights(double Dt,double Lit)
             if(Gap>0. && Side<1.4+.55*Gap && FMath::Abs(One.Height-Own.z)<4.) Clear=FMath::Min(Clear,FMath::Lerp(.05,1.,FMath::Square(FMath::Clamp((Gap-.5)/17.,0.,1.))));
         }
         H.Dipped=FMath::FInterpTo(H.Dipped,Clear,Dt,Clear<H.Dipped?7.:2.5); if(Dt<=0.) H.Dipped=Clear;
-    } else if(Beams && Body && Game.active==Foot) {
-        // His own torch, close to a wall or a rock: it burned a white hole in it. The nearer, the softer (mooi).
-        const Pose& Own=Game.Player(); double Room=3.6;
-        for(double D:{.5,.9,1.4,2.,2.7}) { const double X=Own.x+FMath::Cos(Own.yaw)*(D+.3),Y=Own.y+FMath::Sin(Own.yaw)*(D+.3),Z=Own.z+1.25-.2*D; if(Terrain(X,Y)>Z || Game.Hits(Own,X,Y,Z,.1)) { Room=D; break; } }
-        const double Clear=FMath::Clamp(FMath::Square(Room/3.2),.07,1.);
-        H.Dipped=Dt<=0.?Clear:FMath::FInterpTo(H.Dipped,Clear,Dt,Clear<H.Dipped?7.:3.);
     } else H.Dipped=1.;
     for(int k=0;k<2;k++) {
         H.Headlight[k]->SetVisibility(Beams && Body);
@@ -620,13 +612,7 @@ void AIslandPilot::UpdateLights(double Dt,double Lit)
 uint8 AIslandPilot::GroundAt(double X,double Y) const
 {
     const int I=int(X/CoverCell+CoverW/2), J=int(Y/CoverCell+CoverH/2);
-    const uint8 C=I<0||J<0||I>=CoverW||J>=CoverH||Cover.IsEmpty()?0:Cover[J*CoverW+I];
-    return C&8?C|3:C;
-}
-bool AIslandPilot::Tended(double X,double Y) const
-{
-    const int I=int(X/CoverCell+CoverW/2), J=int(Y/CoverCell+CoverH/2);
-    return I>=0 && J>=0 && I<CoverW && J<CoverH && !Cover.IsEmpty() && (Cover[J*CoverW+I]&11)==8;
+    return I<0||J<0||I>=CoverW||J>=CoverH||Cover.IsEmpty()?0:Cover[J*CoverW+I];
 }
 
 // Pictures of the sky at set times and in every kind of weather, for judging the look
@@ -662,7 +648,6 @@ bool AIslandPilot::TestSkies(Control& Input,bool First,double Frame)
             for(const FString& Each:Cells) { FString Key,Value; if(!Each.Split(TEXT("="),&Key,&Value)) continue;
                 Tuned.Add(Key.TrimStartAndEnd(),FCString::Atod(*Value));
                 if(auto* Dial=IConsoleManager::Get().FindConsoleVariable(*Key.TrimStartAndEnd())) Dial->Set(*Value,ECVF_SetByConsole); }
-            VerteKnoppen(Tuned);
         }
         if(First && !Keep) {
             KerstCalendar();                                           // winter or not first: the snow that lies there goes with it
@@ -731,7 +716,7 @@ bool AIslandPilot::TestSkies(Control& Input,bool First,double Frame)
             {TEXT("card-10"),10,11.,Up(Skid.x-10.,Skid.y-7.,2.6),Up(Skid.x,Skid.y,1.2)},
             {TEXT("tour-11-kermis"),11,11.,None,None},{TEXT("card-11"),11,11.,Up(-585.,6.,26.),Up(-607.,125.,15.)},
             {TEXT("tour-12-boerderij"),12,11.,None,None},{TEXT("card-12"),12,11.,Up(FarmX+150.,FarmY+178.,46.),Up(FarmX-30.,FarmY-30.,6.)},
-            {TEXT("tour-13-strand"),13,14.,None,None},{TEXT("card-13"),13,14.,Up(BeachX-78.,BeachY+62.,26.),Up(BeachX+14.,BeachY+26.,2.)},
+            {TEXT("tour-13-strand"),13,14.,None,None},{TEXT("card-13"),13,14.,Up(BeachX-72.,BeachY-40.,18.),Up(BeachX+20.,BeachY+10.,2.)},
             {TEXT("tour-14-circuit"),14,10.,None,None},{TEXT("card-14"),14,10.,Up(CircuitX+105.,CircuitY+40.,34.),Up(CircuitX-28.,CircuitY+120.,5.)},
             {TEXT("tour-15-vulkaan"),15,16.,None,None},{TEXT("card-15"),15,16.,FVector(VolcanoX-430.,VolcanoY-390.,120.),FVector(VolcanoX,VolcanoY,62.)},
             {TEXT("tour-15-vulkaan-nacht"),15,22.5,FVector(VolcanoX-400.,VolcanoY-360.,150.),FVector(VolcanoX,VolcanoY,70.)},
@@ -739,9 +724,9 @@ bool AIslandPilot::TestSkies(Control& Input,bool First,double Frame)
             {TEXT("tour-17-kasteel"),17,15.,None,None},{TEXT("card-17"),17,15.,FVector(CastleX+70.,CastleY-170.,48.),FVector(CastleX,CastleY,12.)},
             {TEXT("tour-18-booreiland"),18,13.,None,None},{TEXT("card-18"),18,13.,FVector(RigX+125.,RigY-105.,58.),FVector(RigX,RigY,34.)},
             {TEXT("tour-19-megasprong"),19,9.5,None,None},{TEXT("card-19"),19,9.5,Up(SummitX-100.,SummitY-36.,22.),Up(SummitX+20.,SummitY-2.,6.)},
-            {TEXT("tour-20-dorp"),20,10.5,None,None},{TEXT("card-20"),20,10.5,Up(VillageX+82.,VillageY+112.,42.),Up(VillageX,VillageY,9.)},
-            {TEXT("tour-20-dorp-kerk"),20,17.5,Up(VillageX-46.,VillageY+13.,3.4),Up(VillageX,VillageY,13.)},
-            {TEXT("tour-20-dorp-nacht"),20,22.,Up(VillageX+22.,VillageY+30.,7.),Up(VillageX-3.,VillageY-2.,11.)},
+            {TEXT("tour-20-dorp"),20,10.5,None,None},{TEXT("card-20"),20,10.5,Up(VillageX+66.,VillageY-150.,44.),Up(VillageX-4.,VillageY+16.,9.)},
+            {TEXT("tour-20-dorp-kerk"),20,17.5,Up(VillageX-60.,VillageY-40.,7.),Up(VillageX-8.,VillageY+38.,16.)},
+            {TEXT("tour-20-dorp-nacht"),20,22.,Up(VillageX+30.,VillageY-64.,16.),Up(VillageX-4.,VillageY+24.,10.)},
             {TEXT("tour-20-dorp-trein"),20,10.5,FVector(0.,0.,-1.),None},
             {TEXT("tour-21-waterval"),21,13.,None,None},{TEXT("card-21"),21,13.,FVector(FallX-118.,FallY-98.,22.),FVector(FallX-12.,FallY+6.,31.)},
             {TEXT("tour-21-waterval-boven"),21,13.,Up(FallX+78.,FallY-20.,9.),Up(FallX,FallY,1.)},

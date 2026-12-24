@@ -9,7 +9,7 @@ Ready when the log says EILAND_HERO_READY.
 M_Hero: the mesh carries its bones (TEXCOORD1 and 2: four times bone number + weight), the poses are rows of a texture (three texels a bone: its
 3 x 4 matrix in centimetres). Seven custom data floats, the same as the other figures: 0 random, 1 shade, 2 row A, 3 row A last frame, 4 row B,
 5 row B last frame, 6 blend; and for the people of the town 7 and 8: how far the head is turned and lifted (radians). Parameters: TintA..TintD,
-HideHair (0..3), Wet (0..1), Gild (1: of gold, the statue on the square), NeckAt (where the head turns), Vary (1, 1: the first and the second colour come from a palette, by float 0).
+HideHair (0..3), Wet (0..1), NeckAt (where the head turns), Vary (1, 1: the first and the second colour come from a palette, by float 0).
 """
 import hashlib
 import json
@@ -212,14 +212,7 @@ c *= lerp(0.50, 1.0, saturate(Orm.r * 1.05)) * lerp(1.0, lerp(0.86, 1.04, l), 1.
 c *= Shade > 0.01 ? Shade : 1.0;
 float soak = saturate(Wet) * saturate(Orm.g * 1.4 - 0.2);
 ORough = lerp(Orm.g, 0.16, saturate(Wet) * 0.75);
-c *= lerp(1.0, 0.66, soak);
-// The statue on the square is of gold from head to foot, and its eyes and folds are only light and dark.
-if (Gild > 0.5)
-{
-    ORough = 0.24 + 0.22 * Orm.g;
-    c = float3(0.95, 0.60, 0.17) * (0.34 + 0.62 * saturate(l * 1.1)) * lerp(0.45, 1.0, Orm.r);
-}
-return c;
+return c * lerp(1.0, 0.66, soak);
 """
 
 STRANDS = r"""
@@ -238,9 +231,8 @@ return c * lerp(1.0, 0.45, saturate(Wet));
 # what a surface is, from what it is made of: 1 skin, 2 cloth, 0 the rest
 KIND = r"""
 float3 r = float3(M.r * Skin.x + M.a * Skin.w, 0.0, 0.0);
-float cast = Gild > 0.5 ? 0.0 : 1.0;
-float skin = saturate(r.x) * step(0.05, 1.0 - Orm.b) * cast;
-float cloth = saturate((Orm.g - 0.70) / 0.12) * (1.0 - skin) * step(Orm.b, 0.3) * cast;
+float skin = saturate(r.x) * step(0.05, 1.0 - Orm.b);
+float cloth = saturate((Orm.g - 0.70) / 0.12) * (1.0 - skin) * step(Orm.b, 0.3);
 OSkin = skin;
 OCloth = cloth;
 OSub = lerp(Col * 1.15 + 0.015, float3(0.24, 0.060, 0.040) * saturate(Col.r * 1.35), skin);
@@ -378,7 +370,7 @@ def masters(first):
     mark = "recipe" + RECIPE + str(man["head_bone"])
     both = dict(tangent_space_normal=False, used_with_instanced_static_meshes=True)
     solid, glass, hair = (load(f"{DEST}/Materials/M_Hero" + x) for x in ("", "Glass", "Hair"))
-    if not fresh(solid, mark + " gild"):
+    if not fresh(solid, mark):
         SM = u.MaterialShadingModel
         g = Graph("M_Hero", shading_model=SM.MSM_FROM_MATERIAL_EXPRESSION, **both)
         g.bundle()
@@ -387,16 +379,15 @@ def masters(first):
                               g.picture("Regions", first["Regions"], S.SAMPLERTYPE_LINEAR_COLOR))
         tints = [(k, g.colour("Tint" + k, (0.5, 0.5, 0.5))) for k in "ABCD"]
         skin = g.node("VectorParameter", parameter_name="SkinIs", default_value=u.LinearColor(1.0, 0.0, 0.0, 0.0))
-        gild = g.number("Gild", 0.0)
         c = g.custom(DYE, "HeroDye", F3, [("Col", col, "RGB"), ("M", reg, "RGBA"), ("Orm", orm, "RGB"), *tints, ("Shade", g.data(1, 1.0)), ("Wet", g.number("Wet", 0.0)), ("Rnd", g.data(0)),
-                                          ("Vary", g.node("VectorParameter", parameter_name="Vary", default_value=u.LinearColor(0.0, 0.0, 0.0, 0.0)), "RGBA"), ("Skin", skin, "RGBA"), ("Gild", gild)], [("ORough", F1)])
+                                          ("Vary", g.node("VectorParameter", parameter_name="Vary", default_value=u.LinearColor(0.0, 0.0, 0.0, 0.0)), "RGBA"), ("Skin", skin, "RGBA")], [("ORough", F1)])
         g.out(c, MP.MP_BASE_COLOR)
         g.out(c, MP.MP_ROUGHNESS, "ORough")
-        g.out(g.custom("return Gild > 0.5 ? 0.92 : Orm.b;", "HeroMetal", F1, [("Orm", orm, "RGB"), ("Gild", gild)]), MP.MP_METALLIC)
+        g.out(orm, MP.MP_METALLIC, "B")
         g.out(orm, MP.MP_AMBIENT_OCCLUSION, "R")
         g.out(g.custom(NORMAL, "HeroNormal", F3, [("N", n), ("T", t), ("Map", nrm, "RGB")]), MP.MP_NORMAL)
         # skin lets light in, cloth has a soft bloom at its edge, the rest is as it was
-        k = g.custom(KIND, "HeroKind", F1, [("Col", c), ("M", reg, "RGBA"), ("Orm", orm, "RGB"), ("Skin", skin, "RGBA"), ("Wet", g.number("Wet", 0.0)), ("Gild", gild)], [("OSkin", F1), ("OCloth", F1), ("OSub", F3)])
+        k = g.custom(KIND, "HeroKind", F1, [("Col", c), ("M", reg, "RGBA"), ("Orm", orm, "RGB"), ("Skin", skin, "RGBA"), ("Wet", g.number("Wet", 0.0))], [("OSkin", F1), ("OCloth", F1), ("OSub", F3)])
         three = [g.node("ShadingModel", shading_model=x) for x in (SM.MSM_DEFAULT_LIT, SM.MSM_PREINTEGRATED_SKIN, SM.MSM_CLOTH)]
         far = g.node("If", const_b=1.5)
         g.link(k, far, "A")
@@ -412,7 +403,7 @@ def masters(first):
         g.out(k, MP.MP_SUBSURFACE_COLOR, "OSub")
         g.out(g.custom("return S * Amount;", "HeroSoft", F1, [("S", k, "OSkin"), ("Amount", g.number("SkinSoft", 0.55))]), MP.MP_OPACITY)
         g.out(g.custom("return S * Amount;", "HeroFuzz", F1, [("S", k, "OCloth"), ("Amount", g.number("Fuzz", 0.22))]), "ClearCoat")
-        solid = g.done(mark + " gild")          # its own mark: the statue of gold came later, and nothing that hangs on RECIPE has to be made again for it
+        solid = g.done(mark)
     if not fresh(hair, mark):
         g = Graph("M_HeroHair", blend_mode=u.BlendMode.BLEND_MASKED, two_sided=True, shading_model=u.MaterialShadingModel.MSM_HAIR, opacity_mask_clip_value=0.5, **both)
         g.bundle()
@@ -443,21 +434,6 @@ def masters(first):
         g.out(unit, MP.MP_NORMAL)
         g.out(g.custom("float f = 1.0 - saturate(dot(N, V));\nreturn lerp(O, 0.65, f * f * f);", "HeroGlassOpacity", F1, [("N", unit), ("V", g.node("CameraVectorWS")), ("O", g.number("Opacity", 0.10))]), MP.MP_OPACITY)
         glass = g.done(mark)
-    bel = load(f"{DEST}/Materials/M_HeroBel")
-    if not fresh(bel, mark):
-        # A soap bubble (IslandArtiest): hardly there in the middle, the sky in its skin, and at the edge the colours of a thin film that run round it.
-        L = u.TranslucencyLightingMode
-        g = Graph("M_HeroBel", blend_mode=u.BlendMode.BLEND_TRANSLUCENT, translucency_lighting_mode=getattr(L, "TLM_SURFACE_PER_PIXEL_LIGHTING", None) or L.TLM_SURFACE)
-        n = g.node("VertexNormalWS")
-        f = g.custom("return 1.0 - saturate(abs(dot(normalize(N), V)));", "BelEdge", F1, [("N", n), ("V", g.node("CameraVectorWS"))])
-        film = g.custom("float3 n = normalize(N);\nfloat w = F * 1.9 + 0.30 * sin(n.z * 5.0 + T * 0.9 + n.x * 3.0) + 0.16 * sin(n.y * 7.0 - T * 0.6);\nreturn 0.52 + 0.48 * cos(6.2832 * (w + float3(0.0, 0.33, 0.67)));", "BelFilm", F3,
-                        [("N", n), ("F", f), ("T", g.node("Time"))])
-        g.out(film, MP.MP_BASE_COLOR)
-        g.out(g.number("Rough", 0.03), MP.MP_ROUGHNESS)
-        g.out(g.number("Shine", 1.0), MP.MP_SPECULAR)
-        g.out(n, MP.MP_NORMAL)
-        g.out(g.custom("return lerp(0.055, 0.74, F * F * F);", "BelThere", F1, [("F", f)]), MP.MP_OPACITY)
-        g.done(mark)
     return solid, glass, hair
 
 

@@ -7,9 +7,7 @@
 // -IslandLapse=30 gives every picture a thirtieth of a second, however fast it was made: half an hour passes in minutes.
 #include "IslandGame.h"
 #include "IslandInside.h"
-#include "IslandKleinIn.h"
 #include "IslandPace.h"
-#include "IslandRegieSpeler.h"
 #include "IslandSamenGame.h"
 #include "IslandSpelSport.h"
 #include "Camera/CameraComponent.h"
@@ -204,10 +202,6 @@ void AIslandPilot::PlaySession(double Dt)
 #include "IslandKnalTwee.inl"
     } else if(Show==10) {
 #include "IslandSpelTwee.inl"
-    } else if(Show==11) {
-#include "IslandRegieTwee.inl"
-    } else if(Show==14) {                                    // tiny and gigantic together (IslandKlein.h)
-#include "IslandKleinTwee.inl"
     } else if(Show==5) {
         // The work machines, each with its own keys: he walks up, gets in, follows the arrow and taps the space bar.
         if(PC->MyHUD) PC->MyHUD->bShowHUD=true;

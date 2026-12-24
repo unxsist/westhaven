@@ -78,15 +78,10 @@ void Ruimte::Settle()
     sledge={Sx+SledgeAt[0],Sy+SledgeAt[1],Sz+SledgeAt[2],Pi*.5,0.,0.,0.,false};
     for(int m=0;m<MouseCount;m++) { Mouse& q=mice[size_t(m)]; q.hole=m; q.x=MoonX+Holes[m][0]; q.y=MoonY+Holes[m][1]; q.wait=1.+m*.7; }
 }
-void Ruimte::Arrive(Game&) { ready=false; Settle(); rides=walks=false; spent=0.; puff=roll=9.; puffs=0; }
+void Ruimte::Arrive(Game&) { ready=false; Settle(); rides=walks=false; }
 void Ruimte::Leave(Game&) { rides=walks=false; low=still=0.; }
 
 // ------------------------------------------------------------------ what he can do
-bool Ruimte::AtDoor(const Pose& p) const
-{
-    const double x=p.x-Sx,y=p.y-Sy,z=p.z+.6-Sz,flat=std::hypot(x,y);
-    return (z>DoorZ-1.4 && z<DoorZ+2.6 && flat<DoorWide) || (z<=DoorZ-1.4 && std::hypot(flat,z-CapsuleZ)<CapsuleWide);
-}
 Ruimte::Offer Ruimte::Near(const Game& g) const
 {
     if(!ready || g.space.trip!=Spaceport::Floating) return Offer::Nothing;
@@ -101,7 +96,7 @@ Ruimte::Offer Ruimte::Near(const Game& g) const
         return Offer::Nothing;
     }
     if(std::hypot(p.x-Sx,p.y-Sy-25.)<6.4 && std::abs(p.z-Sz)<6.4) return Offer::Lights;
-    return spent>Early && puff>Calm && AtDoor(p)?Offer::Home:Offer::Zoef;
+    return Offer::Nothing;
 }
 bool Ruimte::Use(Game& g)
 {
@@ -119,14 +114,7 @@ bool Ruimte::Use(Game& g)
     case Offer::Flag: flag=true; flagAge=0.; Tell(Say::Flag,MoonX+FlagX,MoonY+FlagY,Moon(MoonX+FlagX,MoonY+FlagY)); told.push_back({Planted,1,0.,0.,0.,0.}); return true;
     case Offer::Bite: bite=1.; ++bites; Tell(Say::Bite,p.x,p.y,p.z,1.,bites); return true;
     case Offer::Home: return false;
-    case Offer::Zoef: {
-        if(puff<PuffRest) return true;
-        puffs=puff<2.2?puffs+1:1; puff=0.; if(puffs%3==0) roll=0.;
-        auto& s=g.space; const double flat=std::cos(lookPitch),fx=std::cos(lookYaw)*flat,fy=std::sin(lookYaw)*flat,fz=std::sin(lookPitch);
-        s.vx+=fx*PuffFast; s.vy+=fy*PuffFast; s.vz+=fz*PuffFast;
-        const double v=std::sqrt(s.vx*s.vx+s.vy*s.vy+s.vz*s.vz),most=15.; if(v>most) { s.vx*=most/v; s.vy*=most/v; s.vz*=most/v; }
-        Tell(Say::Puff,p.x-fx*.4,p.y-fy*.4,p.z+.6-fz*.4,1.,puffs); return true; }
-    case Offer::Nothing: return true;                         // on the moon the button takes him home only beside the lander
+    case Offer::Nothing: return walks;                        // on the moon the button takes him home only beside the lander
     }
     return false;
 }
@@ -147,7 +135,7 @@ bool Ruimte::Hear(const Note& n)
 // ------------------------------------------------------------------ swimming about
 void Ruimte::Swim(Game& g,const Control& c,double dt)
 {
-    Settle(); flagAge+=dt; spent+=dt; puff+=dt; roll+=dt; lookYaw=c.viewYaw; lookPitch=c.viewPitch; bite=std::max(0.,bite-dt*1.4); lights=std::fmod(lights+dt,1000.); said-=dt;
+    Settle(); flagAge+=dt; bite=std::max(0.,bite-dt*1.4); lights=std::fmod(lights+dt,1000.); said-=dt;
     Drift(g,dt); Mice(g,dt);
     if(rides) { Fly(g,c,dt); return; }
     if(walks) { Walk(g,c,dt); return; }

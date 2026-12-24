@@ -34,7 +34,7 @@
             Then(TEXT("hallo"),2.,[=,this](double,bool F) { if(F) Aside1(-300.,-30.,0.); }); Tel(TEXT("tel"));
             Then(TEXT("avond hallo"),7.,[=,this](double T,bool) { if(Part==1 && At(T,.6)) Game.twosome.Ask(Twosome::Does::Five,Samen->Link.slot==0?1:0,Game); if(T>6.8) Did(TEXT("hallo"),true); });
             // Onto the fire engine. The child drives, his father sprays; then they change places.
-            Then(TEXT("wagen"),1.2,[=,this](double,bool F) { if(!F) return; Loose1(); if(Part==1) Aside1(-300.,-30.,0.); else Put(-304.,2.2,FMath::Max(0.,double(Terrain(-304.,2.2))),0.);      /* on the side of the engine: a low fence runs along the yard */ if(Part==1) { Game.Summon(Engine1); if(Game.active!=Foot) { Pose P=Game.Player(); P.x=-300.; P.y=-2.; P.yaw=0.; P.speed=0.; Game.fleet[Game.active]=P; UpdateWorld(0.); } } });
+            Then(TEXT("wagen"),1.2,[=,this](double,bool F) { if(!F) return; Loose1(); Aside1(-300.,-30.,0.); if(Part==1) { Game.Summon(Engine1); if(Game.active!=Foot) { Pose P=Game.Player(); P.x=-300.; P.y=-2.; P.yaw=0.; P.speed=0.; Game.fleet[Game.active]=P; UpdateWorld(0.); } } });
             Then(TEXT("avond instappen"),16.,[=,this](double T,bool F) { if(F) bMark=false; if(!Samen) return; if(Part==2) bMark=Boards1(T); else bMark|=He().Now.mode==samen::Mode::Guest; if(T>15.8) { Did(TEXT("instappen"),bMark); Loose1(); } });
             Then(TEXT("avond stad"),46.,[=,this](double T,bool) {
                 if(!Samen) return; if(Part==1) { if(Game.active!=Foot) Steers1(City1.x,City1.y,19.); if(At(T,3.)) Tap(EKeys::H); }

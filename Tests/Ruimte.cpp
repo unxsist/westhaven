@@ -52,14 +52,13 @@ int main(int argc,char** argv)
     if(Want("zwemmen")) {
         // A child that swims about as it likes, for an hour: never in a wall, never lost; and to every room and out of every door on purpose.
         for(unsigned seed=1;seed<=4;seed++) {
-            auto g=Up(); Dice d{seed*977u}; Control c; double next=0.,low=9.,far_=0.; int in=0,all=0,puffed=0;
+            auto g=Up(); Dice d{seed*977u}; Control c; double next=0.,low=9.,far_=0.; int in=0,all=0;
             for(int i=0;i<int(900./Dt);i++) {
                 if((next-=Dt)<=0.) { next=d.R(.3,3.); c=Control{}; c.go=d.R(0.,1.)>.2?1.:0.; c.brake=d.R(0.,1.)>.85?1.:0.; c.steer=std::round(d.R(-1.,1.)); c.boost=d.R(0.,1.)>.5; c.viewYaw=d.R(-3.14,3.14); c.viewPitch=d.R(-1.2,1.2); c.up=std::round(d.R(-.8,.8)); }
-                c.use=g->ruimte.Near(*g)==Ruimte::Offer::Zoef && d.R(0.,1.)>.985; puffed+=c.use;                 // and every now and then a puff of his jets
                 g->Step(c,Dt); const Pose& p=g->fleet[Foot]; const double h=Hull(p); low=std::min(low,h); far_=std::max(far_,std::hypot(std::hypot(p.x-Sx,p.y-Sy),p.z-Sz)); ++all; in+=Ruimte::Rooms(p.x-Sx,p.y-Sy,p.z+.6-Sz)<0.;
                 Must(std::isfinite(p.x+p.y+p.z) && h>.35,"he is in a wall"); if(poor) break;
             }
-            std::printf("seed %u: closest to a wall %.2f m, farthest %.0f m, %d%% of the time inside\n",seed,low,far_,in*100/std::max(1,all)); Must(far_<290. && puffed>200 && g->space.trip==Spaceport::Floating,"he got lost");
+            std::printf("seed %u: closest to a wall %.2f m, farthest %.0f m, %d%% of the time inside\n",seed,low,far_,in*100/std::max(1,all)); Must(far_<290.,"he got lost");
         }
         auto g=Up(); Must(Go(*g,0.,0.,0.,1.5,20.),"the hall"); Must(Go(*g,-20.,0.,0.,1.5,20.) && Go(*g,-29.,0.,-2.,1.5,20.),"the great window"); Must(Go(*g,0.,0.,0.,1.5,30.) && Go(*g,20.,0.,0.,1.5,20.) && Go(*g,29.,0.,3.,1.5,20.),"the garden");
         Must(Go(*g,20.,0.,0.,1.5,20.) && Go(*g,0.,0.,0.,1.5,30.) && Go(*g,0.,18.,0.,1.5,20.) && Go(*g,0.,26.,0.,1.5,20.),"the play room"); Must(Go(*g,0.,40.,0.,1.5,20.),"out of the play room"); Must(Go(*g,0.,30.,0.,1.5,20.) && Go(*g,0.,0.,0.,1.5,30.) && Go(*g,0.,0.,11.8,1.2,20.),"out at the top");
@@ -103,7 +102,7 @@ int main(int argc,char** argv)
         Must(Walk(g->ruimte.sledge.x,g->ruimte.sledge.y,2.4),"back to the sledge"); for(int i=0;i<90;i++) g->Step({},Dt); g->Step(e,Dt); Must(g->ruimte.rides,"not on the sledge again");
         for(t=0.;t<150. && std::hypot(std::hypot(g->fleet[Foot].x-Sx,g->fleet[Foot].y-Sy+60.),g->fleet[Foot].z-Sz)>25.;t+=Dt) { const Pose& p=g->fleet[Foot]; const double dx=Sx-p.x,dy=Sy-60.-p.y,dz=Sz-p.z; Control c; c.viewYaw=std::atan2(dy,dx); c.viewPitch=t<4.?1.:std::atan2(dz,std::hypot(dx,dy)); c.go=1.; c.boost=true; g->Step(c,Dt); }
         std::printf("back at the station in %.0f s\n",t); Must(t<140.,"not back at the station"); for(int i=0;i<120;i++) { Control c; c.brake=1.; c.viewYaw=g->ruimte.sledge.yaw; g->Step(c,Dt); }
-        g->Step(e,Dt); Must(!g->ruimte.rides && !g->ruimte.walks,"not off at the station"); g->fleet[Foot].x+=12.; g->Step({},Dt); g->Step(e,Dt); Must(g->space.trip==Spaceport::Floating && std::hypot(std::hypot(g->space.vx,g->space.vy),g->space.vz)>4.,"no puff outside"); g->fleet[Foot]={Sx,Sy,Sz-16.6,0.}; g->space.vx=g->space.vy=g->space.vz=0.; for(int i=0;i<150;i++) g->Step({},Dt); Must(g->ruimte.Near(*g)==Ruimte::Offer::Home,"the capsule does not take him home"); g->Step(e,Dt); Must(g->space.trip==Spaceport::Returning,"the way home does not begin");
+        g->Step(e,Dt); Must(!g->ruimte.rides && !g->ruimte.walks,"not off at the station"); g->fleet[Foot].x+=12.; g->Step({},Dt); g->Step(e,Dt); Must(g->space.trip==Spaceport::Returning,"the way home does not begin");
         for(int i=0;i<int(60./Dt) && g->space.trip!=Spaceport::Grounded;i++) g->Step({},Dt);
         Must(g->space.trip==Spaceport::Grounded && !g->space.suit && g->fleet[Foot].z<20.,"not home");
     }

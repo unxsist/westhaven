@@ -22,7 +22,7 @@ SAFETY, HIVIS, SIGNAL = "#f3b61f", "#d7f02c", "#e4572e"
 OWNPAINT = rgb("#ffffff", 1.0)       # M_WerfLak: every copy brings its own colour
 basis_plek.OWN.update({k: "#8f8d86" for k in ("grondplaat", "grondbaan0", "grondbaan1", "grondtaxi", "grondkade", "grondhof", "grondpuin", "beton", "kadewand")})
 basis_plek.OWN.update({k: None for k in ("lijnplaat", "lijnbaan0", "lijnbaan1", "lijntaxi", "lijnkade", "lijnhof", "lijnpuin", "lak", "laknieuw", "lakroest", "bordlicht", "knipper", "pierhout", "traanplaat")})
-basis_plek.OWN.update(band="#2a2b2e", gaas="#9aa3a9", glass="#bcd6e0", helder="#dff2f8")
+basis_plek.OWN.update(band="#2a2b2e", gaas="#9aa3a9", glass="#bcd6e0")
 LOOSE = set()                        # parts, or slots of parts, that are single sheets on purpose
 
 
@@ -224,9 +224,6 @@ def export(parts, fbx=True):
         p = parts[name].pack()
         if not p.mats:
             continue
-        if "--zonderkant" not in sys.argv:
-            from kant import kant
-            kant(p, name)
         ob = to_blender(p, "SM_Werf" + name, material)
         obs[name] = ob
         P = np.concatenate([c[0][np.unique(c[1])] for l in p.mats.values() for c in l])
@@ -273,29 +270,7 @@ def beeld(path, at, to, lens=30, size=(1100, 700), samples=40):
     if "--shot" in argv and Path(path).stem not in argv[argv.index("--shot") + 1].split(","):
         return
     fast = kaart()
-    if "--keer" in argv:
-        keerkant()
     shoot(path, at, to, lens, size if fast else (size[0] // 2, size[1] // 2), samples if fast else 4)
-
-
-def keerkant():
-    """--keer: whoever looks at the back of a face sees bright pink; in the game he looks through it."""
-    for m in bpy.data.materials:
-        if not m.use_nodes or m.name.split(".")[0] in ("glass", "helder", "gaas", "doek", "leaf", "vlies", "druppel", "vlam", "water", "cloth"):
-            continue
-        nt = m.node_tree
-        out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
-        if out is None or not out.inputs[0].links or nt.nodes.get("keer"):
-            continue
-        mix, geo, em = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeEmission")
-        mix.name = "keer"
-        em.inputs[0].default_value = (1, 0, .6, 1)
-        em.inputs[1].default_value = 3
-        src = out.inputs[0].links[0].from_socket
-        nt.links.new(geo.outputs["Backfacing"], mix.inputs[0])
-        nt.links.new(src, mix.inputs[1])
-        nt.links.new(em.outputs[0], mix.inputs[2])
-        nt.links.new(mix.outputs[0], out.inputs[0])
 
 
 def go(parts, foto=None):

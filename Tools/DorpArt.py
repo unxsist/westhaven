@@ -19,9 +19,6 @@ marks_file=content/"DorpArt.json"
 marks=json.loads(marks_file.read_text()) if marks_file.exists() else {}
 problems=[]
 BOOK.clear()
-# The picture of the snow line belongs to StadArt.py: without it every material with snow on it would come out broken, so stop before one is made.
-GRENS=STAD+"/T_StadSneeuwgrens"
-if not lib.does_asset_exist(GRENS): raise RuntimeError("DORP_FAILED missing "+GRENS)
 
 for f in sorted((ART/"Tex").glob("T_Dorp*.*")):
     mark=digest(f)
@@ -38,7 +35,7 @@ def make(name):
     """As in StadArt, but its version is the text of this file's piece: inspect does not know code that came out of exec."""
     global mat
     f,settings,mark=BOOK[name]
-    mark=digest("grens",HELPERS,mark,ROOM_,LUMPS_,sorted((k,str(v)) for k,v in settings.items()))
+    mark=digest(HELPERS,mark,ROOM_,LUMPS_,sorted((k,str(v)) for k,v in settings.items()))
     path=DEST+"/"+name
     if fresh(name,mark): return lib.load_asset(path)
     if lib.does_asset_exist(path):
@@ -143,22 +140,22 @@ def _():
     c=painted(); p=node("WorldPosition"); up=node("VertexNormalWS")
     q=code("return WP.xy/Span;",{"WP":p,"Span":number("Span",240.)},2)
     d,n=texture(STAD+"/T_StadStoep3_D",q,"Map"),texture(STAD+"/T_StadStoep3_N",q,"Bump")
-    broad,fine=texture(NOISE,down(1700.,.7)),texture(NOISE,down(310.,2.1)); grain=texture(NOISE,down(43.,.4)); wave=number("Waves",1.)      # Waves 0: hard and flat, asphalt; 1: snow and sand
+    broad,fine=texture(NOISE,down(1700.,.7)),texture(NOISE,down(310.,2.1))
     s=code("""
 float3 q=WP*.03; """+LUMPS_+"""
 float hard=saturate(A), low=1.-dot(D,float3(.33,.34,.33))/max(dot(Mean.rgb,float3(.33,.34,.33)),.02)*.55;
-float show=smoothstep(.30,.62,hard*1.05+(Broad.g-.42)*.75+(Fine.r-.45)*.35-low*.42)*Stones;
+float show=smoothstep(.30,.62,hard*1.05+(Broad.g-.42)*.75+(Fine.r-.45)*.35-low*.42);
 float steps=smoothstep(.52,.70,Fine.g+.30*n2+.12*n1)*saturate(1.2-hard);
-float3 soft=Soft.rgb*(1.+(.055*n1-.10*steps)*Waves+(Broad.r-.45)*.16+(Grain.g-.45)*.5*(1.-Waves))*C;
+float3 soft=Soft.rgb*(1.+.055*n1-.10*steps+(Broad.r-.45)*.16)*C;
 float g=frac(sin(dot(floor(WP*.7),float3(12.9898,78.233,37.719)))*43758.5453);
 float3 stone=saturate(D*Tint.rgb)*(1.-.12*Wet);
 Rough=lerp(lerp(SoftRough,.34,step(.988,g)*Glitter),lerp(.62,.34,Wet),show);
 Show=show; Step=steps;
 return lerp(soft,stone,show);""",{"WP":p,"D":(d,"RGB"),"C":(c,"return"),"A":(c,"Rest"),"Broad":(broad,"RGB"),"Fine":(fine,"RGB"),"Mean":colour("Mean",.30,.27,.24),"Soft":colour("Soft",.80,.845,.92),"Tint":colour("Tint",1.2,1.2,1.25),
-        "SoftRough":number("SoftRough",.78),"Glitter":number("Glitter",1.),"Wet":dial("Wet"),"Stones":number("Stones",1.),"Waves":wave,"Grain":(grain,"RGB")},3,{"Rough":1,"Show":1,"Step":1})
+        "SoftRough":number("SoftRough",.78),"Glitter":number("Glitter",1.),"Wet":dial("Wet")},3,{"Rough":1,"Show":1,"Step":1})
     prop((s,"return"),MP.MP_BASE_COLOR); prop((s,"Rough"),MP.MP_ROUGHNESS); prop(node("Constant",r=.3),MP.MP_SPECULAR)
-    prop(code("""float3 q=WP*.045; """+LUMPS_+"""float2 e=float2(cos(q.x*2.1+n2),sin(q.y*2.3+n1))*.10*(1.-.5*Show)*Waves+(Fine.rg-Fine.gb)*.8*(1.-Show)*lerp(.22,1.,Waves)+(Grain.rg-Grain.gb)*.4*(1.-Waves);
-return normalize(float3(B.xy*Show*1.1+e,1.));""",{"B":(n,"RGB"),"Show":(s,"Show"),"WP":p,"Fine":(fine,"RGB"),"Waves":wave,"Grain":(grain,"RGB")}),MP.MP_NORMAL)
+    prop(code("""float3 q=WP*.045; """+LUMPS_+"""float2 e=float2(cos(q.x*2.1+n2),sin(q.y*2.3+n1))*.10*(1.-.5*Show)+(Fine.rg-Fine.gb)*.8*(1.-Show);
+return normalize(float3(B.xy*Show*1.1+e,1.));""",{"B":(n,"RGB"),"Show":(s,"Show"),"WP":p,"Fine":(fine,"RGB")}),MP.MP_NORMAL)
 
 
 @material("M_DorpStof")
@@ -239,9 +236,8 @@ WEAR["kamerwest"]=instance("MI_Dorp_kamerwest",DEST+"/M_DorpKamer",dict(West=1.,
 WEAR["padwinter"]=instance("MI_Dorp_padwinter",DEST+"/M_DorpPad",dict(Span=240.),{},{"Tint":(1.25,1.22,1.25)})
 WEAR["padgoud"]=instance("MI_Dorp_padgoud",DEST+"/M_DorpPad",dict(Span=260.,SoftRough=.94,Glitter=0.),{},{"Soft":(.50,.27,.145),"Tint":(.95,.62,.40)})
 WEAR["grond"]=lib.load_asset(DEST+"/M_DorpStof"); WEAR["ijs"]=lib.load_asset(DEST+"/M_DorpIjs"); WEAR["kristal"]=lib.load_asset(DEST+"/M_DorpKristal"); WEAR["looplicht"]=lib.load_asset(DEST+"/M_DorpLoop")
-WEAR["padboer"]=instance("MI_Dorp_padboer",DEST+"/M_DorpPad",dict(Span=230.,SoftRough=.95,Glitter=0.,Waves=.25),{},{"Soft":(.26,.19,.115),"Tint":(1.10,.66,.50)})
-WEAR["padzon"]=instance("MI_Dorp_padzon",DEST+"/M_DorpPad",dict(Span=225.,SoftRough=.90,Glitter=0.,Waves=.35),{},{"Soft":(.44,.32,.17),"Tint":(1.16,.93,.62)})
-for place in ("padrace","padkart"): WEAR[place]=instance("MI_Dorp_"+place,DEST+"/M_DorpPad",dict(Span=210.,SoftRough=.86,Glitter=0.,Waves=0.,Stones=0.),{},{"Soft":(.115,.122,.13),"Tint":(.92,.95,1.02)})
+WEAR["padboer"]=instance("MI_Dorp_padboer",DEST+"/M_DorpPad",dict(Span=230.,SoftRough=.95,Glitter=0.),{},{"Soft":(.26,.19,.115),"Tint":(1.10,.66,.50)})
+for place in ("padrace","padkart"): WEAR[place]=instance("MI_Dorp_"+place,DEST+"/M_DorpPad",dict(Span=210.,SoftRough=.86,Glitter=0.),{},{"Soft":(.115,.122,.13),"Tint":(.92,.95,1.02)})
 WEAR["sneeuw"]=lib.load_asset(KERST+"/MI_snow")
 WEAR["glass"]=lib.load_asset(DEST+"/M_DorpGlas")
 WEAR["riet"]=lib.load_asset("/Game/Island/Gevel/MI_Gevel_riet") or lib.load_asset(STAD+"/MI_Stad_wood")      # thatch and straw: coordinates in metres

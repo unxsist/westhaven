@@ -528,16 +528,10 @@ struct Painter {
                         const Spot t=Unit({e1.x-e0.x,e1.y-e0.y});
                         o={-t.y*sign,t.x*sign}; edge=Spot{q.x,q.y}+o*c.half;
                     } else { Waypoint away; const Waypoint q=wijk::Round(c,c.half,k==pieces?0.:run,&away); edge={q.x,q.y}; o={away.x,away.y}; }
-                    const int across=(!c.closed && !c.sea) || (c.closed && sign==inner)?3:5;      // corners across: a wide one follows the land that he walks on
-                    // A harbour has no quay of its own: there the paving goes on up to the street, or as far as the land was dug away for the wall.
-                    double wide=!c.closed || sign==inner?1.:4.9;
-                    if(!c.closed && c.sea) {
-                        wide=6.2;
-                        for(double d=1.;d<11.;d+=.25) if(Clear(plan,edge.x+o.x*d,edge.y+o.y*d,3.,false)<-.3) { wide=d+.15; break; }
-                    }
                     const auto lay=[&](Sheet& r) {
                         const int first=int(r.corners.size());
-                        for(int k_=0;k_<across;k_++) { const double d=k_<2?.5*k_:.5+(wide-.5)*(k_-1)/(across-2),x=edge.x+o.x*d,y=edge.y+o.y*d; r.corners.push_back(At(x,y,PathTop+(d<.6?.02:0.)-Dive(x,y,false),d,run-since,0.,wide)); }
+                        const double wide=!c.closed || sign==inner?1.:4.9;
+                        for(double d:{0.,.5,wide}) { const double x=edge.x+o.x*d,y=edge.y+o.y*d; r.corners.push_back(At(x,y,PathTop+(d<.6?.02:0.)-Dive(x,y,false),d,run-since,0.,wide)); }
                         return first;
                     };
                     const auto face=[&](Sheet& r) {
@@ -549,10 +543,10 @@ struct Painter {
                     Sheet &r=On(Skin::Path,1,edge.x,edge.y),&w=On(Skin::Stone,0,edge.x,edge.y);
                     base=Repeat*std::floor(run/Repeat);
                     if(Level(edge.x+o.x*1.5,edge.y+o.y*1.5)+Ground<.35) { on=nullptr; continue; }       // open water behind it: no wall
-                    if(on && (on!=&r || base!=since)) { Weave(*on,last,lay(*on),across); Weave(*stone,wall,face(*stone),3); on=nullptr; }
+                    if(on && (on!=&r || base!=since)) { Weave(*on,last,lay(*on),3); Weave(*stone,wall,face(*stone),3); on=nullptr; }
                     since=base;
                     const int id=lay(r),im=face(w);
-                    if(on) { Weave(r,last,id,across); Weave(w,wall,im,3); }
+                    if(on) { Weave(r,last,id,3); Weave(w,wall,im,3); }
                     last=id; wall=im; on=&r; stone=&w;
                 }
             }
@@ -712,17 +706,6 @@ int Quarter(double x,double y)
     return far<.35?0:h>62.?2:far<.8?3:4;                                          // the market, the ridge, the slope, the edge
 }
 
-// Past the gate of a town its street is over, square across: from there on the road of the country lies there. Without this a round cap of the
-// street, as wide as half of it, counted as asphalt that nobody drew.
-bool Beyond(double x,double y,double from)
-{
-    for(const Approach& a:Approaches) if(!a.mouth) {
-        const double dx=x-a.x,dy=y-a.y; if(std::abs(dx)>30. || std::abs(dy)>30.) continue;
-        const double u=dx*std::cos(a.yaw)+dy*std::sin(a.yaw),v=std::abs(dy*std::cos(a.yaw)-dx*std::sin(a.yaw));
-        if(u>from && u<a.half+6. && v<a.half+8.) return true;
-    }
-    return false;
-}
 bool Driven(double x,double y)
 {
     if(!Planned(x,y)) return false;
@@ -734,7 +717,6 @@ bool Driven(double x,double y)
         if(n.ring>0. && std::hypot(n.x-x,n.y-y)<n.ring) return false;
         if(Inside(c.edge,x,y)) return true;
     }
-    if(Beyond(x,y,-.5)) return false;                 // half a metre over the edge, so that there is no crack between the two
     const Near n=Nearest(p,x,y,12.,false,false);
     return n.street>=0 && n.away<p.streets[size_t(n.street)].half;
 }
@@ -743,10 +725,9 @@ double Crust(double x,double y)
     if(!Planned(x,y)) return 0.;
     if(Driven(x,y)) return RoadTop;
     const Plan& p=Of(TownAt(x,y));
-    const bool past=Beyond(x,y,-.5);
-    if(!past && Clear(p,x,y,1.,false,false)<0.) return Walk_(x,y);
+    if(Clear(p,x,y,1.,false,false)<0.) return Walk_(x,y);
     for(const Patch& f:p.patches) if(Paved(f.kind) && Inside(f.edge,x,y)) return SquareTop;
-    if(!past && Clear(p,x,y,1.,true,false)<0.) return PathTop;
+    if(Clear(p,x,y,1.,true,false)<0.) return PathTop;
     const double shore=Canalside(p,x,y,6.);
     return shore>0. && shore<4.9?PathTop:Yard(x,y);
 }

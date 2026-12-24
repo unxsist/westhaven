@@ -132,16 +132,13 @@ void AIslandPilot::MapLand(const TArray<FVector>& Trees)
             Edge*=.25;
             const double Wide=growth::Hills(X,Y,310.),Fine=growth::Hills(X,Y,74.),Small=growth::Hills(X+91.,Y,23.);
             double Wild=.52+Wide*.55+Fine*.38+Small*.16;
-            Wild-=.5*(1.-FMath::SmoothStep(1.,10.,Edge)); if(Tended(X,Y)) Wild=FMath::Min(Wild,.20+.06*Fine);        // mown, never a bare patch
+            Wild-=.5*(1.-FMath::SmoothStep(1.,10.,Edge));
             double Damp=0.;
             for(const Lake& L:Lakes) if(FMath::Abs(X-L.x)<L.rx+260. && FMath::Abs(Y-L.y)<L.ry+260.) Damp=FMath::Max(Damp,1.-FMath::Max(0.,shape::Shore(X,Y))/150.);
             Damp=FMath::Max(Damp,1.-FMath::Max(0.,shape::Stream(X,Y)-1.)*.45);                              // and along the rivers
             if(dino::Near(X,Y)) dino::Soil(X,Y,DrawnLand(X,Y),Edge,Wild,Damp);
-            // Round his house somebody mows: a green lawn up to the trees, also in their shade, where the wood would lay bare earth and needles.
-            const double Mown=1.-FMath::SmoothStep(0.,16.,FVector2D(FMath::Max(0.,FMath::Abs(X-island::HomeX)-48.),FMath::Max(0.,FMath::Abs(Y-island::HomeY-2.)-48.)).Size()-22.+Small*6.);      // the level ground: 140 m to every side, with round corners
-            Wild=FMath::Lerp(Wild,.10+.08*Fine,Mown);
             FColor& Out=Gr.Map[J*W+I];
-            Out.R=uint8(FMath::Clamp((Edge+4.)*15.9,0.,255.)); Out.G=uint8(FMath::Clamp(Wood[J*W+I],0.f,1.f)*(1.-.88*Mown)*255.f);
+            Out.R=uint8(FMath::Clamp((Edge+4.)*15.9,0.,255.)); Out.G=uint8(FMath::Clamp(Wood[J*W+I],0.f,1.f)*255.f);
             Out.B=uint8(FMath::Clamp(Wild,0.,1.)*255.); Out.A=uint8(FMath::Clamp(Damp,0.,1.)*185.);
             for(const FBox2D& F:Gr.Fields) if(F.IsInside(FVector2D(X,Y))) { Out.A=255; Out.B=60; Out.G=0; }
         }
@@ -218,9 +215,8 @@ void AIslandPilot::StartGrowth()
     for(const auto& Row:flora::Lows()) {
         const FString Name(ANSI_TO_TCHAR(Row.model)); int32 At=Names.Find(Name);
         if(At==INDEX_NONE) {
-            const FString Own=LandModel(Name)?Name:Name+TEXT("_foliage");      // a low bush without a trunk comes out of the workshop as leaves alone
-            if(!LandModel(Own) || Names.Num()>=250) { UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MODEL_MISSING gras %s"),*Name); Gr.Kinds.Add(growth::Dry); continue; }
-            At=Names.Add(Name); Gr.Sorts.AddDefaulted(); Gr.Sorts[At].Row=LandRow(Own,Name.StartsWith(TEXT("fern")) || Name.StartsWith(TEXT("flowers")) || Name.StartsWith(TEXT("bush")),0.f);
+            if(!LandModel(Name) || Names.Num()>=250) { UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MODEL_MISSING gras %s"),*Name); Gr.Kinds.Add(growth::Dry); continue; }
+            At=Names.Add(Name); Gr.Sorts.AddDefaulted(); Gr.Sorts[At].Row=LandRow(Name,Name.StartsWith(TEXT("fern")) || Name.StartsWith(TEXT("flowers")) || Name.StartsWith(TEXT("bush")),0.f);
         }
         Gr.Kinds.Add(uint8(At));
     }
@@ -241,15 +237,13 @@ void AIslandPilot::Sow(const FIntPoint& At,TArray<TPair<uint8,FTransform>,TInlin
     const uint32 Seed=HashCombine(GetTypeHash(At.X),GetTypeHash(At.Y));
     const auto Dice=[&](int K) { return growth::Chance(Seed+K*7919u); };
     const double X=(At.X+.5+(Dice(1)-.5)*.28)*FGrowth::PatchCell,Y=(At.Y+.5+(Dice(2)-.5)*.28)*FGrowth::PatchCell;
-    const bool bLifted=!Game.pencil.Table().mounds.empty() && Game.pencil.Raise(X,Y)>.25;             // a hill he drew: a meadow, also where the asphalt was (potlood)
-    if((!bLifted && (((GroundAt(X,Y)&2) && !Tended(X,Y)) || (GroundAt(X,Y)&16))) || Game.toybox.Covers(X,Y) || pen::Covers(Game.pencil,X,Y)) return;
+    if((GroundAt(X,Y)&18) || Game.toybox.Covers(X,Y) || pen::Covers(Game.pencil,X,Y)) return;
     const double Z=DrawnLand(X,Y);
-    { double Level,Half,Dx,Dy; if(Z>-.1 && shape::River(X,Y,Level,Half,Dx,Dy) && Level>Z+(shape::CountryAt(X,Y).first==shape::Biome::Swamp?.45:.05)) return; }      // no lupins on the bed of a river (vorm); in the swamp reeds may stand in it
     // Out in the country the tables of the biomes say what stands here. The meadows of the middle and the gardens of the places have the rules below, with their lawns, field edges and flowers that keep together.
     if(!dino::Near(X,Y) && (shape::Kept(X,Y)<.5 || island::zuid::Garden(X,Y))) {
         const shape::Country Land=shape::CountryAt(X,Y); const shape::Biome Here2=Z<-.1?shape::Biome::Sea:Dice(17)<Land.share?Land.second:Land.first;
         if(Here2!=shape::Biome::Meadow && Here2!=shape::Biome::Town) {
-            const FLinearColor Soil=bLifted?FLinearColor(1.f,0.f,.42f,0.f):LandAt(X,Y); if(Soil.A>.86) return;
+            const FLinearColor Soil=LandAt(X,Y); if(Soil.A>.86) return;
             const FVector Lean(DrawnLand(X-.9,Y)-DrawnLand(X+.9,Y),DrawnLand(X,Y-.9)-DrawnLand(X,Y+.9),1.8); const FVector Upright=Lean.GetSafeNormal(); const double Slope=Lean.Size2D()/1.8;
             for(int Turn=0;Turn<3;Turn++) {
                 const double Throw[3]={Dice(17),Dice(18+Turn),Dice(22+Turn)}; const int Row=flora::LowAt(X,Y,Z,Slope,Turn,Soil.G,Throw); if(Row<0) continue;
@@ -262,12 +256,12 @@ void AIslandPilot::Sow(const FIntPoint& At,TArray<TPair<uint8,FTransform>,TInlin
     }
     const bool Green=dino::Near(X,Y) && dino::Rim(X,Y)<.82;      // inland on the island of the dinosaurs: green down to the water
     if(Z<(Green?.28:.9)) return;
-    const FLinearColor Here=bLifted?FLinearColor(1.f,0.f,.42f,0.f):LandAt(X,Y);
+    const FLinearColor Here=LandAt(X,Y);
     const double Road=Here.R*16.-4.,Wood=Here.G,Wild=Here.B+.22*(Dice(3)-.5);
     if(Here.A>.86) return;                       // a field: that has plants of its own
     const FVector Slope(DrawnLand(X-.9,Y)-DrawnLand(X+.9,Y),DrawnLand(X,Y-.9)-DrawnLand(X,Y+.9),1.8);
     const FVector Up=Slope.GetSafeNormal();
-    if(Up.Z<(bLifted?.60:.74)) return;
+    if(Up.Z<.74) return;
     const double Sandy=Strand(X,Y),Arid=Desert(X,Y),Frost=Snowfield(X,Y,Z);
     const auto Put=[&](int Kind,double Size,int K,double Off=0.) {
         const double Px=X+(Dice(K+1)-.5)*Off,Py=Y+(Dice(K+2)-.5)*Off,Pz=Off>0.?DrawnLand(Px,Py):Z;

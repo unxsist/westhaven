@@ -41,7 +41,7 @@ struct Pet
     bool chute=false;                // its own little parachute is open
     double opened=0.;                // and how far, 0 to 1
     int carry=-1;                    // the ball in its mouth: a place in Game::props
-    uint8_t aloft=0;                 // with him to the stars (IslandRuimteHond.cpp): 1 in the rocket, 2 weightless, 3 on the moon, 4 on the sledge, 5 in the little plane ZOEF, 6 in the wind hall
+    uint8_t aloft=0;                 // with him to the stars (IslandRuimteHond.cpp): 1 in the rocket, 2 weightless, 3 on the moon, 4 on the sledge, 5 in the little plane ZOEF
     bool tricked=false;              // that plane is doing its trick
     bool thrills=false;              // it sits beside him in De Draak: where that is, is known to the fair
     bool unseen=false;               // nobody can see it: no need to move its legs
@@ -50,8 +50,6 @@ struct Pet
     int barks=0, splashes=0, coins=0, hearts=0, shakes=0, scrapes=0, jumps=0, brought=0, finds=0, unearthed=0;
     double barkAt=1.;                // how high and how loud the last bark was: 1 its own voice, higher is happier
     double stroking=0.;              // seconds of stroking left
-    int strokedBy=-1; double byX=0.,byY=0.,byZ=0.;      // playing together: this friend strokes it, from there; else -1
-    void Loved(int who,double fx,double fy,double fz);
     bool strokable=false;            // E would stroke it now
     double clock=0.;
 

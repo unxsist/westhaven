@@ -51,8 +51,6 @@ struct Chassis
     double nick=0.;                   // a little time since the last thud
     double x=0., y=0., at=0.;         // where the last step left the car
     int look=0;
-    bool astride=false;               // its wheels carry it on both sides of a gully and its middle touches nothing: it stands, and still hangs
-    double rest=0.;                   // for how long they have carried it
 };
 
 // The same springs for a car of the traffic, for next to nothing: three numbers that swing.

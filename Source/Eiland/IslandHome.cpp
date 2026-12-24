@@ -3,7 +3,6 @@
 #include "IslandGame.h"
 #include "IslandInside.h"
 #include "IslandThuis.h"
-#include "IslandTownsfolk.inl"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -64,7 +63,6 @@ constexpr FDeed Deeds[]={
     {"theater",TEXT("Optreden!"),nullptr},
     {"grijper",TEXT("Grijpen!"),nullptr},
     {"speelkast",TEXT("Spelen!"),nullptr},
-    {"etalage",TEXT("Zing maar!"),nullptr},
     {"fotohokje",TEXT("Op de foto!"),nullptr},
     {"periscoop",TEXT("Onder water kijken"),nullptr},
     {"podium",TEXT("Optreden!"),TEXT("schip_podium")},
@@ -131,7 +129,6 @@ constexpr FDeed Deeds[]={
     {"draak",TEXT("Aaien"),nullptr},
     // The stadium (IslandStadionHuis.cpp).
     {"stadion_hendel",TEXT("Andere avond!"),nullptr},
-    {"stadion_trommel",TEXT("Trommelen!"),nullptr},
     {"stadion_nummer",TEXT("Ander nummer!"),nullptr},
     {"stadion_beker",TEXT("Juichen!"),nullptr},
     {"stadion_hemd",TEXT("Shirt aan!"),nullptr},
@@ -159,7 +156,7 @@ constexpr FDeed Deeds[]={
     {"klaphendel_a",TEXT("Brug open!"),nullptr},
     {"klaphendel_b",TEXT("Brug open!"),nullptr},
     {"boogbel_a",TEXT("Bel luiden!"),nullptr},
-    {"boogbel_b",TEXT("Bel luiden!"),nullptr},{"incheck",TEXT("Koffer erbij!"),nullptr},{"zeeraam",TEXT("Tik tik!"),nullptr},{"giraf",TEXT("Hoe hoog?"),nullptr},{"wereld",TEXT("Tuut tuut!"),nullptr},
+    {"boogbel_b",TEXT("Bel luiden!"),nullptr},
     {"rivierhendel_0",TEXT("Zwemwedstrijd!"),nullptr},
     {"rivierhendel_1",TEXT("Zwemwedstrijd!"),nullptr},
     {"rivierhendel_2",TEXT("Zwemwedstrijd!"),nullptr},
@@ -212,11 +209,6 @@ void AIslandPilot::UseNook(int Index)
     else if(Is(TEXT("telescoop")) || Is(TEXT("uitkijk")) || Is(TEXT("koepel"))) { Life.bDeep=false; Life.Scope=Life.Scope>0.?0.:20.; }
     else if(Is(TEXT("periscoop"))) { Life.bDeep=true; Life.Scope=Life.Scope>0.?0.:40.; Sounds.Play(ESound::bubbles,.5,0.,.7); Sounds.Play(ESound::metal_clank,.2,0.,1.4); }
     else if(Is(TEXT("speelkast"))) { Sounds.Play(ESound::ding,.4,0.,1.5); Sounds.Play(ESound::radio_beep,.25,0.,1.8); }           // IslandKast.cpp
-    else if(Is(TEXT("incheck"))) KofferPress(true);    // IslandKofferShow.cpp
-    else if(Is(TEXT("zeeraam"))) { const Pose& Him=Game.Player(); BakKnock(0,FVector(Him.x,Him.y,Him.z)); }      // IslandBakShow.cpp
-    else if(Is(TEXT("wereld"))) { const Pose& Him=Game.Player(); WereldPress(0,FVector(Him.x,Him.y,Him.z)); }      // IslandWereldShow.cpp
-    else if(Is(TEXT("giraf"))) MeetPress();             // IslandMeetShow.cpp
-    else if(Is(TEXT("etalage"))) KoorPress();           // IslandKoorShow.cpp
     else if(Is(TEXT("grijper"))) { Sounds.Play(ESound::ding,.4,0.,1.2); Sounds.Play(ESound::magic_sparkle,.3); }           // IslandSpeel.cpp
     else if(Is(TEXT("fotohokje"))) Sounds.Play(ESound::whoosh,.25,0.,1.4);
     else if(Is(TEXT("drumstel"))) { Sounds.Play(ESound::drum_fill,.8,0.,Effects.Random.FRandRange(.96f,1.06f)); Cast2.Cheer=1.6; }
@@ -233,13 +225,10 @@ void AIslandPilot::UseNook(int Index)
     else if(Is(TEXT("speelgoed"))) { Lore.Confetti=FMath::Max(Lore.Confetti,.35); }                          // another balloon
     else if(Is(TEXT("theater")) || Is(TEXT("podium"))) { Sounds.Play(ESound::whoosh,.35,0.,1.2); Sounds.Play(ESound::drum_fill,.55); }          // up on stage: IslandToneel.cpp
     else if(Is(TEXT("draaimolen")) || Is(TEXT("reuzenrad"))) { Game.RoundTrip(N.id); Life.Organ=1.; }
-    else if(Is(TEXT("kapitein"))) { Voice.Say(FName(*FString::Printf(TEXT("schip_kapitein_%d"),1+Life.Captain%3)),.5,1.); Life.Captain++;
-        // He taps his cap for whoever talks to him.
-        if(Folk.IsValidIndex(Life.Skipper) && Folk[Life.Skipper].Person>=0) { FFolk& F=Folk[Life.Skipper]; F.Say=uint8(IslandTown::EDo::Wave); F.SayLeft=2.6; F.bFaces=true; F.Greeted=0.; }
-    }
-    else if(Is(TEXT("stuurwiel"))) { Sounds.Play(ESound::harbour_bells,.5); Voice.Say(TEXT("schip_draai"),12.,1.); Life.Helm=2.6; News.Bravo=0.; }      // and the captain and his mates clap
+    else if(Is(TEXT("kapitein"))) { Voice.Say(FName(*FString::Printf(TEXT("schip_kapitein_%d"),1+Life.Captain%3)),.5,1.); Life.Captain++; }
+    else if(Is(TEXT("stuurwiel"))) { Sounds.Play(ESound::harbour_bells,.5); Voice.Say(TEXT("schip_draai"),12.,1.); Life.Helm=2.6; }
     else if(Is(TEXT("scheepshoorn")) && Game.time>Life.NextHorn) {
-        Life.NextHorn=Game.time+3.2; News.Horn=0.;          // whoever stands near waves
+        Life.NextHorn=Game.time+3.2;
         Sounds.Play(ESound::horn_boat,1.,0.,.5); Sounds.Play(ESound::horn_boat,.9,0.,.63);
         Wreck.Jolt=FMath::Max(Wreck.Jolt,.12);
         // Rockets go up from both sides of the ship.
@@ -313,7 +302,6 @@ void AIslandPilot::AnimateHomes(double Dt)
             double Goal=FMath::Abs(Me.Z-C.Low)<FMath::Abs(Me.Z-C.Low-C.Up)?0.:C.Up;
             double Rate=7.;
             if(Game.riding>=0 && C.Lift==FName(Game.chutes[Game.riding].id)) { Goal=Me.Z-C.Low; Rate=40.; }
-            else if(double Above=0.; SamenLift(C.Lift,Above)) { Goal=Me.Z+Above-C.Low; Rate=40.; }
             C.At=Approach(C.At,Goal,Dt*Rate);
             FVector Stand=C.Body->GetRelativeLocation(); Stand.Z=(C.Rest+C.At)*100.;
             C.Body->SetRelativeLocation(Stand);
@@ -324,11 +312,7 @@ void AIslandPilot::AnimateHomes(double Dt)
             const double Flatly=FVector2D(Me.X-D.Middle.X,Me.Y-D.Middle.Y).Size();
             const double Reach=D.Sort==2?(Walking?5.5:13.):FMath::Max(2.8,D.Width*1.25);
             // The case of books before the secret room only listens to its red book (IslandThuis.cpp).
-            bool Wants=Thuiswerk && D.Body==Thuiswerk->Case?Huis.Open():Flatly<Reach+(D.Open>.5?.8:0.) && FMath::Abs(Me.Z-D.At.Z)<2.6;
-            // And for a friend: nobody walks through a door that is shut.
-            if(!Wants && Game.words.on && !(Thuiswerk && D.Body==Thuiswerk->Case)) for(const auto& F:Game.company.all) if(F.here) {
-                const double Fx=Me.X+F.x-Game.Player().x-D.Middle.X,Fy=Me.Y+F.y-Game.Player().y-D.Middle.Y,Fr=D.Sort==2?(F.rides?13.:5.5):FMath::Max(2.8,D.Width*1.25); Wants|=Fx*Fx+Fy*Fy<Fr*Fr && FMath::Abs(Me.Z+F.z-Game.Player().z-D.At.Z)<2.6;
-            }
+            const bool Wants=Thuiswerk && D.Body==Thuiswerk->Case?Huis.Open():Flatly<Reach+(D.Open>.5?.8:0.) && FMath::Abs(Me.Z-D.At.Z)<2.6;
             const double Was=D.Open;
             if(Wants && Was<=0.) {
                 const FVector Front=FRotator(0.,FMath::RadiansToDegrees(D.Yaw),0.).RotateVector(FVector::ForwardVector);
@@ -427,10 +411,8 @@ void AIslandPilot::AnimateHomes(double Dt)
     if(Life.Screen) BroadcastTV(Dt,FVector::DistSquared(Life.ScreenAt,Eye0)<17.*17.);
     if(Life.Scope>0.) {
         Life.Scope-=Dt;
-        if(!Life.bScope) Life.ScopeAt=FVector(P.x,P.y,0.);
-        if(!Walking || FMath::Abs(P.speed)>.4 || InMenu() || FVector::Dist2D(Life.ScopeAt,FVector(P.x,P.y,0.))>3.) Life.Scope=0.;      // also when the map took him elsewhere
+        if(!Walking || FMath::Abs(P.speed)>.4 || InMenu()) Life.Scope=0.;
     }
-    Life.bScope=Life.Scope>0.;
     Life.Helm=FMath::Max(0.,Life.Helm-Dt);
     AnimateThuis(Dt);
 }
@@ -495,9 +477,6 @@ void AIslandPilot::StartAtHome()
         Me.x=Home.Plan->x-21.; Me.y=Home.Plan->y+2.; Me.z=Game.Floor(Me.x,Me.y,Home.Plan->z+1.); Me.yaw=0.; Me.speed=0.;
         Game.SetActiveForTest(Foot);
         ViewYaw=0.; ViewPitch=-.06;
-        // Or in his bed, when he went to sleep there last time (IslandSlaapShow.cpp wakes him when the title is gone).
-        double X=0.,Y=0.,Z=0.,Yaw=0.;
-        if(Thuiswerk && Thuiswerk->Night.Early>=0 && Slaap::Beside(Game,Thuiswerk->Night.Early,X,Y,Z,Yaw)) { Me.x=X; Me.y=Y; Me.z=Z; Me.yaw=Yaw; ViewYaw=Slaap::Bed(Thuiswerk->Night.Early).yaw; }
-        else { if(Thuiswerk) Thuiswerk->Night.Early=-1; Voice.Say(TEXT("huis_thuis"),30.,2.); }
+        Voice.Say(TEXT("huis_thuis"),30.,2.);
     }
 }

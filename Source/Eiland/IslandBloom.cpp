@@ -128,7 +128,6 @@ UStaticMesh* FlowerBed(bool Poppies)
     auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
     Mesh->NeverStream=true;
     Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr,Slot));
-    Mesh->GetStaticMaterials().Last().UVChannelData=FMeshUVChannelInfo(1.f);      // else the texture streaming stops over it at the first picture
     UStaticMesh::FBuildMeshDescriptionsParams How;
     How.bFastBuild=true; How.bMarkPackageDirty=false; How.bBuildSimpleCollision=false; How.bCommitMeshDescription=false;
     Mesh->BuildFromMeshDescriptions({&Bed.Desc},How);

@@ -53,7 +53,7 @@ int main()
         const Model& type=ModelAt(model);
         if(type.kind!=Kind::Car) continue;
         for(double v:{4.,12.,25.,45.,75.}) for(const meadows::Meadow& m:meadows::All) {
-            if(m.kind==Herds::Kind::Duck || (model+int(v)+int(&m-meadows::All.data()))%7) continue;
+            if(m.kind==Herds::Kind::Duck || (model+int(v))%3) continue;
             Game g=world;
             g.model[Garage]=model; g.active=Garage;
             ++rides;

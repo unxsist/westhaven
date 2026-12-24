@@ -46,8 +46,6 @@ double Kept(double x,double y);           // 1 where the ground of the old islan
 double SiteGround(const Site& s,double x,double y);      // the ground a place brought along, where it stands now
 double Shore(double x,double y);          // metres from the water's edge: above zero on land
 double Rocky(double x,double y);          // 0 a beach, 1 a cliff
-bool Handmade(double x,double y);         // a shelf of rock or a headland that was set down by hand lies here
-double Shelved(double x,double y);        // 0 to 1: the bare rock of a shelf with pools at the edge of the sea
 double Stream(double x,double y);         // the rivers: metres from the middle, as a part of half the width there (9: far away)
 bool River(double x,double y,double& z,double& half,double& dx,double& dy);   // in the water of a river: how high it stands, half its width, which way it runs
 // One river from its spring to its mouth, in steps of four metres: how high the water, half its width, metres from the spring, how steeply it goes down here, and does it run underground?

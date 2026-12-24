@@ -796,14 +796,6 @@ def held(T, what):
         c = a + np.array([0, 0, -0.0]) + F @ np.array([0, 0, -0.20 * s])
         X.box(c, (0.045 * s, 0.115 * s, 0.135 * s), 0.008 * s, Mat((0.90, 0.72, 0.46), 0.85, grain=0.05, detail=lambda P, N, o: dab(o, np.linalg.norm(P - np.float32(c), axis=1) < 0.075 * s, (0.80, 0.18, 0.16), region=None)), R=F, tag="bag")
         X.tube([a + F @ (np.array([0, y, z]) * s) for y, z in ((-0.055, -0.075), (-0.050, 0.010), (0.050, 0.010), (0.055, -0.075))], 0.0045 * s, Mat((0.75, 0.56, 0.32), 0.8), tag="string")
-    elif what == "hoop":
-        # A stick with a great ring for soap bubbles: it stands up out of his fist, and the ring goes flat through the air when he sweeps.
-        up = F @ unit((0.06, -1.0, 0.12))
-        a = at((0, 0.010, 0))
-        side = unit(np.cross(up, F @ np.array([1.0, 0, 0])))
-        m = a + up * 0.60
-        X.cap(a - up * 0.10, a + up * 0.42, 0.0085, 0.0075, Mat((0.98, 0.80, 0.16), 0.35), tag="stick")
-        X.tube([m + (up * math.cos(q) + side * math.sin(q)) * 0.175 for q in np.linspace(0, 2 * math.pi, 29)], 0.0085, Mat((0.92, 0.16, 0.42), 0.35), tag="ring")
     elif what == "brolly":
         # Open, straight up from the hand when the arm is bent. Eight panels in two colours that everybody has of his own (Vary).
         up = F @ unit((0.06, -1.0, 0.12))
@@ -837,104 +829,10 @@ def held(T, what):
         cyl(X, a + up * 0.05 * s, top - up * 0.004, 0.0062, 0.0062, steel, tag="shaft")
         cyl(X, top - up * 0.010, top + up * 0.045, 0.0075, 0.0050, steel, tag="tip")
         X.cap(a - up * 0.075 * s, a + up * 0.060 * s, 0.0135 * s, 0.0125 * s, Mat((0.24, 0.12, 0.06), 0.5), tag="handle")
-    elif what == "guitar":
-        guitar(T)
     X.W = None
 
 
-def guitar(T):
-    """On the bone of his chest, where straat.py has his two hands: box, hole, neck, head and six strings."""
-    import more  # noqa: F401  (first: straat needs it)
-    import straat
-    r, X = T.R, T.F
-    k = r.reach * straat.SIZE
-    a, b, c = straat.axes()
-    M = np.float32(np.stack([a, b, c], 1))
-    o = np.float32(r.J["chest"] + straat.GUITAR * r.reach)
-    X.W = "chest"
-    loc = lambda P: (P - o) @ M / np.float32(k)  # noqa: E731
-    out = lambda u, v, w: o + M @ np.float32([u, v, w]) * k  # noqa: E731
-
-    def flat(q):
-        """The outline of the box, seen from the front."""
-        low, top = np.hypot(q[:, 0] + 0.062, q[:, 1]) - 0.142, np.hypot(q[:, 0] - 0.112, q[:, 1]) - 0.108
-        return smin(low, top, 0.030)
-
-    def body(P):
-        q = loc(P)
-        d, w = flat(q) + 0.010, np.abs(q[:, 2]) - 0.034
-        return (np.minimum(np.maximum(d, w), 0) + np.hypot(np.maximum(d, 0), np.maximum(w, 0)) - 0.010).astype(np.float32) * np.float32(k)
-
-    def paint_(P, N, u_):
-        q = loc(P)
-        e, h = flat(q), np.hypot(q[:, 0] - 0.050, q[:, 1])
-        front = q[:, 2] > 0.030
-        dab(u_, ~front, (0.42, 0.17, 0.06), region=None)
-        dab(u_, front & (e > -0.010), (0.93, 0.86, 0.70), region=None)
-        dab(u_, front & (h < 0.050), (0.60, 0.20, 0.08), region=None)
-        dab(u_, front & (h < 0.043), (0.04, 0.02, 0.01), region=None, rough=0.9)
-        dab(u_, front & (np.abs(q[:, 0] + 0.085) < 0.009) & (np.abs(q[:, 1]) < 0.052), (0.10, 0.05, 0.03), region=None)
-        s_ = front & (np.abs(((q[:, 1] / 0.0062) + 0.5) % 1.0 - 0.5) < 0.10) & (np.abs(q[:, 1]) < 0.0186) & (q[:, 0] > -0.085)
-        dab(u_, s_, (0.92, 0.92, 0.88), region=None)
-    X.add(body, o - 0.33 * k, o + 0.33 * k, Mat((0.90, 0.56, 0.20), 0.28, grain=0.05, detail=paint_), tag="box")
-
-    def frets(P, N, u_):
-        q = loc(P)
-        dab(u_, q[:, 2] > 0.036, (0.09, 0.05, 0.03), region=None)
-        dab(u_, (q[:, 2] > 0.036) & (np.abs((q[:, 0] / 0.021) % 1.0 - 0.5) < 0.06), (0.80, 0.78, 0.70), region=None)
-        dab(u_, (q[:, 2] > 0.036) & (np.abs(((q[:, 1] / 0.0062) + 0.5) % 1.0 - 0.5) < 0.10) & (np.abs(q[:, 1]) < 0.0186), (0.92, 0.92, 0.88), region=None)
-    X.box(out(0.315, 0, 0.032), np.array([0.150, 0.0225, 0.0115]) * k, 0.007 * k, Mat((0.42, 0.17, 0.06), 0.4, detail=frets), R=M, tag="neck")
-    X.box(out(0.500, 0, 0.024), np.array([0.046, 0.0330, 0.0100]) * k, 0.006 * k, Mat((0.30, 0.10, 0.04), 0.35), R=M, tag="neck")
-    for i in range(3):
-        for s_ in (-1, 1):
-            u = 0.472 + 0.027 * i
-            X.cap(out(u, s_ * 0.030, 0.024), out(u, s_ * 0.050, 0.024), 0.0062 * k, 0.0085 * k, Mat((0.93, 0.90, 0.82), 0.3), tag="pegs")
-
-
-# ---------------------------------------------------------------- what they put on when it is cold
-def winter(T, A, what):
-    """wol: a knitted hat with a pompom, ear flaps and a thick scarf; das: only the scarf, for whoever has a hat of his own. The hair above the rim goes in under the hat
-    by the material (HideHair 1), as it does with the hats of the hero."""
-    r, K = T.R, T.k
-    s = {"child": 1.0, "man": 1.40, "woman": 1.18}[r.kind]
-    if what == "wol":
-        H = hats.Hatter(A, r, Skull(F_.face(**dict(child={}, man=F_.MAN, woman=F_.WOMAN)[r.kind])))
-        kn = hats.knit()
-
-        def kd(P, N, o):
-            o["rgb"] *= (0.80 + 190 * kn(P))[:, None]
-            a = np.arctan2(P[:, 0], -(P[:, 1] + 0.016))
-            q = hats.rimz(P, 0.262)                          # two lines and a row of little diamonds between them
-            line(o, q - 0.0700, 0.0045, (1, 1, 1), region="B")
-            line(o, q - 0.1180, 0.0045, (1, 1, 1), region="B")
-            u = (a / (2 * math.pi) * 12) % 1.0 - 0.5
-            d = np.abs(u) * 2 * math.pi / 12 * 0.115 + np.abs(q - 0.0940)
-            dab(o, d < 0.0135, (1, 1, 1), region="B")
-        wool = Mat((1, 1, 1), 0.92, 0.0, "A", detail=H.det(kd), grain=0.06, wash=1.2)
-        dome = hats.ell((0, -0.016, 0.268), (0.1290, 0.1560, 0.1500))
-        H.add(lambda P: smax(dome(P) - 0.0016 * NOISE(P * np.float32(26)), -hats.rimz(P, 0.264), 0.006), (-0.14, -0.19, 0.21), (0.14, 0.155, 0.43), wool, bump=kn, tag="dome")
-        rib = lambda P: (0.0018 * np.abs(np.sin(np.arctan2(P[:, 0], -(P[:, 1] + 0.016)) * 26))).astype(np.float32)  # noqa: E731
-        edge = Mat((0.97, 0.97, 0.97), 0.92, 0.0, "B", detail=H.det(lambda P, N, o: o["rgb"].__imul__((0.80 + 120 * rib(P))[:, None])), grain=0.05)
-        H.add(lambda P: smax(dome(P) - 0.0090, np.abs(hats.rimz(P, 0.264) - 0.0165) - 0.0195, 0.013) - rib(P), (-0.15, -0.195, 0.19), (0.15, 0.16, 0.36), edge, tag="fold")
-        fl = lambda P: 0.0050 * NOISE(P * np.float32(95)) + 0.0035 * NOISE(P * np.float32(170))  # noqa: E731
-        H.add(lambda P: geo.sphere(P, np.float32([0, -0.012, 0.446]), 0.0350) - fl(P), (-0.05, -0.062, 0.40), (0.05, 0.04, 0.50),
-              Mat((1, 1, 1), 0.95, 0.0, "B", detail=H.det(lambda P, N, o: o["rgb"].__imul__((0.86 + 45 * fl(P))[:, None])), grain=0.08), tag="pom")
-        H.done(0.0030, 1500)
-
-    def det(P, N, o):
-        a = np.arctan2(P[:, 0], -P[:, 1])
-        k = ((np.where(P[:, 2] > T.zn - 0.05 * K * s, a * 2.5, P[:, 2] / (0.036 * K * s) * math.pi)) % (2 * math.pi)) < math.pi
-        dab(o, k, (1, 1, 1), region="B")
-    m = Mat((1, 1, 1), 0.94, 0.0, "A", detail=det, grain=0.08, bump=lambda P: (0.0012 * np.sin(P[:, 2] * 700 + P[:, 0] * 400) * np.sin(P[:, 0] * 520 + P[:, 1] * 520)).astype(np.float32))
-    n = T.zn
-    T.F.ring((0, -0.004 * K, n + 0.004 * K), 0.071 * K * s, 0.0235 * K * s, m, R=rx(14), sy=1.08, tag="scarf")
-    y = lambda z: T.front(z, 0.026 * K) - 0.010 * K  # noqa: E731
-    for x, low, w in ((0.028, 0.20, 0.026), (0.002, 0.15, 0.024)):
-        zs = np.linspace(n - 0.02 * K, n - low * K * s, 7)
-        T.F.ribbon([(x * K * s, y(z) - (0.006 * K if low > 0.18 else 0), z) for z in zs], [w * K * s] * 7, 0.0085 * K, (0, -1.0, 0.1), m, tag="scarf", W="chest")
-
-
-PROPS = [(k, w) for k in ("man", "woman", "child") for w in ("phone", "ice")] + [("man", "camera"), ("man", "cup"), ("woman", "cup"), ("woman", "bag"), ("man", "bag"), ("woman", "camera"), ("man", "brolly"), ("woman", "brolly"), ("child", "brolly")] + [(k, w) for k in ("man", "woman", "child") for w in ("wol", "das")] + [("man", "guitar"), ("woman", "hoop")]
+PROPS = [(k, w) for k in ("man", "woman", "child") for w in ("phone", "ice")] + [("man", "camera"), ("man", "cup"), ("woman", "cup"), ("woman", "bag"), ("man", "bag"), ("woman", "camera"), ("man", "brolly"), ("woman", "brolly"), ("child", "brolly")]
 
 
 def shoes(T, p, A):
@@ -990,19 +888,14 @@ def makeprop(n, out, size, lods):
     kind, what = n.split("-")
     r, B = rig(kind)
     A = asset.Asset("hold_" + n, r, size(256))
-    big, warm, wood = what == "brolly", what in ("wol", "das"), what == "guitar"
-    dyes = ((.90, .16, .12), (.98, .92, .84)) if big or warm else ((.5,) * 3,) * 2
-    if warm or wood:
-        A = asset.Asset("hold_" + n, r, size(512))
+    big = what == "brolly"
+    dyes = ((.90, .16, .12), (.98, .92, .84)) if big else ((.5,) * 3,) * 2
     A.dye = [*dyes, (.5,) * 3, (.5,) * 3]
     T = Tailor(r)
-    if warm:
-        winter(T, A, what)
-    else:
-        held(T, what)
-    A.sculpt(T.F, (0.0052 if big else 0.0034 if warm or wood else 0.0022) * T.k, 2400 if wood else 1700 if big or warm else 900)
+    held(T, what)
+    A.sculpt(T.F, (0.0052 if big else 0.0022) * T.k, 1700 if big else 900)
     A.shade = paint.Shade([q["field"] for q in A.pieces if q["field"]], voxel=0.012 if big else 0.006)
-    A.build().write(out, (0.4,) if lods else (), dict(kind=kind, what=what, tints=[*dyes, (.5,) * 3, (.5,) * 3], hide=0, **(dict(vary=(1, 1)) if big or warm else {})))
+    A.build().write(out, (0.4,) if lods else (), dict(kind=kind, what=what, tints=[*dyes, (.5,) * 3, (.5,) * 3], hide=0, **(dict(vary=(1, 1)) if big else {})))
 
 
 def main(out, root):
@@ -1054,7 +947,7 @@ def main(out, root):
     for q in man["parts"]:
         if q["kind"] == "town":
             L.append(f'    {{TEXT("/Game/Generated/Hero/Meshes/SM_{q["id"]}.SM_{q["id"]}"),{rigs[q["rig"]]},ERole::{cam(q["role"])},{table.num(HEIGHT[q["rig"]])}}},')
-    L.append("};\nenum class EHold : uint8 { Phone, Ice, Camera, Cup, Bag, Brolly, Wol, Das, Guitar, Hoop, Count };\nstruct FHold { const TCHAR* Mesh; uint8 Rig; EHold What; };\nstatic const FHold Holds[]={")
+    L.append("};\nenum class EHold : uint8 { Phone, Ice, Camera, Cup, Bag, Brolly, Count };\nstruct FHold { const TCHAR* Mesh; uint8 Rig; EHold What; };\nstatic const FHold Holds[]={")
     for q in man["parts"]:
         if q["kind"] == "hold":
             L.append(f'    {{TEXT("/Game/Generated/Hero/Meshes/SM_{q["id"]}.SM_{q["id"]}"),{rigs[q["rig"]]},EHold::{cam(q["role"])}}},')

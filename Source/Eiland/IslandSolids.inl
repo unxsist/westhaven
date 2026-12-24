@@ -44,10 +44,8 @@ void FIslandBuilder::Solids()
         }
     }
     TArray<FString> Names;
-    struct FFrom { UStaticMeshComponent* Body; int32 Instance,First,End; FTransform At; };          // which things the pieces came from, for what moves (IslandSolidMoves.cpp)
-    TArray<FFrom> From;
     TInlineComponentArray<UInstancedStaticMeshComponent*> Rows; Pawn->GetComponents(Rows);
-    for(auto* Row:Rows) {
+    for(const auto* Row:Rows) {
         const UStaticMesh* Mesh=Row->GetStaticMesh();
         if(!Mesh || !Row->IsVisible() || Row->bHiddenInGame || Moves.Contains(Row) || Row->ComponentHasTag(TEXT("Zacht")) || Row->GetAttachParent()!=Pawn->GetRootComponent()) continue;
         const FString Path=Mesh->GetOutermost()->GetName(); const std::string Way(TCHAR_TO_ANSI(*Path)),Name=Way.substr(Way.rfind('/')+1);
@@ -55,39 +53,27 @@ void FIslandBuilder::Solids()
         const std::vector<Cut>* Cuts=CutsFor(Name);
         if(!Cuts) continue;
         const int Tag=Names.Add(FString(Name.c_str())+TEXT("/")+Skin(Row).c_str());
-        const bool bWild=Name.find("SM_stone_")==0,bGiant=GiantTree(Name);
+        const bool bWild=Name.find("SM_stone_")==0;
         for(int32 i=0;i<Row->GetInstanceCount();i++) {
             FTransform At;
-            if(!Row->GetInstanceTransform(i,At,true) || At.GetLocation().Z<-2000. || (!bGiant && Weak.Contains({Row,i}))) continue;
-            const FVector Half=Mesh->GetBoundingBox().GetExtent()*At.GetScale3D().GetAbs()*.01;
-            Firm::Drawn D=Place(Cuts,At); D.wild=bWild; D.stays=Stays(Name,Half.X,Half.Y,Half.Z); D.goes=!D.stays && Goes(Half.X,Half.Y);
-            const int32 Before=int32(All.pieces.size());
+            if(!Row->GetInstanceTransform(i,At,true) || At.GetLocation().Z<-2000. || Weak.Contains({Row,i})) continue;
+            Firm::Drawn D=Place(Cuts,At); D.wild=bWild;
             All.Add(D,Tag);
-            if(Pawn->bTest) From.Add({Row,i,Before,int32(All.pieces.size()),At});
         }
     }
     // The large models that stand there once (the ship, his house, the launch centre, the fair): what their own plan leaves open. Their
     // rooms are hidden while he is far away, so what is not visible counts as well.
     TInlineComponentArray<UStaticMeshComponent*> Alone; Pawn->GetComponents(Alone);
-    for(auto* One:Alone) {
+    for(const auto* One:Alone) {
         const UStaticMesh* Mesh=One->GetStaticMesh();
         if(!Mesh || One->IsA<UInstancedStaticMeshComponent>() || One->ComponentHasTag(TEXT("Zacht")) || One->GetAttachParent()!=Pawn->GetRootComponent()) continue;
         const std::string Name(TCHAR_TO_ANSI(*Mesh->GetName()));
         Firm::Drawn D=Place(nullptr,One->GetComponentTransform());
         D.cuts=PlugsOf(Name,D);
-        const int32 Before=int32(All.pieces.size());
-        if(D.cuts) { All.Add(D,Names.Add(FString(Name.c_str()))); From.Add({One,-1,Before,int32(All.pieces.size()),One->GetComponentTransform()}); }
+        if(D.cuts) All.Add(D,Names.Add(FString(Name.c_str())));
     }
     const double Laid=FPlatformTime::Seconds();
     const int Gave=All.Settle([](int Count,const std::function<void(int)>& One) { ParallelFor(Count,[&](int32 k) { One(k); }); });
-    auto& Moving=Pawn->Moving; Moving.Alone.Reset(); Moving.Rows.Reset();
-    for(const FFrom& Of:From) {
-        TArray<int32> Walls;
-        for(int32 k=Of.First;k<Of.End;k++) for(int n=0;n<All.pieces[size_t(k)].walls;n++) Walls.Add(All.pieces[size_t(k)].wall+n);
-        if(!Walls.Num()) continue;
-        if(Of.Instance<0) Moving.Alone.Add({Of.Body,Of.At,MoveTemp(Walls),{},false});
-        else Moving.Rows.Add({Cast<UInstancedStaticMeshComponent>(Of.Body),Of.Instance,Of.At.GetLocation()});
-    }
     TArray<int> Each; Each.SetNumZeroed(Names.Num());
     for(const auto& P:All.pieces) if(P.why==Firm::Added) ++Each[P.tag];
     TArray<int> Order; for(int i=0;i<Names.Num();i++) if(Each[i]) Order.Add(i);

@@ -200,9 +200,8 @@ def _():
     on=code("""float d=length(WP.xy*.01-At.xy);
 float front=exp(-pow((d-At.z)/9.,2.)), tail=step(d,At.z)*exp(-(At.z-d)/60.)*(.35+.65*step(.5,frac(d/13.6)));
 return max(Near*exp(-pow(d/30.,2.)),Run*max(front,tail*.8));""",{"WP":wp,"At":at,"Run":number("Run",0.),"Near":number("Near",0.)},1)
-    glans=code("float f=pow(1.-abs(dot(N,V)),1.4); return lerp(float3(1.,1.,1.),.62+.38*cos(6.2832*(f*1.5+float3(.02,.36,.68))),.55*saturate(f*1.6));",{"N":node("VertexNormalWS"),"V":node("CameraVectorWS")})      # mother-of-pearl: pink and blue towards the edge
-    prop(code("return (pow(max(C,0.),2.2)*.62+.04)*L;",{"C":(vc,""),"L":glans}),MP.MP_BASE_COLOR); prop(node("Constant",r=.14),MP.MP_ROUGHNESS)
-    prop(code("return pow(max(C,0.),2.2)*L*(lerp(.05,5.,Night)+(On+G)*lerp(.9,14.,Night));",{"C":(vc,""),"L":glans,"On":on,"Night":dial("Night"),"G":gloed()}),MP.MP_EMISSIVE_COLOR)
+    prop(code("return pow(max(C,0.),2.2)*.75+.05;",{"C":(vc,"")}),MP.MP_BASE_COLOR); prop(node("Constant",r=.18),MP.MP_ROUGHNESS)
+    prop(code("return pow(max(C,0.),2.2)*(lerp(.25,5.,Night)+(On+G)*lerp(9.,14.,Night));",{"C":(vc,""),"On":on,"Night":dial("Night"),"G":gloed()}),MP.MP_EMISSIVE_COLOR)
 
 
 @material("M_BrugKwal",two_sided=True,max_world_position_offset_displacement=140.)

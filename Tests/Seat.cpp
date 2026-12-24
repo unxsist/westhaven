@@ -45,7 +45,6 @@ void Places()
         if(!c.own) { ++noses; continue; }
         ++own;
         if(c.rim>0.) MUST(sight::Long(c.hub-c.eye)<1.7 && c.hub.x>c.eye.x-.05 && c.hub.z<c.eye.z,"%s: the wheel is at %.2f %.2f %.2f",m.id,c.hub.x,c.hub.y,c.hub.z);
-        if(c.hold>0.) MUST(c.hold<c.rim && c.hold>c.rim*.6 && std::abs(c.deep-c.plane)<.09,"%s: his hands are at %.3f of a rim of %.3f, %.3f before it",m.id,c.hold,c.rim,c.deep-c.plane);
         if(c.hands) MUST(sight::Long(c.grip[0]-c.eye)<1.9,"%s: out of reach of his hands",m.id);
         if(c.beside.z>0.) MUST(std::abs(c.beside.y-c.eye.y)>.3 && std::abs(c.beside.y-c.eye.y)<1.9,"%s: the dog sits on his lap",m.id);
     }
@@ -201,9 +200,6 @@ void Judge2(std::vector<Tally>& all)
         Tally& t=all[size_t(a)]; if(t.seconds<=0.) continue;
         const bool wild=a==Mountain || a==Rough;
         std::printf("  %-10s %5.2f h | turns %4.0f (99%%) %4.0f | nods %3.0f (99%%) %3.0f | up and down %3.0f (99%%) %4.0f m/s2 | tilt %.1f | lens %.0f\n",AreaName[a],t.seconds/3600.,At(t.turn,.99)/1.,At(t.turn,1.),At(t.nod,.99),At(t.nod,1.),At(t.bounce,.99),At(t.bounce,1.),At(t.roll,.99),At(t.lens,1.));
-        // Where the shocks are: in his seat itself, on the way in or out (a somersault shows him from outside), or behind the ride as in Tests/Camera.cpp.
-        const double whole=double(std::max<size_t>(1,t.bounce.size()));
-        std::printf("             of it in his seat %3.0f%%: %3.0f (99%%) %4.0f | on the way %2.0f%%: %3.0f (99%%) | behind it %3.0f%%: %3.0f (99%%)\n",100.*double(t.seat[0].size())/whole,At(t.seat[0],.99),At(t.seat[0],1.),100.*double(t.seat[1].size())/whole,At(t.seat[1],.99),100.*double(t.seat[2].size())/whole,At(t.seat[2],.99));
         most(a,"turning, 99% (degrees/s)",At(t.turn,.99),131.); most(a,"nodding, 99% (degrees/s)",At(t.nod,.99),wild?80.:60.);
         most(a,"up and down, 99% (m/s2)",At(t.bounce,.99),wild?130.:a==Boats?35.:a==Flycar?120.:100.); most(a,"up and down, 98% (m/s2)",At(t.bounce,.98),wild?100.:a==Boats?28.:80.);
         most(a,"tilt, 99% (degrees)",At(t.roll,.99),a==Planes || a==Helis || a==Flycar?15.:18.); most(a,"lens (degrees/s)",At(t.lens,1.),40.);
@@ -214,25 +210,20 @@ void Judge2(std::vector<Tally>& all)
 
 int main()
 {
-    // What stops it outside MUST (no memory left on a full machine) would leave no word behind: said here, and nothing stays in the buffer.
-    std::setvbuf(stdout,nullptr,_IONBF,0);
-    std::set_terminate([] { try { if(auto e=std::current_exception()) std::rethrow_exception(e); std::puts("seat: stopped without a reason"); } catch(const std::exception& e) { std::printf("seat: stopped by %s\n",e.what()); } catch(...) { std::puts("seat: stopped by something unknown"); } std::abort(); });
     setenv("CAMERA_SEAT","1",1);
     const auto number=[](const char* name,double otherwise) { const char* s=std::getenv(name); return s?std::atof(s):otherwise; };
     const std::unique_ptr<Game> world=Build();
     std::vector<Tally> all(Areas);
     const double hours=number("SEAT_HOURS",0.); const int jobs=int(number("SEAT_JOBS",4.));
-    // SEAT_PART 1 to 3: only that part of the places themselves; 4 to 8: only those lands of the driving; 9 beside a friend, 10 on foot.
-    // So that they can run beside each other; without it everything, as always.
+    // SEAT_PART 1 to 3: only that part, so that they can run beside each other; without it everything, as always.
     const int part=int(number("SEAT_PART",0.));
     if(hours<=0.) {
         if(part==0 || part==1) { Places(); Mirrors(); Close(*world); Moments(*world); }
         if(part==0 || part==2) Ways(*world);
         if(part==0 || part==3) Carried();
     }
-    if(number("SEAT_ONLY",0.)>0. || (part>0 && part<4)) return 0;
-    std::vector<int> Rides{City,Mountain,Rough,Boats,Planes,Helis,Flycar};
-    if(part>0) Rides=part==4?std::vector<int>{City}:part==5?std::vector<int>{Mountain}:part==6?std::vector<int>{Rough}:part==7?std::vector<int>{Boats,Planes}:part==8?std::vector<int>{Helis,Flycar}:std::vector<int>{};
+    if(number("SEAT_ONLY",0.)>0.) return 0;
+    constexpr int Rides[]={City,Mountain,Rough,Boats,Planes,Helis,Flycar};
     for(const int a:Rides) {
         auto one=PlayAll(*world,hours>0.?std::max(1,int(hours*60./7.)):4,uint64_t(number("SEAT_FROM",1.)),60.,false,jobs,a,false);
         all[size_t(a)]=std::move(one[size_t(a)]);
@@ -248,7 +239,7 @@ int main()
     Judge2(all);
     // The seat beside a friend who drives, as it comes over the line: no rougher than behind the wheel.
     const int some=hours>0.?std::max(1,int(hours*60./7.)):2;
-    if(part==0 || part==9) {
+    {
         setenv("CAMERA_SEAT","1",1); setenv("CAMERA_MATE","1",1);
         std::vector<Tally> mate(Areas);
         for(const int a:{int(City),int(Mountain)}) { auto one=PlayAll(*world,2*some,uint64_t(number("SEAT_FROM",1.)),60.,false,jobs,a,false); mate[size_t(a)]=std::move(one[size_t(a)]); }
@@ -256,7 +247,7 @@ int main()
         unsetenv("CAMERA_MATE"); unsetenv("CAMERA_SEAT");
     }
     // And on his own feet, through his own eyes: stairs, corridors, the water.
-    if(part==0 || part==10) {
+    {
         setenv("CAMERA_EYES","1",1); bool good=true;
         for(const int a:{int(Town),int(House),int(Water)}) {
             auto one=PlayAll(*world,some,uint64_t(number("SEAT_FROM",1.)),60.,false,jobs,a,false); Tally& t=one[size_t(a)];

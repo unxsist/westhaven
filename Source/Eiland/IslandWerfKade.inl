@@ -36,7 +36,7 @@ void FIslandBuilder::Harbour()
     }
 
     // ---- Boxes. Every one brings its own colour; what is on its side is one of four animals.
-    const int Colours[]={0xe4572e,0x2f7fd0,0xf3b61f,0x5b9a3c,0x8a4fbf,0xe8559a,0x17a2b8,0xf2711c,0x74899a,0x2f9d8f,0xb5432a,0x35558c};
+    const int Colours[]={0xe4572e,0x2f7fd0,0xf3b61f,0x5b9a3c,0x8a4fbf,0xe8559a,0x17a2b8,0xf2711c,0xd9dfe2,0x2f9d8f,0xb5432a,0x35558c};
     UInstancedStaticMeshComponent* Rows[6]; const TCHAR* const Kinds[]={TEXT("Bak0"),TEXT("Bak1"),TEXT("Bak2"),TEXT("Bak3"),TEXT("BakKoel"),TEXT("BakTank")};
     for(int k=0;k<6;k++) { Rows[k]=KitRow(Kit,Kinds[k]); if(Rows[k]) Rows[k]->SetNumCustomDataFloats(3); }
     const auto Crate=[&](double X,double Yy,double Up,double Heading,int Kind=-1) {
@@ -104,7 +104,7 @@ void FIslandBuilder::Harbour()
     for(int i=0;i<10;i++) G.AddProp(i%2?Toy::Barrel:Toy::Box,E+24.+(i%3)*2.,Y+150.+(i/3)*2.2,i*.7,1.2);
     for(int i=0;i<9;i++) G.AddBarrel(E+121.+(i%3)*1.1,Y+18.+(i/3)*1.1);
     for(int i=0;i<4;i++) G.AddBarrel(E+24.+(i%2)*1.1,Y+137.+(i/2)*1.1);
-    for(int i=0;i<8;i++) G.AddProp(Toy::Cone,E+50.+(i%2)*13.4,Y+196.-(i/2)*9.,0.,1.);
+    for(int i=0;i<8;i++) G.AddProp(Toy::Cone,E+50.+(i%2)*16.,Y+196.-(i/2)*9.,0.,1.);
     if(auto* Row=KitRow(Kit,TEXT("Blok"),120.f)) for(int i=0;i<6;i++) Spot(Row,21.6+(i%2)*.8,-34.+i*.7,.004,i*37.);
 
     // ---- To find and to fly through.

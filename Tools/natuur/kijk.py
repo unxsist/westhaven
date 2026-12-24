@@ -3,7 +3,7 @@ Names that begin with @ set something: @el=20 (camera height in degrees), @w=430
 import bpy,sys,math,os
 from pathlib import Path
 from mathutils import Vector
-A=sys.argv[sys.argv.index("--")+1:]; ART=Path(A[0]).resolve(); out=os.path.abspath(A[1]); opt=dict(a[1:].split("=") for a in A[2:] if a[0]=="@"); names=[a for a in A[2:] if a[0]!="@"]
+A=sys.argv[sys.argv.index("--")+1:]; ART=Path(A[0]); out=A[1]; opt=dict(a[1:].split("=") for a in A[2:] if a[0]=="@"); names=[a for a in A[2:] if a[0]!="@"]
 S=bpy.context.scene
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 S.render.engine="CYCLES"; S.cycles.samples=28; S.cycles.use_denoising=True; S.cycles.max_bounces=4; S.cycles.device="CPU"; S.view_settings.view_transform="AgX" if "agx" in opt else "Standard"

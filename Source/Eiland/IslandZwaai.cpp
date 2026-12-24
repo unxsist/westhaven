@@ -36,11 +36,10 @@ void Zwaai::Plan()
     if(planned==count && plannedFrom.at.x==from.at.x && plannedFrom.at.y==from.at.y && !way.empty()) return;
     planned=count; plannedFrom=from; way.clear();
     // Written as if it flies off to the east; the town stands there, so the whole line is turned over at the end and it goes to the west, over the runway.
-    constexpr double F=-66.;                                                            // what lies far from the field keeps its place between the buildings, wherever the field is
     const double x0=2.*X-from.at.x,y0=from.at.y,g=Floor,sky=Floor+Sky; const int which=Which();
     std::vector<V> c; const auto P=[&](double x,double y,double z) { c.push_back({x,y,z}); };
     P(x0,y0,g); P(x0,y0+5.,g); P(x0,y0+11.,g); P(x0+.5,y0+18.,g+1.); P(x0+3.,y0+27.,g+4.);
-    P(X+15.,F+55.,g+9.); P(X+35.,F+72.,g+13.); P(X+54.,F+83.,sky); for(int i=0;i<5;i++) { const double a=PI_*.25*i; P(X+66.+13.5*std::sin(a),F+73.5+13.5*std::cos(a),sky); } P(X+52.,StripY,sky); P(X+40.,StripY,sky);
+    P(X+15.,Y+48.,g+9.); P(X+35.,Y+69.,g+13.); P(X+54.,Y+83.,sky); for(int i=0;i<5;i++) { const double a=PI_*.25*i; P(X+66.+13.5*std::sin(a),Y+73.5+13.5*std::cos(a),sky); } P(X+52.,StripY,sky); P(X+40.,StripY,sky);
     const auto Ring=[&](double at,double y,double r,double aside,int n) { for(int i=1;i<n;i++) { const double a=2.*PI_*i/n; P(at-r*std::sin(a),y-aside*i,sky+r-r*std::cos(a)); } };      // upwards and round; a hair aside, so that it does not fly into its own smoke
     if(which==Loop) { P(X+26.,StripY,sky); P(X+13.,StripY,sky); P(X,StripY,sky); Ring(X,StripY,11.,.2,14); P(X-1.,StripY-2.8,sky); P(X-15.,StripY-3.,sky); }
     else if(which==Twice) { P(X+28.,StripY,sky); P(X+16.,StripY,sky); Ring(X+16.,StripY,8.5,.2,12); P(X+15.,StripY-2.4,sky); P(X+2.,StripY-2.6,sky); P(X-12.,StripY-2.8,sky); Ring(X-12.,StripY-2.8,12.5,.2,14); P(X-13.,StripY-5.6,sky); P(X-26.,StripY-6.,sky); }
@@ -48,10 +47,8 @@ void Zwaai::Plan()
     else {                                                                              // an eight that lies on its side, as wide as a house is long
         P(X+27.,StripY,sky+.3); P(X+14.,StripY,sky+2.5); for(int i=0;i<=24;i++) { const double a=2.*PI_*i/24; P(X-19.*std::sin(a),StripY-.15*i,sky+11.+9.*std::sin(2.*a)); } P(X-13.,StripY-4.,sky+17.); P(X-27.,StripY-4.,sky+13.);
     }
-    P(X-38.,StripY-5.,sky); P(X-51.,StripY-11.,g+14.); P(X-60.,F+42.,g+14.); P(X-61.,F+20.,g+13.); P(X-53.,F-6.,g+12.);
-    // Round behind him and from there right over his head; over the field, a turn above the runway, and in. (On the other side of the field stands a hangar.)
-    P(X-45.,F-27.,g+11.); P(X-31.,F-43.,g+10.); P(X-14.,F-47.,g+9.); P(X-2.5,F-35.,g+7.8); P(X,SpotY,g+6.5); P(X,SpotY+17.,g+6.6); P(X-.5,SpotY+36.,g+7.6); P(X-1.,SpotY+57.,g+9.4);
-    P(X+5.,Y+57.,g+10.8); P(X+13.5,Y+73.,g+11.3); P(X+14.,Y+90.,g+11.); P(X+3.,Y+100.,g+10.2); P(X-9.,Y+92.,g+9.2); P(X-9.,Y+77.,g+8.); P(X-2.5,Y+63.,g+6.7);
+    P(X-38.,StripY-5.,sky); P(X-51.,StripY-11.,g+14.); P(X-60.,Y+42.,g+14.); P(X-61.,Y+20.,g+13.); P(X-53.,Y-6.,g+12.);
+    P(X-33.,SpotY+3.,g+8.5); P(X-14.,SpotY-.6,g+6.7); P(X+2.,SpotY-.4,g+6.5); P(X+20.,SpotY+4.,g+8.); P(X+38.,Y-4.,g+10.); P(X+46.,Y+20.,g+11.); P(X+43.,Y+46.,g+11.); P(X+32.,Y+66.,g+10.5); P(X+16.,Y+73.,g+9.2); P(X+3.,Y+65.,g+7.6);
     P(HomeX,HomeY+48.,g+5.4); P(HomeX,HomeY+36.,g+2.9); P(HomeX,HomeY+25.,g+.9); P(HomeX,HomeY+16.,g+.06); P(HomeX,HomeY+9.,g); P(HomeX,HomeY+4.,g); P(HomeX,HomeY,g);
     for(V& p:c) p.x=2.*X-p.x;
     // Through the places (Catmull and Rom, evenly by distance), then rubbed smooth.
@@ -131,8 +128,8 @@ void Zwaai::Start(double clock)
 void Zwaai::Stand(Game& g)
 {
     // The round floor in strips, the lane to the taxiway, the dot he stands on.
-    for(int i=-5;i<=5;i++) { const double y=i*3.40,half=std::sqrt(std::max(4.9,(Round+.3)*(Round+.3)-(std::abs(y)+.8)*(std::abs(y)+.8))); g.walls.push_back({X,Y+y,half,1.70,Floor,Ground-.4,true}); }
-    g.walls.push_back({X,Y+16.6,7.6,1.2,Ground+.05,Ground-.4,true}); g.walls.push_back({SpotX,SpotY,2.2,2.2,Floor,Ground-.4,true});
+    for(int i=-5;i<=5;i++) { const double y=i*4.42,half=std::sqrt(std::max(4.9,(Round+.3)*(Round+.3)-(std::abs(y)+1.)*(std::abs(y)+1.))); g.walls.push_back({X,Y+y,half,2.21,Floor,Ground-.4,true}); }
+    g.walls.push_back({X,Y+27.6,5.7,3.7,Ground+.05,Ground-.4,true}); g.walls.push_back({SpotX,SpotY,2.2,2.2,Floor,Ground-.4,true});
     // The shed: two low walls, the round roof in strips, the back, the sign; what stands in it.
     constexpr double Wide=4.6,Tall=5.2,Mid=ShedX+4.;
     for(double s:{-1.,1.}) {
@@ -150,7 +147,6 @@ Zwaai::Offer Zwaai::Near(const Game& g) const
     if(g.active!=Foot || g.airborne || g.Swimming()) return Offer::Nothing;
     const Pose& p=g.fleet[size_t(Foot)]; if(std::abs(p.x-X)>60. || std::abs(p.y-Y)>60. || p.z>6.) return Offer::Nothing;
     if(!mine && std::hypot(p.x-SpotX,p.y-SpotY)<1.9) return by<0?Offer::Wave:Offer::Nothing;
-    if(!mine && p.z<Floor+.6 && Tile(p.x,p.y)>=0) return Offer::Swap;
     if(!Flies() && !mine && std::abs(v)<.6 && std::hypot(p.x-plane.at.x,p.y-plane.at.y)<3.3 && !(Other(0) && Other(1))) return Offer::In;
     return Offer::Nothing;
 }
@@ -159,22 +155,8 @@ bool Zwaai::Use(Game& g,Werf& w)
     switch(Near(g)) {
     case Offer::Wave: { Pose& p=g.fleet[size_t(Foot)]; mine=true; since=0.; by=-1; send=0.; p.x=SpotX; p.y=SpotY; p.yaw=PI_*.5; p.speed=0.; Tell(Say::Take,{SpotX,SpotY,Floor}); return false; }
     case Offer::In: place=Other(0)?1:0; alone=0.; w.told.push_back({Sitting,(g.words.me&7)|1<<4|place<<3,0.,0.,0.,0.}); Tell(Say::Aboard,plane.at,1.,place); return true;
-    case Offer::Swap: {
-        const Pose& p=g.fleet[size_t(Foot)]; const int part=Tile(p.x,p.y); Put(part,(parts[size_t(part)]+1)%Kinds); ++stamps[size_t(part)]; whose[size_t(part)]=uint8_t(g.words.me&7);
-        w.told.push_back({Builds,part*8+parts[size_t(part)],double(stamps[size_t(part)]),double(g.words.me&7),0.,0.}); return true; }
     default: return false;
     }
-}
-void Zwaai::Put(int part,int kind)
-{
-    if(part<0 || part>=Parts || kind<0 || kind>=Kinds) return;
-    const size_t k=size_t(part); last[k]=parts[k]; parts[k]=uint8_t(kind); swapped[k]=0.;
-    Tell(Say::Swap,Point(plane,part==Neus?2.2:part==Staart?-2.3:0.,0.,1.2),1.,part*8+kind); if(Whole()) Tell(Say::Set,Point(plane,0.,0.,1.2),1.,kind);
-}
-void Zwaai::Greets(const Game& g,Werf& w)
-{
-    if(!g.words.Leads()) return;
-    for(size_t k=0;k<size_t(Parts);k++) { if(!stamps[k]) { stamps[k]=1; whose[k]=uint8_t(g.words.me&7); } w.told.push_back({Builds,int(k)*8+parts[k],double(stamps[k]),double(whose[k]),0.,0.}); }
 }
 void Zwaai::Leave(Pose& p) const
 {
@@ -192,12 +174,7 @@ bool Zwaai::Solid(double x,double y,double z,double radius,double tall) const
 void Zwaai::Hear(int kind,int which,double a,double b,double c,double d,double clock)
 {
     if(!std::isfinite(a+b+c+d)) return;
-    if(kind==Builds) {
-        const int part=which>>3,to=which&7; if(which<0 || part>=Parts || to>=Kinds || a<1. || a>30000. || b<0. || b>7.) return;
-        // The later one counts; of two at the same moment the one of the lowest number, on both sides alike.
-        const size_t k=size_t(part); const int stamp=int(a+.5); const uint8_t from_=uint8_t(b+.5); if(stamp<stamps[k] || (stamp==stamps[k] && from_>=whose[k])) return;
-        stamps[k]=stamp; whose[k]=from_; if(parts[k]!=to) Put(part,to);
-    } else if(kind==Rolls_) {
+    if(kind==Rolls_) {
         const int who=which&7,how=(which>>3)&7; if(mine || Flies() || (by>=0 && by!=who && heard<1.)) return;
         if(std::hypot(a-X,b-Y)>Room+1.) return;
         if(how>int(Arm::Up)) return;
@@ -238,10 +215,10 @@ bool Zwaai::Clear(const Game& g,double x,double y) const
 void Zwaai::Step(Game& g,Werf& w,const Control& c,double dt)
 {
     since+=dt; heard+=dt; nod+=dt; knock+=dt; idle=Waving()?0.:idle+dt;
-    const double clock=w.clock; const bool aboard=w.on==Werf::Zoef; for(double& q:swapped) q+=dt;
+    const double clock=w.clock; const bool aboard=w.on==Werf::Zoef;
     if(!w.outside) mates.fill(-1); else if(g.words.on) for(int k=0;k<8;k++) if(!(g.words.who>>k&1)) mates[size_t(k)]=-1;      // whoever left the game does not sit here any more
     // His own body turns after it as far as his neck would hurt otherwise; on the ground he looks straight ahead again.
-    if(mine && g.active==Foot) { Pose& p=g.fleet[size_t(Foot)]; const double points=std::atan2(plane.at.y-p.y,plane.at.x-p.x),far_=std::hypot(plane.at.y-p.y,plane.at.x-p.x),want=PI_*.5+(Flies() && far_>9.?std::abs(Round_(points-PI_*.5))>2.2?0.:std::clamp(Round_(points-PI_*.5),-1.7,1.7):Flies()?Round_(p.yaw-PI_*.5):0.); p.yaw=Round_(p.yaw+std::clamp(Round_(want-p.yaw)*3.,-1.9,1.9)*dt); p.speed=0.; }
+    if(mine && g.active==Foot) { Pose& p=g.fleet[size_t(Foot)]; const double points=std::atan2(plane.at.y-p.y,plane.at.x-p.x),far_=std::hypot(plane.at.y-p.y,plane.at.x-p.x),want=PI_*.5+(Flies() && far_>9.?std::clamp(Round_(points-PI_*.5),-1.7,1.7):Flies()?Round_(p.yaw-PI_*.5):0.); p.yaw=Round_(p.yaw+std::clamp(Round_(want-p.yaw)*3.,-1.9,1.9)*dt); p.speed=0.; }
     if(stop) { stop=false; if(w.outside) w.told.push_back({Rolls_,(g.words.me&7)|64,plane.at.x,plane.at.y,plane.yaw,0.}); }
     if(by>=0 && heard>2.5) { by=-1; arm=Arm::Down; }
     near_=std::hypot(g.Player().x-X,g.Player().y-Y); const bool awake=near_<700. || Waving() || Flies() || aboard;

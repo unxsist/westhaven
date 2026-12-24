@@ -6,8 +6,7 @@ import numpy as np
 from PIL import Image
 SRC=Path(sys.argv[1]); ART=Path(sys.argv[2]); OUT=ART/"Ground"; BARK=ART/"Land"/"Bark"; OUT.mkdir(parents=True,exist_ok=True); BARK.mkdir(parents=True,exist_ok=True); S=2048
 #        nr  source                          mean colour      sat  con  even out  turned inside out (cracks become ridges)
-# 23: the dry grass of the savanna. Its colour is that of straw divided by the tint of its row in ZuidSoils (that tint also dyes the green blades that travel with him)
-LAYERS=[(22,"mud_cracked_dry_riverbed_002",(236,232,226),.25,.75,.9,True),(23,"withered_grass",(150,147,108),1.1,1.05,.85,False),(24,"touwlava",(60,57,59),1.0,1.05,.2,False),
+LAYERS=[(22,"mud_cracked_dry_riverbed_002",(236,232,226),.25,.75,.9,True),(23,"Ground062L",(240,229,204),.75,.85,.8,False),(24,"touwlava",(60,57,59),1.0,1.05,.2,False),
         (25,"dry_decay_leaves",(98,74,44),.85,1.05,.9,False),(26,"mud_cracked_dry_03",(188,112,74),1.0,1.0,.9,False),(27,"cliff_side",(184,100,62),1.0,1.05,.25,False)]
 def img(d,n,mode): return np.asarray(Image.open(SRC/d/n).convert(mode).resize((S,S),Image.LANCZOS),np.float32)/255.
 def even(c,much):

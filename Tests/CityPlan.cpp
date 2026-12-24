@@ -1,7 +1,6 @@
 // The plans of the towns: may he drive, walk and live there? Without the engine.
 #include "IslandCityFloor.h"
 #include "IslandRail.h"
-#include "IslandSim.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -227,28 +226,6 @@ static void flyovers() {
     }
 }
 
-// The two jumps of the map, at full throttle and with the houses as walls: he comes down in the landing street and has turned over once.
-static void jumps()
-{
-    for(int trip:{4,8}) for(int fps:{30,60,75}) {
-        Game g; const Pose from=Trip(trip).start;
-        for(int t=0;t<Towns();t++) for(const Lot& l:Lots(t)) if(std::hypot(l.x-from.x,l.y-from.y)<330.) {
-            const Waypoint m=Heart(l); Block b{};
-            b.x=m.x; b.y=m.y; b.halfX=l.front*.5; b.halfY=l.depth*.5; b.turn=l.yaw+1.5707963; b.top=Ground+l.z+4.+3.3*l.storeys; b.low=-1.e9;
-            g.walls.push_back(b);
-        }
-        g.Travel(trip); Control use; use.use=true; g.Step(use,1./fps);
-        double before=0.; bool knock=false;
-        for(int f=0;f<fps*9 && !(g.show>0. && g.result==Jump);f++) {
-            Control c; c.go=1.; c.boost=true; c.jump=g.airTime>.24 && g.flips==0 && !g.flip;
-            g.Step(c,1./fps); knock|=std::abs(g.Player().speed)<before-4.; before=std::abs(g.Player().speed);
-        }
-        need(!knock,"he flies into something at the jump",g.Player().x,g.Player().y);
-        need(g.result==Jump && g.score>60. && g.flips>0 && g.active==Trip(trip).ride,"the jump of the map does not come down in its street",double(trip),g.score);
-        if(fps==60) std::printf("PASS  city plan: the jump of trip %d goes %.0f m, with all the houses there\n",trip,g.score);
-    }
-}
-
 // What hangs on the side walls: nothing in the air, nothing in a neighbour, and no long blind wall where he walks past.
 static void sides() {
     const auto start=std::chrono::steady_clock::now(); const auto& all=Walls(town); const auto& lots=Lots(town);
@@ -325,7 +302,6 @@ int main() {
     for(int t=0;t<Towns();t++) { (void)wijk::Of(t); Lots(t); Openings(t); }
     std::printf("PASS  city plan: made in %.2f s\n",std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count());
     for(int t=0;t<Towns();t++) { town=t; land(); streets(); crossings(); water(); houses(); trains(); sides(); floors(); flyovers(); alleys(); courts(); }
-    jumps();
     if(bad) std::printf("%d things wrong\n",bad);
     return bad>0;
 }

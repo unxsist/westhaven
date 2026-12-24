@@ -171,23 +171,6 @@ def cliff_d(F):
     return d
 
 
-# The last piece of a wall: its front bends back on both sides until it is gone into the slope. No end that looks sawn off; a wall stops as a bastion, and a piece that stands alone is a bulge of rock.
-def bastion(F,high,lean,bump,own,**k):
-    w=F.noise(15,own,1.,1)*bump+F.noise(6,own+1,1.,1)*bump*.35; under=np.maximum(0,-F.Z-.6*w); t=np.clip((np.abs(F.Y+1.4*w)-(3.5 if high>20 else 3.))/(17.5 if high>20 else 15.5),0,1); back=1-np.sqrt(np.maximum(0,1-t*t))
-    front=high*lean*.5+1.6-lean*np.maximum(F.Z,0)+w-(high*lean*.5+(21. if high>20 else 18.))*back-1.15*under-.09*under**2
-    d=np.maximum((F.X-front)*(.92-.25*t),F.Z-(high+1.+F.noise(11,own+2,1.,1)*1.6-.12*np.maximum(0,F.X+8)-high*.24*t*t)); return weather(F,d,**k)
-@rock("wand_e",(17,23),39,.34,tris=52000,low=-7.,cell=3.,layer=5.)
-def cliff_e(F):
-    """The high wall ends in a bastion."""
-    return bastion(F,34,.40,1.9,15,bed=2.2,thick=6.,joint=2.9,column=5.6,rough=.45,size=3.,seed=31)
-@rock("wand_f",(14,20),18,.24,tris=36000,low=-5.,cell=2.4,layer=3.)
-def cliff_f(F):
-    """And the low step."""
-    d=bastion(F,13,.62,1.3,16,bed=1.5,thick=3.2,joint=1.8,column=4.,rough=.32,size=2.2,seed=28)
-    for x,y,q in ((8.9,-3.5,1.3),(9.4,2.2,.9),(6.6,7.6,1.5)): d=np.minimum(d,weather(F,slab(F,(x,y),q*.55,q*.4,x)-.4*q+np.maximum(0,F.Z-q*.7)*1.0,.25,.8,.3,1.5,.1,1.))
-    return d
-
-
 exec(compile((HERE/"zuid_rots_meer.py").read_text(),"zuid_rots_meer.py","exec"))
 
 

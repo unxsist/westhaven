@@ -36,15 +36,10 @@ struct Herds
         int first=0,count=0;
         double x=0.,y=0.,halfX=0.,halfY=0.;    // their meadow
         bool awake=false, alarm=false;
-        int8_t led=-1;                         // playing together: the game of that friend thinks for them (IslandSamenBeest.h)
         double curious=0.;
         int visitor=-1;
         int wide=0,high=0; std::vector<uint8_t> shut;       // squares of two metres where they do not go
     };
-    // Where the herds of the farms graze: a few near the first town, and then one after the other in the green meadows along the country roads,
-    // never two within sight of each other. The builder sets them out by this list (IslandCrowd.inl), and so do the tests (Tests/Meadows.h).
-    struct Field { double x,y; Kind kind; int count; };
-    static const std::vector<Field>& Fields();
     std::vector<Beast> all;
     std::vector<Flock> flocks;
     std::function<bool(double,double)> used;                // a road, a house, a tree: the builder knows; without it only the walls and the land count

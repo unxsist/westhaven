@@ -36,7 +36,6 @@ def mirrors(i, h, j, eye, hang, room, k):
             far = min(.78, max(.42, far - .14)); p = [a + b * far for a, b in zip(eye, d)]; back = unit([eye[0] - .4 - p[0], eye[1] - p[1], eye[2] - p[2]])
             out.append(row(p, back, .22, .066, 0, True))
     return '{' + ','.join(out) + '}'
-holds = json.loads((R / 'Tools/Grips.json').read_text())      # the middle of the rim where his hands are (Tools/Mods/greep.py)
 lines = []
 for f in sorted((R / 'Art/Cabin').glob('*/cabin.json')):
     j = json.loads(f.read_text()); i = j['id']; k = float(scales.get(i, 1.)); h = hand.get(i, {})
@@ -46,16 +45,6 @@ for f in sorted((R / 'Art/Cabin').glob('*/cabin.json')):
     if helm:
         hub = flip(helm['hub'], k); axis = flip(helm['axis']); rim = helm.get('rim', helm['radius']) * k; plane = helm.get('plane', 0.) * k
     if 'hub' in h: hub, axis, rim = h['hub'], h['axis'], h['rim']
-    # At arm's length from his wheel, as a grown-up sits: on top of it he saw neither his mirrors nor his dials.
-    if h.get('room', ROOM.get(j['class'], 'Car')) in ('Car', 'Truck') and rim > .1 and 'move' not in h: eye = [eye[0] - min(.16, max(0., .36 - (hub[0] + axis[0] * plane - eye[0]))), *eye[1:]]
-    # A boat and a big plane: his hands lie low there. Further back, and his look a little further down, so that he sees what he holds.
-    low = lambda lens: math.degrees(math.atan(math.tan(math.radians(lens / 2)) * 9 / 16)); held = None
-    if ROOM.get(j['class']) in ('Boat', 'Plane') and 'move' not in h and 'hub' not in h and helm:
-        g = helm.get('grips') if len(helm.get('grips') or []) == 2 else None; ax = math.hypot(axis[0], axis[2]) or 1.; up = .54 * rim
-        held = flip(g[0], k) if g else [hub[0] + axis[0] * plane + up * axis[2] / ax * (1 if axis[0] < 0 else -1), 0, hub[2] + axis[2] * plane + up * abs(axis[0]) / ax] if (.06 if ROOM[j['class']] == 'Boat' else .1) < rim < .33 else None
-        if held and held[0] > eye[0]:
-            eye = [eye[0] - min(.2, max(0., .42 - (held[0] - eye[0]))), *eye[1:]]; held = math.degrees(math.atan2(eye[2] - held[2], held[0] - eye[0]))
-        else: held = None
     # The dials: where the model draws its own, or else what he looks at through his wheel.
     best = None
     for d in j.get('dials', []):
@@ -81,12 +70,11 @@ for f in sorted((R / 'Art/Cabin').glob('*/cabin.json')):
     # Behind a wheel: so far down that his hands on it and his dials are in the picture, and no further than the road can bear.
     look, lens = {'Bars': -15, 'Open': -9, 'Boat': -7}.get(room, -6), 76.
     if room in ('Car', 'Truck') and rim > .1:
-        lens = 80.; up = .54 * rim; ax = math.hypot(axis[0], axis[2]) or 1.
+        lens = 80.; low = math.degrees(math.atan(math.tan(math.radians(lens / 2)) * 9 / 16)); up = .54 * rim; ax = math.hypot(axis[0], axis[2]) or 1.
         grip = [hub[0] + axis[0] * plane + up * axis[2] / ax * (1 if axis[0] < 0 else -1), hub[2] + axis[2] * plane + up * abs(axis[0]) / ax]      # height and depth of his hands on the rim
-        down = math.degrees(math.atan2(eye[2] - grip[1], max(.12, grip[0] - eye[0]))); look = -max(6.5, min(10.5, down + 1. - low(lens)))
-    if held is not None: look = -max(6., min(12., held + 2. - low(76.)))
+        down = math.degrees(math.atan2(eye[2] - grip[1], max(.12, grip[0] - eye[0]))); look = -max(6.5, min(10.5, down + 1. - low))
     lines.append('        {"%s",Room::%s,%s,%s,%s,%s,%s,{%s,%s,%s,%s},%s,%s,%s,%s,%s,true,' % (i, room, three(eye), three(hub), three(axis), real(rim), real(plane), three(dials[0]), three(dials[1]), real(dials[2]), real(dials[3]),
-        three(beside), three(hang), pane, real(math.radians(h.get('tilt', look))), real(h.get('fov', lens))) + grips(helm, h, room, k)[:-2] + ',%s,%s,%s},' % (mirrors(i, h, j, eye, hang, room, k), *((real(holds[i]['r'] * k), real(holds[i]['plane'] * k)) if i in holds and 'hub' not in h and holds[i]['r'] * k > .7 * rim and abs(holds[i]['plane'] * k - plane) < .05 else ('0.', '0.'))))
+        three(beside), three(hang), pane, real(math.radians(h.get('tilt', look))), real(h.get('fov', lens))) + grips(helm, h, room, k)[:-2] + ',%s},' % mirrors(i, h, j, eye, hang, room, k))
 for i, h in hand.items():
     if h.get('own') is False:
         z = [0, 0, 0]; d = h.get('dials')

@@ -8,19 +8,14 @@
 //   IslandSamenKijk.cpp    look over there: he points, and everybody sees where
 //   IslandSamenPodium.cpp  after a race: a stage, and a cup for each of them
 //   IslandSamenSchatShow.cpp  the chest with two locks
-//   IslandSamenMuur.cpp    the board with all their stickers in his trophy room
 //   IslandSamenStraal.cpp  the light over a friend who is far away or calls
 //   IslandSamenScreen.cpp  the button, their faces on the map and over their heads
 #include "IslandGame.h"
 #include "IslandSamen.h"
 #include "IslandSamenVerhaal.h"
-#include "IslandSamenBeest.h"
-#include "IslandSamenRommel.h"
-#include "IslandSamenVerkeer.h"
 #include "IslandShine.h"
 #include "Containers/Deque.h"
 #include "Engine/Texture2D.h"
-#include "Engine/TextureRenderTarget2D.h"
 #include "UObject/StrongObjectPtr.h"
 
 class FSocket;
@@ -54,7 +49,7 @@ struct FSamen
         float Said[shine::Count]{}; bool bFresh=false;
         FTransform Place=FTransform::Identity, Ride=FTransform::Identity;      // of his figure, and of what he sits in
         FVector Was=FVector::ZeroVector;
-        double Phase=0., Pace=0., Yaw=0., Beat=0., Shine=0., Emitted=0., Soot=0., Climb=0., Up[6]{};
+        double Phase=0., Pace=0., Yaw=0., Beat=0., Shine=0., Emitted=0., Climb=0., Up[6]{};
         bool bRides=false, bDrawn=false;
         double Far=1.e9;                                      // from the lens, in metres
         struct { double Power=0.,Until=0.,Next=0.; bool bLeft=false; UProceduralMeshComponent* Mesh=nullptr; UMaterialInstanceDynamic* Skin=nullptr; } Ray;      // the light over him when he is far away or calls (IslandSamenStraal.cpp)
@@ -81,7 +76,6 @@ struct FSamen
         UStaticMeshComponent *Body=nullptr,*Lid=nullptr,*Chute=nullptr,*Locks[2]{}; UMaterialInstanceDynamic* Tints[2]{};
         double Off[2]{-1.,-1.}, Next=0., Boom=99., Fold=9., Yaw=0., Quack=0., Knock=0., Dodge=0., Room[8]{4.,4.,4.,4.,4.,4.,4.,4.}, Strides[8]{}; FVector Feet[8]{}, Trace[8]{}; int By[2]{-1,-1}, Id=0, Shot=-1, Gift=0; bool bUp=false;
     } Kist;                                                   // the chest with two locks (IslandSamenSchatShow.cpp)
-    struct { TArray<UStaticMeshComponent*> Parts; UMaterialInstanceDynamic* Skin=nullptr; TStrongObjectPtr<UTextureRenderTarget2D> Cloth; int Shows=-1; double Pop=9.,Wait=0.; bool bUp=false,bWet=true; } Muur;      // the board in his trophy room (IslandSamenMuur.cpp)
     int Went[3]{}, NetError=0; bool bToldNet=false;             // packets out, not out, in: for the log
     bool bIn=false, Told[island::samen::Most]{}; double Asked=-9., Boards=-9., HoldSky=0., Fired=0.; int Turn=-1, Knocks=0, Leaps=0;
     TSet<uint32> Seeds;
@@ -93,9 +87,8 @@ struct FSamen
     // Something with two on foot (IslandSamenHand.h): the row of pictures to choose from, the ball, the flash of the camera.
     struct { bool bRow=false; int Pick=1, With=-1, Seen=0, Note=-1; double Age=0., Flash=9., Off=0.; UStaticMeshComponent* Ball=nullptr; } Hand;
     struct FPair { uint8 What=0, With=0, By=0; bool bFirst=false, bThrows=false; uint32 Began=0, Thrown=0; } Pairs[island::samen::Most];      // what the others do with each other
-    struct { TArray<int> Queue; int Shown=-1, Missions=0; double Age=9., Next=0., Rode=0., Built=0., Fires[2]{}, Stays[14]{}, Too[island::Gedaan::Many-island::Gedaan::Cable]{}, Turned=-9.; int Cups=-1, Cakes=-1, Leaf=0, Way=1, Wish=-1, WishWho=-1; double WishAge=0.; bool bOpen=false; } Book;      // what they do for the first time (IslandSamenBoekShow.cpp)
-    island::Verkeer Road; island::Rommel Rommel; island::Beesten Beesten;      // the same cars on both screens, the same cones and crates that fly, the same dinosaurs and herds
-    double NextAnimal=0., Splat=9.; bool bWet=false; double Waving=0.; int Fort=0, Thrown=-1, Hearts=0;                       // snow or water on his glass, and the fight of which he already stands behind his bales
+    struct { TArray<int> Queue; int Shown=-1, Missions=0; double Age=9., Next=0., Rode=0., Built=0., Fires[2]{}, Stays[12]{}, Turned=-9.; int Cups=-1, Leaf=0, Way=1; bool bOpen=false; } Book;      // what they do for the first time (IslandSamenBoekShow.cpp)
+    double NextAnimal=0., Splat=9.; bool bWet=false; double Waving=0.; int Fort=0, Thrown=-1;                       // snow or water on his glass, and the fight of which he already stands behind his bales
     // Two halves of one screen.
     bool bBeside=false; double Waited=0., Swapped=99.; int Swaps=-1; double Pressed=-1.;
     double Turns=0., Swaying=0.;                              // how long he holds the button that asks for the wheel; and a moment after they changed places

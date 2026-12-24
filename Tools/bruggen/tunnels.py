@@ -15,42 +15,6 @@ def boog(H, n=28, uit=0., hoog=HOOG, voet=0.):
     return np.vstack([[(-H - uit, voet)], q, [(H + uit, voet)]])
 
 
-def mos(k, plekken, rng, kleuren, r=(.34, .74), n=7, wijd=1.0):
-    """Cushions of moss on a skin of clay, with a clean edge: round every (x, z) a few small ones that stand a hand's breadth out of it.
-    Gives back where they are and which way is out, for `pollen`."""
-    uit = []
-    for x, z in plekken:
-        for i in range(n):
-            a, d = rng.uniform(0, 2 * PI), wijd * math.sqrt(rng.random())
-            u, w = x + d * math.cos(a), z + d * math.sin(a) * .7
-            y = k.voor(u, w)
-            e = .08
-            q = np.array([[u, y, w]] * 3)
-            s = np.array([k.veld(q[j] + e * np.eye(3)[j]) - k.veld(q[j] - e * np.eye(3)[j]) for j in range(3)], float)
-            m = np.linalg.norm(s)
-            if y == 0. or m < 1e-6:
-                continue
-            uit.append((np.array([u, y, w]), s / m, rng.uniform(*r) * (1. - .45 * d / wijd), kleuren[rng.integers(len(kleuren))]))
-    for at, om, straal, kleur in uit:
-        k.bol(tuple(at - om * straal * .58), (straal,) * 3, kleur, .07)
-    return uit
-
-
-def pollen(p, uit, rng, kleuren, h=.55, deel=.5):
-    """Tufts of grass on those cushions: blades that grow out of the skin and then bend up and over."""
-    for at, om, straal, _ in uit:
-        if rng.random() > deel or om[2] < -.35:
-            continue
-        for j in range(7):
-            b = rng.uniform(0, 2 * PI)
-            zij = np.array([math.cos(b), math.sin(b), 0.])
-            op = om * .55 + np.array([0, 0, .75])
-            hh = h * rng.uniform(.7, 1.35)
-            q = np.array([at + om * straal * .30, at + om * straal * .42 + op * hh * .75 + zij * hh * .22, at + om * straal * .42 + op * hh * 1.0 + zij * hh * .75])
-            w = np.array([-math.sin(b), math.cos(b), 0]) * .062
-            p.sheet(np.stack([q - w * [[1], [.8], [.05]], q + w * [[1], [.8], [.05]]], 1), "verf", rgb(kleuren[j % len(kleuren)]), None, True, two=True)
-
-
 def front(p, H, mat, kleur, rand, randkleur, blok=1.3, top=5.2, breed=11., seed=1, rechts=None, voet=-3.):
     """The wall that closes the hill round the opening: blocks, each a little different, a crown that steps down to both sides.
     rechts: how wide the right wing is when something passes there. voet: how deep the wings go where the land falls away beside the road."""
@@ -333,7 +297,6 @@ def vliegbeeld(f, n=8):
 
 
 # ------------------------------------------------------------------ the troll tunnel: a troll as big as a hill holds its mouth open
-MOSSEN = ("#6b7a38", "#7f8c45", "#586b33", "#8d9a55")
 MOS, HUID, HUID2 = "#5f8a3f", "#8f8b78", "#a9a48c"
 
 
@@ -363,15 +326,10 @@ def trolpoort():
         k.bol((s * 1.65, 1.1, 11.2), (1.15, 1.2, 1.0), HUID2, .5).bol((s * 1.0, 2.0, 10.1), (.5, .5, .5), "#4a4238", .2, cut=True)
     k.bol((1.3, 3.0, 12.7), .42, "#a5705c", .15).buis([(1.3, 3.3, 13.0), (1.5, 3.9, 13.6)], [.05, .03], "#3a3a30", .02)
     rng = np.random.default_rng(4)
-    plek = []                                              # moss in the folds of its skin: not on its nose, its eyes or its mouth
-    while len(plek) < 24:
-        a = rng.uniform(.12, PI - .12)
-        x, z = math.cos(a) * rng.uniform(7.4, 10.6), 8.6 + math.sin(a) * rng.uniform(4.6, 10.2)
-        if math.hypot(abs(x) - 3.7, z - 14.5) > 2.9 and not (abs(x) < 3.2 and 8.5 < z < 16.5):
-            plek.append((x, z))
-    kussens = mos(k, plek, rng, MOSSEN)
+    for i in range(34):                                    # moss on its skin and boulders in it
+        a = rng.uniform(0, PI)
+        k.bol((math.cos(a) * rng.uniform(6, 11), -2.6 + rng.uniform(-1, .6), 9 + math.sin(a) * rng.uniform(4, 10)), (rng.uniform(.6, 1.6),) * 3, MOS if i % 3 else "#76706a", .5, only=True)
     k.af(p, .19, ruw=.16, grof=1.4, kleur=.12, shine=.05)
-    pollen(p, kussens, rng, ("#6d8a3c", "#8aa04c", "#55703a"), .42, .35)
     # its hair: grass and small firs
     for i in range(70):
         a = PI * (.08 + .84 * rng.random())
@@ -648,7 +606,7 @@ def walvisring(L=5.):
 
 
 def glasring(L=5.):
-    """A piece of the glass tube: ribs of white steel and the bars between them. What one sees as glass is a shine on the bars (streaks of light in the panes became dark stripes in the game)."""
+    """A piece of the glass tube: ribs of white steel and the bars between them. What one sees as glass is a shine on the bars."""
     p = Part()
     q = boog(WALVIS, 26, .10)
     for x in (-L / 2 + .12,):
@@ -657,6 +615,10 @@ def glasring(L=5.):
     for i in (1, 6, 10, 14, 18, 22, 27):
         a = q[min(i, len(q) - 1)]
         p.cyl((-L / 2, a[0], a[1]), (L / 2, a[0], a[1]), .045, "paint", "#dfe8ee", 8)
+    for i, (a, b) in enumerate(((3, 5), (8, 9), (16, 17), (23, 25))):      # streaks of light in the panes
+        for s0, s1 in ((-.42, -.30), (-.24, -.21)):
+            w = [np.array([L * u, q[c][0] * .998, q[c][1]]) for u, c in ((s0, a), (s1, a), (s0 + .22, b), (s1 + .22, b))]
+            p.sheet(np.array([[w[0], w[1]], [w[2], w[3]]]), "glasvloer", rgb("#eafcff"), None, False, two=True)
     vloer(p, WALVIS, L, kleur="#7d8a94", stoep="#c9d3da", band=("#f4fbfd", "#2f7fb8"))
     return p
 

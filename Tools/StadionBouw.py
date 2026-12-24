@@ -194,22 +194,18 @@ o.z+=rise*(stand*30.+hop); o.xy+=F*rise*stand*16.;
 float sway=lerp(sin(T*(1.1+frac(Seed*9.)*.7)+Seed*40.)*(1.2+3.*e),sin(Maat*3.14159)*15.,zing*.95);
 o.xy+=R*rise*sway*(1.-cards);
 o.z+=rise*klap*3.*pow(abs(cos(Maat*3.14159)),6.);
-// An arm turns round its shoulder as a real one: out and up (th), forward (ph), inward until the hands meet (ps). The engine turned v into 1-v. The same sums: Tools/stadion/fans.py, houding.
-float L=UV.x*100.*Sz, side=1.-UV.y, limb=arm*step(part,.7);
-float2 q=WP.xy-(float2(761.,0.)+at)*100.;
-float a=limb*(dot(q,R)*side-20.5*Sz), fo=limb*(dot(q,F)-Sz);
+float L=UV.x*100.;
 float th=arms*(2.45+.35*sin(Seed*30.))+arms*sin(T*(7.+3.*frac(Seed*2.9))+Seed*20.)*.30*(part>.7?.25:1.)*(1.-max(zing,cards));
 th=lerp(th,2.72+.10*sin(Maat*3.14159+Seed*2.),max(zing,cards));
-float a1=a*cos(th)+L*sin(th), z1=a*sin(th)-L*cos(th), f1=fo+limb*L*.25*sin(min(th,1.57)*2.);
-float meet=pow(abs(cos(Maat*3.14159+(frac(Seed*21.)-.5)*.35)),2.2), kl=klap*(1.-arms)*limb, ph=kl*1.12, ps=kl*(.13+.29*meet);
-float f2=f1*cos(ph)-z1*sin(ph), z2=f1*sin(ph)+z1*cos(ph);
-float a3=a1*cos(ps)-f2*sin(ps), f3=a1*sin(ps)+f2*cos(ps);
-o.xy+=arm*(R*side*(a3-a)+F*(f3-fo)); o.z+=arm*(z2+L);
+o.xy+=arm*R*UV.y*L*sin(th); o.z+=arm*L*(1.-cos(th)); o.xy+=arm*F*L*.25*sin(min(th,1.57)*2.)*(part>.7?0.:1.);
+// clapping: the arms forward, the hands together on the beat
+float kl=klap*(1.-arms)*arm*step(part,.7), meet=pow(abs(cos(Maat*3.14159+(frac(Seed*21.)-.5)*.35)),2.2);
+o.xy+=kl*(F*L*.86-R*UV.y*L*lerp(.10,.47,meet)); o.z+=kl*L*(.62+.12*meet);
 // they look at the ball, with their whole body above the seat
 float2 f=to/away; float turn=clamp(atan2(F.x*f.y-F.y*f.x,dot(F,f)),-.85,.85)*Kijk*rise*step(.12,frac(Seed*19.7))*(1.-cards);
-float cs=cos(turn),sn=sin(turn);
+float2 q=WP.xy-(float2(761.,0.)+at)*100.; float cs=cos(turn),sn=sin(turn);
 o.xy+=float2(q.x*cs-q.y*sn,q.x*sn+q.y*cs)-q;
-return o;""",{"C":(vc,""),"UV":uv,"WP":wp,"Cx":custom(0,1.),"Sx":custom(1,0.),"Seed":custom(2,.37),"X":custom(3,50.),"Y":custom(4,0.),"Sz":custom(5,1.),"T":node("Time"),
+return o;""",{"C":(vc,""),"UV":uv,"WP":wp,"Cx":custom(0,1.),"Sx":custom(1,0.),"Seed":custom(2,.37),"X":custom(3,50.),"Y":custom(4,0.),"T":node("Time"),
         "Joy":number("Joy",0.),"WaveAt":number("WaveAt",0.),"WaveOn":number("WaveOn",0.),"Him":him,"Bal":ball,"Reach":number("Reach",15.),"Kijk":number("Kijk",0.),"Druk":number("Druk",0.),
         "Klap":number("Klap",0.),"Zing":number("Zing",0.),"Maat":number("Maat",0.),"Kaart":number("Kaart",0.)})
     prop(v,MP.MP_WORLD_POSITION_OFFSET)
@@ -232,8 +228,7 @@ float beat=T*.55-abs(Along)*.012+Row*.02, turn=Row<9.5?abs(cos(smoothstep(.42,.5
 float x=(UV.x-.5)*62.;
 return float3(R*x*(s*turn-1.)+F*s*22.,-UV.y*66.*(1.-s)+s*(152.+3.*sin(T*2.1+Along*.35))+(1.-s)*52.);""",{"UV":uv,"Cx":custom(0,1.),"Sx":custom(1,0.),"Seed":seed,"Row":row,"Along":along,"Up":number("Up",0.),"T":node("Time")})
     prop(v,MP.MP_WORLD_POSITION_OFFSET)
-    # Thirteen blocks of 8.68 m, one every ten metres, with stairs between them: the picture runs on from block to block, so that nothing of it falls on the stairs.
-    at=code("float x=WP.x*.01-761.54, b=round(x*.1); return float2(.5-(b+(x-b*10.)/8.68)/13.,1.-(Row-10.+UV.y)/10.);",{"WP":wp,"Row":row,"UV":uv},2)
+    at=code("return float2(.5-(WP.x*.01-761.)/130.,1.-(Row-10.+UV.y)/10.);",{"WP":wp,"Row":row,"UV":uv},2)
     d=texture(RUG,at,"Map")
     c=code("""float3 dark=float3(.012,.013,.016), light=float3(.88,.88,.86);
 float beat=T*.55-abs(Along)*.012+Row*.02, k=step(.5,frac(floor(Along/5.)*.5+.5*floor(beat+.5)+.25));
@@ -247,8 +242,7 @@ return lerp(pic,lerp(dark,light,k),step(Row,9.5))*lerp(.7,1.,edge);""",{"D":(d,"
 @material("M_StadionSlinger",nanite=False,two_sided=True,max_world_position_offset_displacement=9000.)
 def _():
     """Rolls of paper out of the stands: the strip lies along the way of the throw, its tail leaves the hand last, and it curls. Age in seconds since the throw; each has its own
-    push (custom 0..2, m/s), number (3) and wait (4). The mesh is a strip of 1 m along x that is laid down here. Close before the eye it is as thin as a thread, or one strip is a
-    black board through the whole picture."""
+    push (custom 0..2, m/s), number (3) and wait (4). The mesh is a strip of 1 m along x that is laid down here."""
     uv=node("TextureCoordinate"); wp=node("WorldPosition",world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
     v=code("""
 float s=UV.x, a=Age-Wait, t=max(0.,a-s*1.15), k=1.15;
@@ -257,10 +251,9 @@ float3 p=float3(Vx*e,Vy*e,Vz*e-2.4*max(0.,t-e));
 float grow=saturate(t*1.6), an=s*34.+Seed*6.28+a*2.2;
 p+=float3(cos(an),sin(an)*.6,sin(an))*.13*grow*(.6+.8*Seed);
 float gone=step(0.,a)*saturate((11.-a)*.5);
-float3 seen=WP-float3(s*100.,(UV.y-.5)*7.,0.)+p*100.-Eye;
-float3 w=normalize(float3(sin(an*.5),cos(an*.5),.35))*(UV.y-.5)*.075*gone*smoothstep(150.,450.,length(seen));
+float3 w=normalize(float3(sin(an*.5),cos(an*.5),.35))*(UV.y-.5)*.075*gone;
 float3 now=(p+w)*100.; float floor_=320.-WP.z; now.z=max(now.z,floor_+Seed*3.);
-return now-float3(s*100.,(UV.y-.5)*7.,0.);""",{"UV":uv,"WP":wp,"Eye":node("CameraPositionWS"),"Age":number("Age",99.),"Vx":custom(0,0.),"Vy":custom(1,0.),"Vz":custom(2,0.),"Seed":custom(3,.3),"Wait":custom(4,0.)})
+return now-float3(s*100.,(UV.y-.5)*7.,0.);""",{"UV":uv,"WP":wp,"Age":number("Age",99.),"Vx":custom(0,0.),"Vy":custom(1,0.),"Vz":custom(2,0.),"Seed":custom(3,.3),"Wait":custom(4,0.)})
     prop(v,MP.MP_WORLD_POSITION_OFFSET)
     c=code("float k=frac(Seed*7.7); return k<.62?float3(.90,.90,.88):k<.86?float3(.03,.03,.034):float3(.95,.60,.05);",{"Seed":custom(3,.3)})
     prop(c,MP.MP_BASE_COLOR); prop(node("Constant",r=.85),MP.MP_ROUGHNESS); prop(code("return C*.22;",{"C":c}),MP.MP_EMISSIVE_COLOR)
@@ -291,61 +284,6 @@ return float3(lean*k,-h*(1.-k*(1.-.85*press))-1.5*(1.-k));""",{"WP":p,"UV":uv,"E
     prop(up,MP.MP_NORMAL)
 
 
-def view():
-    """From the glass to the eye, along the picture and out of the wall."""
-    t=node("Transform",transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,transform_type=u.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
-    link(node("CameraVectorWS"),t,"")
-    return t
-
-
-@material("M_StadionKamer")
-def _():
-    """What lies behind the glass of the stadium: ten rooms of its own (Tools/stadion/kamers.py), with a depth that is right from every side.
-    Kind 0, the front on the square: which room lies where follows from the place, two windows look into one room, the stairs are behind the doors.
-    Kind 1, the back of the stands: every window half a room. Kind 2, the towers in the corners: mostly the stairs."""
-    uv,v=node("TextureCoordinate"),view(); vc=node("VertexColor")
-    q=code("""
-// which piece of the stand: the same number over the whole window
-float2 at=WP.xy*.01-float2(761.,0.);
-float piece=Kind>1.5?step(0.,at.x)+2.*step(0.,at.y):abs(N.y)>.5?floor((at.x+5.)/10.)+40.*step(0.,at.y):at.x>0.?90.+floor((at.y+44.)/11.):110.+sign(at.y)*(1.+floor((abs(at.y)-11.)/10.667));
-float n=frac(sin(piece*12.9898+(1.-A)*41.3)*43758.5453);
-float room=9., flip=0.; float2 S=float2(2.809,3.1), p=float2((UV.x-.5)*2.2,(UV.y-.5)*3.1);
-if(Kind<.5) {
-  float y=WP.y*.01, z=WP.z*.01-3., side=step(0.,y), s=(y-lerp(-43.6,12.7,side))/2.80909;
-  float i=clamp(floor(s),0.,10.), k=z<4.?0.:z<8.3?1.:2., lo=k<.5?.2:k<1.5?4.8:8.7, hi=k<.5?3.3:k<1.5?7.8:12.1, from=i, wide=1., g=0.;
-  if(k<.5) {
-    if(abs(fmod(i,3.)-1.)<.1) { wide=0.; room=9.; flip=step(5.,i); }
-    else if(i<.5) { wide=0.; room=side>.5?8.:6.; }
-    else { g=floor((i-2.)/3.+.01); from=2.+3.*g; room=side>.5?(g<.5?1.:g<1.5?0.:2.):(g<.5?0.:g<1.5?5.:1.); flip=side; }
-  } else if(i>9.5) { wide=0.; room=k<1.5?7.:6.; flip=side; }
-  else { g=floor(i*.5+.01); from=2.*g; room=fmod(1.+g+2.*k+3.*side,6.); flip=fmod(g+k+side,2.); }
-  float w=1.+wide; S.x=2.809*w;
-  p=float2(((s-from)/w-.5)*S.x,(.5-saturate((z-lo)/(hi-lo)))*3.1);
-  n=frac(sin(room*17.3+from*3.1+k*7.7+side*5.3)*4371.7);
-} else {
-  float r=floor(n*16.); flip=step(.5,frac(n*91.7));
-  if(Kind>1.5) { room=frac(n*37.1)<.6?9.:6.+floor(frac(n*13.7)*3.); p.x*=.74; }
-  else if(r<12.) { room=floor(r*.5); S.x=5.618; p.x+=(fmod(r,2.)-.5)*2.809; }
-  else room=6.+r-12.;
-}
-float3 r3=float3(-V.xy,max(.06,V.z)); float turn=flip>.5?-1.:1.; p.x*=turn; r3.x*=turn;
-float2 e=select(abs(r3.xy)<1e-4,float2(1e-4,1e-4),r3.xy);
-float2 t2=(S*.5*sign(e)-p)/e;
-float t=min(min(t2.x,t2.y),4.6/r3.z);
-float3 h=float3(p+r3.xy*t,r3.z*t);
-float2 c=clamp(h.xy*(7./(7.+h.z))/S+.5,.004,.996);
-Hash=frac(n*57.31+A*3.7);
-return room<5.5?float2(fmod(room,2.)*.5+c.x*.5,floor(room*.5)*.25+c.y*.25):float2((room-6.)*.25+c.x*.25,.75+c.y*.25);""",
-        {"V":v,"UV":uv,"WP":node("WorldPosition"),"N":node("VertexNormalWS"),"A":(vc,"A"),"Kind":number("Kind",0.)},2,{"Hash":1})
-    d=texture(DEST+"/T_StadionKamer_D",(q,"return"),None,code("return UV*.17;",{"UV":uv},2))
-    f=code("return pow(1.-saturate(V.z),4.);",{"V":v},1)
-    prop(code("return D*.12+float3(.012,.018,.026);",{"D":(d,"RGB")}),MP.MP_BASE_COLOR)
-    # On an evening of football nearly everything is lit.
-    prop(code("""float on=step(H,.88);
-return D*lerp(.62,lerp(.05,2.1*(.75+.5*H),on),Night)*lerp(float3(1,1,1),float3(1.10,.95,.78),Night)*(1.-.7*F);""",{"D":(d,"RGB"),"F":f,"H":(q,"Hash"),"Night":dial("Night")}),MP.MP_EMISSIVE_COLOR)
-    prop(node("Constant",r=.04),MP.MP_ROUGHNESS); prop(node("Constant",r=.95),MP.MP_SPECULAR)
-
-
 for name in BOOK: make(name)
 
 
@@ -363,30 +301,22 @@ def instance(name,parent,**scalars):
 # what the parts wear: the town's, the great buildings', and our own
 PLEK="/Game/Plek"
 WEAR={slot:STAD+"/MI_Stad_"+slot for slot in ("paint","glowpaint","gloss","rubber","stone","fabric","wood","steel","turf","bark","concrete","teak","darkglass","rock","mosaic","glow","lamp","bord","muurplaat")}
-WEAR.update(fan=DEST+"/M_StadionFan",kamer=DEST+"/MI_StadionKamerVak",goud=PLEK+"/M_PlekGoud",doek=PLEK+"/M_PlekDoek",banier=PLEK+"/MI_Plek_banier",staal=PLEK+"/MI_Plek_staal",roest=PLEK+"/M_PlekStaal",vlam=PLEK+"/M_PlekVlam",
+WEAR.update(kamer=STAD+"/M_StadKamer",goud=PLEK+"/M_PlekGoud",doek=PLEK+"/M_PlekDoek",banier=PLEK+"/MI_Plek_banier",staal=PLEK+"/MI_Plek_staal",roest=PLEK+"/M_PlekStaal",vlam=PLEK+"/M_PlekVlam",
             led=DEST+"/M_StadionLed",keus=DEST+"/M_StadionKeus",rug=DEST+"/M_StadionRug",hem=DEST+"/M_StadionRug",straal=DEST+"/M_StadionStraal",ijs=DEST+"/M_StadionIjs",kaart=DEST+"/M_StadionKaart",slinger=DEST+"/M_StadionSlinger",gras=DEST+"/M_StadionGras",zand=DEST+"/M_StadionZand")
-for name_,kind_ in (("Voor",0.),("Vak",1.),("Hoek",2.)): instance("MI_StadionKamer"+name_,"M_StadionKamer",Kind=kind_)
 instance("MI_StadionRing","M_StadionLed",Own=1.,Rest=7.,Day=1.7,Dark=2.2)
 SHEETS=("straal","kaart","slinger","gras")
 OWN_={"Halo":{"led":DEST+"/MI_StadionRing"}}
 
 
 # ------------------------------------------------------------------ models
-def import_mesh(file,scale,where=None):
+def import_mesh(file,scale):
     opts=u.FbxImportUI()
     for k,v in dict(import_mesh=True,import_as_skeletal=False,import_materials=False,import_textures=False,automated_import_should_detect_type=False,
                     mesh_type_to_import=u.FBXImportType.FBXIT_STATIC_MESH).items(): opts.set_editor_property(k,v)
     data=opts.get_editor_property("static_mesh_import_data")
     for k,v in dict(combine_meshes=True,auto_generate_collision=False,generate_lightmap_u_vs=False,import_uniform_scale=scale,normal_import_method=u.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS,
                     vertex_color_import_option=u.VertexColorImportOption.REPLACE).items(): data.set_editor_property(k,v)
-    return bring(file,opts,where or DEST)
-def bring(file,options,where):
-    task=u.AssetImportTask()
-    for k,v in dict(filename=str(file),destination_path=where,automated=True,replace_existing=True,save=False,options=options).items(): task.set_editor_property(k,v)
-    tools.import_asset_tasks([task])
-    paths=task.get_editor_property("imported_object_paths")
-    if not paths: raise RuntimeError("BOUW_FAILED import "+str(file))
-    return lib.load_asset(paths[0])
+    return bring(file,opts)
 def off(model,want):
     b=model.get_bounding_box()
     return max(abs(g-100.*w) for g,w in zip((b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z),want))
@@ -394,25 +324,23 @@ def off(model,want):
 
 stats=json.loads((ART/"stats.json").read_text(encoding="utf8"))
 count=0
-ELDERS=("VlagMast","Kassa")                                # better ones of the great buildings, in their own place: what the game knows of them (walls, cuts) stays true
 for name,plan in sorted(stats.items()):
-    where,mesh=(PLEK,"SM_Plek"+name) if name in ELDERS else (DEST,"SM_Stadion"+name)
-    path=where+"/"+mesh
+    mesh,path="SM_Stadion"+name,DEST+"/SM_Stadion"+name
     file=ART/(mesh+".fbx")
     if not file.exists():
         problems.append("%s is missing"%file); continue
     wear=dict(WEAR,**OWN_.get(name,{}))
     mark=digest(plan["digest"],sorted((s,wear.get(s,"")) for s in plan["slots"]),"2")
-    if marks.get(mesh)==mark and lib.does_asset_exist(path):
+    if fresh(mesh,mark):
         count+=1; continue
     if lib.does_asset_exist(path) and not lib.delete_asset(path):
         problems.append("%s: the old mesh could not be removed"%mesh); continue
     want=plan["box"]
-    model=import_mesh(file,1.,where)
+    model=import_mesh(file,1.)
     if off(model,want)>2.:
         b=model.get_bounding_box()
         span,real=max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z),max(want[i+3]-want[i] for i in range(3))*100.
-        model=import_mesh(file,real/span,where)
+        model=import_mesh(file,real/span)
     miss=off(model,want)
     if miss>2.: problems.append("%s lies %.0f cm from where the plan wants it"%(mesh,miss))
     entries=model.get_editor_property("static_materials")

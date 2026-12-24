@@ -573,19 +573,10 @@ def _(im, d, w, h):
     im.paste(im.filter(ImageFilter.GaussianBlur(22)))
 
 
-# What came later lies below the rest, so that everything else stays where it is and no model has to be made again.
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import rontgen
-LATER = {n for n, _ in rontgen.ALL}
-for n, f in rontgen.ALL:
-    big = Image.new("RGB", (640 * S, 480 * S)); f(big); items.append((n, big.resize((640, 480), Image.LANCZOS)))
-
-
 def pack():
     sheet = Image.new("RGB", (W, H), "#808890")
     where, x, y, row = {}, 0, 0, 0
-    for name, im in sorted(items, key=lambda t: (t[0] in LATER, -t[1].size[1], -t[1].size[0])):
+    for name, im in sorted(items, key=lambda t: (-t[1].size[1], -t[1].size[0])):
         w, h = im.size
         if x + w + 8 > W:
             x, y = 0, y + row + 8

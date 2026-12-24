@@ -24,8 +24,8 @@ void View::Step(const Pencil& p,double dx,double dy,int wheel,double dt,bool fre
     near+=((own?1.:0.)-near)*(1.-std::exp(-dt*5.));
     const Spec& s=Of(l->sort);
     const double here=l->train.s-.25;
-    // Behind the front row. On the slide it looks over the boat behind him; under the cable nothing is in the way.
-    const double off=(Watery(l->sort)?4.5:l->sort==Sort::Zip?4.2:l->sort==Sort::Rainbow?4.6:2.7)*zoom,high=(Watery(l->sort)?2.25:l->sort==Sort::Rainbow?2.4:l->sort==Sort::Zip?.9:1.05)+.5*(zoom-1.);
+    // Behind the front row. On the slide and under the cable there is less in the way, so it may stand further off.
+    const double off=(l->sort==Sort::Slide?3.3:l->sort==Sort::Zip?4.2:l->sort==Sort::Rainbow?4.6:2.7)*zoom,high=(l->sort==Sort::Rainbow?2.4:l->sort==Sort::Zip?.9:1.05)+.5*(zoom-1.);
     const double back=off*(1.-near)-.12*near,rise=high*(1.-near)+(s.heart>0.?.42:1.5)*near;
     // A handful of metres together: the line is his own, with all the little bumps of his hand.
     V eye{0.,0.,0.},aim{0.,0.,0.},over{0.,0.,0.};

@@ -4,7 +4,6 @@
 #include "IslandCityPlan.h"
 #include "IslandHamletSpel.h"
 #include "IslandKade.h"
-#include "WijkMuren.h"
 #include "IslandSim.h"
 #include <cmath>
 #include <cstdio>
@@ -22,18 +21,10 @@ using namespace island;
 struct Node { float x,y,z; std::vector<int> from; bool out=false; };
 int main(int argc,char** argv)
 {
-    std::setvbuf(stdout,nullptr,_IONBF,0); constexpr double S=.30; int bad=0; size_t all=0; std::map<std::string,int> kinds; int toys=0;
+    std::setvbuf(stdout,nullptr,_IOLBF,0); constexpr double S=.30; int bad=0; size_t all=0; std::map<std::string,int> kinds; int nth=0,toys=0;
     const auto berths=kade::Berths();
-    // Kade lijst: pictures of one of each kind (from the quay by day and by night, along the deck). Kade film: he walks on board and along it.
-    if(argc>1 && (!std::strcmp(argv[1],"lijst") || !std::strcmp(argv[1],"film"))) { const bool film=argv[1][0]=='f'; std::map<std::string,int> had;
-        for(const kade::Berth& b:berths) { if(had[b.model]++) continue; const double ox=std::cos(b.yaw),oy=std::sin(b.yaw); const char* n=b.model+6; const char* t=b.town==wijk::NewTown?"n":"o";
-            const auto shot=[&](const char* what,double hour,double u,double v,double h,double tu,double tv,double th) { std::printf("k-%s%s-%s,%.0f,0,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,,3\n",n,t,what,hour,b.x+oy*u+ox*v,b.y-ox*u+oy*v,h,b.x+oy*tu+ox*tv,b.y-ox*tu+oy*tv,th); };
-            const auto wrap=[](double a) { return std::remainder(a,6.283185307179586); };
-            if(!film) { shot("kade",12.,-6.5,5.5,2.2,.5,-3.,1.4); shot("nacht",22.,6.,5.,2.2,-.5,-3.,1.4); shot("langs",15.,b.length*.5+3.,1.6,2.,0.,-3.,1.3); }
-            else std::printf("k-%s%s,%.0f,0,,,,,,,,,atx=%.2f,aty=%.2f,yaw=%.3f,alone=1,act=0 go .5;3.0 heading %.2f;5.2 heading %.2f,from=0.4,n=18,every=18\n",n,t,13.,b.x+ox*3.4,b.y+oy*3.4,wrap(b.yaw+3.14159265),wrap(b.yaw+1.5708),wrap(b.yaw-1.5708)); }
-        return 0; }
     for(const kade::Berth& b:berths) {
-        kinds[b.model]++; if(argc>1 && std::strcmp(argv[1],b.model+6)) continue;
+        kinds[b.model]++; nth++; if(argc>1 && std::strcmp(argv[1],b.model+6)) continue;
         if(argc<2 && kinds[b.model]>2) continue;                                                   // the same boat on the same quay: two of each will do
         const gevel::FShape* s=nullptr; for(const auto& e:gevel::Shapes) if(!std::strcmp(e.Id,b.model+6)) s=&e;
         if(!s) { std::printf("FAIL no such model: %s\n",b.model); bad++; continue; }
@@ -41,7 +32,6 @@ int main(int argc,char** argv)
         const auto bar=[&](double x0,double x1,double y0,double y1,double top,double low,bool deck) { double x,y; at((x0+x1)*.5,(y0+y1)*.5,x,y); Block q{x,y,(y1-y0)*.5,(x1-x0)*.5,top,low}; q.turn=b.yaw; q.deck=deck; g.walls.push_back(q); };
         for(int k=0;k<s->NumBoxes;k++) { const auto& B=s->Boxes[k]; bar(B.X0,B.X1,B.Y0,B.Y1,b.z+B.Top,B.Low>0.f || (B.bDeck && B.Low<0.f)?b.z+B.Low:-1.e9,B.bDeck); }
         for(double e:{-1.,1.}) { const double a=b.town==wijk::NewTown?2.6:2.9; bar(e>0.?a:-24.,e>0.?24.:-a,.22,.34,b.z+1.05,-1.e9,false); }      // the railing of the quay
-        wijkmuren::Lay(g,b.x-26.,b.y-26.,b.x+26.,b.y+26.,{{std::string("SM_Gevel")+(b.model+6),b.x,b.y,b.yaw*57.29577951308232}});
         std::vector<hamlet::Play> mine; kade::Toys(mine,0); std::erase_if(mine,[&](const hamlet::Play& p) { return std::hypot(p.x-b.x,p.y-b.y)>b.length*.5+4. || !kade::Moored(p.x,p.y); });
         { std::vector<Block> put; hamlet::Solid(put); for(const Block& q:put) if(std::hypot(q.x-b.x,q.y-b.y)<b.length*.5+6.) g.walls.push_back(q); }
         std::string text; char line[300]; int wrong=0; const auto say=[&](bool fail,const char* f,auto... a) { std::snprintf(line,sizeof line,f,a...); text+=std::string(fail?"  FAIL ":"  note ")+line+"\n"; wrong+=fail; };
@@ -80,7 +70,6 @@ int main(int argc,char** argv)
     for(double q=0.;q<whole;q+=1.) { const Waypoint p=wijk::Round(c,off,q); if(kade::Moored(p.x,p.y,1.9)) { if(!hit++) std::printf("FAIL the sightseeing boats meet a barge at (%.0f %.0f)\n",p.x,p.y); } } bad+=hit>0;
     for(int town:{int(wijk::NewTown),int(wijk::OldTown)}) for(const wijk::Bridge& b:wijk::Of(town).bridges) for(double u=-b.reach;u<=b.reach;u+=1.) for(double v=-b.half;v<=b.half;v+=1.) if(kade::Moored(b.x+std::cos(b.yaw)*u-std::sin(b.yaw)*v,b.y+std::sin(b.yaw)*u+std::cos(b.yaw)*v,1.)) { std::printf("FAIL a barge under the bridge at (%.0f %.0f)\n",b.x,b.y); bad++; u=1e9; break; }
     for(const kade::Berth& a:berths) for(const kade::Berth& b:berths) if(&a<&b && std::hypot(a.x-b.x,a.y-b.y)<30.) for(double u=-a.length*.5;u<=a.length*.5+2.9;u+=.5) for(double v:{-.6,-3.,-5.7}) { const double x=a.x+std::sin(a.yaw)*u+std::cos(a.yaw)*v,y=a.y-std::cos(a.yaw)*u+std::sin(a.yaw)*v; if(kade::Moored(x,y,.3) && std::hypot(x-b.x,y-b.y)<b.length*.5+3.2) { const double dx=x-b.x,dy=y-b.y,q=dx*std::sin(b.yaw)-dy*std::cos(b.yaw),w=dx*std::cos(b.yaw)+dy*std::sin(b.yaw); if(q>-b.length*.5-.3 && q<b.length*.5+3.2 && w<.3 && w>-6.1) { std::printf("FAIL two barges in one place (%.0f %.0f)\n",a.x,a.y); bad++; u=1e9; break; } } }
-    for(auto& [n,k]:kinds) std::printf("%s x%d  ",n.c_str()+6,k);
-    std::printf("\n%zu barges, %d toys looked at, %zu places\n%s\n",berths.size(),toys,all,bad?"NOT YET":"KADE OK");
+    for(auto& [n,k]:kinds) std::printf("%s x%d  ",n.c_str()+6,k); std::printf("\n%zu barges, %d toys looked at, %zu places\n%s\n",berths.size(),toys,all,bad?"NOT YET":"KADE OK");
     return bad?1:0;
 }

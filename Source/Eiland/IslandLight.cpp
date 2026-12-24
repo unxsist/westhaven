@@ -89,7 +89,7 @@ void AIslandPilot::Firmament(double Dt,const FVector& ToSun,const FVector& ToMoo
     Four(TEXT("Violet"),FLinearColor(.16f,.1f,.5f)*float(Late*IslandTune(TEXT("violet"),.35)));
     const double Round=FMath::Lerp(.0105,.026,Late);
     Four(TEXT("Orb"),Mix(FLinearColor(1.f,.97f,.9f),FLinearColor(1.f,.62f,.3f),Late).CopyWithNewOpacity(float(Round))*FLinearColor(float(Clear),float(Clear),float(Clear),1.f));
-    Four(TEXT("Ice"),FLinearColor(float(.85*(1.-Grey)*(1.-SpaceSky)),float(.34*(1.-Grey)*(1.-SpaceSky)),float(-H.Sail.X*.5),float(-H.Sail.Y*.5)));
+    Four(TEXT("Ice"),FLinearColor(float(.85*(1.-Grey)),float(.34*(1.-Grey)),float(-H.Sail.X*.5),float(-H.Sail.Y*.5)));
     Four(TEXT("IceTone"),Mix(FLinearColor(1.f,1.f,1.f),FLinearColor(1.5f,.8f,.75f),Late));
     // Two airliners, far too high to hear, each with a white line behind it.
     const auto Jet=[&](double Phase,double Turn,double Side) {
@@ -100,11 +100,9 @@ void AIslandPilot::Firmament(double Dt,const FVector& ToSun,const FVector& ToMoo
     D.SetScalarParameterValue(TEXT("Turn"),float(W.hour*.09));
     D.SetScalarParameterValue(TEXT("MoonSize"),float(IslandTune(TEXT("moonsize"),.046)));
     // The winter lights: over the white mountains, and only just above the horizon from anywhere else.
-    // In the far north they stand twice as bright on every clear night, over tundra and pack ice as well; in the south there is hardly a breath of them.
-    const double North=Rise(-1500.,-3000.,Eye.Y);
-    const double White=FMath::Max3(Snowfield(Eye.X,Eye.Y,FMath::Max(Terrain(Eye.X,Eye.Y),0.))*Rise(-600.,-1500.,Eye.Y),Rise(1500.,500.,FVector2D::Distance(FVector2D(Eye.X,Eye.Y),FVector2D(WinterX,WinterY))),North);
+    const double White=FMath::Max(Snowfield(Eye.X,Eye.Y,FMath::Max(Terrain(Eye.X,Eye.Y),0.)),Rise(1500.,500.,FVector2D::Distance(FVector2D(Eye.X,Eye.Y),FVector2D(WinterX,WinterY))));
     H.Glory=Dt<=0.?White:FMath::FInterpTo(H.Glory,White,Dt,.4);
-    D.SetScalarParameterValue(TEXT("Aurora"),float(Dark*Clear*(1.-SpaceSky)*IslandTune(TEXT("aurora"),1.)*(.05+.95*H.Glory)*(1.+North)));
+    D.SetScalarParameterValue(TEXT("Aurora"),float(Dark*Clear*(1.-SpaceSky)*IslandTune(TEXT("aurora"),1.)*(.22+.78*H.Glory)));
     Four(TEXT("Home"),FLinearColor(float(WinterX*.001),float(WinterY*.001-IslandTune(TEXT("north"),5.)),0.f,0.f));
     for(const TCHAR* Key:{TEXT("StarPower"),TEXT("Milk"),TEXT("MoonBright"),TEXT("MoonHalo")}) if(const double V=IslandTune(Key,-1.); V>=0.) D.SetScalarParameterValue(Key,float(V));
 }

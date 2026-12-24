@@ -352,7 +352,7 @@ static void check_everywhere()
     }
     uint32_t seed=77123u;
     const auto chance=[&]() { seed=seed*1664525u+1013904223u; return (seed>>8)/16777216.; };
-    int count=0,deck=0,across=0;
+    int count=0,deck=0;
     for(int n=0;n<2100;n++) {
         double x,y,near_=1000.;
         if(n%3) {
@@ -367,7 +367,6 @@ static void check_everywhere()
         const Pose put=p;
         wait(g,.8);
         if(Distance(put,p)>2.) wait(g,.8);      // it stood in a river and was lifted onto the bank: from there on nothing may creep
-        if(!g.airborne && g.motion.chassis.astride) { wait(g,5.2); ++across; }      // over an edge with its middle: it is put down inside the edge, comes up on its springs and rocks on two wheels until the third carries; after that it stands like every other car
         const Pose still=p;
         const bool flies=g.airborne;
         wait(g,.3);
@@ -382,7 +381,6 @@ static void check_everywhere()
         need(std::abs(p.pitch)<=std::atan(grounding::Steep)+1e-6 && std::abs(p.bank)<=std::atan(grounding::Aslant)+1e-6,"never steeper than a car can stand",p.pitch/Degree,p.bank/Degree);
     }
     need(count>1500 && deck>800,"enough places",count,deck);
-    std::printf("      %d places, %d on a floor, %d over an edge\n",count,deck,across);
     passed("cars put down all over the island and on every floor");
 }
 

@@ -8,7 +8,7 @@
 #include <algorithm>
 using namespace island;
 // Microseconds of work of its own, so that a busy computer does not count.
-static double Cpu() { return double(std::clock())*1.e6/CLOCKS_PER_SEC; }       // one thread, and this clock exists on Windows as well
+static double Cpu() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t); return double(t.tv_sec)*1.e6+double(t.tv_nsec)*1.e-3; }
 // One spot for every kind of country that has something in the air: where it goes on for seventy metres on all sides.
 struct Garden { double x,y,r; shape::Biome what; };
 static std::vector<Garden> Gardens()

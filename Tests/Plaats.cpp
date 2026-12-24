@@ -3,7 +3,6 @@
 // prints the rows of IslandWagensLots.inl, in the order of the table of rides. After every change of the land: run it, and "zoek" if it complains.
 #include "IslandAtlas.h"
 #include "IslandCityPlan.h"
-#include "IslandRace.h"
 #include "IslandRail.h"
 #include "IslandShape.h"
 #include "IslandSim.h"
@@ -28,13 +27,13 @@ enum class On { Land, Water, Road };                // Road: beside a road, so t
 struct Wish { const char* id; double x,y; On on; double yaw; const char* why; const char* place=nullptr; };       // yaw above 9: looks along the road. place: x and y count from this place in one of the towns (IslandCityPlaces.inl)
 const Wish Wishes[]={
     {"Motor",-556.,17.,On::Land,0.,"where the game begins"},{"Skateboard",-1352.,20.,On::Land,0.,"the stunt park"},{"Badkuip",-768.,560.,On::Land,2.4,"in his own garden"},
-    {"Bed",-776.,536.,On::Land,1.2,"in his own garden"},{"Sneeuwscooter",-930.,-2010.,On::Land,.4,"winter village"},{"Slee",-1080.,-2035.,On::Land,1.8,"winter village, on the slope"},
+    {"Bed",-800.,540.,On::Land,1.2,"in his own garden"},{"Sneeuwscooter",-930.,-2010.,On::Land,.4,"winter village"},{"Slee",-1080.,-2035.,On::Land,1.8,"winter village, on the slope"},
     {"Hovercraft",-2230.,-820.,On::Land,-1.57,"the edge of the mud flats"},{"Badeend",-420.,520.,On::Water,0.,"the harbour"},{"Dubbeldekker",-1890.,-620.,On::Land,0.,"the meadow behind the farm"},
     {"Tapijt",-1400.,3330.,On::Land,2.,"the castle"},{"Scooter",6.,8.,On::Land,.6,"in front of the pizza shop of the old city","pizza"},{"Bakfiets",10.,6.,On::Land,.4,"the market of the old city","oud/Markt"},
     {"Tandem",-1560.,-420.,On::Road,99.,"the flower fields"},{"Rolschaatsen",0.,0.,On::Land,0.,"the square at the cape: smooth stone by the sea","nieuw/Kaapplein"},{"Ballonquad",FairX+34.,FairY+30.,On::Land,1.,"the fair"},
     {"Dragster",3900.,-1560.,On::Land,1.57,"the paddock of the racetrack"},{"Zilverpijl",3925.,-1500.,On::Land,1.57,"the paddock of the racetrack"},{"Tuktuk",2350.,2190.,On::Road,99.,"the lagoon village"},
     {"Kampeerbus",2900.,840.,On::Road,99.,"the beach"},{"Treintje",FairX+44.,FairY-44.,On::Land,0.,"the gate of the fair"},{"Roadtrain",2560.,-1960.,On::Road,99.,"the red road by the gold town"},
-    {"Mijntruck",2330.,-2110.,On::Land,.8,"the gold town"},{"Maaidorser",-1840.,-500.,On::Land,0.,"the fields of the farm"},{"Popcornwagen",660.2,-59.6,On::Land,3.14,"the stadium"},
+    {"Mijntruck",2330.,-2110.,On::Land,.8,"the gold town"},{"Maaidorser",-1840.,-500.,On::Land,0.,"the fields of the farm"},{"Popcornwagen",660.,-40.,On::Land,3.14,"the stadium"},
     {"Hotdogwagen",12.,8.,On::Land,0.,"the square of the new city","nieuw/plein"},{"Bank",0.,0.,On::Land,2.2,"the hill over the old city: somebody left it there with the view","oud/Burchtplein"},{"Winkelwagen",10.,10.,On::Land,0.,"the harbour square of the new city: somebody forgot it there","nieuw/Havenplein"},
     {"Schoen",-1300.,90.,On::Land,1.,"the stunt park"},{"Skippybal",-742.,585.,On::Land,0.,"in his own garden"},{"Monowiel",-2440.,-60.,On::Land,0.,"the kart track"},
     {"Hamsterbal",60.,-330.,On::Land,0.,"the green hills"},{"Zeilwagen",2600.,-2480.,On::Land,0.,"the salt lake"},{"Bobslee",-1130.,-2700.,On::Land,0.,"the summit"},
@@ -51,7 +50,6 @@ const Wish Wishes[]={
 struct Judge
 {
     Game g; Atlas atlas; std::vector<Pose> taken;
-    struct Tree { double x,y,high; }; std::vector<Tree> trees;                  // only the high ones
     std::vector<Block> walls,near;                      // everything solid in the world as it is drawn, and what of it is round here
     void Load(const char* file)
     {
@@ -59,7 +57,7 @@ struct Judge
         while(std::getline(in,line)) {
             std::istringstream l(line); char sort=0; l>>sort; Block b{};
             if(sort=='W') { int deck=0; l>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(double turn=0.;l>>turn) b.turn=turn; if(b.low<-98.) b.low=-1.e9; }
-            else if(sort=='F') { int kind=0; double z=0.,high=0.,wide=0.; l>>kind>>b.x>>b.y>>z>>high>>wide>>b.halfX>>b.halfY; b.low=z; b.top=z+high; if((kind==int(Brittle::Tree) || kind==int(Brittle::Oak)) && high>6.) trees.push_back({b.x,b.y,high}); }
+            else if(sort=='F') { int kind=0; double z=0.,high=0.,wide=0.; l>>kind>>b.x>>b.y>>z>>high>>wide>>b.halfX>>b.halfY; b.low=z; b.top=z+high; }
             else if(sort=='P') { int kind=0; double z=0.,yaw=0.,size=1.; l>>kind>>b.x>>b.y>>z>>yaw>>size; b.halfX=b.halfY=.6*size; b.low=z-1.; b.top=z+1.5; }
             else continue;
             walls.push_back(b); read++;
@@ -123,7 +121,6 @@ struct Judge
             const double d=back*i/16.,x=at.x-std::cos(at.yaw)*d,y=at.y-std::sin(at.yaw)*d,z=at.z+1.1+d*std::sin(tilt);
             if(z<Terrain(x,y)+.35) return "the hill hides it from his camera";
             for(const Block& b:near) if(b.At(z-.1,.2) && b.Touches(x,y,.25)) return "a wall hides it from his camera";
-            for(const Tree& t:trees) if(t.high>12. && std::abs(t.x-x)<4.5 && std::abs(t.y-y)<4.5 && std::hypot(t.x-x,t.y-y)<.17*t.high) return "his camera is in a tree";
         }
         return {};
     }
@@ -159,25 +156,6 @@ struct Judge
             if(TrackDistance(x,y)<round+9.) return "on the racetrack";
         }
         if(Launching(x,y)) return "by the rockets";
-        // The run-up, the ramp and the landing of every jump; the timed stretches; and the lines the races follow. He comes along there with all he has.
-        for(const Ramp& r:Ramps) {
-            const double u=((r.north?y:x)-r.start)*r.dir,v=std::abs((r.north?x:y)-r.y);
-            if(u>-140.-round && u<0. && v<r.half+round+8.) return "in the run-up of a jump";
-            if(u>=0. && u<r.run+(r.rise>1.?14.*r.rise:0.)+round+20. && v<r.half+round+8.) return "where a jump lands";
-        }
-        for(const Course& q:Courses) { const double u=(x-q.x)*q.dx+(y-q.y)*q.dy,v=std::abs((x-q.x)*q.dy-(y-q.y)*q.dx); if(u>-60.-round && u<q.length+60.+round && v<q.width+round+2.) return "on a timed stretch"; }
-        for(int i=0;i<int(Arena::Count);i++) {
-            if(Arena(i)==Arena::Sky) continue;
-            const Loop& line=ArenaLoop(Arena(i)); if(line.points.empty() || (line.kind==Kind::Boat)!=(on==On::Water)) continue;
-            for(const Loop::Point& q:line.points) if(std::hypot(q.x-x,q.y-y)<line.half+round+2.) return "on a racing line";
-        }
-        // Slides, sledge runs, zip lines and lifts: nothing under them as far as they come near the ground, and room where he comes off.
-        for(const Chute& q:g.chutes) {
-            const double here=on==On::Water?0.:Terrain(x,y);
-            for(const Waypoint& w:q.line) if(std::hypot(w.x-x,w.y-y)<round+2.5 && w.z<here+4. && w.z>here-3.) return "under a slide or a lift";
-            if(!q.line.empty()) for(const Waypoint& w:{q.line.front(),q.line.back()}) if(std::hypot(w.x-x,w.y-y)<round+6. && w.z<here+4. && w.z>here-3.) return "where a slide or a lift ends";
-        }
-        for(const build::Stand& t:build::Stands) if(std::hypot(t.x-x,t.y-y)<round+16.) return "by a toy box";
         // Where he lands, jumps, starts a race or arrives when he travels nothing may stand in his way.
         if(on!=On::Water && std::abs(y)<27.+round && x>-340. && x<570.) return "on the runway";
         if(std::abs(y-SummitY)<24.+round && x>SummitX-40. && x<SummitX+1250.) return "on the great jump";
@@ -185,7 +163,6 @@ struct Judge
         for(const wijk::Stek& t:wijk::Steden) { const std::string n=t.name; for(const char* busy:{"race","sprong","anloop","anding","reis/","poort","rijden"}) if(n.find(busy)!=std::string::npos && std::hypot(t.x-x,t.y-y)<round+11.) return "at a start or a gate"; }
         const bool own=!std::strcmp(m.id,"Badkuip") || !std::strcmp(m.id,"Bed") || !std::strcmp(m.id,"Skippybal");        // in his own garden
         if(!own && Reserved(x,y)) return "kept free";
-        if(on!=On::Water) for(const Tree& t:trees) if(t.high>12. && std::hypot(t.x-x,t.y-y)<round+.22*t.high) return "in the dark under a tree";
         const double z=on==On::Water?0.:Terrain(x,y);
         for(const Block& b:near) if(b.At(z+.25,3.) && b.Touches(x,y,round+.9)) return "against a wall";
         for(const Pose& p:taken) if(std::hypot(p.x-x,p.y-y)<round+6.5) return "beside another";
@@ -213,8 +190,8 @@ int main(int argc,char** argv)
             const Pose& p=j.g.fleet[size_t(v)]; const Model& m=j.g.Ride(Vehicle(v));
             j.Look(p.x,p.y,90.);
             std::string why=j.Wrong(m,p.x,p.y,p.yaw,m.kind==Kind::Boat?On::Water:On::Land);
-            if(why.empty() && !std::getenv("PLAATS_SNEL")) why=j.Jumps(v,p);      // PLAATS_SNEL=1: only looks, without driving: seconds instead of a minute
-            if(why.empty() && !std::getenv("PLAATS_SNEL")) why=j.Goes(v,p);
+            if(why.empty()) why=j.Jumps(v,p);
+            if(why.empty()) why=j.Goes(v,p);
             if(why.empty()) why=j.Seen(m,p);
             j.taken.push_back(p);
             if(!why.empty()) { ++bad; std::printf("FAIL  %-14s at %.0f %.0f: %s\n",m.id,p.x,p.y,why.c_str()); }
@@ -228,8 +205,8 @@ int main(int argc,char** argv)
         if(only && !std::strstr(only,w.id)) continue;
         const wijk::Stek* town=nullptr;
         if(w.place) { for(const wijk::Stek& t:wijk::Steden) if(!std::strcmp(t.name,w.place)) town=&t; if(!town) { std::printf("// no such place: %s\n",w.place); ++bad; continue; } w.x+=town->x; w.y+=town->y; }
-        // Those that stand somewhere already stay as near to that as they can; with one word more ("zoek Bed wens") it begins at the wish again.
-        int stands=-1; for(int v:mine) if(!std::strcmp(j.g.Ride(Vehicle(v)).id,w.id)) { stands=v; if(argc>3) break; const Pose& p=j.g.fleet[size_t(v)]; w.x=p.x; w.y=p.y; if(w.on!=On::Road) w.yaw=p.yaw; }
+        // Those that stand somewhere already stay as near to that as they can.
+        int stands=-1; for(int v:mine) if(!std::strcmp(j.g.Ride(Vehicle(v)).id,w.id)) { stands=v; const Pose& p=j.g.fleet[size_t(v)]; w.x=p.x; w.y=p.y; if(w.on!=On::Road) w.yaw=p.yaw; }
         j.Look(w.x,w.y,460.);
         const int k=FindModel(w.id);
         if(k<0) { std::printf("// no such ride: %s\n",w.id); ++bad; continue; }

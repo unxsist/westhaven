@@ -469,7 +469,7 @@ def engine(parts, seats):
         q_ = Part(); turned(q_, [(.03, -.30), (.035, 0), (.05, .14), (.09, .26), (.095, .28), (.03, .12)], (0, 0, 0), "x", "messing", WHITE, 20)
         p.put(q_, [(5.6, y, 4.03)]); p.cyl((5.5, y, 3.86), (5.5, y, 4.02), .03, "messing", WHITE, 10)
     # the nose
-    ws = [(.285, PI / 2, .172, .797, 4.0)]                       # one pane from side to side (a post in the middle stood before the view); high and deep: from his place he sees the rails from twelve metres on
+    ws = [(.285, PI / 2 + e * .425, .172, .372, 3.0) for e in (-1, 1)]          # high and deep: from his place he sees the rails from twelve metres on
     n.skin(p, "lak", RED, ws, nu=72, nv=144, two="both")
     u = 1 - (1 - np.linspace(0, 1, 44)) ** 1.8
     side_ = lambda s, v: v if s > 0 else PI - v
@@ -486,9 +486,9 @@ def engine(parts, seats):
         n.patch(p, "lamp", rgb("#fff3cf"), .866, side_(s, .16), .046, .22, 2., .026, 13)
         n.patch(p, "lamp", rgb("#ff3524"), .955, side_(s, -.42), .018, .07, 2., .016, 9)
     for w in ws:
-        n.frame(p, "messing", WHITE, *w[:4], w[4], .016, .94, 1.06, 160, sv=.372)
-        n.rim(p, "messing", WHITE, *w, k=160, sv=.372)
-        n.patch(g, "glas", rgb("#cfe0e4"), *w[:4], w[4], .004, 41)
+        n.frame(p, "messing", WHITE, *w[:4], w[4], .016, .94, 1.06)
+        n.rim(p, "messing", WHITE, *w)
+        n.patch(g, "glas", rgb("#cfe0e4"), *w[:4], w[4], .004, 17)
     c = n.at(.80, PI / 2); lp = Part()                           # the lamp on the bonnet, low enough to look over
     turned(lp, [(.05, -.42), (.20, -.36), (.255, -.20), (.27, .10), (.31, .12), (.31, .19), (.27, .20), (.25, .16)], (0, 0, 0), "x", "messing", WHITE, 36)
     turned(lp, [(.26, .17), (.16, .21), (.01, .225)], (0, 0, 0), "x", "lamp", rgb("#fff3cf"), 30)

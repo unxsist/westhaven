@@ -85,11 +85,8 @@ void Schat::Step(Game& g,Control& c,double dt)
         c.use=press=false; mine=true; Bag b; b.Byte(1).Byte(uint32_t(id)); w.Tell(Topic::Schat,b.bytes); moments.push_back({What::Lock,w.me}); had|=uint8_t(1u<<w.me);
         if(leads) locks|=uint8_t(1u<<w.me);
     }
-    if(wish) { wish=false; if(phase==Phase::None) { if(leads) asks=100; else { Bag b; b.Byte(2).Byte(0); w.Tell(Topic::Schat,b.bytes); } } }
     for(Words::Word said1;w.Take(Topic::Schat,said1);) {
-        Unbag u(said1.bytes); const uint32_t what=u.Byte(),which=u.Byte(); if(!u.End() || said1.who<0 || said1.who>7) continue;
-        if(what==2u && leads && phase==Phase::None && !asks) asks=100;
-        if(what!=1u) continue;
+        Unbag u(said1.bytes); const uint32_t what=u.Byte(),which=u.Byte(); if(what!=1u || !u.End() || said1.who<0 || said1.who>7) continue;
         if(leads && phase==Phase::Stands && int(which)==id) locks|=uint8_t(1u<<said1.who);
     }
     if(leads) {

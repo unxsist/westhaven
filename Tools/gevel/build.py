@@ -11,7 +11,7 @@ fbx = "nofbx" not in argv
 wil = [a for a in argv if a not in ("nofbx", "grond")]
 gebouwen, parts = [], Parts()
 import bouw
-for mod in ("slank", "wolken", "villa", "berg", "berg2", "smal", "steiger", "verre", "verre2", "verre3", "verre4", "water", "erf", "oever", "huizen_", "blokken", "publiek", "diensten", "groot", "torens", "nieuw", "los", "lijnen", "flank", "klein", "schuiten", "speeltuin", "speeltuin2", "giraf", "rij", "feest", "feest2", "bezoek", "zalen", "spel"):
+for mod in ("slank", "wolken", "villa", "berg", "berg2", "smal", "steiger", "verre", "verre2", "verre3", "verre4", "water", "erf", "oever", "huizen_", "blokken", "publiek", "diensten", "groot", "torens", "nieuw", "los", "lijnen", "flank", "klein", "schuiten", "hof", "hof2", "bezoek", "zalen", "spel"):
     if not (HERE / (mod + ".py")).exists():
         continue
     M = importlib.import_module(mod)

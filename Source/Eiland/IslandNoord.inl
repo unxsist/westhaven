@@ -50,12 +50,10 @@ void FIslandBuilder::Noord()
     }
     // The mud flats: mussels, what the worms leave, branches along the fairway, plants that can stand salt. In fields of 128 metres, for they are small: further than a stone's throw nothing of them is drawn.
     { TMap<FIntVector,TArray<FTransform>> Fields; for(const Shell& S:Shells()) Fields.FindOrAdd(FIntVector(FMath::FloorToInt(S.x/128.f),FMath::FloorToInt(S.y/128.f),S.kind)).Add(FTransform(Turn(S.yaw),Point(S.x,S.y,S.z),FVector(S.size)));
-      for(auto& Field:Fields) { const FString Name(ANSI_TO_TCHAR(ShellName[Field.Key.Z])); bool bAny=false;
-          for(const TCHAR* Half:Halves) if(AIslandPilot::LandModel(Name+Half)) if(auto* Group=Pawn->LandRow(Name+Half,Field.Key.Z==2 || Field.Key.Z==3,ShellFar[Field.Key.Z])) { Group->AddInstances(Field.Value,false,false); Group->ComponentTags.AddUnique(TEXT("Zacht")); bAny=true; }
-          if(!bAny && !Missing.Contains(Name)) Missing+=TEXT(" ")+Name; } }
+      for(auto& Field:Fields) if(auto* Group=Pawn->LandRow(ANSI_TO_TCHAR(ShellName[Field.Key.Z]),Field.Key.Z==2 || Field.Key.Z==3,ShellFar[Field.Key.Z])) { Group->AddInstances(Field.Value,false,false); Group->ComponentTags.AddUnique(TEXT("Zacht")); } else { Missing+=TEXT(" wad"); break; } }
     // Ridges and plates of ice on penguin island, banks of snow wherever it lies open. The ice is hard (what is drawn decides), snow gives way.
     { TMap<FIntVector,TArray<FTransform>> Fields; for(const Crag& C:Crags()) Fields.FindOrAdd(FIntVector(FMath::FloorToInt(C.x/256.f),FMath::FloorToInt(C.y/256.f),C.kind)).Add(FTransform(Turn(C.yaw),Point(C.x,C.y,C.z),FVector(C.size)));
-      for(auto& Field:Fields) { const int K=Field.Key.Z; if(auto* Group=Pawn->LandRow(ANSI_TO_TCHAR(CragName[K]),K<6,K<6?0.f:K==6?420.f:K==7?300.f:180.f)) { Group->AddInstances(Field.Value,false,false); if(K>5) Group->ComponentTags.AddUnique(TEXT("Zacht")); } else if(!Missing.Contains(ANSI_TO_TCHAR(CragName[K]))) Missing+=FString(TEXT(" "))+ANSI_TO_TCHAR(CragName[K]); } }
+      for(auto& Field:Fields) { const int K=Field.Key.Z; if(auto* Group=Pawn->LandRow(ANSI_TO_TCHAR(CragName[K]),K<6,K<6?0.f:K==6?420.f:K==7?300.f:180.f)) { Group->AddInstances(Field.Value,false,false); if(K>5) Group->ComponentTags.AddUnique(TEXT("Zacht")); } else { Missing+=TEXT(" ijs of duin"); break; } } }
     // Slides of ice down the white slopes: troughs one behind the other along the line, a gate of ice blocks where it begins. The slide itself is one of the game's own (IslandRooms.inl).
     { auto* Trough=Pawn->LandRow(TEXT("ijs_glij"),true,700.f); auto* Gate=Pawn->LandRow(TEXT("ijs_poort"),true,1400.f); if(!Trough || !Gate) Missing+=TEXT(" ijs_glij/ijs_poort"); else { Trough->ComponentTags.AddUnique(TEXT("Zacht")); TArray<FTransform> Parts,Gates;
       for(const auto& Line:Slides()) {
@@ -63,29 +61,21 @@ void FIslandBuilder::Noord()
           for(size_t K=0;K+1<Line.size();K++) { const FVector A=Point(Line[K].x,Line[K].y,Line[K].z),B=Point(Line[K+1].x,Line[K+1].y,Line[K+1].z); Parts.Add(FTransform((B-A).Rotation(),(A+B)*.5,FVector((B-A).Size()/250.,1.,1.))); }
           const Dot &P=Line[0],&Q=Line[1]; Gates.Add(FTransform(Turn(FMath::Atan2(Q.y-P.y,Q.x-P.x)),Point(P.x,P.y,P.z-.1),FVector(1.))); Pawn->Game.chutes.push_back(std::move(Down)); }
       Trough->AddInstances(Parts,false,false); Gate->AddInstances(Gates,false,false); } }
-    // The tide: a sheet of the sea's own water over the flats that PlayNoord lifts and lowers. Its height in the mesh is the share each spot gets; round it lies a rim of cells that goes down
-    // under the sea, so that it has no edge anywhere. The points know how deep it is there at half tide, as those of the sea do (M_Ocean, IslandWorld.cpp), but never less than 60 cm: M_Ocean makes foam of what is shallower;
-    // the shore is called far away everywhere, for on the flats no surf breaks.
+    // The tide: a sheet of water over the flats that PlayNoord lifts and lowers. Its height in the mesh is the share each spot gets, so towards the sea it melts into the sea.
     {
-        constexpr double Step=9.; TArray<FVector> P,Up; TArray<FVector2D> UV,Deep; TArray<int32> I; TMap<FIntPoint,int32> At; TMap<FIntPoint,double> Known; double X0=1.e9,X1=-1.e9,Y0=1.e9,Y1=-1.e9; for(const Shell& S:Shells()) { X0=FMath::Min(X0,double(S.x)); X1=FMath::Max(X1,double(S.x)); Y0=FMath::Min(Y0,double(S.y)); Y1=FMath::Max(Y1,double(S.y)); }
-        const auto Share=[&](int A,int B) { if(const double* K=Known.Find({A,B})) return *K; return Known.Add({A,B},TideShare(A*Step,B*Step)); };
-        const auto Corner=[&](int A,int B) {
-            if(const int32* K=At.Find({A,B})) return *K;
-            const double X=A*Step,Y=B*Step,Much=Share(A,B);
-            P.Add(Point(X,Y,Much>0.?Much:-.6)); Up.Add(FVector::UpVector); UV.Add({X*.01,Y*.01}); Deep.Add({FMath::Max(.6,.17-Terrain(X,Y)),90.}); return At.Add({A,B},P.Num()-1); };
+        constexpr double Step=9.; TArray<FVector> P,Up; TArray<FVector2D> UV; TArray<int32> I; TMap<FIntPoint,int32> At; double X0=1.e9,X1=-1.e9,Y0=1.e9,Y1=-1.e9; for(const Shell& S:Shells()) { X0=FMath::Min(X0,double(S.x)); X1=FMath::Max(X1,double(S.x)); Y0=FMath::Min(Y0,double(S.y)); Y1=FMath::Max(Y1,double(S.y)); }
+        const auto Corner=[&](int A,int B) { if(const int32* K=At.Find({A,B})) return *K; const double X=A*Step,Y=B*Step; P.Add(Point(X,Y,TideShare(X,Y))); Up.Add(FVector::UpVector); UV.Add({X,Y}); return At.Add({A,B},P.Num()-1); };
         for(int B=FMath::FloorToInt((Y0-90.)/Step);B<FMath::CeilToInt((Y1+90.)/Step);B++) for(int A=FMath::FloorToInt((X0-90.)/Step);A<FMath::CeilToInt((X1+90.)/Step);A++) {
-            if(FMath::Max(FMath::Max(Share(A,B),Share(A+1,B)),FMath::Max(Share(A,B+1),Share(A+1,B+1)))<=0.) continue;
+            const double X=(A+.5)*Step,Y=(B+.5)*Step; if(TideShare(X,Y)<=0.) continue;
             const int32 Q[4]={Corner(A,B),Corner(A+1,B),Corner(A+1,B+1),Corner(A,B+1)}; for(const int T:{0,2,1,0,3,2}) I.Add(Q[T]);
         }
         if(I.Num()) { for(int K=0;K<I.Num();K+=3) if(FVector::CrossProduct(P[I[K+2]]-P[I[K]],P[I[K+1]]-P[I[K]]).Z<0.) Swap(I[K+1],I[K+2]);
             auto* Sheet=Part<UProceduralMeshComponent>(); Sheet->SetMobility(EComponentMobility::Movable); Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision); Sheet->SetCastShadow(false); Sheet->ComponentTags.AddUnique(TEXT("Zacht"));
-            Sheet->CreateMeshSection_LinearColor(0,P,I,Up,UV,Deep,TArray<FVector2D>(),TArray<FVector2D>(),TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false,false); Sheet->SetMaterial(0,MaterialNamed(TEXT("Ocean"))); Pawn->NoordTide=Sheet; }
-        UE_LOG(LogTemp,Display,TEXT("NOORD tide over %d cells"),I.Num()/6);
+            Sheet->CreateMeshSection_LinearColor(0,P,I,Up,UV,TArray<FVector2D>(),TArray<FVector2D>(),TArray<FVector2D>(),TArray<FLinearColor>(),TArray<FProcMeshTangent>(),false,false); Sheet->SetMaterial(0,MaterialNamed(TEXT("Pool"))); Pawn->NoordTide=Sheet; }
     }
-    // The pack ice: a row for each shape, the great sheets apart, for those are to be seen from everywhere. The small ones reach far as well: without them the great
-    // ones lay from the air like white confetti, all of one size, in open water.
+    // The pack ice: a row for each shape, the great sheets apart, for those are to be seen from far away.
     const TCHAR* const Shapes[3]={TEXT("ijs_schots_a"),TEXT("ijs_schots_b"),TEXT("ijs_schots_c")}; TArray<FTransform> Ice[3][2]; Pawn->NoordFloes.Reset(); UInstancedStaticMeshComponent* Sheets[3][2]={};
-    for(int K=0;K<3;K++) if(AIslandPilot::LandModel(Shapes[K])) for(int B=0;B<2;B++) { Sheets[K][B]=Pawn->LandRow(Shapes[K],B==1,B?0.f:5200.f); if(Sheets[K][B]) Sheets[K][B]->ComponentTags.AddUnique(TEXT("Zacht")); } else Missing+=FString(TEXT(" "))+Shapes[K];
+    for(int K=0;K<3;K++) if(AIslandPilot::LandModel(Shapes[K])) for(int B=0;B<2;B++) { Sheets[K][B]=Pawn->LandRow(Shapes[K],B==1,B?0.f:900.f); if(Sheets[K][B]) Sheets[K][B]->ComponentTags.AddUnique(TEXT("Zacht")); } else Missing+=FString(TEXT(" "))+Shapes[K];
     for(const Floe& F:Floes()) { const int B=F.size>1.6f; auto& List=Ice[F.kind][B]; Pawn->NoordFloes.Add({Sheets[F.kind][B],List.Num()}); List.Add(FTransform(Turn(F.yaw),Point(F.x,F.y,0.),FVector(F.size,F.size,F.tall))); }
     for(int K=0;K<3;K++) for(int B=0;B<2;B++) if(Sheets[K][B]) Sheets[K][B]->AddInstances(Ice[K][B],false,false);
     UE_LOG(LogTemp,Display,TEXT("NOORD built: %d sorts, %.2f s"),Rows.Num(),FPlatformTime::Seconds()-Began);

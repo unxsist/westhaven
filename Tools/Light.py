@@ -289,10 +289,8 @@ float3 disc=Beam*Orb.rgb*(smoothstep(Orb.w,Orb.w*.9,away)*18.+exp(-max(0.,away-O
 disc*=1.-saturate(View.RealTimeReflectionCapture);     // the sun lights the land by itself: in the light of the sky it would count twice, and all haze turned to milk
 float3 o=(Stars+Moon)*(1.-Cut)+Curtain;
 o+=lerp(air,IceLight,Cut)+disc*(1.-.75*Cut);
-// The engine lays no mist over its sky: the sea ended white against a dark olive strip. The last degrees above the horizon get the same mist, in the same colour, as thick as it is on the way there (mooi).
-o=lerp(o,Far+Veil.rgb,(1.-exp(-Veil.a/max(D.z+.004,.004)))*step(1e-5,Veil.a));
 return min(o,60000.);""",{"D":look,"SunAt":sun,"Air":node("SkyAtmosphereViewLuminance"),"Beam":node("SkyAtmosphereLightIlluminance",light_index=0),"Tint":colour("AirTint",1,1,1),"Gold":colour("Gold",0,0,0),"Rose":colour("Rose",0,0,0),
-        "Violet":colour("Violet",0,0,0),"Deep":(colour("Deep",.4,.8,2.),"RGBA"),"Orb":(colour("Orb",.02,.02,.02),"RGBA"),"Stars":stars,"Moon":moonlit,"Curtain":aurora,"IceLight":(ice,"return"),"Cut":(ice,"Cut"),"Far":node("SkyAtmosphereDistantLightScatteredLuminance"),"Veil":(colour("Veil",0,0,0),"RGBA")})
+        "Violet":colour("Violet",0,0,0),"Deep":(colour("Deep",.4,.8,2.),"RGBA"),"Orb":(colour("Orb",.02,.02,.02),"RGBA"),"Stars":stars,"Moon":moonlit,"Curtain":aurora,"IceLight":(ice,"return"),"Cut":(ice,"Cut")})
     prop(whole,MP.MP_EMISSIVE_COLOR)
     end()
 # ------------------------------------------------------------------ the rainbow

@@ -11,7 +11,6 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Async/ParallelFor.h"
 #include "ProceduralMeshComponent.h"
-#include "IslandTochtHol.h"
 
 double IslandTune(const TCHAR* Key,double Value);      // IslandWeather.cpp: a list of pictures may turn it
 using namespace island;
@@ -210,7 +209,7 @@ void AIslandPilot::UpdateSea(double Dt)
     const FVector Eye=Camera->GetComponentLocation()*.01;
     const double T=Game.time, Day=Game.weather.Daylight();
     const double Top=Eye.Z<3.?WaterTop(Eye):0.;
-    const bool Inside=Eye.Z<Top+(S.bUnder?.04:-.04) && Terrain(Eye.X,Eye.Y)<0. && Waters.Num()>0 && !tocht::hol::Droog(Eye.X,Eye.Y,Eye.Z);      // but for the hall of the treasure, which is dry
+    const bool Inside=Eye.Z<Top+(S.bUnder?.04:-.04) && Terrain(Eye.X,Eye.Y)<0. && Waters.Num()>0;
     if(Inside!=S.bUnder) {
         S.bUnder=Inside;
         for(auto* Each:Waters) Each->SetVisibility(!Inside);

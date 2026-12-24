@@ -197,7 +197,7 @@ void FStadionShow::AnimateAvond(double Dt)
     const bool bIceNow=S.show==Stadion::Show::Ice, bArena=A.kind!=avond::Kind::None;
     const FVector Eye=Pawn.Camera->GetComponentLocation()*.01, Right=Pawn.Camera->GetRightVector();
     const bool bNear=FVector2D::Distance({Eye.X,Eye.Y},{PitchX,0.})<330.;
-    if(!S.open || !S.here || !bNear || !(bArena || (bIceNow && S.Busy()) || S.show==Stadion::Show::Dinos)) { A.words.clear(); HideAvond(); if(!S.Busy()) { bFace=false; Hide(Live); NoDouble(); } return; }
+    if(!S.open || !S.here || !bNear || !(bArena || (bIceNow && S.Busy()) || S.show==Stadion::Show::Dinos)) { A.words.clear(); HideAvond(); if(!S.Busy()) { bFace=false; Hide(Live); Act(Double,voetbal::Shape(),0.,false); } return; }
     V.bSeen=true; V.Clear();
     const Pose& P=Game.Player(); const double T=Game.time, Night=1.-Game.weather.Daylight(), Wet=Game.weather.rain;
     const auto Play=[&](ESound Which,double Gain,double X,double Y,double Z,double Rate=1.) {
@@ -303,7 +303,7 @@ void FStadionShow::AnimateAvond(double Dt)
 
     // ---- The concert.
     if(A.kind==avond::Kind::Concert) Concert(Dt,Rise,Night); else for(auto* L:V.Lamps) if(L->IsVisible()) L->SetVisibility(false);
-    if(!S.Busy() && A.kind!=avond::Kind::Concert) { Hide(Live); NoDouble(); }
+    if(!S.Busy() && A.kind!=avond::Kind::Concert) { Hide(Live); Act(Double,voetbal::Shape(),0.,false); }
 
     // ---- The two matches that others play: the animals, and the ball of the ice.
     const bool bGame=S.Busy() && S.match.phase!=voetbal::Phase::Empty;
@@ -352,8 +352,8 @@ void FStadionShow::AnimateAvond(double Dt)
     if(bStrain && A.sled.by>=avond::MostRigs && bSmoke) { const double C=FMath::Cos(P.yaw), D=FMath::Sin(P.yaw); Smoke(FVector(P.x+.6*C,P.y+.6*D,P.z+2.3),FVector(0.,0.,4.5),.45+.5*A.sled.box,.24); for(double Side:{-1.,1.}) Effects.Emit(FVector(P.x-1.7*C-Side*.9*D,P.y-1.7*D+Side*.9*C,P.z+.2),FVector(-C*6.,-D*6.,Dice.FRandRange(1.,3.5)),FLinearColor(.24f,.14f,.07f,.9f),EIslandMask::Leaf,.8,.08,0.,9.,9.); }
     // After a cup his own face on the big screen.
     if(!S.Busy()) {
-        bFace=bNear && ((A.feast>0. && A.cups>0) || OnTv()); bReplay=false;
-        if(bFace) FaceShot(Dt);
+        bFace=A.feast>0. && A.cups>0 && bNear; bReplay=false;
+        if(bFace && (NextFrame-=Dt)<=0.) { NextFrame=FMath::Max(NextFrame+1./24.,0.); const double B=P.yaw+.35*FMath::Sin(T*.7); const FVector Head=Me+FVector(0.,0.,Game.active==Foot?1.12:1.6); const double Far=Game.active==Foot?2.1:5.5; Shoot(Head+FVector(FMath::Cos(B)*Far,FMath::Sin(B)*Far,.02+(Game.active==Foot?0.:.5)),Head+FVector(0.,0.,.03),44.); }
     }
     V.Flush();
 }
@@ -416,7 +416,7 @@ void FStadionShow::Concert(double Dt,double Rise,double Night)
             const FVector Hand=At(avond::DrumX-Fx,avond::DrumY+Side*.170,Fz); const FQuat Aim=Turned(UE_DOUBLE_PI+Side*-.35,FMath::Lerp(.75,-.12,Down));
             V.Add(Stick,FTransform(Aim,Hand));
         }
-    } else { if(!Volk.bDrums) Double.Act.Force=-1; NoDouble(); }
+    } else { Double.Act.Force=-1; Act(Double,voetbal::Shape(),0.,false); }
 
     // ---- The others. Nobody stands in his way: who is close to him steps aside.
     auto& M=V.Crowd; int Seat=0;
@@ -466,7 +466,7 @@ bool FStadionShow::ScreenAvond(FCanvas& Canvas,int Wide_,int High_,double Age)
     if(A.kind==avond::Kind::None || !Pawn.Game.stadion.here) return false;
     if(!Letters) PaintBack();
     const auto Fill=[&](double X,double Y,double W,double H,const FLinearColor& C) { FCanvasTileItem Item({X,Y},GWhiteTexture,{W,H},C); Item.BlendMode=SE_BLEND_Translucent; Canvas.DrawItem(Item); };
-    if(bFace && Roll && Roll->GetResource()) { const float Dim=float(FMath::Lerp(1.,.42,1.-Pawn.Game.weather.Daylight())); FCanvasTileItem Item({0.,0.},Roll->GetResource(),{double(Wide_),double(High_)},FLinearColor(Dim,Dim,Dim,1.f)); Item.BlendMode=SE_BLEND_Opaque; Canvas.DrawItem(Item); return true; }
+    if(bFace && Roll && Roll->GetResource()) { FCanvasTileItem Item({0.,0.},Roll->GetResource(),{double(Wide_),double(High_)},FLinearColor::White); Item.BlendMode=SE_BLEND_Opaque; Canvas.DrawItem(Item); return true; }
     Canvas.Clear(FLinearColor(.006f,.007f,.010f));
     const FLinearColor Gold(1.f,.52f,.012f,1.f), Dim(.10f,.11f,.13f,1.f), White(1.f,1.f,1.f,1.f);
     const auto Row=[&](int Have,int Of,double Y) { const double R=17.; for(int i=0;i<Of;i++) Fill(Wide_*.5+(i-(Of-1)*.5)*54.-R,Y-R,2.*R,2.*R,i<Have?Gold:Dim); };

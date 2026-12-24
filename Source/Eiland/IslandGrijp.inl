@@ -12,13 +12,12 @@ struct FHandsWant
     EHolds Holds=EHolds::Nothing; double Bite=9.;              // seconds since he took a bite
     double Flick=9.,Plop=9.;                                   // a pan: seconds since he threw up what is in it, and since something came down in it
     bool bPat=false,bFlank=false; FVector3f Spot=FVector3f(0.f,40.f,55.f);      // his right hand on something alive: a head from above, or the side of something enormous
-    float Out=0.f, Up=80.f;                                    // Flat: how far (0 to 1) he holds it out to somebody who comes for it, and how high
     bool bWands=false; FVector3f Reach[2],Tip[2];              // a stick in both his hands: where each hand is, from its shoulder, and which way the stick stands
     bool bFree=true;                                           // false: in the water, in the air: his arms have something else to do
 };
 struct FHands
 {
-    FEase Push, Carry, Pat, Near[2], High, Spot[3], Gives; bool bFlank=false; FSway Bob; double Toss=9., Rub=0.; int How=0, Strokes=1, Throws=1; EHolds Has=EHolds::Nothing; bool bNew=true;
+    FEase Push, Carry, Pat, Near[2], High, Spot[3]; bool bFlank=false; FSway Bob; double Toss=9., Rub=0.; int How=0, Strokes=1, Throws=1; EHolds Has=EHolds::Nothing; bool bNew=true;
     FEase Wands, Way2[12];                                    // both sticks: how much, and where (IslandZwaaiShow.cpp)
     FVector3f Grip=FVector3f(0.f,0.f,0.f), Axis=FVector3f(0.f,0.f,1.f);     // where what he carries is held, and which way it stands: from the hand that is drawn
     double Off=0.;                                             // how far his palms are from the crate (for the test)
@@ -147,7 +146,6 @@ struct FHands
             // With a pan: a flick up out of his wrist, and he gives with it when it comes down.
             const float Flicks=Has!=EHolds::Pan?0.f:float((W.Flick<.34?FMath::Sin(PI*FMath::Sqrt(W.Flick/.34)):0.)-(W.Plop<.36?.45*FMath::Sin(PI*FMath::Sqrt(W.Plop/.36)):0.)); To.Z+=13.f*Flicks; To.Y+=3.f*Flicks;
             To=To+(FVector3f(-9.f,20.f,-9.f)-To)*float(Has==EHolds::Stick?Eats:0.); To=FVector3f(Rib.X+To.X,Rib.Y+To.Y,float(Bob.At)+To.Z);
-            Gives.To(Has==EHolds::Flat?W.Out:0.,7.,Dt); if(Gives.At>.002) To=To+(FVector3f(-9.f,Rib.Y+35.f,FMath::Clamp(W.Up,Rib.Z-34.f,Rib.Z+34.f))-To)*float(Gives.At);
             FQuat4f Hand; FVector3f Wrist;
             if(Has==EHolds::Flat) {
                 const FVector3f F=Unit(FVector3f(.35f,1.f,.1f)); FVector3f N(.1f,-.1f,1.f); N=Unit((N-F*(N|F)));

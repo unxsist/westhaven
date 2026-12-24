@@ -257,7 +257,7 @@ def materiaal(slot):
     m = bpy.data.materials.get(slot)
     if m:
         return m
-    if slot in ("sneeuw", "ijs", "grond", "zeil", "rots", "kristal", "padwinter", "padgoud", "padboer", "padrace", "padkart", "padzon"):
+    if slot in ("sneeuw", "ijs", "grond", "zeil", "rots", "kristal", "padwinter", "padgoud", "padboer", "padrace", "padkart"):
         m = bpy.data.materials.new(slot)
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]

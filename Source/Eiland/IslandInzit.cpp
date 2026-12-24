@@ -40,7 +40,7 @@ void AIslandPilot::AnimateRiders(double Dt)
 {
     using namespace inzit;
     auto& R=Riders;
-    if(!Camera || !TownFits()) return;
+    if(!Camera || !TownReady()) return;
     if(!R.bMade) {
         R.bMade=true;
         for(int i=0;i<All;i++) {
@@ -66,7 +66,6 @@ void AIslandPilot::AnimateRiders(double Dt)
     // ---- Who should be there now.
     const FVector Eye=R.Eye.IsZero()?Camera->GetComponentLocation():R.Eye;
     for(auto& Each:R.Here) Each.Value.bWanted=false;
-    const Model* Roofed=nullptr;                          // the car they sit in: nobody goes through its roof
     const auto Wants=[&](int Key,uint32 Luck,const FTransform& Frame,const FVector& Seat,double Back,bool bDrives,bool bTurned,bool bKid) {
         FRiders::FOne* One=R.Here.Find(Key);
         if(One && One->Luck!=Luck) { R.Here.Remove(Key); One=nullptr; }
@@ -82,10 +81,9 @@ void AIslandPilot::AnimateRiders(double Dt)
         }
         const auto& P=IslandTown::People[R.Person[One->Who]];
         const bool Low=bDrives && Seat.Z<.5;
-        const double Deep=bDrives?(Low?.05:.10):0.;
-        const double Size=RiderFits(Roofed?Roofed->id:nullptr,Roofed?Roofed->body:nullptr,int(P.Rig),Deep,(bKid?1.:Low?.84:.92)*(1.+.03*FMath::Sin(double(Luck%628u)*.01)));
+        const double Size=(bKid?1.:Low?.84:.92)*(1.+.03*FMath::Sin(double(Luck%628u)*.01));
         // The hips are over the cushion: he sits on it, whatever his size.
-        const double Bench=(P.Rig==2?.40:double(IslandTown::Bench))*Size, Down=Deep;
+        const double Bench=(P.Rig==2?.40:double(IslandTown::Bench))*Size, Down=bDrives?(Low?.05:.10):0.;
         const FRotator Lean(Back,0.,0.);
         const FTransform At(Lean,(Seat-FVector(0.,0.,Down))*100.-Lean.RotateVector(FVector(0.,0.,Bench*100.)));
         One->At=FTransform(FRotator(0.,bTurned?90.:-90.,0.).Quaternion(),FVector::ZeroVector,FVector(Size))*At*Frame;
@@ -107,14 +105,13 @@ void AIslandPilot::AnimateRiders(double Dt)
         const double Far=FVector::Dist(Frame.GetLocation(),Eye);
         auto& Shy=R.Empty.FindOrAdd(Rig.Driver);
         // Out of its lane, or on its side: empty, and for a while after it.
-        if((Agent.loose && !Game.klein.Draagt(Rig.Driver)) || FMath::Abs(Agent.p.bank)>.5 || FMath::Abs(Agent.p.pitch)>.6) {
+        if(Agent.loose || FMath::Abs(Agent.p.bank)>.5 || FMath::Abs(Agent.p.pitch)>.6) {
             if(Shy<=0. && Far<9000.) RidersGone(i);
             Shy=6.; continue;
         }
         if(Shy>0.) { Shy-=Dt; if(Shy>0. || Far<3500.) { Shy=FMath::Max(Shy,.01); continue; } }
         if(Far>9500.) continue;
         const Model& Type=ModelAt(Rig.Model);
-        Roofed=&Type;
         const uint32 Luck=Dice(uint32(Rig.Driver)*7919u+17u);
         double Saddle[4]={}; bool bWheel=false,bStands=false;
         if(SeatIn(Type,Saddle,bWheel,bStands) && !bStands) Wants(i*64,Luck,Frame,FVector(Saddle[0],Saddle[1],Saddle[2]),FMath::Clamp(Saddle[3],0.,10.),true,false,false);
@@ -128,7 +125,6 @@ void AIslandPilot::AnimateRiders(double Dt)
         if(!Seats.Num() && bWheel && Luck%5u<2u && FMath::Abs(Saddle[1])>.2 && Saddle[2]>.36) Wants(i*64+1,Dice(Luck+5u),Frame,FVector(Saddle[0]-.04,-Saddle[1],Saddle[2]-.10),FMath::Clamp(Saddle[3],0.,10.),false,false,Luck%3u==0u);
     }
     // ---- And in the bus he drives himself.
-    Roofed=nullptr;
     if(Game.active!=Foot && Game.crash.lost<0 && !Game.Hauled() && !bGarage) {
         const auto Seats=Places(Game.Ride()); const Pose& P=Game.Player();
         const bool Upright=FMath::Abs(P.bank)<.55 && FMath::Abs(P.pitch)<.7;

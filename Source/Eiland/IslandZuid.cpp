@@ -40,13 +40,12 @@ static void Stirs(UInstancedStaticMeshComponent* Row) { Row->SetHasPerInstancePr
 void AIslandPilot::GrowReef(const FVector& Eye)
 {
     using namespace zuidshow; auto& S=ZuidShow; constexpr double Cell=zuid::GardenCell; constexpr int Out=7;           // 7 squares of 12 m to all sides
-    const bool Near=Eye.Z<34. && (Terrain(Eye.X,Eye.Y)<1.5 || zuid::PoolNear(Eye.X,Eye.Y,70.));      // from the rocks over the pools he looks down into them
+    const bool Near=Eye.Z<34. && Terrain(Eye.X,Eye.Y)<1.5;
     if(!S.bReefTried) {
         if(!Near && !bGarage) { if(GetWorld()->GetTimeSeconds()<4.) return; }
         S.bReefTried=true; const auto Rows=zuid::Corals(); S.Reef.SetNum(int(Rows.size()));
         for(int K=0;K<int(Rows.size());K++) { const FString Name(ANSI_TO_TCHAR(Rows[size_t(K)].model)); if(!LandModel(Name)) { UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MODEL_MISSING zuid %s"),*Name); continue; }
-            S.Reef[K].Part=LandRow(Name,Rows[size_t(K)].shadow,float(Rows[size_t(K)].far)); S.Reef[K].Part->SetVisibility(false); if(Name==TEXT("schelp_links")) S.Clam=K; else if(Name==TEXT("schelp_rechts")) S.Twin=K; if(Name.Contains(TEXT("anemoon"))) S.Soft.Add(K); }
-        if(S.Twin<0) S.Clam=-1;
+            S.Reef[K].Part=LandRow(Name,Rows[size_t(K)].shadow,float(Rows[size_t(K)].far)); S.Reef[K].Part->SetVisibility(false); }
     }
     if(Near!=S.bReef) { S.bReef=Near; for(auto& B:S.Reef) if(B.Part) B.Part->SetVisibility(Near); }
     if(!Near) return;
@@ -54,7 +53,7 @@ void AIslandPilot::GrowReef(const FVector& Eye)
     // What lies too far behind him makes room.
     for(auto It=S.Gardens.CreateIterator();It;++It) if(FMath::Max(FMath::Abs(It->Key.X-Mid.X),FMath::Abs(It->Key.Y-Mid.Y))>Out+1) {
         for(const FIntPoint& Q:It->Value) { auto& B=S.Reef[Q.X]; B.Free.Add(Q.Y); B.At[Q.Y]=Gone; B.Part->UpdateInstanceTransform(Q.Y,Gone,false,false,true); B.bDirty=true; }
-        for(auto* L:{&S.Clams,&S.Anemones}) L->RemoveAllSwap([&](const FZuidShow::FClam& C) { return C.Cell==It->Key; }); It.RemoveCurrent(); }
+        It.RemoveCurrent(); }
     // What grows in a square is thought of beside the game, a dozen squares at a time and the nearest first: he dives into it, and nothing stands still for it. A photo waits for all of them.
     const auto Plant=[&](const FReefJob& Job) {
         for(int K=0;K<Job.At.Num();K++) {
@@ -62,9 +61,8 @@ void AIslandPilot::GrowReef(const FVector& Eye)
             for(const auto& P:Job.Got[size_t(K)]) {
                 auto& B=S.Reef[P.row]; if(!B.Part) continue;
                 const FQuat Lean=FQuat::FindBetweenNormals(FVector::UpVector,FVector(P.nx,P.ny,1.).GetSafeNormal()); const FTransform T(Lean*FQuat(FVector::UpVector,P.yaw),FVector(P.x,P.y,P.z)*100.,FVector(P.size));
-                const auto Put=[&](int Row) { auto& Q=S.Reef[Row]; int32 Slot; if(Q.Free.Num()) { Slot=Q.Free.Pop(EAllowShrinking::No); Q.At[Slot]=T; Q.Part->UpdateInstanceTransform(Slot,T,false,false,true); } else { Slot=Q.At.Add(T); Q.Part->AddInstance(T); } Mine.Add({Row,Slot}); Q.bDirty=true; return Slot; };
-                const int32 One=Put(P.row); if(P.row==S.Clam) { FZuidShow::FClam C; C.Cell=Job.At[K]; C.Left=One; C.Right=Put(S.Twin); C.At=T; S.Clams.Add(C); }
-                else if(S.Soft.Contains(int(P.row))) { FZuidShow::FClam C; C.Cell=Job.At[K]; C.Row=P.row; C.Left=One; C.At=T; S.Anemones.Add(C); }
+                int32 Slot; if(B.Free.Num()) { Slot=B.Free.Pop(EAllowShrinking::No); B.At[Slot]=T; B.Part->UpdateInstanceTransform(Slot,T,false,false,true); } else { Slot=B.At.Add(T); B.Part->AddInstance(T); }
+                Mine.Add({P.row,Slot}); B.bDirty=true;
             }
         } };
     for(int Turn=0;Turn<(bPhoto?40:1);Turn++) {
@@ -75,31 +73,6 @@ void AIslandPilot::GrowReef(const FVector& Eye)
         S.Thinks=Async(EAsyncExecution::ThreadPool,[Job] { Job->Got.resize(size_t(Job->At.Num())); for(int K=0;K<Job->At.Num();K++) zuid::Garden(Job->At[K].X,Job->At[K].Y,Job->Got[size_t(K)]); return Job; });
     }
     for(auto& B:S.Reef) if(B.bDirty) { B.bDirty=false; B.Part->MarkRenderStateDirty(); }
-}
-
-// A giant clam has little eyes along its lips: whoever swims over it, it shuts, softly and well before he is there. Three breaths later it opens again.
-void AIslandPilot::ShyClams(const FVector& Me,double Dt,TFunctionRef<void(const FVector&,double)> Clop)
-{
-    using namespace zuidshow; auto& S=ZuidShow; if(!S.bReef) return;
-    // An anemone he brushes against pulls its fingers in at once, and dares again after a while. In eight steps: every step costs its row a visit.
-    uint64 Stirred=0; for(auto& C:S.Anemones) {
-        const FVector At=C.At.GetLocation()*.01; const double Size=C.At.GetScale3D().X; const bool bTouch=FVector::DistSquared2D(At,Me)<FMath::Square(.42+.34*Size) && Me.Z<At.Z+1.3 && Me.Z>At.Z-1.6;
-        if(bTouch) { C.Wait=2.5+.8*Size; if(!C.bShy) { C.bShy=true; Toon(EToon::Bubbels,At+FVector(0.,0.,.2*Size),.16*Size); } } else if(C.bShy && (C.Wait-=Dt)<0.) C.bShy=false;
-        if(!C.bShy && C.Shut<=0. && C.Shown<=0.) continue;
-        C.Shut=C.bShy?FMath::Min(1.,C.Shut+Dt*4.5):FMath::Max(0.,C.Shut-Dt*.32); const double Step=FMath::RoundToDouble(C.Shut*8.)/8.; if(Step==C.Shown) continue;
-        C.Shown=Step; auto& B=S.Reef[C.Row]; const FTransform T=FTransform(FQuat::Identity,FVector::ZeroVector,FVector(1.-.38*Step,1.-.38*Step,1.-.42*Step))*C.At; B.At[C.Left]=T; B.Part->UpdateInstanceTransform(C.Left,T,false,false,true); Stirred|=1ull<<C.Row; }
-    if(Stirred) for(int Row:S.Soft) if(Stirred>>Row&1) S.Reef[Row].Part->MarkRenderStateDirty();
-    if(S.Clam<0 || !S.Reef[S.Clam].Part || !S.Reef[S.Twin].Part || Me.Z>.5) return; bool bMoved=false;
-    for(auto& C:S.Clams) {
-        const FVector At=C.At.GetLocation()*.01; const double Size=C.At.GetScale3D().X,Far=FVector::Dist(At,Me+FVector(0.,0.,.4)); const bool bNear=Far<1.6+1.3*Size;
-        if(bNear) { C.Wait=2.4+Size; if(!C.bShy) { C.bShy=true; Clop(At,Size); Toon(EToon::Bubbels,At+FVector(0.,0.,.5*Size),.5*Size); } }
-        else if(C.bShy && (C.Wait-=Dt)<0.) C.bShy=false;
-        const double Was=C.Shut; C.Shut=C.bShy?FMath::Min(1.,C.Shut+Dt*2.6):FMath::Max(0.,C.Shut-Dt*.55); if(C.Shut==Was) continue;
-        const double Turn=.50*FMath::SmoothStep(0.,1.,C.Shut); const FVector Hinge(0.,0.,-6.);
-        for(int K=0;K<2;K++) { const FQuat Q(FVector::ForwardVector,K?-Turn:Turn); auto& B=S.Reef[K?S.Twin:S.Clam]; const FTransform T=FTransform(Q,Hinge-Q.RotateVector(Hinge))*C.At; const int32 Slot=K?C.Right:C.Left; B.At[Slot]=T; B.Part->UpdateInstanceTransform(Slot,T,false,false,true); }
-        bMoved=true;
-    }
-    if(bMoved) for(int Row:{S.Clam,S.Twin}) S.Reef[Row].Part->MarkRenderStateDirty();
 }
 
 // Light through the leaves: beams as wide as an arm or as a door, in companies, all leaning the way the sun stands. They are gone at night and in the rain (M_Bundel).
@@ -180,10 +153,6 @@ void AIslandPilot::AnimateZuid(double Dt)
         static const TCHAR* const Blooms[]={TEXT("flowers_woestijn_goud"),TEXT("flowers_woestijn_paars"),TEXT("flowers_woestijn_roze")};
         for(int K=0;K<zuid::BloomRows;K++) if(LandModel(Blooms[K])) if(auto* Part=LandRow(Blooms[K],false,70.f)) { S.Field[K].Part=Part; S.Field[K].At.Init(Gone,500); Part->AddInstances(S.Field[K].At,false,false); Part->SetVisibility(false); for(int I=0;I<500;I++) S.Field[K].Free.Add(I); }
         Row(S.Fish,TEXT("dier_vliegvis"),int(UE_ARRAY_COUNT(S.Leaps)));
-        // Small fish move all the time: their shadows would have the whole reef drawn again.
-        { static const TCHAR* const Names[]={TEXT("vis_goud"),TEXT("vis_blauw"),TEXT("vis_geel"),TEXT("vis_zilver"),TEXT("vis_streep"),TEXT("vis_papegaai")}; static const int Rooms[]={240,152,40,174,35,24};
-          for(int K=0;K<int(zuid::Fin::Sorts);K++) if(LandModel(Names[K])) if(auto* Part=LandRow(Names[K],false,75.f)) { auto& R=S.Fins[K]; R.Part=Part; R.Now.Init(Gone,Rooms[K]); R.Was=R.Now; Stirs(Part); Part->AddInstances(R.Now,false,false); Part->SetVisibility(false); } }
-        if(LandModel(TEXT("vis_geel"))) if(auto* Part=LandRow(TEXT("vis_geel"),false,30.f)) { auto& R=S.Goby; R.Part=Part; R.Now.Init(Gone,zuid::Beach::Gobies); R.Was=R.Now; Stirs(Part); Part->AddInstances(R.Now,false,false); Part->SetVisibility(false); }
         Row(S.Crab,TEXT("dier_krab"),zuid::Beach::Crabs); Row(S.Shell,TEXT("dier_schildpad_lijf"),zuid::Beach::Young+1); Row(S.Paddle[0],TEXT("dier_schildpad_links"),zuid::Beach::Young+1); Row(S.Paddle[1],TEXT("dier_schildpad_rechts"),zuid::Beach::Young+1);
         for(int K=0;K<FZuidShow::Feathers;K++) { const FString N=FString(TEXT("vogel_"))+Feathers[K]; Row(S.Bodies[K],*(N+TEXT("_lijf")),32); Row(S.Left[K],*(N+TEXT("_links")),32); Row(S.Right[K],*(N+TEXT("_rechts")),32); }
     }
@@ -191,15 +160,13 @@ void AIslandPilot::AnimateZuid(double Dt)
     const FVector Eye=Camera->GetComponentLocation()*.01, Me(P.x,P.y,P.z), Nose(FMath::Cos(P.yaw),FMath::Sin(P.yaw),0.);
     const Biome Here=shape::CountryAt(P.x,P.y).first;
 
-    GrowReef(Eye); if(!bPhoto) ShyClams(Me,FMath::Min(Dt,.1),[&](const FVector& At,double Size) { Hear(TEXT("zuid_schelp"),TEXT("bubbles"),.55,At,9.,FMath::Clamp(1.25-.25*Size,.8,1.15)); });
+    GrowReef(Eye);
     GrowBloom(bPhoto?Eye:Me,FMath::Min(Dt,.1)); LightJungle(bPhoto?Eye:Me);
 
     // ---- Everybody who can push something
-    zuid::Hand Hands[2+island::Company::Most]; int Many=0;
+    zuid::Hand Hands[2]; int Many=0;
     Hands[Many++]={P.x,P.y,P.z,Nose.X*P.speed,Nose.Y*P.speed,P.vz,Foot?.38:FMath::Max(.5,Game.Ride().width*.5),Foot?1.5:1.7,!Foot};
     if(Game.pet.on && Game.pet.ride<0) Hands[Many++]={Game.pet.x,Game.pet.y,Game.pet.z,FMath::Cos(Game.pet.yaw)*Game.pet.speed,FMath::Sin(Game.pet.yaw)*Game.pet.speed,Game.pet.vz,.3,.7,false};
-    // His father plays along in a game of his own: whatever wakes, rolls or flies up for him does so here as well, at the same moment.
-    for(const auto& F:Game.company.all) if(F.here && !F.guest && FMath::Square(F.x-P.x)+FMath::Square(F.y-P.y)<FMath::Square(260.)) Hands[Many++]={F.x,F.y,F.z,F.vx,F.vy,F.vz,F.rides?FMath::Max(.5,F.width*.5):.38,F.rides?1.7:1.5,F.rides};
     zuid::Sky Sky; Sky.time=Game.time; Sky.hour=Wx.hour; Sky.night=Wx.Night(); Sky.wet=FMath::Max(Wx.wet,Wx.rain); Sky.snow=Wx.white; Sky.wind=Wx.wind;
     const auto Solid=[&](double X,double Y,double Z,double R,double& Nx,double& Ny) {
         if(!Game.Obstructed(X,Y,Z-R*.6,R*.8,R)) return false;
@@ -236,24 +203,6 @@ void AIslandPilot::AnimateZuid(double Dt)
         for(const auto& B:W.balls) if(B.on && int(B.sort)==K && Live<R.Now.Num()) { const FTransform T(FQuat(B.q[0],B.q[1],B.q[2],B.q[3]),FVector(B.x,B.y,B.z)*100.,FVector(B.r/Model*FMath::Max(.01,1.-B.gone))); if(Live>=R.Live) R.Was[Live]=T; R.Now[Live++]=T; }
         for(int I=Live;I<FMath::Max(Live,R.Live);I++) R.Now[I]=R.Was[I]=Gone;
         Show(R,Live);
-    }
-    // ---- The shoals of the reef: they open before him and before the eye that looks, and close behind him
-    if(S.Fins[0].Part) {
-        zuid::Hand Near[3+island::Company::Most]; int All=0; for(int K=0;K<Many;K++) Near[All++]=Hands[K]; Near[All++]={Eye.X,Eye.Y,Eye.Z-.1,0.,0.,0.,.34,.2,false}; const FVector Mid=bPhoto?Eye:Me; const std::span<const zuid::Hand> Who(Near,size_t(All));
-        // A photograph finds them where they would have been all along.
-        if(bPhoto && FVector::Dist(Eye,S.FinEye)>15.) { S.FinEye=Eye; if(S.bReef) for(int K=0;K<420;K++) S.Shoals.Step(1./30.,Sky,Who,Mid.X,Mid.Y,Mid.Z,true); }
-        S.Shoals.Step(FMath::Min(Dt,.1),Sky,Who,Mid.X,Mid.Y,Mid.Z,S.bReef);
-        int Live[int(zuid::Fin::Sorts)]={}; uint32 Mark[int(zuid::Fin::Sorts)]={};
-        for(const auto& Shoal:S.Shoals.all) if(Shoal.on && Shoal.grow>0.) {
-            const int K=int(Shoal.home.sort); auto& R=S.Fins[K]; if(!R.Part || Live[K]+Shoal.n>R.Now.Num()) continue; Mark[K]=Mark[K]*31u+Shoal.home.seed; const FVector Ahead(K==int(zuid::Fin::Parrot)?14.:5.,0.,0.);
-            for(int I=0;I<Shoal.n;I++) {      // a fish swims with its tail: it turns about a spot behind its head
-                const auto& F=Shoal.fish[size_t(I)]; const double Pace=FMath::Sqrt(F.vx*F.vx+F.vy*F.vy+F.vz*F.vz),Tail=FMath::Sin(F.beat)*(.09+.06*FMath::Min(Pace,2.5)),Big=F.size*FMath::Max(.02,Shoal.grow);
-                const FQuat Lie(FRotator(FMath::RadiansToDegrees(F.pitch),FMath::RadiansToDegrees(F.yaw),0.)),All2=Lie*FQuat(FVector::UpVector,Tail);
-                R.Now[Live[K]++]=FTransform(All2,FVector(F.x,F.y,F.z)*100.+(Lie.RotateVector(Ahead)-All2.RotateVector(Ahead))*Big,FVector(Big));
-            }
-        }
-        for(int K=0;K<int(zuid::Fin::Sorts);K++) { auto& R=S.Fins[K]; if(!R.Part) continue; for(int I=Live[K];I<R.Live;I++) R.Now[I]=Gone; if(Mark[K]!=S.FinMark[K]) { S.FinMark[K]=Mark[K]; R.Was=R.Now; } Show(R,Live[K]); }      // another shoal in the row: nobody streaks from one place to the other
-        if(P.z<.2 && !bPhoto) for(const auto& B:S.Shoals.bursts) { const FVector At(B.x,B.y,B.z); if(!B.nibble) Hear(TEXT("zuid_visjes"),TEXT("bubbles"),.12+.22*B.much,At,7.,1.5); else if(Find(TEXT("zuid_knabbel"))>=0) Hear(TEXT("zuid_knabbel"),TEXT("zuid_knabbel"),.3,At,5.); }
     }
     // ---- and what flies: a body and two wings
     for(int K=0;K<FZuidShow::Feathers;K++) {
@@ -297,9 +246,6 @@ void AIslandPilot::AnimateZuid(double Dt)
             const double Waves=C.wave>.8 && FMath::Fmod(C.wave,3.4)<1.2?FMath::Sin(C.wave*13.)*9.:0.; const FTransform T(FQuat(FRotator(0.,FMath::RadiansToDegrees(C.yaw),Waves)),FVector(C.x,C.y,C.z-.20*(1.-C.up)+(C.flees?.012*FMath::Sin(Game.time*46.):0.))*100.,FVector(1.)); if(Live>=S.Crab.Live) S.Crab.Was[Live]=T; S.Crab.Now[Live++]=T; }
         for(int I=Live;I<FMath::Max(Live,S.Crab.Live);I++) S.Crab.Now[I]=S.Crab.Was[I]=Gone;
         Show(S.Crab,Live);
-        Live=0; for(const auto& Q:B.gobies) if(Q.on && Live<S.Goby.Now.Num()) { const FTransform T(FQuat(FRotator(0.,FMath::RadiansToDegrees(Q.yaw)+FMath::Sin(Q.beat)*(5.+9.*Q.fast),0.)),FVector(Q.x,Q.y,Q.z)*100.,FVector(.42+.2*((Q.cx*7+Q.cy*13)&3)/3.)); if(Live>=S.Goby.Live) S.Goby.Was[Live]=T; S.Goby.Now[Live++]=T; }
-        for(int I=Live;I<FMath::Max(Live,S.Goby.Live);I++) S.Goby.Now[I]=S.Goby.Was[I]=Gone;
-        Show(S.Goby,Live);
         if(B.popped!=S.Popped) { S.Popped=B.popped; Hear(TEXT("zuid_krab"),TEXT("crop_rustle"),.16,Me,8.,1.9); }
         Live=0; const bool bThere=S.Shell.Part && S.Paddle[0].Part && S.Paddle[1].Part;
         if(bThere) for(const auto& T:B.turtles) if(T.on && Live<S.Shell.Now.Num()) {
@@ -374,31 +320,6 @@ void AIslandPilot::AnimateZuid(double Dt)
         if(R.Part && bStirs) { R.Part->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true); R.Was=R.Now; }
     }
 
-    // ---- The sleds of the great dunes
-    if(S.Sleds.Num()) {
-        const bool bNew=!S.Boards[0].Part; const TCHAR* const Names[2]={TEXT("duin_slee_a"),TEXT("duin_slee_b")}; const auto& All=zuid::SandLanes();
-        if(bNew) for(int K=0;K<2;K++) if(LandModel(Names[K])) if(auto* Part=LandRow(Names[K],true,260.f)) { auto& R=S.Boards[K]; R.Part=Part; R.Now.Init(Gone,(S.Sleds.Num()+1)/2); R.Was=R.Now; Stirs(Part); Part->ComponentTags.AddUnique(TEXT("Zacht")); Part->AddInstances(R.Now,false,false); }
-        const auto Spot=[&](const zuid::SandLane& L,double Along,FRotator& Turn) {      // a sled lies over two spots of the lane, and its nose follows the slope
-            const auto High=[&](double A) { size_t N=1; A=FMath::Clamp(A,0.,L.far.back()); while(N+1<L.far.size() && L.far[N]<A) N++; const auto &F=L.line[N-1],&T=L.line[N]; const double U=(A-L.far[N-1])/FMath::Max(1.e-6,L.far[N]-L.far[N-1]); return FVector(F.x+(T.x-F.x)*U,F.y+(T.y-F.y)*U,F.z+(T.z-F.z)*U); };
-            const FVector A=High(Along-.45),B=High(Along+.45); Turn=(B-A).Rotation(); FVector M=High(Along); M.Z=FMath::Max(M.Z,(A.Z+B.Z)*.5)-.02; return M; };
-        bool bStirs=bNew;
-        for(auto& Q:S.Sleds) {
-            const zuid::SandLane& L=All[size_t(Q.Lane)]; const auto& Top=L.line.front(); if(FMath::Square(Eye.X-Top.x)+FMath::Square(Eye.Y-Top.y)>FMath::Square(330.) && !bNew) continue; bStirs=true;
-            const double C1=FMath::Cos(L.yaw),S1=FMath::Sin(L.yaw),Reach=L.line.size()>1?FVector2D(L.line.back().x-Top.x,L.line.back().y-Top.y).Size():1.;
-            // Who sits on it: he himself, or somebody who plays along and comes down this lane.
-            double To=-1.; const auto Rides=[&](double X,double Y,double Z) { const double U=(X-Top.x)*C1+(Y-Top.y)*S1,V=(Y-Top.y)*C1-(X-Top.x)*S1; if(FMath::Abs(V)>.8 || U<.35 || U>Reach) return -1.; size_t N=1; while(N+1<L.line.size() && FVector2D(L.line[N].x-Top.x,L.line[N].y-Top.y).Size()<U) N++; const auto &F=L.line[N-1],&T=L.line[N]; const double F0=FVector2D(F.x-Top.x,F.y-Top.y).Size(),F1=FVector2D(T.x-Top.x,T.y-Top.y).Size(),W1=(U-F0)/FMath::Max(1.e-6,F1-F0); if(FMath::Abs(F.z+(T.z-F.z)*W1-Z)>.7) return -1.; return L.far[N-1]+(L.far[N]-L.far[N-1])*W1; };
-            if(Game.riding==Q.Chute) To=FMath::Max(.3,Rides(P.x,P.y,P.z)); else for(const auto& F:Game.company.all) if(F.here && !F.guest && !F.rides && F.vx*C1+F.vy*S1>2.8) To=FMath::Max(To,Rides(F.x,F.y,F.z));
-            if(To>=0.) { Q.Held=FMath::Min(1.,Q.Held+Dt*5.); Q.Along=FMath::Lerp(Q.Along,To,Q.Held); Q.bDown=true; Q.Lies=0.; Q.Big=1.; }
-            else { Q.Held=0.;
-                if(Q.bDown) { Q.Lies+=Dt; const double Near=FVector2D(P.x-Q.At.X,P.y-Q.At.Y).Size(); if(Q.Lies>3.5 && (Near>7. || Q.Lies>12.)) Q.bDown=false; }      // it runs on by itself for a moment, and lies still
-                if(Q.bDown && Q.Lies<1.1) Q.Along=FMath::Min(L.far.back(),Q.Along+Dt*3.4*FMath::Square(1.-Q.Lies/1.1));
-                const bool bHome=FMath::Abs(Q.Along-.75)<.01; if(!Q.bDown && !bHome) { if((Q.Big-=Dt*3.)<=0.) { Q.Big=.01; Q.Along=.75; } } else if(!Q.bDown) Q.Big=FMath::Min(1.,Q.Big+Dt*3.); }
-            FRotator Turn; Q.At=Spot(L,Q.Along,Turn); if(To>=0.) Turn.Roll=2.5*FMath::Sin(Game.time*7.3+Q.Lane); Q.Turn=Turn;
-            auto& R=S.Boards[Q.Lane&1]; if(!R.Part) continue; const int K=Q.Lane/2; const FTransform T(Turn,Q.At*100.,FVector(1.12*Q.Big)); if(bNew || FVector::DistSquared(T.GetLocation(),R.Now[K].GetLocation())>FMath::Square(400.)) R.Was[K]=T; R.Now[K]=T;
-        }
-        if(bStirs) for(auto& R:S.Boards) if(R.Part) { R.Part->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true); R.Was=R.Now; }
-    }
-
     // ---- The beam in the hall of light turns with the sun
     if(S.Beam && FVector::Dist2D(Eye,S.BeamAt)<420.) if(const FVector To=Heavens.SunHeld; FVector::DistSquared(To,S.BeamTo)>1.e-6) {
         S.BeamTo=To; const FVector Steep=(To.Z>.35?To:FVector(To.X,To.Y,.35)).GetSafeNormal(); S.Beam->SetWorldRotation(FRotationMatrix::MakeFromZ(Steep).Rotator());      // lower than twenty degrees it would run into the wall: then it fades instead
@@ -454,34 +375,25 @@ void AIslandPilot::AnimateZuid(double Dt)
         else if(G.state==St::Blows && G.high>.5) {
             const double V=FMath::Sqrt(19.6*G.high);
             if(G.sea) {      // white water that is thrown up, stands still a moment in the light and rains down with the wind; a fan of mist drifts on
-                for(int N=Due(150.,S.Steam);N>0;N--) { const double K=Any(.35,1.); Fx.Emit(Foot2+FVector(Any(-.35,.35),Any(-.35,.35),0.),FVector(Any(-1.4,1.4),Any(-1.4,1.4),V*K)+Blow*.35,FLinearColor(.93f,.97f,1.f,.7f)*float(Bright),N%3==0?Mask::Smoke:N%3==1?Mask::Spray:Mask::Drop,2.*V*K/9.8*.95,N%3==2?.07:.24*G.size,N%3==2?0.:.42*G.size,9.8,Any(-2.,2.)); }
+                for(int N=Due(150.,S.Steam);N>0;N--) { const double K=Any(.35,1.); Fx.Emit(Foot2+FVector(Any(-.35,.35),Any(-.35,.35),0.),FVector(Any(-1.4,1.4),Any(-1.4,1.4),V*K)+Blow*.35,FLinearColor(.93f,.97f,1.f,.7f)*float(Bright),N%3==0?Mask::Foam:N%3==1?Mask::Spray:Mask::Drop,2.*V*K/9.8*.95,N%3==2?.07:.30*G.size,N%3==2?0.:.8*G.size,9.8,Any(-2.,2.)); }
                 if(Luck.FRand()<Dt*9.) Fx.Emit(Foot2+FVector(0.,0.,G.high*Any(.4,.9)),Blow*.6+FVector(Any(-.6,.6),Any(-.6,.6),.2),FLinearColor(.95f,.97f,1.f,.15f)*float(Bright),Mask::Smoke,Any(2.,3.4),1.2*G.size,1.4,.25,.4);
                 continue;
             }
             for(int N=Due(74.,S.Steam);N>0;N--) {
                 const double K=Any(.45,1.); const FVector Up(Any(-1.,1.)*G.size*.9,Any(-1.,1.)*G.size*.9,V*K);
                 if(N%4==0) Fx.Emit(Foot2+FVector(0.,0.,G.high*Any(.2,.9)),Blow*.5+FVector(Any(-1.,1.),Any(-1.,1.),1.2),FLinearColor(.93f,.95f,.97f,.20f)*float(Bright),Mask::Smoke,Any(2.6,4.6),1.1*G.size,1.5,-.15,.5);
-                else if(N%4==2) Fx.Emit(Foot2,Up,FLinearColor(.90f,.96f,1.f,.30f)*float(Bright),Mask::Smoke,2.*V*K/9.8*.92,.40*G.size,.80*G.size,9.8,Any(-1.,1.));      // steam round the water: soft, a foam picture this large is a net with holes in it
-                else Fx.Emit(Foot2,Up,FLinearColor(.88f,.95f,1.f,.62f)*float(Bright),N%8==3?Mask::Drop:Mask::Spray,2.*V*K/9.8*.92,N%8==3?.08:.26*G.size,N%8==3?0.:.36*G.size,9.8,Any(-2.,2.));
+                else Fx.Emit(Foot2,Up,FLinearColor(.88f,.95f,1.f,.62f)*float(Bright),N%2?Mask::Spray:Mask::Foam,2.*V*K/9.8*.92,.34*G.size,.75*G.size,9.8,Any(-2.,2.));
             }
         } else if(Far<150. && Luck.FRand()<Dt*1.6) Fx.Emit(Foot2,Blow*.25+FVector(0.,0.,.8),FLinearColor(.93f,.95f,.97f,.13f)*float(Bright),Mask::Smoke,Any(2.,3.6),.5,1.,-.1,.4);
     }
     for(const auto& Q:zuid::Wonders()) {
         const bool Chimney=Q.what==zuid::Find::Model && FCStringAnsi::Strstr(Q.name,"hornito"),Bath=Q.what==zuid::Find::Pool && FCStringAnsi::Strstr(Q.name,"warm"); if(!Chimney && !Bath) continue;
         const double Far=FVector::Dist2D(Eye,FVector(Q.x,Q.y,0.)); if(Far>170.) continue;
-        // Close by one hears a chimney breathe out: a sigh and a thick puff, now this one, now that one.
-        if(Chimney && Far<24. && Game.time>S.NextSis) { S.NextSis=Game.time+Any(2.2,5.5); const FVector Lip(Q.x,Q.y,Q.z+3.8*Q.size); Hear(TEXT("zuid_sis"),TEXT("spoor_stoom_sis"),.5,Lip,10.,Any(.88,1.1)); for(int N=0;N<16;N++) Fx.Emit(Lip+FVector(Any(-.15,.15),Any(-.15,.15),N*.05),Blow*.25+FVector(Any(-.5,.5),Any(-.5,.5),Any(2.2,4.2)),FLinearColor(.93f,.95f,.97f,.24f)*float(Bright),Mask::Smoke,Any(1.4,2.8),.35*Q.size,1.6,-.2,.7); }
         if(Luck.FRand()<Dt*(Chimney?3.2:2.+Q.size*.25)) {
             const double A=Any(0.,6.283),R=Chimney?.15:Q.size*FMath::Sqrt(Any(0.,.8)); const FVector At(Q.x+FMath::Cos(A)*R,Q.y+FMath::Sin(A)*R,Q.z+(Chimney?3.8*Q.size:.2));
             Fx.Emit(At,Blow*.3+FVector(0.,0.,Chimney?1.5:.5),FLinearColor(.93f,.95f,.97f,Chimney?.22f:.13f)*float(Bright),Mask::Smoke,Any(2.4,4.4),Chimney?.35:.9,Chimney?.9:.8,-.12,.4);
         }
-        // In the dusk and at night it is a little mountain of fire of its own: a red mouth that breathes, a light on the rock round it, and every few seconds a throw of sparks in arcs that die out on its flanks.
-        if(Chimney && Far<150. && Wx.Night()>.1) {
-            const double Dark=Wx.Night(),Beat=Game.time*.21+Q.x*.37,Since=FMath::Frac(Beat)/.21,Force=.45+.55*FMath::Abs(FMath::Sin(FMath::FloorToDouble(Beat)*2.4+Q.y)),Burst=FMath::Exp(-Since*1.5)*Force,Glow=.55+.12*FMath::Sin(Game.time*1.7+Q.x)+.9*Burst; const FVector Lip(Q.x,Q.y,Q.z+3.75*Q.size);
-            Vuur.Hot.Add({Lip+FVector(0.,0.,.6),FLinearColor(1.f,.30f,.05f),1.5*Dark*Glow*Q.size,5.*Q.size});
-            if(Luck.FRand()<Dt*30.) Fx.Emit(Lip+FVector(Any(-.12,.12),Any(-.12,.12),.05),FVector(0.,0.,.25),FLinearColor(1.f,.26f,.035f,float(FMath::Min(1.,.5*Dark*Glow))),Mask::Halo,.22,.85*Q.size*(.7+.5*Glow),.3,0.);
-            if(Since<.55) for(int N=Due(130.*Force,S.Throw);N>0;N--) { const double A2=Any(0.,6.283),Out=Any(.2,1.5),Up=Any(2.6,7.2)*FMath::Sqrt(Force); Fx.Emit(Lip,FVector(FMath::Cos(A2)*Out,FMath::Sin(A2)*Out,Up)+Blow*.1,FLinearColor(1.f,float(Any(.36,.66)),.09f,float(.35+.65*Dark)),Mask::Core,Any(.9,1.7),FMath::Max(.05,Far*.0012),0.,7.5); }
-        }
+        if(Chimney && Far<90. && Wx.Night()>.3 && Luck.FRand()<Dt*2.4) Fx.Emit(FVector(Q.x,Q.y,Q.z+3.8*Q.size),FVector(Any(-.5,.5),Any(-.5,.5),Any(1.5,3.4)),FLinearColor(1.f,.42f,.08f,.9f),Mask::Core,Any(1.2,2.4),.045,0.,1.1);
     }
 
     // ---- Sand that runs off a dune under his feet or wheels, and the great one hums

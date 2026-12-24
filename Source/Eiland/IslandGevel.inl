@@ -8,8 +8,7 @@ namespace gevel
 const FShape* Find(const FString& Id) { for(const FShape& Each:Shapes) if(Id==Each.Id) return &Each; return nullptr; }
 const FSpot* SpotOf(const FShape& S,const TCHAR* Id) { for(int k=0;k<S.NumSpots;k++) if(!FCString::Strcmp(S.Spots[k].Id,Id)) return &S.Spots[k]; return nullptr; }
 // Every lift needs a name of its own (the cages look for it).
-const char* const LiftNames[]={"gevellift0","gevellift1","gevellift2","gevellift3","gevellift4","gevellift5","gevellift6","gevellift7","gevellift8","gevellift9","gevellift10","gevellift11",
-    "gevellift12","gevellift13","gevellift14","gevellift15","gevellift16","gevellift17","gevellift18","gevellift19","gevellift20","gevellift21","gevellift22","gevellift23","gevellift24","gevellift25","gevellift26","gevellift27"};
+const char* const LiftNames[]={"gevellift0","gevellift1","gevellift2","gevellift3","gevellift4","gevellift5","gevellift6","gevellift7","gevellift8","gevellift9","gevellift10","gevellift11"};
 }
 
 #include "IslandGevelSwap.inl"
@@ -64,7 +63,7 @@ bool FIslandBuilder::Gevel(const char* Name,const FVector2D& Front,double Yaw,do
         if(!bDry && D.Wide<3. && !bBell) Pawn->Town.Doors.Add({At(D.X,D.Y,0.),A,int(FMath::Abs(FMath::RoundToInt(Front.X*.7+Front.Y*.3)+d*3)%16)});      // its bell
         const FVector2D Away(FMath::Cos(A),FMath::Sin(A)),Foot=FVector2D(At(D.X,D.Y,0.));
         const double Half=FMath::Min(double(D.Wide)*.5+.2,S.Front*.5-.1);
-        const auto Soil=[&](double Far) { const FVector2D P=Foot+Away*Far; const double Land=Terrain(P.X,P.Y); return InCityZone(P.X,P.Y)?FMath::Max(Land,Ground+island::wijk::Level(P.X,P.Y)+island::wijk::WalkTop):Land; };
+        const auto Soil=[&](double Far) { const FVector2D P=Foot+Away*Far; return InCityZone(P.X,P.Y)?Ground+island::wijk::Level(P.X,P.Y)+island::wijk::WalkTop:Terrain(P.X,P.Y); };
         if(Z-Soil(.6)<.10) continue;
         for(int n=0;n<11;n++) {
             const double Top=Z-.165*(n+1),Far=.15+.30*n;
@@ -237,13 +236,6 @@ void FIslandBuilder::GevelMoves(const gevel::FShape& S,const FVector2D& Front,do
         for(int n=0;n<2;n++) { R.Rest[n]=On(n?*Two:*One); R.Cone[n]=Solo(nullptr,TEXT("gevel/Konus"),R.Rest[n],H); if(R.Cone[n]) Cast<UStaticMeshComponent>(R.Cone[n])->SetCullDistance(60000.f); }
     }
     if(const FSpot* P=SpotOf(S,TEXT("Toeter"))) { auto& B=Life.Steams.AddDefaulted_GetRef(); B.At=On(*P); B.Stand=At(0.,5.,0.); }
-    // ---- The robot that waves, and the birthday cake that plays.
-    if(const FSpot* P=SpotOf(S,TEXT("RobotArm"))) {
-        auto& R=Life.Robots.AddDefaulted_GetRef(); R.Yaw=Yaw; R.At=On(*P); R.Stand=At(0.,7.,0.); R.Arm=Solo(nullptr,TEXT("gevel/RobotArm"),R.At,H);
-        if(R.Arm) { R.Arm->SetCullDistance(90000.f); R.Arm->bAffectDistanceFieldLighting=false; }
-    }
-    if(const FSpot* P=SpotOf(S,TEXT("Kaarsen"))) { auto& C=Life.Cakes.AddDefaulted_GetRef(); C.At=On(*P); C.Stand=At(0.,7.,0.); C.Yaw=Yaw; }
-    if(const int What=Id==TEXT("Aqua")?0:Id==TEXT("Kaas")?1:Id==TEXT("Blokken")?2:-1; What>=0) { auto& L=Life.Lively.AddDefaulted_GetRef(); L.At=At(0.,0.,0.); L.Yaw=Yaw; L.What=What; }
     // ---- The window cleaner: he goes up and down the front, and waves to who comes near.
     const auto Cleaner=[&](double X,double Y,double Low,double High) {
         auto& C=Life.Cleaners.AddDefaulted_GetRef(); C.At=At(X,Y,0.); C.Yaw=Yaw; C.Low=Low; C.High=High; C.Now=Low+(High-Low)*.35;
@@ -283,11 +275,11 @@ void FIslandBuilder::GevelMoves(const gevel::FShape& S,const FVector2D& Front,do
         UE_LOG(LogTemp,Display,TEXT("GEVEL_LIFT %s %.1f %.1f %.1f up %.1f"),*Id,P.X,P.Y,P.Z,Up);
     }
     if(Id==TEXT("Naald") && Above) {
-        // The rail round the deck, open where the gangway comes and at the two gates of the long zip line (IslandKabel.h).
+        // The rail round the deck, open where the gangway comes.
         std::vector<Waypoint> Line;
         const FVector2D M(0.,-14.7);
         for(int k=0;k<=48;k++) {
-            const double A=PI*.5+.57+(TWO_PI-1.14)*k/48.;
+            const double A=PI*.5+.225+(TWO_PI-.45)*k/48.;
             const FVector P=At(M.X+7.3*FMath::Cos(A),M.Y+7.3*FMath::Sin(A),Above->Z); Line.push_back({P.X,P.Y,P.Z});
         }
         WallAlong(G.walls,Line,.10,1.15,.4);

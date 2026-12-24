@@ -18,8 +18,7 @@ namespace dino
 using paws::V3;
 using paws::M3;
 using paws::Bend;
-// Up to Count: the dinosaurs of Dino-eiland. After it the other animals he rides on or meets (Tools/dieren, IslandDierenRig.inl); Count itself is nobody.
-enum class Breed : uint8_t { Rex, Tric, Stego, Lang, Klein, Ptero, Baby, Count, Paard, Olifant, Beer, Lama, Draak, Vos, Hert, Otter, Welp, Kalf, Pinguin, Uil, Ooievaar, Zebra, Giraf, Leeuw, Leeuwin, Leeuwwelp, Stokstaart, Konijn, Krokodil, Aap, Eend, Eendje, Flamingo, Zeehond, Zeehondje, Toekan, Alle };
+enum class Breed : uint8_t { Rex, Tric, Stego, Lang, Klein, Ptero, Baby, Count };
 constexpr int BreedCount=int(Breed::Count), MostBones=33;
 
 struct Joint { const char* name; int parent; double x,y,z; };
@@ -41,11 +40,6 @@ struct Feel {
     double flap=0.;            // of the wings: how hard they beat
     double fold=0.;            // and whether they are folded
     double hiccup=0.;          // the whole animal jumps up a little
-    double hoist=0.;           // the trunk of an elephant goes up
-    double ears=0.;            // 1 flat back, -1 forward: it pricks them up
-    double curl=0.;            // it lies rolled up like a fox, its nose under its tail
-    double rise=0.;            // up on its hind legs
-    double belly=0.;           // flat on its belly, its legs out before and behind it: that is how it slides
 };
 struct Place {
     double x=0.,y=0.,z=0.,yaw=0.,scale=1.;                    // the ground under its middle
@@ -66,7 +60,7 @@ public:
     void Export(float* out) const;                            // three rows of four for each bone, centimetres, y the other way
     V3 World(int bone,V3 rest) const;                         // where a point that belongs to a bone is now
     M3 Turn(int bone) const { return bones[size_t(bone)].r; }
-    V3 Mouth() const { return World(trunk.empty()?head:trunk.back(),mouthAt); }
+    V3 Mouth() const { return World(head,mouthAt); }
     V3 Out(V3 p) const; V3 In(V3 w) const;                    // from its own space to the world and back
     // A place along the back, 0 at the head and 1 at the end of the tail, and the way down there.
     V3 Slide(double s) const; double SlideLong() const;
@@ -85,11 +79,10 @@ public:
     int head=0;
     double sunk=0.;                                           // how far the sole of a leg fell short of the ground
 private:
-    struct Leg { int up=0,low=0,end=0,toes=-1; bool fore=false,hoof=false; double q=1.; V3 sole,pole; double la=0.,lb=0.,tail=0.; };
+    struct Leg { int up=0,low=0,end=0,toes=-1; bool fore=false; double q=1.; V3 sole,pole; double la=0.,lb=0.,tail=0.; };
     const Rig* rig=nullptr;
     std::vector<Leg> legs; std::vector<int> neck,tail;
-    int hips=0,back=-1,chest=0,jaw=0,arm[2]{-1,-1},eye[2]{-1,-1},lids[2]{-1,-1},ear[2]{-1,-1},wingAt[2]{-1,-1},wingLong=0;
-    std::vector<int> trunk; std::array<double,8> trunkNod{},trunkYaw{}; double flick[2]{},flickNext=1.;
+    int hips=0,back=-1,chest=0,jaw=0,arm[2]{-1,-1},eye[2]{-1,-1},lids[2]{-1,-1};
     V3 mouthAt;
     Place on;
     std::array<M3,MostBones> R; std::array<V3,MostBones> T;
@@ -104,9 +97,6 @@ private:
     void Child(int b,const M3& local);
     void Legs(const Place& at,double dt,const Ground& floor,double duty,double moving,double u);
     void Wings(const Place& at,double dt);
-    void Rob(const Place& at,double dt,const Ground& floor);      // the seal: no legs, one long wave
-    void Trunk(const Place& at,double dt,double moving);
-    void Feathers(double hard,double folded,double bank);      // the wings of a dragon
 };
 }
 }

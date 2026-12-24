@@ -14,17 +14,11 @@
 #include <cstdio>
 #include <functional>
 #include <cstring>
-#include <ctime>
 #include <string>
 #include <utility>
 using namespace island;
 
 static double Now() { return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-#ifdef _WIN32      // there is no such clock there: the time since the program began (std::clock counts wall time on Windows) is what comes closest
-static double Cpu() { return double(std::clock())*1.e3/CLOCKS_PER_SEC; }
-#else
-static double Cpu() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t); return double(t.tv_sec)*1.e3+double(t.tv_nsec)*1.e-6; }
-#endif
 static double Far(const Waypoint& a,const Waypoint& b) { return std::hypot(a.x-b.x,a.y-b.y); }
 
 // ---- Walks a route with code of its own, by the rules of Game::Move. How many metres of it are wrong?
@@ -51,18 +45,11 @@ static double Wrong(const Game& g,const Route& r,double radius)
             const double x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n,f=g.Floor(x,y,z);
             const Waypoint here{x,y,f};
             const bool ends=std::min(Far(here,r.line.front()),Far(here,r.line.back()))<1.5;
-            bool step=f>z+.55 || f<z-1.3;
-            if(step) {      // looked at again every two centimetres, as he walks: the slope of a stair he steps onto from aside does not count as part of the ledge
-                double low=z; step=false;
-                for(int j=1;j<=10 && !step;j++) { const double q=(i-1+j*.1)/n,h=g.Floor(a.x+(b.x-a.x)*q,a.y+(b.y-a.y)*q,low); step=h>low+.55 || h<low-1.3; low=h; }
-            }
-            const bool wet=r.kind==Kind::Car?f<.14:f<-.95 && !g.Pool(x,y,f+.02);
-            if(step || wet || (!ends && Solid(g,x,y,f,radius))) { bad+=d/n; std::printf("    %s at (%.2f %.2f %.2f), floor before it %.2f\n",step?"a step":wet?"water":"against something",x,y,f,z);
-                std::printf("      along the line:"); for(double q=-1.2;q<=1.21;q+=.1) std::printf(" %.2f",g.Floor(x+(b.x-a.x)/d*q,y+(b.y-a.y)/d*q,std::max(f,z)+.1)); std::printf("\n");
-                for(const Stair& t:g.stairs) if(std::hypot((t.x0+t.x1)*.5-x,(t.y0+t.y1)*.5-y)<14.) std::printf("      stair from (%.2f %.2f %.2f) to (%.2f %.2f %.2f), half %.2f\n",t.x0,t.y0,t.z0,t.x1,t.y1,t.z1,t.half); }
+            const bool step=f>z+.55 || f<z-1.3, wet=r.kind==Kind::Car?f<.14:f<-.95 && !g.Pool(x,y,f+.02);
+            if(step || wet || (!ends && Solid(g,x,y,f,radius))) bad+=d/n;
             z=step?g.Floor(x,y,f+.6):f;
         }
-        if(std::abs(z-b.z)>=1.3 && r.kind!=Kind::Car) { bad+=1.; std::printf("    the line lies at %.2f where he walks at %.2f (%.1f %.1f)\n",b.z,z,b.x,b.y); z=b.z; }      // the line lies on the floor he walks on
+        assert(std::abs(z-b.z)<1.3 || r.kind==Kind::Car);  // the line lies on the floor he walks on
     }
     return bad;
 }
@@ -75,7 +62,7 @@ static Route Way(const Atlas& atlas,Game& g,Waypoint from,Waypoint to,Kind how=K
     for(size_t i=1;i<r.line.size();i++) assert(Far(r.line[i-1],r.line[i])<12.);
     if(r.Valid()) assert(Far(r.line.front(),from)<.5 && std::abs(Far(r.line.back(),to)-r.gap)<(r.possible || how==Kind::Car?.6:1.e9));
     const double wrong=Wrong(g,r,how==Kind::Car?g.Radius(Rally)*.95:.27);
-    if(wrong>0.) { std::printf("  FAIL %.1f m of it goes through something: from (%.1f %.1f %.1f) to (%.1f %.1f %.1f), possible %d, gap %.1f, %d looks\n",wrong,from.x,from.y,from.z,to.x,to.y,to.z,r.possible,r.gap,r.looks); for(const Waypoint& w:r.line) std::printf(" (%.1f %.1f %.1f)",w.x,w.y,w.z); std::printf("\n"); }
+    if(wrong>0.) std::printf("  FAIL %.1f m of it goes through something\n",wrong);
     assert(wrong==0.);
     return r;
 }
@@ -157,7 +144,7 @@ static void Everywhere(const Atlas& atlas)
         const Route direct=atlas.Find(Game::Home(Launch),s.x,s.y,0.,Kind::Boat);
         if(direct.possible || (s.mark>=64 && direct.Valid())) near=std::min(near,direct.gap);       // (inland on a large island: from the shore he walks)
         std::printf("  no road to %-16s by boat up to %.0f m from it (%s)\n",s.name,near,where);
-        if(std::strcmp(s.name,"Megasprong") && std::strcmp(s.name,"Bergtop") && std::strcmp(s.name,"Wildwater") && !(near<900.)) { apart++; std::printf("  too far from everything: %s\n",s.name); }      // (the summit, the ramp on it and the spring of the wild river, high in the mountains: there he comes through the air, with the trip, or with a click on the map)
+        if(std::strcmp(s.name,"Megasprong") && std::strcmp(s.name,"Bergtop")) apart+=!(near<900.);      // (the summit and the ramp on it: there he comes through the air, with the trip, or with a click on the map)
     }
     assert(!apart);
     for(const Spot& s:Atlas::Spots()) if(s.sort==Sort::Boat || s.sort==Sort::Star || s.sort==Sort::Beach) {
@@ -252,7 +239,6 @@ static void Blocks(const Atlas& atlas)
         // With stairs he does, and not up the side of them.
         g.stairs.push_back({there.x+14.,there.y,z,there.x+6.,there.y,z+4.,1.2});
         const Route stairs=Way(atlas,g,here,{there.x,there.y,z+4.});
-        if(!stairs.possible || stairs.length<=30. || std::abs(stairs.line.back().z-z-4.)>=.1) { std::printf("  FAIL the stair to a deck: possible %d, %.1f m, gap %.1f, %d looks\n",stairs.possible,stairs.length,stairs.gap,stairs.looks); for(const Waypoint& w:stairs.line) std::printf(" (%.1f %.1f %.2f)",w.x-there.x,w.y-there.y,w.z-z); std::printf("\n"); }
         assert(stairs.possible && stairs.length>30. && std::abs(stairs.line.back().z-z-4.)<.1);
         for(size_t i=1;i<stairs.line.size();i++) assert(stairs.line[i].z<z+.8 || stairs.line[i].x>there.x-.1);
     }
@@ -387,11 +373,8 @@ static void Steps(const Atlas& atlas)
             r=atlas.Find(g.Player(),to.x,to.y,Surface(to.x,to.y),how,&g,6.,sketch.get());
             slow=std::max(slow,Now()-a);
             most=std::max(most,r.looks);
-            ++n; if(r.pending && r.possible) std::printf("  half a way passes for a whole one: %s\n",to.name);
-            assert(!r.pending || !r.possible);
-        } while(r.pending && n<600);
-        if(n>=45) std::printf("  %s to %s from (%.0f %.0f %.0f): %d steps, %d looks when done in one go, possible %d\n",how==Kind::Car?"by car":"on foot",to.name,s.x,s.y,s.z,n,whole.looks,int(whole.possible));
-        assert(n<90);                                    // a step a picture: a second and a half at most, and the game goes on meanwhile
+            assert(++n<60 && (!r.pending || !r.possible));
+        } while(r.pending);
         long_=std::max(long_,n);
         // In pieces it finds the same way.
         assert(r.possible==whole.possible && r.line.size()==whole.line.size() && std::abs(r.length-whole.length)<1.e-6);
@@ -406,8 +389,7 @@ static void Ashore(const Atlas& atlas)
 {
     Game g; g.Furnish(HouseInside); g.Furnish(ShipInside); g.Settle();
     const Waypoint starts[]={{-398.,240.,0.},{-560.,600.,0.},{LinerX-60.,LinerY,0.},{1200.,300.,0.},{TreasureX-200.,TreasureY+60.,0.}};
-    int ends=0,stranded=0,other=0,long_=0; double slow=0.,longest=0.,step=0.;
-    std::vector<double> took;
+    int ends=0,stranded=0; double slow=0.,longest=0.;
     for(const Waypoint& s:starts) for(const Spot& to:Main()) {
         g.active=Launch; g.fleet[Launch]={s.x,s.y,0.};
         const double a=Now(),straight=std::hypot(to.x-s.x,to.y-s.y);
@@ -415,13 +397,6 @@ static void Ashore(const Atlas& atlas)
         slow=std::max(slow,Now()-a);
         assert(r.Valid());
         if(!r.possible) { ends++; longest=std::max(longest,r.length+2.5*r.gap-2.5*straight); }
-        // In the game it comes in pieces, and it finds the same way: no piece so long that he feels it.
-        {
-            const auto sketch=Atlas::Blank(); Route p; int n=0;
-            do { Atlas::Allow(*sketch,1800,n>0); const double b=Cpu(); p=atlas.Find(g.Player(),to.x,to.y,Surface(to.x,to.y),Kind::Boat,&g,14.,sketch.get()); const double t=Cpu()-b; took.push_back(t); step=std::max(step,t); } while(p.pending && ++n<900);
-            long_=std::max(long_,n+1);
-            if(p.pending || p.possible!=r.possible || std::abs(p.length-r.length)>1.e-6) { other++; std::printf("  from %.0f %.0f by boat to %s in pieces: %s %.0f m, at once %.0f m\n",s.x,s.y,to.name,p.pending?"never ready,":"",p.length,r.length); }
-        }
         // Where it puts him ashore he can walk on, also when he jumps out some way from the beach.
         if(!r.possible && Surface(to.x,to.y)<200.) {
             Pose out; out.x=r.line.back().x; out.y=r.line.back().y; out.z=-1.;
@@ -433,9 +408,7 @@ static void Ashore(const Atlas& atlas)
     }
     std::printf("  by boat: %d of %zu end on a shore, at worst %.0f m more than going ashore at once, slowest %.1f ms\n",ends,std::size(starts)*Main().size(),longest,slow);
     std::printf("  %d of them put him on a shore he cannot walk on from\n",stranded);
-    std::sort(took.begin(),took.end());
-    std::printf("  in up to %d pieces: processor time half under %.2f ms, 99 of 100 under %.2f, the longest %.1f\n",long_,took[took.size()/2],took[took.size()*99/100],step);
-    assert(other==0); assert(stranded==0);
+    assert(stranded==0);
 }
 
 // Where two decks meet there is a floor, also exactly on the seam, and every duck on the ship can be walked to.
@@ -489,36 +462,6 @@ static void Onward(const Atlas& atlas)
     }
     std::printf("  %d walks, the longest trip for nothing %.0f m\n",routes,worst);
     assert(worst<16.);
-}
-
-// The stations up in the air: from the street up their stairs onto the platform, and down again to the street. He walks it, too.
-static void Lofts(const Atlas& atlas)
-{
-    Game g; RailDecks(g); g.Settle();
-    int found=0,walks=0; double longest=0.,slow=0.;
-    for(int k=0;k<StationCount;k++) if(const RailDeck* d=RailDeckAt(k)) {
-        found++;
-        const char* id=Stations()[size_t(k)].id; const double rails=RailAt(Stations()[size_t(k)].at).z,top=rails+Rail::Floor;
-        const Waypoint onto=d->At(-30.,Rail::Edge+3.2,top),middle=d->At(3.,Rail::Edge+4.,top);
-        assert(std::abs(g.Floor(onto.x,onto.y,top+.3)-top)<.1);
-        assert(Atlas::Footing(onto.x,onto.y)>top-.6);
-        const Waypoint foot=d->At(d->foot.x+d->du*3.,d->foot.y+d->dv*3.);
-        std::vector<Waypoint> below;
-        for(const auto& [u,v]:{std::pair{-30.,34.},{30.,34.},{0.,46.},{-60.,30.},{60.,30.}}) { Waypoint p=d->At(u,v); p.z=Surface(p.x,p.y); if(p.z>.6 && p.z<d->top-3. && !Solid(g,p.x,p.y,p.z,.5)) below.push_back(p); }
-        if(below.empty()) below.push_back({foot.x,foot.y,Surface(foot.x,foot.y)});
-        for(const Waypoint& p:below) for(const Waypoint& q:{onto,middle}) for(const bool up:{true,false}) {
-            const Waypoint a=up?p:q,b=up?q:p;
-            const Route r=Way(atlas,g,a,b); longest=std::max(longest,r.length);
-            if(!r.possible || std::abs(r.line.back().z-b.z)>1.2) { std::printf("  FAIL %s %s: from %.1f,%.1f,%.1f to %.1f,%.1f,%.1f possible %d ends %.1f,%.1f,%.1f\n",id,up?"up":"down",a.x,a.y,a.z,b.x,b.y,b.z,r.possible,r.line.empty()?0.:r.line.back().x,r.line.empty()?0.:r.line.back().y,r.line.empty()?0.:r.line.back().z); assert(false); }
-            Guide guide; Game w; RailDecks(w); w.Settle(); w.active=Foot; w.fleet[Foot]={a.x,a.y,w.Floor(a.x,a.y,a.z+.3)};
-            const Outcome o=Follow(w,atlas,guide,b,3.,40.+r.length,[](double,Waypoint&) {});
-            slow=std::max(slow,o.slowest); walks++;
-            if(!o.there || std::abs(w.Player().z-b.z)>1.3) { std::printf("  FAIL %s %s: walked %.0f m in %.0f s, stands at %.1f,%.1f,%.1f for %.1f,%.1f,%.1f\n",id,up?"up":"down",o.walked,o.seconds,w.Player().x,w.Player().y,w.Player().z,b.x,b.y,b.z); assert(false); }
-        }
-        std::printf("  %s: from %zu places below, up and down\n",id,below.size());
-    }
-    std::printf("  %d stations up in the air, %d walks, the longest %.0f m, at most %.1f ms in a step\n",found,walks,longest,slow);
-    assert(found>=1);
 }
 
 // The world goes on while he looks at the big map: the sky and the trains, but not he himself when he drives.
@@ -585,7 +528,7 @@ int main(int count,char** names)
     Atlas atlas;
     std::printf("  atlas in %.0f ms, %zu roads\n",Now()-t0,atlas.Roads().size());
     const std::pair<const char*,std::function<void()>> parts[]={{"Everywhere",[&] { Everywhere(atlas); }},{"House",[&] { House(atlas); }},{"Blocks",[&] { Blocks(atlas); }},{"Along",[&] { Along(atlas); }},
-        {"Steps",[&] { Steps(atlas); }},{"Ashore",[&] { Ashore(atlas); }},{"Aboard",[&] { Aboard(atlas); }},{"Onward",[&] { Onward(atlas); }},{"Lofts",[&] { Lofts(atlas); }},{"Meanwhile",Meanwhile},{"Catching",Catching}};
+        {"Steps",[&] { Steps(atlas); }},{"Ashore",[&] { Ashore(atlas); }},{"Aboard",[&] { Aboard(atlas); }},{"Onward",[&] { Onward(atlas); }},{"Meanwhile",Meanwhile},{"Catching",Catching}};
     for(const auto& part:parts) {
         bool wanted=count<2; for(int i=1;i<count;i++) wanted|=std::strcmp(names[i],part.first)==0;
         if(!wanted) continue;

@@ -206,7 +206,6 @@ namespace Modx
                         for (int i = 0; i < count; i++)
                         {
                             int o = i * 4; byte b = px[o]; px[o] = px[o + 2]; px[o + 2] = b;
-                            if (tex.Format == TextureFormat.D3DFMT_A8) px[o] = px[o + 1] = px[o + 2] = 0;      // only clearness: its colour is black, not white
                             int a = px[o + 3]; if (a < minA) minA = a; sumA += a;
                         }
                         File.Delete(Path.Combine(dir, name + ".dds"));

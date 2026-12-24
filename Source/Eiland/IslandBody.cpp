@@ -610,16 +610,6 @@ void World::Weather(const Game& g,Body& b)
 {
     b.pull={0.,0.,-Gravity}; b.wring={};
     b.ghost=std::max(0.,b.ghost-Beat); b.bumped=std::max(0.,b.bumped-Beat);
-    if(b.tag==Tag::Piece) {
-        // What comes down on a car slides off it, to the nearest side and to the back, and is not driven round.
-        const Body* on=b.atop>=0 && b.atop<int(bodies.size())?&bodies[size_t(b.atop)]:nullptr;
-        if(on && on->mover) {
-            if(b.lain==0.) b.slip=b.friction;
-            b.lain+=Beat; b.friction=.03;
-            b.pull+=on->R.b*(on->R.Back(b.x-on->x).y<0.?-9.:9.)-on->R.a*4.;
-        } else if(b.lain>0. && (b.lain-=Beat*.5)<=0.) { b.lain=0.; b.friction=b.slip; }
-        b.atop=-1;
-    }
     const double v=Size(b.v);
     b.afloat=false;
     if(b.x.z-b.reach<.9 || !g.basins.empty()) {
@@ -839,7 +829,6 @@ void World::Pair(int i,int k)
     for(int p=0;p<a.forms;p++) for(int q=0;q<b.forms;q++)
         Meet(i,k,(uint64_t(i)<<36)|(uint64_t(k)<<8)|uint64_t(p*2+q),a.form[p],a.R,a.x,b.form[q],b.R,b.x,margin,false);
     // He does not slip under what hangs lower than his head: it stops him, as a beam does.
-    if(a.tag==Tag::Piece && b.mover && b.tag>=Tag::Ride) for(size_t j=from;j<now.size();j++) if(now[j].n.z<-.6) { bodies[size_t(i)].atop=k; break; }
     if(b.tag==Tag::Him) for(size_t j=from;j<now.size();j++)
         if(Vec& n=now[j].n;n.z<-.35 && n.x*n.x+n.y*n.y>.01) n=Unit({n.x,n.y,0.});
     if(b.tag>=Tag::Ride) for(size_t j=from;j<now.size();) {
@@ -1062,7 +1051,7 @@ void World::Step(const Game& g)
             for(int p=0;p<b.forms;p++) for(int q=0;q<o.forms;q++)
                 if(Axis(b.form[p],b.R,b.x,o.form[q],o.R,o.x,.03+Size(b.v)*Beat,e,gap) && (b.tag<Tag::Ride || e.z>-.6)) { hit.push_back(k); return; }
         });
-        const bool his=b.tag==Tag::Him || b.tag==Tag::Ride || (b.tag==Tag::Parked && b.id>=1200 && Dot(b.v,b.v)>.1);       // or one of the wagons he pulls, or the animal he rides, 1200 (IslandCrash.cpp)
+        const bool his=b.tag==Tag::Him || b.tag==Tag::Ride || (b.tag==Tag::Parked && b.id>=1200 && Dot(b.v,b.v)>.1);       // or one of the wagons he pulls (IslandCrash.cpp)
         for(int k:hit) { Wake(k); bodies[size_t(k)].touched|=his; }
     }
     for(size_t n=0;n<list.size();n++) {

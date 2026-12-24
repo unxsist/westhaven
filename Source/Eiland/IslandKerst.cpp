@@ -33,7 +33,6 @@ bool AIslandPilot::Covered(const FVector& World,double EyeZ)
 // Is this place under water, in the sea, a lake or a pool? Nothing falls there and nothing blows about.
 bool AIslandPilot::Drowned(const FVector& World) const
 {
-    if(Game.werf.aarde.Inside()) return true;                                       // right through the earth (IslandAarde.h) it does not rain or snow
     const FVector AtM=OnDeck(World);
     if(Ocean.bUnder) return true;
     for(const Basin& B:Game.basins) if(FMath::Abs(AtM.X-B.x)<B.halfX && FMath::Abs(AtM.Y-B.y)<B.halfY && AtM.Z<B.level && AtM.Z>B.level-B.depth-1.) return true;

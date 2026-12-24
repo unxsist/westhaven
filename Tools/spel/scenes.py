@@ -54,7 +54,7 @@ def make(obs, names):
         shoot(OUT / "mud.jpg", (1., -9.2, 3.6), (0, .3, 1.2), 28, S); bpy.data.objects.remove(o)
     if want("gate"):
         scatter(obs, ("Gate", "Square")); place(obs["Gate"], 21.4, -25.95, -.045, math.pi); place(obs["Square"], 0, 0, 0)
-        shoot(OUT / "gate.jpg", (33, -26, 2.2), (20, -25.5, 3.), 26, S); shoot(OUT / "square.jpg", (24, -36, 24), (4, -4, 0), 24, S)
+        shoot(OUT / "gate.jpg", (33, -26, 2.2), (20, -25.5, 3.), 26, S); shoot(OUT / "gate2.jpg", (12, -27.5, 1.7), (21.4, -25.95, 3.9), 26, S); shoot(OUT / "square.jpg", (24, -36, 24), (4, -4, 0), 24, S)
     print("SHOTS done", flush=True)
     if want("kart"):
         names = ("Peel", "Banana", "Rocket", "Flame", "Bag", "BalloonA", "BalloonB", "BalloonC", "Bunch", "Duck", "Pad"); scatter(obs, names)

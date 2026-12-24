@@ -20,12 +20,6 @@ namespace {
 constexpr double Dt=1./30.;
 Control none;
 Control Pressed() { Control c; c.use=true; return c; }
-// Up there the way home is the hatch he came in by: he waits beside it until it says so, and presses.
-void Leave(Game& g)
-{
-    for(int i=0;i<int(12./Dt) && g.ruimte.Near(g)!=Ruimte::Offer::Home;i++) g.Step({},Dt);
-    assert(g.space.trip==Spaceport::Floating && g.ruimte.Near(g)==Ruimte::Offer::Home); g.Step(Pressed(),Dt); assert(g.space.trip==Spaceport::Returning);
-}
 void Go(Game& g,double seconds,Control c=none) { for(int i=0;i<int(seconds/Dt);i++) g.Step(c,Dt); }
 
 const Nook& Find(const char* id)
@@ -114,26 +108,6 @@ void Layout()
     std::puts("PASS  launch centre: hatch, lift and landing ground where the game expects them, on level land");
 }
 
-// The two islands where the boosters come down: a floor everywhere he sees one, and he walks from the path over both of them, down the steps to the sea and back.
-void Islands()
-{
-    Game g=Fresh(); int holes=0,looked=0;
-    for(int i=0;i<2;i++) for(double u=-16.7;u<16.8;u+=.35) for(double v=-16.7;v<16.8;v+=.35) if(std::hypot(u,v)<16.7) {
-        const double x=Spaceport::PadX[i]+u,y=Spaceport::PadY[i]+v; ++looked; if(std::abs(g.Floor(x,y,Ground+.4)-Ground)<.05 && (std::hypot(u,v)>15.5 || !g.Obstructed(x,y,Ground+.03,.28))) continue;       // (at the rim stand the railings of the walkway)
-        if(holes++<12) std::printf("  island %d: no floor at (%.1f,%.1f): %.2f\n",i,u,v,g.Floor(x,y,Ground+.4));
-    }
-    std::printf("  %d places on the landing islands, %d without a floor\n",looked,holes); assert(holes==0);
-    Pose p; p.x=RocketX+96.; p.y=RocketY+188.; p.z=g.Floor(p.x,p.y,Ground+.5); p.yaw=1.5707963; g.fleet[Foot]=p; g.SetActiveForTest(Foot); g.airborne=false;
-    static const double way[][3]={{96.,195.,3.},{110.,206.,3.},{112.,224.,3.},{112.,266.,3.},{112.,285.,3.},{98.,285.,3.},{91.5,285.,1.2},{98.,285.,3.},{112.,285.,3.},{112.,224.,3.},{96.,195.,3.},{96.,186.,3.}};
-    for(const auto& to:way) {
-        const double x=RocketX+to[0],y=RocketY+to[1]; bool there=false;
-        for(double t=0.;t<40. && !there;t+=Dt) { const Pose& me=g.Player(); Control c; c.go=1.; c.viewYaw=std::atan2(y-me.y,x-me.x); g.Step(c,Dt); there=std::hypot(x-me.x,y-me.y)<.5; }
-        const Pose& me=g.Player();
-        if(!there || std::abs(me.z-to[2])>.5) { std::printf("FAIL islands: on his way to (%.1f,%.1f) he is at (%.2f,%.2f,%.2f)\n",to[0],to[1],me.x-RocketX,me.y-RocketY,me.z); assert(false); }
-    }
-    std::puts("PASS  landing islands: a floor everywhere, on foot from the path to the sea steps and back");
-}
-
 void Button()
 {
     Game g=Fresh();
@@ -213,7 +187,7 @@ void Leave()
         else if(at>0.) for(int i=0;i<int(120./Dt) && !(g.space.stage==Spaceport::Rising && g.space.height>at);i++) g.Step(none,Dt);
         else {
             for(int i=0;i<int(120./Dt) && g.space.trip!=Spaceport::Floating;i++) g.Step(none,Dt);
-            if(at==-3.) { Leave(g); Go(g,5.); assert(g.space.trip==Spaceport::Returning); }
+            if(at==-3.) { g.Step(Pressed(),Dt); Go(g,5.); assert(g.space.trip==Spaceport::Returning); }
         }
         Control reset; reset.reset=true;
         g.Step(reset,Dt);
@@ -287,11 +261,6 @@ void Trip()
     }
     std::printf("  %d of 5 space stars\n",g.stars-before);
     assert(g.stars==before+5);
-    // The button up there is a puff, wherever he is and however often he presses: it never ends his trip by accident.
-    for(int k=0;k<60;k++) { g.Step(Pressed(),Dt); assert(g.space.trip==Spaceport::Floating); Control c; c.viewYaw=k*.7; c.go=k%3?1.:0.; Go(g,.3,c); }
-    { const Pose p=g.Player(); if(!Swim(p.x-Spaceport::StationX,p.y-Spaceport::StationY,-26.,3.) || !Swim(0.,0.,-24.,3.) || !Swim(0.,0.,-16.,1.)) { std::printf("FAIL he does not get back to the capsule: %.1f %.1f %.1f\n",g.Player().x-Spaceport::StationX,g.Player().y-Spaceport::StationY,g.Player().z-Spaceport::StationZ); assert(false); } }
-    for(int i=0;i<int(4./Dt) && g.ruimte.Near(g)!=Ruimte::Offer::Home;i++) g.Step({},Dt);
-    assert(g.ruimte.Near(g)==Ruimte::Offer::Home);
     // Home: one button, the capsule glows, the parachutes open, it lands, he steps out.
     g.space.events=0;
     g.Step(Pressed(),Dt);
@@ -309,10 +278,7 @@ void Trip()
     // Once more, and this time he skips the ride home.
     Board(g,"lift");
     for(int i=0;i<int(120./Dt) && g.space.trip!=Spaceport::Floating;i++) g.Step(none,Dt);
-    // Whoever keeps hammering the button when he arrives stays up there.
-    for(int k=0;k<12;k++) { g.Step(Pressed(),Dt); Go(g,.35); assert(g.space.trip==Spaceport::Floating); }
-    if(!Swim(0.,0.,0.,1.5) || !Swim(0.,0.,-5.,1.2)) { std::puts("FAIL he does not find the hatch"); assert(false); }
-    Leave(g); Go(g,3.); g.Step(Pressed(),Dt); assert(g.space.trip==Spaceport::Returning);        // not by accident: first the sky glows
+    g.Step(Pressed(),Dt); Go(g,3.); g.Step(Pressed(),Dt); assert(g.space.trip==Spaceport::Returning);        // not by accident: first the sky glows
     Go(g,Spaceport::Glow); g.Step(Pressed(),Dt);
     Go(g,1.);
     Normal(g,"skipping the ride home");
@@ -358,10 +324,10 @@ void Steam()
     for(int i=0;i<8;i++) {
         Game g=Fresh(); Ready(g); g.space.clock=.02; Go(g,.1); assert(g.space.stage==Spaceport::Counting); g.space.clock=5.;
         Pose p; p.x=RocketX+spots[i][0]; p.y=RocketY+spots[i][1]; p.z=g.Floor(p.x,p.y,spots[i][2]+.5); g.fleet[Foot]=p; g.SetActiveForTest(Foot); g.airborne=false;
-        double high=0.; unsigned seen=0; int leaps=0; for(int k=0;k<int(110./Dt);k++) { g.Step(none,Dt); high=std::max(high,g.Player().z-p.z); seen|=g.space.events; leaps+=(g.space.events&Spaceport::Blown)!=0; g.space.events=0; }
+        double high=0.; unsigned seen=0; for(int k=0;k<int(110./Dt);k++) { g.Step(none,Dt); high=std::max(high,g.Player().z-p.z); seen|=g.space.events; g.space.events=0; }
         const double away=std::hypot(g.Player().x-p.x,g.Player().y-p.y);
-        std::printf("  at %.0f,%.0f: %s in %d leaps, %.0f m further, %.1f m up\n",spots[i][0],spots[i][1],seen&Spaceport::Blown?"blown":"not blown",leaps,away,high);
-        assert(!g.airborne && ((seen&Spaceport::Blown)!=0)==(i<7) && (i==7?away<.5:away>6. && away<140.) && high<14. && leaps<=3);
+        std::printf("  at %.0f,%.0f: %s, %.0f m further, %.1f m up\n",spots[i][0],spots[i][1],seen&Spaceport::Blown?"blown":"not blown",away,high);
+        assert(!g.airborne && ((seen&Spaceport::Blown)!=0)==(i<7) && (i==7?away<.5:away>6. && away<140.) && high<14.);
     }
     std::puts("PASS  nobody stays under the flames");
 }
@@ -437,7 +403,7 @@ int main(int n,char** a)
 {
     std::setvbuf(stdout,nullptr,_IONBF,0);
     const std::string one=n>1?a[1]:"";
-    const std::pair<const char*,void(*)()> all[]={{"plan",Layout},{"eilanden",Islands},{"knop",Button},{"luik",Hatch},{"weg",Leave},{"reis",Trip},{"delen",Parts},{"stoom",Steam},{"parachute",Chutes},{"samen",Friends}};
+    const std::pair<const char*,void(*)()> all[]={{"plan",Layout},{"knop",Button},{"luik",Hatch},{"weg",Leave},{"reis",Trip},{"delen",Parts},{"stoom",Steam},{"parachute",Chutes},{"samen",Friends}};
     for(const auto& [name,run]:all) if(one.empty() || one==name) run();
     std::puts("SPACE PASS");
 }

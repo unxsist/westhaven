@@ -32,7 +32,7 @@ struct Town
 int main(int argc,char** argv)
 {
     int bad=0; const auto need=[&](bool ok,const char* what) { if(!ok) { if(bad<12) std::printf("  FAIL %s\n",what); bad++; } };
-    FILE* out=argc>1 && std::strcmp(argv[1],"foto")?std::fopen(argv[1],"w"):nullptr;
+    FILE* out=argc>1?std::fopen(argv[1],"w"):nullptr;
     for(int which=0;which<2;which++) {
         Town town; std::vector<flank::Wall> walls; const bool old=which==wijk::OldTown; const auto& lots=wijk::Lots(which);
         const auto housed=[&](double x,double y) { for(const auto& l:lots) { if(l.kind==wijk::Build::Gate || std::hypot(l.x-x,l.y-y)>60.) continue; const double c=std::cos(l.yaw),s=std::sin(l.yaw),dx=x-(l.x-c*l.depth*.5),dy=y-(l.y-s*l.depth*.5); if(std::abs(dx*c+dy*s)<l.depth*.5 && std::abs(dy*c-dx*s)<l.front*.5) return true; } return false; };
@@ -52,9 +52,6 @@ int main(int argc,char** argv)
             if(!shape && !std::strncmp(l.name,"gevel/",6)) for(const auto& s:gevel::Shapes) if(!std::strcmp(s.Id,l.name+6)) shape=&s;
             stands.push_back(shape); if(shape) kinds[shape->Id]++;
         }
-        if(argc>1 && !std::strcmp(argv[1],"foto")) { std::map<std::string,int> had;       // from the street in front: of every kind of ours one
-            for(size_t i=0;i<lots.size();i++) if(stands[i] && had[stands[i]->Id]++==2) { const auto& l=lots[i]; const double c=std::cos(l.yaw),s=std::sin(l.yaw),far=8.+l.front*.75; std::printf("h-%s,13,0,%.1f,%.1f,2.4,%.1f,%.1f,%.1f,,3\n",stands[i]->Id,l.x+c*far-s*5.,l.y+s*far+c*5.,l.x,l.y,l.front>14.?7.:4.5); }
-            continue; }
         int asphalt=0,through=0,doubles=0,houses=0; double worst=0.;
         for(size_t i=0;i<lots.size();i++) {
             const auto& l=lots[i]; const auto* s=stands[i]; if(!s) continue;

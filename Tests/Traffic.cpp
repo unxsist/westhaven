@@ -3,7 +3,6 @@
 #include "IslandCityFloor.h"
 #include "IslandTraffic.h"
 #include "IslandShape.h"
-#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -18,10 +17,10 @@
 
 using namespace island;
 
-static std::atomic<int> bad{0};       // it goes on after a fault: so one run shows them all
 static void need(bool ok,const char* what,double a=0.,double b=0.) {
-    if(ok || ++bad>30) return;
+    if(ok) return;
     std::printf("FAIL traffic: %s  (%g, %g)\n",what,a,b);
+    std::exit(1);
 }
 
 // Two boxes on the road, with the size of the bodies that are drawn.
@@ -229,8 +228,7 @@ static void standing(const char* name,Pose him,bool foot,int least,double road=9
     std::vector<char> inside(cars.size(),0);
     std::vector<double> before(cars.size()),still(cars.size(),0.);
     Overlaps overlaps;
-    // Which way the street goes there; below zero: a crossing, where whoever comes from one side and leaves by another has passed him.
-    const bool any=road<0.; struct Visit { double from=0.,close=1e9; bool in=false; }; std::vector<Visit> visits(cars.size());
+    // Which way the street goes there.
     if(road>8.) road=std::abs(std::sin(him.yaw))>.95?1.5708:0.;
     const double rc=std::cos(road),rs=std::sin(road);
     int hits=0,passed=0,moods=0;
@@ -241,9 +239,7 @@ static void standing(const char* name,Pose him,bool foot,int least,double road=9
         for(size_t i=0;i<cars.size();i++) {
             const Driver& d=cars[i];
             const double dx=d.p.x-him.x,dy=d.p.y-him.y,along=dx*rc+dy*rs,side=dy*rc-dx*rs;
-            const double far=std::hypot(dx,dy);
-            if(any) { Visit& v=visits[i]; const double a=std::atan2(dy,dx); if(far<40. && !v.in) v={a,far,true}; else if(v.in) { v.close=std::min(v.close,far); if(far>42.) { passed+=k>30*120 && v.close<16. && std::abs(Wrap(a-v.from))>.8; v.in=false; } } }
-            if(far>60.) { still[i]=0.; before[i]=along; inside[i]=0; continue; }
+            if(std::hypot(dx,dy)>60.) { still[i]=0.; before[i]=along; inside[i]=0; continue; }
             const bool hit=Over(Of(d),box,.02);
             hits+=hit && !inside[i];
             inside[i]=hit;
@@ -251,7 +247,7 @@ static void standing(const char* name,Pose him,bool foot,int least,double road=9
             longest=std::max(longest,still[i]);
             moods+=d.mood==Mood::GoesRound || d.mood==Mood::Waits;
             // The last minute counts: by then a jam would have formed.
-            passed+=!any && k>30*120 && before[i]*along<0. && std::abs(side)<9.;
+            passed+=k>30*120 && before[i]*along<0. && std::abs(side)<9.;
             before[i]=along;
         }
     }
@@ -291,17 +287,16 @@ static double InTheWay(double speed,bool horn,int& overlaps,double& near,double 
 static void horns() {
     int a=0,b=0,c=0;
     double normal=0.,slow=0.,fast=0.;
-    // From twelve places: who happens to drive in front of him differs so much that one ride says little.
+    // From three places: who happens to drive in front of him differs so much that one ride says little.
     double quiet=0.,siren=0.; int overlap[2]={0,0};
-    for(int k=0;k<12;k++) { const double from=-600.+k*115.; quiet+=InTheWay(17.,false,a,normal,from)/12.; siren+=InTheWay(17.,true,b,slow,from)/12.; overlap[0]+=a; overlap[1]+=b; }
+    for(double from:{-600.,-60.,300.}) { quiet+=InTheWay(17.,false,a,normal,from)/3.; siren+=InTheWay(17.,true,b,slow,from)/3.; overlap[0]+=a; overlap[1]+=b; }
     a=overlap[0]; b=overlap[1];
     const double racing=InTheWay(38.,false,c,fast);
     need(siren<.4*quiet,"they move over for a siren",siren,quiet);
     need(slow<.75*normal,"and slow down",slow,normal);
     need(racing<.6*quiet,"and make room for somebody who comes racing",racing,quiet);
-    // Rides of two minutes: with a siren the game before this one had .8 of these a ride, this one .25 (60 rides on two maps that differ in one road: 13 and 17).
-    // Two in three rides was the limit, and one map in fifteen went over it by chance: now the same measure over four times as many rides.
-    need(a==0 && b<=8 && c<=2,"without driving through each other",b,c);
+    // Three rides of two minutes: with a siren the game before this one had .8 of these a ride, this one .4.
+    need(a==0 && b<=2 && c<=2,"without driving through each other",b,c);
     std::printf("PASS  traffic: in his way %.0f%% of the cars ahead, %.0f%% with a siren, %.0f%% when he races\n",quiet*100.,siren*100.,racing*100.);
 }
 
@@ -407,7 +402,7 @@ static void asphalt() {
     for(const Hill& hill:hills) {
         std::vector<Waypoint> line;
         for(double x=hill.x0;x<=hill.x1;x+=1.) line.push_back(hill.at(x));
-        double low=1e9,high=-1e9; Pose at{};
+        double low=1e9,high=-1e9;
         int seen=0;
         RoadNetwork still=roads;
         for(int k=0;k<120;k++) {
@@ -420,12 +415,12 @@ static void asphalt() {
                 double near=0.,z=0.,along=0.; int which=0; if(RoadNear(c.p.x,c.p.y,away,near,z,which,along) && near<away-.05) continue;
                 ++seen;
                 low=std::min(low,c.p.z-road);
-                if(const double over=c.p.z-std::max(road,Surface(c.p.x,c.p.y));over>high) { high=over; at=c.p; }
+                high=std::max(high,c.p.z-std::max(road,Surface(c.p.x,c.p.y)));
             }
         }
         need(seen>200,"cars on the hills",seen);
         need(low>-.02,hill.name,low);
-        need(high<.25,hill.name,high); if(high>=.25) std::printf("  at %.1f %.1f, height %.2f, ground %.2f\n",at.x,at.y,at.z,Surface(at.x,at.y));
+        need(high<.25,hill.name,high);
         std::printf("PASS  traffic: on %s the wheels are %.2f to %.2f m above the ground the asphalt lies on\n",hill.name,low,high);
     }
 }
@@ -556,9 +551,9 @@ int main() {
         standing("he parks on the coast road",ring,false,3,ring.yaw);
     }
 
-    standing("he parks on a T junction",{Corner.x,Corner.y,Corner.z,2.15},false,2,-1.);
+    standing("he parks on a T junction",{Corner.x,Corner.y,Corner.z,2.15},false,2);
     standing("he parks on a crossing of the boulevard",{337.,-92.6,3.,.5},false,15);
-    standing("he stands in the middle of a crossing",{Heart.x,Heart.y,Heart.z,0.},true,2,-1.);
+    standing("he stands in the middle of a crossing",{Heart.x,Heart.y,Heart.z,0.},true,2);
     horns();
     back();
     asphalt();
@@ -571,5 +566,4 @@ int main() {
     for(int k=0;k<600;k++) roads.Step(1./60.,{Heart.x,Heart.y,Heart.z},false,false);
     const double cost=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count()/600.;
     std::printf("PASS  traffic: %zu cars, %.0f microseconds a step\n",roads.Cars().size(),cost);
-    return bad?1:0;
 }

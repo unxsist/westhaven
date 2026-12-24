@@ -1,5 +1,4 @@
 #include "IslandGame.h"
-#include "IslandKleinShow.h"
 #include "IslandView.h"
 #include "IslandPace.h"
 #include "IslandPotloodShow.h"
@@ -37,7 +36,7 @@ void AIslandPilot::Handover()
 void AIslandPilot::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
 {
     Super::CalcCamera(DeltaTime,OutResult);
-    if((ViewClip>.11 || ViewClip<.09) && OutResult.Location.Equals(ClipEye,.5)) OutResult.PerspectiveNearClipPlane=float(ViewClip*100.);
+    if(ViewClip>.11 && OutResult.Location.Equals(ClipEye,.5)) OutResult.PerspectiveNearClipPlane=float(ViewClip*100.);
 }
 
 void AIslandPilot::ChaseCamera(double Dt)
@@ -51,7 +50,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     };
     // The telescope, the rocket, the train and the capsule have pictures of their own (below). Going there and back is
     // a cut, and so is being put somewhere far away: without saying so the old picture smears over the new one.
-    const int Picture=HomeLife.Scope>0. && Game.active==Foot?1:Game.space.aboard?2:Game.rail.aboard>=0?3:Game.space.trip==Spaceport::Returning?4:Game.regie.peeping?5:Goodbye()?6:0;
+    const int Picture=HomeLife.Scope>0. && Game.active==Foot?1:Game.space.aboard?2:Game.rail.aboard>=0?3:Game.space.trip==Spaceport::Returning?4:0;
     const bool Other=Picture!=ChaseShot && !bPhoto;
     ChaseShot=Picture;
     // After the finish of a race the camera flows back behind him.
@@ -59,7 +58,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     LastRide=Game.active;
     // On a ride of the fair the picture is made in IslandParkShow.cpp. It flows in from where this one stood, and back.
     const bool Waves=Game.werf.zwaai.mine && OwnEyes.in<.02;                            // he waves to the little plane, and looks at himself from behind
-    const bool Mounted=(Game.dinos.Busy() || Game.dieren.Busy() || Game.werf.Busy() || Game.dorp.Busy() || Game.tocht.Busy() || Game.regie.Busy() || Game.klein.on || Waves) && !bPhoto;            // the same for whoever sits on a dinosaur (IslandDinoShow.cpp)
+    const bool Mounted=(Game.dinos.Busy() || Game.werf.Busy() || Game.dorp.Busy() || Waves) && !bPhoto;            // the same for whoever sits on a dinosaur (IslandDinoShow.cpp)
     const bool Thrill=Game.fair.Busy() && !bPhoto, Drawn=Game.pencil.Busy() && !bPhoto;      // Drawn: on the line he drew himself (IslandPotloodShow.cpp)
     const bool Plays=Game.spel.busy && !bPhoto;                 // and on a toy of the play meadow (IslandSpelWeideShow.cpp)
     const FTransform Before=Camera->GetComponentTransform();
@@ -122,17 +121,10 @@ void AIslandPilot::ChaseCamera(double Dt)
         const Perched Sits=Game.fair.Seat();
         PerchCamera({100+int(Game.fair.on),{Sits.x,Sits.y,Sits.z},{Sits.fx,Sits.fy,Sits.fz},{Sits.ux,Sits.uy,Sits.uz},.62*FMath::Min(HeroTall,1.3),0.,false,Game.fair.on==Park::Bumpers?1.:0.},0,Dt);
     } else if(Plays) WeideCamera(Dt,Before,Angle);
-    else if(Mounted && Game.dieren.Busy()) DierenCamera(Dt,Before,Angle);
     else if(Mounted && (Game.werf.Busy() || Waves)) {                       // in the plane, the crane, the net (IslandWerfShow.cpp)
         WerfCamera(Dt,Before,Angle); DinoShow.bRiding=true;
-    } else if(Mounted && Game.klein.on) {                          // as small as a mouse, as big as a tower (IslandKleinShow.cpp)
-        KleinCamera(Dt,Before,Angle); DinoShow.bRiding=true;
     } else if(Mounted && Game.dorp.Busy()) {                       // in the cable car, on the sledge, in the mine train (IslandDorpShow.cpp)
         DorpCamera(Dt,Before,Angle); DinoShow.bRiding=true;
-    } else if(Mounted && Game.tocht.Busy()) {                      // in the mine train of the volcano, up the chimney (IslandTochtShow.cpp)
-        TochtCamera(Dt,Before,Angle); DinoShow.bRiding=true;
-    } else if(Mounted && Game.regie.Busy()) {                      // a story carries him (IslandRegieShow.cpp)
-        RegieCamera(Dt,Before,Angle); DinoShow.bRiding=true;
     } else if(Mounted) {
         DinoCamera(Dt,Before,Angle);
         FTransform Saddle; DinoSeat(Saddle);
@@ -142,14 +134,11 @@ void AIslandPilot::ChaseCamera(double Dt)
         PenShow->Ride(Dt,Before,Angle);
         FTransform Sits; if(PenShow->Seat(Sits)) {
             const FVector At=Sits.GetLocation()*.01,Ahead=Sits.GetUnitAxis(EAxis::X),Up=Sits.GetUnitAxis(EAxis::Z);
-            PerchCamera({300+Game.pencil.rides,{At.X,At.Y,At.Z},{Ahead.X,Ahead.Y,Ahead.Z},{Up.X,Up.Y,Up.Z},.62*FMath::Min(HeroTall,1.3)},0,Dt);
+            PerchCamera({300+Game.pencil.rides,{At.X,At.Y,At.Z},{Ahead.X,Ahead.Y,Ahead.Z},{Up.X,Up.Y,Up.Z}},0,Dt);
         }
     }
     if(!Game.werf.Busy() && !Waves) WerfShow.bRiding=false;
     if(!Game.dorp.Busy() || bPhoto) DorpShow.bRiding=false;
-    TochtUit();
-    if(Picture==6 && !bPhoto) RegieCamera(Dt,Before,Angle);         // "tot morgen": the lamps in his garden
-    if(KleinShow && (!Game.klein.on || bPhoto)) KleinShow->bRiding=false;
     // Through the telescope: far away comes close, and he looks around by turning it.
     if(HomeLife.Scope>0. && HomeLife.bDeep && Game.active==Foot) {
         // The periscope in his cabin looks the wrong way: down, through the water under her bow, where the dolphins play.
@@ -167,8 +156,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     // In the train: from behind and above his carriage, or from his own seat at the window (IslandRailShow.cpp).
     if(Game.rail.aboard>=0 && !bPhoto) RailCamera(Dt,Cut || Other);
     LaunchCamera(Dt);
-    if(!Own && OwnPerch.in<=0. && !(Mounted && Game.klein.on)) ViewClip=.1;
-    KleinPalm(Dt);                                               // somebody as small as a mouse on his hand (IslandKleinReusShow.cpp)
+    if(!Own && OwnPerch.in<=0.) ViewClip=.1;
     VeilAspect=Around.aspect;
     { PACE(DrawVeil); DrawVeil(Dt,Own && !Within); }             // from inside nothing has to make way
     { PACE(Growth); UpdateGrowth(Dt,Own && !Within); }

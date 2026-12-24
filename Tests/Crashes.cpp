@@ -11,10 +11,10 @@
 
 using namespace island;
 
-static int bad=0;       // it goes on after a fault: so one run shows them all
 static void need(bool ok,const char* what,double a=0.,double b=0.) {
-    if(ok || ++bad>30) return;
+    if(ok) return;
     std::printf("FAIL crash: %s  (%g, %g)\n",what,a,b);
+    std::exit(1);
 }
 
 // A lonely stretch of level ground beside the stunt park's road, without parked rides.
@@ -69,7 +69,7 @@ static int ram(Game& g,RoadNetwork& roads,const char* id,double speed,bool side)
             if(room) target=i;
         }
     }
-    need(target>=0,"there is traffic in the city"); if(target<0) std::exit(1);
+    need(target>=0,"there is traffic in the city");
     const Pose c=roads.Cars()[target].p;
     const double yaw=side?c.yaw+1.5708:c.yaw;
     const double back=side?7.:9.;
@@ -134,7 +134,7 @@ static void traffic() {
         g.crash.loose.clear();
         int t=-1;
         for(int i=0;i<int(roads.Cars().size());i++) if(!roads.Cars()[i].loose && roads.Cars()[i].p.speed<.3 && roads.Cars()[i].type==Body::Sedan) { t=i; break; }
-        need(t>=0,"somebody waits at a light"); if(t<0) std::exit(1);
+        need(t>=0,"somebody waits at a light");
         const Pose c=roads.Cars()[t].p;
         seat(g,"Sport",c.x-5.4*std::cos(c.yaw),c.y-5.4*std::sin(c.yaw),c.yaw,3.2);
         for(int i=0;i<30;i++) {
@@ -186,7 +186,7 @@ static void walls() {      // on the level ground of the old middle: where the c
         seat(h,"Sport",-1106.,62.+off,yaw,8.);
         double most=-1e9;
         for(int i=0;i<60*12;i++) { h.Step(go,1./60.); most=std::max(most,h.Player().x); }
-        need(most>-1070. || std::abs(h.Player().y-62.)>60.,"he swings clear of a wall by himself",yaw,off);      // past it, or away along it
+        need(most>-1070.,"he swings clear of a wall by himself",yaw,off);
     }
     std::puts("PASS  crash: sliding along walls, dents and healing");
 }
@@ -335,21 +335,6 @@ static void scenery() {
     need(g.crash.frails[fence].down,"down again");
     g.Restart();
     need(!g.crash.frails[fence].down && g.walls[0].top==4. && g.present[Rally],"a restart tidies up");
-    // A whole row of crates side by side: whichever of them he catches, with the middle or with one corner, he goes on. And a railing that he
-    // only scrapes along stays where it is.
-    for(const char* id:{"MonsterTruck","Sport","Schoolbus"}) for(double off:{0.,.7,1.3,-1.}) {
-        Game h;
-        for(int i=-3;i<4;i++) { h.walls.push_back({-2430.,-120.+i*2.6,1.1,1.1,9.}); h.crash.AddFrail(Brittle::Stall,-2430.,-120.+i*2.6,Ground,6.1,.6,1.22,1.22,i+3); }
-        seat(h,id,-2460.,-120.+off,0.,35.);
-        for(int i=0;i<90;i++) h.Step(go,1./60.);
-        need(h.crash.broken>=1 && h.crash.hits==0 && h.Player().speed>20. && h.Player().x>-2420.,"a row of crates flies aside",h.Player().x+2430.,h.Player().speed);
-    }
-    Game r;
-    for(int i=0;i<30;i++) { r.walls.push_back({-2470.+i*4.,-123.,1.9,.12,4.}); r.crash.AddFrail(Brittle::Barrier,-2470.+i*4.,-123.,Ground,1.,.3,1.95,.3,i); }
-    seat(r,"Sport",-2460.,-121.4,-.06,20.);
-    Control along; along.go=.6;
-    for(int i=0;i<60*4;i++) r.Step(along,1./60.);
-    need(r.crash.broken==0,"a railing that he scrapes along stays",r.crash.broken);
     std::puts("PASS  crash: posts and barriers fall, and stand again when nobody looks");
 }
 
@@ -518,36 +503,26 @@ static void uphill() {
     std::puts("PASS  crash: uphill along a railing");
 }
 
-// (All of this on a field that is level for 445 m, west of the old town: x -2665 to -2220, y -345 to 100. The land changes hands; whether
-// the field is still a field is looked at first, so that a step in the ground is not taken for a wall that holds him.)
-static void field() {
-    Game g;
-    int shut=0;
-    double off=0.;
-    for(double x=-2480.;x<=-2380.;x+=4.) for(double y=-240.;y<=-60.;y+=4.) { off=std::max(off,std::abs(Surface(x,y)-Ground)); shut+=g.Obstructed(x,y,Ground,2.); }
-    need(off<1e-6 && !shut,"the field of these tests is level and empty",off,shut);
-}
 static void wedged() {
     Control go,back;
     go.go=1.; back.brake=1.;
     // Against a long wall, forwards and backwards, steering or not: he comes off it by himself.
     for(const char* id:Rides) for(double yaw:{0.,.3,-.3}) for(double steer:{0.,.8,-.8}) for(bool rear:{false,true}) for(int rate:{30,60}) {
         Game g;
-        g.walls.push_back({-2440.,-150.,1.,40.,12.});
-        alone(g,id,rear?-2430.:-2450.,-150.,yaw,0.);
+        g.walls.push_back({-1800.,30.,1.,40.,12.});
+        alone(g,id,rear?-1790.:-1810.,30.,yaw,0.);
         Control c=rear?back:go;
         c.steer=steer;
         const Ridden r=hold(g,c,9.,rate);
-        char say[96]; std::snprintf(say,sizeof say,"%s: %s, %d steps a second",id,rear?"he backs away from a wall":"he turns away from a wall",rate);
-        need(r.still<2.2,say,yaw+steer*10.,r.still);
+        need(r.still<2.2,rear?"he backs away from a wall":"he turns away from a wall",yaw+steer*10.,r.still);
         need(r.deep<0.,"and it holds him",r.deep);
         need(r.twitch<=6.,"without shaking",r.twitch,yaw+steer*10.);
     }
     // Steering into a wall beside him: along it he goes, with a steady nose.
     for(const char* id:Rides) for(double steer:{-1.,-.5}) for(bool rear:{false,true}) {
         Game g;
-        g.walls.push_back({-2455.,-150.,30.,1.,12.});
-        alone(g,id,-2455.,-146.4,0.,rear?0.:6.);
+        g.walls.push_back({-1815.,30.,30.,1.,12.});
+        alone(g,id,-1815.,33.6,0.,rear?0.:6.);
         Control c=rear?back:go;
         c.steer=steer;
         const Ridden r=hold(g,c,3.);
@@ -569,12 +544,12 @@ static void wedged() {
     // Into a corner: out of it again with the throttle down, and at once in reverse.
     for(const char* id:Rides) for(double yaw:{.4,.785,1.2}) {
         Game g;
-        g.walls.push_back({-2430.,-144.,20.,1.,12.});
-        g.walls.push_back({-2416.,-160.,1.,20.,12.});
-        alone(g,id,-2435.,-160.,yaw,6.);
+        g.walls.push_back({-1790.,36.,20.,1.,12.});
+        g.walls.push_back({-1776.,20.,1.,20.,12.});
+        alone(g,id,-1795.,20.,yaw,6.);
         Ridden r=hold(g,go,9.);
         need(r.still<2.2 && r.deep<0.,"he finds his way out of a corner",yaw,r.still);
-        alone(g,id,-2435.,-160.,yaw,6.);
+        alone(g,id,-1795.,20.,yaw,6.);
         hold(g,go,2.);
         r=hold(g,back,2.5);
         need(r.moved>8.,"and can always back out",yaw,r.moved);
@@ -589,26 +564,26 @@ static void doorposts() {
     for(const char* id:{"Sport","Kart","LaFerrari","Suv"}) if(FindModel(id)>0) for(double off:{0.,.9,1.2,1.5,1.9,-1.3,-1.7}) {
         Game g;
         for(double way:{1.,-1.}) {
-            g.walls.push_back({-2440.,-120.+way*2.5,.15,.3,7.5});
-            g.walls.push_back({-2439.95,-120.+way*5.8,.15,3.,7.5});
+            g.walls.push_back({-1800.,60.+way*2.5,.15,.3,7.5});
+            g.walls.push_back({-1799.95,60.+way*5.8,.15,3.,7.5});
         }
-        alone(g,id,-2448.,-120.+off,0.,3.);
+        alone(g,id,-1808.,60.+off,0.,3.);
         double at=-1.;
         Ridden r;
         for(int i=0;i<60*5 && at<0.;i++) {
             const Ridden one=hold(g,go,1./60.);
             r.deep=std::max(r.deep,one.deep);
-            if(g.Player().x>-2437.) at=i/60.;
+            if(g.Player().x>-1797.) at=i/60.;
         }
         need(at>=0. && at<4.,"a door post does not stop him",off,at);
-        need(r.deep<0. && std::abs(g.Player().y+120.)<2.4,"and he is in through the door",r.deep,g.Player().y+120.);
+        need(r.deep<0. && std::abs(g.Player().y-60.)<2.4,"and he is in through the door",r.deep,g.Player().y-60.);
     }
     // Clipping the edge of a post at speed is a scrape. Right into it is still a crash.
     double speed[2];
     for(int full=0;full<2;full++) {
         Game g;
-        g.walls.push_back({-2430.,-120.,.3,.3,7.5});
-        alone(g,"Sport",-2440.,full?-120.:-120.+.3+1.05-.08,0.,20.);
+        g.walls.push_back({-1790.,60.,.3,.3,7.5});
+        alone(g,"Sport",-1800.,full?60.:60.+.3+1.05-.08,0.,20.);
         hold(g,go,.7);
         speed[full]=g.Player().speed;
         need(full==(g.crash.hits>0),"only a real hit is one",full,g.crash.hits);
@@ -623,13 +598,13 @@ static void solid() {
     double deepest=-1e9;
     for(const char* id:Rides) for(double speed:{3.,20.,54.}) for(double yaw:{0.,.5,1.1,-1.4}) for(double steer:{0.,1.,-1.}) for(int rate:{30,120}) {
         Game g;
-        g.walls.push_back({-2440.,-120.,.08,400.,200.});       // high enough everywhere
-        alone(g,id,-2446.,-120.,yaw,speed);
+        g.walls.push_back({-1800.,60.,.08,400.,200.});       // the hill of the old town rises beside it: high enough everywhere
+        alone(g,id,-1806.,60.,yaw,speed);
         c.steer=steer;
         for(int i=0;i<rate*4 && g.active==Garage;i++) {
             g.Step(c,1./rate);
-            if(std::abs(g.Player().y+120.)>380.) break;
-            deepest=std::max(deepest,g.Player().x+2440.);
+            if(std::abs(g.Player().y-60.)>380.) break;
+            deepest=std::max(deepest,g.Player().x+1800.);
         }
     }
     need(deepest<-.9,"a thin wall holds whoever drives into it",deepest);
@@ -640,11 +615,11 @@ static void solid() {
 static void pushing() {
     for(const char* id:Rides) for(double gas:{.3,1.}) for(double aside:{0.,.9}) for(double across:{0.,1.5708}) {
         Game g;
-        alone(g,id,-2450.,-120.,0.,0.);
+        alone(g,id,-1810.,60.,0.,0.);
         const double half=g.Ride().length*.5;
         if(g.Ride().wheel>.8) continue;             // big wheels roll over it
         g.present[Rio]=true;
-        g.fleet[Rio]={-2450.+half+(across>0.?.9:2.2)+.3,-120.+aside,Ground,across};
+        g.fleet[Rio]={-1810.+half+(across>0.?.9:2.2)+.3,60.+aside,Ground,across};
         Control c; c.go=gas;
         double deep=0.;
         int crunches=0;
@@ -661,24 +636,24 @@ static void pushing() {
         }
         need(g.crash.hits<=3 && crunches<=3,"a push is no pile-up",g.crash.hits,crunches);
         need(deep<.45,"and one car does not sink into the other",deep,across);
-        need(g.Player().x>-2443. && g.Player().speed>2.5,"he gets on",g.Player().x,g.Player().speed);
+        need(g.Player().x>-1803. && g.Player().speed>2.5,"he gets on",g.Player().x,g.Player().speed);
         need(g.crash.condition[Garage]==1.,"without damage");
     }
     // A car that stands partly in a wall can be moved like any other.
     Game g;
-    g.walls.push_back({-2430.,-120.,30.,1.,12.});
-    alone(g,"Sport",-2446.,-118.1,0.,0.);
+    g.walls.push_back({-1790.,60.,30.,1.,12.});
+    alone(g,"Sport",-1806.,61.9,0.,0.);
     g.present[Rio]=true;
-    g.fleet[Rio]={-2440.,-118.4,Ground,0.};
+    g.fleet[Rio]={-1800.,61.6,Ground,0.};
     Control c; c.go=.5;
     hold(g,c,4.);
-    need(g.fleet[Rio].x>-2437.,"a car in the edge of a wall is no rock",g.fleet[Rio].x+2440.);
-    need(g.Player().x>-2441.,"and he is past the spot",g.Player().x+2440.);
+    need(g.fleet[Rio].x>-1797.,"a car in the edge of a wall is no rock",g.fleet[Rio].x+1800.);
+    need(g.Player().x>-1801.,"and he is past the spot",g.Player().x+1800.);
     // With a car right under him the monster truck climbs onto it and drives off.
     Game h;
-    alone(h,"MonsterTruck",-2440.,-120.,1.,0.);
+    alone(h,"MonsterTruck",-1800.,60.,1.,0.);
     h.present[Rio]=true;
-    h.fleet[Rio]={-2439.3,-119.6,Ground,0.};
+    h.fleet[Rio]={-1799.3,60.4,Ground,0.};
     c.go=1.;
     const Ridden r=hold(h,c,3.);
     need(r.still<.8 && r.moved>10.,"a car under the big wheels is no trap",r.still,r.moved);
@@ -686,11 +661,11 @@ static void pushing() {
     // clear of it by himself, forwards and backwards, and to the side he steers to.
     for(const char* id:{"Sport","Kart","Suv"}) for(double across:{0.,1.5708}) for(double aside:{0.,.6}) for(double steer:{0.,.6,-.6}) for(bool rear:{false,true}) {
         Game j;
-        const double front=-2430.-1.-(across>0.?.9:2.2)-.1;
-        j.walls.push_back({-2430.,-120.,1.,14.,12.});
-        alone(j,id,front-(across>0.?.9:2.2)-j.Ride().length*.5-3.5,-120.+aside,rear?3.14159:0.,0.);
+        const double front=-1790.-1.-(across>0.?.9:2.2)-.1;
+        j.walls.push_back({-1790.,60.,1.,14.,12.});
+        alone(j,id,front-(across>0.?.9:2.2)-j.Ride().length*.5-3.5,60.+aside,rear?3.14159:0.,0.);
         j.present[Rio]=true;
-        j.fleet[Rio]={front,-120.,Ground,across};
+        j.fleet[Rio]={front,60.,Ground,across};
         Control k;
         k.steer=steer;
         (rear?k.brake:k.go)=1.;
@@ -752,41 +727,9 @@ static void court() {
     std::printf("PASS  crash: %.0f s around his house, %.1f%% of it against something, %.1f s at most\n",total,100.*waited/total,longest);
 }
 
-// Pieces that come down on his car slide off it: he never drives round with a sheet in front of his window.
-static void shed() {
-    for(const char* id:{"Sport","MonsterTruck","Schoolbus"}) for(double speed:{0.,9.,20.}) {
-        Game g;
-        alone(g,id,speed>0.?-2560.:-2440.,-150.,0.,speed);
-        const Model& type=g.Ride(); const double halfL=type.length*.5,halfW=type.width*.5;
-        const auto above=[&] {
-            int n=0; const Pose& p=g.Player();
-            for(const Bit& b:g.crash.bits) if(b.life>.4 && b.kind!=Scrap::Glass) {
-                const double dx=b.x-p.x,dy=b.y-p.y,c=std::cos(p.yaw),k=std::sin(p.yaw);
-                n+=std::abs(dx*c+dy*k)<halfL && std::abs(dy*c-dx*k)<halfW && b.z>p.z+.6;
-            }
-            return n;
-        };
-        Control c; c.go=speed>0.?.35:0.;
-        int most=0,left=0;
-        for(int i=0;i<5*60;i++) {
-            if(i==10) for(int n=0;n<6;n++) {
-                Bit& b=g.crash.bits[size_t(n)]; const Pose& p=g.Player();
-                b=Bit(); b.kind=n%3==2?Scrap::Stone:n%3?Scrap::Bar:Scrap::Panel; b.size[0]=.6; b.size[1]=n%3==1?.13:.4; b.size[2]=.13; b.life=9.;
-                b.x=p.x+(n-2.5)*halfL*.28*std::cos(p.yaw); b.y=p.y+(n%2?.25:-.25)*halfW; b.z=p.z+3.7+.1*n; b.vx=p.speed*std::cos(p.yaw); b.vy=p.speed*std::sin(p.yaw);
-            }
-            g.Step(c,1./60.);
-            const int now=above(); most=std::max(most,now);
-            if(i>10+150) left=std::max(left,now);
-        }
-        need(most>=3,"pieces come down on his car",most,speed);
-        need(!left,"and two and a half seconds later none lies there",left,speed);
-    }
-}
 static void contacts() {
     uphill();
-    field();
     wedged();
-    shed();
     doorposts();
     solid();
     pushing();
@@ -806,5 +749,4 @@ void check_crashes() {
     caps();
     duty();
     afloat();
-    if(bad) { std::printf("CRASHES: %d faults\n",bad); std::exit(1); }
 }

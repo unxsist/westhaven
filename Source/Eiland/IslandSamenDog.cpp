@@ -109,11 +109,3 @@ void AIslandPilot::SamenDog(FSamen& S,int Which,double Dt)
     D.Body->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{Moved?Now:D.Was},true,true,false);
     D.Was=Now; D.bSeen=true;
 }
-
-// Where the head is of the dog that he strokes: that of a friend.
-bool AIslandPilot::SamenPats(FVector& Head) const
-{
-    const auto& C=Game.company; if(!Samen || C.pats<=.12 || C.patted<0 || C.patted>=samen::Most) return false;
-    const auto& D=Samen->Buddies[C.patted].Dog; if(!D.bSeen) return false;
-    const paws::V3 H=D.Paws.World(paws::Bone::Head,{0.,-.36,.80}); Head=FVector(H.x,H.y,H.z)*100.; return true;
-}

@@ -6,7 +6,6 @@ class UStaticMeshComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UPointLightComponent;
-class USpotLightComponent;
 
 struct FRaketShow
 {
@@ -37,10 +36,6 @@ struct FRaketShow
     struct FPuff { FVector P; double Time; }; TArray<FPuff> Column; bool bColumn=false;
     struct FRoar { double Time,Thrust; }; TArray<FRoar> Roars; double Heard=0.;
     int MateCabin=-1; double FallWas=0.;                             // of friends in the rocket or in a capsule of their own; and whose capsule is drawn
-    // Six searchlights round the platform: the drum, its fork, the beam; and two real lights on the rocket.
-    static constexpr int Rays=6; static constexpr double RayAt[Rays][2]={{-62.,-58.},{24.,-66.},{72.,-14.},{66.,38.},{28.,68.},{-24.,66.}};
-    UStaticMeshComponent *Drum[Rays]{},*Fork[Rays]{},*Ray[Rays]{}; UMaterialInstanceDynamic* RaySkin[Rays]{}; USpotLightComponent* Flood[2]{};
-    FVector RayWay[Rays]; double RayLong=170.,RayPower=0.,RayTurn=0.; bool bRays=false,bRayFresh=true;
     // What it was a moment ago, for the sounds and the sparks.
     uint8 Stage=0; double Apart=-1.,Made=99.,Clock=0.,HeightWas=0.; int Trip=0;
 };

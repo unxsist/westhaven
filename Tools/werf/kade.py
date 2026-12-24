@@ -961,49 +961,6 @@ def verfkade():
     for x in (54.5, 61.5):
         lijn(p, [(x, 212), (x, 118)], .18, z, m, W)
     lijn(p, [(58, 210), (58, 118)], .16, z, m, W, (3, 3))
-    # The rows each in a colour of their own, worn by the wheels; so "the blue street" means something.
-    for (x, y0, y1), col in zip(((44, -126, -42), (64, -126, -42), (44, 22, 90), (64, 22, 90)), ("#4f93c4", "#d8694c", "#e2b13f", "#5fa56b")):
-        strook(p, x - 3.2, x + 3.2, y0, y1, z - .004, m, col)
-    # The streets between the high stacks: a dashed line, and the name in letters as long as a car.
-    for x, col, naam in ((86.3, "#3f86b8", "WALVIS STRAAT"), (102.8, "#c4587a", "OCTO STRAAT")):
-        lijn(p, [(x, -192), (x, 88 if x > 90 else 52)], .16, z, m, W, (3, 3))
-        for y in (-168, -60):
-            strook(p, x - 1.5, x + 1.5, y - 11.5, y + 11.5, z + .003, m, col)
-            cijfers(p, naam, x, y, z + .006, 1.9, m, W, PI / 2, 1.15)
-    # For people a green way with footprints, from the gate past the ducks to the crossing and his crane.
-    voetpad = np.array([(66.6, 209.), (66.6, 118.), (39.1, 118.), (39.1, 64.2)])
-    lijn(p, voetpad, 2.2, z, m, "#5fa56b")
-    for q in (voetpad + [(-1.2, 0), (-1.2, -1.2), (-1.2, -1.2), (-1.2, 0)], voetpad + [(1.2, 0), (1.2, 1.2), (1.2, 1.2), (1.2, 0)]):
-        lijn(p, q, .10, z + .003, m, W)
-    lengte = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(voetpad, axis=0), axis=1))])
-    for k, s_ in enumerate(np.arange(1.2, lengte[-1] - 1, 1.1)):
-        i = min(np.searchsorted(lengte, s_) - 1, 2)
-        d = unit(voetpad[i + 1] - voetpad[i])
-        c_ = voetpad[i] + d * (s_ - lengte[i]) + np.array([-d[1], d[0]]) * (.24 if k % 2 else -.24)
-        for ver, rx, ry in ((0, .17, .10), (-.22, .08, .08)):
-            a = np.linspace(0, 2 * PI, 13)[:-1]
-            o = np.column_stack([ver + rx * np.cos(a), ry * np.sin(a)])
-            flatten(p, c_ + np.outer(o[:, 0], d) + np.outer(o[:, 1], [-d[1], d[0]]), z + .003, m, W)
-    # The three who sail on the boxes, as large as a tennis court: from the cranes and from the air he sees who lives here.
-    def groot(wie, x, y, s_, op, kleur):
-        """The animal flat on the ground; op: the way its head points up."""
-        q = Part()
-        dier(q, wie, 0., kleur)
-        op = unit(np.array(op, float))
-        naar = np.array([-op[1], op[0]])                                    # to the right of whoever reads it (seen from above, y to the south)
-        for lijst in q.pack().mats.values():
-            for P_, T_, N_, U_, C_ in lijst:
-                G_ = np.column_stack([x + s_ * (P_[:, 0] * naar[0] + P_[:, 2] * op[0]), y + s_ * (P_[:, 0] * naar[1] + P_[:, 2] * op[1]), z + np.abs(P_[:, 1]) * 1.5])
-                T_ = np.array(T_)
-                k = np.cross(G_[T_[:, 1]] - G_[T_[:, 0]], G_[T_[:, 2]] - G_[T_[:, 0]])[:, 2] < 0
-                T_[k] = T_[k][:, ::-1]
-                N_ = np.zeros((len(T_), 3, 3))
-                N_[..., 2] = 1
-                C_ = np.array(C_)
-                p.add(m, G_, T_, N_, None, C_)
-    groot("walvis", 119.5, 38, 6.6, (1, 0), "#3f86b8")
-    groot("octo", 119.5, -128, 7.6, (1, 0), "#c4587a")
-    groot("zon", 42, 171, 4.4, (0, -1), "#e8a92c")
     # a square to play on, beside the gate: hopscotch and a big compass rose
     for k in range(8):
         n = (1, 2, 1, 2, 1, 2, 1, 1)[k]

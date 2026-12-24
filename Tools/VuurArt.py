@@ -257,56 +257,29 @@ return c;""", {"UV": node("TextureCoordinate", coordinate_index=0), "Born": node
 
 
 def meer():
-    """The lake in the crater (Tools/vuur/meer.hlsl): crust in pieces that drift about, fire in the cracks between them, and places where it wells up. Metres, seen from above.
-    The crust is the lava rock of the land itself (number 24), and it drifts along with the plates."""
-    land = [node("TextureObject", texture=lib.load_asset("/Game/Land/" + n) or fail(n), sampler_type=k) for n, k in (("TA_Ground", u.MaterialSamplerType.SAMPLERTYPE_COLOR), ("TA_GroundN", u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR))]
+    """The lake in the crater: a black crust in pieces that drift about, fire in the cracks between them, and places where it wells up. Metres, seen from above."""
     lake = code("""
-float Px=(WP.x-Mid.x)*.01, Py=(WP.y-Mid.y)*.01, Klok=View.GameTime, Ver=length(Cam-WP)*.01; float2 rots=WP.xy*.01+Klok*float2(.156,.104);
-float4 a=TA.Sample(TASampler,float3(rots/6.5,24.)), b=TB.Sample(TBSampler,float3(rots/6.5,24.)), a2=TA.Sample(TASampler,float3(rots.yx/2.3+.37,24.)), b2=TB.Sample(TBSampler,float3(rots.yx/2.3+.37,24.));
-float Ruw=saturate((a2.a-.5)*1.6+.5), Hoog=saturate(a2.a*.6+a.a*.4), Schil=saturate((a.a+a2.a)*.55);
-float3 Gloed; float Korst,Rand;
-""" + (HERE / "vuur" / "meer.hlsl").read_text(encoding="utf8") + """
-Glow=Gloed*Kracht;
-float2 lean=(b.rg*2.-1.)*.5+(b2.gr*2.-1.)*.9; Lean=normalize(float3(lean*Korst*1.2,1.));
-Rough=lerp(.6,lerp(b.b,b2.b,.5),Korst);
-return lerp(a.rgb,a2.rgb,.6)*Korst*lerp(.35,1.15,Hoog)*lerp(.45,1.,Rand);""", {
-        "WP": node("WorldPosition"), "Mid": node("ObjectPositionWS"), "Cam": node("CameraPositionWS"), "TA": land[0], "TB": land[1],
-        "Kracht": node("ScalarParameter", parameter_name="Kracht", default_value=1.2)}, 3, {"Glow": 3, "Lean": 3, "Rough": 1})
-    prop((lake, "return"), MP.MP_BASE_COLOR); prop((lake, "Glow"), MP.MP_EMISSIVE_COLOR); prop((lake, "Lean"), MP.MP_NORMAL); prop((lake, "Rough"), MP.MP_ROUGHNESS)
-
-
-def stroom():
-    """The streams that run down the volcano (IslandLavaStroom.inl, Tools/vuur/stroom.hlsl). UV0: across (1 is where the fire ends) and how far along, less what green says (steps of four:
-    these coordinates have only half the figures); UV1: half the width and how steep; vertex colour red: how hot. The black blocks are the lava ground of the land itself (number 24 of its sixteen), so that nobody sees where one ends."""
-    vc = node("VertexColor"); land = [node("TextureObject", texture=lib.load_asset("/Game/Land/" + n) or fail(n), sampler_type=k) for n, k in (("TA_Ground", u.MaterialSamplerType.SAMPLERTYPE_COLOR), ("TA_GroundN", u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR))]
-    fire = code("""
-float U=UV.x, Run=UV.y+floor(Verder*255.+.5)*4., Half=How.x, Steil=How.y, Klok=View.GameTime, Ver=length(Cam-WP)*.01;
-float2 grond=WP.xy*.01; float4 a=TA.Sample(TASampler,float3(grond/6.5,24.)), b=TB.Sample(TBSampler,float3(grond/6.5,24.)), a2=TA.Sample(TASampler,float3(grond.yx/2.3+.37,24.)), b2=TB.Sample(TBSampler,float3(grond.yx/2.3+.37,24.));
-float Ruw=saturate((a2.a-.5)*1.6+.5), Hoog=saturate(a2.a*.6+a.a*.4);
-float3 Gloed; float Korst,Gat;
-""" + (HERE / "vuur" / "stroom.hlsl").read_text(encoding="utf8") + """
-Glow=Gloed*lerp(Dag,Nachts,Nacht); Open_=Gat;
-float2 lean=(b.rg*2.-1.)*.5+(b2.gr*2.-1.)*.9; Lean=normalize(normalize(N)+float3(lean*Korst*1.3,0.));
-Rough=lerp(.55,lerp(b.b,b2.b,.5),Korst);
-return lerp(a.rgb,a2.rgb,.6)*Korst*lerp(.62,1.,smoothstep(.9,1.6,abs(U)))*lerp(.45,1.15,Hoog);""", {
-        "UV": node("TextureCoordinate", coordinate_index=0), "How": node("TextureCoordinate", coordinate_index=1), "Heet": (vc, "R"), "Verder": (vc, "G"), "WP": node("WorldPosition"), "Cam": node("CameraPositionWS"), "N": node("VertexNormalWS"),
-        "TA": land[0], "TB": land[1], "Nacht": dial("Night", SKY), "Dag": number("Dag", 3.2), "Nachts": number("Nachts", 1.9)}, 3, {"Glow": 3, "Open_": 1, "Lean": 3, "Rough": 1})
-    prop((fire, "return"), MP.MP_BASE_COLOR); prop((fire, "Glow"), MP.MP_EMISSIVE_COLOR); prop((fire, "Open_"), MP.MP_OPACITY_MASK); prop((fire, "Lean"), MP.MP_NORMAL); prop((fire, "Rough"), MP.MP_ROUGHNESS)
-
-
-def kraag():
-    """Water that runs over the brim of a bowl and falls (Waterkraag in IslandLavaStroom.inl, Tools/vuur/kraag.hlsl). UV0: metres along the brim and metres fallen; UV1: how far it falls."""
-    see = code("""
-float Boog=UV.x, Val=UV.y, Diep=How.x, Klok=View.GameTime; float3 to=Cam-WP; float Ver=length(to)*.01; to=normalize(to); float3 n=normalize(N); float Schuin=abs(dot(n,to));
-float Dek,Wit,Zij;
-""" + (HERE / "vuur" / "kraag.hlsl").read_text(encoding="utf8") + """
-A=Dek*saturate((14000.-length(Cam-WP))/3000.);
-float3 langs=normalize(cross(float3(0,0,1),n)); float3 rond=normalize(n*sqrt(saturate(1.-Zij*Zij))+langs*Zij); float against=saturate(dot(-to,SunWay.xyz));
-float3 c=SkyTint.rgb*(.42+.50*Wit)+SunTint.rgb*(Wit*(.22+.30*saturate(dot(rond,SunWay.xyz)))+.9*pow(saturate(dot(rond,normalize(SunWay.xyz+to))),36.)+.5*pow(against,6.)*Wit);
-return c*float3(.95,1.,1.03);""", {
-        "UV": node("TextureCoordinate", coordinate_index=0), "How": node("TextureCoordinate", coordinate_index=1), "WP": node("WorldPosition"), "Cam": node("CameraPositionWS"), "N": node("VertexNormalWS"),
-        "SunWay": dial("SunWay", SKY), "SunTint": dial("SunTint", SKY), "SkyTint": dial("SkyTint", SKY)}, 3, {"A": 1})
-    prop((see, "return"), MP.MP_EMISSIVE_COLOR); prop((see, "A"), MP.MP_OPACITY)
+struct Barst {
+  float2 los(float2 i) { return frac(sin(float2(dot(i,float2(127.1,311.7)),dot(i,float2(269.5,183.3))))*43758.5453); }
+  float rand(float2 p,float t) {
+    float2 i=floor(p),f=p-i; float a=9.,b=9.;
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {
+      float2 h=los(i+float2(x,y)); float2 d=float2(x,y)+.5+.42*sin(float2(t,t*1.1)+6.2832*h)-f; float n=length(d);
+      if(n<a) { b=a; a=n; } else b=min(b,n);
+    }
+    return b-a;
+  }
+} S;
+float t=View.GameTime; float2 off=(WP.xy-Mid.xy)*.01, p=off/13.;
+float2 w=p+float2(.30*sin(p.y*2.3+t*.11)+.13*sin(p.y*5.9+p.x*3.1),.30*sin(p.x*2.1-t*.09)+.13*sin(p.x*6.7-p.y*2.7));
+float big=S.rand(w+t*float2(.012,.008),t*.13), fine=S.rand(w*2.9+float2(7.,-t*.02),t*.2);
+float round_=length(off)/43.5; float shore=round_<1.2?smoothstep(.86,1.,round_):0.;
+float well=smoothstep(.25,1.,.5+.5*sin(p.x*1.3+t*.07)*sin(p.y*1.1-t*.05)+.25*sin(p.x*2.7+p.y*2.2+t*.1));
+float wide=.07+.30*well+.35*shore;
+float c=saturate(smoothstep(wide,wide*.12,big)+.55*smoothstep(.16,0.,fine)*(.25+.75*well)), hot=saturate(smoothstep(wide*.5,0.,big)*(.6+.6*well));
+Glow=float3(c*(1.+2.6*hot)+.05,.05*c+.42*c*c+1.1*hot*hot,.004*c+.03*c*c+.16*hot*hot)*Kracht;
+return float3(.035,.028,.028)*(.6+.8*frac(big*3.));""", {"WP": node("WorldPosition"), "Mid": node("ObjectPositionWS"), "Kracht": node("ScalarParameter", parameter_name="Kracht", default_value=1.2)}, 3, {"Glow": 3})
+    prop((lake, "return"), MP.MP_BASE_COLOR); prop((lake, "Glow"), MP.MP_EMISSIVE_COLOR); prop(number("Roughness", .85), MP.MP_ROUGHNESS)
 
 
 def number(name, value):
@@ -318,9 +291,7 @@ SLOTS = {"M_Vonk": (vonk, dict(two_sided=True, blend_mode=u.BlendMode.BLEND_ADDI
          "M_Damp": (damp, dict(two_sided=True, blend_mode=u.BlendMode.BLEND_TRANSLUCENT, shading_model=u.MaterialShadingModel.MSM_UNLIT), ()),
          "M_Gloed": (gloed, dict(two_sided=True, blend_mode=u.BlendMode.BLEND_ADDITIVE, shading_model=u.MaterialShadingModel.MSM_UNLIT), ()),
          "M_Spoor": (spoor, dict(material_domain=u.MaterialDomain.MD_DEFERRED_DECAL, blend_mode=u.BlendMode.BLEND_TRANSLUCENT), ()),
-         "M_Lavameer": (meer, dict(used_with_instanced_static_meshes=True, tangent_space_normal=False), ("meer",)),
-         "M_LavaStroom": (stroom, dict(two_sided=True, blend_mode=u.BlendMode.BLEND_MASKED, tangent_space_normal=False), ("stroom",)),
-         "M_Kraag": (kraag, dict(two_sided=True, blend_mode=u.BlendMode.BLEND_TRANSLUCENT, shading_model=u.MaterialShadingModel.MSM_UNLIT), ("kraag",))}
+         "M_Lavameer": (meer, dict(used_with_instanced_static_meshes=True), ())}
 for name, (build, props, texts) in SLOTS.items():
     mark = hashlib.sha1((whole + "".join((HERE / "vuur" / (t + ".hlsl")).read_text(encoding="utf8") for t in texts)).encode()).hexdigest()
     path = DEST + "/" + name

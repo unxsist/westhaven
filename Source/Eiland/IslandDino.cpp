@@ -555,13 +555,13 @@ void Dinos::Eggs(Game&,double dt)
     if(crack>4.2) { hatched|=1<<hatching; b.what=Do::Follow; b.z=z; b.clock=0.; b.stuck=0.; hatching=-1; crack=0.; }
 }
 
-Dinos::Seat Dinos::Sits(int which,double far) const
+Dinos::Seat Dinos::Sits() const
 {
-    const Beast& b=all[size_t(std::clamp(which,0,Count-1))]; const dino::Rig& r=dino::Skeleton(b.breed);
+    const Beast& b=all[size_t(std::clamp(mount,0,Count-1))]; const dino::Rig& r=dino::Skeleton(b.breed);
     const double c=std::cos(b.body.Where().yaw),s=std::sin(b.body.Where().yaw);
     const auto way=[&](const dino::M3& m,V3 v) { const V3 d{m.m[0][0]*v.x+m.m[0][1]*v.y+m.m[0][2]*v.z,m.m[1][0]*v.x+m.m[1][1]*v.y+m.m[1][2]*v.z,m.m[2][0]*v.x+m.m[2][1]*v.y+m.m[2][2]*v.z}; return V3{-d.y*c+d.x*s,-d.y*s-d.x*c,d.z}; };
     if(b.what==Do::Slide) {
-        V3 p=b.body.Slide(far); const V3 q=b.body.Slide(std::min(1.,far+.035)),o=b.body.Slide(std::max(0.,far-.035));
+        V3 p=b.body.Slide(slide); const V3 q=b.body.Slide(std::min(1.,slide+.035)),o=b.body.Slide(std::max(0.,slide-.035));
         V3 f{q.x-o.x,q.y-o.y,q.z-o.z}; double l=std::max(1.e-6,std::sqrt(f.x*f.x+f.y*f.y+f.z*f.z)); f={f.x/l,f.y/l,f.z/l};
         if(b.clock<TurnRound) {
             const dino::M3 m=b.body.Turn(b.body.head); const V3 w=way(m,{0.,-1.,0.}),t=b.body.World(b.body.head,{r.seat[0],r.seat[1],r.seat[2]}); const double k=Soft(b.clock/TurnRound);
@@ -611,7 +611,7 @@ Dinos::Offer Dinos::Near(const Game& g) const
     const Beast& tall=all[size_t(Lang)];
     if(tall.what==Do::Bow && tall.clock>1.4) { const V3 q=tall.body.Mouth(); if(std::hypot(q.x-p.x,q.y-p.y)<4.2 && q.z<p.z+2.6) return Offer::Climb; }
     if(std::hypot(p.x-dino::Melons.X(),p.y-dino::Melons.Y())<4.8 && !melon.flies) { const Beast& r=all[size_t(Rex)]; if((r.what==Do::Sit || r.what==Do::Stand || r.what==Do::Walk) && std::hypot(r.x-p.x,r.y-p.y)<19. && metRex) return Offer::Melon; }
-    for(int i=Tric;i<Stego;i++) if(!all[size_t(i)].taken && Gap(all[size_t(i)],p.x,p.y)<1.7 && std::abs(p.z-all[size_t(i)].z)<1.6) return Offer::Mount;
+    for(int i=Tric;i<Stego;i++) if(Gap(all[size_t(i)],p.x,p.y)<1.7 && std::abs(p.z-all[size_t(i)].z)<1.6) return Offer::Mount;
     for(int i=0;i<Count;i++) { const Beast& b=all[size_t(i)]; if(b.breed==Breed::Ptero || (b.breed==Breed::Baby && b.what!=Do::Follow && b.what!=Do::Home) || b.what==Do::Race) continue; if(b.stroke<=0. && b.breed!=Breed::Lang && Gap(b,p.x,p.y)<(b.breed==Breed::Rex?1.9:Small(b.breed)?1.:1.5)) return Offer::Stroke; }
     return Offer::Nothing;
 }
@@ -625,7 +625,7 @@ bool Dinos::Use(Game& g)
     case Offer::Down: { Beast& b=all[size_t(Lang)]; if(b.clock>.4) { b.what=Do::Slide; b.clock=0.; slide=0.; slideV=.2; cheer=9.; const V3 h=b.body.Mouth(); Tell(Say::Whee,h.x,h.y,h.z,1.,-1); } return true; }
     case Offer::Climb: { Beast& b=all[size_t(Lang)]; on=Neck; mount=Lang; since=0.; turned=0.; b.what=Do::Lift; b.clock=0.; ++rides; const V3 h=b.body.Mouth(); Tell(Say::Song,h.x,h.y,h.z,1.,Lang); Tell(Say::Mount,p.x,p.y,p.z,1.,Lang); blobs.clear(); g.sound=Cue::Switch; return true; }
     case Offer::Mount: {
-        int best=Tric; if(all[size_t(Tric)].taken || (!all[size_t(Tric+1)].taken && Gap(all[size_t(Tric+1)],p.x,p.y)<Gap(all[size_t(Tric)],p.x,p.y))) best=Tric+1;
+        int best=Tric; if(Gap(all[size_t(Tric+1)],p.x,p.y)<Gap(all[size_t(Tric)],p.x,p.y)) best=Tric+1;
         Beast& b=all[size_t(best)]; on=Horns; mount=best; since=0.; b.what=Do::Carry; b.clock=b.vz=b.tired=0.; b.call=0.; ++rides; ++mounts; Tell(Say::Mount,p.x,p.y,p.z,1.,best); const V3 h=b.body.Mouth(); Tell(Say::Snort,h.x,h.y,h.z,1.,best); blobs.clear(); g.sound=Cue::Switch; return true; }
     case Offer::Melon: {
         Beast& b=all[size_t(Rex)]; b.what=Do::Catch; b.clock=0.; b.speed=0.; melon={}; melon.flies=true; melon.x=p.x+.3*std::cos(p.yaw); melon.y=p.y+.3*std::sin(p.yaw); melon.z=p.z+1.05;
@@ -668,7 +668,7 @@ void Dinos::Step(Game& g,const Control& c,double dt)
     }
     if(melon.flies) {
         melon.t+=dt; melon.x+=melon.vx*dt; melon.y+=melon.vy*dt; melon.vz-=9.81*dt; melon.z+=melon.vz*dt; melon.spin+=dt*7.;
-        if(melon.t>=melon.took) { melon.flies=false; fed+=melon.his; }
+        if(melon.t>=melon.took) { melon.flies=false; ++fed; }
     }
     if(out>560. && !him.flies) return;
     // The small ones: do they run along?
@@ -681,7 +681,7 @@ void Dinos::Step(Game& g,const Control& c,double dt)
     }
     Eggs(g,dt);
     for(int i=0;i<Count;i++) {
-        Beast& b=all[size_t(i)]; if(b.led>=0 && i!=mount) continue;
+        Beast& b=all[size_t(i)];
         if(b.breed==Breed::Ptero) { Fly(g,b,i,dt); continue; }
         if(i==mount && on==Horns) Trot(g,c,b,dt);
         else if(i==Rex) King(g,b,dt);
@@ -727,7 +727,7 @@ void Dinos::Show(Game& g,double dt)
         const double d=std::hypot(b.x-him.x,b.y-him.y); b.lag+=dt;
         if(d>300. && i!=mount && ((beatAt+i)&1)) continue;
         dino::Place p=b.at; p.x=b.x; p.y=b.y; p.z=b.z; p.yaw=b.yaw; p.scale=b.scale; p.speed=b.speed; p.pitch=b.pitch; p.bank=b.bank; p.flying=b.breed==Breed::Ptero;
-        const bool jumps=((i==mount && on==Horns) || b.led>=0) && b.tired>0.; if(jumps) { p.z+=b.tired; p.flying=true; }
+        const bool jumps=i==mount && on==Horns && b.tired>0.; if(jumps) { p.z+=b.tired; p.flying=true; }
         const int falls=b.body.falls, beats=b.body.beats; const bool built=i==mount || b.what==Do::Follow || b.what==Do::Race;
         if(built) b.body.Step(p,b.feel,b.lag,[&](double x,double y) { return g.Floor(x,y,b.z+.8*b.scale*b.body.high); });
         else b.body.Step(p,b.feel,b.lag,[&](double x,double y) { return Land(x,y); });

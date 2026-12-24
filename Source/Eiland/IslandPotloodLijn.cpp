@@ -279,7 +279,7 @@ double World::Off(double x,double y) const
     }
     return best;
 }
-World::Room World::Ask(const Game& g,const Spec& s,double x,double y,double z,bool grade,int way,int slab) const
+World::Room World::Ask(const Game& g,const Spec& s,double x,double y,double z,bool grade,int way) const
 {
     Room r;
     r.ground=Surface(x,y);
@@ -310,8 +310,8 @@ World::Room World::Ask(const Game& g,const Spec& s,double x,double y,double z,bo
             const double up=b.top+.3+foot-at,down=at-(b.low-s.above-.3);
             const bool below=b.low-s.above-.3>r.ground+s.clear+s.heart;
             if(r.under) { r.through=r.through || at<b.top; return; }
-            if(up<=8. && !(below && (slab?slab<0:down<up))) { r.low=std::max(r.low,at+up); r.built=std::max(r.built,r.low); higher=true; }
-            else if(below && (down<8. || slab<0)) r.high=std::min(r.high,at-down);
+            if(up<=8. && !(below && down<up)) { r.low=std::max(r.low,at+up); r.built=std::max(r.built,r.low); higher=true; }
+            else if(below && down<8.) r.high=std::min(r.high,at-down);
             else r.through=true;
         });
         if(!higher) break;
@@ -332,7 +332,7 @@ void Look(const Game& g,const Pencil& all,const Spec& s,int own,int firm,const s
     o.low.assign(size_t(n),-Never); o.high.assign(size_t(n),Never); o.through.assign(size_t(n),0);
     std::vector<uint8_t> under(size_t(n),0); std::vector<double> ground(size_t(n),0.),built=ground;
     // A road it goes over as a whole or under as a whole, not half and half.
-    std::vector<int8_t> way(size_t(n),0); int8_t before=0; int last=0; double level=0.;
+    std::vector<int8_t> way(size_t(n),0);
     for(int k=0;k<n;) {
         // Over it if that can still be done from where the line is now; if not, and it can get below it, under it: never up through the middle.
         double crown=0.,sum=0.,first=0.,short1=-Never; int m=k; bool low=true;
@@ -342,34 +342,13 @@ void Look(const Game& g,const Pencil& all,const Spec& s,int own,int firm,const s
         }
         if(m==k) { k++; continue; }
         const bool wants=sum/(m-k)>-5.,high=short1<2.5 || start>first+.5;
-        int8_t to=wants?(high || !low?1:-1):(low || !high?-1:1);
-        // A hairpin of a mountain road: over the one half and under the other needs room between the two, otherwise it takes both the same way.
-        if(before && before!=to && 5.+1.6+s.heart+s.below+s.above+(before>0?level-crown:crown-level)>.6*std::min(s.up,s.down)*std::max(0,k-last-6)) to=before;
-        for(;k<m;k++) way[size_t(k)]=to;
-        before=to; last=m; level=crown;
+        const int8_t to=wants?(high || !low?1:-1):(low || !high?-1:1); for(;k<m;k++) way[size_t(k)]=to;
     }
     for(int k=0;k<n;k++) {
         const Step& p=plan[size_t(k)];
         const bool grade=(startGrade && k<14) || (endGrade && k>n-15);
         const World::Room r=all.Table().world.Ask(g,s,p.x,p.y,aim[size_t(k)],grade,way[size_t(k)]);
         o.low[size_t(k)]=r.low; o.high[size_t(k)]=r.high; o.through[size_t(k)]=r.through; under[size_t(k)]=r.under; ground[size_t(k)]=r.ground; built[size_t(k)]=r.built;
-    }
-    // What hangs in the air (a roof, a platform, a bridge of planks) it goes under as a whole or over as a whole as well: under it where it fits everywhere, otherwise over it.
-    for(int k=0;k<n;k++) if(!way[size_t(k)] && o.high[size_t(k)]<Never) {
-        const auto torn=[&](int a,int b) { double top=Never,floor=-Never; for(int j=a;j<=b;j++) if(!way[size_t(j)]) { top=std::min(top,o.high[size_t(j)]); if(built[size_t(j)]>-Never) floor=std::max(floor,built[size_t(j)]); } return floor>top; };
-        const int a=std::max(0,k-12); int b=std::min(n-1,k+12);
-        if(!torn(a,b)) continue;
-        for(int slab=-1;slab<2;slab+=2) {
-            for(int j=a;j<=b;j++) if(!way[size_t(j)]) {
-                const Step& p=plan[size_t(j)]; const World::Room r=all.Table().world.Ask(g,s,p.x,p.y,aim[size_t(j)],(startGrade && j<14) || (endGrade && j>n-15),0,slab);
-                o.low[size_t(j)]=r.low; o.high[size_t(j)]=r.high; o.through[size_t(j)]=r.through; under[size_t(j)]=r.under; built[size_t(j)]=r.built;
-            }
-            // And from under it, it must be able to climb out again as fast as the ground does.
-            bool stuck=torn(a,b); const double climb=.55*std::min(s.up,s.down);
-            for(int i=a;i<=b && !stuck;i++) if(!way[size_t(i)] && o.high[size_t(i)]<Never) for(int j=a;j<=b && !stuck;j++) stuck=!way[size_t(j)] && !under[size_t(j)] && o.low[size_t(j)]>o.high[size_t(i)]+climb*std::abs(i-j);
-            if(!stuck) break;
-        }
-        k=b;
     }
     // Under a road, and only then up: the ground beside it does not lift it before it can be there, or it would come up through the road.
     const double ramp=.45*std::min(s.up,s.down);

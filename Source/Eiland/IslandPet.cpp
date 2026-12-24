@@ -227,18 +227,16 @@ bool Pet::Hidden(const Game& g,double px,double py,double pz) const
 void Pet::Lay(const Game& g)
 {
     const Pose& he=g.fleet[Foot];
-    const bool mounted=g.dinos.on==Dinos::Horns || g.dieren.OpLand();            // up on a dinosaur: the dog trots along beside it
+    const bool mounted=g.dinos.on==Dinos::Horns;            // up on a dinosaur: the dog trots along beside it
     const bool walks=g.active==Foot && g.riding<0 && (!g.Hauled() || mounted) && !g.space.Busy() && !g.chute && !g.skydive && g.hoist<=0.;
     if(!walks || g.airborne) { flew=true; return; }
     const Crumb& last=crumbs[size_t((laid+Trail-1)%Trail)];
-    double hx=he.x,hy=he.y,hz=he.z;
-    if(g.dieren.Hoedt(hx,hy,hz)) { hz=g.Floor(hx,hy,hz+.6); if(g.Obstructed(hx,hy,hz+.05,Wide,.8)) { const auto& b=g.dieren.Onder(); hx=b.x; hy=b.y; hz=g.Floor(hx,hy,b.z+.6); } }
-    const double gone=laid?std::hypot(hx-last.x,hy-last.y):9.,up=laid?hz-last.z:0.;
-    const bool wetNow=g.Swimming() || (g.dieren.OpLand() && g.dieren.Onder().swims);
+    const double gone=laid?std::hypot(he.x-last.x,he.y-last.y):9.,up=laid?he.z-last.z:0.;
+    const bool wetNow=g.Swimming();
     if(laid && gone<.36 && std::abs(up)<.3) { if(gone<.1) flew=false; return; }
     Crumb& next=crumbs[size_t(laid%Trail)];
-    next.x=hx; next.y=hy; next.z=wetNow?(g.dieren.Busy()?g.Water(hx,hy,hz):g.tide+g.crest):hz; next.wet=wetNow;
-    if(mounted && !g.dieren.Busy()) { next.x-=3.1*std::sin(he.yaw); next.y+=3.1*std::cos(he.yaw); next.z=g.Floor(next.x,next.y,he.z-1.4); if(g.Obstructed(next.x,next.y,next.z+.05,Wide,.8)) { next.x=he.x; next.y=he.y; } }
+    next.x=he.x; next.y=he.y; next.z=wetNow?g.tide+g.crest:he.z; next.wet=wetNow;
+    if(mounted) { next.x-=3.1*std::sin(he.yaw); next.y+=3.1*std::cos(he.yaw); next.z=g.Floor(next.x,next.y,he.z-1.4); if(g.Obstructed(next.x,next.y,next.z+.05,Wide,.8)) { next.x=he.x; next.y=he.y; } }
     next.hop=flew && (std::abs(up)>Kerb || gone>1.1);
     flew=false;
     ++laid;
@@ -578,13 +576,6 @@ void Pet::Idle(Game& g,double dt)
     switch(doing) {
     case Doing::Stroke: {
         stroking-=dt;
-        if(strokedBy>=0) {
-            // It sits down for a friend of his: he himself has his hands free.
-            speed=Toward(speed,0.,14.*dt); yaw=Wrap(yaw+std::clamp(Wrap(std::atan2(byY-y,byX-x)-yaw),-dt*3.,dt*3.)); Look(byX,byY,byZ+.75);
-            mood.sit=1.; mood.stroke=std::min(1.,stroking*3.); mood.wag=1.; mood.happy=.6; hurry+=dt; if(hurry>.42) { hurry=0.; ++hearts; }
-            if(stroking<=0.) { doing=Doing::Nothing; strokedBy=-1; idle=2.5; Speak(1,1.15); happy=2.; }
-            return;
-        }
         speed=Toward(speed,0.,14.*dt);
         const double to=std::atan2(he.y-y,he.x-x);
         yaw=Wrap(yaw+std::clamp(Wrap(to-yaw),-dt*3.,dt*3.));
@@ -1007,7 +998,7 @@ bool Pet::AtFair(Game& g,double dt)
 {
     const Park& fair=g.fair;
     const pen::Line* line=g.pencil.Riding(); const int beside=line?pen::Beside(*line,g.pencil.seat):-1;      // on a line he drew himself, in the seat next to his
-    if(!fair.Busy() && !line && g.dinos.on!=Dinos::Neck && !(g.dieren.Busy() && !g.dieren.OpLand())) {         // on the neck of the long-neck: it sits below and looks up
+    if(!fair.Busy() && !line && g.dinos.on!=Dinos::Neck) {         // on the neck of the long-neck: it sits below and looks up
         if(thrills) { thrills=false; Leave(g); happy=6.; Speak(3,1.35); }
         else if(sitsBy) { happy=5.; Speak(1,1.25); }
         sitsBy=false;
@@ -1116,15 +1107,9 @@ bool Pet::Stroke(Game& g)
 {
     if(!strokable || doing==Doing::Stroke) return doing==Doing::Stroke;
     (void)g;                                                      // he turns to it himself, in Idle
-    doing=Doing::Stroke; stroking=2.8; hurry=.2; speed=0.; strokedBy=-1;
+    doing=Doing::Stroke; stroking=2.8; hurry=.2; speed=0.;
 
     return true;
-}
-
-void Pet::Loved(int who,double fx,double fy,double fz)
-{
-    if(!on || where!=Where::Walking || ride>=0 || doing==Doing::Stroke || std::hypot(fx-x,fy-y)>4. || std::abs(fz-z)>2.) return;
-    doing=Doing::Stroke; stroking=2.8; hurry=.2; speed=0.; strokedBy=who; byX=fx; byY=fy; byZ=fz;
 }
 
 // ---------------------------------------------------------------- every step
@@ -1146,10 +1131,9 @@ void Pet::Step(Game& g,const Control& c,double dt)
     // He was somewhere else all at once: the map, a restart. Then so is the dog.
     const double jumped=std::hypot(he.x-hisX,he.y-hisY)+std::abs(he.z-hisZ);
     const bool swapped=int(g.active)!=rideWas;
-    const bool carried=g.space.Busy() || (g.Hauled() && g.dinos.on!=Dinos::Horns && !g.dieren.Busy());
+    const bool carried=g.space.Busy() || (g.Hauled() && g.dinos.on!=Dinos::Horns);
     if(jumped>26. && !swapped && foot && !carried && clock>.5) { laid=0; if(where!=Where::Home || met) { if(where!=Where::Falling || !g.skydive) Return(g,true); } }
     hisX=he.x; hisY=he.y; hisZ=he.z;
-    if(g.klein.Hond(g,*this,dt)) { rideWas=int(g.active); return; }      // he is as small as a mouse: IslandKleinDier.cpp
 
     if(where==Where::Home) {
         // In front of its kennel. It hears him, gets up and runs to him.

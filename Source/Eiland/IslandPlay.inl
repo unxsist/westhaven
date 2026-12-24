@@ -369,7 +369,7 @@ void FIslandBuilder::FloatingRamp(const Ramp& R)
         Put(Cylinder,0xf4c21c,{R.y+S*(R.half-.6),(R.start+End)*.5,.05},{1.6,1.6,R.run*.92},FRotator(90.,90.,0.));
         for(int k=1;k<=3;k++) {
             const double Y=R.start-R.dir*k*16.;
-            Put(Sphere,k%2?0xff5a14:0xf4f4f0,{R.y+S*(R.half+.7+k*.3),Y,.25},{1.1,1.1,1.1});
+            Put(Sphere,k%2?0xff5a14:0xf4f4f0,{R.y+S*(R.half+1.+k*.6),Y,.25},{1.1,1.1,1.1});
         }
     }
     for(int k=0;k<5;k++) {
@@ -562,8 +562,7 @@ void FIslandBuilder::Pickups()
         Hoop(X,-90.,Crossing(X)+5.,0.);
     }
     for(int i=0;i<12;i++) {
-        const CountryRoad& Up=RoadOf("pas"); double Turn=0.,Along=RoadLength(Up)*(i+.6)/12.6; if(const RoadSpan* In=RoadSpanAt(int(&Up-CountryRoads().data()),Along); In && In->look==2) Along=In->to+45.;      // not in a tunnel: the ring would stick through its roof (bruggen)
-        const Waypoint P=RoadAt(Up,Along,&Turn);
+        double Turn=0.; const Waypoint P=RoadAt(RoadOf("pas"),RoadLength(RoadOf("pas"))*(i+.6)/12.6,&Turn);
         Hoop(P.x,P.y,P.z+5.,Turn);
     }
     for(int i=0;i<8;i++) {

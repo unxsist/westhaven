@@ -143,7 +143,7 @@ def hondtruck():
     p.lathe(np.stack([np.cos(np.linspace(-PI / 2, PI / 2, 12)) * .155 + 1e-4, np.sin(np.linspace(-PI / 2, PI / 2, 12)) * .115], 1), "gloss", "#0c0c0e", 24, (2.76, 0, 2.70), hard=80)
     # the tongue hangs out beside his mouth
     t = curve([(2.40, .12, 2.27), (2.66, .16, 2.24), (2.80, .20, 2.10), (2.80, .22, 1.84)], 6)
-    p.sweep(t, np.array([(-.13, 0), (-.09, .03), (0, .02), (.09, .03), (.13, 0), (.09, -.03), (-.09, -.03)][::-1]), "gloss", "#ef6f8c", up=(1., 0, .4), hard=80)
+    p.sweep(t, np.array([(-.13, 0), (-.09, .03), (0, .02), (.09, .03), (.13, 0), (.09, -.03), (-.09, -.03)]), "gloss", "#ef6f8c", up=(1., 0, .4), hard=80)
     ring = Part()
     ring.lathe([(.70, -.10), (.775, -.08), (.79, 0), (.775, .08), (.70, .10)], "gloss", ROOD_, 40, hard=80)
     p.put(ring, [(.84, 0, 2.38)], R=roty(.62))
@@ -437,7 +437,7 @@ def sneeuwrand():
     c = np.stack([np.interp(t, L, np.append(path[:, 0], path[0, 0])), np.interp(t, L, np.append(path[:, 1], path[0, 1])), np.zeros(n)], 1)
     s = .72 + .5 * np.interp(np.arange(n), np.arange(0, n + 13, 13), np.append(rng.random(n // 13), [.5] * (len(np.arange(0, n + 13, 13)) - n // 13)))
     a = np.linspace(0, PI, 9)
-    p.sweep(c, np.stack([np.cos(a) * .62, np.sin(a) * .42 - .03], 1), "paint", "#eef5fb", closed=False, loop=True, caps=False, scale=s, hard=80)
+    p.sweep(c, np.stack([np.cos(a)[::-1] * .62, np.sin(a)[::-1] * .42 - .03], 1), "paint", "#eef5fb", closed=False, loop=True, caps=False, scale=s, hard=80)
     return p
 
 
@@ -477,7 +477,7 @@ def podium():
     for i in range(9):
         q = Part()
         q.lathe([(.0, 0), (.16, 0), (.17, .30), (.21, .34), (.21, .38)], "gloss", "#16181b", 18)
-        q.lathe([(.209, .372), (0, .372)], "lamp", ("#ffffff", "#ffd24a", "#ffffff", "#ff8a3a")[i % 4], 18)
+        q.lathe([(0, .372), (.19, .372)], "lamp", ("#ffffff", "#ffd24a", "#ffffff", "#ff8a3a")[i % 4], 18)
         p.put(q, [(x0 + .7, -8.8 + i * 2.2, 8.72)], R=roty(PI - .35))
     p.box(x0 + .1, x1 - .1, -y + .05, y - .05, 9.55, 9.72, "gloss", "#1a1c20", .03)
     # the wall behind: a big star and rays, of lamps
@@ -515,9 +515,9 @@ def trom(p, at, r, d, col, R=None, vel="#f4f2ea", rand=CHROOM):
     q = Part()
     q.lathe([(r, 0), (r * 1.01, d * .5), (r, d)], "gloss", col, 32)
     for z in (0., d):
-        q.lathe([(r * 1.0, z - .022), (r * 1.06, z - .02), (r * 1.06, z + .02), (r * .98, z + .026), (r * 1.0, z - .022)], "gloss", rand, 32)
-    q.lathe([(r * .99, d + .006), (0, d + .006)], "gloss", vel, 32)      # from outside in: a face to +z
-    q.lathe([(0, 0), (r * .99, 0)], "gloss", vel, 32)
+        q.lathe([(r * 1.0, z - .022), (r * 1.06, z - .02), (r * 1.06, z + .02), (r * .98, z + .026)], "gloss", rand, 32)
+    q.lathe([(0, d + .006), (r * .99, d + .006)], "gloss", vel, 32)
+    q.lathe([(r * .99, 0), (0, 0)], "gloss", vel, 32)
     for i in range(6):
         t = 2 * PI * i / 6
         q.cyl((math.cos(t) * r * 1.045, math.sin(t) * r * 1.045, .02), (math.cos(t) * r * 1.045, math.sin(t) * r * 1.045, d - .02), .011, "gloss", rand, 6)
@@ -526,7 +526,7 @@ def trom(p, at, r, d, col, R=None, vel="#f4f2ea", rand=CHROOM):
 
 def bekken(p, at, r, tilt=0., stand=True):
     q = Part()
-    q.lathe([(0, .055), (r * .18, .045), (r * .24, .018), (r * .7, .006), (r, -.008), (r * .7, .0), (r * .24, .010), (0, .030)][::-1], "goud", "#ffffff", 36, hard=80)
+    q.lathe([(0, .055), (r * .18, .045), (r * .24, .018), (r * .7, .006), (r, -.008), (r * .7, .0), (0, .03)], "goud", "#ffffff", 36, hard=80)
     p.put(q, [at], R=roty(tilt))
     if stand:
         p.cyl((at[0], at[1], 0), (at[0], at[1], at[2] + .06), .014, "gloss", CHROOM, 8)

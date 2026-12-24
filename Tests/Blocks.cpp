@@ -4,10 +4,6 @@
 // bends (WallAlong) lets nobody through and stops nobody who drives along it.
 #include "IslandSim.h"
 #include "IslandView.h"
-#include "IslandSolid.h"
-#include "IslandBiomes.h"
-#include <set>
-#include <string>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -201,34 +197,11 @@ static int Bend(const Game& fresh,int sort,double& most)
     std::printf("  %s: %d runs, %d held up, %.1f m on average\n",sort==0?"along one straight block":sort==1?"along a straight row   ":"along a bending row    ",runs,hung,most);
     return hung;
 }
-// Every tree that grows in the open country stops him where its trunk is drawn (23 Dec: he walked straight through 1995 giants of 7 m thick, because
-// their model was in no table). A new model fails here until Tools/Cuts.cpp has seen it.
-static void Trees(const Game& fresh)
-{
-    std::set<std::string> done; int giants=0,posts=0;
-    for(const flora::Plant& p:flora::Plants()) {
-        const std::string model=p.model,name="SM_"+model+(model.find("tree_spook_")==0?"_foliage":"_wood"); if(model.find("tree_")!=0 || p.trunk<.12 || !done.insert(model).second) continue;
-        double x=0.,y=0.; const double trunk=TrunkOf(name,x,y); const bool giant=GiantTree(name);
-        // One that never goes down has no post, so it must be a wall. Every other one has a post, and that must be as thick as it is drawn (below).
-        if(p.rock) need(giant,("a giant is a wall: "+model).c_str(),p.trunk,trunk);
-        if(!giant) { ++posts; need(trunk>.5*p.trunk && trunk<4.*p.trunk && std::hypot(x,y)<1.6,("its trunk is known: "+model).c_str(),p.trunk,trunk,x,y); continue; }
-        ++giants;
-        auto g=Yard(fresh,0.,9); for(const Cut& c:*CutsOf(name)) { Block b{Cx+c.x,Cy+c.y,c.halfX,c.halfY,Up+c.high,Up+c.low}; b.turn=c.turn; b.firm=true; g->walls.push_back(b); }
-        const bool lies=model.find("_dood")!=std::string::npos || model.find("_val")!=std::string::npos; int through=0; double least=1e9;
-        for(int k=0;k<24;k++) {
-            const double way=k*Pi/12.; Pose q; q.x=Cx-14.*std::cos(way); q.y=Cy-14.*std::sin(way); q.z=Up; q.yaw=way; g->active=Foot; g->fleet[Foot]=q; g->airborne=false;
-            Control go; go.go=1.; go.boost=true; go.viewYaw=way; double near=1e9; for(int i=0;i<60*3;i++) { g->Step(go,1./60.); near=std::min(near,std::hypot(g->Player().x-Cx,g->Player().y-Cy)); }
-            /* the strangler fig is hollow, and has a door */ least=std::min(least,near); through+=near<(lies?.1:.7*p.trunk);
-        }
-        need(through<=(lies?4:model=="tree_wurg_a"?8:0),("he does not walk into the wood: "+model).c_str(),through,least,p.trunk);
-    }
-    std::printf("trees: %d giants he walks round, %d trunks\n",giants,posts); need(giants>=8 && posts>=90,"the trees are there",giants,posts);
-}
 int main()
 {
     std::mt19937 dice(7);
     auto fresh=std::make_unique<Game>();
-    Shapes(dice); Finding(*fresh,dice); Alike(*fresh); Trees(*fresh);
+    Shapes(dice); Finding(*fresh,dice); Alike(*fresh);
     double far[3]; const int held[3]={Bend(*fresh,0,far[0]),Bend(*fresh,1,far[1]),Bend(*fresh,2,far[2])};
     need(held[1]<=held[0]+1 && held[2]<=held[0]+2,"nobody is held up on the joints",held[0],held[1],held[2]);
     need(far[1]>.9*far[0] && far[2]>.7*far[0],"he gets on along it",far[0],far[1],far[2]);

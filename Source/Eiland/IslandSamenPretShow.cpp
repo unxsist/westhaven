@@ -64,7 +64,6 @@ bool AIslandPilot::SamenGathered() const
 void AIslandPilot::HeroGrows(double Dt)
 {
     const double Goal=SamenTall(Game.words.me,Saga.look.grown?1.28:1.);      // out of the chest for two: a giant, or as small as his dog
-    if(Game.klein.on) { HeroTall=KleinTall(); HeroGrow=0.; return; }             // a mouse or a tower: IslandKlein.h
     if(Dt<=0. || !bDress) { HeroTall=Goal; HeroGrow=0.; return; }
     const double Step=FMath::Min(Dt,.05); HeroGrow+=((Goal-HeroTall)*170.-HeroGrow*13.)*Step; HeroTall=FMath::Clamp(HeroTall+HeroGrow*Step,.35,2.4);     // in the dressing room he shoots up before his eyes
 }

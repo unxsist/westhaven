@@ -52,25 +52,6 @@ bool AIslandPilot::TownReady()
     return Ready;
 }
 
-// The movements are rows of a picture (T_town_*_bones, ImportHero.py), and the code counts on those rows. Whoever is sent past the end of an older
-// picture stands in his rest pose, arms wide and his head through the roof of his car. So that is looked at once, and said out loud.
-bool AIslandPilot::TownFits()
-{
-    static const bool Fits=[]{
-        if(!TownReady()) return false;
-        bool bAll=true; static const TCHAR* const Rigs[]={TEXT("man"),TEXT("woman"),TEXT("child")};
-        for(int r=0;r<3;r++) {
-            int Wants=0; for(const auto& Each:IslandTown::Rows[r]) Wants=FMath::Max(Wants,int(Each.First)+int(Each.Frames));
-            const auto* Card=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Generated/Hero/Textures/T_town_%s_bones.T_town_%s_bones"),Rigs[r],Rigs[r]),nullptr,LOAD_NoWarn|LOAD_Quiet);
-            const int Has=Card?int(Card->GetImportedSize().Y):0;
-            if(Has>=Wants) continue;
-            bAll=false; UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_MISSING T_town_%s_bones has %d rows, the code wants %d: Content/Generated/Hero is older than the code"),Rigs[r],Has,Wants);
-        }
-        return bAll;
-    }();
-    return Fits;
-}
-
 // Somebody new: who of them is it, and what does he do when he stands there?
 void AIslandPilot::CastTown(FFolk& One,int Nth,int Part)
 {
@@ -132,14 +113,10 @@ int AIslandPilot::TownCount() { return int(UE_ARRAY_COUNT(IslandTown::People)); 
 bool AIslandPilot::TownChild(const FFolk& F) { return F.Person>=0 && IslandTown::People[F.Person].Rig==2; }
 bool AIslandPilot::TownWoman(const FFolk& F) { return F.Person>=0 && IslandTown::People[F.Person].Rig==1; }
 
-bool AIslandPilot::TownSits(const FFolk& F) { return F.Burger!=-1?F.bSat:F.Does==uint8(EDo::Sit) || F.Does==uint8(EDo::Sittalk) || F.Does==uint8(EDo::Seatdrive) || F.Does==uint8(EDo::Rug); }
+bool AIslandPilot::TownSits(const FFolk& F) { return F.Burger!=-1?F.bSat:F.Does==uint8(EDo::Sit) || F.Does==uint8(EDo::Sittalk) || F.Does==uint8(EDo::Seatdrive); }
 
-bool AIslandPilot::TownBusy(const FFolk& F) { return F.Does==uint8(EDo::Swing) || F.Does==uint8(EDo::Photo) || F.Does==uint8(EDo::Kite) || OnStage(F) || F.Rolls!=Nothing || F.Round>0.; }
-void AIslandPilot::TownBeat(FFolk& F) const
-{
-    if(F.Does==uint8(EDo::Swing)) F.Frame=Game.time*30.;
-    else if(OnStage(F) && F.Clip==3) for(const FArtiest& One:Artiesten.All) if(One.Who>=0 && &Folk[One.Who]==&F && One.Stage==FArtiest::EStage::Plays) F.Frame=(One.What==FArtiest::EWhat::Soaps?One.T:One.T+6.)*30.;      // with the balls, the strings or the hoop
-}
+bool AIslandPilot::TownBusy(const FFolk& F) { return F.Does==uint8(EDo::Swing) || F.Does==uint8(EDo::Photo) || F.Rolls!=Nothing; }
+void AIslandPilot::TownBeat(FFolk& F) const { if(F.Does==uint8(EDo::Swing)) F.Frame=Game.time*30.; }
 
 // The swing: its axle is 2.05 m high, and it goes with the clip of whoever pushes (72 frames, his hands are out at the thirtieth).
 namespace town { double SwingAngle(double Time) { return .50*FMath::Cos((Time*30.-24.)/72.*2.*PI); } }
@@ -179,8 +156,8 @@ void AIslandPilot::TownNews(double Dt)
     if(Game.toastTime>N.ToastWas+.5 && (Game.toast==Toast::Star || Game.toast==Toast::AllStars || Game.toast==Toast::Strike || Game.toast==Toast::Goal || Game.toast==Toast::Rescue || Game.toast==Toast::Landed)) N.Bravo=0.;
     N.ToastWas=Game.toastTime;
     N.At={P.x,P.y};
-    // He comes over: a plane, a helicopter, a leap from a ramp, the zip line from giraffe to giraffe. From how high that is in the sky for them, 0 to 1.
-    N.Over=FMath::Clamp((P.z-FMath::Max(0.,Surface(P.x,P.y))-6.)/6.,0.,1.)*(!OnFoot || Game.airborne || Game.Sliding()?1.:0.);         // (Sliding: on a zip line over the roofs as well)
+    // He comes over: a plane, a helicopter, a leap from a ramp. From how high that is in the sky for them, 0 to 1.
+    N.Over=FMath::Clamp((P.z-FMath::Max(0.,Surface(P.x,P.y))-6.)/6.,0.,1.)*(!OnFoot || Game.airborne?1.:0.);
     // Something silly: his car lies on its roof, or he drops into the water with a splash.
     N.Oops+=Dt;
     const double Tumbles=!OnFoot && FMath::Abs(FMath::FindDeltaAngleRadians(0.,P.bank))>1.3 && P.z-FMath::Max(0.,Surface(P.x,P.y))<4.?1.:0., Wet=OnFoot && Game.Swimming()?1.:0.;
@@ -214,7 +191,7 @@ void AIslandPilot::InviteTown()
     TArray<FCome> All;
     for(int i=0;i<Folk.Num();i++) {
         const FFolk& F=Folk[i];
-        if(F.Person<0 || F.Rolls!=Nothing || F.Mate>=0 || F.Leash>=0 || (F.bDeck && F.Burger<0) || F.bAway || F.bBrolly || TownSits(F) || TownBusy(F) || FMath::Abs(F.Height-P.z)>1.2) continue;      // whoever lives in the town (Burger) comes too
+        if(F.Person<0 || F.Rolls!=Nothing || F.Mate>=0 || F.Leash>=0 || F.bDeck || TownSits(F) || TownBusy(F) || FMath::Abs(F.Height-P.z)>1.2) continue;
         const double Far=FVector2D::Distance(F.Spot,Him);
         if(Far<44.) All.Add({i,Far});
     }
@@ -252,7 +229,7 @@ void AIslandPilot::TownCall()
     News.Whistle=0.;
     if(Game.active!=Foot || News.Party>0. || Game.airborne || Game.Swimming() || Lore.WordsTime>0.) return;
     int Near=0;
-    for(const FFolk& F:Folk) if(F.Person>=0 && !F.bAway && !F.bBrolly && F.Rolls==Nothing && !TownSits(F) && FMath::Abs(F.Height-Game.Player().z)<2. && FVector2D::DistSquared(F.Spot,News.At)<26.*26.) Near++;
+    for(const FFolk& F:Folk) if(F.Person>=0 && F.Rolls==Nothing && !TownSits(F) && FMath::Abs(F.Height-Game.Player().z)<2. && FVector2D::DistSquared(F.Spot,News.At)<26.*26.) Near++;
     if(Near<4) return;
     InviteTown();
     News.Party=17.; News.Beat=.5; News.Note=0;
@@ -326,8 +303,7 @@ uint8 AIslandPilot::TownMood(const FFolk& F,uint8 Clip,double& Nods) const
 bool AIslandPilot::TownAnswers(FFolk& F,double Dt,double Dist,bool bFree,uint8& Do)
 {
     const auto& N=News;
-    const bool Child=IslandTown::People[F.Person].Rig==2, bRug=F.Does==uint8(EDo::Rug), Sits=TownSits(F) && !(bRug && (F.SayLeft>0. || N.Over>.5 || N.Bravo<3.5 || N.Oops<3.5 || N.Party>1.));      // from a rug they jump up, but not for every hello
-    const bool Rolls=F.Rolls!=Nothing || F.Round>0. || ((OnStage(F) || F.Does==uint8(EDo::Kite)) && F.bAct);      // (whoever has five balls in the air has no hand left)
+    const bool Child=IslandTown::People[F.Person].Rig==2, Sits=TownSits(F), Rolls=F.Rolls!=Nothing;
     F.SayLeft=FMath::Max(0.,F.SayLeft-Dt); F.Greeted+=Dt;
     const auto Start=[&](EDo What,double Long,bool bFace=true) { F.Say=uint8(What); F.SayLeft=Long; F.bFaces=bFace; };
     const double Late=.1+.45*F.Luck;                       // nobody is quite as quick as the next one
@@ -339,7 +315,6 @@ bool AIslandPilot::TownAnswers(FFolk& F,double Dt,double Dist,bool bFree,uint8& 
         else if(Dist<30. && N.Whistle>=Late && N.Whistle-Dt<Late && F.SayLeft<=0.) { if(F.Luck<.45 && Dist<16.) Start(EDo::Wave,2.6); else F.Calm=FMath::Max(F.Calm,2.2); }
         else if(Dist<(Game.rail.aboard>=0?80.:26.) && N.Horn>=Late && N.Horn-Dt<Late && F.SayLeft<=0. && F.Luck<.8) { Start(Child?EDo::Cheer:EDo::Wave,2.6); F.Greeted=0.; }
         else if(Dist<34. && N.Bravo>=Late && N.Bravo-Dt<Late && F.SayLeft<=0.) Start(F.Luck<.5?EDo::Cheer:EDo::Clap,2.8);
-        else if(const int Groet=F.SayLeft<=0.?DierGroet(F,Dist,Child):0) { Start(Groet==1?EDo::Cheer:Groet==2?EDo::Photo:Groet==3?EDo::Hop:EDo::Wave,Groet==2?3.4:2.6); F.Greeted=0.; }      // he comes by on a dinosaur!
         else if(Dist<30. && N.Oops>=Late+.5 && N.Oops-Dt<Late+.5 && F.SayLeft<=0.) Start(F.Luck<.4?EDo::Clap:F.Luck<.75 || Child?EDo::Cheer:EDo::Point,2.4);
         // There he goes, over their heads: they stop, point at him, wave and jump.
         else if(N.Over>.5 && F.SayLeft<=0. && F.Greeted>14. && Dist<45.+50.*FMath::Frac(F.Luck*3.3) && FMath::Frac(F.Luck*17.)<(Child?.85:.5)) { Start(Child?(F.Luck<.5?EDo::Cheer:EDo::Wave):F.Luck<.45?EDo::Point:EDo::Wave,2.4+1.4*F.Luck); F.Greeted=0.; }
@@ -355,15 +330,9 @@ bool AIslandPilot::TownAnswers(FFolk& F,double Dt,double Dist,bool bFree,uint8& 
         const double Pick=FMath::Frac(F.Luck*17.3+FMath::FloorToDouble(Game.space.clock/5.)*.37); F.Greeted=0.;
         if(Child && Pick<.55) Start(EDo::Hop,1.2,false); else if(Pick<.34) Start(EDo::Point,3.4,false); else if(Pick<.52) Start(EDo::Photo,5.,false); else if(Pick<.66) Start(EDo::Wave,2.6,false); else if(Pick<.76) Start(EDo::Cheer,2.4,false);
     }
-    // A picture stands on the clouds (the great lamps, IslandSchijnShow.cpp): who is under it looks up, points, takes a photograph.
-    FVector Drawn=FVector::ZeroVector; const bool Picture=!Rocket && !Rolls && F.RunLeft<=0. && WerfShow.Lampen.Shows(FVector2D(F.Spot),Drawn) && FMath::Frac(Game.time*.045+F.Luck*5.)<.62; const FVector2D ToIt(Drawn.X-F.Spot.X,Drawn.Y-F.Spot.Y);
-    if(Picture && Dt>0. && !Sits && F.SayLeft<=0. && F.Greeted>7. && FMath::Abs(FMath::FindDeltaAngleDegrees(F.Face,FMath::RadiansToDegrees(FMath::Atan2(ToIt.Y,ToIt.X))))<50.) {
-        const double Pick=FMath::Frac(F.Luck*23.1+FMath::FloorToDouble(Game.time/7.)*.41); F.Greeted=0.;
-        if(Child && Pick<.4) Start(EDo::Hop,1.2,false); else if(Pick<.3) Start(EDo::Point,3.2,false); else if(Pick<.45) Start(EDo::Photo,5.,false); else if(Pick<.55) Start(EDo::Cheer,2.4,false);
-    }
     // Where the head goes: to him when he is near, and otherwise now and then somewhere else.
     double Want=0., Lift=0.;
-    const double Eye=F.Height+(bRug?(Child?.62:.86):Child?1.12:1.55)*F.Size, His=Game.Player().z+1.15;
+    const double Eye=F.Height+(Child?1.12:1.55)*F.Size, His=Game.Player().z+1.15;
     if(Dist<(Riding?26.:15.) && Dist>.4 && N.Over<=0.) {
         Want=FMath::FindDeltaAngleDegrees(F.Face,FMath::RadiansToDegrees(FMath::Atan2(N.At.Y-F.Spot.Y,N.At.X-F.Spot.X)));
         if(FMath::Abs(Want)>110.) Want=0.; else Lift=FMath::Atan2(His-Eye,Dist);
@@ -377,13 +346,11 @@ bool AIslandPilot::TownAnswers(FFolk& F,double Dt,double Dist,bool bFree,uint8& 
         Want=FMath::Clamp(Want,-72.,72.);
     } else if(const double Beat=Game.time/(3.4+3.*F.Luck)+F.Luck*9.;FMath::Frac(Beat*.5)<.5) Want=70.*(FMath::Frac(FMath::Sin(FMath::FloorToDouble(Beat*.5)*12.9898+F.Luck*78.)*43758.5453)-.5);
     if(Rocket) { Want=FMath::Clamp(FMath::FindDeltaAngleDegrees(F.Face,FMath::RadiansToDegrees(FMath::Atan2(ToPad.Y,ToPad.X))),-68.,68.); Lift=FMath::Atan2(Game.space.height+60.-Eye,ToPad.Size())*1.6; }
-    else if(Picture) { Want=FMath::Clamp(FMath::FindDeltaAngleDegrees(F.Face,FMath::RadiansToDegrees(FMath::Atan2(ToIt.Y,ToIt.X))),-68.,68.); Lift=FMath::Atan2(Drawn.Z-Eye,ToIt.Size()); }
     if(F.Clip>=3 && F.bAct && F.Does==uint8(EDo::Talk) && F.Reach<=0. && Dist>4.5) Want*=.18;                     // two who talk look at each other
     if(F.SayLeft>0. && F.Say==uint8(EDo::Dance)) Want*=.4;
-    if(F.Does==uint8(EDo::Juggle) && F.bAct) Want*=.15;                                                             // his eyes are on the balls
     if(F.RunLeft>0. || F.Does==uint8(EDo::Photo) || F.Does==uint8(EDo::Phone)) Want*=F.RunLeft>0.?0.:.35;
     const double Slow=1.-FMath::Exp(-Dt*4.5);
-    F.Look+=(FMath::DegreesToRadians(Want)-F.Look)*Slow; F.Nod+=(FMath::Clamp(Lift,-.42,N.Over>0.?.85:Game.dieren.Rides()?.95:.42)*.8-F.Nod)*Slow;
+    F.Look+=(FMath::DegreesToRadians(Want)-F.Look)*Slow; F.Nod+=(FMath::Clamp(Lift,-.42,N.Over>0.?.85:.42)*.8-F.Nod)*Slow;
     // With an umbrella up he has one hand left, and that is for whoever is close by.
     if(F.bBrolly && F.SayLeft>0.) { if(F.Lives==255) return false; F.Say=uint8(EDo::Wave); }
     if(F.SayLeft>0. && (bFree || F.Say!=uint8(EDo::Dance))) { Do=F.Say; return true; }
@@ -424,8 +391,6 @@ void AIslandPilot::FurnishTown()
         if(F.Rolls!=Nothing) if(const int B=Batch(IslandTown::Gear[F.Rolls],true);B>=0) Carried[B].Who.Add(i);
         // Whoever lives in a town has an umbrella as well, for when it rains.
         if(F.Burger!=-1 && F.Rolls==Nothing && F.Goes!=uint8(EDo::Jog)) for(const auto& H:IslandTown::Holds) if(H.Rig==IslandTown::People[F.Person].Rig && H.What==EHold::Brolly) if(const int B=Batch(H.Mesh,false);B>=0) { Carried[B].bBrolly=true; Carried[B].Body->SetCullDistances(15000,17000); Carried[B].Who.Add(i); }
-        // And something warm on, for when it snows (DressWarm).
-        if(F.Rolls!=uint8(EGear::Bike) && F.Rolls!=uint8(EGear::Bikered)) if(const int W=WarmFor(F.Person);W>=0) for(const auto& H:IslandTown::Holds) if(H.Rig==IslandTown::People[F.Person].Rig && int(H.What)==W) if(const int B=Batch(H.Mesh,false);B>=0) { Carried[B].bWarm=true; Carried[B].Body->SetCullDistances(15000,17000); Carried[B].Who.Add(i); }
     }
     // What stands there for good: tables, the ice-cream cart, the swing.
     for(const FStall& S:Stalls) if(const int B=Batch(IslandTown::Gear[S.Gear],true);B>=0) Carried[B].Fixed.Add(S);
@@ -450,72 +415,19 @@ void AIslandPilot::FurnishTown()
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_TOWN %d things in %d batches"),Index.Num(),Carried.Num());
 }
 
-// ---------------------------------------------------------------- warm clothes
-// What somebody puts on when the land is white: a knitted hat with a scarf, or the scarf alone for whoever has a hat of his own. Nobody from the land of gold or of Father Christmas: they are dressed for it.
-int AIslandPilot::WarmFor(int Person)
-{
-    static const TArray<int8> All=[] {
-        TArray<int8> Out;
-        for(const auto& P:IslandTown::People) {
-            const FString Name(P.Mesh); const auto Is=[&](std::initializer_list<const TCHAR*> List) { for(const TCHAR* One:List) if(Name.EndsWith(FString(TEXT("_town_"))+One)) return true; return false; };
-            Out.Add(Is({TEXT("lotte"),TEXT("sem"),TEXT("emma"),TEXT("daan"),TEXT("mila"),TEXT("zoey"),TEXT("sofie"),TEXT("amira"),TEXT("roos"),TEXT("oma"),TEXT("yara"),TEXT("tom"),TEXT("karim"),TEXT("luuk"),TEXT("jay")})?int8(EHold::Wol)
-                :Is({TEXT("eva"),TEXT("opa"),TEXT("post"),TEXT("bouw"),TEXT("toer"),TEXT("bakker"),TEXT("boer")})?int8(EHold::Das):int8(-1));
-        }
-        return Out;
-    }();
-    return All.IsValidIndex(Person)?All[Person]:-1;
-}
-void AIslandPilot::HideHair(UInstancedStaticMeshComponent* Body,bool bHide)
-{
-    if(Body) for(int i=0;i<Body->GetNumMaterials();i++) {
-        auto* Skin=::Cast<UMaterialInstanceDynamic>(Body->GetMaterial(i)); if(!Skin) { if(!bHide) continue; Skin=Body->CreateDynamicMaterialInstance(i); }
-        if(Skin) Skin->SetScalarParameterValue(TEXT("HideHair"),bHide?1.f:0.f);
-    }
-}
-// One sort of person after another (the hair under a hat belongs to the whole batch), and not while one of them stands before his nose. Only when the land turns white at one stroke do they all at once.
-void AIslandPilot::DressWarm(double Dt)
-{
-    if((Warm.Next-=Dt)>0.) return;
-    Warm.Next=.2;
-    if(!Carried.ContainsByPredicate([](const FHeld& One) { return One.bWarm; })) return;       // no hats to put on: then the hair stays as it is
-    const FVector Eye=Camera->GetComponentLocation()*.01, Ahead=Camera->GetForwardVector();
-    const double Cold=FMath::Max(Game.weather.white,Snowfield(Eye.X,Eye.Y,FMath::Min(Eye.Z,FMath::Max(0.,Terrain(Eye.X,Eye.Y))+2.)));
-    const bool bAll=FMath::Abs(Cold-Warm.Was)>.35; Warm.Was=Cold;          // the first time too
-    if(!Warm.Many && Cold<.34) return;
-    const int Sorts=int(UE_ARRAY_COUNT(IslandTown::People));
-    if(!Warm.On.Num()) {
-        Warm.On.SetNumZeroed(Sorts); Warm.Waits.SetNumZeroed(Sorts); Warm.Whose.SetNum(Sorts);
-        for(const FFolk& F:Folk) if(F.Person>=0 && F.Person<Sorts && Troupes.IsValidIndex(F.Kind)) Warm.Whose[F.Person].AddUnique(int(F.Kind));
-    }
-    for(int n=0;n<Sorts;n++) {
-        const int k=(Warm.Turn+n)%Sorts, W=WarmFor(k); if(W<0) continue;
-        const bool bWant=Cold>(Warm.On[k]?.22:.34); if(bWant==(Warm.On[k]!=0)) continue;
-        if(!bAll && (Warm.Waits[k]+=.2f)<14.f) {
-            bool bSeen=false;
-            for(const FFolk& F:Folk) if(F.Person==k && !F.bAway) { const FVector To=FVector(F.Spot.X,F.Spot.Y,F.Height+1.)-Eye; if(To.SizeSquared()<45.*45. && FVector::DotProduct(To,Ahead)>-.5) { bSeen=true; break; } }
-            if(bSeen) continue;
-        }
-        Warm.On[k]=bWant?1:0; Warm.Waits[k]=0.f; Warm.Many+=bWant?1:-1;
-        if(W==int(EHold::Wol)) for(const int T:Warm.Whose[k]) HideHair(Troupes[T].Body,bWant);
-        if(!bAll) { Warm.Turn=k+1; break; }
-    }
-}
-
 void AIslandPilot::CarryTown(double Dt)
 {
     const FVector View=Camera->GetComponentLocation();
-    DressWarm(Dt);
     for(FHeld& One:Carried) {
         if(!One.Who.Num() && !One.bSwings) continue;
         if(One.bBrolly) { if(Burg.Brollies<=0 && !One.Body->IsVisible()) continue; if(One.Body->IsVisible()!=(Burg.Brollies>0)) One.Body->SetVisibility(Burg.Brollies>0); }
-        if(One.bWarm) { if(!Warm.Many && !One.Body->IsVisible()) continue; if(One.Body->IsVisible()!=(Warm.Many>0)) One.Body->SetVisibility(Warm.Many>0); if(!Warm.Many) continue; }
         TArray<FIntPoint,TInlineAllocator<24>> Moved;
         for(int n=0;n<One.Who.Num();n++) {
             const FFolk& F=Folk[One.Who[n]];
             const FTroupe& T=Troupes[F.Kind];
             if(!T.Now.IsValidIndex(F.Slot)) continue;
             const FTransform& He=T.Now[F.Slot];
-            if(FVector::DistSquared(He.GetLocation(),View)>FMath::Square(One.bRigid || One.bBrolly || One.bWarm?17000.:6500.)) continue;
+            if(FVector::DistSquared(He.GetLocation(),View)>FMath::Square(One.bRigid || One.bBrolly?17000.:6500.)) continue;
             if(Moved.Num() && n-Moved.Last().Y<=6) Moved.Last().Y=n; else Moved.Add({n,n});
             float* C=&One.Rows[n*Floats];
             if(One.bRigid) {
@@ -532,7 +444,7 @@ void AIslandPilot::CarryTown(double Dt)
             } else {
                 // The telephone goes with his bones, and is gone while he waves with that hand.
                 One.Now[n]=He;
-                if(One.bWarm?!WarmNow(F.Person):One.bBrolly?!F.bBrolly:(F.SayLeft>0. && F.Say!=uint8(EDo::Hop)) || !F.bHandFull || F.bBrolly) One.Now[n].SetScale3D(FVector(.001));
+                if(One.bBrolly?!F.bBrolly:(F.SayLeft>0. && F.Say!=uint8(EDo::Hop)) || !F.bHandFull || F.bBrolly) One.Now[n].SetScale3D(FVector(.001));
                 FMemory::Memcpy(C,&T.Rows[F.Slot*Floats],Floats*sizeof(float));
             }
             if(FVector::DistSquared(One.Before[n].GetLocation(),One.Now[n].GetLocation())>90000. || One.Before[n].GetScale3D().X<.5) One.Before[n]=One.Now[n];

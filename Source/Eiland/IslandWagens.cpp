@@ -55,7 +55,7 @@ const Row Rows[]={
      .floats=true,.keel={.50,2.2,.09,.22,.22,2.8,5.,1.6,.45,12.},.deed={.secs=1.6,.up=8.5}},
     {.id="Dragster",.mass=1.,.spring=15.,.damp=.5,.bump=.05,.droop=.05,.high=.20,.peak=.10,.deed={.secs=3.4,.brakes=30.}},
     {.id="Zilverpijl",.mass=.9,.spring=11.5,.damp=.30,.bump=.09,.droop=.08,.high=.24,.peak=.15,.deed={.secs=1.6,.push=5.,.rush=.3}},
-    {.id="Tuktuk",.mass=.7,.spring=10.5,.damp=.24,.bump=.11,.droop=.10,.high=.34,.peak=.14,.deed={.secs=3.,.rush=.15,.rears=-.146,.tips=.42},.line=.62},      // on its front wheel and the right one behind
+    {.id="Tuktuk",.mass=.7,.spring=10.5,.damp=.24,.bump=.11,.droop=.10,.high=.34,.peak=.14,.deed={.secs=3.}},
     {.id="Kampeerbus",.mass=2.2,.spring=8.8,.damp=.26,.bump=.13,.droop=.12,.high=.42,.peak=.14,
      .deed={.secs=2.2,.keeps=true,.lays=int(Toy::Ball),.many=1,.big=.55,.after=1.7,.from={.2,1.3,1.1},.out={.3,2.4,2.2}}},
     {.id="Treintje",.mass=2.4,.spring=10.,.damp=.34,.bump=.08,.droop=.08,.high=.34,.peak=.14,.deed={.secs=2.4},.train=3,.hitch=1.95,.span=1.95,.tail=1.55},
@@ -89,7 +89,7 @@ const Row Rows[]={
     {.id="Vleugelboot",.gait=Gait::Foils,.mass=3.5,.keel={1.55,2.6,.02,4.6,.20,5.0,4.2,1.1,.30,12.},.deed={.secs=1.6,.up=7.5}},
 
     {.id="Moerasboot",.gait=Gait::Cushion,.mass=1.1,.spring=10.,.damp=.34,.bump=.12,.droop=.10,.high=.26,.peak=.28,.hold={.50,.55,.50,.35},.pace={.6,.85,.9},.coast=2.,.soft=.5,.loose=true,
-     .floats=true,.keel={.45,3.0,.05,.26,.14,1.7,5.,1.2,.30,11.},.deed={.secs=2.4,.blows=26.}},
+     .floats=true,.keel={.45,3.0,.05,.26,.14,1.7,5.,1.2,.30,11.},.deed={.secs=2.4}},
     {.id="Sleepboot",.gait=Gait::Hull,.mass=28.,.keel={1.60,2.2,.03,.0,.10,3.2,2.4,1.1,.34,7.},.deed={.secs=6.},.hose={-.9,3.9}},
     {.id="Vikingschip",.gait=Gait::Paddles,.mass=12.,.keel={1.20,2.2,.02,.04,.07,3.4,2.,.9,.26,6.},.sail=.25,.deed={.secs=6.,.rush=.45},.duo=.35},
     {.id="Surfplank",.gait=Gait::Board,.mass=.2,.keel={.40,3.4,.09,.24,.55,3.2,7.5,1.4,.45,12.},.deed={.secs=6.,.rush=.35}},
@@ -289,7 +289,7 @@ void Show::Step(Game& g,const Control& c,double dt)
         if(d.lifts>0. && g.Aloft() && g.airborne && act<d.secs) p.vz=std::max(p.vz,std::min(d.lifts,p.vz+d.lifts*3.*dt));
         if(act>=d.secs) act=-1.;
     }
-    Draw(g,*w,dt); Blow(g,*w,dt);
+    Draw(g,*w,dt);
     if(d.keeps) {
         // Nothing stands open while he drives: with the gas down it folds itself.
         if(keeps && w->gait!=Gait::Hops && gas>.1 && std::abs(p.speed)>2.) { keeps=false; act=0.; }
@@ -351,27 +351,6 @@ void Show::Draw(Game& g,const Row& w,double dt)
         b.v.x+=(vx+nx*in-ny*round-b.v.x)*grip; b.v.y+=(vy+ny*in+nx*round-b.v.y)*grip;
         b.v.z+=body::Gravity*dt+(p.vz+up-b.v.z)*grip;
         b.w=b.w*(1.-.6*grip); b.w.z+=1.4*grip;
-    });
-}
-
-// The wind behind a great propeller. It pulls at everything as the air does at whatever flies (body::Body::drag): a ball takes off, a duck slides away, a crate stays.
-void Show::Blow(Game& g,const Row& w,double dt)
-{
-    blown=0;
-    if(w.deed.blows<=0. || act<0.) return;
-    const Pose& p=g.Player(); const Model& m=g.Ride(); const double c=std::cos(p.yaw),s=std::sin(p.yaw),reach=16.,full=std::min(1.,std::min(act/.3,(w.deed.secs-act)/.5));
-    const double x=p.x-c*m.length*.45,y=p.y-s*m.length*.45,z=p.z+1.;
-    g.bodies.Near(x-c*reach*.5,y-s*reach*.5,reach*.62,[&](int k) {
-        body::Body& b=g.bodies.bodies[size_t(k)];
-        if(b.tag!=body::Tag::Toy || b.mover || b.drag<=0. || b.id<0 || g.props[size_t(b.id)].held) return;
-        const double dx=b.x.x-x,dy=b.x.y-y,behind=-dx*c-dy*s,aside=std::abs(-dx*s+dy*c),up=std::abs(b.x.z-z);
-        if(behind<-.2 || behind>reach || std::max(aside,up)>1.3+.22*behind+b.reach) return;
-        // Slower the further away; and a little to the side and up, as the jet gets wider.
-        const double fast=w.deed.blows*full/(1.+.09*behind); const body::Vec air{-c*fast+(dx+c*behind)*.5,-s*fast+(dy+s*behind)*.5,fast*.10},rel=air-b.v;
-        const double push=b.drag*std::sqrt(body::Dot(rel,rel));
-        if(push*fast<3.) return;                                  // too heavy: it does not budge
-        g.bodies.Wake(k); b.touched=true; ++blown;
-        b.v=b.v+rel*std::min(.5,push*dt);
     });
 }
 
@@ -465,10 +444,7 @@ Show::Tilted Show::Turned(const Row& w) const
     if(d.twirl!=0.) t.yaw+=turn*d.twirl;
     if(d.over!=0.) t.pitch-=turn*d.over;
     if(d.roll!=0.) t.roll+=turn*d.roll;
-    if(d.tips!=0.) {
-        const double how=Smooth(u/.20)*(1.-Smooth((u-.80)/.20))*(1.+.10*std::sin(act*7.));
-        t.lean+=d.tips*how; if(d.rears<0.) t.rear+=d.rears*how;              // with one wheel in front its nose goes down along, or that one hangs in the air
-    }
+    if(d.tips!=0.) t.lean+=d.tips*Smooth(u/.20)*(1.-Smooth((u-.80)/.20))*(1.+.10*std::sin(act*7.));
     if(d.rears>0.) t.rear+=d.rears*Smooth(u/.22)*(1.-Smooth((u-.72)/.28));
     return t;
 }

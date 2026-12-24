@@ -28,7 +28,6 @@ struct Schat
     bool mine=false;                               // he himself opened one: known here at once
     bool busy=false;                               // told by the game: he is in a race, in a menu, in a mission: no new one now
     std::array<bool,8> grown{};                    // who of them is a father
-    bool wish=false;                               // he asks for one, out of the picture book: whoever decides lets it come, here
     int asks=0; bool press=false;                  // the tests: one comes right now, here; and he presses
 
     double Age(const Game& g) const;

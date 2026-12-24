@@ -238,7 +238,7 @@ def zet(p, q, at, yaw=0.0, su=None, rng=None, scale=1.0):
     return p
 
 
-BETON = ("Ziekenhuis", "Terras", "Draai", "Tuin", "Bol", "Naald", "Golf", "Kleur", "Trap", "Bocht", "Vin", "Rijhuis", "Rijhuis2", "Rijhuis3", "Rijhuis4", "Kaas", "Blokken", "Aqua", "Taart", "Robot", "Zeil", "Kiezel", "Poortflat", "Terrasblok", "Politie", "Raket", "Slank", "Regen", "Potlood", "Twee", "Stapel", "Kristal", "Muziek", "Garage", "Loods")
+BETON = ("Ziekenhuis", "Terras", "Draai", "Tuin", "Bol", "Naald", "Golf", "Kleur", "Trap", "Bocht", "Vin", "Rijhuis", "Zeil", "Kiezel", "Poortflat", "Terrasblok", "Politie", "Raket", "Slank", "Regen", "Potlood", "Twee", "Stapel", "Kristal", "Muziek", "Garage", "Loods")
 
 
 class Gebouw:

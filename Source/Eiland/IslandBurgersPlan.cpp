@@ -2,7 +2,6 @@
 // where, and then a day for each of them. No engine; it runs on a thread of its own with a copy of everything solid.
 #include "IslandBurgers.h"
 #include "IslandCityFloor.h"
-#include <array>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -245,7 +244,7 @@ struct Planner
     int Weave()
     {
         for(int a=0;a<int(joints.size());a++) if(joints[size_t(a)].ways.size()<7) Around(joints[size_t(a)].x,joints[size_t(a)].y,5.6,[&](int b) { if(b!=a && joints[size_t(a)].ways.size()<8 && !Tied(a,b)) Join(a,b); });
-        int main=Parts(); Bridge(main); main=Parts(); if(Mouths(main)) main=Parts();
+        int main=Parts(); Bridge(main); main=Parts();
         return main;
     }
     std::vector<int> size;
@@ -279,25 +278,6 @@ struct Planner
             const int p=top(joints[size_t(g.a)].part),q=top(joints[size_t(g.b)].part); if(p==q || tried[size_t(joints[size_t(g.a)].part)]>14) continue;
             if(Dig(g.a,g.b)) root[size_t(p)]=q; else tried[size_t(joints[size_t(g.a)].part)]++;
         }
-    }
-    // Over the mouth of a quiet little street, where nobody has painted a crossing: only where a piece of the town hangs together with the rest in no other
-    // way. Without this the hill with its castle square hung on nothing but luck. Never over asphalt with traffic.
-    bool Mouths(int main)
-    {
-        struct Gap { float far; int a,b; }; std::vector<Gap> gaps;
-        for(int a=0;a<int(joints.size());a++) if(const Joint& p=joints[size_t(a)];p.part!=main && size[size_t(p.part)]>9) Around(p.x,p.y,16.,[&](int b) {
-            const Joint& q=joints[size_t(b)]; if(q.part!=p.part && (q.part==main || b>a) && size[size_t(q.part)]>9 && std::abs(p.z-q.z)<2.5) gaps.push_back({float(std::hypot(p.x-q.x,p.y-q.y)),a,b});
-        });
-        std::sort(gaps.begin(),gaps.end(),[](const Gap& a,const Gap& b) { return a.far!=b.far?a.far<b.far:a.a!=b.a?a.a<b.a:a.b<b.b; });
-        std::vector<int> root(size.size()); for(int i=0;i<int(root.size());i++) root[size_t(i)]=i;
-        const auto top=[&](int i) { while(root[size_t(i)]!=i) i=root[size_t(i)]; return i; }; bool any=false;
-        for(const Gap& g:gaps) {
-            const Joint p=joints[size_t(g.a)],q=joints[size_t(g.b)]; const int u=top(p.part),v=top(q.part); if(u==v) continue;
-            bool quiet=true; double run=0.,half=3.; for(double t=.05;t<1. && quiet;t+=.05) { const double x=p.x+(q.x-p.x)*t,y=p.y+(q.y-p.y)*t; if(!Driven(x,y)) continue; const Near n=Nearest(map,x,y,12.,false,false); quiet=n.street>=0 && map.streets[size_t(n.street)].calm; if(quiet) { run=map.streets[size_t(n.street)].Yaw(n.s); half=map.streets[size_t(n.street)].half; } }
-            if(!quiet || !Open(p.x,p.y,q.x,q.y,.30,true)) continue;
-            const double mx=(p.x+q.x)*.5,my=(p.y+q.y)*.5; out.zebras.push_back({mx,my,Height(mx,my),run,half}); Tie(g.a,g.b,int(out.zebras.size())-1); root[size_t(u)]=v; any=true;
-        }
-        return any;
     }
     // How far into the road: 0 beside it. Round a parked car one may go along the kerb.
     double Deep(double x,double y) const
@@ -423,20 +403,10 @@ struct Planner
     bool Clear(int key,double from,double to) const
     {
         const auto t=taken.find(key); if(t==taken.end()) return true;
-        for(const auto& [a,b]:t->second) for(double day:{-B::Day,0.,B::Day}) if(from+day<b+9. && to+day>a-9.) return false;      // whoever sits there past midnight sits there in the morning as well
+        for(const auto& [a,b]:t->second) if(from<b+9. && to>a-9.) return false;
         return true;
     }
     static int KeyOf(const B::Spot& s,int i) { return s.table>=0?1000000+s.table:i; }
-    // And where everybody stands or sits then: two shop windows, two stalls or a bench beside a window can be so close that whoever stands before the one stands in who stands before the other.
-    struct Foot { double x,y,from,to; };
-    std::unordered_map<long long,std::vector<Foot>> feet;
-    static long long Tile(double x,double y,int dx=0,int dy=0) { return static_cast<long long>(std::floor(x)+dx+20000.)*100000+static_cast<long long>(std::floor(y)+dy+20000.); }
-    bool Room(const B::Leg& l,int count,double from,double to) const
-    {
-        for(int m=0;m<count;m++) for(int dx=-1;dx<2;dx++) for(int dy=-1;dy<2;dy++) if(const auto f=feet.find(Tile(l.seat[m].x,l.seat[m].y,dx,dy));f!=feet.end())
-            for(const Foot& q:f->second) if(std::hypot(q.x-l.seat[m].x,q.y-l.seat[m].y)<.55) for(double day:{-B::Day,0.,B::Day}) if(from+day<q.to+3. && to+day>q.from-3.) return false;
-        return true;
-    }
 
     // To a place, and what he does there; false when it cannot be done.
     bool Go(const B::Group& one,std::vector<B::Leg>& legs,const Stop& s,double stay,B::Does does,double reach,double shift,double& t,int& here,int& there)
@@ -456,18 +426,12 @@ struct Planner
         const B::Spot& p=out.spots[size_t(s.spot)];
         const int key=KeyOf(p,s.spot);
         const double from=std::fmod(walk.to+shift,B::Day),till=from+stay;
+        if(does!=D::In && !(Clear(key,from,till) && Clear(key,from-B::Day,till-B::Day))) { out.tracks.resize(size_t(walk.first)); out.crossings.resize(size_t(walk.over)); return false; }
+        if(does!=D::In) taken[key].push_back({from,till});
         B::Leg rest; rest.does=does; rest.spot=s.spot; rest.from=walk.to; rest.to=walk.to+stay; Sit(rest,one,s.spot);
-        if(does!=D::In && (!Clear(key,from,till) || !Room(rest,one.count,from,till))) { out.tracks.resize(size_t(walk.first)); out.crossings.resize(size_t(walk.over)); return false; }
-        if(does!=D::In) { taken[key].push_back({from,till}); for(int m=0;m<one.count;m++) feet[Tile(rest.seat[m].x,rest.seat[m].y)].push_back({rest.seat[m].x,rest.seat[m].y,from,till}); }
         walk.seat[0]=rest.seat[0]; walk.seat[1]=rest.seat[1]; walk.seat[2]=rest.seat[2];
         legs.push_back(walk); legs.push_back(rest); for(int j:way) used[size_t(j)]++; load[Quarter(p.x,p.y)]++; busy++; if(does!=D::In) stayed[Quarter(p.x,p.y)]+=stay*one.count;
         t=rest.to; here=s.joint; there=s.spot; return true;
-    }
-    // Nothing came of this day: the places he had taken are free again.
-    void Undo(const std::vector<B::Leg>& legs,int count)
-    {
-        for(const B::Leg& l:legs) if(l.does!=B::Does::In && l.does!=B::Does::Walk) for(int m=0;m<count;m++) if(const auto f=feet.find(Tile(l.seat[m].x,l.seat[m].y));f!=feet.end() && !f->second.empty()) f->second.pop_back();
-        for(const B::Leg& l:legs) if(l.does!=B::Does::In && l.does!=B::Does::Walk) if(const auto t=taken.find(KeyOf(out.spots[size_t(l.spot)],l.spot));t!=taken.end() && !t->second.empty()) t->second.pop_back();
     }
     // He is one of the people of the town from now on.
     void Settle(B::Group& one,const std::vector<B::Leg>& legs,double shift)
@@ -532,7 +496,7 @@ struct Planner
                 const double r=dice(); S sort=S::Window; D does=D::Look; double stay=dice(6.,15.);
                 if(one.kin==K::Jogger) { sort=r<.5?S::Square:S::View; does=D::Stand; stay=dice(3.,7.); }
                 else if(r<.20) { sort=S::Shop; does=D::In; stay=dice(9.,34.); }
-                else if(r<.42 && one.kin!=K::Pram && one.kin!=K::Dog && one.kin!=K::Kids) { sort=S::Chair; does=one.count>1?D::Chat:D::Sit; stay=dice(110.,280.); }
+                else if(r<.42 && one.kin!=K::Pram && one.kin!=K::Dog && one.kin!=K::Kids) { sort=S::Chair; does=one.count>1?D::Chat:D::Sit; stay=dice(50.,120.); }
                 else if(r<.53) { sort=S::Bench; does=one.kin==K::Pram || one.kin==K::Dog || one.count>2?D::Look:one.count>1?D::Chat:D::Sit; stay=dice(28.,70.); }
                 else if(r<.64) { sort=S::Stall; does=D::Buy; stay=dice(10.,24.); }
                 else if(r<.80) { sort=S::Square; does=one.count>1?D::Talk:dice()<.6?D::Ring:D::Stand; stay=dice(18.,48.); }
@@ -553,7 +517,7 @@ struct Planner
             }
             if(legs.size()<3 || !go(home,6.,D::In,1200.) || t>B::Day-3.) bad=true;
             if(!bad) { legs.back().to=B::Day; }
-            if(bad) { Undo(legs,one.count); out.tracks.resize(tracks); out.crossings.resize(crossings); continue; }
+            if(bad) { out.tracks.resize(tracks); out.crossings.resize(crossings); continue; }
             Settle(one,legs,shift); g++;
         }
         (void)mine;
@@ -624,7 +588,7 @@ struct Planner
                 switch(sort) {
                 case S::Home: does=D::In; stay=dice(10.,30.); break;
                 case S::Shop: does=D::In; stay=dice(9.,34.); break;
-                case S::Chair: if(one.kin==K::Pram || one.kin==K::Dog || one.kin==K::Kids || one.kin==K::Jogger) continue; does=one.count>1?D::Chat:D::Sit; stay=dice(110.,280.); break;
+                case S::Chair: if(one.kin==K::Pram || one.kin==K::Dog || one.kin==K::Kids || one.kin==K::Jogger) continue; does=one.count>1?D::Chat:D::Sit; stay=dice(50.,120.); break;
                 case S::Bench: does=one.kin==K::Pram || one.kin==K::Dog || one.kin==K::Jogger || one.count>2?D::Look:one.count>1?D::Chat:D::Sit; stay=does==D::Look?dice(8.,20.):dice(30.,80.); break;
                 case S::Stall: does=D::Buy; stay=dice(10.,24.); break;
                 case S::Square: does=one.count>1?D::Talk:one.kin==K::Jogger?D::Stand:dice()<.5?D::Ring:D::Stand; stay=one.kin==K::Kids?dice(40.,95.):one.count>1?dice(25.,60.):dice(8.,24.); break;
@@ -632,136 +596,8 @@ struct Planner
                 }
                 if(Go(one,legs,to,stay,does,360.,shift,t,here,there)) out_++;
             }
-            if(!out_ || !Go(one,legs,*home,6.,D::In,900.,shift,t,here,there) || t>B::Day-3.) { Undo(legs,one.count); out.tracks.resize(tracks); out.crossings.resize(crossings); thin->failed++; continue; }
+            if(!out_ || !Go(one,legs,*home,6.,D::In,900.,shift,t,here,there) || t>B::Day-3.) { out.tracks.resize(tracks); out.crossings.resize(crossings); thin->failed++; continue; }
             legs.back().to=B::Day; const double was=thin->met; Settle(one,legs,shift); count(out.groups.back()); g++; if(thin->met<was+60.) thin->failed++;
-        }
-    }
-    // The terraces. Whoever lives nearby has an afternoon off: a long while at one table, a little walk, and a long while at the next. One after the
-    // other sits down where it is emptiest, until about half of all tables have somebody at them at any moment.
-    void Guests()
-    {
-        using S=B::Sort; using D=B::Does; using K=B::Kin;
-        std::vector<Stop> doors=stops[size_t(S::Home)]; for(const Stop& s:stops[size_t(S::Shop)]) if((uint32_t(s.spot)*2654435761u>>16)%5<2) doors.push_back(s);
-        struct Table { Stop chair; double sat=0.; int failed=0; }; std::vector<Table> tables; std::unordered_map<int,int> index;
-        for(const Stop& s:stops[size_t(S::Chair)]) { const int key=KeyOf(out.spots[size_t(s.spot)],s.spot); if(index.try_emplace(key,int(tables.size())).second) tables.push_back({s,0.,0}); }
-        if(doors.empty() || tables.empty()) return;
-        const auto count=[&] { for(const auto& [key,n]:index) { double sum=0.; if(const auto t=taken.find(key);t!=taken.end()) for(const auto& [from,till]:t->second) sum+=till-from; tables[size_t(n)].sat=sum; } };
-        const double enough=.52*B::Day*std::min(1.,world.share); count();
-        for(int tries=0;tries<int(tables.size())*3;tries++) {
-            Table* first=nullptr; for(Table& t:tables) if(t.failed<3 && t.sat<enough && (!first || t.sat+t.failed*90.<first->sat+first->failed*90.)) first=&t;
-            if(!first) break;
-            const B::Spot goal=out.spots[size_t(first->chair.spot)];
-            const Stop* home=nullptr; double near_=260.; for(const Stop& d:doors) { const B::Spot& p=out.spots[size_t(d.spot)]; const double far=std::hypot(p.x-goal.x,p.y-goal.y)*dice(.6,1.4); if(far<near_) { near_=far; home=&d; } }
-            if(!home) { first->failed=9; continue; }
-            const B::Spot door=out.spots[size_t(home->spot)];
-            B::Group one; one.town=town; one.luck=uint32_t(dice()*4294967295.)|1u;
-            const double roll=dice(); one.kin=roll<.56?K::Couple:roll<.78?K::Child:roll<.90?K::Alone:K::Old; one.count=one.kin==K::Couple || one.kin==K::Child?2:1;
-            one.pace=one.kin==K::Old?dice(.78,.92):one.kin==K::Child?dice(1.02,1.2):dice(1.1,1.35); one.shelter=dice()<.42;
-            const size_t tracks=out.tracks.size(),crossings=out.crossings.size(); std::vector<B::Leg> legs; const double shift=dice(0.,B::Day); double t=dice(6.,20.);
-            { B::Leg in; in.does=D::In; in.spot=home->spot; in.to=t; Sit(in,one,home->spot); legs.push_back(in); }
-            int here=home->joint,there=home->spot,sat=0; std::vector<int> keys;
-            for(int k=0;k<9;k++) {
-                const Joint& at=joints[size_t(here)]; const Table* next=k?nullptr:first; double least=1e18;
-                if(k) for(const Table& e:tables) {
-                    const B::Spot& p=out.spots[size_t(e.chair.spot)]; const double d=std::hypot(p.x-at.x,p.y-at.y); if(d>190. || std::hypot(p.x-door.x,p.y-door.y)>300. || std::find(keys.begin(),keys.end(),p.table)!=keys.end()) continue;
-                    const double now=e.sat+d*1.2+dice(0.,160.); if(e.sat<enough*1.15 && now<least) { least=now; next=&e; }
-                }
-                if(!next) break;
-                const B::Spot& p=out.spots[size_t(next->chair.spot)]; keys.push_back(p.table);
-                const double go=std::hypot(p.x-at.x,p.y-at.y)*1.45/one.pace, after=std::hypot(p.x-door.x,p.y-door.y)*1.45/one.pace+40., room=B::Day-t-go-after; if(room<70.) break;
-                if(Go(one,legs,next->chair,std::min(room,dice(150.,270.)),one.count>1?D::Chat:D::Sit,420.,shift,t,here,there)) sat++;
-            }
-            if(!sat || !Go(one,legs,*home,6.,D::In,900.,shift,t,here,there) || t>B::Day-3.) { Undo(legs,one.count); out.tracks.resize(tracks); out.crossings.resize(crossings); first->failed++; continue; }
-            const double was=first->sat; legs.back().to=B::Day; Settle(one,legs,shift); count(); if(first->sat<was+60.) first->failed++;
-        }
-    }
-    // The streets he drives through. A town is as busy as what one sees of it from the road, and most people go through the lanes behind the houses:
-    // so whoever lives nearby strolls up and down the pavement of a street with traffic, looks at the windows, meets somebody, and comes back along
-    // it. One after the other goes where there is the least to see. Now and then over to the other side; not often, for the cars wait for them.
-    void Strollers(int main)
-    {
-        using S=B::Sort; using D=B::Does; using K=B::Kin;
-        if(map.kind!=wijk::Kind::New && map.kind!=wijk::Kind::Old) return;
-        std::vector<Stop> doors=stops[size_t(S::Home)]; for(const Stop& s:stops[size_t(S::Shop)]) if((uint32_t(s.spot)*2654435761u>>16)%5<2) doors.push_back(s);
-        if(doors.empty()) return;
-        struct Bit { int street; double s,enough,met=0.; int failed=0; };         // twenty metres of a street, both pavements; met: seconds a day somebody is there
-        constexpr double Long=20.; std::vector<Bit> bits; std::unordered_map<int64_t,int> index; double metres=0.;
-        const auto square=[](double x,double y) { return (int64_t(std::floor(x*.5))<<32)^int64_t(uint32_t(int32_t(std::floor(y*.5)))); };
-        for(size_t k=0;k<map.streets.size();k++) {
-            const Street& r=map.streets[k]; if(r.way==wijk::Way::Walk || r.calm || r.steps || r.Length()<Long) continue;
-            const double busy_=(r.way==wijk::Way::Boulevard?.22:r.way==wijk::Way::Avenue?.17:.10)*Long*B::Day*std::min(1.,world.share);
-            const int first=int(bits.size()),n=int(r.Length()/Long); metres+=r.Length(); for(int i=0;i<n;i++) bits.push_back({int(k),(i+.5)*Long,busy_});
-            for(double q=.5;q<r.Length();q+=.9) { const Waypoint w=r.At(q); const double c=std::cos(r.Yaw(q)),e=std::sin(r.Yaw(q)); for(double off=r.half-.6;off<r.half+r.walk+2.4;off+=.9) for(int side:{-1,1}) index.try_emplace(square(w.x-e*off*side,w.y+c*off*side),first+std::min(n-1,int(q/Long))); }
-        }
-        if(bits.empty()) return;
-        const auto bit=[&](double x,double y) { const auto f=index.find(square(x,y)); return f==index.end()?-1:f->second; };
-        // Only so many figures can be about at once (HouseBurgers): where the squares are full already nobody else comes.
-        constexpr double Wide=40.,Full=430.; std::unordered_map<int64_t,double> crowd;
-        const auto field=[](double x,double y) { return (int64_t(std::floor(x/Wide))<<32)^int64_t(uint32_t(int32_t(std::floor(y/Wide)))); };
-        const auto round=[&](double x,double y) { double sum=0.; for(int a=-4;a<=4;a++) for(int b=-4;b<=4;b++) if(const auto f=crowd.find(field(x+a*Wide,y+b*Wide));f!=crowd.end()) sum+=f->second; return sum/B::Day; };
-        const auto count=[&](const B::Group& g) {
-            for(int k=0;k<g.many;k++) {
-                const B::Leg& l=out.legs[size_t(g.legs+k)]; if(l.does==D::In) continue;
-                if(l.does!=D::Walk) crowd[field(l.seat[0].x,l.seat[0].y)]+=(l.to-l.from)*g.count;
-                else if(l.last>l.first) { const auto &u=out.tracks[size_t(l.first)],&m=out.tracks[size_t((l.first+l.last)/2)],&v=out.tracks[size_t(l.last)]; for(const auto* w:{&u,&m,&v}) crowd[field(w->x,w->y)]+=(l.to-l.from)*g.count/3.; }
-                if(l.does!=D::Walk) { if(const int b=bit(l.seat[0].x,l.seat[0].y);b>=0) bits[size_t(b)].met+=(l.to-l.from)*g.count; continue; }
-                for(int i=l.first;i<l.last;i++) { const auto &u=out.tracks[size_t(i)],&v=out.tracks[size_t(i+1)]; if(const int b=bit((u.x+v.x)*.5,(u.y+v.y)*.5);b>=0) bits[size_t(b)].met+=double(v.run-u.run)/std::max(1.,l.length)*(l.to-l.from)*g.count; }
-            }
-        };
-        for(const B::Group& g:out.groups) if(g.town==town) count(g);
-        // Where he turns round: a shop window, a corner where people talk, and otherwise a place of his own against the houses.
-        struct Post { double s; int side; Stop stop; }; std::vector<std::vector<Post>> posts(map.streets.size()); std::unordered_map<int,int> has;
-        const auto post=[&](const Stop& stop,double x,double y,int most) {
-            const int b=bit(x,y); if(b<0) return false;
-            const Bit& q=bits[size_t(b)]; const Street& r=map.streets[size_t(q.street)]; const Waypoint w=r.At(q.s); const double c=std::cos(r.Yaw(q.s)),e=std::sin(r.Yaw(q.s));
-            const int side=(y-w.y)*c-(x-w.x)*e>0.?1:-1; int& n=has[b*2+(side>0)]; if(n>=most) return false;
-            n++; posts[size_t(q.street)].push_back({std::clamp(q.s+(x-w.x)*c+(y-w.y)*e,0.,r.Length()),side,stop}); return true;
-        };
-        for(S sort:{S::Window,S::Square}) for(const Stop& s:stops[size_t(sort)]) post(s,out.spots[size_t(s.spot)].x,out.spots[size_t(s.spot)].y,4);
-        // Never where somebody stands, sits or sells something already.
-        std::unordered_map<int64_t,std::vector<std::array<double,2>>> stands; constexpr double Apart=2.8; const auto spot3=[](double x,double y) { return (int64_t(std::floor(x/Apart))<<32)^int64_t(uint32_t(int32_t(std::floor(y/Apart)))); };
-        const auto lonely=[&](double x,double y) { for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++) if(const auto f=stands.find(spot3(x+a*Apart,y+b*Apart));f!=stands.end()) for(const auto& q:f->second) if(std::hypot(q[0]-x,q[1]-y)<Apart) return false; return true; };
-        for(const B::Spot& q:out.spots) if(q.sort!=S::Home && q.sort!=S::Shop) stands[spot3(q.x,q.y)].push_back({q.x,q.y});
-        for(int j=0;j<int(joints.size());j++) {
-            const Joint& p=joints[size_t(j)]; if(p.part!=main || p.stairs || bit(p.x,p.y)<0 || Driven(p.x,p.y)) continue;
-            const double turn=dice(0.,2.*Pi);
-            for(int k=0;k<8;k++) {
-                const double a=turn+k*Pi*.25,x=p.x+std::cos(a)*.85,y=p.y+std::sin(a)*.85; bool good=std::abs(Height(x,y)-p.z)<.18 && Free(x,y,p.z,.5) && Open(p.x,p.y,x,y,.26);
-                for(int e=0;e<4 && good;e++) good=!Driven(x+std::cos(e*Pi*.5)*.6,y+std::sin(e*Pi*.5)*.6);
-                if(!good) continue;
-                if(lonely(x,y) && post({int(out.spots.size()),j},x,y,4)) { stands[spot3(x,y)].push_back({x,y}); out.spots.push_back({S::Square,x,y,Height(x,y),std::atan2(p.y-y,p.x-x),0,1.,-1}); }
-                break;
-            }
-        }
-        const int most=int(metres*.13*world.share);
-        for(int g=0,tries=0;g<most && tries<most*2;tries++) {
-            Bit* thin=nullptr; double least=1.; for(Bit& q:bits) if(q.failed<4) if(const double now=q.met/q.enough+q.failed*.12;now<least) { least=now; thin=&q; }
-            if(!thin) break;
-            const Street& r=map.streets[size_t(thin->street)]; const auto& mine=posts[size_t(thin->street)]; const Waypoint heart=r.At(thin->s);
-            if(round(heart.x,heart.y)>Full) { thin->failed=99; continue; }
-            const Stop* home=nullptr; double near_=300.; for(const Stop& d:doors) { const B::Spot& p=out.spots[size_t(d.spot)]; const double far=std::hypot(p.x-heart.x,p.y-heart.y)*dice(.5,1.5); if(far<near_) { near_=far; home=&d; } }
-            if(!home || mine.size()<2) { thin->failed=99; continue; }
-            const B::Spot door=out.spots[size_t(home->spot)];
-            B::Group one; one.town=town; one.luck=uint32_t(dice()*4294967295.)|1u;
-            const double roll=dice(); one.kin=roll<.22?K::Alone:roll<.48?K::Couple:roll<.66?K::Child:roll<.75?K::Kids:roll<.83?K::Old:roll<.86?K::Jogger:roll<.92?K::Pram:K::Dog;
-            one.count=one.kin==K::Couple || one.kin==K::Child?2:one.kin==K::Kids?2+dice.Of(2):1;
-            one.pace=one.kin==K::Old?dice(.78,.92):one.kin==K::Jogger?dice(2.3,2.7):one.kin==K::Child?dice(1.02,1.2):one.kin==K::Kids?dice(1.25,1.45):dice(1.1,1.4);
-            one.shelter=dice()<.42 && one.kin!=K::Kids && one.kin!=K::Jogger && one.kin!=K::Pram;
-            const size_t tracks=out.tracks.size(),crossings=out.crossings.size(); std::vector<B::Leg> legs; const double shift=dice(0.,B::Day); double t=dice(5.,20.);
-            { B::Leg in; in.does=D::In; in.spot=home->spot; in.to=t; Sit(in,one,home->spot); legs.push_back(in); }
-            int here=home->joint,there=home->spot,far_=0,side=dice()<.5?-1:1,way=dice()<.5?-1:1;
-            for(int k=0,missed=0;k<40 && missed<8;k++) {
-                const Joint& at=joints[size_t(here)]; const double home_=std::hypot(at.x-door.x,at.y-door.y)*1.45/one.pace+30.; if(t+home_+60.>B::Day) break;
-                if(dice()<.10) side=-side;
-                const double want=std::clamp(thin->s+way*dice(35.,110.),0.,r.Length()); const Post* to=nullptr; double best=60.;
-                for(const Post& q:mine) if(q.stop.spot!=there) { const double off=std::abs(q.s-want)+(q.side==side?0.:40.)+dice(0.,16.); if(off<best) { best=off; to=&q; } }
-                if(!to) { way=-way; missed++; continue; }
-                const bool window=out.spots[size_t(to->stop.spot)].sort==S::Window;
-                const D does=one.kin==K::Jogger?D::Stand:window?D::Look:one.count>1?D::Talk:dice()<.5?D::Ring:D::Look; const double stay=one.kin==K::Jogger?dice(1.5,3.):one.count>1 && !window?dice(6.,18.):dice(3.,10.);
-                if(Go(one,legs,to->stop,stay,does,520.,shift,t,here,there)) { far_++; side=to->side; way=-way; } else missed++;
-            }
-            if(far_<2 || !Go(one,legs,*home,6.,D::In,1000.,shift,t,here,there) || t>B::Day-3.) { Undo(legs,one.count); out.tracks.resize(tracks); out.crossings.resize(crossings); thin->failed++; continue; }
-            legs.back().to=B::Day; const double was=thin->met; Settle(one,legs,shift); count(out.groups.back()); g++; if(thin->met<was+30.) thin->failed++;
         }
     }
     // His own seat, or where he stands, for each of them.
@@ -855,7 +691,7 @@ struct Planner
         if(world.draw) for(int a=0;a<int(joints.size());a++) for(const Way& w:joints[size_t(a)].ways) if(w.to>a) { const Joint &p=joints[size_t(a)],&q=joints[size_t(w.to)]; out.web.push_back({float(p.x),float(p.y),float(q.x),float(q.y),p.part==main?-1:p.part,w.zebra>=0}); }
         if(main<0) return;
         Gather(main,mine); const double t3=Now();
-        const size_t groups=out.groups.size(); Live(mine); Neighbours(main,groups); Guests(); if(world.stroll) Strollers(main); out.took[0]+=t1-t0; out.took[1]+=t2-t1; out.took[2]+=t3-t2; out.took[3]+=Now()-t3;
+        const size_t groups=out.groups.size(); Live(mine); Neighbours(main,groups); out.took[0]+=t1-t0; out.took[1]+=t2-t1; out.took[2]+=t3-t2; out.took[3]+=Now()-t3;
     }
 };
 }

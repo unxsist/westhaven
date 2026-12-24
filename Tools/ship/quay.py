@@ -367,46 +367,69 @@ def terminal(parts):
     ya = np.linspace(Y0 - 3, Y1 + 3, 60)
     xa, xb = X0 - 4.5, X1 + 2
     th = .75
-    for (za, flip, mat, col) in ((-th, True, "wood", "#f0c890"),):                # what lies on top is dak.py: the lagoon
+    for (za, flip, mat, col) in ((0, False, "paint", W), (-th, True, "wood", "#f0c890")):
         t.sheet([np.column_stack([np.full(60, x), ya, [top(v) + za - (.45 if za and x == xa else 0) * 0 for v in ya]]) for x in (xa, xb)], mat, col, flip=flip)
     for x, s in ((xa, -1), (xb, 1)):
-        # 5 cm behind the blue edge of the lagoon (dak.py), that hides it everywhere but at the lift and the dragon
-        t.sheet([np.column_stack([np.full(60, x - s * .05), ya, [top(v) - th for v in ya]]), np.column_stack([np.full(60, x - s * .05), ya, [top(v) for v in ya]])], "gloss", W, flip=s > 0)
+        t.sheet([np.column_stack([np.full(60, x), ya, [top(v) - th for v in ya]]), np.column_stack([np.full(60, x), ya, [top(v) for v in ya]])], "gloss", W, flip=s > 0)
         t.sheet([np.column_stack([np.full(60, x + s * .02), ya, [top(v) - .62 for v in ya]]), np.column_stack([np.full(60, x + s * .02), ya, [top(v) - .50 for v in ya]])], "glow", rgb("#7fdcff"), flip=s > 0)
     for y, s in ((Y0 - 3, -1), (Y1 + 3, 1)):
-        t.wall(np.array([(xa, y - s * .05), (xb, y - s * .05)])[::-s], top(y) - th, top(y), "gloss", W, closed=False)
+        t.wall(np.array([(xa, y), (xb, y)])[::-s], top(y) - th, top(y), "gloss", W, closed=False)
     for y in np.arange(Y0 - 2, Y1 + 3, 1.2):                 # ribs of wood under the overhang
         zz = top(y) - th
         t.box(xa + .3, X0 + .1, y - .06, y + .06, zz - .22, zz, "wood", "#e8bb80", .01)
     for y in np.arange(Y0 + .5, Y1, 6):
         zz = top(y) - th
         t.cyl((xa + 2.0, y, zz - .06), (xa + 2.0, y, zz - .01), .20, "lamp", rgb("#ffe9c4"), 16)
+    # sky lights and machines on the roof so that it looks like something from the ship
+    for y in np.arange(Y0 + 8, Y1 - 4, 12):
+        zz = top(y)
+        t.box(60, 68, y - 1.6, y + 1.6, zz - .2, zz + .05, "gloss", "#2a86d8", .04)
+        atlas.pictures(t, [(62 + 2 * i, y, zz + .062) for i in range(3)], (1, 0, 0), (0, -1, 0), 1.9, 2.9, atlas.hall_uv(0), atlas.light(np.ones(3, bool), rng, 3))
     # slender columns outside
     for y in np.arange(Y0 + 1, Y1, 12.2):
         zz = top(y) - th
         for d in (-1.6, 1.6):
             t.cyl((X0 - 2.9, y, Z), (X0 - 2.2, y + d, zz), .17, "gloss", W, 14, .13)
         t.lathe([(0, 0), (.42, 0), (.42, .12), (.24, .2)], "concrete", "#f2efe6", 18, (X0 - 2.9, y, Z))
-    # west: real glass with a hall behind it; the north corner is the great aquarium (bak.py). South and east: windows with pictures
+    # west and north: real glass with a hall behind it. South and east: windows with pictures
     D = 5.0                                                  # depth of the hall that he can look into
+    t.plate(rect(X0, X0 + D, Y0, Y1), (), Z + .02, 0, "stone", "#f7efe0")
+    t.plate(rect(X0, X1, Y0, Y0 + D), (), Z + .021, 0, "stone", "#f7efe0")
     xi, yi = X0 + D, Y0 + D
     cz = 9.0
-    H0, H1 = L.HAL[2], L.HAL[3]                              # between these lies the big hall (koffer.py)
-    t.plate(rect(X0, X0 + D, H0, Y1), (), Z + .01, 0, "stone", "#f7efe0")
-    # south of the big hall the little world stands behind the glass (wereld.py)
+    t.wall(np.array([(xi, Y1), (xi, yi)]), Z, cz, "paint", "#fdf3df", closed=False)
+    t.wall(np.array([(xi, yi), (X1, yi)]), Z, cz, "paint", "#fdf3df", closed=False)
+    t.plate(rect(X0, xi, Y0, Y1), (), cz + .3, .3, "paint", W)
+    t.plate(rect(xi, X1, Y0, yi), (), cz + .3, .3, "paint", W)
+    for k, y in enumerate(np.arange(yi + 4, Y1 - 3, 9.4)):
+        uv = atlas.shop_uv(3)
+        atlas.pictures(t, [(xi - .03, y, Z + 2.9)], (0, 1, 0), (0, 0, 1), 5.2, 5.2, uv, [rgb(WHITE)], "shop") if k % 2 == 0 else None
+        if k % 2:
+            n = ("v_poster0", "v_film", "v_poster1", "v_schip", "v_poster2")[(k // 2) % 5]
+            atlas.panel(t, n, (xi - .06, y, Z + 3.0), (0, 1, 0), h=4.0 if "poster" in n else 2.6, mat="screen")
+    for k, x in enumerate(np.arange(xi + 5, X1 - 2, 7.5)):
+        atlas.pictures(t, [(x, yi - .03, Z + 2.9)], (-1, 0, 0), (0, 0, 1), 5.2, 5.2, atlas.shop_uv(3), [rgb(WHITE)], "shop")
+    for y in np.arange(Y0 + 4, Y1 - 2, 4.7):                 # rings of light, benches, plants, desks
+        a = np.linspace(0, 2 * PI, 25)[:-1]
+        t.pipe([(X0 + 2.6 + .9 * math.cos(v), y + .9 * math.sin(v), cz - 1.1) for v in a], .05, "lamp", rgb("#fff0d0"), 6, loop=True)
+        t.cyl((X0 + 2.6, y, cz - .1), (X0 + 2.6, y, cz), .05, "steel", WHITE, 8)
+    for k, y in enumerate(np.arange(Y0 + 8, Y1 - 3, 7.1)):
+        if k % 3 == 0:
+            t.put(tub(1.2, .7, True), [(X0 + 1.6, y, Z + .02)])
+            t.put(palm(3.4, k % 3, 13, False, 1.5), [(X0 + 1.6, y, Z + .6)], k)
+        elif k % 3 == 1:
+            t.put(bench(2.2), [(X0 + 2.4, y, Z + .02)], PI)
+        else:
+            t.box(xi - 1.3, xi - .5, y - 1.5, y + 1.5, Z, Z + 1.05, "gloss", "#2f9fd0", .05)
+            t.box(xi - 1.36, xi - .44, y - 1.56, y + 1.56, Z + 1.05, Z + 1.12, "wood", "#f0c890", .02)
+            atlas.sign(t, "v_vertrek", (xi - .05, y, Z + 2.9), (0, 1, 0), w=3.4, mat="screen")
     # glass skin with slim white posts
-    d0, d1 = L.HALDEUR
-    glassfront(t, g, "y", X0, H0, d0 - .05, -1, cz)
-    glassfront(t, g, "y", X0, d1 + .05, Y1, -1, cz)
-    g.sheet([[(X0, d0, Z + 3.5), (X0, d1, Z + 3.5)], [(X0, d0, cz), (X0, d1, cz)]], "glass", "#d3ecf5", flip=False)
-    t.box(X0 - .12, X0 + .12, d0, d1, Z + 3.44, Z + 3.58, "gloss", W, .015)
+    glassfront(t, g, "y", X0, Y0, Y1, -1, cz)
+    glassfront(t, g, "x", Y0, X0, X1, -1, cz)
     # broad blue band with the name, above it a row of high windows up to the roof
     band = 12.7
     b = "#15508f"
-    t.wall(np.array([(X0 - .12, Y0 - .12), (X1 + .12, Y0 - .12), (X1 + .12, Y1 + .12), (X0 - .12, Y1 + .12)]), cz - .25, band, "gloss", b, closed=False)
-    p = Part()                                               # the front of it, with the hole of the tube of the suitcases
-    p.plate(rect(-Y1 - .12, -Y0 + .12, cz - .25, band), [circle(-L.BUIS_Y, L.BUIS_Z, 1.62, 36)], 0, 0, "gloss", b, under=False)
-    t.put(p, [(X0 - .12, 0, 0)], R=np.array([[0, 0, -1.], [-1., 0, 0], [0, 1., 0]]))
+    t.wall(np.array([(X0 - .12, Y1), (X0 - .12, Y0 - .12), (X1 + .12, Y0 - .12), (X1 + .12, Y1 + .12), (X0 - .12, Y1 + .12)]), cz - .25, band, "gloss", b, closed=False)
     t.plate(rect(X0 - .12, X0 + .2, Y0 - .12, Y1 + .12)[::-1], (), cz - .25, 0, "gloss", b, under=False)
     t.wall(np.array([(X0 - .15, Y1), (X0 - .15, Y0 - .15), (X1 + .15, Y0 - .15)]), cz - .18, cz - .06, "glow", rgb("#7fdcff"), closed=False)
     F_ = font()
@@ -429,10 +452,7 @@ def terminal(parts):
     for x in np.arange(X0 + 3, X1 - 1, 4.2):
         atlas.window(t, (x, Y1 + .03, Z + 2.9), (1, 0, 0), 3.6, 4.4, rng.integers(0, 4), True, rng, "hall")
         t.boxes([[x + e - .05, x + e + .05, Y1, Y1 + .1, Z + .6, Z + 5.2] for e in (-1.86, 1.86)] + [[x - 1.9, x + 1.9, Y1, Y1 + .1, Z + e, Z + e + .09] for e in (.6, 5.1)], "paint", W, .01)
-    # the slab under the building: not under the big hall, there it lay over the floor of warm stone and its blue current
-    for y0, y1 in ((Y0 - .1, H0), (H1, Y1 + .1)):
-        t.box(X0 - .1, X1 + .1, y0, y1, Z, Z + .06, "concrete", "#d9d4c8", .02)
-    t.box(X1, X1 + .1, H0, H1, Z, Z + .06, "concrete", "#d9d4c8", .02)
+    t.box(X0 - .1, X1 + .1, Y0 - .1, Y1 + .1, Z, Z + .06, "concrete", "#d9d4c8", .02)
     # the way in, shut today: a portal with the sliding doors in it
     for y in (14.0,):
         t.box(X0 - 2.0, X0 + .3, y - 4.3, y - 3.9, Z, Z + 4.2, "gloss", "#fdc51c", .05)
@@ -517,7 +537,7 @@ def gangway(parts):
     t.wall(np.array([(a, c - .32), (b + .32, c - .32), (b + .32, d + .32), (a, d + .32)]), 12.98, 13.1, "glow", rgb("#7fdcff"), closed=False)
     for xx, yy in [(a + .25, c), (28.4, c), (32.5, c), (b, c), (b, -20.7), (b, -16.8), (b, d), (a + .25, d), (28.2, d), (x - hw - .05, d)]:
         t.box(xx - .06, xx + .06, yy - .06, yy + .06, zl, 12.93, "gloss", W, .015)
-    for p0, p1 in (((a + .25, c), (b, c)), ((b, c), (b, L.BUIS_Y - 1.5)), ((b, L.BUIS_Y + 1.5), (b, d)), ((x - hw - .05, d), (a + .25, d)), ((b, d), (x + hw + .05, d))):
+    for p0, p1 in (((a + .25, c), (b, c)), ((b, c), (b, d)), ((x - hw - .05, d), (a + .25, d)), ((b, d), (x + hw + .05, d))):
         g.sheet([[(*p0, zl + .1), (*p1, zl + .1)], [(*p0, 12.9), (*p1, 12.9)]], "glass", "#dcf2fa", flip=True)
         t.pipe([(*p0, zl + 1.05), (*p1, zl + 1.05)], .03, "steel", WHITE, 8)
     for xx, yy in ((29.6, -23.4), (29.6, -14.4), (35.6, -23.4), (35.6, -14.4)):

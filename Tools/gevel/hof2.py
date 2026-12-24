@@ -1,5 +1,5 @@
-"""Five more play gardens (see speeltuin.py): the boot of a giant, a snail, a kitchen garden with a watering can to climb, a train of blocks, a castle of sand."""
-from speeltuin import *
+"""Five more play gardens (see hof.py): the boot of a giant, a snail, a kitchen garden with a watering can to climb, a train of blocks, a castle of sand."""
+from hof import *
 from bouw import words
 from blokken import bij
 
@@ -25,8 +25,8 @@ def ring(g, cx, cy, r, top, low=0., open_=(), n=24, dik=.13, deck=False):
         g.doos(float(x - hx), float(x + hx), float(y - hy), float(y + hy), top, low, deck)
 
 
-def rondtrap(g, cx, cy, r, a0, a1, z0, z1, n, breed, col=("#ffc52e", "#ff9a3f"), rail=ROOD, paal_=WIT, kant=1, mat="gloss", vloer=0.):
-    """Stairs that go round something, on brackets, with a railing on the outside (kant 1) and posts to the ground (or to vloer)."""
+def rondtrap(g, cx, cy, r, a0, a1, z0, z1, n, breed, col=("#ffc52e", "#ff9a3f"), rail=ROOD, paal_=WIT, kant=1, mat="gloss"):
+    """Stairs that go round something, on brackets, with a railing on the outside (kant 1) and posts to the ground."""
     p = g.p
     A = np.linspace(a0, a1, 40)
     P = np.column_stack([cx + r * np.cos(A), cy + r * np.sin(A), np.linspace(z0, z1, 40)])
@@ -40,13 +40,13 @@ def rondtrap(g, cx, cy, r, a0, a1, z0, z1, n, breed, col=("#ffc52e", "#ff9a3f"),
     for k, (x, y, z, yaw) in enumerate(T):
         a = a0 + (a1 - a0) * (k + .5) / n
         x, y = cx + R_ * math.cos(a), cy + R_ * math.sin(a)
-        p.cyl((x, y, z - .08 if k % 4 else vloer + .04), (x, y, z + .90), .042 if k % 4 else .06, "gloss", paal_, 8)
+        p.cyl((x, y, z - .08 if k % 4 else .04), (x, y, z + .90), .042 if k % 4 else .06, "gloss", paal_, 8)
         if k % 4 == 0:
             p.ball((x, y, z + .98), .085, "gloss", rail, 10, 7)
-        g.doos(float(x - .07), float(x + .07), float(y - .07), float(y + .07), z + .92, vloer if k % 4 == 0 else z - .1)
+        g.doos(float(x - .07), float(x + .07), float(y - .07), float(y + .07), z + .92, 0. if k % 4 == 0 else z - .1)
         if .5 < z - T[0][2] < 1.9:                          # nobody creeps in where he cannot stand
             xx, yy = float(cx + (r - .1 * kant) * math.cos(a)), float(cy + (r - .1 * kant) * math.sin(a))
-            g.doos(xx - .42, xx + .42, yy - .42, yy + .42, z - .30, vloer)
+            g.doos(xx - .42, xx + .42, yy - .42, yy + .42, z - .30, 0.)
     return T
 
 

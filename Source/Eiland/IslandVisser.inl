@@ -74,9 +74,5 @@ void FIslandBuilder::FishingHarbour()
     for(int i=0;i<10;i++) { const double Off=-9.63+i*2.14,Top=Ground+11.2-4.8*FMath::Abs(Off)/10.; G.walls.push_back({Hx,Hy+Off,15.2,1.07,Top,Top-.75,true}); }
     KitPiece(nullptr,Kit,TEXT("Werfboot"),{Hx-1.,Hy,Ground+.03},0.); G.walls.push_back({Hx-1.2,Hy,5.4,1.75,Ground+2.6,Ground+.9}); for(double U:{-4.,-.4,3.2}) G.walls.push_back({Hx-1.+U,Hy,.2,1.9,Ground+1.,Ground});
     for(double U:{-8.,-2.,4.,10.}) Lantern({Hx+U,Hy,Ground+4.8},FLinearColor(1.f,.82f,.55f),1000.,.34);
-    for(int k=0;k<2;k++) {
-        auto* L=Show.Shed[k]=Part<UPointLightComponent>(); L->SetRelativeLocation(FVector(Hx+(k?7.:-5.5),Hy+(k?2.5:-2.),Ground+5.6)*100.); L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(210.f);
-        L->SetAttenuationRadius(1450.f); L->SetSourceRadius(80.f); L->SetCastShadows(false); L->SetLightColor(FLinearColor(1.f,.86f,.64f)); L->SetVisibility(false);
-    }
     Pawn->AddFolk(EFigure::Crew,3,Hx+1.4,Hy+3.1,F,-100.,0.,true); Pawn->AddFolk(EFigure::Crew,6,Hx-5.2,Hy-3.2,F,80.,0.,true); Pawn->AddFolk(EFigure::Crew,9,Hx-2.,Hy+8.2,F,90.,0.,true); Pawn->AddFolk(EFigure::Kids,5,Hx+9.4,Hy-2.2,F,170.,0.,true);
 }
