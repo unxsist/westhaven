@@ -65,7 +65,7 @@ struct Act
     std::array<double,size_t(Numbers)> v{};                      // free numbers of the script
 
     int struck=0;                                                // which thing the last one was for (a stall, a drum)
-    std::array<uint32_t,16> said{}; double entered=-1.e9; int heard=0; double boards=-1.; double lonely=0.; double missed=0.; bool close=false;
+    std::array<uint32_t,16> said{}; double entered=-1.e9; int heard=0,rung=0; double boards=-1.; double lonely=0.; double missed=0.; bool close=false;
     bool On() const { return what!=Story{}; }
     bool Has(int k) const { return done>>k&1u; }
     int Count(int from,int to) const { int n=0; for(int k=from;k<to;k++) n+=int(done>>k&1u); return n; }
