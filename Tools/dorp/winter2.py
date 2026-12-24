@@ -537,6 +537,14 @@ def liftstation(top):
         for k in range(0, n + 1, 3):
             u = k / n
             p.cyl((s * 2.7, -d - .36 * n * (1 - u), zf * u - .2), (s * 2.7, -d - .36 * n * (1 - u), zf * u + .95), .035, "gloss", rood, 7)
+        for k in range(0, n, 2):                            # the rail holds him: a wall that climbs along with the steps
+            g.doos(s * 2.7 - .06, s * 2.7 + .06, -d - .36 * (n - k), -d - .36 * max(0, n - k - 2), zf * min(n, k + 2) / n + .95)
+        a, b = sorted((s * 2.7, s * (w / 2 - .3)))          # and beside the steps a rail along the edge of the platform
+        for zz, dz in ((.98, .08), (.5, .05)):
+            p.box(a, b, -d + .06, -d + .14, zf + zz, zf + zz + dz, "gloss", rood, .02)
+        for u in np.linspace(a + .06, b - .06, 5):
+            p.cyl((u, -d + .10, zf), (u, -d + .10, zf + 1.0), .03, "gloss", rood, 7)
+        g.doos(a, b, -d, -d + .2, zf + 1.05)
     # frame: glued beams in arches over it all, a roof of planks with snow
     zd = zf + 5.6
     for y in (-d + .5, -d / 2, -.8):
