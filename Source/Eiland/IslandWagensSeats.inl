@@ -36,7 +36,7 @@
 {"Pistenbully",.64,0.,1.6,true,false,8.},
 {"Rupsauto",.64,-.42,.98,true,false,8.},
 {"Zwaan",-.25,-.22,.4,true,false,8.},
-{"Kajak",-.12,0.,0.,true,false,6.},
+{"Kajak",-.06,0.,.08,true,false,6.},
 {"Catamaran",-.92,-.42,.51,true,false,6.},
 {"Vleugelboot",-.08,-.5,.72,true,false,10.},
 {"Moerasboot",-.2,0.,1.12,true,false,8.},
