@@ -1,6 +1,6 @@
 # The ideas behind Westhaven
 
-Westhaven is made for a child who cannot read yet and who plays with a keyboard and a mouse. These are the rules every part has to follow.
+Westhaven is the ultimate sandbox for kids. It has to work without reading a word, with a keyboard and a mouse. These are the rules every part has to follow.
 
 ## Freedom first
 
