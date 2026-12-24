@@ -29,6 +29,8 @@ for naam, p in sorted(build.parts.items()):
     tree = BVHTree.FromPolygons(P.tolist(), T.tolist(), all_triangles=True)
     used = P[np.unique(T)]
     lo, hi = used.min(0), used.max(0)
+    if hi[2] > 3.:
+        lo[2] = max(lo[2], -.3)                      # he stands on the ground, not beside the foundations
     mid, r = (lo + hi) / 2, float(np.linalg.norm((hi - lo)[:2])) / 2
     raak = fout = 0
     waar = defaultdict(lambda: [0., np.zeros(3), None])

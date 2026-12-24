@@ -521,6 +521,7 @@ def kerk():
         lantaarnpaal(q, 0, .5, 3.4)
         p.put(q, [(s * 2.85, c[1] + T, 0)])
         plantenbak(p, s * 5.3 - 1.0, s * 5.3 + 1.0, y0 + .3, y0 + 1.1, 0, .5, rng, "#8a5a40", .5)
+        g.doos(s * 5.3 - 1.0, s * 5.3 + 1.0, y0, y0 + 1.1, .5, 0, True)
         plint(p, [(X, y0), (X, y1)] if s > 0 else [(-X, y1), (-X, y0)], 1.0, "#a39c90", .12, False)
     g.doos(-X, X, y1, y0, Z)
     g.doos(-T, T, c[1] - T, c[1] + T, 26.0)
@@ -621,7 +622,8 @@ def ziekenhuis():
     dier(p, 19.6, 0.36, 9.4, "aap")
     dier(p, 16.0, 0.36, 5.6, "beer")
     for s in (-1, 1):
-        plantenbak(p, s * 13 - 3.2, s * 13 + 3.2, .7, 1.7, 0, .55, rng, WHITE, .55, True)
+        plantenbak(p, s * 13 - 3.2, s * 13 + 3.2, .7, 1.7, 0, .5, rng, WHITE, .55, True)
+        g.doos(s * 13 - 3.2, s * 13 + 3.2, 0, 1.7, .5, 0, True)
         vlaggetje(p, s * 9.6, 3.2, 0, 8.0, ((zee, WHITE, zee), (WHITE, "#e02020", WHITE))[s > 0], 2.0)
     # on the roof, away from the pad in the middle
     p.box(-22.5, -13, -39.5, -31, T, T + 3.0, mat, "#e6ecea", .08)
