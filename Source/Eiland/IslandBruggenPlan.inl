@@ -246,7 +246,7 @@ void Schildpadbrug(Bouw& b)
         const double f=std::hypot(u/21.5,v/17.5); if(f>.985) continue; const double hoog=std::min(-.9+7.3*std::pow(std::max(0.,1.-std::pow(f,2.5)),.62)+.45,m.z-.72); if(hoog<-.6) continue;
         Block q{m.x+c*u-t*v,m.y+t*u+c*v,Vak*.5+.01,Vak*.5+.01,hoog,-5.,true}; q.turn=kijkt/Graad; b.p.muur.push_back(q); }
     for(double z:{-1.,1.}) for(int i=0;i<6;i++) { const double s=M-4.+i*1.6; b.Zet("Paaltje",s,z*(l.rand-.45),.12); b.Muur(s,z*(l.rand-.45),.16,.16,-.2,1.05); }
-    { const double u=25.,x=m.x+c*u,y=m.y+t*u; b.p.licht.push_back({x+c*9.,y+t*9.,7.,.9f,.95f,.6f,2200.f,26.f}); }
+    { const double u=25.,x=m.x+c*u,y=m.y+t*u; b.p.licht.push_back({x+c*9.,y+t*9.,7.,.9f,.95f,.6f,2200.f,26.f,false,true}); b.Richt(Waypoint{m.x+c*21.,m.y+t*21.,3.}); }
     Schildpadjes(b);
 }
 void Dolfijnenbrug(Bouw& b)
@@ -317,7 +317,7 @@ void Wadweg(Bouw& b)
 // ---- The tunnels. The hole itself belongs to the land (shape::Halls): half the road + 1.7 wide, 7.2 high. Here stand the fronts, the lining, the lamps.
 void Tunnel(Bouw& b,const char* begin,const char* eind,double top=12.4)
 {
-    const Lijn& l=b.l; const double L=l.L,H=l.weg->half+1.7,W=H+11.;
+    b.tunnel=true; const Lijn& l=b.l; const double L=l.L,H=l.weg->half+1.7,W=H+11.;
     for(int e=0;e<2;e++) {
         const double s=e?L:0.,in=e?-1.:1.; b.Zet(e?eind:begin,s,0.,0.,e?180.:0.);
         // The wing beside the opening: short where the railway comes past, with a shoulder of rock behind it (the same shapes as the model).
@@ -325,7 +325,7 @@ void Tunnel(Bouw& b,const char* begin,const char* eind,double top=12.4)
         if(smal) { b.Muur(13.4,11.2,2.8,2.0,-7.,8.6); b.Muur(18.2,11.4,2.2,2.2,-5.,8.6); b.Muur(22.8,11.0,2.6,1.8,-3.,8.); }
         b.Muur(s+in*8.1,0.,2.6,H+.3,7.3,top); b.Vrij(s+in*8.,0.,14.,H+9.);
         if(!std::strcmp(e?eind:begin,"DasPoort")) for(double z:{-1.,1.}) { b.Muur(s+in*3.,z*12.1,2.8,1.7,-3.,6.); b.Muur(s-in*1.6,z*11.2,2.3,2.2,-3.,1.9); }      // the arms and the paws of the badger
-        for(double z:{-1.,1.}) b.Lamp(s-in*1.5,z*(H+1.6),4.6,1500.f,20.f,1.f,.80f,.55f);
+        for(double z:{-1.,1.}) { b.Schijn(s-in*5.,z*(H+.6),3.4,1500.f,20.f,1.f,.80f,.55f); b.Richt(s+in*1.5,z*3.,9.6); }
     }
 }
 void Bergtunnel(Bouw& b)
@@ -334,7 +334,7 @@ void Bergtunnel(Bouw& b)
     // Crystals on the walls, one side after the other: blue at the ends, violet towards the middle, and one green place right in the heart.
     const int n=int((L-24.)/11.); for(int i=0;i<=n;i++) {
         const double s=12.+(L-24.)*i/n,z=i%2?1.:-1.,m=std::abs(double(i)/n-.5)*2.; const int k=m<.16?2:m<.58?1:0; constexpr const char* Naam[3]={"KristalBlauw","KristalPaars","KristalGroen"}; constexpr float Kleur[3][3]={{.50f,.80f,1.f},{.66f,.52f,1.f},{.45f,1.f,.78f}};
-        Stuk& q=b.Zet(Naam[k],s,z*(H-.15),1.5+1.6*((i*7)%5)/4.,z>0.?180.:0.); q.sx=q.sy=q.sz=.85+.12*((i*3)%4); b.Lamp(s,z*(H-1.9),3.4,900.f,16.f,Kleur[k][0],Kleur[k][1],Kleur[k][2]);
+        Stuk& q=b.Zet(Naam[k],s,z*(H-.15),1.5+1.6*((i*7)%5)/4.,z>0.?180.:0.); q.sx=q.sy=q.sz=.85+.12*((i*3)%4); b.Lamp(s,z*(H-1.9),3.4,1400.f,16.f,Kleur[k][0],Kleur[k][1],Kleur[k][2]); b.Richt(s,z*-H*.7,5.2);
     }
 }
 constexpr const char* Slagen[8]={"Vlieg0","Vlieg1","Vlieg2","Vlieg3","Vlieg4","Vlieg5","Vlieg6","Vlieg7"};
@@ -347,7 +347,7 @@ void Havikstunnel(Bouw& b)
     // Birds painted on the walls, all in the same flight: and one on either side that leaves its place and flies along with him.
     for(int i=0;i<int((L-30.)/9.);i++) for(double z:{-1.,1.}) { if((i+(z>0.?1:0))%3==0) continue; const double s=15.+i*9.; Stuk& q=b.Zet(Slagen[(i*3)%8],s,z*(H-.02),4.0+.75*std::sin(i*1.3+z),z>0.?180.:0.); q.sx=q.sy=q.sz=.50+.10*((i*5)%3); q.ver=160.f; }
     for(int i=0;i<2;i++) for(int f=0;f<8;f++) { const int q=b.Los_(Slagen[f],8.,(i?1.:-1.)*(H-.10),3.1,i?180.:0.); if(!f) p.tunnels.vogel[i]=q; p.los.back().weg=true; p.los.back().Rust(); }
-    const int n=int((L-20.)/15.); for(int i=0;i<=n;i++) b.Lamp(10.+(L-20.)*i/n,i%2?2.2:-2.2,5.7,1000.f,17.f,1.f,.82f,.56f);
+    b.Licht_(10.,L-10.,12.,H-.9,2.6,2400.f,1.f,.84f,.60f,H,4.6);
 }
 void Trollentunnel(Bouw& b)
 {
@@ -356,12 +356,12 @@ void Trollentunnel(Bouw& b)
     // The face at both ends looks at who comes.
     for(int e=0;e<2;e++) { const double s=e?L:0.,uit=e?1.:-1.; Ogen(b,s,uit*-4.0,3.7,14.5,1.75,"OoglidGroen",e?0.:180.,150.); }
     // Lamps: the lantern of every second post, one side after the other, and mushrooms that glow in between.
-    for(int i=0;i<int((L-20.)/10.);i++) { const double s=10.6+i*10.; if(std::abs(s-M)<33.) continue; const double z=i%2?1.:-1.; if(i%2==0) b.Lamp(s,z*(i%4?1.:-1.)*(H-1.4),3.6,760.f,17.f,1.f,.66f,.34f);
-        if(i%3==1) { Stuk& q=b.Zet(i%2?"PadBlauw":"PadGroen",s+5.,z*(H-.95),.20,i*77.); q.sx=q.sy=q.sz=.8+.1*(i%4); q.ver=170.f; if(i%6==1) b.Lamp(s+5.,z*(H-1.6),1.4,300.f,9.f,i%2?.45f:.70f,.95f,i%2?1.f:.45f); } }
+    for(int i=0;i<int((L-20.)/10.);i++) { const double s=10.6+i*10.; if(std::abs(s-M)<33.) continue; const double z=i%2?1.:-1.; if(i%2==0) { const double q=z*(i%4?1.:-1.); b.Lamp(s,q*(H-1.4),3.6,1500.f,17.f,1.f,.66f,.34f); b.Richt(s,-q*H*.7,4.2); }
+        if(i%3==1) { Stuk& q=b.Zet(i%2?"PadBlauw":"PadGroen",s+5.,z*(H-.95),.20,i*77.); q.sx=q.sy=q.sz=.8+.1*(i%4); q.ver=170.f; if(i%6==1) { b.Lamp(s+5.,z*(H-1.6),1.4,190.f,9.f,i%2?.45f:.70f,.95f,i%2?1.f:.45f); b.Richt(s+5.,z*(H-.4),4.8); } } }
     // The hall with the troll. He sits beyond the fence, asleep, until somebody sounds a horn.
     Tunnels& t=p.tunnels; t.hal=M; { Stuk& q=b.Zet("TrolHal",M,0.,0.); q.pitch=l.Helling(M); }
     b.Zet("Trol",M+3.,14.6,-.2,-90.); t.trolkop=b.Los_("TrolKop",M+3.,14.6+1.0,7.9,-90.); { Kijk k; k.ouder=t.trolkop; k.bereik=90.; for(int i=0;i<2;i++) { k.oog[i]=b.Los_("Oog",M,14.,8.); k.lid[i]=b.Los_("OoglidGroen",M,14.,8.); for(int j:{k.oog[i],k.lid[i]}) { p.los[size_t(j)].maat=.62; p.los[size_t(j)].Rust(); } k.plek[i]={2.72,i?1.15:-1.15,2.95}; } t.trolkijk=int(p.kijk.size()); p.kijk.push_back(k); }
-    t.vuur=l.Op(M-9.,12.2,.5); b.Lamp(M-9.,11.4,2.2,9000.f,34.f,1.f,.55f,.22f); b.Lamp(M+1.,4.5,10.5,8000.f,32.f,1.f,.80f,.54f); b.Lamp(M+14.,-13.,3.,5200.f,30.f,.45f,.85f,1.f); b.Lamp(M-13.,-11.,4.,4200.f,30.f,.62f,1.f,.55f);
+    t.vuur=l.Op(M-9.,12.2,.5); b.Lamp(M-9.,11.4,2.2,4200.f,34.f,1.f,.55f,.22f); b.Richt(M+3.,14.,7.5); b.Schijn(M-1.,3.5,9.5,3000.f,32.f,1.f,.80f,.54f); b.Richt(M+3.,14.6,6.); b.Schijn(M+9.,-8.,3.,2400.f,30.f,.45f,.85f,1.f); b.Richt(M+20.,-18.,7.); b.Schijn(M-9.,-8.,3.,2100.f,30.f,.62f,1.f,.55f); b.Richt(M-20.,-18.,7.);
     for(int i=0;i<9;i++) { const double z=i%3?-1.:1.,s=M-24.+i*6.1; if(z>0. && std::abs(s-M)<13.) continue; Stuk& q=b.Zet(i%2?"PadBlauw":"PadGroen",s,z*(11.+2.*(i%3)),-.25,i*50.); q.sx=q.sy=q.sz=1.6+.35*(i%3); }
 }
 void Walvistunnel(Bouw& b)
@@ -369,11 +369,11 @@ void Walvistunnel(Bouw& b)
     const Lijn& l=b.l; Plan& p=b.p; const double L=l.L,M=L*.5,Z=75.; Tunnel(b,"WalvisPoort","StaartPoort",18.);
     b.Rij("WalvisRing",5.6,M-Z,5.); b.Rij("GlasRing",M-Z,M+Z,5.); b.Rij("WalvisRing",M+Z,L-5.6,5.);
     Ogen(b,0.,.85,9.3,9.3,1.0,"OoglidBlauw",180.,140.);
-    for(int k=0;k<2;k++) { const double van=k?M+Z:5.6,tot=k?L-5.6:M-Z; const int n=int((tot-van)/15.); for(int i=0;i<n;i++) { const double s=van+(i+.5)*(tot-van)/n; b.Lamp(s,i%2?2.4:-2.4,5.6,950.f,17.f,.62f,.86f,1.f); } }
+    for(int k=0;k<2;k++) { const double van=k?M+Z:5.6,tot=k?L-5.6:M-Z; b.Licht_(van+4.,tot-4.,12.,l.weg->half+.8,2.6,2200.f,.62f,.86f,1.f,l.weg->half+1.7,4.6); }
     // The sea behind the glass, lit from above; what swims there moves in the step.
     Tunnels& t=p.tunnels; t.zee=M; { Stuk& q=b.Zet("ZeeHal",M,0.,0.); q.pitch=l.Helling(M); }
-    for(double s:{-48.,-16.,16.,48.}) b.Lamp(M+s,s>0.?-16.:16.,19.,5200.f,46.f,.45f,.82f,1.f);
-    for(double s:{-60.,-30.,0.,30.,60.}) b.Lamp(M+s,0.,6.4,500.f,13.f,.60f,.90f,1.f);
+    for(double s:{-48.,-16.,16.,48.}) b.Schijn(M+s,s>0.?-16.:16.,19.,5200.f,46.f,.45f,.82f,1.f);
+    for(double s:{-60.,-30.,0.,30.,60.}) b.Schijn(M+s,0.,6.4,500.f,13.f,.60f,.90f,1.f);
     const auto Zwem=[&](const char* m,double maat) { const int q=b.Los_(m,M,20.,12.); p.los.back().maat=maat; p.los.back().Rust(); return q; };
     t.walvis[0]=Zwem("WalvisBlauw",1.); t.walvis[1]=Zwem("WalvisBlauw",.42); t.walvis[2]=Zwem("WalvisGrijs",.86); t.school[0]=Zwem("SchoolGeel",1.); t.school[1]=Zwem("SchoolZilver",1.1); t.school[2]=Zwem("SchoolZilver",.9); t.school[3]=Zwem("SchoolGeel",.8); t.rog=Zwem("Rog",1.);
 }
@@ -381,15 +381,15 @@ void Walvistunnel(Bouw& b)
 // The burrow of the badgers: six windows with a room, a head in five of them that follows him (one sleeps), and a great badger over both mouths.
 void Dassentunnel(Bouw& b)
 {
-    const Lijn& l=b.l; Plan& p=b.p; const double L=l.L,H=l.weg->half+1.7; Tunnel(b,"DasPoort","DasPoort",13.); b.Ringen("DasRing",5.6,L-5.6,10.,H);
+    const Lijn& l=b.l; Plan& p=b.p; const double L=l.L,H=l.weg->half+1.7; Tunnel(b,"DasPoort","DasPoort",13.); b.Ringen("DasRing",5.6,L-5.6,10.,H); { const int n=std::max(1,int(std::lround((L-11.2)/10.))); for(int i=0;i<n;i++) { const double s=5.6+(L-11.2)*(i+.5)/n,z=i%2?1.:-1.; b.Lamp(s,z*(H-1.4),3.6,1700.f,17.f,1.f,.76f,.46f); b.Richt(s,-z*H*.7,4.2); } }
     for(int e=0;e<2;e++) {
         const double s=e?L+2.6:-2.6,uit=e?1.:-1.; const int kop=b.Los_("DasKop",s+uit*-3.8,0.,11.6,e?0.:180.); p.loer.push_back({kop,38.,false,false});
         Kijk k; k.ouder=kop; k.bereik=150.; for(int i=0;i<2;i++) { k.oog[i]=b.Los_("Oog",s,0.,12.); k.lid[i]=b.Los_("OoglidZwart",s,0.,12.); for(int j:{k.oog[i],k.lid[i]}) { p.los[size_t(j)].maat=.58; p.los[size_t(j)].Rust(); } k.plek[i]={3.02,i?1.32:-1.32,2.26}; } p.kijk.push_back(k);
-        b.Lamp(s+uit*4.5,0.,14.6,3200.f,44.f,1.f,.90f,.66f); for(double z:{-1.,1.}) b.Muur(s+uit*3.4,z*11.2,3.4,2.3,-3.,4.6);
+        b.Schijn(s+uit*5.,0.,14.6,2400.f,44.f,1.f,.90f,.66f); b.Richt(s-uit*3.,0.,12.6); for(double z:{-1.,1.}) b.Muur(s+uit*3.4,z*11.2,3.4,2.3,-3.,4.6);
     }
     constexpr const char* Kamer[6]={"DasRaam0","DasRaam1","DasRaam2","DasRaam3","DasRaam4","DasRaam5"}; constexpr double Plek[6][3]={{0.,0.,0.},{.42,.0,.98},{-.10,.0,1.12},{-.22,.0,.90},{.46,.0,.90},{-.72,.06,.76}};      // where the head sits in its room; 0: asleep
     const int n=std::max(1,int((L-30.)/16.)); for(int i=0;i<=n;i++) {
-        const double s=15.+(L-30.)*i/n,z=i%2?1.:-1.; const int k=i%6; const double op=2.45; b.Zet(Kamer[k],s,z*(H+.05),op,z>0.?0.:180.); b.Muur(s,z*(H-.45),1.55,.52,-.4,4.2); b.Lamp(s,z*(H-2.4),3.3,620.f,11.f,1.f,.80f,.52f);
+        const double s=15.+(L-30.)*i/n,z=i%2?1.:-1.; const int k=i%6; const double op=2.45; b.Zet(Kamer[k],s,z*(H+.05),op,z>0.?0.:180.); b.Muur(s,z*(H-.45),1.55,.52,-.4,4.2); b.Schijn(s,z*(H-3.),3.3,240.f,11.f,1.f,.84f,.58f); b.Richt(s,z*H,2.6);
         if(k) { const int q=b.Los_("DasKopje",s+z*Plek[k][0],z*(H+.05-.42+Plek[k][1]),op-.86+Plek[k][2]-.02,z*-90.); p.los.back().maat=k==5?.95:1.12; p.los.back().ver=140.f; p.los.back().Rust(); p.loer.push_back({q,70.,true,false}); }
     }
 }
@@ -414,7 +414,7 @@ void Deltaboog(Bouw& b)
         Hier("BoogBordes",e,BoogHalf,0.,0.);
         for(double y:{-1.,1.}) {
             Hier("BoogVoet",e,xv,y*yv,water); for(double q:{0.,.7854}) Dicht(e,xv,y*yv,4.7,4.7,water-14.,water+1.,q); Dicht(e,xv,y*yv,2.,2.,water,water+4.);
-            const Waypoint v=W(e,xv,y*yv,water); b.p.licht.push_back({v.x-c*e*4.,v.y-t*e*4.,3.2,1.f,.90f,.74f,5200.f,46.f});
+            const Waypoint v=W(e,xv,y*yv,water); b.p.licht.push_back({v.x-c*e*4.,v.y-t*e*4.,3.2,1.f,.90f,.74f,5200.f,46.f,false,true}); { const Waypoint r=Rib(62.); b.Richt(W(e,r.x,y*r.y,r.z)); }
             // The rib in short pieces: its body, and an edge on both sides of the gutter. Where it is steep they are shorter.
             const bool lift=y<0.; double x=9.9; while(x<150.) {
                 const double hel=2.*BoogHoog*x/BoogHalf/BoogHalf,x1=std::min(150.,x+std::min(6.,.8/hel)); const Waypoint A=Rib(x),B=Rib(x1); const double mx=(x+x1)*.5,my=(A.y+B.y)*.5,hx=(x1-x)*.5+.04,draai=std::atan2((B.y-A.y)*y,x1-x),dik=x>BoogHalf?2.2:1.8;

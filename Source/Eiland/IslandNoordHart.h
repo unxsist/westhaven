@@ -28,10 +28,10 @@ bool Near(double x,double y,double within);                     // does a wonder
 double Wide(const char* model); double High(const char* model); // of its solid parts, at size 1; 0: nobody measured it
 double Relief(double x,double y,double h);                      // the gullies of the mud flats: called once by shape::Hollows
 // What lives and stands on the mud: mussel banks in long bent rows along the gullies (kind 0), the little heaps the worms leave behind on the bare flats (1), birch branches that show boats the deep
-// water (2, 3), and what grows there: glasswort on the bare mud (4, 5), cordgrass (6, 7), sea lavender on the highest parts (8, 9).
+// water (2, 3), and what grows there: glasswort on the bare mud (4, 5), cordgrass (6, 7), sea lavender on the highest parts (8, 9), loose shells (10, 11), and the line of weed where the last tide turned (12, 13).
 struct Shell { float x,y,z,yaw,size; int8_t kind; };
 const std::vector<Shell>& Shells();
-constexpr int ShellKinds=10; extern const char* const ShellName[ShellKinds]; extern const float ShellFar[ShellKinds];      // the model, and how far away it is still drawn (metres)
+constexpr int ShellKinds=14; extern const char* const ShellName[ShellKinds]; extern const float ShellFar[ShellKinds];      // the model, and how far away it is still drawn (metres)
 double Fairway(double x,double y);                               // how far it is to the middle of the dredged way from the harbour of the bay to the open sea, metres (at most 400)
 // Penguin island and its neighbours: bare ice of the sea, where nothing takes root.
 bool Polar(double x,double y);

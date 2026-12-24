@@ -11,13 +11,14 @@ def prik(p,i):
 @model("flowers_zeekraal_a","flowers_zeekraal_b")
 def zeekraal(p,i):
     """Glasswort: little candlesticks of glass, green in summer and crimson in autumn, always the first that dares to grow on bare mud."""
-    r=p.rng; n=(150,84)[i]; q=np.concatenate([litter(r,n,1.05)[:,:2],np.full((n,1),-.015)],1); H=r.uniform(.10,.21,n); names=(["lime","rood_mos","tulip_red","lime"],["rood_mos","tulip_red","dwerg"])[i]
-    B=[q,q];D=[np.tile(UP,(n,1))]*2;L=[H,H];X=[np.tile([1.,0,0],(n,1)),np.tile([0,1.,0],(n,1))];K=[np.arange(n)]*2
-    for f in (.30,.50):
-        o=way(r,n)
-        for s in (-1,1): B.append(q+UP*(H*f)[:,None]); D.append(unit(o*s*.55+UP)); L.append(H*(.62-.45*f)); X.append(np.stack([-o[:,1],o[:,0],0*o[:,0]],1)); K.append(np.arange(n))
-    B,D,L,X,K=[np.concatenate(a) for a in (B,D,L,X,K)]
-    for c in range(len(names)): m=K%len(names)==c; p.leaves(B[m],D[m],X[m],L[m],.0125,names[c],r.uniform(.75,1.,m.sum()),unit(X[m]+UP*.4),.9,.05,0.,.35,1.,.5,flutter=.15)
+    r=p.rng; n=(120,70)[i]; q=np.concatenate([litter(r,n,1.05)[:,:2],np.full((n,1),-.015)],1); H=r.uniform(.07,.17,n); names=(["salal","wijn","rood_mos","kelp"],["rood_mos","dwerg","kelp"])[i]
+    # Every stem a string of beads: thick at each joint, narrow between. Side shoots stand up close along it, in pairs, each pair a quarter turn on.
+    bead=np.array([1.,.62,1.,.60,.94,.52,.55,.08]); at=np.array([0,.26,.30,.52,.56,.80,.90,1.])
+    for b,h in zip(q,H):
+        c=names[int(r.integers(len(names)))]; lean=way(r,1)[0]*r.uniform(0,.22); top=b+UP*h+lean*h; k=r.uniform(0,3.14); p.tube(b+(top-b)*at[:,None],.0044*bead,5,"grow",paint=c,lo=.18,hi=.72,sway=.25)
+        for f in (.16,.34,.52,.70):
+            k+=1.57; o=np.array([np.cos(k),np.sin(k),0])
+            for s in (-1,1): w=b+(top-b)*(f+r.uniform(-.03,.03)); L=h*(.60-.55*f)*r.uniform(.75,1.15); d=unit(o*s*.42+UP); e=np.array([w,w+o*s*.012+UP*L*.25,w+o*s*.012+d*L*.65,w+o*s*.012+d*L]); p.tube(e,[.0026,.0036,.0033,.0008],4,"grow",paint=c,lo=.25,hi=.85,sway=.3)
 @model("flowers_lamsoor_a","flowers_lamsoor_b")
 def lamsoor(p,i):
     """Sea lavender: a violet haze over the highest mud in high summer; broad leaves flat on the ground."""
@@ -33,3 +34,50 @@ def slijkgras(p,i):
     r=p.rng
     for x,y,R in (((-.5,-.3,.55),(.65,.35,.42),(-.1,.85,.30)) if i==0 else ((0,0,.48),)):
         n=int(560*R); a=r.uniform(0,6.28,n); d=R*np.sqrt(r.uniform(.12,1.,n)); o=np.stack([np.cos(a),np.sin(a),0*a],1); b=np.array([x,y,-.03])+o*d[:,None]; p.blades(b,unit(o*.8+way(r,n)*.6),r.uniform(.30,.62,n)*(1.1-.35*d/R),r.uniform(.009,.015,n),["bush2","meadow","lime","straw"],r.uniform(.5,1.,n),2,lo=.15,hi=.95)
+def halve(p,q,up,way_,R,paint,ribs=9,deep=.42,shade=.6):
+    """Half a cockle: a ribbed bowl, round at the edge, with its beak at the hinge."""
+    up=unit(up); f=unit(way_-up*(way_@up)); s=np.cross(up,f); m=ribs*2+1; a=np.linspace(-1.35,1.35,m); V=[];N=[];A=[]; col,_=p.paint(paint,1,.5,.5)
+    for t in (0.,.28,.58,.84,1.):
+        for j,b in enumerate(a): rib=.035*(1 if j%2 else -1)*t; g=t*R*2.*(np.cos(b)*.12+.88)*(1-.05*abs(b)); V.append(q+f*(np.cos(b)*g*.50-R*.45)+s*np.sin(b)*g*.56+up*R*(deep*np.sin(np.pi*min(.94,t*.80+.10))+rib)); N.append(unit(up*(.55+.5*(1-t))+(f*np.cos(b)+s*np.sin(b))*t*.8)); A.append([col[0],np.clip(shade+.22*(1 if j%2 else -1)*t+.10*np.sin(t*14),.02,.98)])
+    F=[]
+    for k in range(4):
+        for j in range(m-1): c=k*m+j; F+=[[c,c+m,c+1],[c+1,c+m,c+m+1]]
+    p.add("grow",np.array(V),F,np.array(N),np.array(A),None,np.tile([.95,1.],(len(V),1)))
+def mesheft(p,q,d,L,paint="cattail"):
+    """A razor shell: long, thin, a little bent, half of it."""
+    d=unit(d); s=np.cross(UP,d); t=np.linspace(0,1,7); V=[];N=[];A=[]; col,_=p.paint(paint,1,.5,.5)
+    for u in t:
+        for w,h in ((-1,.0),(-.55,.62),(0,.85),(.55,.62),(1,.0)): V.append(q+d*L*(u-.5)+s*(w*.0105+.05*L*np.sin(u*np.pi))+UP*h*.009); N.append(unit(UP+s*w*.9)); A.append([col[0],np.clip(.42+.25*np.sin(u*17)*.5+.3*abs(w),.02,.98)])
+    F=[]
+    for k in range(6):
+        for j in range(4): c=k*5+j; F+=[[c,c+5,c+1],[c+1,c+5,c+6]]
+    p.add("grow",np.array(V),F,np.array(N),np.array(A),None,np.tile([.95,1.],(len(V),1)))
+def wier(p,q,o,L,names=("kelp","kelp","kelp","cattail")):
+    """A strand of bladderwrack as the water laid it down: it forks, and has its bladders in pairs."""
+    r=p.rng; c=bezier(q,q+o*L*.5+way(r,1)[0]*L*.22,q+o*L+way(r,1)[0]*L*.2,7); c[:,2]=q[2]+.012+.018*np.abs(np.sin(np.arange(7)*1.3+r.uniform(0,3))); u,g=along(c,np.linspace(.02,.95,8)); n=len(u); S=np.cross(UP,g)
+    p.leaves(u,g,np.tile(UP,(n,1)),L*.17,.020,list(names),.85,np.tile(UP,(n,1)),.6,.1,.1,.2,.75,.5,flutter=0.)
+    for s in (-1,1): k=u[2:]+S[2:]*s*.004; h=unit(g[2:]+S[2:]*s*.85); p.leaves(k,h,np.tile(UP,(n-2,1)),L*.20,.017,list(names),.9,np.tile(UP,(n-2,1)),.6,.1,.2,.25,.8,.6,flutter=0.)
+    for k in (2,4,5):
+        for s in (-1,1): p.lathe([(0,-.007,.35),(.0065,0,.5),(0,.007,.75)],"kelp",u[k]+S[k]*s*.010+UP*.006,5,g[k])
+@model("wad_schelp_a","wad_schelp_b")
+def schelpen(p,i):
+    """What lies about on bare mud: cockles on their backs and on their bellies, razor shells, a strand of weed."""
+    r=p.rng
+    for q in litter(r,(17,11)[i],1.05): belly=r.random()<.62; halve(p,q+UP*(.002 if belly else .010),unit((UP if belly else -UP)+way(r,1)[0]*.22),way(r,1)[0],r.uniform(.017,.030),["white","straw","puff","korst"][int(r.integers(4))],shade=.62)
+    for q in litter(r,(5,8)[i],1.): mesheft(p,q+UP*.002,way(r,1)[0],r.uniform(.09,.15),["cattail","straw","cocoa"][int(r.integers(3))])
+    for q in litter(r,(2,4)[i],.9): wier(p,q,way(r,1)[0],r.uniform(.16,.30))
+    if i:       # the empty coat of a shore crab
+        q=np.array([.25,-.2,.012]); p.lathe([(.034,-.004,.3),(.031,.010,.5),(.018,.019,.65),(0,.021,.7)],"kelp",q,10,unit(UP+[.1,.1,0]))
+        for s in (-1,1):
+            for k in range(4): d=np.array([s*np.cos(k*.42-.6),np.sin(k*.42-.6),0]); p.tube(np.stack([q+d*.028,q+d*.052+UP*.014,q+d*.078-UP*.010]),[.0032,.0027,.0012],4,"grow",paint="kelp",lo=.3,hi=.6)
+            d=unit(np.array([s*.55,.9,0])); p.tube(np.stack([q+d*.026,q+d*.050+UP*.006,q+d*.066,q+d*.082-np.array([s*.012,0,0])]),[.004,.005,.008,.002],5,"grow",paint="kelp",lo=.35,hi=.7)
+@model("wad_vloed_a","wad_vloed_b")
+def vloedlijn(p,i):
+    """The line where the last tide turned: weed in a long low heap, straw, shells, a feather, a bit of wood washed smooth. Two metres and a half along x."""
+    r=p.rng; n=(46,30)[i]; x=r.uniform(-1.3,1.3,n); y=.12*np.sin(x*2.1+i)+r.normal(0,.085,n); q=np.stack([x,y,r.uniform(0,.030,n)*np.exp(-(r.normal(0,1,n))**2)],1)
+    for k in range(n): wier(p,q[k],unit(way(r,1)[0]*[1.,.55,0]),r.uniform(.16,.34))
+    m=(70,120)[i]; x=r.uniform(-1.3,1.3,m); o=way(r,m)*[1.,.5,0]; p.leaves(np.stack([x,.12*np.sin(x*2.1+i)+r.normal(0,.10,m),r.uniform(.006,.035,m)],1),unit(o),np.tile(UP,(m,1)),r.uniform(.07,.20,m),.0055,["straw","thatch","reed"],.9,np.tile(UP,(m,1)),.6,.1,.05,.3,.85,.5,flutter=0.)
+    for k in range((9,14)[i]): x=r.uniform(-1.25,1.25); halve(p,np.array([x,.12*np.sin(x*2.1+i)+r.normal(0,.13),.010]),unit(UP*(1 if r.random()<.5 else -1)+way(r,1)[0]*.3),way(r,1)[0],r.uniform(.016,.028),["white","straw","puff"][int(r.integers(3))])
+    if not i:       # a branch that was at sea for a year: bent, thicker at its knots, without bark
+        c=bezier(np.array([-.55,-.07,.024]),np.array([-.05,.16,.055]),np.array([.36,-.03,.026]),14); c[:,1]+=.012*np.sin(np.arange(14)*1.7); w=np.linspace(.021,.010,14)*(1+.28*np.exp(-((np.arange(14)-4)/.8)**2)+.24*np.exp(-((np.arange(14)-9)/.8)**2)); p.tube(c,w,9,"grow",paint="gill",lo=.02,hi=.34,flare=lambda run,ang:1+.07*np.sin(ang*3+run*9)); e=bezier(c[4],c[4]+[.05,.09,.03],c[4]+[.06,.19,.02],6); p.tube(e,np.linspace(.011,.003,6),6,"grow",paint="gill",lo=.02,hi=.30)
+    else: c=bezier(np.array([.1,-.08,.02]),np.array([.2,-.03,.04]),np.array([.32,-.06,.025]),7); feather(p,c,["white","puff","korst"],.028,.35,16,.45,.95,ao0=.8,rib=.0016,paint="straw",slot="grow")

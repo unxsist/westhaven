@@ -656,6 +656,7 @@ private:
     struct FAir {
         USceneComponent* Ship[2]{}; UTextRenderComponent* Words[2]{}; std::string Name="?";
         UProceduralMeshComponent* Wings=nullptr; TArray<FVector> Homes; bool bWings=false;
+        struct FFlyer { UInstancedStaticMeshComponent* Part=nullptr; TArray<FTransform> Now,Was; } Flyers[9]; bool bFlyers=false;      // four real kinds, left and right wing, and the bodies (natuur-noord)
         island::Squares Trees; bool bTrees=false; TArray<int32> Tops;
         double Leaf=0., Whirl=0., Fluff=0., Flake=0., Dust=0., Kicked=-9., Hummed=-9.; bool bAloft=false;
         // Somebody in the street who says hello: who, what, and how long the balloon stays.
@@ -916,7 +917,7 @@ private:
         int Launched=0, PopKind=0, Bursts=0;
     } Heavens;
     // Every lamp in the world: the nearest ones are lit for real, all of them glow.
-    struct FLantern { FVector At; FLinearColor Tint; float Power, Size; };
+    struct FLantern { FVector At; FLinearColor Tint; float Power, Size; bool bDay=false; FVector Way=FVector::ZeroVector; };        // bDay: burns by day too, in a road tunnel; Way: where it shines, zero: straight down (IslandBruggen.inl)
     TArray<FLantern> Lanterns;
     // What lies on the ground, per two metres: 1 keeps trees away, 2 keeps grass away.
     static constexpr int CoverW=6784, CoverH=5248;
@@ -1944,12 +1945,14 @@ public:
     // The sheets with pictures that are only fetched when a screen asks for them: the photographs of the places, the
     // rides, the logo and the picture behind it.
     UTexture2D* Album(int Which);
+    UTexture2D* OwnRide(int Model);                          // the picture of a ride that somebody imported (Tools/Importer), or none
     UPROPERTY() TObjectPtr<UTexture2D> Sheet;
     UPROPERTY() TObjectPtr<UTexture2D> PlaySheet;
     UPROPERTY() TObjectPtr<UTexture2D> WorkSheet;
     UPROPERTY() TObjectPtr<UTexture2D> HomeSheet;           // cake, pancakes, a suitcase ... (Dash::Hapje)
     bool bHomeAsked=false;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Albums;
+    UPROPERTY() TMap<int32,TObjectPtr<UTexture2D>> OwnRides;
     int LastCard=-1;
     double CardTime=0.;
 };

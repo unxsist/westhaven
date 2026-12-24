@@ -233,3 +233,9 @@ def vorstring(p,i):
     r=np.random.default_rng(960+i); R=(1.9,1.35)[i]
     for k in range((64,44)[i]):
         a=r.uniform(0,6.2832); d=R*(1+.09*np.sin(a*3+i)+.06*np.sin(a*5))*(1+r.normal(0,.085)); s=r.uniform(.07,.21)*(1.25-.8*abs(d/R-1)); kei(p,(np.cos(a)*d,np.sin(a)*d,s*.25),(s,s*r.uniform(.7,1.),s*r.uniform(.5,.8)),961+k+70*i,cuts=5,rough=.07,sub=2,tilt=(0,0,r.uniform(0,6.28)),block=1.1)
+@model("stone_kei_a","stone_kei_b")
+def veldkei(p,i):
+    """A field stone the ice let go of, half in the ground, with a few chips that frost struck off it. b: a handful of small ones."""
+    r=np.random.default_rng(1500+i)
+    for k,(x,y,s) in enumerate((((0,0,1.),(1.05,.45,.24),(.80,-.62,.16),(-.98,.52,.19)),((0,0,.44),(.62,.22,.27),(-.38,.48,.21),(.12,-.60,.15),(-.70,-.22,.12)))[i]):
+        kei(p,(x,y,s*.30),(s*r.uniform(.92,1.08),s*r.uniform(.72,.88),s*r.uniform(.56,.70)),1500+k+10*i,cuts=12,rough=.09,sub=5 if k<1 and i==0 else 4 if k<1 else 3,tilt=(r.normal(0,.14),r.normal(0,.14),r.uniform(0,6.28)),ground=0.,block=.88)
