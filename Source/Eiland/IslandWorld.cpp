@@ -85,7 +85,11 @@ UMaterialInterface* MaterialNamed(const FString& Name)
 UStaticMesh* VehiclePart(const FString& Id,const TCHAR* Suffix)
 {
     static const TSet<FString> Parts={
+#if __has_include("Mine/IslandParts.inl")
+#include "Mine/IslandParts.inl"
+#else
 #include "IslandParts.inl"
+#endif
     };
     const FString Name=TEXT("SM_")+Id+Suffix;
     if(*Suffix && !Parts.Contains(Name)) return nullptr;
@@ -132,7 +136,7 @@ class FIslandBuilder
     void LavaWeg(); void LavaStroom(); void LavaMeer();                   // the streams of lava on the volcano (IslandLavaStroom.inl)
     void Waterkraag(const FVector& Brim,double R,double Down);      // water that falls from the brim of a bowl (there too)
     // The library models in use, one instanced component each.
-    struct FStock { UInstancedStaticMeshComponent* Group=nullptr; FVector Lo=FVector::ZeroVector,Hi=FVector::ZeroVector; const struct FRoof* Shape=nullptr; };
+    struct FStock { UInstancedStaticMeshComponent* Group=nullptr; FVector Lo=FVector::ZeroVector,Hi=FVector::ZeroVector; const struct FRoof* Shape=nullptr; FTransform Own; };       // Own: how a stand-in stands in for it (StandIn)
     // The highest standing place of every large building: a flat deck, or the top of its last block.
     struct FTop { FVector At; double Half; bool bFlat; };
     TArray<FTop> Tops;
@@ -558,7 +562,7 @@ public:
     void Regenboog();                  // IslandRegenboog.inl: the fishing hamlet in the cove
     void Koepel();                     // IslandKoepel.inl: the white village in the wall of the Kettle
     std::vector<island::lines::Front> LineFronts; TArray<FVector> LineTrees; void Lines();    // over the narrow streets, from front to front (IslandLines.inl)
-    std::vector<island::flank::Wall> FlankWalls; void FlankOf(const TCHAR* Id,const FVector2D& Front,double Yaw,double Z); void Flanks();    // bare side walls, and what dresses them (IslandFlank.inl)
+    std::vector<island::flank::Wall> FlankWalls; double UnderRoof=0.; void FlankOf(const TCHAR* Id,const FVector2D& Front,double Yaw,double Z); void Flanks();    // bare side walls, and what dresses them (IslandFlank.inl)
     int InTown=0; bool bWestern=true;          // the town that is being built, and whether it wears the clothes of an old one
     void Enter(int Town); void Settle(int Town); static const island::wijk::Street* Inward(int Town,double X,double Y,double Far,double& Run);
     void Harbour(const island::wijk::Canal& C); void HarbourBridge(double Half,double Reach,int Street_,double Run); void Skyway(const island::wijk::Flyover& F); void StarFountain(double X,double Y,double Z,double Ring_); void Plaza(const island::wijk::Patch& F); void Lookout(double X,double Y,double Yaw,double R); void SingingStairs(const char* Name); void StartArch(int Town); void Pinwheels(double X,double Y,double Yaw,int Many); void GlowStreet(const char* Name);
@@ -1917,8 +1921,10 @@ void FIslandBuilder::Vehicles()
     // local finishes. Keep the tyres and panels on separate suspension pivots.
     using AutoRig=AIslandPilot::FAuto;
     auto RioModel=[&](USceneComponent* Parent,int Tint,AutoRig* Rig) {
-        auto* Shell=FleetModel(Parent,TEXT("Rio"),Tint,Ink,Rig);
-        Shell->SetRelativeLocation(FVector(0,0,5.));
+        // Not everybody has that model: then our own small jeep does it.
+        static const bool bThere=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Island/Scenery/SM_Rio.SM_Rio"),nullptr,LOAD_NoWarn|LOAD_Quiet)!=nullptr;
+        auto* Shell=bThere?FleetModel(Parent,TEXT("Rio"),Tint,Ink,Rig):FleetModel(Parent,TEXT("Uplander"),Tint,0x293f58,Rig);
+        Shell->SetRelativeLocation(FVector(0,0,bThere?5.:6.));
         if(Rig) Rig->Shell=Shell;
         else {
             const auto Slots=Shell->GetMaterialSlotNames();
@@ -1932,8 +1938,8 @@ void FIslandBuilder::Vehicles()
         }
         for(int j=0;j<4;j++) {
             auto* Hub=Part<USceneComponent>(Parent);
-            Hub->SetRelativeLocation(FVector(j<2?139.1:-127.,j%2?77.5:-77.5,36.26));
-            auto* Wheel=FleetModel(Hub,TEXT("RioWheel"),Tint);
+            Hub->SetRelativeLocation(bThere?FVector(j<2?139.1:-127.,j%2?77.5:-77.5,36.26):FVector(j<2?149.:-149.,j%2?93.:-93.,41.8));
+            auto* Wheel=FleetModel(Hub,bThere?TEXT("RioWheel"):TEXT("RoadWheel"),bThere?Tint:Ink);
             Wheel->SetRelativeRotation(FRotator(0,j%2?180.:0.,0.));
             if(Rig) { Wheel->SetCullDistance(48000.f); Rig->Axle[j]=Hub; }
             else Pawn->Wheels[3][j]=Hub;

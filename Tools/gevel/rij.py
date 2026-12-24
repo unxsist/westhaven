@@ -23,10 +23,17 @@ def onder(q, b, s, mat, col, acc, nr, rng, loof, y=0., fr=FR, rond_deur=False):
     q.box(dx - u, dx + u, -1.1, 0 if not rond_deur else -.34, 2.7, 2.75, "glow", rgb("#fff0d0", .6), 0)
     voordeur(q, dx, 1.16, .18, 2.56, tone(acc, .80), y=-1.08, licht=False, dubbel=False, trim=fr)
     q.box(dx - u - .15, dx + u + .15, -1.1, .55, 0, .16, "stone", "#c9c6bf", .02)
-    words(q, str(nr), dx + s * (u - .20), -1.03, 1.9, .36, WHITE, .04)
+    words(q, str(nr), dx + s * (u + .64) / 2, -1.03, 1.9, .20, WHITE, .03)      # between the frame of the door and the side of the recess
     raam(q, r0, r1, .55, 2.75, frame=fr, soort="strak", sill=None, lintel=None, rng=rng)
     q.lathe([(0, 0), (.30, 0), (.38, .62), (.30, .62), (0, .56)], "gloss", acc, 18, (dx + s * (u + .5), .45, 0))
-    boompje(q, dx + s * (u + .5), .45, .56, .55, .9, rng, loof)
+    # a small crown of many small leaves: he walks right past it on his way to the bell
+    x, h, eigen = dx + s * (u + .5), .9, np.random.default_rng(nr)
+    boompje(Part(), x, .45, .56, .55, .9, rng, loof)        # throws the same dice as before: every window of the house stays where it was
+    q.cyl((x, .45, .56), (x, .45, .56 + h), .055, "bark", "#7a5a3a", 8)
+    for a in np.arange(4) * 1.6 + .4:
+        q.cyl((x, .45, .56 + h * .75), (x + .30 * math.cos(a), .45 + .30 * math.sin(a), .56 + h + .34), .028, "bark", "#7a5a3a", 6)
+    groen(q, (x - .54, -.09, .56 + h - .12), (x + .54, .99, .56 + h + .86), 560, eigen, .125, loof)
+    groen(q, (x - .36, .09, .56 + h + .02), (x + .36, .81, .56 + h + .68), 160, eigen, .15, tuple(tone(c, .72) for c in loof))
     return dx
 
 

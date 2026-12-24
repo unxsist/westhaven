@@ -370,13 +370,16 @@ void AIslandPilot::SamenRide(FSamen& S,int Which,const FVector& Went,double Dt)
         const bool Lit=(M.flags&samen::Flag::Siren) && B.Size>0. && (FMath::Frac(T*2.6)<.5)==(k==0);
         if(Rig.Beacon[k]->IsVisible()!=Lit) Rig.Beacon[k]->SetVisibility(Lit);
     }
-    // What the lamps and the paint are told (IslandShine.cpp).
+    // What the lamps and the paint are told (IslandShine.cpp). The snow blows off it here as it does on his own screen.
+    if(B.bFresh) B.Free=1.;
+    B.Free=shine::Blown(B.Free,B.Pace,true,Game.weather.white,Game.weather.snow,Dt);
+    if(Type.kind!=Kind::Car) shine::Snow(Rig.Root,B.Free,B.Said[shine::Free],B.bFresh);
     if(Type.kind==Kind::Car) {
         B.Shine=Approach(B.Shine,1.,Dt*2.4);
         const double Dark=FMath::Clamp(1.25-1.6*Game.weather.Daylight(),0.,1.);
         const bool Wink=FMath::Abs(M.steer)>.55 && FMath::Abs(B.Pace)>.5 && FMath::Abs(B.Pace)<17. && FMath::Frac(T*1.45)<.55;
         const float Values[shine::Count]={float(B.Shine*(.16+.84*Dark)),float(M.flags&samen::Flag::Brake?1.:0.),float(B.Shine*(.25+.75*Dark)),float(M.flags&samen::Flag::Astern?1.:0.),
-            Wink && M.steer<0.?1.f:0.f,Wink && M.steer>0.?1.f:0.f,0.f,1.f};
+            Wink && M.steer<0.?1.f:0.f,Wink && M.steer>0.?1.f:0.f,0.f,float(B.Free)};
         shine::Tell(Rig.Root,Values,B.Said,B.bFresh);
     }
     if(Type.wagen) { Pose Has; Has.x=At.X; Has.y=At.Y; Has.z=At.Z; Has.yaw=Yaw; Has.speed=B.Pace; Has.vz=M.vz; WagenFriend(Rig,Which,B.Model,Has,Dt>0.?Turned/Dt:0.,M.gas,Air,Now==Kind::Boat,B.Far,Dt); }          // round six: its trick, its wagons (IslandWagensShow.cpp)

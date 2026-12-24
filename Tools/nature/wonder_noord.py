@@ -66,12 +66,22 @@ def spleet(p,i):
     for k in range(5): a=r.uniform(0,6.28); kei(p,(np.cos(a)*5.3,np.sin(a)*4.9,.2),(r.uniform(.4,.9),r.uniform(.4,.7),r.uniform(.3,.55)),70+k,sub=4,cuts=9,ground=0.)
 @model("stone_man_a","stone_man_b")
 def steenman(p,i):
-    """A man of stones, as travellers build them: two legs, a body, arms, a head."""
+    """A man of stones, as travellers build them: two legs, a body, arms, a head. Every stone is let down until it rests on what lies under it."""
+    lies=[]
+    def rest(x,y,size,seed,on,ground=None,**more):
+        """on: the stones it lies on; its lowest point above them sinks two centimetres into the highest."""
+        V=kei(Plant(1),(x,y,0),size,seed,sub=4,**more); low=-.10-V[:,2].min() if not on else -9.
+        for W in on:
+            for g in np.linspace(-.9,.9,13):
+                for h in np.linspace(-.9,.9,13):
+                    q=np.array([x+g*size[0],y+h*size[1]]); a=V[((V[:,:2]-q)**2).sum(1)<.0036]; b=W[((W[:,:2]-q)**2).sum(1)<.0036]
+                    if len(a) and len(b): low=max(low,b[:,2].max()-a[:,2].min())
+        z=low-(.02 if on else 0.); lies.append(kei(p,(x,y,z),size,seed,sub=4,ground=ground,**more)); return lies[-1]
     if i==0:
-        for k,(x,y,z,a,b,c) in enumerate(((-.42,0,.42,.26,.24,.50),(.42,0,.42,.26,.25,.50),(0,0,1.02,.78,.30,.17),(.02,0,1.40,.42,.30,.26),(0,0,1.76,1.05,.27,.13),(.02,.02,2.05,.30,.26,.20))): kei(p,(x,y,z),(a,b,c),80+k,sub=4,cuts=10,near=(.78,.98),rough=.07,ground=0. if k<2 else None)
+        look=dict(cuts=10,near=(.78,.98),rough=.07); a=rest(-.40,0,(.27,.25,.52),80,[],0.,**look); b=rest(.40,0,(.27,.26,.52),81,[],0.,**look); c=rest(0,0,(.82,.32,.17),82,[a,b],**look); d=rest(.02,0,(.44,.32,.30),83,[c],**look); e=rest(0,0,(1.02,.28,.14),84,[d],**look); rest(.02,.02,(.31,.27,.24),85,[e],**look)
     else:
-        z=0.
-        for k in range(9): h=.23*(1-k*.055); w=.74*(1-k*.085); kei(p,(np.sin(k*2.1)*.05,np.cos(k*1.7)*.05,z+h*.72),(w,w*.86,h*.86),90+k,sub=4,cuts=9,near=(.80,.98),rough=.06,ground=0. if k==0 else None); z+=h*1.38
+        last=[]
+        for k in range(9): h=.27*(1-k*.055); w=.74*(1-k*.085); last=[rest(np.sin(k*2.1)*.05,np.cos(k*1.7)*.05,(w,w*.86,h*.86),90+k,last,0. if k==0 else None,cuts=9,near=(.80,.98),rough=.06)]
 @model("stone_termiet_a","stone_termiet_b")
 def termiet(p,i):
     """A castle of termites: spires that grew together."""

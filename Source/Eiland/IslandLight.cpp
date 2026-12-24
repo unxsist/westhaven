@@ -179,6 +179,7 @@ void AIslandPilot::NightWonders(double Dt,double Starry)
         H.Shine.Quad(Tail-Across*.15,Tail+Across*.15,Head+Across,Head-Across,FLinearColor(.45f,.7f,1.f,0.f),FLinearColor(.95f,.97f,1.f,float(Bright)),Mask::Trail);
         Spark(Head,Wide*3.4,FLinearColor(.8f,.9f,1.f,float(Bright)),Mask::Halo);
     };
+    const auto SkyAbove=[&] { return !Game.werf.aarde.Falls() && Game.Roof(P.x,P.y,P.z+.2)>P.z+40.; };          // the sky above him: not in a room, a tunnel or the middle of the earth
     if(Starry>.5) {
         const double Slot=FMath::FloorToDouble(T/7.5), Age=T-Slot*7.5-1.-double(FMath::Frac(Slot*.618034))*5.;
         if(Age>0. && Age<.8) {
@@ -187,7 +188,7 @@ void AIslandPilot::NightWonders(double Dt,double Starry)
             Streak(Eye+FVector(FMath::Cos(A)*FMath::Cos(E),FMath::Sin(A)*FMath::Cos(E),FMath::Sin(E))*21000.+Along*(Age*9000.),Along,2600.*FMath::Min(1.,Age*4.),30.,.8*Starry*FMath::Sin(Age/.8*UE_PI));
         }
         if(IslandTune(TEXT("wish"),0.)>0. && N.Star<-1.) N.Next=0.;
-        if(N.Star<0. && T>N.Next && Dt>0. && !InMenu()) {
+        if(N.Star<0. && T>N.Next && Dt>0. && !InMenu() && SkyAbove()) {
             N.Star=0.; N.Next=T+Dice.FRandRange(48.f,80.f); N.bWished=false;
             const double A=FMath::Atan2(Camera->GetForwardVector().Y,Camera->GetForwardVector().X)-.55, E=.5;
             N.From=FVector(FMath::Cos(A)*FMath::Cos(E),FMath::Sin(A)*FMath::Cos(E),FMath::Sin(E))*15000.; N.Way=(FVector(-FMath::Sin(A),FMath::Cos(A),0.)+FVector(0.,0.,-.3)).GetSafeNormal();
@@ -204,7 +205,7 @@ void AIslandPilot::NightWonders(double Dt,double Starry)
                 const FVector At=Eye+N.From+N.Way*(Then*5600.)+FVector(FMath::Sin(i*3.1),FMath::Cos(i*5.3),FMath::Sin(i*1.7)-Back*2.)*110.*Back*2.; Spark(At,28.*(1.-Back/1.2),FLinearColor(1.f,.86f,.5f,float(Bright*(1.-Back/1.2)*(.5+.5*FMath::Sin(T*30.+i*2.)))),Mask::Halo); }
         }
         // A jump makes the wish, as long as it is in the air or only just gone.
-        if(!N.bWished && N.Star<Long+3.5 && Afoot && Aloft) {
+        if(!N.bWished && N.Star<Long+3.5 && Afoot && Aloft && SkyAbove()) {
             N.bWished=true; N.Gold=4.5; Sounds.Play(ESound::magic_sparkle,.7); Sounds.Play(ESound::chime_win,.3);
             Banner(3,TEXT("Wens gedaan!"),TEXT("Een vallende ster"),0,3.);
         }

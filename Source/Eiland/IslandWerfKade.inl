@@ -105,6 +105,7 @@ void FIslandBuilder::Harbour()
     for(int i=0;i<9;i++) G.AddBarrel(E+121.+(i%3)*1.1,Y+18.+(i/3)*1.1);
     for(int i=0;i<4;i++) G.AddBarrel(E+24.+(i%2)*1.1,Y+137.+(i/2)*1.1);
     for(int i=0;i<8;i++) G.AddProp(Toy::Cone,E+50.+(i%2)*13.4,Y+196.-(i/2)*9.,0.,1.);
+    for(const FVector2D& P:{FVector2D(27.6,-196.),FVector2D(30.4,-201.2),FVector2D(71.6,-201.2),FVector2D(74.2,-196.),FVector2D(74.2,-162.),FVector2D(71.6,-156.8),FVector2D(44.6,-161.3),FVector2D(60.4,-161.3),FVector2D(44.6,-196.7),FVector2D(60.4,-196.7)}) G.AddProp(Toy::Cone,E+P.X,Y+P.Y,0.,1.);          // round the painted road
     if(auto* Row=KitRow(Kit,TEXT("Blok"),120.f)) for(int i=0;i<6;i++) Spot(Row,21.6+(i%2)*.8,-34.+i*.7,.004,i*37.);
 
     // ---- To find and to fly through.

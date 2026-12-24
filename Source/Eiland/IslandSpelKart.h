@@ -34,6 +34,9 @@ struct Karts
     Item Holds(int row,int across,int place,int all) const;                // what is in it, for whoever has that place in the race
     double Whirl(int who) const;                                           // radians that he is turned round, and metres that he hangs above the road
     double Hangs(int who) const;
+    // What the picture does then. From behind the lens comes after him, softly, and a little further back, so that the balloons are in it as well; from his own
+    // seat (`seat` 1) his eyes go up with the kart itself. Metres up and metres back, on top of where the lens would be.
+    void Lens(double seat,double& up,double& back) const;
     double Rushes(int who) const { const Rider& r=riders[size_t(who)]; return now<r.rushed+r.rush && now>=r.rushed?1.:0.; }
     bool Whirls(int who) const { return now-riders[size_t(who)].spun<Spin; }
 
@@ -42,7 +45,7 @@ struct Karts
     void Tells(Game& g,Spel& s);
     void Clear() { *this=Karts(); }
     Karts()=default; Karts(const Karts& o) { *this=o; }
-    Karts& operator=(const Karts& o) { on=o.on; now=o.now; riders=o.riders; skins=o.skins; boms=o.boms; popped=o.popped; took=o.took; last=o.last; next=o.next; clockWas=o.clockWas; luck=o.luck; pops=o.pops; quacks=o.quacks; used=o.used; urgent=o.urgent; return *this; }
+    Karts& operator=(const Karts& o) { on=o.on; now=o.now; riders=o.riders; skins=o.skins; boms=o.boms; popped=o.popped; took=o.took; last=o.last; next=o.next; clockWas=o.clockWas; luck=o.luck; pops=o.pops; quacks=o.quacks; used=o.used; urgent=o.urgent; rise=o.rise; rose=o.rose; return *this; }
 
     int pops=0,quacks=0,used=0; Item last=None; bool urgent=false;          // for the ears
 private:
@@ -52,5 +55,6 @@ private:
     void Uses(int who,const Contest& race,double x,double y,double yaw,double speed);
     void Takes(int row,int across) { popped[size_t(row)][size_t(across)]=now; }
     void Shift(double by);
+    double rise=0.,rose=0.; void Follows(double goal,double dt);          // the lens on its way up, 0 to 1, and how fast
 };
 }
