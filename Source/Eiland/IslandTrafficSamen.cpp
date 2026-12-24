@@ -250,7 +250,7 @@ void RoadNetwork::Guide(int car,double dt)
             const int turn=s.next; Unlink(car); Link(car,turn,rest);
         } else {
             const int into=p.into; Unlink(car); Link(car,into,rest);
-            paths[size_t(into)].booked-=s.booked; s.booked=0.; s.next=-1; s.asked=-1.; s.wide=false; s.extra=0.;
+            paths[size_t(into)].booked=paths[size_t(into)].booked-s.booked<.01?0.:paths[size_t(into)].booked-s.booked; s.booked=0.; s.next=-1; s.asked=-1.; s.wide=false; s.extra=0.;
         }
     }
     if(s.conn>=0 && s.booked<=0. && s.s>HalfLength(c.type)+.4) Release(car);

@@ -148,6 +148,7 @@ struct Judge
         if(on==On::Water) { if(high>-1.1-.12*m.width) return "too shallow"; if(high<-30.) return "too far out"; }
         else {
             if(low<(m.wagen && m.wagen->floats && m.wagen->gait==wagen::Gait::Cushion?.3:.9)) return "wet";       // a hovercraft belongs on the mud
+            if(Terrain(x,y)<2.1 && !m.shifts && !(m.wagen && m.wagen->floats)) return "too low above the sea";      // the same rule as in Tests/Simulation.cpp: a parked ride stands above 2 m
             if(high-low>.10*2.*round+.12) return "slope";
             double away=0.,z=0.,along=0.; int which=0;
             if(RoadNear(x,y,round+9.,away,z,which,along) && away<CountryRoads()[size_t(which)].half+round+.9) return "on the road";

@@ -105,10 +105,12 @@ struct FIslandSounds
     void Load(const FString& Folder);
     void Shuffle(uint32 By) { Seed^=By*2654435761u; Ears.Shuffle(By); }     // not twice the same afternoon
     bool Has(ESound Which) const { return Waves[int(Which)].Num()>0; }
-    // A loop plays for as long as something asks for it every frame: Quiet() before all the asking, Flush() after it.
+    // A loop plays for as long as something asks for it every frame: Flush() after all the asking, Quiet() right behind it. NOT at the start of
+    // PlaySounds: UpdateWorld has asked by then, and everything it asked for was lost that way until 24 December.
     void Quiet();
     void Hold(ESound Which,double Gain,double Rate=1.);
-    void Flush(double Dt=0.);
+    // bScreen: in a menu, where the game itself stands still. Only what is asked for now (the motor in the garage hall), the loops of the game stay as they are.
+    void Flush(double Dt=0.,bool bScreen=false);
     // Something that goes on for a moment after it was last heard of: a scrape, a stream of sand.
     void Linger(ESound Which,double Gain,double Seconds,double Rate=1.);
     // A sound of its own when there is one, else what stood in for it before.
@@ -126,6 +128,8 @@ struct FIslandSounds
     bool bAboard=false;                                  // he sits in a train
     // What both must hear at the same moment (a count-down, a high five, a finale): only the left half lets it be heard.
     void Shared(ESound Which,double Gain=1.,double Pan=0.,double Rate=1.,double Late=0.) { if(HalfNow<=0) Play(Which,Gain,Pan,Rate,Late); }
+    // What the world has asked for before PlaySounds begins: no loop of it louder than -21 LUFS by itself (the island lies at -18 to -25).
+    void Temper();
     // Every loop asked for so far this frame, softer by K (up in space).
     void Hush(double K);
     // For the tape: every loop that plays now, and what was played since the last time it was asked.
@@ -133,7 +137,7 @@ struct FIslandSounds
     // Nobody reads our memory any more after this.
     void Close();
 private:
-    struct FAsk { double Aim=0., Rate=1., Told=0., ToldRate=1., Left=0., Stay=0., StayRate=1.; bool bOn=false; };
+    struct FAsk { double Aim=0., Rate=1., Told=0., ToldRate=1., Left=0., Stay=0., StayRate=1.; bool bOn=false, bScreen=false; };
     FAsk Asks[int(ESound::Count)];
     TArray<int> Bank[int(ESound::Count)];                // its variations in the mixer
     int Last[int(ESound::Count)]={};

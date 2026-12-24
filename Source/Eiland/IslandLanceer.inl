@@ -114,14 +114,14 @@ void FIslandBuilder::RocketGarden()
     for(double Px=-262.;Px<-128.;Px+=16.5) for(double S:{-1.,1.}) {
         const double Py=S<0.?-13.4:16.6; const int i=Nth++;
         if(S<0. && Px>-247. && Px<-205.) continue;
-        if(S>0. && (FMath::Abs(Px+190.)<6. || FMath::Abs(Px+250.)<7.)) continue;
+        if(S>0. && ((Px>-184. && Px<-155.) || FMath::Abs(Px+250.)<7.)) continue;          // between the car and the rocket nothing stands
         Weak(Brittle::Tree,[&]{ Put(PalmTree,0,{X+Px,Y+Py,Z-.1},FVector(1.02+.09*((i*5)%4)),FRotator(0.,(i*137)%360,0.)); });
     }
     // Banners on white masts, with a lamp on top that shows the way in the evening.
     Nth=0;
     for(double Px=-253.;Px<-128.;Px+=33.) for(double S:{-1.,1.}) {
         const int i=Nth++; const double Mx=X+Px,My=Y+S*9.1;
-        if(S<0. && Px>-240. && Px<-205.) continue;
+        if((S<0. && Px>-240. && Px<-205.) || (S>0. && FMath::Abs(Px+187.)<1.)) continue;          // nor where he steps out of the car on a trip: there stands the rocket
         Wall(Mx,My,.3,.3,Z+7.);
         Weak(Brittle::Lamp,[&]{ KitPiece(nullptr,TEXT("Werf"),*FString::Printf(TEXT("LanceerVaan%d"),i%3),{Mx,My,Z},S>0.?90.:-90.); Lantern({Mx,My,Z+7.5},FLinearColor(1.f,.78f,.5f),620.,.4); },LastWall());
     }
