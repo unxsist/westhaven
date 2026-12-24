@@ -6,6 +6,7 @@
 #include "IslandThuis.h"
 #include "IslandSamenGame.h"
 #include "IslandFittings.h"
+#include "IslandStandIn.h"
 #include "IslandStadionShow.h"
 #include "IslandWorkshop.h"
 #include "IslandSharks.h"
@@ -409,6 +410,7 @@ bool AIslandPilot::SeatIn(const Model& Type,double* Saddle,bool& bWheel,bool& bS
         Saddle[0]=Fits->seat[0]+.05; Saddle[1]=Fits->seat[1]; Saddle[2]=Fits->seat[2]-.10; Saddle[3]=8.; bWheel=true; bStands=false;
         return true;
     }
+    if(standin::Stands(Type,Saddle)) { bWheel=false; bStands=true; return true; }
     return false;
 }
 bool AIslandPilot::GuestOf(const Model& Type,int Place,FGuestSpot& Spot)
