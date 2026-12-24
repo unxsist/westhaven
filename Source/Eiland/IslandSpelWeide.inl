@@ -79,7 +79,7 @@ void FIslandBuilder::Speelwei()
         const W::Frame F=W::Stands(W::Plons); constexpr double X=W::PlonsFar; Stand(TEXT("Tub"),F); Floor(F,-1.2,1.6,-1.8,1.8); Floor(F,X-2.2,X+3.,-4.4,4.4); Rim(F,X-2.2,X+3.,-4.4,4.4);
         Toys.Plank=Mover(TEXT("Plank"),F,X+.72,0.,1.505); Toys.Disc=Mover(TEXT("Disc"),F,X-.2,W::DiscY,W::DiscZ); Toys.Thrown=Mover(TEXT("Throwball"),F,.75,.75,1.1,true,160.f); Toys.Squirt=Mover(TEXT("Squirt"),F,X,0.,2.,false,160.f);
         static const TCHAR* Hats[]={TEXT("HatDuck"),TEXT("HatStarfish"),TEXT("HatOctopus"),TEXT("HatBucket"),TEXT("HatWeed"),TEXT("HatFish"),TEXT("HatCrab"),TEXT("HatMud"),TEXT("HatMud")};      // the mud twice: they both fall in
-        for(const TCHAR* Name:Hats) { auto* One=Mover(Name,F,X,0.,2.); if(One) One->SetVisibility(false); Toys.Hats.Add(One); }
+        for(const TCHAR* Name:Hats) { auto* One=Mover(Name,F,X,0.,2.); if(One) { One->SetVisibility(false); One->SetCustomPrimitiveDataFloat(7,0.f); } Toys.Hats.Add(One); }
         Toys.Water=Mover(TEXT("Pool"),F,X,0.,1.12,false);
         Solid(F,X-1.45,X+1.45,-1.1,1.1,1.46); Solid(F,X-1.1,X+1.1,-1.45,1.45,1.46); Solid(F,X+2.52,X+2.74,-4.25,4.25,4.5); Solid(F,X+1.45,X+2.5,-.5,.5,.9); Solid(F,.45,1.05,-1.25,1.25,.84);
         // High: lower down they shine back from the wall as white spots on the cow and the clown.
@@ -88,7 +88,8 @@ void FIslandBuilder::Speelwei()
 
     // ---- The rope over the mud.
     {
-        const W::Frame F=W::Stands(W::Trek); Stand(TEXT("Mud"),F); Floor(F,-8.2,8.2,-1.2,1.2); Floor(F,-2.3,2.3,-2.3,2.3);
+        const W::Frame F=W::Stands(W::Trek); if(auto* Pool=Stand(TEXT("Mud"),F)) Pool->SetCustomPrimitiveDataFloat(8,float((Z+.235)*100.));          // snow lies on the beams, never on the mud: he falls in it and comes out brown
+        Floor(F,-8.2,8.2,-1.2,1.2); Floor(F,-2.3,2.3,-2.3,2.3);
         Toys.Knot=Mover(TEXT("Knot"),F,0.,0.,.85); Toys.Rope=KitRow(Kit,TEXT("Rope"),0.f); if(Toys.Rope) { Toys.Rope->bAffectDistanceFieldLighting=false; Toys.Rope->SetAffectDynamicIndirectLighting(false); }
         for(int k=0;k<2;k++) Toys.Pails[k]=Mover(TEXT("Pail"),F,k?1.35:-1.35,0.,3.5);
         for(double S:{-1.,1.}) for(double T:{-1.,1.}) Solid(F,S*1.35-.13,S*1.35+.13,T*2.2-.18,T*2.2+.18,3.7);
@@ -106,7 +107,7 @@ void FIslandBuilder::Speelwei()
     // ---- The cow for two: two lanes of felt, bales, a puddle, the barns they come out of and the heap they end in.
     {
         const W::Frame F=W::Stands(W::Koe); Stand(TEXT("Koebaan"),F); Floor(F,-2.7,35.2,-4.4,1.6); Rim(F,-2.7,35.2,-4.4,1.6);
-        Toys.Suit[0]=Mover(TEXT("CowHead"),F,.47,0.,.57); Toys.Suit[1]=Mover(TEXT("CowFront"),F,0.,0.,-.27); Toys.Suit[2]=Mover(TEXT("CowMid"),F,-.88,0.,.27); Toys.Suit[3]=Mover(TEXT("CowRear"),F,-W::CowLong,0.,-.27); Toys.Suit[4]=Mover(TEXT("Sheep"),F,-.5,-2.6,-.25); Toys.Suit[5]=Mover(TEXT("Flop"),F,-2.,.4,.04,true,120.f); if(Toys.Suit[5]) Toys.Suit[5]->SetVisibility(false);
+        Toys.Suit[0]=Mover(TEXT("CowHead"),F,.47,0.,.57); Toys.Suit[1]=Mover(TEXT("CowFront"),F,0.,0.,-.27); Toys.Suit[2]=Mover(TEXT("CowMid"),F,-.88,0.,.27); Toys.Suit[3]=Mover(TEXT("CowRear"),F,-W::CowLong,0.,-.27); Toys.Suit[4]=Mover(TEXT("Sheep"),F,-.5,-2.6,-.25); Toys.Suit[5]=Mover(TEXT("Flop"),F,-2.,.4,.04,true,120.f); if(Toys.Suit[5]) Toys.Suit[5]->SetVisibility(false); for(auto& Piece:Toys.Suit) if(Piece) Piece->SetCustomPrimitiveDataFloat(7,0.f);      // no snow stays on what jumps about
         Solid(F,-2.6,-2.12,.70,1.35,2.6); Solid(F,-2.6,-2.12,-1.98,-.70,2.4); Solid(F,-2.6,-2.12,-3.9,-3.28,2.2); Solid(F,-2.6,-2.36,-3.9,1.35,1.7); Solid(F,-1.65,30.65,-4.30,-4.20,1.05);
         for(int i=0;i<W::Hurdles;i++) { Solid(F,W::Hurdle(i)-.24,W::Hurdle(i)+.24,-1.,1.,.44,-1.e9,true); Solid(F,W::Hurdle(i)-.24,W::Hurdle(i)+.24,-3.55,-1.65,.36,-1.e9,true); }
         Solid(F,31.4,34.5,-1.2,1.2,.75,-1.e9,true); Solid(F,31.4,33.9,-3.7,-2.,.55,-1.e9,true);
