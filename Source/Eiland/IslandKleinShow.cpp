@@ -285,6 +285,8 @@ bool AIslandPilot::SeatAtKlein(double Dt)
     if(!W.bezig && L.doet==klein::Doet::Zit && Me.in->zit.op!=klein::Zit1::Niets) {
         // On something alive: astride, on its place as it is drawn at this very moment.
         const auto& Z=Me.in->zit; klein::P3 Plek=Z.at; if(Z.op==klein::Zit1::Hond) { const auto Neus=Me.in->hond.Neus(Game.pet); const double Yaw=Game.pet.yaw; Plek={Neus.x-.035*FMath::Cos(Yaw),Neus.y-.035*FMath::Sin(Yaw),Neus.z+.055}; }
+        // On somebody's hand: on the palm as it is drawn, that goes up and down with every step.
+        if(FVector Palm; Z.op==klein::Zit1::Hand && MateGrip(Z.nr,Palm)) { const auto& Bij=Me.in->samen; const FVector H=kleinshow::Naar(Bij.al[size_t(FMath::Clamp(Z.nr,0,7))].hand)*100.; if(const double Reuze=Game.klein.Van(Z.nr); FVector::Dist(Palm,H)<FMath::Max(40.,24.*Reuze)) { const FVector Er=(Palm-H)*.01*FMath::SmoothStep(0.,1.,Bij.til); Plek={Plek.x+Er.X,Plek.y+Er.Y,Plek.z+Er.Z}; } }
         const FQuat Q=kleinshow::Stand1(Z.ahead,Z.up)*FQuat(FVector::ForwardVector,.05*FMath::Sin(C.Time*5.)*FMath::Min(1.,Z.v))*FQuat(FVector::RightVector,.04*FMath::Sin(C.Time*9.)*FMath::Min(1.,Z.v)); Nu=Z.staat?EClip::Idle:EClip::Ride;
         FTransform Hier=FTransform(FRotator(0.,-90.,0.))*FTransform(Q,kleinshow::Naar(Plek)*100.-Q.GetUpVector()*(Z.staat?0.:SeatHeight*Big)); Hier.SetScale3D(FVector(Big)); if(C.bAway || !C.Hero.bSeen) { Fade=0.; C.bAway=false; }
         S.Pose=S.Lean=0.; Perform(C.Hero,&Clips[int(Nu)],Frame,Dt,Fade); Enliven(C.Hero,int(Nu),Frame,-1.,Dt,Fade,Hier,false); Stand(C.Hero,Hier,true); return true;

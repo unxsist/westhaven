@@ -889,7 +889,7 @@ int AIslandPilot::MirrorPose(double Dt,double& Frame,double& Fade)
 // whims nothing: what he does is what he does over there.
 struct FMateAlive
 {
-    FHands Palm;                                               // a giant with somebody on his open hand (IslandKleinReusShow.cpp)
+    FHands Palm; FVector PalmAt=FVector::ZeroVector; uint64 PalmAge=0;      // a giant with somebody on his open hand (IslandKleinReusShow.cpp), and where that is drawn
     FDuoHands Two; FVector3f Hips=FVector3f(0.f,0.f,0.f);
     FEase Gest;                                                // how far his arms do what his movement says, while he sits
     FGang Gang; FSeated Seat; FStands Feet; TArray<float> Was; FEase Yaw, Pitch;
@@ -897,6 +897,11 @@ struct FMateAlive
     double Phase=0., Clock=0., NextBlink=2., Blink=9., Breath=0., Heading=0.; bool bFresh=true, bSat=false; const char* Ride=nullptr; int Chair=0;
     FRandomStream Dice;
 };
+bool AIslandPilot::MateGrip(int Who,FVector& At) const
+{
+    if(!Mates.IsValidIndex(Who) || !Mates[Who]->PalmAge || GFrameCounter>Mates[Who]->PalmAge+2) return false;
+    At=Mates[Who]->PalmAt; return true;
+}
 bool AIslandPilot::BackOf(int Who,const FTransform& Figure,double Big,FTransform& At) const
 {
     const FVector3f* Hips=Who<0?(Alive?&Alive->Hips:nullptr):Mates.IsValidIndex(Who)?&Mates[Who]->Hips:nullptr;
@@ -1023,6 +1028,7 @@ void AIslandPilot::EnlivenMate(int Who,FPuppet& One,const FMateDoes& Does,double
     else A.Gang.Stand(Bones,Body,A.Phase,FMath::Max(0.,Does.Speed),Does.Speed>.12,true,true,false,0.,Dt,[&](double Gx,double Gy,double) { const double F=Game.Floor(Gx,Gy,Body.GetLocation().Z*.01+.35); return F+RoadDeck.Rise(Gx,Gy,F); },Big);
     if(!Sits) A.Two.Take(Bones);
     A.Hips=Bones.P[B::Pelvis];
+    if(A.Palm.Carry.At>.5) { A.Palm.Held(Bones); A.PalmAt=Body.TransformPosition(FVector(A.Palm.Grip)); A.PalmAge=GFrameCounter; }
     A.Gang.Halve(Bones);
     A.bFresh=!ToCard(Card,Bones,A.Was,A.bFresh,Skull(Big));
     One.Rows[2]=0.f; One.Rows[3]=1.f; One.Rows[4]=0.f; One.Rows[5]=1.f; One.Rows[6]=0.f;

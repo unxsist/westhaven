@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <memory>
 #include <random>
 #include <string>
@@ -180,7 +181,7 @@ void Groot()
 }
 
 // Two games beside each other, with a wire between them that is a little late: a giant takes the other in his hand, walks with him, and puts him down.
-struct Draad { struct Los { double at; int from; Words::Word w; bool toon; Topic t; }; std::vector<Los> post; double clock=0.; };
+struct Draad { struct Los { double at; int from; Words::Word w; bool toon; Topic t; }; std::vector<Los> post; double clock=0.; std::deque<Pose> hier[2]; };
 void Post(Draad& d,Game& a,Game& b,double late,double dt)
 {
     d.clock+=dt; Game* g[2]={&a,&b};
@@ -191,6 +192,11 @@ void Post(Draad& d,Game& a,Game& b,double late,double dt)
         w.fresh=0;
     }
     for(size_t k=0;k<d.post.size();) { auto& l=d.post[k]; if(d.clock-l.at<late) { ++k; continue; } Words& w=g[1-l.from]->words; if(l.toon) w.Saw(l.t,l.from,l.at,l.w.bytes); else w.Heard(l.w.topic,l.from,l.w.bytes); d.post.erase(d.post.begin()+long(k)); }
+    // And as in the game (IslandSamenPlay.cpp, SamenNews): where the other one is drawn comes along another line, with a delay of its own (here ten pictures).
+    for(int i=0;i<2;i++) {
+        auto& h=d.hier[i]; h.push_back(g[i]->Player()); if(h.size()>10) h.pop_front(); const Pose& p=h.front(); auto& f=g[1-i]->company.all[size_t(i)];
+        f.here=true; f.rides=f.guest=f.still=f.dog=false; f.swims=g[i]->swim; f.aloft=g[i]->airborne; f.x=p.x; f.y=p.y; f.z=p.z; f.yaw=p.yaw; f.vx=p.speed*std::cos(p.yaw); f.vy=p.speed*std::sin(p.yaw); f.vz=0.; f.length=f.width=.5; f.high=1.3;
+    }
 }
 void Samen2()
 {
@@ -206,8 +212,9 @@ void Samen2()
         std::printf("two (%s): giant at %s, the other at %s, %.1f m apart, can take %d\n",wie.c_str(),Waar(*a).c_str(),Waar(*b).c_str(),std::hypot(a->Player().x-b->Player().x,a->Player().y-b->Player().y),A.samen.Bij(*a)); Must(A.samen.Bij(*a)==1,"two: he can be taken ("+wie+")");
         ca.use=true; samen(3.); Must(B.samen.bij==0 && A.samen.houdt==1,"two: he sits in the hand ("+wie+")"); const auto h=A.reus.Hand(*a); const Pose& p=b->Player(); std::printf("  hand %.2f m up, he is %.3f m from it, size %.3f\n",h.z-a->Player().z,std::hypot(std::hypot(p.x-h.x,p.y-h.y),p.z-h.z),b->klein.size); Must(std::hypot(std::hypot(p.x-h.x,p.y-h.y),p.z-h.z)<.05,"two: on the hand itself");
         // Walking about with him for a minute: he comes along evenly, he is never left behind.
-        std::mt19937 dice(5); double next=0.,most=0.,sprong=0.; double x0=p.x,y0=p.y,z0=p.z,v0=0.; for(double t=0.;t<40.;t+=Dt) { if(t>next) { next=t+1.5+(dice()%200)*.01; ca={}; ca.go=dice()%4?1.:0.; ca.viewYaw=(dice()%628)*.01; } samen(Dt*.99); const double v=std::hypot(std::hypot(p.x-x0,p.y-y0),p.z-z0)/Dt; most=std::max(most,std::hypot(p.x-a->Player().x,p.y-a->Player().y)); sprong=std::max(sprong,std::abs(v-v0)); v0=v; x0=p.x; y0=p.y; z0=p.z; if(B.samen.bij!=0) break; }
-        std::printf("  a walk of 40 s: at most %.1f m from the giant's middle, the worst change of speed between two pictures %.2f m/s\n",most,sprong); Must(B.samen.bij==0,"two: he stays in the hand on a walk"); Must(most<14.,"two: never left behind");
+        std::mt19937 dice(5); double next=0.,most=0.,sprong=0.,naast=0.; double x0=p.x,y0=p.y,z0=p.z,v0=0.; for(double t=0.;t<40.;t+=Dt) { if(t>next) { next=t+1.5+(dice()%200)*.01; ca={}; ca.go=dice()%4?1.:0.; ca.viewYaw=(dice()%628)*.01; } samen(Dt*.99); const double v=std::hypot(std::hypot(p.x-x0,p.y-y0),p.z-z0)/Dt; most=std::max(most,std::hypot(p.x-a->Player().x,p.y-a->Player().y)); sprong=std::max(sprong,std::abs(v-v0)); v0=v; x0=p.x; y0=p.y; z0=p.z; if(B.samen.bij!=0) break;
+            const auto& f=b->company.all[0]; const double c=std::cos(f.yaw),s=std::sin(f.yaw); naast=std::max(naast,std::hypot(p.x-f.x-(c*.21-s*.15)*klein::Reuzig,p.y-f.y-(s*.21+c*.15)*klein::Reuzig)); }
+        std::printf("  a walk of 40 s: at most %.1f m from the giant's middle, the worst change of speed between two pictures %.2f m/s\n",most,sprong); Must(B.samen.bij==0,"two: he stays in the hand on a walk"); Must(most<14.,"two: never left behind"); std::printf("  and on his own screen at most %.2f m from the middle of the hand as it is drawn there\n",naast); Must(naast<.4,"two: on the hand that is drawn");
         ca={}; samen(1.5); ca.use=true; samen(4.); std::printf("  put down at %s, size %.3f, on %d, hauled %d\n",Waar(*b).c_str(),b->klein.size,int(b->klein.on),int(b->Hauled())); Must(B.samen.bij<0 && A.samen.houdt<0,"two: put down"); Must(klein1?b->klein.Muisje():!b->Hauled(),"two: he is himself again ("+wie+")"); Must(klein1 || std::abs(p.z-b->Floor(p.x,p.y,p.z+.3))<.4,"two: on the ground");
         // Once more, and now he jumps off by himself; and once the giant drinks the green one with him in his hand.
         for(int keer=0;keer<2;keer++) {

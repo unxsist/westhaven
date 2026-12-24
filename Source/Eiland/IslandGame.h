@@ -1832,6 +1832,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     island::duo::Spot DuoHere() const;                         // where he himself stands now
     TArray<TSharedPtr<struct FMateAlive>> Mates;
     bool HeroGrip(FVector& At,FVector& Axis) const;            // where he holds something, centimetres, and which way that stands
+    bool MateGrip(int Who,FVector& At) const;                  // the open hand of a friend who carries somebody, as it is drawn, centimetres
     bool HeroCrown(FVector& At,FQuat& Turn) const;             // his head as it is drawn: where it turns on his neck, centimetres, and how it is turned (x to his left, y ahead)
     void HeroPuts();                                           // both hands down before him: out of the toy box
     FVector HeroBall(const FVector& True) const;               // the ball he throws: in his hand at first

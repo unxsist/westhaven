@@ -161,7 +161,8 @@ void FSketch::SamenHeads() const
             if(Pawn->Game.company.host==i || Pawn->SamenSecret(i)) continue;
             const auto& N=B.Now;
             const bool bDrives=N.mode==samen::Mode::Ride;
-            const double Up=bDrives?FMath::Clamp(ModelAt(N.model).length*.34,1.5,6.)+.7:1.75, Far=FVector::Dist(B.Real*100.,Eye)*.01;
+            const double Maat=bDrives?1.:Pawn->Game.klein.Van(i), Bij=Maat>1.?Maat:Maat<.5?.3:1.;            // over the head of a giant, just over a mouse; and close by is further away with the one, nearer with the other
+            const double Up=bDrives?FMath::Clamp(ModelAt(N.model).length*.34,1.5,6.)+.7:Maat>1.?1.55*Maat+.2:Maat<1.?1.32*Maat+.43:1.75, Far=FVector::Dist(B.Real*100.,Eye)*.01;
             const FVector At=(B.Real+FVector(0.,0.,Up))*100.;
             const bool Front=FVector::DotProduct(At-Eye,Ahead)>30.;
             const FVector Flat=Front?Canvas->Project(At):FVector::ZeroVector; const FVector2D P(Flat.X/S,Flat.Y/S);
@@ -170,7 +171,7 @@ void FSketch::SamenHeads() const
             const bool Asleep=(N.flags&samen::Flag::Menu)!=0;
             if(Seen) {
                 // Close by he sees him anyway: then it steps back.
-                const double Alpha=B.Waves>0.?Shown:FMath::SmoothStep(5.,11.,Far)*Shown;
+                const double Alpha=B.Waves>0.?Shown:FMath::SmoothStep(5.,11.,Far/Bij)*Shown;
                 if(Alpha<.03) continue;
                 const double D=FMath::Clamp(50.-Far*.03,34.,48.), Y=P.Y-D*.62;
                 Stamp(Dash::Nav,P.X,Y+D*.60,16.,16.,Faded(White,Alpha),180.);
