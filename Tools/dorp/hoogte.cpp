@@ -15,7 +15,7 @@ int main(int n,char** a)
     struct Vak { int n=0; double sum=0.,worst=0.; }; std::map<std::pair<int,int>,Vak> low; char name[32]; int x,y; double z;
     FILE* f=std::fopen("tmp/vloer.txt","r"); if(!f) return 2;
     while(std::fscanf(f,"%31s %d %d %lf",name,&x,&y,&z)==4) if(std::string(name)==a[1]) {
-        const double d=z-Surface(x,y); if(d<-.02) { Vak& v=low[{int(std::floor(x/8.)),int(std::floor(y/8.))}]; ++v.n; v.sum+=d; v.worst=std::min(v.worst,d); }
+        const double land=Terrain(x,y),top=Surface(x,y),d=z-(top-land<1.?top:land); if(d<-.02) { Vak& v=low[{int(std::floor(x/8.)),int(std::floor(y/8.))}]; ++v.n; v.sum+=d; v.worst=std::min(v.worst,d); }
     }
     std::fclose(f);
     for(const auto& [k,v]:low) std::printf("under the land: (%d..%d, %d..%d) %d points, mean %.2f, worst %.2f\n",k.first*8,k.first*8+8,k.second*8,k.second*8+8,v.n,v.sum/v.n,v.worst);

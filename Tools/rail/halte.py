@@ -329,7 +329,7 @@ def haven(h):
     # the end towards the rails is all glass
     gevel(p, rect(-1.22, 1.22, 2.62, 5.17), [(0, 2.95, 2.1, 1.95, "r")], (6.6, -3.15), 0, "lak", "#7d4fc0", frame="#ffffff", thick=.12)
     for x, y, a in ((-9.8, .75, 0), (-6.8, .75, 0), (-3.8, .75, 0), (4.0, .75, 0), (7.0, .75, 0), (10.0, .75, 0)):                                          # portholes and doors cut in the walls
-        turned(p, [(.42, 0), (.55, .01), (.55, .07), (.44, .09)], (x, y, 1.45), "y", "messing", WHITE, 30, s=-1); p.quad((x, y - .045, 1.45), (-1, 0, 0), (0, 0, 1), .62, .62, "kamer", (0, 0, 1, 1), rgb("#ffffff", abs(x) / 11)); turned(p, [(.43, .03), (.30, .035)], (x, y, 1.45), "y", "ijzer", INK_, 30, s=-1)
+        turned(p, [(.42, 0), (.55, .01), (.55, .07), (.44, .09), (.43, .03)], (x, y, 1.45), "y", "messing", WHITE, 30, s=-1); p.quad((x, y - .045, 1.45), (-1, 0, 0), (0, 0, 1), .62, .62, "kamer", (0, 0, 1, 1), rgb("#ffffff", abs(x) / 11)); turned(p, [(.43, .03), (.30, .035)], (x, y, 1.45), "y", "ijzer", INK_, 30, s=-1)
     p.box(-1.2, 1.2, 1.0, 5.6, 0, .06, "ijzer", "#6a7076", 0)
     gevel(p, rect(-1.25, 1.25, 0, 2.62), [(0, .02, 1.9, 2.4, "g")], (0, .95), 0, "lak", "#3c4650", frame=YEL); gevel(p, rect(-1.25, 1.25, 0, 2.62), [(0, .02, 1.9, 2.4, "g")], (0, 5.6), 180, "lak", "#3c4650", frame=YEL)
     bord(h, -4.6, 1.30, 3.92 + .0, 9.0, 1.05, "#12304f"); h.sign = (-4.6, 1.22, 3.92, .84)
@@ -423,9 +423,9 @@ def stadshal(h):
         for k in range(24):
             a, b = A(t[k], 0 if k % 2 else -.75), A(t[k + 1], -.75 if k % 2 else 0); p.cyl((x, *a), (x, *b), .035, "brugstaal", G, 6)
         for y in (y0, y1):
-            turned(p, [(.42, 0), (.42, .25), (.28, .4), (.26, 1.2), (.18, 1.35), (.16, zs - .9), (.24, zs - .75), (.34, zs - .4), (.30, zs)], (x, y, 0 if y > -2 else -.5), "z", "ijzer", G, 20); h.solid.append((float(x), float(y), .4))
+            turned(p, [(.42, 0), (.42, .25), (.28, .4), (.26, 1.2), (.18, 1.35), (.16, zs - .9), (.24, zs - .75), (.34, zs - .4), (.30, zs), (.01, zs)], (x, y, 0 if y > -2 else -.5), "z", "ijzer", G, 20); h.solid.append((float(x), float(y), .4))
         if abs(x) < 35:
-            p.cyl((x, *A(PI / 2, -.75)), (x, A(PI / 2)[0], zs + rise - 2.6), .03, "messing", WHITE, 7); q = (x, A(PI / 2)[0], zs + rise - 3.2); turned(p, [(.08, .62), (.30, .52), (.55, .20), (.62, .02), (.58, 0)], q, "z", "lak", "#1f3f3a", 24); p.ball((q[0], q[1], q[2] + .10), .30, "schijn", rgb("#ffe3b0"), 16, 10)
+            p.cyl((x, *A(PI / 2, -.75)), (x, A(PI / 2)[0], zs + rise - 2.6), .03, "messing", WHITE, 7); q = (x, A(PI / 2)[0], zs + rise - 3.2); turned(p, [(.58, 0), (.62, .02), (.55, .20), (.30, .52), (.08, .62), (.07, .60), (.28, .50), (.53, .18), (.57, .0)], q, "z", "lak", "#1f3f3a", 24); p.ball((q[0], q[1], q[2] + .10), .30, "schijn", rgb("#ffe3b0"), 16, 10)
     for t in np.linspace(.12, PI - .12, 13):                       # purlins and glass
         a = A(t, .06); p.box(X[0] - .5, X[-1] + .5, a[0] - .05, a[0] + .05, a[1] - .05, a[1] + .05, "brugstaal", G, 0)
     for x in np.arange(X[0], X[-1] + .1, 1.5):
@@ -509,17 +509,17 @@ def raket(h):
             a = k / 12 * 2 * PI
             p.pipe([(x + R * 1.0 * math.cos(t) * math.cos(a), y + R * 1.0 * math.cos(t) * math.sin(a), 1.3 + R * .865 * math.sin(t)) for t in np.linspace(.05, 1.45, 11)], .05, "lak", "#c5d0d8", 7)
             b = a + PI / 12; n = np.array([math.cos(b) * math.cos(.42), math.sin(b) * math.cos(.42), math.sin(.42)]); c = np.array([x, y, 1.3]) + n * [R, R, R * .87]
-            q = Part(); turned(q, [(.40, .0), (.50, .01), (.50, .08), (.41, .10)], (0, 0, 0), "z", "messing", WHITE, 26); turned(q, [(.42, .03), (.01, .05)], (0, 0, 0), "z", "glowpaint", rgb("#8fd8ff", .25), 26); p.put(q, [c], R=along((0, 0, 0), n))
+            q = Part(); turned(q, [(.40, .0), (.50, .01), (.50, .08), (.41, .10), (.41, .03)], (0, 0, 0), "z", "messing", WHITE, 26); turned(q, [(.42, .03), (.01, .05)], (0, 0, 0), "z", "glowpaint", rgb("#8fd8ff", .25), 26); p.put(q, [c], R=along((0, 0, 0), n))
     gevel(p, rect(-4.2, 4.2, 0, 4.6), [(-2.4, .02, 1.8, 3.2, "g"), (0, .02, 1.8, 3.2, "g"), (2.4, .02, 1.8, 3.2, "g")], (0, .6), 0, "lak", W_, frame="#2b6cb0"); gevel(p, rect(-4.2, 4.2, 0, 4.6), [(-2.4, .02, 1.8, 3.2, "g"), (0, .02, 1.8, 3.2, "g"), (2.4, .02, 1.8, 3.2, "g")], (0, 10.2), 180, "lak", W_, frame="#2b6cb0")
     p.box(-4.2, 4.2, .7, 10.1, 4.5, 4.75, "lak", W_, .05); p.box(-4.5, 4.5, .3, .62, 4.3, 5.9, "lak", "#12304f", .06); p.box(-4.45, 4.45, .27, .31, 4.36, 4.42, "schijn", "#4fc3ff", 0); p.box(-4.45, 4.45, .27, .31, 5.78, 5.84, "schijn", "#4fc3ff", 0); h.sign = (0, .22, 5.1, .80)
     # a rocket is the clock tower, on three fins, with steps of light
     x, y = 0, 5.6
     turned(p, [(.9, 6.0), (1.35, 6.5), (1.62, 8.0), (1.65, 11.0), (1.45, 13.4), (1.05, 15.4), (.50, 17.0), (.10, 17.9), (.01, 18.0)], (x, y, 0), "z", "gloss", W_, 44, hard=60); turned(p, [(1.466, 13.4), (1.066, 15.4), (.515, 17.0), (.115, 17.9), (.012, 18.02)], (x, y, 0), "z", "gloss", RED, 44, hard=60)
-    turned(p, [(1.63, 7.9), (1.66, 7.95), (1.66, 8.35), (1.63, 8.4)], (x, y, 0), "z", "gloss", RED, 44); turned(p, [(.62, 5.3), (.88, 4.8), (1.05, 4.74), (.85, 5.5), (.7, 6.1)][::-1], (x, y, 0), "z", "chroom", WHITE, 30)
+    turned(p, [(1.63, 7.9), (1.66, 7.95), (1.66, 8.35), (1.63, 8.4)], (x, y, 0), "z", "gloss", RED, 44); turned(p, [(.62, 5.3), (.88, 4.8), (1.05, 4.74), (.85, 5.5), (.7, 6.1)], (x, y, 0), "z", "chroom", WHITE, 30)
     for k in range(3):
         a = PI / 2 + k * 2 * PI / 3 + PI / 3; q = Part(); q.plate(chaikin(np.array([(1.2, 9.0), (1.2, 6.4), (2.5, 4.8), (2.9, 4.8), (2.85, 6.4)]), 1), (), .08, .16, "gloss", RED); p.put(q, [(x, y, 0)], R=rotz(a) @ np.array([[1.0, 0, 0], [0, 0, 1.0], [0, 1.0, 0]]))
-    turned(p, [(1.05, 0), (1.32, .03), (1.32, .22), (1.05, .28)], (0, y - 1.52, 10.6), "y", "messing", WHITE, 40, s=-1); h.clock(0, y - 1.72, 10.6, 0, 1.1); h.clock(0, y + 1.72, 10.6, 180, 1.1); turned(p, [(1.05, 0), (1.32, .03), (1.32, .22), (1.05, .28)], (0, y + 1.52, 10.6), "y", "messing", WHITE, 40)
-    q = Part(); turned(q, [(1.7, .75), (1.3, .38), (.7, .12), (.05, 0), (.05, -.05), (.7, .06), (1.3, .32), (1.72, .72)][::-1], (0, 0, 0), "z", "lak", W_, 36, hard=70); q.cyl((0, 0, 0), (0, 0, 1.1), .03, "chroom", WHITE, 8); q.ball((0, 0, 1.15), .10, "lamp", rgb("#ff5a3a"), 12, 8); p.put(q, [(-8.2, 5.4, 6.0)], R=rotz(.7) @ roty(.7)); p.cyl((-8.2, 5.4, 5.0), (-8.2, 5.4, 6.0), .16, "chroom", WHITE, 14)
+    turned(p, [(1.05, 0), (1.32, .03), (1.32, .22), (1.05, .28), (1.05, 0)], (0, y - 1.52, 10.6), "y", "messing", WHITE, 40, s=-1); h.clock(0, y - 1.72, 10.6, 0, 1.1); h.clock(0, y + 1.72, 10.6, 180, 1.1); turned(p, [(1.05, 0), (1.32, .03), (1.32, .22), (1.05, .28), (1.05, 0)], (0, y + 1.52, 10.6), "y", "messing", WHITE, 40)
+    q = Part(); turned(q, [(1.7, .75), (1.3, .38), (.7, .12), (.05, 0), (.05, -.05), (.7, .06), (1.3, .32), (1.72, .72)], (0, 0, 0), "z", "lak", W_, 36, hard=70); q.cyl((0, 0, 0), (0, 0, 1.1), .03, "chroom", WHITE, 8); q.ball((0, 0, 1.15), .10, "lamp", rgb("#ff5a3a"), 12, 8); p.put(q, [(-8.2, 5.4, 6.0)], R=rotz(.7) @ roty(.7)); p.cyl((-8.2, 5.4, 5.0), (-8.2, 5.4, 6.0), .16, "chroom", WHITE, 14)
     p.cyl((8.2, 5.4, 5.1), (8.2, 5.4, 8.6), .05, "chroom", WHITE, 10); p.ball((8.2, 5.4, 8.7), .14, "lamp", rgb("#ff3524"), 14, 9)
     for k in range(3):
         p.pipe([(8.2 + (.5 - .12 * k) * math.cos(t), 5.4 + (.5 - .12 * k) * math.sin(t), 6.4 + k * .7) for t in np.linspace(0, 2 * PI, 21)[:-1]], .025, "chroom", WHITE, 6, loop=True)
@@ -611,14 +611,14 @@ def schip(h):
     for x in np.arange(-8.4, 8.5, 1.4):                             # rows of portholes
         for y, z, rr in ((.6, 2.05, .34), (1.8, 4.8, .32)):
             if (abs(x) > 1.9 or z > 3) and (z < 3 or -7 < x < 6.2):
-                turned(p, [(rr, 0), (rr + .10, .01), (rr + .10, .06), (rr + .02, .08)], (x, y, z), "y", "messing", WHITE, 26, s=-1); p.quad((x, y - .03, z), (-1, 0, 0), (0, 0, 1), rr * 1.42, rr * 1.42, "kamer", (0, 0, 1, 1), rgb("#ffffff", abs(math.sin(x * 3 + z)))); turned(p, [(rr + .02, .015), (rr * .70, .02)], (x, y, z), "y", "ijzer", BLUE, 26, s=-1)
+                turned(p, [(rr, 0), (rr + .10, .01), (rr + .10, .06), (rr + .02, .08), (rr + .02, .015)], (x, y, z), "y", "messing", WHITE, 26, s=-1); p.quad((x, y - .03, z), (-1, 0, 0), (0, 0, 1), rr * 1.42, rr * 1.42, "kamer", (0, 0, 1, 1), rgb("#ffffff", abs(math.sin(x * 3 + z)))); turned(p, [(rr + .02, .015), (rr * .70, .02)], (x, y, z), "y", "ijzer", BLUE, 26, s=-1)
     gevel(p, rect(-1.7, 1.7, 0, 3.0), [(-.75, .02, 1.3, 2.4, "g"), (.75, .02, 1.3, 2.4, "g")], (0, .48), 0, "lak", BLUE, frame="#ffffff", thick=.2)
     gevel(p, rect(-5.6, 3.4, 6.5, 8.2), [(x, 6.85, 1.2, 1.0, "r") for x in (-4.6, -3.2, -1.8, -.4, 1.0, 2.4)], (0, 2.72), 0, "lak", WH, frame=BLUE, thick=.1, sill=None)
     # the funnel wears the clock, a mast with flags
     q = Part(); o = np.array([(1.5 * math.cos(t), 1.0 * math.sin(t)) for t in np.linspace(0, 2 * PI, 33)[:-1]])
     for z0, z1, c, d in ((8.6, 10.0, "#e2342c", 0), (10.0, 10.35, WH, .25), (10.35, 11.6, "#e2342c", .32), (11.6, 12.3, INK_, .55)):
-        P = np.array([[(a * (1 - .0 * z0) - (z - 8.6) * .18, b, z) for a, b in np.vstack([o, o[:1]])] for z in (z0, z1)]); q.sheet(P, "lak", c, None, True, flip=False)
-    q.plate(o + [-(12.3 - 8.6) * .18, 0], (), 12.28, 0, "kool", "#111111"); p.put(q, [(-1.2, 5.9, 0)]); turned(p, [(.95, 0), (1.12, .02), (1.12, .16), (.95, .2)], (-1.5, 4.92, 10.35), "y", "messing", WHITE, 36, s=-1); h.clock(-1.5, 4.78, 10.35, 0, 1.0)
+        P = np.array([[(a * (1 - .0 * z0) - (z - 8.6) * .18, b, z) for a, b in np.vstack([o, o[:1]])] for z in (z0, z1)]); q.sheet(P, "lak", c, None, True, flip=True)
+    q.plate(o + [-(12.3 - 8.6) * .18, 0], (), 12.28, 0, "kool", "#111111"); p.put(q, [(-1.2, 5.9, 0)]); turned(p, [(.95, 0), (1.12, .02), (1.12, .16), (.95, .2), (.95, 0)], (-1.5, 4.92, 10.35), "y", "messing", WHITE, 36, s=-1); h.clock(-1.5, 4.78, 10.35, 0, 1.0)
     p.cyl((7.4, 5.6, 6.2), (7.4, 5.6, 13.0), .07, "lak", WH, 12); p.cyl((6.3, 5.6, 11.2), (8.5, 5.6, 11.2), .035, "lak", WH, 8)
     for a, b in (((7.4, 5.6, 12.9), (13.0, 3.0, 3.6)), ((7.4, 5.6, 12.9), (-1.6, 5.9, 12.3))):
         a, b = np.array(a), np.array(b); p.cyl(a, b, .012, "stof", "#d9c39a", 4)

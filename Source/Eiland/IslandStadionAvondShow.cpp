@@ -2,6 +2,7 @@
 // and the two matches that are played by others than children: the dinosaurs with scarves, and the skaters of the Christmas weeks. Where everything is and
 // what happens is decided in IslandAvond.cpp and IslandVoetbal.cpp. The models: Tools/stadion/avond.py; there every number has the same name.
 #include "IslandStadionShow.h"
+#include "IslandStir.h"
 #include "IslandDinoBody.h"
 #include "IslandGame.h"
 #include "Camera/CameraComponent.h"
@@ -73,7 +74,7 @@ struct FAvondShow
                 bSame&=R.Now[i].Equals(R.Was[i],1.e-3f);
             }
             if(bSame && R.Now.Num()==1 && bLast) continue;                      // the floor, the hills, the stage: they stand still
-            R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true); R.Was=R.Now;
+            stir::Rows(R.Body,0,R.Now,R.Was); R.Was=R.Now;
         }
         bLast=true;
     }
@@ -448,7 +449,7 @@ void FStadionShow::Concert(double Dt,double Rise,double Night)
         const double Swing=.42*FMath::Sin(Beat*PI*.25+k*.8), Tip=.30+.22*FMath::Sin(Beat*PI*.125+k*1.9);
         V.Add(Cone,FTransform(FQuat(FRotator(180.-FMath::RadiansToDegrees(Tip)*(k%2?1.:-1.),0.,FMath::RadiansToDegrees(Swing))),At(avond::StageX0+.7,-8.8+k*2.51,8.7),FVector(2.6,2.6,11.)));
     }
-    for(auto* Skin:V.Beams) if(Skin) { Skin->SetVectorParameterValue(TEXT("Tint"),FMath::Lerp(Hues[Bar&3],Hues[(Bar+1)&3],float(Ease(FMath::Frac(Beat/4.)*4.-3.)))); Skin->SetScalarParameterValue(TEXT("Power"),float((.05+.16*Dark)*(.55+.45*FMath::Exp(-Tact*3.)+.6*V.Flash))); }
+    for(auto* Skin:V.Beams) if(Skin) { Skin->SetVectorParameterValue(TEXT("Tint"),FMath::Lerp(Hues[Bar&3],Hues[(Bar+1)&3],float(Ease(FMath::Frac(Beat/4.)*4.-3.)))); Skin->SetScalarParameterValue(TEXT("Power"),float((.085+.27*Dark)*(.55+.45*FMath::Exp(-Tact*3.)+.6*V.Flash))); }
     if(!V.Lamps.Num()) for(int k=0;k<2;k++) {
         auto* L=NewObject<USpotLightComponent>(&Pawn); L->SetupAttachment(Pawn.GetRootComponent()); L->SetMobility(EComponentMobility::Movable);
         L->SetWorldLocationAndRotation(At(28.5,k?7.5:-7.5,8.4),(At(37.,0.,1.8)-At(28.5,k?7.5:-7.5,8.4)).Rotation());

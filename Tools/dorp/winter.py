@@ -425,6 +425,15 @@ def berg2():
         balustrade(p, a, b, -.06, .14, .85, tone(hout, 1.1), rng=rng)
         p.box(a, b, -.16, .0, .98, 1.08, "sneeuw", SNEEUW, .04)
     p.box(-1.3, 1.3, .0, .42, 0, .07, "wood", tone(hout, .8), .02)
+    # where the land falls away before the house these steps come out of the snow: on level ground they lie under it
+    for k, z_ in enumerate((-.17, -.41, -.65)):
+        a, b = .02 if k == 0 else .40 + .38 * (k - 1), .42 + .38 * (k + 1)
+        p.box(-1.3 - .05 * k, 1.3 + .05 * k, a, b, -2.4, z_, "stone", tone("#8d867b", 1.04 - .05 * k), .03)
+        g.doos(-1.3 - .05 * k, 1.3 + .05 * k, a, b, z_, -2.9, True)
+        for e in (-1, 1):
+            p.box(*sorted((e * (.98 + .05 * k), e * (1.33 + .05 * k))), b - .36, b + .01, z_ - .02, z_ + .07, "sneeuw", SNEEUW, .05)
+    p.box(-1.28, 1.28, .02, .40, -2.4, .03, "stone", "#8d867b", 0)
+    g.doos(-1.3, 1.3, .0, .42, .07, -2.9, True)
     groenslinger(p, (-w / 2 - .1, .02, zv - .28), (-1.55, .02, zv - .28), .28, rng), groenslinger(p, (-1.55, .02, zv - .28), (1.55, .02, zv - .28), .30, rng), groenslinger(p, (1.55, .02, zv - .28), (w / 2 + .1, .02, zv - .28), .28, rng)
     g.plek["Schommel"] = (3.1, -.95, zv + .02)              # the swinging bench hangs here
     houtstapel(p, -w / 2 + .1, -2.3, y0 + .72, .14, .55, rng, .45)

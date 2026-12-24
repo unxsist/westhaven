@@ -18,7 +18,7 @@ int main()
     for(const auto& [n,v]:all) {
         int x0=1<<30,x1=-x0,y0=x0,y1=-x0; for(const Punt& p:v) { x0=std::min(x0,p.x); x1=std::max(x1,p.x); y0=std::min(y0,p.y); y1=std::max(y1,p.y); } const int nx=x1-x0+1,ny=y1-y0+1;
         std::vector<int> r(size_t(nx)*size_t(ny),0); double sum=0.,most=-9.; int low=0,high=0;
-        for(const Punt& p:v) { const double d=p.z-Surface(p.x,p.y); sum+=d; most=std::max(most,d); low+=d<0.; high+=d>.40; r[size_t((p.y-y0)*nx+p.x-x0)]=std::clamp(int(std::lround(d*100.)),0,40); }
+        for(const Punt& p:v) { const double land=Terrain(p.x,p.y),top=Surface(p.x,p.y),d=p.z-(top-land<1.?top:land); sum+=d; most=std::max(most,d); low+=d<0.; high+=d>.40; r[size_t((p.y-y0)*nx+p.x-x0)]=std::clamp(int(std::lround(d*100.)),0,40); }
         std::string s; for(size_t i=0;i<r.size();) { size_t k=i; while(k<r.size() && r[k]==r[i] && k-i<58) ++k; const char a=char('0'+r[i]),b=char('!'+int(k-i)-1); for(char c:{a,b}) { if(c=='\\' || c=='"') s+='\\'; s+=c; } i=k; }
         std::fprintf(f,"constexpr const char* V_%s=",n.c_str()); for(size_t i=0;i<s.size();) { size_t k=std::min(s.size(),i+8000); while(k<s.size() && s[k-1]=='\\') ++k; std::fprintf(f,"\n\"%s\"",s.substr(i,k-i).c_str()); i=k; } std::fputs(";\n",f);
         table+="    {\""+n+"\","+std::to_string(x0)+","+std::to_string(y0)+","+std::to_string(nx)+","+std::to_string(ny)+",V_"+n+"},\n";

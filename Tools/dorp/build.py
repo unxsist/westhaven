@@ -22,6 +22,13 @@ def probeer(f):
         print("FOUT", f.__name__, *[l for l in traceback.format_exc().splitlines() if "dorp" in l or "Error" in l][-5:], sep="\n  ", flush=True)
 
 
+def erbij(nieuw):
+    """Two scripts that make a model of the same name: the second would quietly win."""
+    for n in set(nieuw) & set(parts):
+        print("BAD two models are called", n, flush=True)
+    parts.update(nieuw)
+
+
 for m in MODULES:
     mod = importlib.import_module(m)
     for f in getattr(mod, "GEBOUWEN", ()):
@@ -32,10 +39,10 @@ for m in MODULES:
             for x in (g if isinstance(g, (list, tuple)) else (g,)):
                 x.module = m
                 gebouwen.append(x)
-                parts[x.naam] = x.p
+                erbij({x.naam: x.p})
     for f in getattr(mod, "DINGEN", ()):                  # things without walls: a function that gives {name: Part}
         if not wil or f.__name__ in wil:
-            parts.update(probeer(f) or {})
+            erbij(probeer(f) or {})
 # the houses of the west have rooms of their own behind the panes: no fridge, no television
 WEST = {"kamer": "kamerwest", "kamerbreed": "kamerwinkel"}
 for m in ("goudhuis", "goudmijn"):

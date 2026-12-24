@@ -95,14 +95,15 @@ def schedel():
             g.doos(x - hx, x + hx, y - hy, y + hy, z, max(0., z - .7), True)
         for s in (-.8, .8):
             balk_(p, [a + r * s + [0, 0, -.16]], [b + r * s + [0, 0, -.22]], (.16, .26), "#7a5232", rng)
-        binnen = r if np.dot(r[:2], np.array(KAMER) - (a + b)[:2] / 2) > 0 else -r        # ropes on the side of the gold
-        Q = [a + (b - a) * u + binnen * .92 for u in np.linspace(.03, .97, 5)]
-        for q in Q:
-            p.cyl(q + [0, 0, -.3], q + [0, 0, 1.25], .055, "wood", "#7a5232", 9), p.ball(q + [0, 0, 1.28], .08, "wood", "#8a5e38", 8, 6)
-        for q, w in zip(Q[:-1], Q[1:]):
-            p.pipe([q + (w - q) * u + [0, 0, 1.12 - .22 * u * (1 - u)] for u in np.linspace(0, 1, 7)], .024, "fabric", TOUW_, 6)
-            x0, x1, y0, y1 = *sorted((q[0], w[0])), *sorted((q[1], w[1]))
-            g.doos(x0 - .05, x1 + .05, y0 - .05, y1 + .05, max(q[2], w[2]) + 1.0, min(q[2], w[2]) - .2)
+        # ropes on both sides: the gold on one, a gap between boards and rock on the other
+        for zij in (r, -r):
+            Q = [a + (b - a) * u + zij * .92 for u in np.linspace(.03, .97, 5)]
+            for q in Q:
+                p.cyl(q + [0, 0, -.3], q + [0, 0, 1.25], .055, "wood", "#7a5232", 9), p.ball(q + [0, 0, 1.28], .08, "wood", "#8a5e38", 8, 6)
+            for q, w in zip(Q[:-1], Q[1:]):
+                p.pipe([q + (w - q) * u + [0, 0, 1.12 - .22 * u * (1 - u)] for u in np.linspace(0, 1, 7)], .024, "fabric", TOUW_, 6)
+                x0, x1, y0, y1 = *sorted((q[0], w[0])), *sorted((q[1], w[1]))
+                g.doos(x0 - .05, x1 + .05, y0 - .05, y1 + .05, max(q[2], w[2]) + 1.0, min(q[2], w[2]) - .2)
     # landings on posts
     for x0, x1, y0, y1, z in ((-6.9, -4.45, -21.7, -19.1, 3.6), (4.45, 6.9, -21.7, -19.3, 7.5)):
         dekken(g, p, x0, x1, y0, y1, z, rng)

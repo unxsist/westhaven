@@ -284,6 +284,42 @@ struct Toetsen
     void Druk(const Game& g,Control& c,double dt) { const Pose& q=g.Player(); if(eerst) { view=q.yaw; eerst=false; } t+=dt; if(c.go>0. && !g.tocht.Busy()) { const double aim=c.viewYaw; if(ged<0. || (std::abs(Rond(aim-q.yaw))>scheef && t-ged>denkt)) { ged=t; way=std::round(Rond(aim-view)/(Pi_*.25))*Pi_*.25; } const double pace=c.go; c.go=pace*std::max(0.,std::cos(way)); c.brake=pace*std::max(0.,-std::cos(way)); c.steer=pace*std::sin(way); c.viewYaw=view; } view+=Rond(q.yaw-view)*(1.-std::exp(-1.6*dt)); }
 };
 // Twelve children who steer with keys, each a little different, from the train over the bridge to the stone in the lava: how long, and how often into the lava?
+// Whoever is set down in something of ours that is solid (he hopped onto a rope, a cart stopped against him, a friend's game was a little behind) walks out of it. And from outside it stays shut.
+void Klem()
+{
+    struct Plek { const char* naam; double x,y,z,r,stap; }; std::vector<Plek> plek; const V j=Vlot::Steiger(); plek.push_back({"the jetty",j.x,j.y,j.z+.05,2.9,.3});
+    for(int i=0;i<Boom::Huizen;i++) { const auto& h=Boom::Van(i); plek.push_back({"a tree house",h.at.x,h.at.y,h.at.z+.05,h.r+.4,.4}); const auto& q=Boom::Rots_(i); plek.push_back({"the foot of a tree",q.voet.x,q.voet.y,q.voet.z+Boom::RichelZ+.05,q.r+.4,.6}); }
+    for(int i=0;i<Kanon::Stuks;i++) { const auto& q=Kanon::Van(i); plek.push_back({"a cannon",q.at.x,q.at.y,q.at.z+.05,2.2,.4}); }
+    for(int i=0;i<Berg::Klokken;i+=2) { const V q=Berg::Klok(i); plek.push_back({"a bell",q.x,q.y,hol::Vloer(q.x,q.y)+.05,1.3,.3}); }
+    { auto g=World(); for(int i=0;i<Berg::Karren;i++) { const Punt q=g->tocht->berg.InKar(i,0.,0.,0.); plek.push_back({"a mine cart",q.at.x,q.at.y,q.at.z+.05,1.6,.35}); } } for(size_t i=0;i<std::size(Diep::Stad);i+=5) { const auto& q=Diep::Stad[i]; plek.push_back({"the sunken city",q.x,q.y,Terrain(q.x,q.y)+1.,std::min(9.,std::max(q.hx,q.hy)+.4),.9}); }
+    int in=0,vast=0; for(const Plek& p:plek) { int hier=0,mis=0; for(double a=-p.r;a<=p.r+.01;a+=p.stap) for(double b=-p.r;b<=p.r+.01;b+=p.stap) {
+        if(std::hypot(a,b)>p.r) continue; const double z=std::strstr(p.naam,"foot")?std::max(p.z,Terrain(p.x+a,p.y+b)+.05):p.z; auto g=World(); if(!g->tocht.Solid(p.x+a,p.y+b,z,.35,1.6)) continue; Put(*g,p.x+a,p.y+b,z); ++hier; double best=0.; for(int k=0;k<8 && best<1.;k++) { auto q=std::make_unique<Game>(*g); Control c; c.go=1.; c.viewYaw=k*Pi_/4.+.2; Run(*q,2.,c); best=std::max(best,Off(*q,p.x+a,p.y+b)); }
+        if(best<1.) { if(++mis<4) std::printf("  held in %s at (%.1f,%.1f) from its middle, height %.2f: %.2f m at most\n",p.naam,a,b,p.z,best); } }
+        std::printf("%-20s (%.0f,%.0f): %d places inside something, %d hold him\n",p.naam,p.x,p.y,hier,mis); in+=hier; vast+=mis; }
+    Must(in>150,"there were places to try"); Must(!vast,"whoever is in something walks out of it");
+}
+// The jetty of the raft: the rope between its posts holds him, the two open sides let him through, over it he hops, and whoever comes from outside or out of the water is never stuck against it.
+void Steiger()
+{
+    const bool was=Gemeten; Gemeten=true; const V j=Vlot::Steiger(); const Punt q=Vlot::Rivier().loop.Op(Vlot::Begin); const double naar=std::atan2(q.at.y-j.y,q.at.x-j.x);
+    const auto Hoek=[&](double x,double y) { return std::abs(Rond(std::atan2(y-j.y,x-j.x)-naar))*180./Pi_; }; const auto Ver=[&](const Game& g) { return Off(g,j.x,j.y); };
+    int door=0,open=0,over=0,hang=0,op=0,vast=0,nat=0; const int N=24;
+    for(int k=0;k<N;k++) {
+        const double w=naar+(k+.5)*2.*Pi_/N; const double graad=Hoek(j.x+std::cos(w),j.y+std::sin(w)); const bool hek=graad>Vlot::HekVan+6. && graad<Vlot::HekTot-6.,vrij=graad<Vlot::HekVan-12. || graad>Vlot::HekTot+12.;
+        // From the middle straight at it, for two seconds; and the same with a hop.
+        for(int hop=0;hop<2;hop++) { auto g=World(); Put(*g,j.x,j.y,j.z+.1,w); Run(*g,.4); Control c; c.go=1.; c.viewYaw=w; double t=0.; bool los=false; while(t<2. && !los) { c.jump=hop && Ver(*g)>1.2 && Ver(*g)<1.6; g->Step(c,Dt); t+=Dt; los=Ver(*g)>2.75; }
+            if(hek && !hop && los) { ++door; std::printf("  through the rope at %.0f degrees\n",graad); } if(vrij && !hop && !los) { ++open; std::printf("  shut at %.0f degrees\n",graad); } if(hek && hop && !los) { ++over; std::printf("  no hop over it at %.0f degrees\n",graad); }
+            if(hop) for(double w_=0.;w_<8. && (w_<.5 || (g->airborne && !g->chute));w_+=.1) Run(*g,.1);      // beside the jetty the river takes him along, over its first falls too
+            Free(*g,"jetty, "+std::to_string(int(graad))+" degrees"+(hop?" with a hop":""),hop?0.:.5); }
+        // From five metres outside, from the ground or out of the water, to the middle: he gets on, or can take the raft, and nothing holds him.
+        { const double x=j.x+std::cos(w)*5.,y=j.y+std::sin(w)*5.; auto g=World(); Put(*g,x,y,std::max(Terrain(x,y),j.z-1.4)+.1,w+Pi_); Run(*g,.6); nat+=g->Swimming(); double t=0.; Control c; c.go=1.; while(t<8. && Ver(*g)>1.6) { const Pose& p=g->Player(); c.viewYaw=std::atan2(j.y-p.y,j.x-p.x); g->Step(c,Dt); t+=Dt; }
+            if(Ver(*g)<1.7) ++op; else { ++hang; const Pose& p=g->Player(); const bool mee=g->tocht->Wat(*g)==Aanbod::Vlot; vast+=!mee; std::printf("  from outside at %.0f degrees: held at %.1f m, height %.2f against %.2f%s\n",graad,Ver(*g),p.z,j.z,mee?", the raft is offered":", NOTHING"); } Free(*g,"jetty from outside, "+std::to_string(int(graad))+" degrees",.2); }
+        // Put down in the rope itself he comes off it.
+        { auto g=World(); Put(*g,j.x+std::cos(w)*Vlot::HekR,j.y+std::sin(w)*Vlot::HekR,j.z+.05,w); Free(*g,"set down in the rope, "+std::to_string(int(graad))+" degrees",.3); }
+    }
+    std::printf("the jetty: %d ways through the rope, %d open sides shut, %d places without a hop over it; from outside %d of %d get on (%d out of the water), %d wait beside it with the raft offered, %d with nothing\n",door,open,over,op,N,nat,hang-vast,vast);
+    Must(!door,"the rope of the jetty holds him"); Must(!open,"to the raft and to the land the jetty is open"); Must(!over,"he can hop over the rope"); Must(!vast,"nobody hangs outside with nothing to do"); Gemeten=was;
+}
 void Steen()
 {
     const bool was=Gemeten; Gemeten=true; std::vector<double> duur; double worst=-1.; std::deque<std::string> langst;
@@ -321,7 +357,7 @@ int main(int n,char** a)
     if(n>1 && (!std::strcmp(a[1],"foto") || !std::strcmp(a[1],"film"))) { Lijst(a[1][1]=='i'); return 0; }
     const auto on=[&](const char* s) { if(n<2) return true; for(int i=1;i<n;i++) if(!std::strcmp(a[i],s)) return true; return false; };
     if(n>1 && !std::strcmp(a[1],"kaal")) { Kaal=true; Lava(); Gang(2,4); std::printf(poor?"%d faults\n":"journey: ALL PASS\n",poor); return poor?1:0; }      // MEE=tmp/World.txt ../beest.sh tocht Reis kaal
-    for(int i=1;i<n;i++) { static const char* const Delen[]={"ball","cost","deep","gang","lava","ledge","lens","muren","raft","ring","rock","shot","splash","steen","toetsen","trees","two","wild","wings","vingers1","vingers2","vingers3","vingers4"}; bool ken=false; for(const char* d:Delen) ken|=!std::strcmp(a[i],d); if(!ken) { std::printf("FAIL no part is called %s\n",a[i]); return 1; } }      // a wrong word runs nothing, and nothing is always green
+    for(int i=1;i<n;i++) { static const char* const Delen[]={"ball","cost","deep","gang","klem","lava","ledge","lens","muren","raft","ring","rock","shot","splash","steen","steiger","toetsen","trees","two","wild","wings","vingers1","vingers2","vingers3","vingers4"}; bool ken=false; for(const char* d:Delen) ken|=!std::strcmp(a[i],d); if(!ken) { std::printf("FAIL no part is called %s\n",a[i]); return 1; } }      // a wrong word runs nothing, and nothing is always green
     if(on("raft")) Raft();
     if(on("splash") || on("raft")) Splash();
     if(on("ball")) Ball();
@@ -330,6 +366,8 @@ int main(int n,char** a)
     if(on("lens")) { Gemeten=true; Ball(); Raft(); Wings(); Shot(); Gemeten=false; }
     if(on("lava")) Lava();
     if(on("steen") || n<2) Steen();
+    if(on("steiger") || n<2) Steiger();
+    if(on("klem") || n<2) Klem();
     if(on("shot")) Shot();
     if(on("trees")) Trees();
     if(on("ledge") || on("trees")) Ledge();

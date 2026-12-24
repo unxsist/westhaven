@@ -1,5 +1,6 @@
 // Winter and Christmas as he sees them. What it is and how it works, without the engine: IslandKerst.h.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandInside.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -147,7 +148,7 @@ void AIslandPilot::KerstFlock(FKerst::FFlock& Herd,const TCHAR* Name,const TArra
         bSame=bSame && Here[i].Equals(Herd.Was[i],1.e-4);
     }
     if(bSame) return;
-    Herd.Mesh->BatchUpdateInstancesTransforms(0,Here,Before,true,true,false);
+    stir::Rows(Herd.Mesh,0,Here,Before,false);
     Herd.Was=Here;
 }
 

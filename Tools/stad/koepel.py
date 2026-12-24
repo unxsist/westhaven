@@ -139,28 +139,34 @@ def grot(rng, kleur, soort):
     return q
 
 
+def hart(p, lo, hi, kleur, maat=.66, op=.38):
+    """The heart of a cushion of leaves: one closed lump, hidden among them. From afar the engine drops leaves smaller than a dot, and then this is what he sees; without
+    it a tree stands bare and a garland fades to dust. (Not with "preserve area": that hands the surface of the leaves to the wall beside them.)
+    `op`: gereed.groen leaves the lower part of its box bare."""
+    lo, hi = np.array(lo, float), np.array(hi, float); lo[2] += op * (hi[2] - lo[2]); ell(p, tuple((lo + hi) / 2), tuple((hi - lo) / 2 * maat), kleur, "leaf", 10, 6)
+
+
+def hartkleur(cols):
+    """In the shade behind the flowers: their own colour with some green, and darker."""
+    c = np.array(rgb("#5c9a38"), float); c[:3] = .72 * (.8 * np.mean([rgb(k)[:3] for k in cols], 0) + .2 * c[:3]); return c
+
+
 def slinger(rng, lang, cols, dik=1.):
     """Bougainvillea that hangs over the edge of the street above: (0, 0) is the edge, it hangs down in front. One mass with a ragged end, no row of tufts."""
     q = Part(); w = rng.uniform(.55, .85) * dik
+    kern = hartkleur(cols); hart(q, (-w, -.34, .62), (w, .16, 1.08), kern, .74)
     groen(q, (-w, -.34, .62), (w, .16, 1.08), int(46 * dik), rng, .13); bloesem(q, (-w * .95, -.30, .74), (w * .95, .18, 1.10), int(70 * dik), rng, cols, 1.3)
     for i in range(5):
         u = (i - 2) * w * .42 + rng.uniform(-.1, .1); d = lang * (1. if i == 2 else rng.uniform(.35, .9)); b = w * rng.uniform(.24, .36); m = max(2, int((.9 + d) / .34)); x = u
         for j in range(m):
             t = j / m; z = .86 - (.86 + d) * t; x += rng.uniform(-.06, .06); c = b * (1.1 - .55 * t) + .06; y = .10 + .12 * math.sin(PI * min(1, t + .3))
+            hart(q, (x - c, .0, z - .40), (x + c, y + .02, z + .16), kern, .78, 0)
             groen(q, (x - c, -.01, z - .30), (x + c, y + .06, z + .12), 9, rng, .12); bloesem(q, (x - c, .02, z - .34), (x + c, y + .08, z + .12), int(15 + 5 * dik), rng, cols, 1.25)
     return q
 
 
-def rots(rng, maat):
-    """The dark rock of the volcano, where the lime stops: a few flat lumps in the wall."""
-    q = Part()
-    for i in range(5):
-        a, b = rng.uniform(.45, 1.) * maat * .5, rng.uniform(.35, .8) * maat * .4; ell(q, (rng.uniform(-.6, .6) * maat, -.03, rng.uniform(-.35, .35) * maat), (a, rng.uniform(.07, .14), b), tone("#5a4c48", rng.uniform(.85, 1.2)), "rock", 9, 6)
-    return q
-
-
 def versier(p, k, a0, a1, r0, z, rng):
-    """What makes the high white wall under street k alive, seen from street k - 1: a band in the colour of that street, cave houses, pictures of tiles, rock, and flowers
+    """What makes the high white wall under street k alive, seen from street k - 1: a band in the colour of that street, cave houses, pictures of tiles, and flowers
     that hang down from above. All of it is flat, so nothing stands in his way."""
     onder = z - RISE; n = max(3, int((a1 - a0) * r0 / 1.2) + 1); A = np.linspace(a0, a1, n)
     vel(p, pol(r0 - .05, A[:, None], np.array([onder - .02, onder + .62])[None]), "paint", kalk((n - 1, 1), rng, STRAAT[k - 1], .04), -pol(1, A, 0)[:, None].repeat(2, 1)); vel(p, pol(np.array([r0 - .05, r0 + .04])[None], A[:, None], onder + .62), "paint", tone(STRAAT[k - 1], 1.1), (0, 0, 1))
@@ -169,10 +175,9 @@ def versier(p, k, a0, a1, r0, z, rng):
     for u, v in los:
         m = int((v - u) * r0 / 4.4); wat += 1
         for i in range(m):
-            a = u + (v - u) * (i + .5) / m; wat += 1; s = (0, 4, 1, 5, 2)[wat % 5]
+            a = u + (v - u) * (i + .5) / m; wat += 1; s = (0, 4, 1, 4, 2)[wat % 5]
             if not a0 <= a < a1: continue
             if s in (0, 1): q = grot(rng, (BLAUW, "#2f8f7a", "#e8503a", HEMEL, "#8a5ac8")[wat % 5], s); hoog = 0
-            elif s == 5: q = rots(rng, 2.2); hoog = 1.5
             else: q = vis_(Part(), (wat * 2 + k) % 5); hoog = 1.75
             p.merge(zet(q, pol(r0 - .045, a, onder + hoog), a))
     gat = [(g["a0"], g["a1"]) for g in PLAN["gaps"] if g["row"] == k]; m = max(1, int((a1 - a0) * r0 / 4.6))
@@ -180,8 +185,6 @@ def versier(p, k, a0, a1, r0, z, rng):
         a = a0 + (a1 - a0) * (i + .5 + rng.uniform(-.42, .42)) / m; hoog = max([h for u, v, h in huis if u - .8 / r0 < a < v + .8 / r0] + [0]); in_trap = any(u < a < v for u, v in trap); luck, dik = rng.uniform(), rng.uniform(.75, 1.75)
         if luck < .28 or hoog > 4 or any(u - 1.4 / r0 < a < v + 1.4 / r0 for u, v in gat): continue
         p.merge(zet(slinger(rng, rng.uniform(.7, 1.6) if hoog else rng.uniform(1.2, 2.2) if in_trap else rng.uniform(1.6, 3.6), (ROZE, ROZE, ("#ffffff", "#fff0c0", "#ffd0e0"), ("#ff8a2e", "#ffb52e", "#ff6a4a"))[int(rng.integers(4))], dik), pol(r0, a, z), a))
-    for u, v in los:                                                        # high up, where nothing else is: now and then rock
-        if (v - u) * r0 > 5 and a0 <= (u + v) / 2 < a1: p.merge(zet(rots(rng, 1.7), pol(r0 - .02, u + (v - u) * .24, onder + 4.3), u + (v - u) * .24))
 
 
 def rij(k, a0, a1, rng, eerste, laatste):
@@ -319,7 +322,7 @@ def klimmer(p, x, z0, z1, rng, over=1.7, kant=1, cols=ROZE):
     """A bougainvillea that climbs beside a door and hangs over it."""
     t = curve([(x, .10, 0), (x + .05 * kant, .16, z0 + (z1 - z0) * .5), (x + .10 * kant, .14, z1 - .1), (x + over * .6 * kant, .20, z1 + .16), (x + over * kant, .22, z1 - .02)], 14); p.pipe(t, .035, "bark", "#7a5a3c", 7)
     for q, w in ((3, .20), (5, .26), (7, .34), (9, .42), (11, .46), (13, .36)):
-        q = min(q, len(t) - 1); c = t[q]; lo, hi = (c[0] - w, .02, c[2] - w * .8), (c[0] + w, .20 + w * .8, c[2] + w * .7); groen(p, lo, hi, int(120 * w + 20), rng, .12); bloesem(p, (lo[0], .10, lo[2]), hi, int(230 * w + 10), rng, cols, 1.25)
+        q = min(q, len(t) - 1); c = t[q]; lo, hi = (c[0] - w, .02, c[2] - w * .8), (c[0] + w, .20 + w * .8, c[2] + w * .7); groen(p, lo, hi, int(120 * w + 20), rng, .12); hart(p, lo, hi, hartkleur(cols), .7); bloesem(p, (lo[0], .10, lo[2]), hi, int(230 * w + 10), rng, cols, 1.25)
 
 
 def potten(p, plaatsen, rng):
@@ -444,6 +447,11 @@ def put_(rng):
     return p
 
 
+def onder(p, m, h, n, rng):
+    """Leaves on the underside as well: a child stands below it and must not see the heart. (gereed.groen turns its lower leaves up.)"""
+    q = Part(); h = np.array(h); groen(q, -h, h, n, rng, .17, ("#7f9468", "#6a8054", "#8a9f74")); p.put(q, [tuple(m)], R=np.diag([1., -1., -1.]))
+
+
 def olijf(rng):
     """An old olive tree: a thick twisted stem, silver leaves."""
     p = Part(); stam = curve([(0, 0, 0), (.12, .05, .6), (-.08, .10, 1.2), (.05, 0, 1.75)], 12)
@@ -451,7 +459,8 @@ def olijf(rng):
     for k in range(6):
         a, u = k * PI / 3 + .3, rng.uniform(1.0, 1.5); e = np.array([math.cos(a) * u, math.sin(a) * u, 2.5 + rng.uniform(-.2, .5)]); p.pipe(curve([(0, 0, 1.65), tuple(e * [.5, .5, 1] - [0, 0, .5]), tuple(e)], 7), .055, "bark", "#8a7a64", 6)
         groen(p, e - [.85, .85, .45], e + [.85, .85, .75], 420, rng, .17, ("#7f9468", "#98ab84", "#b3c2a2", "#6a8054"))
-    groen(p, (-1.0, -1.0, 2.6), (1.0, 1.0, 3.7), 520, rng, .17, ("#7f9468", "#98ab84", "#b3c2a2", "#6a8054")); return p
+        hart(p, e - [.85, .85, .45], e + [.85, .85, .75], "#647850", .56); onder(p, e + [0, 0, .28], (.62, .62, .34), 150, rng)
+    hart(p, (-1.0, -1.0, 2.6), (1.0, 1.0, 3.7), "#647850", .56); onder(p, (0, 0, 3.24), (.72, .72, .36), 200, rng); groen(p, (-1.0, -1.0, 2.6), (1.0, 1.0, 3.7), 520, rng, .17, ("#7f9468", "#98ab84", "#b3c2a2", "#6a8054")); return p
 
 
 def poort(rng):

@@ -145,7 +145,8 @@ double Voet(double x,double y,double z,bool zacht)
         const int i=int(u),j=int(w); const double p=u-i,q=w-j; const uint8_t* r=t.hoog.data()+size_t(j)*size_t(t.nx)+size_t(i);
         best=std::max(best,.01*((r[0]*(1.-p)+r[1]*p)*(1.-q)+(r[t.nx]*(1.-p)+r[t.nx+1]*p)*q));
     }
-    return best>0. && std::abs(z-Surface(x,y))<.05?best:0.;       // on a doorstep or a deck he stands on that
+    if(best<=0.) return 0.;
+    const double land=Terrain(x,y),top=Surface(x,y); return std::abs(z-(top-land<1.?top:land))<.05?best:0.;       // on a doorstep or a deck he stands on that; under a viaduct the paving lies on the land, not on the viaduct
 }
 const std::vector<Paal>& Lantaarns() { static const std::vector<Paal> l(std::begin(Palen),std::end(Palen)); return l; }
 

@@ -118,7 +118,7 @@ def steiger():
     p = Part(); g = np.random.default_rng(9)
     for i in range(13):
         y = (i - 6) * .40; h = math.sqrt(max(.2, 2.62 ** 2 - y * y)) + g.uniform(-.05, .05); p.box(-h, h + (.25 if abs(y) < 1.3 else 0), y - .185, y + .185, -.09, 0., "hout", rgb(HOUT[int(g.integers(5))]), .012)
-    for a in (35, 90, 145, 180, 215, 270, 325):
+    for a in (35, 90, 145, 215, 270, 325):
         x, y = 2.45 * math.cos(math.radians(a)), 2.45 * math.sin(math.radians(a)); stam(p, (x, y, -3.2), (x * 1.01, y * 1.01, .98), .10, g, "#8a5f36"); wikkel(p, (x, y, .80), (0, 0, 1), .10, 4, .018); p.ball((x * 1.01, y * 1.01, 1.03), .085, "verf", rgb(("#e4502e", "#f2b62c", "#2f9fd8")[int(a) % 3]), 12, 8)
     lijst = [(35, 90), (90, 145), (215, 270), (270, 325)]
     for a, b in lijst:

@@ -20,6 +20,8 @@ struct Vlot
     struct Steen { double s,w,r; }; static const std::vector<Steen>& Stenen(); static const std::vector<double>& Kolken();      // rocks to bump off softly, and where the water goes round
     static double Drijft(const V& me);                          // who swims in the first part of the river: how far along it he is (else -1); the raft comes to him there
     static V Steiger();                                         // where he gets on
+    static constexpr double HekR=2.45,HekVan=35.,HekTot=145.;   // the rope round the jetty, on both sides, in degrees from the raft (Tools/tocht/water.py, steiger); open to the raft and to the land
+    static bool Vast(double x,double y,double z,double radius); // that rope holds him; he can hop over it
     double s=Begin,w=0.,v=0.,vw=0.,z=0.,vz=0.,draai=0.,vd=0.,rol=0.,neus=0.; bool lucht=false; double inLucht=0.,kolk=0.,bots=0.,nat=0.;
     int plaats=0,baas=-1,kolkNr=-1; double vertrek=0.; double slag=0.,rust=0.,samen=0.,hop=0.; int kant=1; double anderSlag=-9.;
     double otter=0.; int otterDoet=0;                           // the otter in front: 0 looks, 1 points at the fall, 2 holds on, 3 claps

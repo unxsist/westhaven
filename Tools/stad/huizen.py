@@ -211,6 +211,9 @@ def dakvlak(p, z0, z1, over=.18, mat="dakpan", col=WHITE, y0=None):
     p.cyl((0, a, z1), (0, b, z1), .12, mat, col, 8)
     # the wall at the back under the slopes
     upright(p, np.array([(-HALF, 0.0), (HALF, 0.0), (HALF, z0), (0, z1 - .12), (-HALF, z0)]), (), BACK + .2, .2, "gevel", WHITE)
+    # and both side walls up to the tiles: a house at the end of a row showed a dark slit there
+    for s in (-1, 1):
+        p.box(*sorted((s * HALF, s * (HALF - .2))), BACK, -.36, 0, z0 - .02, "gevel", WHITE, 0)
 
 
 def schoorsteen(p, x, y, z0, z1):

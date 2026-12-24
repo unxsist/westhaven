@@ -2,6 +2,7 @@
 // that runs, a chest, a bicycle without a rider, a duck to bounce on; and who lives below, with its six arms and its eyes on whoever is nearest. Where all of
 // it is comes from Game.werf.vangst (IslandVangst.cpp), so two who play together see the same.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandNaamklank.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -33,7 +34,7 @@ void AIslandPilot::AnimateVisser(double Dt)
     const auto Send=[&](FVisserShow::FRow& R,bool bOn) {
         if(!R.Body) return; if(R.bUp!=bOn) { R.bUp=bOn; R.Body->SetVisibility(bOn); R.Was=R.Now; } if(!bOn) return;
         for(int i=0;i<R.Now.Num();i++) if(FVector::DistSquared(R.Now[i].GetLocation(),R.Was[i].GetLocation())>90000.) R.Was[i]=R.Now[i];
-        R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true); R.Was=R.Now;
+        stir::Rows(R.Body,0,R.Now,R.Was); R.Was=R.Now;
     };
 
     // ---- The crane: from far away as well, it is what one sees of the pier.

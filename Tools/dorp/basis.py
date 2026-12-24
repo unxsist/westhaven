@@ -2,6 +2,7 @@
 outlines, bays, windows, roofs, boxes that hold him) and keeps its own output: Art/Dorp/SM_Dorp<Name>.fbx, stats/, vorm/. Same axes: x to the right
 of whoever looks at the front, y towards them, z up. Tools/dorp/vorm.py makes Source/Eiland/IslandDorpVorm.inl, Tools/DorpArt.py brings it into
 /Game/Island/Dorp."""
+import os
 import sys
 from pathlib import Path
 _hier = Path(__file__).resolve().parent
@@ -13,6 +14,8 @@ from villa import kapdak, laarzen, topraam, bank
 from verre import paal, touw, touwleuning, balkenmuur, sneeuwdak, sneeuwhoop, vuurpot, vacht, lampion, golfdak, HOUT, SNEEUW, SNEEUW_D
 from oever import goot, glij
 import bezoek
+sys.path.append(str(Path(__file__).resolve().parents[1] / "werf"))
+from kant import kant
 sys.path[:] = [str(_hier)] + [q for q in sys.path if q != str(_hier)]        # other kits have modules with the same names
 
 DORP = _hier.parents[1]
@@ -34,20 +37,23 @@ class Huis(Gebouw):
         s.voet = voet
 
     def dicht(s):
-        """The leaves of the front doors, closed, as part of the model (until the game hangs them)."""
+        """The leaves of the front doors, closed, as part of the model: only on pictures out of Blender. In the game they hang loose (IslandDorpDeur.inl)."""
         for x, y, z, yaw, wide, high, r, g_, bl, kind, n in getattr(s, "bladen", []):
             blad = (bezoek.blad1, bezoek.blad2, bezoek.blad3)[kind - 1]()
-            blad.mats = {("gloss" if m == "deurverf" else m): l for m, l in blad.mats.items()}
+            verf = Part()                                                      # the leaf itself in its colour; its knob, ring and letter slot stay gold
+            verf.mats = {"gloss": blad.mats.pop("deurverf")}
             for e in range(n):
                 W, k = wide / n, 1 if e == 0 else -1
                 h = np.array([math.cos(yaw), math.sin(yaw)]) * (-k * wide / 2)
-                s.p.put(blad, [(x + h[0], y + h[1], z)], [yaw if e == 0 else yaw + PI], np.array([[W, 1. if e == 0 else -1., high / 2.2]]), tint={"gloss": np.array([[r * 1.3, g_ * 1.3, bl * 1.3, 1.]])})
+                hoe = [(x + h[0], y + h[1], z)], [yaw if e == 0 else yaw + PI], np.array([[W, 1. if e == 0 else -1., high / 2.2]])
+                s.p.put(verf, *hoe, tint={"gloss": np.array([[r * 1.3, g_ * 1.3, bl * 1.3, 1.]])})
+                s.p.put(blad, *hoe)
         s.bladen = []
         return s
 
     def klaar(s):
         super().klaar()
-        return s.dicht()
+        return s.dicht() if os.environ.get("DORP_DEUR") else s
 
 
 # ------------------------------------------------------------------ snow and wood that come back
@@ -232,6 +238,11 @@ def uitvoer(gebouwen, parts, fbx=True):
             p = parts[name].pack()
             if not p.mats:
                 continue
+            if name not in LOS and "--zonderkant" not in sys.argv:             # what he only sees from behind is turned round, what he sees from both sides gets a second face
+                for_ = p.tris()
+                kant(p, name)
+                if p.tris() > for_ * 1.25 + 40:
+                    print("KANT %-18s grew from %d to %d tris" % (name, for_, p.tris()), flush=True)
             h = hashlib.sha1()
             for m in sorted(p.mats):
                 for c in p.mats[m]:

@@ -75,6 +75,15 @@ double Vlot::Drijft(const V& me)
 }
 V Vlot::Steiger() { const Punt q=Rivier().loop.Op(Begin); const V r{-q.ahead.y,q.ahead.x,0.}; const double kant=Terrain(q.at.x+r.x*11.,q.at.y+r.y*11.)<Terrain(q.at.x-r.x*11.,q.at.y-r.y*11.)?1.:-1.; return {q.at.x+r.x*kant*4.6,q.at.y+r.y*kant*4.6,q.at.z+.55}; }      // on the low side of the pool
 
+bool Vlot::Vast(double x,double y,double z,double radius)
+{
+    if(std::abs(x+1420.)>60. || std::abs(y+3400.)>60.) return false;
+    static const V j=Steiger(); static const Punt q=Rivier().loop.Op(Begin); static const double naar=std::atan2(q.at.y-j.y,q.at.x-j.x);
+    if(z<j.z-.3 || z>j.z+.75) return false;      // from the water he comes up between the planks; over it he hops
+    const double dx=x-j.x,dy=y-j.y,d=std::hypot(dx,dy); if(std::abs(d-HekR)>.06+radius*.6) return false;
+    const double hoek=std::abs(Rond(std::atan2(dy,dx)-naar))*180./Pi_; return hoek>HekVan && hoek<HekTot;
+}
+
 void Vlot::Los(double bij) { *this=Vlot(); s=Begin; z=Rivier().loop.Op(s).at.z+.22; vertrek=bij; }
 Punt Vlot::Op() const
 {

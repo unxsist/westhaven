@@ -814,7 +814,7 @@ void Werf::Step(Game& g,const Control& c,double dt)
         if(r.s>whole*.75 && due<whole*.35) --lap; else if(r.s<whole*.25 && due>whole*.75) ++lap;
         r.lap=lap;
     }
-    for(size_t i=0;i<riders.size();i++) if(riders[i].what==What::Train || riders[i].what==What::Tank?awakeField:awakePort) Run(g,riders[i],int(i),dt); else { Rider& r=riders[i]; r.s=r.when.S(clock+r.phase); r.v=r.when.Pace(std::fmod(clock+r.phase,r.when.round)); r.blocked=0.; }
+    for(size_t i=0;i<riders.size();i++) if(riders[i].what==What::Train || riders[i].what==What::Tank?awakeField:awakePort) Run(g,riders[i],int(i),dt); else { Rider& r=riders[i]; r.s=r.when.S(clock+r.phase); r.v=r.when.Pace(clock+r.phase-r.when.round*std::floor((clock+r.phase)/r.when.round)); r.blocked=0.; }
     if(awakePort || on==Crane) Port(g,c,dt);
     if(on!=Cannon) sloop.gun=-1;
     sloop.Step(g,*this,c,dt); vangst.Step(g,*this,c,dt); redding.Step(g,*this,c,dt); if(on==Plons && !redding.Away()) Drop(g);

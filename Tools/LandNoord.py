@@ -45,13 +45,14 @@ def gloei():
     # He comes near and they burn brighter; otherwise they breathe, each at its own pace.
     prop(code("float near=saturate(1.-length(WP.xy*.01-Him.xy)/7.); return T*T*(Night*(.55+.25*sin(View.GameTime*(.7+R)+R*40.))*(1.+2.2*near*near)+.015)*Glow;",{"T":(paint,"RGB"),"Night":dial("Night"),"R":node("PerInstanceRandom"),"WP":node("WorldPosition"),"Him":(spot("Him"),""),"Glow":number("Glow",5.)}),MP.MP_EMISSIVE_COLOR)
 
-# ------------------------------------------------------------------ stone, clay, bone and ice: pictures of the ground laid from three sides, in the thing's own space (UV0 = x y, UV1 = z, metres), so that it stays put on what rocks, rolls or tilts
+# ------------------------------------------------------------------ stone, clay, bone and ice: pictures of the ground laid from three sides, in the thing's own space, so that it stays put on what rocks, rolls or tilts
 DRIE="""
-float3 L=float3(UV.x,-UV.y,Up.x), lx=ddx(L)+1e-7, ly=ddy(L)+1.3e-7, wx=ddx(WP), wy=ddy(WP);
-float3 al=normalize(lx), nl=normalize(cross(lx,ly)+1e-12), bl=cross(nl,al), aw=normalize(wx+1e-7), ng=normalize(cross(wx,wy)+1e-9), bw=cross(ng,aw);
-#define NAAR(e) (aw*dot(al,e)+bw*dot(bl,e)+ng*dot(nl,e))
+// The thing's own space comes from the engine (LP: where in the thing; AX AY AZ: how its axes lie in the world). Until 24 December it was worked out from the difference between neighbouring pixels (ddx, ddy): in Nanite two
+// neighbours often lie in two triangles, then the outcome is anything at all, and stones got black flecks of two by two pixels and ice dark triangles.
+float3 L=LP*.01, ax=normalize(AX), ay=normalize(AY), az=normalize(AZ);
+#define NAAR(e) (ax*(e).x+ay*(e).y+az*(e).z)
 // The side a spot is painted from follows the smooth surface, not the one flat triangle it lies in: otherwise every triangle chooses for itself and the ice wears a camouflage suit.
-float3 n=normalize(N), ns=abs(al*dot(n,aw)+bl*dot(n,bw)+nl*dot(n,ng)), w0=pow(ns,4.); w0/=dot(w0,1.);
+float3 n=normalize(N), ns=abs(float3(dot(n,ax),dot(n,ay),dot(n,az))), w0=pow(ns,4.); w0/=dot(w0,1.);
 float4 a1=0; [branch] if(w0.z>.02) a1+=w0.z*Noise.Sample(NoiseSampler,L.xy/2.7+R*3.); [branch] if(w0.x>.02) a1+=w0.x*Noise.Sample(NoiseSampler,L.yz/2.7+.37+R*3.); [branch] if(w0.y>.02) a1+=w0.y*Noise.Sample(NoiseSampler,L.xz/2.7+.71+R*3.);
 float4 a2=Noise.Sample(NoiseSampler,float2(L.x+L.y*.6,L.z-L.y*.4)/7.9+R);
 // Never below zero before the power: that is no number, all three sides fell away and black flakes stayed behind. And no cells in it (blue channel), their edges are cut with scissors.
@@ -60,9 +61,13 @@ float4 da=0, db=0; float3 dent=0;
 [branch] if(w3.z>0.) { float2 q=L.xy/Tile+R; float4 b=TB.Sample(TBSampler,float3(q,Layer)); da+=w3.z*TA.Sample(TASampler,float3(q,Layer)); db+=w3.z*b; float2 t=b.rg*2.-1.; dent+=w3.z*(t.x*NAAR(float3(1,0,0))+t.y*NAAR(float3(0,1,0))); }
 [branch] if(w3.x>0.) { float2 q=float2(L.y,-L.z)/Tile+R; float4 b=TB.Sample(TBSampler,float3(q,Layer)); da+=w3.x*TA.Sample(TASampler,float3(q,Layer)); db+=w3.x*b; float2 t=b.rg*2.-1.; dent+=w3.x*(t.x*NAAR(float3(0,1,0))-t.y*NAAR(float3(0,0,1))); }
 [branch] if(w3.y>0.) { float2 q=float2(L.x,-L.z)/Tile+R; float4 b=TB.Sample(TBSampler,float3(q,Layer)); da+=w3.y*TA.Sample(TASampler,float3(q,Layer)); db+=w3.y*b; float2 t=b.rg*2.-1.; dent+=w3.y*(t.x*NAAR(float3(1,0,0))-t.y*NAAR(float3(0,0,1))); }
+// A dent lies along the surface: it can lean a normal over, never turn it inward.
+dent-=n*dot(n,dent);
 """
 def drie(**more):
-    return dict({"UV":node("TextureCoordinate",coordinate_index=0),"Up":node("TextureCoordinate",coordinate_index=1),"Data":node("TextureCoordinate",coordinate_index=2),"WP":node("WorldPosition"),"N":node("VertexNormalWS"),"R":node("PerInstanceRandom"),
+    S,T=u.MaterialVectorCoordTransformSource,u.MaterialVectorCoordTransform; own=next(getattr(S,k) for k in ("TRANSFORMSOURCE_INSTANCE","TRANSFORMSOURCE_PARTICLE_WORLD") if hasattr(S,k))
+    def axis(*v): a=node("Constant3Vector",constant=u.LinearColor(*v,0.)); b=node("Transform",transform_source_type=own,transform_type=T.TRANSFORM_WORLD); link(a,b,""); return b
+    return dict({"LP":node("LocalPosition"),"AX":axis(1.,0.,0.),"AY":axis(0.,1.,0.),"AZ":axis(0.,0.,1.),"Data":node("TextureCoordinate",coordinate_index=2),"WP":node("WorldPosition"),"N":node("VertexNormalWS"),"R":node("PerInstanceRandom"),
         "TA":sheet(LAYERS_A),"TB":sheet(LAYERS_B),"Noise":sheet(NOISE),"Snow":dial("Snow"),"Wet":dial("Wet"),"Night":dial("Night")},**more)
 
 @recipe("M_Kei",where=DEST,uses=GROWS,helpers=(FROST,DRIE),tangent_space_normal=False)

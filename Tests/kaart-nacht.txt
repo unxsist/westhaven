@@ -1,0 +1,6 @@
+# the five that count first
+w0,11,0,,,,,,,0,12
+m1-nacht,22.5,0,,,,,,,8,5,map=.97,mapx=0,mapy=0
+m2-nachtstad,22.5,0,,,,,,,8,5,map=3,mapx=-2100,mapy=0
+m3-sneeuw,12,5,,,,,,,8,8,map=.97,mapx=0,mapy=0,kerst=1
+m4-sneeuwstad,12,5,,,,,,,8,6,map=3,mapx=-2100,mapy=0,kerst=1

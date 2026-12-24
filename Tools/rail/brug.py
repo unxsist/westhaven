@@ -86,10 +86,10 @@ def bow(x):
 
 
 def strip(p, x0, y0, y1, h0, h1, mat, col, n=6):
-    """A face that follows the rib over 8 m: across it from (y0, h0) to (y1, h1), h measured square to the rib."""
-    X = np.linspace(x0, x0 + 8, n + 1); z, a, b = bow(X)
+    """A face that follows the rib over 8 m: across it from (y0, h0) to (y1, h1), h measured square to the rib. A hand longer at both ends: in a curve the sky came through the joints."""
+    X = np.linspace(x0 - .10, x0 + 8.10, n + 1); z, a, b = bow(X)
     P = np.array([[(x - x0 + a_ * h, y, z_ + b_ * h) for (y, h) in ((y0, h0), (y1, h1))] for x, z_, a_, b_ in zip(X, z, a, b)])
-    p.sheet(P, mat, col, None, True, flip=False)
+    p.sheet(P, mat, col, None, True, flip=True)
 
 
 def bows(parts, name, main, light, rail_):
@@ -191,9 +191,9 @@ def high(parts):
         q.sheet(P, "blok", A, None, False, flip=False)
     for s in (-1, 1):                                             # a rib of stone on both narrow sides, tapering with it
         z = np.array([0, -12.0]); X = np.array([.80, .80 * fx]); Y = np.array([hy + .55, (hy + .55) * fy]); Y0 = np.array([hy - .1, (hy - .1) * fy])
-        q.sheet(np.array([[(-X[i], s * Y[i], z[i]), (X[i], s * Y[i], z[i])] for i in (0, 1)]), "blok", B, None, False, flip=s < 0)
+        q.sheet(np.array([[(-X[i], s * Y[i], z[i]), (X[i], s * Y[i], z[i])] for i in (0, 1)]), "blok", B, None, False, flip=s > 0)
         for e in (-1, 1):
-            q.sheet(np.array([[(e * X[i], s * Y0[i], z[i]), (e * X[i], s * Y[i], z[i])] for i in (0, 1)]), "blok", B, None, False, flip=s * e > 0)
+            q.sheet(np.array([[(e * X[i], s * Y0[i], z[i]), (e * X[i], s * Y[i], z[i])] for i in (0, 1)]), "blok", B, None, False, flip=s * e < 0)
     q.box(-hx - .16, hx + .16, -hy - .70, hy + .70, -.42, 0, "blok", B, .04)          # a band of stone round it
     k = parts["HoogVoet"]
     k.box(-hx - .8, hx + .8, -hy - 1.2, hy + 1.2, -3.0, 0, "blok", C_, .12); k.box(-hx - .45, hx + .45, -hy - .9, hy + .9, 0, .55, "blok", B, .10)

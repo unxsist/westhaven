@@ -125,10 +125,10 @@ return lerp(col*lerp(1.,.55,wet),float3(.86,.9,.97),cap);""",{"WP":p,"N":up,"Bro
 
 @material("M_StadionStraal",nanite=False,blend_mode=u.BlendMode.BLEND_ADDITIVE,shading_model=u.MaterialShadingModel.MSM_UNLIT,two_sided=False)
 def _():
-    """A beam of light into the evening sky: bright at the foot, gone at the top (High metres), soft at its edge. The game gives colour and Power."""
-    wp=node("WorldPosition"); o=node("ObjectPositionWS")
-    prop(code("""float h=saturate(length(WP-O)*.01/High), e=saturate(abs(dot(normalize(N),V)));
-return Tint*pow(e,2.6)*pow(1.-h,1.7)*Power*Night;""",{"WP":wp,"O":o,"N":node("VertexNormalWS"),"V":node("CameraVectorWS"),"High":number("High",160.),"Tint":colour("Tint",1.,.96,.86),"Power":number("Power",.10),"Night":dial("Night")}),MP.MP_EMISSIVE_COLOR)
+    """A beam of light into the evening sky: bright at the foot, gone at the top, soft at its edge. The game gives colour and Power.
+    The cone is one metre high in itself, so its own height says how far the light is (the position of an object is the middle of its bounds, not its foot: both ends kept a third of the light)."""
+    prop(code("""float h=saturate(P.z*.01/.96), e=saturate(abs(dot(normalize(N),V)));
+return Tint*pow(e,2.6)*pow(1.-h,1.7)*Power*Night;""",{"P":node("LocalPosition"),"N":node("VertexNormalWS"),"V":node("CameraVectorWS"),"Tint":colour("Tint",1.,.96,.86),"Power":number("Power",.10),"Night":dial("Night")}),MP.MP_EMISSIVE_COLOR)
 
 
 @material("M_StadionIjs")

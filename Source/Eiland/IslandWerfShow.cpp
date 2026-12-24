@@ -1,6 +1,7 @@
 // The working places, drawn and heard: the plane with its bridge, the train of carts, lorries, cranes and boxes, the belts with cases, the scanner that
 // shows his bones, the scales; and his own picture at a window, in front with the wheel, or up in a crane. Game.werf (IslandWerf.cpp) moves it all.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandNaamklank.h"
 #include "IslandHal.inl"
 #include "IslandSchip.inl"
@@ -170,7 +171,7 @@ void AIslandPilot::AnimateWerf(double Dt)
         const bool Up=k<K::Lorry?Yard:Quay; if(R.Body->IsVisible()!=Up) R.Body->SetVisibility(Up);
         if(!Up) continue;
         for(int i=0;i<R.Now.Num();i++) if(New || FVector::DistSquared(R.Now[i].GetLocation(),R.Was[i].GetLocation())>160000.) R.Was[i]=R.Now[i];
-        R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,true);
+        stir::Rows(R.Body,0,R.Now,R.Was);
         R.Was=R.Now;
     }
     WerfNooks();

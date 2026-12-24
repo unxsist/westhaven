@@ -215,7 +215,10 @@ const std::vector<Crag>& Crags()
         // Banks of snow: over all open snow, in fields; the wind comes from the west.
         each(15.,121,[&](int i,int j,double x,double y) {
             const double f=Wave(x/120.,y/120.,122); if(Dice(i,j,123)>(f-.36)*1.5) return; const shape::Country c=shape::CountryAt(x,y); if(c.first!=shape::Biome::Snow || c.share>.3) return; const double z=Terrain(x,y); if(z<1.2) return; const double s=std::hypot(Terrain(x+5.,y)-Terrain(x-5.,y),Terrain(x,y+5.)-Terrain(x,y-5.))*.1; if(s>.24) return;
-            const double d=Dice(i,j,124); const int kind=d<.3?6:d<.65?7:8; const double size=.7+.7*Dice(i,j,125); if(!free(x,y,1.5)) return; out.push_back({float(x),float(y),float(z-.05-s*.8),float(.25+.35*(Wave(x/300.,y/300.,126)-.5)+.2*(Dice(i,j,127)-.5)),float(size),int8_t(kind)}); });
+            const double d=Dice(i,j,124); const int kind=d<.3?6:d<.65?7:8; const double size=.7+.7*Dice(i,j,125); if(!free(x,y,1.5)) return; const double yaw=.25+.35*(Wave(x/300.,y/300.,126)-.5)+.2*(Dice(i,j,127)-.5);
+            // The whole bank has to lie on the snow: over the edge of the beach it hung above the water with a straight sharp end.
+            { const double L=(kind==6?6.4:kind==7?4.1:2.3)*size,W=(kind==6?3.6:kind==7?2.4:1.1)*size,c0=std::cos(yaw),s0=std::sin(yaw); double least=z,most=z; for(int k=0;k<8;k++) { const double u=L*std::cos(k*.7854),v=W*std::sin(k*.7854),h=Terrain(x+u*c0-v*s0,y+u*s0+v*c0); least=std::min(least,h); most=std::max(most,h); } if(least<1.1 || most-least>1.5*size) return; }
+            out.push_back({float(x),float(y),float(z-.05-s*.8),float(yaw),float(size),int8_t(kind)}); });
         return out; }();
     return all;
 }

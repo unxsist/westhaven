@@ -541,11 +541,17 @@ void Land()
                     double away=0.,level=0.,along=0.; int w=0; if(!RoadNear(p.x,p.y,12.,away,level,w,along)) level=Terrain(x,y);
                     if(h.z+d.top<level+.35 || h.z+d.low>level+2.2) continue;
                     said=true; ++inlane; Must(false,std::string(h.naam)+" stands where cars drive: ("+std::to_string(p.x)+","+std::to_string(p.y)+")"); break; } } } }
+    // The water towers of the gold town: four feet on the ground, and not on a road.
+    for(const dorp::Toren& w:dorp::Watertorens) for(double a:{-2.1,2.1}) for(double b:{-2.1,2.1}) {
+        const double x=WestX+w.x+a,y=WestY+w.y+b; double away=0.,level=0.,along=0.; int r=0; const double free=RoadNear(x,y,20.,away,level,r,along)?away-CountryRoads()[size_t(r)].half:20.;
+        Must(std::abs(Terrain(x,y)-WestHigh)<.25 && free>1.,"a foot of a water tower stands on the ground beside the road: ("+std::to_string(x)+","+std::to_string(y)+"), the land "+std::to_string(Terrain(x,y)-WestHigh)+" m off, "+std::to_string(free)+" m from the road"); }
     // His shoes: what the picture lifts him by (dorp::Voet) brings his soles on to the paving, and nothing lifts him beside it. Most of the points lie on an edge; 438 have a paving under all four corners of their metre.
     { const std::map<std::string,double> dik{{"winter",.035},{"top",.035},{"goud",.055},{"boer",.03},{"race",.06},{"zon",.035},{"kart",.06}}; int on=0,wrong=0; double most=0.; dorp::V where{};
-        for(const Tegel& t:Tegels) { const double z=Surface(t.x,t.y),up=dorp::Voet(t.x,t.y,z),x=std::floor(t.x),y=std::floor(t.y); bool inside=true; for(int k=0;k<4;k++) inside&=dorp::Voet(x+k%2,y+k/2,Surface(x+k%2,y+k/2))>0.; if(!inside) continue;
+        const auto grond=[](double x,double y) { const double land=Terrain(x,y),top=Surface(x,y); return top-land<1.?top:land; };
+        for(const Tegel& t:Tegels) { const double z=grond(t.x,t.y),up=dorp::Voet(t.x,t.y,z),x=std::floor(t.x),y=std::floor(t.y); bool inside=true; for(int k=0;k<4;k++) inside&=dorp::Voet(x+k%2,y+k/2,grond(x+k%2,y+k/2))>0.; if(!inside) continue;
             ++on; const double off=std::abs(z+up-t.land-dik.at(t.plek)); wrong+=off>.06; if(off>most) { most=off; where={t.x,t.y,z}; } }
         Must(on>400 && wrong*50<=on,"his shoes stand on the paving: "+std::to_string(wrong)+" of "+std::to_string(on)+" points more than 6 cm off, most "+std::to_string(most)+" at ("+std::to_string(where.x)+","+std::to_string(where.y)+")");
+        Must(dorp::Voet(2480.,-2078.,grond(2480.,-2078.))>.02 && dorp::Voet(2480.,-2078.,Surface(2480.,-2078.))==0.,"under the viaduct of the gold town he is lifted, on top of it he is not");
         Must(dorp::Voet(2350.,2262.,Ground)>.04 && dorp::Voet(2350.,2262.,Ground+.4)==0. && dorp::Voet(0.,0.,Surface(0.,0.))==0.,"on the square he is lifted, on a step above it and in the city he is not");
         const auto t0=std::chrono::steady_clock::now(); double sum=0.; for(int k=0;k<200000;k++) sum+=dorp::Voet(2330.+k%40,2240.+k/40%40,Ground); const double ns=std::chrono::duration<double,std::nano>(std::chrono::steady_clock::now()-t0).count()/200000.;
         std::printf("shoes: %d points on a paving, most %.3f m off, %.0f ns a question (%.0f)\n",on,most,ns,sum); Must(ns<2500.,"asking for his shoes is cheap"); }
@@ -563,6 +569,36 @@ void Rooms()
                 ++n; for(const Block* b:theirs) if(In(*b,p.x,p.y,p.z)) { if(!hit++) first={x,y,d.top}; break; } } }
         all+=n; shut+=hit; if(hit) std::printf("  %s: %d of %d places on its floors in a measured wall, the first at (%.1f,%.1f) %.1f\n",h.naam,hit,n,first.x,first.y,first.z); }
     std::printf("rooms: %d places on our floors, %d of them in a measured wall\n",all,shut);
+}
+// Every front door that opens (IslandDorpDeur.inl): he stands before it on his own feet, and he can come there from the street. The same places as in IslandGevelBel.cpp.
+void Doors()
+{
+    int all=0,houses=0;
+    for(const dorp::Huis& h:dorp::Huizen()) if(h.vorm && h.vorm->nBladen) {
+        houses++;
+        for(int i=0;i<h.vorm->nBladen;i++) {
+            const dorp::Blad& b=h.vorm->bladen[i]; all++; const dorp::V at=dorp::Buiten(h,b.x,b.y,b.z); const double yaw=h.yaw+b.yaw,ux=std::cos(yaw),uy=std::sin(yaw);
+            const std::string what=std::string("door ")+std::to_string(i)+" of "+h.naam+" at ("+std::to_string(int(at.x))+","+std::to_string(int(at.y))+","+std::to_string(int(at.z))+")";
+            // From wherever he stands five to nine metres before it he walks to the door: one of these ways has to end where it rings.
+            bool rings=false,stands=false; double near=99.; auto g=World();
+            for(int k=0;k<15 && !rings;k++) {
+                const double far=5.+2.*(k/5),turn=(k%5+1)/2*.45*(k%2?1.:-1.),dx=std::cos(yaw+turn),dy=std::sin(yaw+turn); const double x=at.x+dx*far,y=at.y+dy*far;
+                Put(*g,x,y,g->Stand(x,y,at.z+1.2)); Run(*g,.3);
+                for(double s=0.;s<7. && !rings;s+=Dt) { const Pose& q=g->Player(); const double tx=at.x+ux*.55-q.x,ty=at.y+uy*.55-q.y; Control c; c.go=std::hypot(tx,ty)>.15?.7:0.; c.viewYaw=std::atan2(ty,tx); g->Step(c,Dt);
+                    const Pose& p=g->Player(); const double X=p.x-at.x,Y=p.y-at.y,out=X*ux+Y*uy,side=std::abs(X*uy-Y*ux); near=std::min(near,std::hypot(X,Y));
+                    rings=out>-.6 && out<1.25 && side<b.wide*.5+.45 && std::abs(p.z-at.z)<1.3; if(rings) { Run(*g,.5); stands=!g->airborne && !g->Swimming(); } }
+            }
+            if(!rings || !stands) {        // what stands in his way
+                for(int k=0;k<15;k+=2) { const double far=5.+2.*(k/5),turn=(k%5+1)/2*.45*(k%2?1.:-1.),x=at.x+std::cos(yaw+turn)*far,y=at.y+std::sin(yaw+turn)*far; Put(*g,x,y,g->Stand(x,y,at.z+1.2)); Run(*g,.3); const Pose was=g->Player();
+                    for(double s=0.;s<7.;s+=Dt) { const Pose& q=g->Player(); Control c; c.go=.7; c.viewYaw=std::atan2(at.y+uy*.55-q.y,at.x+ux*.55-q.x); g->Step(c,Dt); }
+                    const Pose& p=g->Player(); std::printf("    from (%.1f,%.1f) %.2f he comes to (%.1f,%.1f) %.2f%s:",was.x,was.y,was.z-at.z,p.x,p.y,p.z-at.z,g->Swimming()?" swimming":"");
+                    for(const Block& w:g->walls) if(w.top>p.z+.3 && w.low<p.z+1.6 && w.Touches(p.x,p.y,.6)) std::printf(" wall (%.1f,%.1f) %.1fx%.1f %.2f to %.2f;",w.x,w.y,w.halfX*2.,w.halfY*2.,w.low-at.z,w.top-at.z); std::printf("\n"); }
+            }
+            Must(rings && stands,what+" can be rung by whoever walks up to it (nearest "+std::to_string(near)+" m)");
+            Must(b.kind>=1 && b.kind<=3 && b.wide>.6 && b.high>1.5,what+" has a leaf that exists");
+        }
+    }
+    std::printf("doors: %d front doors that open on %d houses\n",all,houses); Must(all>=40,"the villages have front doors to ring at");
 }
 }
 
@@ -591,6 +627,7 @@ int main(int n,char** a)
     if(on("sea")) Sea();
     if(on("land")) Land();
     if(on("rooms")) Rooms();
+    if(on("doors")) Doors();
     if(on("cost")) Cost();
     std::printf(poor?"%d faults\n":"villages: ALL PASS\n",poor); return poor?1:0;
 }

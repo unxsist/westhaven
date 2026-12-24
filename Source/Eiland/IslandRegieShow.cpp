@@ -2,6 +2,7 @@
 // clock; here is one pencil for any such list: a row of instances for every model of /Game/Wonder, a small troupe of people who play whatever is asked, six
 // lamps for whatever burns nearest, and the picture while something carries him. And the drawings he made in the sky with his own stars.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandAlbum.h"
 #include "IslandNaamklank.h"
 #include "IslandPaint.h"
@@ -187,11 +188,7 @@ void AIslandPilot::AnimateRegie(double Dt)
             D[3]=float(P.glow);
         };
         if(bShown) { for(const auto& P:Stage.props) Lay(P,true); for(const auto& P:S.Sky.props) Lay(P,false); }
-        // Never tell the engine that such a row is dirty (the last word of SetCustomData, the last but one of BatchUpdate). Then it makes the row anew, and a new row counts as
-        // something that never moves (FPrimitiveSceneProxy::bAlwaysHasVelocity is only set by UpdateInstances_RenderThread): everything that walks or hops is smeared. Without it the numbers go over by themselves.
-        // Only in a test: the old ways (-RegieRij=1 or 2, or regierij= in a line of the list), and in the log what the engine was told.
-        static const int Rij=[] { int N=0; FParse::Value(FCommandLine::Get(),TEXT("RegieRij="),N); return N; }();
-        const int Way=bTest?Rij+int(IslandTune(TEXT("regierij"),0.)):0; double Most=0.; int Moves=0,Stands=0,Jumps=0,First=0,Who=0;
+        double Most=0.; int Moves=0,Stands=0,Jumps=0,First=0,Who=0;          // only in a test: in the log what the engine was told
         for(auto& R:S.Rows) if(R.Body) {
             const int Rooms=R.Body->GetInstanceCount();
             if(!R.Used) { if(R.Body->IsVisible()) R.Body->SetVisibility(false); R.Before=0; continue; }
@@ -202,13 +199,13 @@ void AIslandPilot::AnimateRegie(double Dt)
             if(R.Was.Num()<Many) R.Was.SetNum(Many);
             for(int i=0;i<Many;i++) if(i>=R.Before || FVector::DistSquared(R.Now[i].GetLocation(),R.Was[i].GetLocation())>FMath::Square(Reach*100.)) { if(i<R.Used) (i<R.Before?Jumps:First)++; R.Was[i]=R.Now[i]; }
             if(bTest) for(int i=0;i<R.Used;i++) { const double Far=FVector::Dist(R.Now[i].GetLocation(),R.Was[i].GetLocation()); (Far>.05?Moves:Stands)++; if(Far>Most) { Most=Far; Who=int(&R-&S.Rows[0]); } }
-            R.Body->BatchUpdateInstancesTransforms(0,TArray<FTransform>(R.Now.GetData(),Many),TArray<FTransform>(R.Was.GetData(),Many),false,Way==2,true);
-            R.Body->SetCustomData(0,R.Used-1,TConstArrayView<float>(R.Rows.GetData(),R.Used*Gives),Way==1);
+            stir::Rows(R.Body,0,TArray<FTransform>(R.Now.GetData(),Many),TArray<FTransform>(R.Was.GetData(),Many),true,false);
+            R.Body->SetCustomData(0,R.Used-1,TConstArrayView<float>(R.Rows.GetData(),R.Used*Gives),false);           // never "dirty": IslandStir.h
             if(!R.Body->IsVisible()) R.Body->SetVisibility(true);
             FMemory::Memcpy(R.Was.GetData(),R.Now.GetData(),Many*sizeof(FTransform)); R.Before=R.Used;
         }
         S.bWas=bOn;
-        if(bTest && bOn) { static uint64 Last=0; static int Twice=0; Twice+=Last==GFrameCounter; Last=GFrameCounter; if(GFrameCounter%97==0) UE_LOG(LogTemp,Display,TEXT("ISLAND_REGIE_RIJ way %d: %d move, %d stand, %d jump, %d first, furthest %s %.1f cm, step %.1f ms, twice in a picture %d"),Way,Moves,Stands,Jumps,First,Who?ANSI_TO_TCHAR(regie::ModelName(regie::Model(Who))):TEXT("-"),Most,1000.*Dt,Twice); }
+        if(bTest && bOn) { static uint64 Last=0; static int Twice=0; Twice+=Last==GFrameCounter; Last=GFrameCounter; if(GFrameCounter%97==0) UE_LOG(LogTemp,Display,TEXT("ISLAND_REGIE_RIJ old %d: %d move, %d stand, %d jump, %d first, furthest %s %.1f cm, step %.1f ms, twice in a picture %d"),stir::bOld?1:0,Moves,Stands,Jumps,First,Who?ANSI_TO_TCHAR(regie::ModelName(regie::Model(Who))):TEXT("-"),Most,1000.*Dt,Twice); }
     }
 
     // ---- The people. Whoever plays a part keeps it as long as it is asked for.

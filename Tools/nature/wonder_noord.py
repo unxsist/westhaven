@@ -133,7 +133,10 @@ def ijsveld(P,s): return fbm(P*.9+s,s,4)
 @model("ijs_schots_a","ijs_schots_b","ijs_schots_c")
 def schots(p,i):
     """A floe: flat, with the rim that comes from bumping into the others, blue under its edge. Zero is the waterline."""
-    r=np.random.default_rng(300+i); R,T,cor=((3.3,.62,7),(2.2,.55,6),(4.9,.75,8))[i]; m=96; A=np.linspace(0,2*np.pi,m); c=np.sort(r.uniform(0,6.28,cor)+0); w=np.min([.80/np.clip(np.cos(A-x),.05,None) for x in np.linspace(0,6.28,cor,endpoint=False)+r.uniform(-.28,.28,cor)]+[np.full(m,1.12)],0); w[-1]=w[0]
+    r=np.random.default_rng(300+i); R,T,cor=((3.3,.62,6),(2.2,.55,5),(4.9,.75,7))[i]; m=144; A=np.linspace(0,2*np.pi,m)
+    # Broken, not cut: sides of every length, some long and straight, some a small corner that went off, a bite out of one of them. A neat polygon with equal sides was the first thing one saw from the air.
+    side=np.linspace(0,2*np.pi,cor,endpoint=False)+r.uniform(-.42,.42,cor); far=r.uniform(.80,1.0,cor); chip=r.uniform(0,2*np.pi,3); w=np.min([d/np.clip(np.cos(A-x),.05,None) for x,d in zip(side,far)]+[1.06/np.clip(np.cos(A-x),.05,None) for x in chip]+[np.full(m,1.17)],0)
+    bite=r.uniform(0,2*np.pi,2); gone=lambda x,b,k:k*np.exp(-((np.angle(np.exp(1j*(A-x))))/b)**2); w=w*(1-gone(bite[0],.16,.13)-gone(bite[1],.09,.09)); q=np.stack([np.cos(A)*2.2,np.sin(A)*2.2,0*A+i*7.],1); w=np.maximum(.76,w*(1+.05*fbm(q,40+i,3))); w[-1]=w[0]
     prof=[(0.,.0),(.35,.0),(.68,.01),(.84,.03),(.90,.12),(.945,.17),(.98,.13),(1.,.02),(1.01,-.12),(.985,-.34),(1.0,-.55),(.93,-.80),(.75,-.95),(0.,-1.0)]; top=.34
     P=np.zeros((len(prof),m,3))
     for k,(q,h) in enumerate(prof): b=np.stack([np.cos(A)*w*R*q,np.sin(A)*w*R*q,np.full(m,top+(h if h>0 else h*(T+top)))],1); f=fbm(b*1.1+i*9,i,3); b[:,2]+=f*(.05 if k<8 else .03)*(1 if q>0 else 0); b[:,:2]*=(1+.035*f*(q>.8))[:,None]; b[-1]=b[0]; P[k]=b

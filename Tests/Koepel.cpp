@@ -38,7 +38,7 @@ int main() {
           (p.y>kd::Y?south:north)++; kinds[size_t(p.kind)]++; const double land=Terrain(p.x,p.y); bool ok=p.z<=land && p.z>land-1.4 && land>2.;
           for(const Waypoint& q:kd::Slide()) if(std::hypot(q.x-p.x,q.y-p.y)<1.6 && q.z<p.z+1.6*p.size) ok=false;
           for(int k=0;k<=40;k++) { const Waypoint q=kd::At(kd::RopeLowR+(kd::RopeHighR-kd::RopeLowR)*k/40.,kd::RopeA); if(std::hypot(q.x-p.x,q.y-p.y)<2.4) ok=false; }
-          for(const Block& b:g.walls) if(std::abs(b.x-p.x)<12. && std::abs(b.y-p.y)<12. && b.top>p.z+.3 && b.low<p.z+1.) {
+          for(const Block& b:g.walls) if(std::abs(b.x-p.x)<12. && std::abs(b.y-p.y)<12. && b.top>(b.firm?land+3.2:p.z+.3) && b.low<p.z+1.) {            // firm: the crag beside the rails, measured in layers of 2.8 m; its face lies about level with the soil
               const double dx=p.x-b.x,dy=p.y-b.y; if(std::abs(dx*b.turn.c+dy*b.turn.s)<b.halfX && std::abs(dy*b.turn.c-dx*b.turn.s)<b.halfY) { ok=false; break; }
           }
           if(!ok && wrong++<60) std::printf("  plant %d at %.1f %.1f %.1f, land %.1f\n",p.kind,p.x,p.y,p.z,land);

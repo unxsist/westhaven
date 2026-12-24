@@ -62,7 +62,7 @@ def zijde(p,H,ax,R,ph,names,up=.55,wide=1.25,lo=.45,hi=.92,na=7,nr=6):
         for j in range(na-1): c=i*na+j; F+=[[c,c+1,c+na],[c+1,c+na+1,c+na]]
     q=lambda X:np.stack(X,1).reshape(n*nr*na,-1); p.add("grow",G.reshape(-1,3),(np.array(F)[None]+np.arange(n)[:,None,None]*nr*na).reshape(-1,3),N.reshape(-1,3),q(A0),q(U),q(C))
 def klaproos(p,q,s=1.):
-    r=p.rng; n=len(q); H,ax=op_steel(r,q,r.uniform(.36,.66,n)*s,.40); stengel(p,q,H,ax,.0030,"stem",3,.10,.026); R=r.uniform(.034,.044,n); f=r.uniform(0,6.28,n); up=r.uniform(.35,.85,n)
+    r=p.rng; n=len(q); H,ax=op_steel(r,q,r.uniform(.36,.66,n)*s,.40); stengel(p,q,H,ax,.0050,"stem",3,.13,.034); R=r.uniform(.034,.044,n); f=r.uniform(0,6.28,n); up=r.uniform(.35,.85,n)
     for k,(z,w) in enumerate(((0.,1.),(3.1416,1.),(1.5708,.93),(4.7124,.93))): zijde(p,H+ax*(.0015*(k>1)),ax,R*w,f+z,"poppy",up*(1. if k<2 else 1.18))
     hart(p,H+ax*.004,ax,.0070,"clover",1.25,7,.3,.6); meeldraad(p,H+ax*.002,ax,16,.014,"cocoa",.0014,1.,"zwart" if "zwart" in grow.COLUMN else "cocoa")
 def koren(p,q,s=1.):

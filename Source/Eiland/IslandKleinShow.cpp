@@ -1,6 +1,7 @@
 // Tiny and gigantic, drawn and heard: the bottles, the change itself, his own figure on every size, the lens on mouse height and on tower height.
 // Game.klein (IslandKlein.cpp) moves it all.
 #include "IslandGame.h"
+#include "IslandStir.h"
 #include "IslandKleinShow.h"
 #include "IslandNaamklank.h"
 #include "Camera/CameraComponent.h"
@@ -143,7 +144,7 @@ void AIslandPilot::AnimateKlein(double Dt)
     for(auto& R:S.Rows) if(R.Body) {
         bool Moved=false,Any=false; for(int i=0;i<R.Now.Num();i++) { Moved|=!R.Now[i].Equals(R.Was[i],.0001); Any|=R.Now[i].GetLocation().Z>-80000.; }
         // Whatever was not there a moment ago does not come flying in: then its last place is where it is now.
-        if(Moved || R.bSeen!=Any) { for(int i=0;i<R.Now.Num();i++) if(R.Was[i].GetLocation().Z<-80000. || FVector::DistSquared(R.Was[i].GetLocation(),R.Now[i].GetLocation())>FMath::Square(400.)) R.Was[i]=R.Now[i]; R.Body->BatchUpdateInstancesTransforms(0,R.Now,R.Was,true,true,false); R.Was=R.Now; }
+        if(Moved || R.bSeen!=Any) { for(int i=0;i<R.Now.Num();i++) if(R.Was[i].GetLocation().Z<-80000. || FVector::DistSquared(R.Was[i].GetLocation(),R.Now[i].GetLocation())>FMath::Square(400.)) R.Was[i]=R.Now[i]; stir::Rows(R.Body,0,R.Now,R.Was,false); R.Was=R.Now; }
         if(R.bSeen!=Any) { R.bSeen=Any; R.Body->SetVisibility(Any); }
         if(Any) S.bLeeg=false;
     }

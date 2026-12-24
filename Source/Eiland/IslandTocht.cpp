@@ -90,9 +90,15 @@ double Tocht::Floor(double x,double y,double z,double f) const
     return f;
 }
 
-bool Tocht::Solid(double x,double y,double z,double radius,double tall) const
+bool Tocht::Solid(double x,double y,double z,double radius,double tall,const Pose* from) const
 {
-    if(Boom::Vast(x,y,z,radius) || Diep::Vast(x,y,z,radius,tall)) return true;
+    if(from) {
+        if(!Solid(x,y,z,radius,tall)) return false;
+        if(!Solid(from->x,from->y,z,radius,tall)) return true;
+        for(double deel:{.75,.5,.25,.05}) if(Solid(x,y,z,radius*deel,tall) && !Solid(from->x,from->y,z,radius*deel,tall)) return true;
+        return false;
+    }
+    if(Boom::Vast(x,y,z,radius) || Vlot::Vast(x,y,z,radius) || Diep::Vast(x,y,z,radius,tall)) return true;
     for(int i=0;i<Kanon::Stuks;i++) if(const auto& q=Kanon::Van(i);std::hypot(x-q.at.x,y-q.at.y)<1.5+radius && z<q.at.z+2.2 && z+tall>q.at.z) return true;
     const double dx=x-hol::Cx,dy=y-hol::Cy,rr=dx*dx+dy*dy; if(rr>330000.) return false;
     const Berg& b=kern->berg;
