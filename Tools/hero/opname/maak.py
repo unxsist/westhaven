@@ -18,6 +18,7 @@ import rig as R
 TO = np.diag([1., -1., 1.])                                        # from the sculpt to Unreal's space of the mesh
 # name: [(loop, weight)], how much of the going up and down stays (his feet go quicker than those of the actor), toes out (degrees)
 STRIDES = [("Walk", [("stap", .55), ("vrolijk", .45)], .9, 6), ("Jog", [("draf", .65), ("drafE", .35)], .85, 5), ("Run", [("ren", 1.)], .8, 3), ("Sprint", [("ren", .45), ("spurt", .55)], .7, 2), ("Off", [("weg", 1.)], .7, 4), ("Halt", [("rem", 1.)], .8, 5)]
+CHEST = (24, 6)                                                    # the most his shoulders turn, and tip to the side, in a stride (degrees)
 # name, recording, from, to, pictures a second, goes round, how much faster
 CLIPS = [("Stand", "Neutral_ID", 8.2, 15., 30, True, 1.), ("Rest", "Female1_C02_RunToStand", 1.12, 2.75, 60, False, 1.35), ("Leap", "Female1_C19_RunToHopToWalk", 1.0, 1.66, 60, False, 1.)]
 
@@ -53,7 +54,7 @@ def strides(F):
         sh = sum(w * made[n][1] for n, w in parts); W = {k: sum(w * np.asarray(made[n][2][k]) for n, w in parts) for k in ("duty", "front", "back", "side", "go", "high", "out", "tip", "turn", "roll", "long", "time")}
         sh[:, 2] = sh[:, 2].mean() + (sh[:, 2] - sh[:, 2].mean()) * bob; W["yaw"] = np.radians(toe); toes_out(G, toe)
         W["go"] = np.maximum.accumulate(np.clip(W["go"] / W["go"].max(), 0, 1)); W["go"][0], W["go"][-1] = 0, 1; W["high"][0] = W["high"][-1] = 0
-        A.put(G, sh, *armen.stride(name, legs, lus.ROWS)[:2])
+        armen.calm(G, *CHEST); A.put(G, sh, *armen.stride(name, legs, lus.ROWS)[:2])
         out.append((name, G, sh, W))
     return out, A
 

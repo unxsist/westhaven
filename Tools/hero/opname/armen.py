@@ -75,6 +75,24 @@ def swing(g, out=None, wide=1., ahead=0., far=1., bend=0., bends=1.):
     g = g.copy(); m = g.mean(0); g[:, 0] = m[0] + ahead + (g[:, 0] - m[0]) * far; g[:, 1] = (m[1] if out is None else out) + (g[:, 1] - m[1]) * wide; g[:, 2] = np.maximum(6, m[2] + bend + (g[:, 2] - m[2]) * bends); return g
 
 
+RUST = -6.                                                        # how high his shoulders are at rest (degrees of the collarbone; minus is down)
+
+
+def collar(g, side):
+    """His collarbone against his chest, from where this arm is. Those of the recording belong to the arms of the recording: she runs with her elbows up, and
+    lifted his shoulder seven centimetres, up against his chin, over an arm that hangs down. A shoulder goes a little ahead and back with the arm, and up only for an arm that is raised."""
+    ahead, out = g[:, 0], g[:, 1]; high = np.maximum(0, np.degrees(np.arccos(np.clip(np.cos(np.radians(ahead)) * np.cos(np.radians(out)), -1, 1))) - 60)
+    z, y = np.clip(ahead * .13, -7, 7) * -side, (RUST + .35 * high) * -side; return np.stack([L.axisturn("z", a) @ L.axisturn("y", b) for a, b in zip(z, y)])
+
+
+def calm(G, yaw, roll):
+    """His chest turns less than hers (his head is big and sits low: at 37 degrees one shoulder is under his chin and the other behind his back). yaw, roll: the most, in degrees, either way.
+    Half of what is taken off is taken off his back below it as well."""
+    C = G["chest"]; f, l = -C[:, :, 1], C[:, :, 0]; y = np.degrees(np.arctan2(f[:, 0], -f[:, 1])); p = np.degrees(np.arcsin(np.clip(-f[:, 2], -1, 1))); z = np.stack([L.axisturn("z", a) for a in y]); q = np.stack([L.axisturn("x", a) for a in p]); rest = np.einsum("nji,njk->nik", z @ q, C)
+    o = np.degrees(np.arctan2(rest[:, 0, 2], rest[:, 0, 0])); less = lambda v, most: v * min(1., most / max(np.abs(v).max(), 1e-6))  # noqa: E731
+    new = np.stack([L.axisturn("z", a) for a in less(y, yaw)]) @ q @ np.stack([L.axisturn("y", a) for a in less(o, roll)]); d = L.quat(new @ np.swapaxes(C, 1, 2)); d = d * np.where(d[:, 3:] < 0, -1, 1); G["chest"] = new; G["spine"] = L.mat(L.unit(d + [0, 0, 0, 1.])) @ G["spine"]
+
+
 class Arms:
     """How the arm of the boy is made: which way its elbow turns, measured on recordings that were put on him bone by bone."""
     def __init__(self, F, G):
@@ -86,6 +104,8 @@ class Arms:
 
     def put(self, G, hips, left, right, turns=0., palm=None):
         """left, right: angles (n, 4), or None for as it was."""
+        for e, g in (("l", left), ("r", right)):
+            if g is not None: G["clav_" + e] = G["chest"] @ collar(g, 1 if e == "l" else -1)
         F, r = self.F, self.F.rest; T = trunk(joints(F, G, hips), turns)
         for e, s, g in (("l", 1, left), ("r", -1, right)):
             if g is None: continue

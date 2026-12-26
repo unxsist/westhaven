@@ -33,6 +33,8 @@ Brand names, logos and designs belong to their owners.
 | What | From | Licence |
 |---|---|---|
 | `Tools/hero/base/*.npz`: the plain bodies our people are shaped from | [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) by Blender Studio | CC0 1.0, see `Tools/hero/base/LICENSE.txt` |
+| `Source/Eiland/IslandOpname.inl`: how the hero walks, runs, stops, stands and leaps, from recordings of real people, changed to fit a child's body | [ACCAD Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data), Advanced Computing Center for the Arts and Design, The Ohio State University | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), see `Tools/hero/opname/BRONNEN.md` |
+| the same file: his happy walk and run, and how he stands | [The 100STYLE Dataset](https://zenodo.org/record/8127870) by Ian Mason | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), see `Tools/hero/opname/BRONNEN.md` |
 | `Tools/ship/plants.npz`: plants on board of the ship | [Poly Haven](https://polyhaven.com) | CC0 1.0 |
 | `Tools/Importer/web/cooper.woff2`: the letter of the importer | Cooper, see `Tools/Importer/web/cooper-licence.txt` for its makers | SIL Open Font License 1.1 |
 | `docs/font`: Barlow and Barlow Condensed | [The Barlow Project Authors](https://github.com/jpt/barlow) | SIL Open Font License 1.1, see `docs/font/OFL.txt` |
