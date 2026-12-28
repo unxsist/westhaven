@@ -44,7 +44,7 @@ void Land(int model,const wagen::Row& w)
     const Model& m=ModelAt(model);
     const double top=m.drive.top*w.pace[0];
     Control gas,none,brake,turn,horn,jump; gas.go=1.; brake.brake=1.; turn.go=std::min(.6,14./top); turn.steer=1.;   // the bend: at 50 km/h, as Chassis.cpp measures it
-    horn.horn=true; jump.jump=true;
+    horn.horn=true; jump.jump=true; gas.boost=blok::Rit::Is(m,blok::Rit::Robot);      // that one walks, and with this button it runs
     double most=0.,t80=0.,stop=0.,high=0.;
     {
         Game g=Seat(model,at::VX(-250.),at::VY(0.),0.);
@@ -78,7 +78,7 @@ void Land(int model,const wagen::Row& w)
     {
         Game g=Seat(model,at::VX(0.),at::VY(0.),0.);
         for(int k=0;k<10;k++) { g.Step(k%3?horn:Control{.go=1.,.horn=true},Dt); for(int i=0;i<30+20*k;i++) { g.Step(k>3?gas:none,Dt); Keep(g); up=std::max(up,g.Player().z-Ground); } }
-        need(g.wagens.count>0,"has a trick",g.wagens.count);
+        need(g.wagens.count>0 || g.blokken.rit.gevouwen>2,"has a trick",g.wagens.count);      // or it folds into the other one
         need(up<14.,"comes down again",up);
         need(Sound(g),"numbers of the trick");
         for(int k=0;k<4;k++) { g.Step(jump,Dt); for(int i=0;i<12;i++) { g.Step(gas,Dt); Keep(g); } g.Step(jump,Dt); for(int i=0;i<90;i++) { g.Step(none,Dt); Keep(g); } }

@@ -52,7 +52,7 @@ void FSketch::Wielen()
         const double Gone=W.No/.55, D=118.*(1.-.25*Gone), X=X0+9.*FMath::Sin(W.No*46.)*(1.-Gone), Y=H*.44;
         Coin(X,Y,D+10.,White,1.-Gone); Coin(X,Y,D,Ink(0x6b7690),1.-Gone); WielPlaat(W.NoWhich,X,Y,D*.80,0.,float(.75*(1.-Gone))); if(Gone<.7) Stamp(Dash::Cross,X+D*.34,Y+D*.32,46.,46.,Faded(Coral,1.-Gone));
     }
-    if(W.bSky) { Skies(); return; }
+    if(W.bSky) { if(W.bKast) Kast(); else Skies(); return; }
     const double In=glass::Slide(glass::Id(KWiel),R.open?1.:0.,R.open?30.:20.,0.);           // there within a tenth of a second
     if(In<.02) return;
     const bool bTall=H>900.; const float Alpha=float(FMath::Min(1.,In*1.25));

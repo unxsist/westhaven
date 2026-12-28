@@ -360,6 +360,10 @@ double RailLid(double x,double y,bool whole)
     return whole || h>dug+fill*Smooth((a-6.2)/2.2)+.05?h:Bare;
 }
 
+// How far below the ground over a tunnel he still counts as on it. Low beside the vault that ground is as steep as a wall: there the upper wheels
+// of a car that slides down along it must not find themselves on top of it at once.
+static double Within(double up) { return up<Roof-.6?.45:.9; }
+
 double RailFloor(double x,double y,double z,double floor)
 {
     floor=shape::Below(x,y,z,floor);      // caves and road tunnels
@@ -367,7 +371,9 @@ double RailFloor(double x,double y,double z,double floor)
     if(!RailNear(x,y,LidWide,s,side,zr)) return floor;
     const double a=abs(side);
     const RailSpan* r=RailSpanAt(s);
-    if(r && r->on==Footing::Tunnel && Depthof(*r,s)<=Mouth && z>=zr+Roof-.6) if(const double lid=RailLid(x,y);lid>Bare && (a<Rail::Bore || z>lid-.9)) return max(floor,lid);
+    // Beside the vault the ground over it counts at every height: below the crown he used to sink through it, and walked on inside the hill.
+    double lid=Bare;
+    if(r && r->on==Footing::Tunnel && Depthof(*r,s)<=Mouth && (a>=Rail::Bore || z>=zr+Roof-.6)) if(lid=RailLid(x,y);lid>Bare && (a<Rail::Bore || z>lid-Within(z-zr))) return max(floor,lid);
     if(a>Rail::Edge+Rail::Width+1.) return floor;
     const auto Platforms=[&] {
         for(const Station& st:Stations()) {
@@ -383,7 +389,7 @@ double RailFloor(double x,double y,double z,double floor)
             return z<zr+Roof+9.?max(floor,zr+Roof):floor;
         }
         // Beside it: on the land, or inside the hill, and that is its wall.
-        return z>=min(floor,zr+Roof)-.6 || z>=zr+Roof?floor:max(floor,zr+Roof+1.);
+        return z>=min(floor,zr+Roof)-.6 || z>=zr+Roof?floor:max(floor,max(lid,zr+Roof+1.));
     }
     if(r && r->on==Footing::Bridge) {
         if(a<Rail::Deck && z>zr-1.8) floor=max(floor,zr-Rail::Ballast);
@@ -423,7 +429,7 @@ bool RailSolid(double x,double y,double z,double radius)
         if(a+body>Rail::Bore && a-body<Rail::Bore+.5) return true;
     }
     // Behind the face of a portal, beside the gallery, the hill is whole: nobody walks in under it.
-    if(r && r->on==Footing::Tunnel && a>Rail::Bore+.4 && a<LidWide && Depthof(*r,s)<=Mouth) if(const double lid=RailLid(x,y);lid>Bare && z<lid-.9) return true;
+    if(r && r->on==Footing::Tunnel && a>Rail::Bore+.4 && a<LidWide && Depthof(*r,s)<=Mouth) if(const double lid=RailLid(x,y);lid>Bare && z<lid-Within(z-zr)) return true;
     // The wagons on a siding, and the buffer stop behind them.
     for(const RailSiding& v:RailSidings()) if(side*v.side>0. && z<zr+3.6 && z>zr-1.5) {
         if(abs(a-SidingAside)<Rail::Body+radius && abs(Between(v.to+1.2,s))<1.6+radius) return true;

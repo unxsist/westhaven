@@ -834,6 +834,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     { PACE(Samen); SamenShow(Dt); }                                          // friends aboard are drawn as he is: at the quay, and then along with her
     { PACE(SeatDress); FZeeView Zee(*this); SeatDress(Dt); MaatShow(Dt); }
     { PACE(AnimateHero); FDekView Aan1(*this,Game.aboard); AnimateHero(Dt,Walking && !Gone && !(BlokShow->Op() && BlokShow->DichtBij<.75) && !(Game.space.trip==Spaceport::Floating && Ster.bRiding && Ster.Reach<.95)); }
+    { PACE(AnimateHeld); FZeeView Zee(*this); AnimateHeld(Dt); }
     CarryTreats(Dt); AnimateLekker(Dt); AnimateKussen(Dt); AnimatePan(Dt); AnimateSlaap(Dt); AnimateStoep(Dt);
     { PACE(Spel); FZeeView Zee(*this); SpelShow(Dt); }
     { PACE(AnimatePet); FDekView Aan1(*this,Game.aboard); AnimatePet(Dt); }

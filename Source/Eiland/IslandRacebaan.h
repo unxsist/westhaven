@@ -135,13 +135,16 @@ class Rit
 {
 public:
     std::array<Auto,4> autos; int aantal=1; double klok=0.; int gezien=-1;
+    bool rust=false;                                       // nobody sits in it: all of them roll out to a place where they can stand
     void Zet(const Racebaan& b,int hoeveel=1);             // at the start, his own in front
+    void Zet(const Racebaan& b,int hoeveel,Plek waar);     // the same at a place on the road, on their way already
+    static bool Dichtbij(const Racebaan& b,const V3& p,Plek& uit);      // the place nearest to this point where a ride can begin: level, and clear of a loop or a jump
     void Stap(const Racebaan& b,const Kamer& k,const Hand& h,double dt);
     int Stand(const Racebaan& b,int nr=0) const;           // 1: in front
     static Plek Verder(const Racebaan& b,Plek p,double ds,const Auto& a);      // further along the road, or back the way he came
 private:
     void Rijd(const Racebaan& b,const Kamer& k,Auto& a,const Hand& h,double dt); void Val(const Racebaan& b,const Kamer& k,Auto& a,double dt); void Keer(const Racebaan& b,const Kamer& k,Auto& a,double dt);
-    void Af(const Racebaan& b,Auto& a,const V3& vaart,bool einde); void Pas(const Racebaan& b,Auto& a,double dt); Hand Ander(const Racebaan& b,int nr) const; void Duwen(const Racebaan& b,double dt); double Ver(const Racebaan& b,const Auto& a) const; bool Door(const Racebaan& b,Auto& a);
+    void Af(const Racebaan& b,Auto& a,const V3& vaart,bool einde); void Pas(const Racebaan& b,Auto& a,double dt); Hand Ander(const Racebaan& b,int nr) const; Hand Uitrollen(const Racebaan& b,const Auto& a) const; void Duwen(const Racebaan& b,double dt); double Ver(const Racebaan& b,const Auto& a) const; bool Door(const Racebaan& b,Auto& a);
 };
 
 // The lens behind his car. The horizon stays level: past a loop it goes along beside it and lets him go round in the picture, and it only leans a little in a bend.

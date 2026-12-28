@@ -52,6 +52,7 @@ double Hoogte(const Gap& g,double x,double y,bool top)
 }
 
 P3 Plek::Echt() const { return thuis?P3{HomeX+x,HomeY+y,HomeZ+z}:P3{x,y,z}; }
+RuweKaart1 RuweKaart() { return {MapX,MapY,MapW,MapH,MapAt,reinterpret_cast<const uint8_t*>(MapBytes)}; }
 bool OpKaart(double x,double y) { const int i=Index(x-HomeX,MapX),j=Index(y-HomeY,MapY); return i>=0 && j>=0 && i<MapW*Side && j<MapH*Side; }
 
 Ruimte1 Kijk(double x,double y,double z,double stap,double hoog)

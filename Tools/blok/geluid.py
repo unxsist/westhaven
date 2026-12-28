@@ -58,4 +58,34 @@ m=Maker(5); t=np.arange(int(SR*1.25))/SR; g=np.sin(np.pi*np.minimum(1,t/1.2))**1
 for n,f in enumerate((261.6,392,523.3,784,1046.5)): m.bij(np.sin(2*np.pi*np.cumsum(f*(1+.35*np.minimum(1,t/1.0)+.012*np.sin(2*np.pi*(5+n)*t)))/SR)*g,0,.24/(1+.35*n))
 m.bij(band(m.r.standard_normal(len(t)),900,6000)*g*.22,0,1.); m.korrels(.5,20,.6,.006,4000,9500,.12); m.klaar('blok_poort',.5)
 m=Maker(6); m.toon(0,880,.018,.5,760); m.ruis(0,.004,1500,6000,.35); m.klaar('blok_tik',.35)
-print(tel+6,'sounds in',UIT)
+# ---- The block car and the block robot: motors that hum, plates that click, feet of a few tonnes that never hurt an ear.
+def lang(zaad,duur): m=Maker(zaad); m.x=np.zeros(int(SR*duur)); return m
+def motor(m,t,duur,f0,f1,hard=.2,hoog=2600):          # a little motor that runs up or down
+    n=int(SR*duur); q=np.arange(n)/SR; f=f0+(f1-f0)*(q/duur)**1.2; ph=2*np.pi*np.cumsum(f*(1+.02*np.sin(2*np.pi*23*q)))/SR; y=sum(np.sin(k*ph)/k for k in(1,2,3,5,7)); y=band(y,140,hoog)*np.minimum(1,q/.03)*np.minimum(1,(duur-q)/.05); return m.bij(y/np.abs(y).max(),t,hard)
+def klik(m,t,f=1.,hard=.6): [m.toon(t,q*f*m.r.uniform(.97,1.03),d,h*hard) for q,d,h in((150,.05,.9),(430,.035,.5),(980,.02,.28),(1730,.012,.16))]; m.ruis(t,.010,600,3800,.35*hard); return m
+def bons(m,t,f=70,hard=1.,duur=.10): m.toon(t,f*1.7,duur,hard,f); m.ruis(t,.03,90,700,.5*hard); m.toon(t,f*3.1,.03,.25*hard,f*2.2); return m
+m=lang(11,2.4); [motor(m,.05+.45*n,.42,95+38*n,150+55*n,.20) for n in range(4)]; [klik(m,t,1.+.09*n,.62) for n,t in enumerate((.10,.33,.55,.78,1.02,1.26,1.48))]; bons(m,1.80,82,.8,.08); [m.toon(1.84+.05*n,g,.24,.28) for n,g in enumerate((523.3,659.3,784,1046.5))]; m.klaar('robot_vouw',.55)
+m=lang(12,2.4); [motor(m,.05+.45*n,.42,330-55*n,250-45*n,.20) for n in range(4)]; [klik(m,t,1.6-.09*n,.62) for n,t in enumerate((.12,.36,.60,.86,1.10,1.36,1.58))]; bons(m,1.82,95,.8,.07); [m.toon(1.86+.05*n,g,.20,.26) for n,g in enumerate((784,659.3,523.3))]; m.klaar('robot_auto',.55)
+for n in range(3): m=Maker(20+n); bons(m,.045,66*m.r.uniform(.95,1.06),1.,.075); motor(m,0,.13,170+18*n,120,.10); klik(m,.05,.8,.16); m.klaar('robot_stap'+(f'_{n+1}' if n else ''),.50)
+m=lang(30,1.6); bons(m,0,48,1.,.17); [klik(m,.02+.05*n,.8+.1*n,.3/(1+n)) for n in range(4)]; m.korrels(.02,14,.3,.014,300,1900,.25); m.klaar('robot_neer',.62)
+m=Maker(31); motor(m,0,.20,120,420,.30,3400); m.ruis(.03,.14,350,3000,.35,.05); m.toon(.02,150,.10,.5,360); m.klaar('robot_spring',.50)
+m=Maker(32); m.ruis(0,.05,500,2600,.3,.05); bons(m,.10,74,1.,.09); klik(m,.10,.9,.45); m.klaar('robot_stomp',.55)
+def piep(m,t,f,naar,duur=.13,hard=.6): n=int(SR*duur); q=np.arange(n)/SR; ph=2*np.pi*np.cumsum(f+(naar-f)*q/duur+5*np.sin(2*np.pi*28*q))/SR; y=(np.sin(ph)+.35*np.sin(2*ph)+.12*np.sin(3*ph))*np.minimum(1,q/.012)*np.minimum(1,(duur-q)/.03); m.bij(y,t,hard)
+m=Maker(33); piep(m,0,370,345); piep(m,.20,290,262,.20); motor(m,0,.42,130,110,.06); m.klaar('robot_nee',.42)
+m=Maker(34); piep(m,0,523,560,.09); piep(m,.12,659,690,.09); piep(m,.24,784,900,.17); m.klaar('robot_hoi',.42)
+m=Maker(35); motor(m,0,.24,210,320,.22); klik(m,.24,1.2,.5); m.klaar('robot_pak',.45)
+m=Maker(36); m.ruis(0,.11,400,2800,.6,.07); motor(m,0,.14,240,420,.14); m.klaar('robot_gooi',.45)
+SLAG=1/2.05; m=lang(37,8*SLAG)                       # eight beats, and round again
+for n in range(16):
+    t=n*SLAG/2
+    if n%4==0 or n==14: bons(m,t,58,.85,.075)
+    if n%4==2: m.ruis(t,.045,900,5200,.42); klik(m,t,1.5,.18)
+    m.ruis(t,.014 if n%2 else .022,5000,9500,.10 if n%2 else .06)
+    b=(98,0,98,130.8,0,146.8,130.8,0,98,0,116.5,130.8,0,87.3,98,0)[n]
+    if b: motor(m,t,SLAG*.42,b,b,.20,900)
+    g=(0,784,0,0,1046.5,0,932.3,784,0,0,698.5,784,0,587.3,0,0)[n]
+    if g: piep(m,t,g,g*1.01,.11,.20)
+x=np.tanh(m.x/np.abs(m.x).max()*1.3)/np.tanh(1.3)*.46; x[-200:]*=np.linspace(1,0,200)
+with wave.open(f'{UIT}/robot_dans.wav','wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype('<i2').tobytes())
+for n in range(2): m=Maker(40+n); m.toon(0,523.3,.11,.7); m.toon(0,523.3*3.93,.03,.16); m.toon(0,180,.03,.4,130); m.ruis(0,.006,900,4000,.2); m.x=m.x[:int(SR*.6)]; m.klaar('weg_leg'+(f'_{n+1}' if n else ''),.36)
+print(tel+6+15,'sounds in',UIT)

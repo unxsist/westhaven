@@ -477,7 +477,7 @@ void Racebaan::Reken(const Kamer* k)
     if(k) for(int keer=0;keer<5;keer++) {
         std::vector<std::vector<double>> g(static_cast<size_t>(n)); for(int a=0;a<n;a++) g[size_t(a)].assign(banen[size_t(a)].p.size(),9.); bool krap=false;
         for(int a=0;a<n;a++) { const Baanvak& b=banen[size_t(a)]; for(int i=0;i<int(b.p.size());i++) {
-            const double h=std::abs(hoek[size_t(a)][size_t(i)]); const Punt& p=b.p[size_t(i)]; bool mis=h>1.e-4 && (!Open(*k,p,false,i) || (i && !Tussen(*k,b.p[size_t(i-1)],p)));
+            const double h=std::abs(hoek[size_t(a)][size_t(i)]); const Punt& p=b.p[size_t(i)]; bool mis=h>1.e-4 && (!Open(*k,p,false,i) || !Tussen(*k,b.p[size_t(std::max(0,i-1))],p));
             if(!mis) Rondom(p.at,.62,[&](int q,int,const Punt& o) { if(mis || banen[size_t(q)].stuk==b.stuk || (h<=.01 && std::abs(o.op.z-p.op.z)<.001) || !Raakt(p,o,.03)) return; mis=!Buren(stukken[size_t(b.stuk)],stukken[size_t(banen[size_t(q)].stuk)],p,o); });
             if(mis) { krap=true; Langs(banen,a,i,.9,[&](int q,int j,double d) { d=std::max(0.,d-.12); double& x=g[size_t(q)][size_t(j)]; x=std::min(x,(keer?0.:.35*h)+.9*d*d); }); } } }
         if(!krap) break;

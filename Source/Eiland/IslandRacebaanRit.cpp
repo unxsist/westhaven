@@ -79,6 +79,22 @@ void Rit::Zet(const Racebaan& b,int hoeveel)
     }
 }
 
+static bool Kalmpjes(const Racebaan& b,const Plek& p,const Auto& a)
+{
+    for(double d=-1.05;d<.65;d+=.12) { const Punt q=b.Op(Rit::Verder(b,p,d,a)); if(q.soort&(Vast|Vlucht|Heft|Rond|Draait) || std::abs(q.gang.z)>.14) return false; }
+    return true;
+}
+bool Rit::Dichtbij(const Racebaan& b,const V3& p,Plek& uit)
+{
+    std::vector<std::pair<double,Plek>> al; for(size_t v=0;v<b.banen.size();v++) for(size_t i=0;i<b.banen[v].p.size();i+=8) al.push_back({Lang(b.banen[v].p[i].at-p),{int(v),double(i)*b.banen[v].stap}});
+    std::sort(al.begin(),al.end(),[](const auto& x,const auto& y) { return x.first<y.first; }); const Auto a; for(const auto& [ver,q]:al) if(Kalmpjes(b,q,a)) { uit=q; return true; } return false;
+}
+void Rit::Zet(const Racebaan& b,int hoeveel,Plek waar)
+{
+    Zet(b,hoeveel); if(b.start<0 || waar.baan<0) return;
+    for(int i=0;i<4;i++) { Auto& a=autos[size_t(i)]; a.plek=Verder(b,waar,i<2?0.:-.44,a); a.v=std::max(1.2,b.Op(a.plek).nodig); Pas(b,a,0.); }
+}
+
 // How far he has come, all rounds together.
 double Rit::Ver(const Racebaan& b,const Auto& a) const { if(a.plek.baan<0) return 0.; const Baanvak& v=b.banen[size_t(a.plek.baan)]; return a.ronde*b.omloop+(a.plek.baan==b.start || v.tot>1.e8?a.plek.s:b.omloop-(v.tot-a.plek.s)); }
 int Rit::Stand(const Racebaan& b,int nr) const { int n=1; for(int i=0;i<aantal;i++) if(i!=nr) n+=Ver(b,autos[size_t(i)])>Ver(b,autos[size_t(nr)]); return n; }
@@ -196,6 +212,12 @@ Hand Rit::Ander(const Racebaan& b,int nr) const
     return h;
 }
 
+// Whoever has no driver any more goes on to where it is level, and stands still there.
+Hand Rit::Uitrollen(const Racebaan& b,const Auto& a) const
+{
+    Hand h; const Punt p=b.Op(a.plek); if(p.soort&(Vast|Vlucht|Heft|Rond|Draait) || std::abs(p.gang.z)>.14) h.gas=.8; else h.rem=a.v>.06?1.:0.; h.stuur=std::clamp(((a.kleur&1?.09:-.09)-a.w)*6.-a.e*1.3,-.4,.4)*(a.v>.2?1.:0.); return h;
+}
+
 // They jostle, side against side and nose against tail, but nobody stands in the way: whoever is slower is pushed on or aside.
 void Rit::Duwen(const Racebaan&,double dt)
 {
@@ -214,7 +236,7 @@ void Rit::Stap(const Racebaan& b,const Kamer& k,const Hand& h,double dt)
     if(gezien!=b.versie) Zet(b,aantal);                    // he laid another piece: the ride begins anew
     klok+=dt;
     for(int i=0;i<aantal;i++) {
-        Auto& a=autos[size_t(i)]; const Hand q=i?Ander(b,i):h; if(i && !(i==3 && std::fmod(klok,21.)>20.3)) a.vast=std::max(a.vast,.5);
+        Auto& a=autos[size_t(i)]; const Hand q=rust?Uitrollen(b,a):i?Ander(b,i):h; if(i && !(i==3 && std::fmod(klok,21.)>20.3)) a.vast=std::max(a.vast,.5);
         // In short steps: at a low frame rate he goes the same way as at a high one.
         const int n=std::max(1,int(std::ceil(dt/.0125))); for(int s=0;s<n;s++) { Hand u=q; if(s) u.hop=false; switch(a.stand) { case Auto::Valt: Val(b,k,a,dt/n); break; case Auto::Keert: Keer(b,k,a,dt/n); break; default: Rijd(b,k,a,u,dt/n); } }
     }

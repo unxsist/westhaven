@@ -6,6 +6,8 @@ root = Path(__file__).resolve().parent.parent.parent
 known = json.loads((root / "Art" / "Wagens" / "parts.json").read_text())
 ROOM = dict(Car="Kampeerbus Tuktuk Dragster Zilverpijl", Truck="Roadtrain Mijntruck Maaidorser Popcornwagen Hotdogwagen Pistenbully Rupsauto Treintje Spuitwagen Harmonicabus", Plane="Stuntjet Zweefvliegtuig", Boat="Sleepboot",
             Heli="Luchtschip Schotel", Bars="Motor Sneeuwscooter Scooter Bakfiets Tandem Ballonquad Zijspan")
+ROOM["Truck"] += " Blokkenwagen"
+ROOM["Heli"] += " Blokkenrobot"
 ROOM = {i: r for r, l in ROOM.items() for i in l.split()}
 OPEN = {"Spuitwagen", "Dragster", "Zilverpijl", "Treintje", "Tuktuk"}                # no roof over his head, or an open side: the rain does not drum
 TILT = dict(Spuitwagen=-10, Harmonicabus=-9, Skateboard=-13, Surfplank=-13, Rolschaatsen=-10, Jetpack=-12, Tapijt=-13, Monowiel=-5, Luchtschip=-10, Sleepboot=-9, Mijntruck=-12, Roadtrain=-9, Drone=-12, Schotel=-12, Deltavlieger=-14, Gyrocopter=-12, Dubbeldekker=-6, Stuntjet=-7, Vikingschip=-6)

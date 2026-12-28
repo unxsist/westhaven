@@ -16,6 +16,7 @@ struct Oog
     void Stap(const Grond& g,double hx,double hy,double hz,double yaw,double pitch,double lang,double dt);
 private:
     double was=0.,klim=0.;                                     // his height a picture ago, and how fast he climbs
+    double wasX=0.,wasY=0.,wasYaw=0.,staat=0.,naast=0.;        // where he was, how long he stands still, and how far the lens came past what stands beside it
 };
 constexpr double OogVer=4.4;
 }

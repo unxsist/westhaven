@@ -69,4 +69,7 @@ inline void Unpack(const uint8_t* in,Tile& t)
     Model m; Reader c(in); int l=0,u=0; t.gaps.clear(); t.first[0]=0;
     for(int at=0;at<Side*Side;at++) { Column(c,m,t,at,nullptr,0,l,u); t.first[size_t(at+1)]=uint16_t(t.gaps.size()); }
 }
+// The map as it lies there, for whoever reads it beside the game with tiles of its own (IslandSpeelkamer.cpp): its corner in metres of the house, how many tiles, where each one begins.
+struct RuweKaart1 { double x,y; int w,h; const uint32_t* waar; const uint8_t* bytes; };
+RuweKaart1 RuweKaart();
 }

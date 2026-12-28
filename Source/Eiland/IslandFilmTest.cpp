@@ -189,6 +189,7 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
             static int Look=0;
             Game.toybox.Add(Game,build::Part(int(S.Value)),X,Y,FMath::Max(0.,Game.Floor(X,Y,Roll.From.Z+1.2)),Wrap(Roll.Heading+FMath::DegreesToRadians(S.Second)),0.,Look++%20);
         }
+        else if(C==TEXT("pak")) Game.heldpak.Trek(Game,island::held::Pak(FMath::Clamp(int(S.Value),0,3)));      // one of his three suits on, 0: off
         else if(C==TEXT("summon")) { Game.Summon(int(S.Value)); GarageShown=-1; ViewYaw=Game.Player().yaw; ViewPitch=-.15; UpdateWorld(0.); }
         else if(C==TEXT("shop")) { if(On && !bGarage) OpenGarage(); else if(!On && bGarage) BrowseGarage(0.,0,0,false,false,true); }
         else if(C==TEXT("pauze")) bHelp=On;                               // the menu over a world that stands still
