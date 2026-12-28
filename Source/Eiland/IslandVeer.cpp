@@ -33,6 +33,26 @@ double Clear(const Game& g,const Rider& r)
     }
     return room;
 }
+// A boat or a car without anybody in it, left in the way: after a few seconds of waiting it is pushed aside, softly, to where there is room. Else he sat in the boat for ever.
+void Shove(Game& g,Werf& w,double dt)
+{
+    for(Rider& r:w.riders) if(r.what==What::Veer || r.what==What::Pendel) {
+        r.shoves=r.blocked>1.5 || (r.shoves && r.blocked>.05); if(!r.shoves) continue;
+        const bool boat=r.what==What::Veer; const Shape& k=Of(r.what); const At a=r.Pose();
+        for(size_t i=0;i<g.fleet.size();i++) if(int(i)!=g.active && i!=size_t(Foot)) {
+            Pose& f=g.fleet[i]; const double size=g.Ride(Vehicle(i)).length*.42; if(boat?f.z>.7:std::abs(f.z-a.z)>1.6) continue; if(std::hypot(f.x-a.x,f.y-a.y)>k.front+size+12.) continue;
+            double best=1.e9; At by=a; for(double d=0.;d<k.front+size+4.;d+=.5) { const At q=r.way.On(std::fmod(r.s+d,r.way.Long())); if(const double far_=std::hypot(q.x-f.x,q.y-f.y);far_<best) { best=far_; by=q; } }
+            if(best>k.half+size+2.2) continue;
+            const double nx=-std::sin(by.yaw),ny=std::cos(by.yaw),side=(f.x-by.x)*nx+(f.y-by.y)*ny>=0.?1.:-1.;
+            const auto Room=[&](double x,double y) {
+                if(boat?Terrain(x,y)>-1.2:std::abs(g.Floor(x,y,f.z+.4)-f.z)>.35) return false;
+                for(const Block& b:g.walls) if(b.top>f.z+.4 && b.low<f.z+1.5 && std::abs(b.x-x)<b.halfX+1.2 && std::abs(b.y-y)<b.halfY+1.2) return false;
+                return true;
+            };
+            for(double to:{side,-side}) if(Room(f.x+nx*to*(size*.5+1.),f.y+ny*to*(size*.5+1.))) { f.x+=nx*to*1.3*dt; f.y+=ny*to*1.3*dt; auto& rope=g.hulls[i]; rope.ax+=nx*to*1.3*dt; rope.ay+=ny*to*1.3*dt; if(!boat) f.z=g.Floor(f.x,f.y,f.z+.4); break; }
+        }
+    }
+}
 double Most(const Werf& w,Rider& r,const Him& him,double dt)
 {
     const bool boat=r.what==What::Veer; const double front=boat?Nose:spook::Nose,back=boat?Tail:spook::Gap*spook::Cars+spook::Tail,room0=boat?14.:1.2; double most=1.e9;

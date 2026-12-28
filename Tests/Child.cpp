@@ -539,6 +539,10 @@ void Episode::Watch(const Control& given,const Pose& old,Vehicle rode,double spl
         gave=std::max(g.crash.Given(),poke>.05?gave:0.);
         poked=over>.05?std::max(poked,over):0.; poking=over>.05?poking+dt:0.;
         if(trace && poke>.05 && std::getenv("CHILD_POKE")) std::printf("  %6.2f  steekt %.2f (mag %.2f) wand %d top %.2f | %.2f %.2f %.2f yaw %.2f p %.1f b %.1f v %.1f vz %.1f %s kick %.1f %.1f gas %.0f\n",t,poke,g.crash.Given(),wall,wall>=0?g.walls[size_t(wall)].top:0.,p.x,p.y,p.z,p.yaw,p.pitch*57.3,p.bank*57.3,p.speed,p.vz,g.airborne?"lucht":"",g.crash.kickX,g.crash.kickY,c.go);
+        if(trace && poke>.05 && wall>=0 && std::getenv("CHILD_POKE")) {                     // and why: how deep in plan, how high his underside is above its top, and how high it stands there
+            const Block& b=g.walls[size_t(wall)]; const Outline& o=OutlineOf(g.Ride()); double qx=0.,qy=0.; b.Nearest(p.x,p.y,qx,qy);
+            for(int r=0;r<o.count;r++) { Dent d; const bool meets=Meets(o.rims[r],p,o.reach,b); if(Dented(o.rims[r],p,old,b,d)) std::printf("            ring %d (%.2f-%.2f) raakt %d nu %.2f was %.2f | top-z %.2f vloer %.2f land %.2f deck %d\n",r,o.rims[r].low,o.rims[r].high,int(meets),d.deep,d.was,b.top-p.z,g.Floor(qx,qy,p.z+.3)-p.z,Surface(qx,qy)-p.z,int(b.deck)); }
+        }
         if(poking>.3 && wall>=0) { const Block& at=g.walls[size_t(wall)]; std::snprintf(text,sizeof text,"%.2f m in blok %.2f %.2f half %.2f %.2f van %.2f tot %.2f",poked,at.x,at.y,at.halfX,at.halfY,at.low,at.top); Report("steekt ergens in (rit)",text); poking=0.; }
     } else { poking=poked=0.; gave=0.; }
     // Below the ground: not in a tunnel, a pool, the sea or under a bridge.

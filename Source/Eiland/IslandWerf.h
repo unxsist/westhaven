@@ -61,7 +61,7 @@ struct Rider
 {
     What what=What::Train; Way way; Table when; std::vector<Halt> halts;
     double phase=0.,s=0.,v=0.,top=4.; int wagons=0; double gap=0.;     // what it pulls, and how far each is behind the one before
-    double blocked=0.,toot=0.,look=0.; bool load=false; int colour=0;
+    double blocked=0.,toot=0.,look=0.; bool load=false,shoves=false; int colour=0;     // shoves: it pushes aside what was left in its way
     int lap=0,cargo=0; double hold=0.,room=1.e9;                                          // how often it went round; how high it holds what it carries, 0 to 1
     At Pose(int wagon=0) const;
 };

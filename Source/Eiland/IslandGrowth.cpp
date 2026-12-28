@@ -74,6 +74,16 @@ enum Sort : uint8 { ShortA,ShortB,LushA,LushB,LushC,TallA,TallB,DuneA,DuneB,Dry,
 const TCHAR* const Models[SortCount]={TEXT("grass_short_a"),TEXT("grass_short_b"),TEXT("grass_lush_a"),TEXT("grass_lush_b"),TEXT("grass_lush_c"),TEXT("grass_tall_a"),TEXT("grass_tall_b"),TEXT("grass_dune_a"),TEXT("grass_dune_b"),TEXT("grass_dry_a"),
     TEXT("fern_a"),TEXT("fern_b"),TEXT("leaves_flat"),TEXT("needles_flat"),TEXT("mushroom_red"),TEXT("mushroom_brown"),TEXT("clover_a"),TEXT("flowers_daisy"),TEXT("flowers_butter"),TEXT("flowers_poppy"),TEXT("flowers_corn"),TEXT("flowers_mix"),TEXT("flowers_lupin"),TEXT("flowers_puff"),TEXT("bush_heath_foliage")};
 }
+namespace growth
+{
+// The verges flower in bands: here a stretch full of poppies, there one of daisies, and in between only a few.
+static double Verge(double X,double Y) { return FMath::Clamp(.26+1.5*Hills(X+40.,Y+90.,15.)+.8*Hills(X,Y,61.),.07,.72); }
+static int VergeKind(double X,double Y,double Luck)
+{
+    const double Kin=Hills(X+700.,Y+200.,52.)+(Luck-.5)*.34;
+    return Kin<-.24?Lupin:Kin<-.08?Butter:Kin<.04?Daisy:Kin<.24?Poppy:Kin<.34?Mix:Corn;
+}
+}
 // The height of the land as it is drawn, not as it is meant: on a coarse square the two may lie apart.
 double AIslandPilot::DrawnLand(double X,double Y) const
 {
@@ -107,19 +117,28 @@ void AIslandPilot::MapLand(const TArray<FVector>& Trees)
     Gr.Map.SetNumZeroed(W*H);
     if(Cover.IsEmpty()) return;
     // How far to the nearest covered square: first along every row, then across them.
-    TArray<uint8> Near; Near.SetNumUninitialized(CoverW*CoverH);
+    // Twice: for what grows (`Near`: nothing comes through the stone) and for how the ground looks (`Look`: only what is really bare. Beside a road the grass runs on to the
+    // very edge of the stone; the squares of this map are too coarse to say that a road ends there, and it used to lie in a brown strip).
+    TArray<uint8> Near,Look; Near.SetNumUninitialized(CoverW*CoverH); Look.SetNumUninitialized(CoverW*CoverH);
     ParallelFor(CoverH,[&](int32 J) {
-        const uint8* From=&Cover[J*CoverW]; uint8* To=&Near[J*CoverW];
-        int Last=99;
-        for(int I=0;I<CoverW;I++) { Last=(From[I]&3) && !(From[I]&8)?0:FMath::Min(Last+1,99); To[I]=uint8(Last); }      // bit 8: nothing grows there, but it is still sand
-        Last=99;
-        for(int I=CoverW-1;I>=0;I--) { Last=(From[I]&3) && !(From[I]&8)?0:FMath::Min(Last+1,99); To[I]=uint8(FMath::Min<int>(To[I],Last)); }
+        const uint8* From=&Cover[J*CoverW]; uint8 *To=&Near[J*CoverW],*Seen=&Look[J*CoverW];
+        // Bit 8: nothing grows there, but it is still sand. And the narrow strip that is kept free beside a road or a square is no bare gravel: a green verge.
+        const auto Bare=[&](int I) {
+            if(From[I]&32) return true; if(!(From[I]&3) || (From[I]&8)) return false;       // stone is stone, also where a place keeps the trees away: or its roads have no verge
+            for(int B=FMath::Max(0,J-1);B<=FMath::Min(CoverH-1,J+1);B++) for(int A=FMath::Max(0,I-1);A<=FMath::Min(CoverW-1,I+1);A++) if(Cover[B*CoverW+A]&32) return false;
+            return true;
+        };
+        int Last=99,Mud=99;
+        for(int I=0;I<CoverW;I++) { const bool bBare=Bare(I); Last=bBare?0:FMath::Min(Last+1,99); To[I]=uint8(Last); Mud=bBare && !(From[I]&32)?0:FMath::Min(Mud+1,99); Seen[I]=uint8(Mud); }
+        Last=Mud=99;
+        for(int I=CoverW-1;I>=0;I--) { Last=To[I]==0?0:FMath::Min(Last+1,99); To[I]=uint8(FMath::Min<int>(To[I],Last)); Mud=Seen[I]==0?0:FMath::Min(Mud+1,99); Seen[I]=uint8(FMath::Min<int>(Seen[I],Mud)); }
     });
-    const auto Away=[&](int I,int J) {
+    const auto Away=[&](const TArray<uint8>& Rows,int I,int J) {
         int Best=99999;
-        for(int K=-Reach;K<=Reach;K++) { const int Row=J+K; if(Row<0 || Row>=CoverH) continue; const int D=Near[Row*CoverW+I]; Best=FMath::Min(Best,D*D+K*K); }
+        for(int K=-Reach;K<=Reach;K++) { const int Row=J+K; if(Row<0 || Row>=CoverH) continue; const int D=Rows[Row*CoverW+I]; Best=FMath::Min(Best,D*D+K*K); }
         return Best;
     };
+    TArray<FColor> Skin; Skin.SetNumUninitialized(W*H);
     TArray<float> Wood; Wood.SetNumZeroed(W*H);
     for(const FVector& Stem:Trees) {
         const double Cx=Stem.X/FGrowth::MapCell+W/2,Cy=Stem.Y/FGrowth::MapCell+H/2; const double Wide=FMath::Clamp(Stem.Z*.42,2.5,7.5)/FGrowth::MapCell;
@@ -129,9 +148,9 @@ void AIslandPilot::MapLand(const TArray<FVector>& Trees)
     ParallelFor(H,[&](int32 J) {
         for(int I=0;I<W;I++) {
             const double X=(I+.5-W/2)*FGrowth::MapCell,Y=(J+.5-H/2)*FGrowth::MapCell;
-            double Edge=0.;
-            for(int B=0;B<2;B++) for(int A=0;A<2;A++) Edge+=FMath::Sqrt(double(Away(FMath::Min(I*2+A,CoverW-1),FMath::Min(J*2+B,CoverH-1))))*CoverCell-1.;
-            Edge*=.25;
+            double Edge=0.,Mud=0.;
+            for(int B=0;B<2;B++) for(int A=0;A<2;A++) { const int Ci=FMath::Min(I*2+A,CoverW-1),Cj=FMath::Min(J*2+B,CoverH-1); Edge+=FMath::Sqrt(double(Away(Near,Ci,Cj)))*CoverCell-1.; Mud+=FMath::Sqrt(double(Away(Look,Ci,Cj)))*CoverCell-1.; }
+            Edge*=.25; Mud*=.25;
             const double Wide=growth::Hills(X,Y,310.),Fine=growth::Hills(X,Y,74.),Small=growth::Hills(X+91.,Y,23.);
             double Wild=.52+Wide*.55+Fine*.38+Small*.16;
             Wild-=.5*(1.-FMath::SmoothStep(1.,10.,Edge)); if(Tended(X,Y)) Wild=FMath::Min(Wild,.20+.06*Fine);        // mown, never a bare patch
@@ -146,11 +165,14 @@ void AIslandPilot::MapLand(const TArray<FVector>& Trees)
             Out.R=uint8(FMath::Clamp((Edge+4.)*15.9,0.,255.)); Out.G=uint8(FMath::Clamp(Wood[J*W+I],0.f,1.f)*(1.-.88*Mown)*255.f);
             Out.B=uint8(FMath::Clamp(Wild,0.,1.)*255.); Out.A=uint8(FMath::Clamp(Damp,0.,1.)*185.);
             for(const FBox2D& F:Gr.Fields) if(F.IsInside(FVector2D(X,Y))) { Out.A=255; Out.B=60; Out.G=0; }
+            Skin[J*W+I]=Out; Skin[J*W+I].R=uint8(FMath::Clamp((Mud+4.)*15.9,0.,255.));
+            // And through a wood or a jungle a road has a green verge, no brown floor of dead leaves: a B of nothing says lawn, whatever the country (M_Meadow, `tidy`).
+            if(Edge<Mud-.5) { Skin[J*W+I].G=uint8(Out.G*FMath::Lerp(.15,1.,FMath::SmoothStep(2.,9.,Edge))); Skin[J*W+I].B=uint8(Out.B*FMath::SmoothStep(4.,8.,Edge)); }
         }
     });
     if(!FApp::CanEverRender()) return;
     GrowthSheets.SetNum(4);
-    GrowthSheets[0]=growth::Picture(W,H,Gr.Map,TA_Clamp);
+    GrowthSheets[0]=growth::Picture(W,H,Skin,TA_Clamp);
     GrowthSheets[2]=growth::Picture(1281,981,growth::Climate(1281,981),TA_Clamp); GrowthSheets[3]=growth::Picture(shape::Biomes,7,growth::Soils(),TA_Clamp);
     Gr.Trail.Init(FColor(128,128,0,0),growth::Span*growth::Span);
     GrowthSheets[1]=growth::Picture(growth::Span,growth::Span,Gr.Trail,TA_Wrap);
@@ -252,6 +274,9 @@ void AIslandPilot::Sow(const FIntPoint& At,TArray<TPair<uint8,FTransform>,TInlin
         const shape::Country Land=shape::CountryAt(X,Y); const shape::Biome Here2=Z<-.1?shape::Biome::Sea:Dice(17)<Land.share?Land.second:Land.first;
         if(Here2!=shape::Biome::Meadow && Here2!=shape::Biome::Town) {
             const FLinearColor Soil=bLifted?FLinearColor(1.f,0.f,.42f,0.f):LandAt(X,Y); if(Soil.A>.86) return;
+            // Flowers along the roads of every green country, not only in the meadows.
+            const double Beside=Soil.R*16.-4.; const bool bGreen=Here2==shape::Biome::Palms || Here2==shape::Biome::Jungle || Here2==shape::Biome::Flowers || Here2==shape::Biome::Steppe || Here2==shape::Biome::Savanna || Here2==shape::Biome::Wood || Here2==shape::Biome::Giants;
+            if(bGreen && Beside<6.5 && Beside>.2 && Z>2.35 && Soil.G<.93 && Strand(X,Y)<.26 && Dice(43)<growth::Verge(X,Y)) Out.Add({uint8(growth::VergeKind(X,Y,Dice(44))),FTransform(FQuat(FVector::UpVector,Dice(45)*6.2832),FVector(X,Y,Z-.02)*100.,FVector(1.+.3*Dice(46)))});
             const FVector Lean(DrawnLand(X-.9,Y)-DrawnLand(X+.9,Y),DrawnLand(X,Y-.9)-DrawnLand(X,Y+.9),1.8); const FVector Upright=Lean.GetSafeNormal(); const double Slope=Lean.Size2D()/1.8;
             for(int Turn=0;Turn<3;Turn++) {
                 const double Throw[3]={Dice(17),Dice(18+Turn),Dice(22+Turn)}; const int Row=flora::LowAt(X,Y,Z,Slope,Turn,Soil.G,Throw); if(Row<0) continue;
@@ -307,7 +332,7 @@ void AIslandPilot::Sow(const FIntPoint& At,TArray<TPair<uint8,FTransform>,TInlin
         const double Kin=growth::Hills(X+500.,Y,120.)+.3*growth::Hills(X,Y+300.,31.)+(Dice(14)-.5)*.10;
         const int Kind=Kin<-.30?growth::Lupin:Kin<-.16?growth::Daisy:Kin<-.04?growth::Butter:Kin<.08?growth::Mix:Kin<.2?growth::Poppy:Kin<.32?growth::Corn:growth::Puff;
         Put(Kind,1.02+.36*Dice(15),40,.7);
-    } else if(Road<5. && Road>.2 && Dice(13)<.24) Put(Dice(14)<.5?growth::Daisy:Dice(14)<.75?growth::Poppy:growth::Butter,.95+.25*Dice(15),40,.5);
+    } else if(Road<6.5 && Road>.2 && Dice(13)<growth::Verge(X,Y)) Put(growth::VergeKind(X,Y,Dice(14)),1.+.3*Dice(15),40,.6);
     else if(Dice(16)<.03) Put(growth::Puff,.9,40,1.);
 }
 

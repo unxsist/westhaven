@@ -44,10 +44,13 @@ void FKleedShow::Step(AIslandPilot& P,double Dt)
     // For a photograph only (`oudesave=1` in its line): a made-up save from before the places moved, to see that what somebody built and drew there came along (IslandVerhuis.h).
     if(P.bTest && !bOld && IslandTune(TEXT("oudesave"),0.)>0.) { bOld=true; FString Text; if(FFileHelper::LoadFileToString(Text,*(FPaths::ProjectSavedDir()/TEXT("oud.sav"))) || FFileHelper::LoadFileToString(Text,*(FPaths::ProjectDir()/TEXT("Tests/oud.sav")))) { P.ReadProgress(Text); UE_LOG(LogTemp,Display,TEXT("ISLAND_VERHUIS %d things built, %d lines drawn"),int(P.Game.toybox.pieces.size()),int(P.Game.pencil.lines.size())); } }
     // For a film only (`kleedrit=1` the train of the airport, 2 and 4 the boats, 3 and 5 the ghost train): he stands in one that waits at a stop.
-    if(const int Rit=P.bTest?int(IslandTune(TEXT("kleedrit"),0.)):0;Rit!=Rode) {
-        Rode=Rit;
-        int Best=-1; for(size_t i=0;i<W.riders.size();i++) { const auto& R=W.riders[i]; if(R.what!=(Rit==1?werf::What::Pendel:Rit==3 || Rit==5?werf::What::Spook:werf::What::Veer) || (R.what==werf::What::Veer && R.colour/10!=(Rit==4))) continue; if(Best<0 || R.v<W.riders[size_t(Best)].v-.05) Best=int(i); }
-        if(Best>=0 && Rit>0) { const auto A=W.riders[size_t(Best)].Pose(Rit%2); auto& Q=P.Game.fleet[size_t(Foot)]; P.Game.active=Foot; Q.x=A.x; Q.y=A.y; Q.z=A.z+1.; Q.yaw=A.yaw; }
+    // The film itself puts him back at its first spot when the tape starts: then he stands in it again, and the log says when (more than once in a film: he fell off).
+    if(const int Rit=P.bTest?int(IslandTune(TEXT("kleedrit"),0.)):0;Rit>0 || Rit!=Rode) {
+        if(Rit!=Rode) { Rode=Rit; Aboard=-1; for(size_t i=0;i<W.riders.size();i++) { const auto& R=W.riders[i]; if(R.what!=(Rit==1?werf::What::Pendel:Rit==3 || Rit==5?werf::What::Spook:werf::What::Veer) || (R.what==werf::What::Veer && R.colour/10!=(Rit==4))) continue; if(Aboard<0 || R.v<W.riders[size_t(Aboard)].v-.05) Aboard=int(i); } }
+        if(Rit>0 && Aboard>=0 && size_t(Aboard)<W.riders.size()) {
+            const auto A=W.riders[size_t(Aboard)].Pose(Rit%2); auto& Q=P.Game.fleet[size_t(Foot)];
+            if(P.Game.active!=Foot || FMath::Square(Q.x-A.x)+FMath::Square(Q.y-A.y)>64. || FMath::Abs(Q.z-A.z)>6.) { P.Game.active=Foot; Q.x=A.x; Q.y=A.y; Q.z=A.z+1.; Q.yaw=A.yaw; UE_LOG(LogTemp,Display,TEXT("ISLAND_KLEEDRIT %d put aboard rider %d at %.1f s, %.1f %.1f, going %.1f m/s"),Rit,Aboard,Time,A.x,A.y,W.riders[size_t(Aboard)].v); }
+        }
     }
     const bool Near=FVector::Dist2D(Eye,FVector(Pendel::X(950.),Pendel::Y(-1080.),0.))<900.,New=bNew || Near!=bNear; bNew=false; bNear=Near;
     if(Dt<=0. && !New) return;

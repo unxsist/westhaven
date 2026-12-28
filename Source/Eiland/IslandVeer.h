@@ -36,6 +36,7 @@ namespace veer
 struct Him { double x=0.,y=0.,speed=0.; bool foot=false,aboard=false; };
 double Most(const Werf& w,werf::Rider& r,const Him& him,double dt);      // how fast this one may go: behind the one ahead, and a little patience at a stop
 double Clear(const Game& g,const werf::Rider& r);                        // how far it may go before somebody else crosses its way
+void Shove(Game& g,Werf& w,double dt);                                   // what he left lying in the way of a boat or of the train of the airport: it is pushed aside, softly
 bool Mine(werf::What w);                                                 // is it one of these
 }
 }

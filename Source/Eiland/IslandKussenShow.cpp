@@ -115,5 +115,5 @@ void AIslandPilot::AnimateKussen(double Dt)
         const FTransform One=Aan(FTransform(FRotationMatrix::MakeFromXZ(Along,Right).ToQuat(),Mid*100.,FVector(1.)),bAboard); Row.Add(One);
     }
     const bool bShow=Row.Num()>0; if(bShow!=T.Pillows->IsVisible()) T.Pillows->SetVisibility(bShow);
-    if(bShow) { const FVector There=Row[0].GetLocation(); while(Row.Num()<Room) Row.Add(FTransform(FQuat::Identity,There,FVector(.0005))); T.Pillows->BatchUpdateInstancesTransforms(0,Row,true,true,false); }
+    if(bShow) { const FVector There=Row[0].GetLocation(); while(Row.Num()<Room) Row.Add(FTransform(FQuat::Identity,There,FVector(.0005))); RollRow(T.Pillows,Row,true); }
 }

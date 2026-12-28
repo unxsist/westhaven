@@ -1,5 +1,6 @@
 #include "IslandSamenSpel.h"
 #include "IslandSim.h"
+#include "IslandKleinIn.h"
 #include "IslandTochtKern.h"
 #include "IslandWagens.h"
 #include <cmath>
@@ -65,7 +66,8 @@ void Company::Look(Game& g)
     // A friend, his dog, his own dog: the button is for the one he looks at. And only where it would do nothing else.
     const auto askew=[&](double x,double y) { return std::abs(std::remainder(std::atan2(y-me.y,x-me.x)-me.yaw,6.283185307179586)); };
     if(g.Nearby()!=Foot || g.nook>=0 || g.spel.Wants(g) || g.dorp.Near(g)!=Dorp::Offer::Nothing || g.werf.Near(g)!=Werf::Offer::Nothing || g.space.AtLift(g) || g.space.AtButton(g) || g.space.AtSuit(g)
-       || g.fair.Near(g)!=Park::None || g.fair.treats.Near(g)>=0 || g.dinos.Near(g)!=Dinos::Offer::Nothing || g.pencil.Near(g)>=0 || g.tocht->Wat(g)!=tocht::Aanbod::Niets) { hand=-1; return; }      // everything made for two: there the button does that
+       || g.fair.Near(g)!=Park::None || g.fair.treats.Near(g)>=0 || g.dinos.Near(g)!=Dinos::Offer::Nothing || g.pencil.Near(g)>=0 || g.tocht->Wat(g)!=tocht::Aanbod::Niets
+       || (g.klein.in && g.words.on && (g.klein.in->samen.houdt>=0 || g.klein.in->samen.Bij(g)>=0))) { hand=-1; return; }      // everything made for two: there the button does that
     double least=hand>=0?askew(all[size_t(hand)].x,all[size_t(hand)].y):9.; if(g.pet.strokable) if(const double a=askew(g.pet.x,g.pet.y); a<least) { least=a; hand=-1; }
     if(std::abs(me.speed)<.9 && pats<=0. && !g.swim && !g.romp.Plays()) for(int i=0;i<Most;i++) {
         const Friend& f=all[size_t(i)]; if(!f.here || !f.dog || std::hypot(f.dogX-me.x,f.dogY-me.y)>1.7 || std::abs(f.dogZ-me.z)>.7) continue;

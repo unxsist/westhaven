@@ -428,9 +428,9 @@ def ico():
     return v / np.linalg.norm(v[0])
 
 
-def voetbal(p, at, r, R=None, mat="lak"):
+def voetbal(p, at, r, R=None, mat="lak", seg=48, rows=24):
     """A real ball: white, twelve black patches with five sides, and the seams between the white ones."""
-    q = Part(); q.ball((0, 0, 0), r, mat, WIT, 48, 24); V = ico(); edge = []
+    q = Part(); q.ball((0, 0, 0), r, mat, WIT, seg, rows); V = ico(); edge = []
     for v in V:
         near = [w for w in V if 0 < np.linalg.norm(w - v) < 1.2]; m = np.array([unit(v * 2 + w) for w in near]); u = unit(m[0] - v * np.dot(m[0], v)); t = np.cross(v, u)
         m = m[np.argsort([math.atan2(np.dot(a, t), np.dot(a, u)) for a in m])]; rim = np.array([unit(m[i] * (1 - s) + m[(i + 1) % 5] * s) for i in range(5) for s in (0, .25, .5, .75)])
@@ -439,7 +439,7 @@ def voetbal(p, at, r, R=None, mat="lak"):
             if tuple(v) < tuple(w):
                 edge.append((unit(v * 2 + w), unit(w * 2 + v)))
     for a, b in edge:
-        q.pipe([unit(a * (1 - s) + b * s) * r * 1.001 for s in np.linspace(0, 1, 6)], r * .012, "lak", ZWART, 5)
+        q.pipe([unit(a * (1 - s) + b * s) * r * (1.001 if r < 5 else .9935) for s in np.linspace(0, 1, 6 if r < 5 else 12)], r * .012, "lak", ZWART, 5)
     p.put(q, [at], R=R)
 
 

@@ -8,6 +8,7 @@ void Game::Furnish(const Inside& place)
     const size_t firstWall=walls.size();
     const bool liner=!std::strcmp(place.id,"schip");
     const bool moat=!std::strcmp(place.id,"kasteel");
+    const bool sandpit=!std::strcmp(place.id,"broer");          // its wooden edge is a step: the slide ends in there, and the smallest cannot jump out yet
     // The container ship, the stack of containers, the hall of the airport, the house of his brother and the ghost house have narrow floors as well: a side deck, a landing, a doorstep, the roof of a box. From so wide on
     // to both sides (half of it) a slab carries him there; what is narrower is a rail, a bench or a wall.
     const double narrow=!std::strcmp(place.id,"dolfijn")?.6:!std::strcmp(place.id,"havenspel")?.54:!std::strcmp(place.id,"vlieghal")?1.2:!std::strcmp(place.id,"broer")?.6:!std::strcmp(place.id,"spookhuis")?1.2:2.2;
@@ -22,7 +23,7 @@ void Game::Furnish(const Inside& place)
     for(int i=0;i<place.slabCount;i++) {
         const Slab& s=place.slabs[i];
         Block whole{s.x+place.x,s.y+place.y,s.halfX,s.halfY,s.top+place.z,s.low+place.z};
-        whole.deck=(s.halfX>=narrow && s.halfY>=narrow) || (moat && s.top<0.);       // the foot of the castle's walls is narrow, but he can come down on it: then he stands on it, not in it
+        whole.deck=(s.halfX>=narrow && s.halfY>=narrow) || (moat && s.top<0.) || (sandpit && s.top>0. && s.top<.3);       // the foot of the castle's walls is narrow, but he can come down on it: then he stands on it, not in it
         // A pool is a hole in every floor it lies in. The moat of the castle lies in the ground: what stands in it (the sill of the
         // gate, the feet of the walls, the head of the bridge) stays whole.
         std::vector<Block> parts{whole};

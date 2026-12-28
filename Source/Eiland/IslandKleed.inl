@@ -10,7 +10,7 @@ void FIslandBuilder::KleedPaal(double X,double Y,double Half,double Top) { Pawn-
 void FIslandBuilder::KleedBord(const TCHAR* Kind,double X,double Y,double Z,double Heading,int Arrow)
 {
     if(!KleedStuk(*FString::Printf(TEXT("EilBord%s"),Kind),X,Y,Z,Heading,420.f)) return;
-    KleedPaal(X,Y,.12,Z+3.); Mark(X,Y,1.2,1.2,0.,3); if(Arrow) KleedStuk(TEXT("EilPijl"),X,Y,Z,Heading+(Arrow<0?180.:0.),420.f);
+    KleedPaal(X,Y,.12,Z+3.); Mark(X,Y,1.2,1.2,0.,8); if(Arrow) KleedStuk(TEXT("EilPijl"),X,Y,Z,Heading+(Arrow<0?180.:0.),420.f);
 }
 // The highest ground within so many metres: a floor on it never has grass coming through.
 double FIslandBuilder::KleedGrond(double X,double Y,double Half) const { double Z=Terrain(X,Y); if(Half>0.) for(double U:{-1.,-.5,.5,1.}) Z=FMath::Max3(Z,double(Terrain(X+U*Half,Y)),double(Terrain(X,Y+U*Half))); return Z; }
@@ -69,7 +69,7 @@ void FIslandBuilder::KleedVlucht()
         for(double Lane:{Pendel::Up,Pendel::Down}) for(double S:{-1.,1.}) for(double V=-C.reach+1.;V<C.reach-.9;V+=c?3.6:2.2) Put(Box,c?Sun:Paint,{Lane+S*1.36,C.y+V+.7,(c?Top:Surface(Lane+S*1.36,C.y+V+.7)+.075)-.01},{.16,c?1.8:1.1,.02});
         for(int e=0;e<Pendel::Arms;e++) {
             const auto B=Werf_.pendel.Arm(int(c),e); const double Z=B.z-1.05; Stands(TEXT("EilBoomPaal"),B.x,B.y,Z,FMath::RadiansToDegrees(B.yaw),420.f); Post(B.x-.16*FMath::Sin(B.yaw),B.y+.16*FMath::Cos(B.yaw),.2,Z+3.4);
-            Lantern({B.x,B.y,Z+4.4},FLinearColor(1.f,.86f,.62f),380.,.3); Mark(B.x,B.y,1.6,1.6,0.,3);
+            Lantern({B.x,B.y,Z+4.4},FLinearColor(1.f,.86f,.62f),380.,.3); Mark(B.x,B.y,1.6,1.6,0.,8);
         }
     }
 
@@ -129,7 +129,7 @@ void FIslandBuilder::KleedBal()
     };
     const auto Lamps=[&](const TArray<FVector>& Path,double Out,double Every,double From,bool bBoth) {
         double Run=0.,Next=From; int n=0; for(int i=0;i+1<Path.Num();i++) { const FVector D=Path[i+1]-Path[i],N=FVector(-D.Y,D.X,0.).GetSafeNormal(); Run+=D.Size(); if(Run<Next) continue; Next+=Every; ++n;
-            for(double S:{-1.,1.}) { if(!bBoth && (n%2>0)!=(S>0.)) continue; const FVector At=Path[i]+N*(S*Out); if(OnRoad(At.X,At.Y)) continue; const double Z=FMath::Max(double(Terrain(At.X,At.Y)),0.); KleedStuk(TEXT("EilBalLamp"),At.X,At.Y,Z,FMath::RadiansToDegrees(FMath::Atan2(D.Y,D.X))+(S>0.?0.:180.),420.f); KleedPaal(At.X,At.Y,.14,Z+4.9); Mark(At.X,At.Y,.9,.9,0.,3); Lantern({At.X,At.Y,Z+5.3},FLinearColor(1.f,.95f,.86f),620.,.42); } }
+            for(double S:{-1.,1.}) { if(!bBoth && (n%2>0)!=(S>0.)) continue; const FVector At=Path[i]+N*(S*Out); if(OnRoad(At.X,At.Y)) continue; const double Z=FMath::Max(double(Terrain(At.X,At.Y)),0.); KleedStuk(TEXT("EilBalLamp"),At.X,At.Y,Z,FMath::RadiansToDegrees(FMath::Atan2(D.Y,D.X))+(S>0.?0.:180.),420.f); KleedPaal(At.X,At.Y,.14,Z+4.9); Mark(At.X,At.Y,.9,.9,0.,8); Lantern({At.X,At.Y,Z+5.3},FLinearColor(1.f,.95f,.86f),620.,.42); } }
     };
     const auto People_=[&](double Px,double Py,double Yaw,int Nth) { Pawn->AddFolk(Nth%3==1?EFigure::Kids:EFigure::Town,3+Nth*5,X(Px),Y(Py),KleedGrond(X(Px),Y(Py))+.06,Yaw,0.,Nth%2==0); };
 
@@ -188,7 +188,7 @@ void FIslandBuilder::KleedKermis()
         const CountryRoad& R=RoadOf("kermis"); double From=0.,Best=1.e9; for(double S=0.;S<RoadLength(R);S+=1.) { const Waypoint W=RoadAt(R,S); const double D=FMath::Square(W.x-At.GetLocation().X*.01)+FMath::Square(W.y-At.GetLocation().Y*.01); if(D<Best) { Best=D; From=S; } }
         for(double S=From+27.;S<RoadLength(R)-8.;S+=26.) {
             const Waypoint P=RoadAt(R,S),Q=RoadAt(R,S+1.); const double Heading=FMath::RadiansToDegrees(FMath::Atan2(Q.y-P.y,Q.x-P.x)); const FVector N=FRotator(0.,Heading+90.,0.).Vector(); if(P.y>Y(1700.) && P.x>X(-705.)) break;
-            Row->AddInstance(FTransform(FRotator(0.,Heading,0.),FVector(P.x,P.y,P.z-.08)*100.)); for(double T:{-1.,1.}) { const FVector C=FVector(P.x,P.y,P.z)+N*(T*8.7); KleedPaal(C.X,C.Y,.26,P.z+7.); Mark(C.X,C.Y,1.,1.,0.,3); if(Terrain(C.X,C.Y)<P.z-.1) Put(Cylinder,0x8a4fd0,{C.X,C.Y,P.z-.68},{1.1,1.1,1.3}); }
+            Row->AddInstance(FTransform(FRotator(0.,Heading,0.),FVector(P.x,P.y,P.z-.08)*100.)); for(double T:{-1.,1.}) { const FVector C=FVector(P.x,P.y,P.z)+N*(T*8.7); KleedPaal(C.X,C.Y,.26,P.z+7.); Mark(C.X,C.Y,1.,1.,0.,8); if(Terrain(C.X,C.Y)<P.z-.1) Put(Cylinder,0x8a4fd0,{C.X,C.Y,P.z-.68},{1.1,1.1,1.3}); }
             Lantern({P.x,P.y,P.z+5.6},FLinearColor(1.f,.78f,.62f),900.,.5);
         }
     }
@@ -238,7 +238,8 @@ void FIslandBuilder::KleedHangar()
 {
     using skate::Home; if(!KitMesh(TEXT("Rail"),TEXT("EilHangar"),true)) return; Furnish(HangarInside,TEXT("Rail"));
     constexpr int Paint=0xe9e7df,Sun=0xf2b81e; auto& Show=Pawn->WerfShow.Kleed; const double Z=Home.z;
-    Floors.Add({{Home.x,Home.y,Z-.1},{19.2,15.2,.2},FRotator::ZeroRotator,false,0}); for(double S:{-1.,1.}) Lantern({Home.x+S*9.9,Home.y+8.2,Z+4.6},FLinearColor(1.f,.84f,.56f),760.,.35);
+    Floors.Add({{Home.x,Home.y,Z-.1},{19.2,15.2,.2},FRotator::ZeroRotator,false,0}); Mark(Home.x,Home.y,9.8,7.8,0.,35);      // no ferns through his floor
+    for(double S:{-1.,1.}) Lantern({Home.x+S*9.9,Home.y+8.2,Z+4.6},FLinearColor(1.f,.84f,.56f),760.,.35);
     Pawn->Galas.Add({{Home.x,Home.y+15.,Z+8.},FLinearColor(1.f,.90f,.72f),2600.f,30.f,0});
     // From its doors over the apron to the strip, with a yellow line to follow, and lamps along the strip.
     const TArray<FVector> Door=KleedPad({{Home.x,Home.y+7.3},{Home.x,Home.y+18.},{Home.x,Home.y+28.}},17.,2.),Lane=KleedPad({{126.,-1311.},{180.,-1311.6},{240.,-1311.},{316.,-1310.}},16.,2.);
@@ -246,10 +247,10 @@ void FIslandBuilder::KleedHangar()
     for(int i=3;i+2<Lane.Num();i+=4) Put(Box,Paint,(Lane[i]+Lane[i+1])*.5+FVector(0.,0.,.082),{3.2,.32,.02},(Lane[i+1]-Lane[i]).Rotation());
     for(double End:{0.,1.}) for(int k=-3;k<=3;k++) { const int i=End>0.?Lane.Num()-3:2; Put(Box,Paint,Lane[i]+FVector(0.,k*2.,.082),{5.,.9,.02},(Lane[i+1]-Lane[i-1]).Rotation()); }
     for(int i=1;i+1<Lane.Num();i+=6) for(double S:{-1.,1.}) { const FVector P=Lane[i]+FVector(0.,S*8.9,0.); Show.Blinks.Add({{P.X,P.Y,FMath::Max(P.Z,double(Terrain(P.X,P.Y)))+.16},i<4?1:i+8>Lane.Num()?2:0,.34,0.,0.,1.}); }
-    KitPiece(nullptr,TEXT("Werf"),TEXT("WindzakMast"),{232.,-1324.,Terrain(232.,-1324.)},0.); KitPiece(nullptr,TEXT("Werf"),TEXT("Windzak"),{232.,-1324.,Terrain(232.,-1324.)},0.); KleedPaal(232.,-1324.,.2,Terrain(232.,-1324.)+7.); Mark(232.,-1324.,1.2,1.2,0.,3);
+    KitPiece(nullptr,TEXT("Werf"),TEXT("WindzakMast"),{232.,-1324.,Terrain(232.,-1324.)},0.); KitPiece(nullptr,TEXT("Werf"),TEXT("Windzak"),{232.,-1324.,Terrain(232.,-1324.)},0.); KleedPaal(232.,-1324.,.2,Terrain(232.,-1324.)+7.); Mark(232.,-1324.,1.2,1.2,0.,8);
     KleedBord(TEXT("Vlieg"),219.4,-1268.6,KleedGrond(219.4,-1268.6),180.,-1);
     // The mechanic, and somebody who has come to look.
-    Pawn->AddFolk(EFigure::Town,31,Home.x-5.2,Home.y+1.2,Z+.02,20.,0.,false); Pawn->AddFolk(EFigure::Kids,12,Home.x+7.2,Home.y+11.6,Terrain(Home.x+7.2,Home.y+11.6)+.06,-120.,0.,true);
+    Pawn->AddFolk(EFigure::Town,31,Home.x-6.2,Home.y+1.2,Z+.02,20.,0.,false); Pawn->AddFolk(EFigure::Kids,12,Home.x+7.2,Home.y+11.6,Terrain(Home.x+7.2,Home.y+11.6)+.06,-120.,0.,true);
 }
 
 // ---- The bowl for skateboards by the ring road of the island of sports. The ground itself has its shape (IslandSkate.cpp); here is what one sees of it.
@@ -304,9 +305,9 @@ void FIslandBuilder::KleedStunt()
     const FVector2D Stand[]={{X(-1232.),Y(115.)},{X(-1060.),Y(-13.)}};
     for(int k=0;k<2;k++) { Mark(Stand[k].X,Stand[k].Y+(k?-7.:7.),33.,9.5,0.,3); Tribune(Stand[k].X,Stand[k].Y,KleedGrond(Stand[k].X,Stand[k].Y+(k?-6.:6.),20.)-.02,k?90.:-90.,60.,k?1:2,2); }
     // ---- Tall flags along the kerbs, and the tubes that dance: beside the gate he comes in by, and at the ends of the stands.
-    int n=0; for(double Px=-1396.;Px<-760.;Px+=16.) for(double S:{-1.,1.}) { const double Qx=X(Px),Qy=S>0.?Y(111.6):Y(12.2); ++n; if(S<0. || FMath::Abs(Qx-Stand[0].X)<34.) continue; static const TCHAR* const Flags[]={TEXT("EilVaanA"),TEXT("EilVaanB"),TEXT("EilVaanC")}; KleedStuk(Flags[(n/2)%3],Qx,Qy,Terrain(Qx,Qy)-.02,(n*37)%50+65.,340.f); Mark(Qx,Qy,.8,.8,0.,3); }
+    int n=0; for(double Px=-1396.;Px<-760.;Px+=16.) for(double S:{-1.,1.}) { const double Qx=X(Px),Qy=S>0.?Y(111.6):Y(12.2); ++n; if(S<0. || FMath::Abs(Qx-Stand[0].X)<34.) continue; static const TCHAR* const Flags[]={TEXT("EilVaanA"),TEXT("EilVaanB"),TEXT("EilVaanC")}; KleedStuk(Flags[(n/2)%3],Qx,Qy,Terrain(Qx,Qy)-.02,(n*37)%50+65.,340.f); Mark(Qx,Qy,.8,.8,0.,8); }
     const struct { double X,Y,Yaw,Size; } Pops[]={{-1409.,21.4,90.,1.25},{-1409.,102.6,-90.,1.25},{-1266.,117.,-90.,1.1},{-1198.,117.,-90.,1.1},{-1026.,-12.,90.,1.1}};
-    for(const auto& P:Pops) { const double Qx=X(P.X),Qy=Y(P.Y),Z=FMath::Max(double(Terrain(Qx,Qy)),P.Y>14. && P.Y<110.?3.015:0.); KleedStuk(TEXT("EilPopVoet"),Qx,Qy,Z,0.,450.f); KleedPaal(Qx,Qy,.8,Z+.7); Mark(Qx,Qy,1.6,1.6,0.,3); Show.Dancers.Add({{Qx,Qy,Z+.45},P.Yaw,P.Size}); }
+    for(const auto& P:Pops) { const double Qx=X(P.X),Qy=Y(P.Y),Z=FMath::Max(double(Terrain(Qx,Qy)),P.Y>14. && P.Y<110.?3.015:0.); KleedStuk(TEXT("EilPopVoet"),Qx,Qy,Z,0.,450.f); KleedPaal(Qx,Qy,.8,Z+.7); Mark(Qx,Qy,1.6,1.6,0.,8); Show.Dancers.Add({{Qx,Qy,Z+.45},P.Yaw,P.Size}); }
     // ---- People: at the fence, on their way to the stand, and a boy who points.
     const double Zs=KleedGrond(X(-1300.),Y(114.),4.)+.05; Stroll({X(-1350.),Y(114.6)},{X(-1270.),Y(114.6)},Zs,EFigure::Kids,11); Stroll({X(-1272.),Y(116.)},{X(-1356.),Y(116.)},Zs,EFigure::Town,17);
     int Nth=0; for(const FVector2D& P:{FVector2D(-1312.,112.4),FVector2D(-1310.6,112.6),FVector2D(-1290.,112.3),FVector2D(-1190.,112.5),FVector2D(-1188.8,112.9),FVector2D(-1404.,113.6)}) { Pawn->AddFolk(Nth%2?EFigure::Town:EFigure::Kids,2+Nth*3,X(P.X),Y(P.Y),KleedGrond(X(P.X),Y(P.Y))+.05,-90.+(Nth%3-1)*24.,0.,Nth%2==0); ++Nth; }
@@ -368,8 +369,8 @@ void FIslandBuilder::KleedSteigers()
 void FIslandBuilder::KleedSpook()
 {
     if(!KitMesh(TEXT("Rail"),TEXT("EilSpookhuis"),true)) return; using namespace spook; Furnish(SpookInside,TEXT("Rail"));
-    Floors.Add({{X,Y+10.,Z-.12},{28.6,20.6,.2},FRotator::ZeroRotator,false,0}); Put(Box,0x6d5f86,{X,Y-4.2,Z-.07},{29.,8.4,.14});
-    const auto Pumpkin=[&](double Px,double Py,double Size,double Heading) { if(auto* One=KitPiece(nullptr,TEXT("Rail"),TEXT("EilPompoen"),{Px,Py,double(Terrain(Px,Py))+.02},Heading)) { One->SetRelativeScale3D(FVector(Size)); One->SetCullDistance(30000.f); } Mark(Px,Py,.8,.8,0.,3); if(Size>1.2) { KleedPaal(Px,Py,.30*Size,Terrain(Px,Py)+.55*Size); Lantern({Px,Py,Terrain(Px,Py)+.9*Size},FLinearColor(1.f,.62f,.22f),260.,.3); } };
+    Floors.Add({{X,Y+10.,Z-.12},{28.6,20.6,.2},FRotator::ZeroRotator,false,0}); Mark(X,Y+6.,14.6,14.8,0.,35); Put(Box,0x6d5f86,{X,Y-4.2,Z-.07},{29.,8.4,.14});
+    const auto Pumpkin=[&](double Px,double Py,double Size,double Heading) { if(auto* One=KitPiece(nullptr,TEXT("Rail"),TEXT("EilPompoen"),{Px,Py,double(Terrain(Px,Py))+.02},Heading)) { One->SetRelativeScale3D(FVector(Size)); One->SetCullDistance(30000.f); } Mark(Px,Py,.8,.8,0.,8); if(Size>1.2) { KleedPaal(Px,Py,.30*Size,Terrain(Px,Py)+.55*Size); Lantern({Px,Py,Terrain(Px,Py)+.9*Size},FLinearColor(1.f,.62f,.22f),260.,.3); } };
     // From the jetty straight to its nose; there to the right, to the gate of the fair.
     const veer::Jetty& J=veer::Jetties[1]; const double Shore=J.y+1.5+J.gang; const TArray<FVector> Way=KleedPad({{J.x,Shore-1.2},{J.x,Shore+20.},{X-3.,Y-34.},{X-1.,Y-16.},{X-1.,Y-8.2}},5.,2.),Gate=KleedPad({{X-3.,Y-22.},{X-24.,Y-17.},{X-62.,Y+2.},{X-98.,Y+34.},{at::KX(-601.4),at::KY(53.)}},5.,2.);
     Pave(Way,5.,plekveld::Square,.04,0.,0,.8); Pave(Gate,5.,plekveld::Square,.03,0.,0,.8);
@@ -377,7 +378,7 @@ void FIslandBuilder::KleedSpook()
     for(int i=6;i+2<Gate.Num();i+=8) { const FVector D=(Gate[i+1]-Gate[i]).GetSafeNormal(); const double S=(i/8)%2?1.:-1.,Lx=Gate[i].X-D.Y*S*3.4,Ly=Gate[i].Y+D.X*S*3.4; StreetLight(Lx,Ly,FMath::RadiansToDegrees(FMath::Atan2(-D.X*S,D.Y*S)),3,Terrain(Lx,Ly)); }
     for(const FVector& P:{FVector(-12.6,-8.8,2.2),FVector(12.8,-8.8,2.2),FVector(-15.8,-1.,1.4),FVector(15.8,-1.2,1.4)}) Pumpkin(X+P.X,Y+P.Y,P.Z,-90.);
     KleedBord(TEXT("Spook"),X-8.6,Y-12.6,KleedGrond(X-8.6,Y-12.6),-90.,1); KleedBord(TEXT("Rad"),X-9.4,Y-26.6,KleedGrond(X-9.4,Y-26.6),-60.,1); KleedBord(TEXT("Boot"),at::KX(-597.),at::KY(49.),KleedGrond(at::KX(-597.),at::KY(49.)),180.,-1);
-    for(double S:{-7.,7.}) Lantern({X+S,Y-5.4,Z+2.95},FLinearColor(1.f,.66f,.28f),900.,.35); Pawn->Galas.Add({{X,Y-15.,Z+3.},FLinearColor(.80f,.58f,1.f),1300.f,40.f,0}); Pawn->Galas.Add({{X+7.,Y-9.,Z+12.},FLinearColor(1.f,.96f,.86f),900.f,24.f,0});
+    for(double S:{-7.,7.}) Lantern({X+S,Y-5.4,Z+2.95},FLinearColor(1.f,.66f,.28f),900.,.35); Pawn->Galas.Add({{X,Y-15.,Z+3.},FLinearColor(.80f,.58f,1.f),340.f,40.f,0}); Pawn->Galas.Add({{X+7.,Y-9.,Z+12.},FLinearColor(1.f,.96f,.86f),260.f,24.f,0});
     int n=0; for(const FVector2D& P:{FVector2D(-5.4,-4.6),FVector2D(-4.3,-4.8),FVector2D(-3.2,-4.4),FVector2D(4.8,-4.7),FVector2D(-10.8,-9.6),FVector2D(3.4,-11.8)}) { Pawn->AddFolk(n%3==1?EFigure::Town:EFigure::Kids,1+n*4,X+P.X,Y+P.Y,P.Y>-5.6?Z+.30:FMath::Max(double(Terrain(X+P.X,Y+P.Y))+.03,Z+.0),n<4?85.+n*12.:70.,0.,n%2==0); ++n; }
     const double Zs=KleedGrond(X-60.,Y+2.,4.)+.05; Stroll({X-26.,Y-15.4},{X-94.,Y+30.},Zs,EFigure::Kids,13); Stroll({X-98.,Y+35.},{X-30.,Y-13.},Zs,EFigure::Town,9);
 }
@@ -387,13 +388,13 @@ void FIslandBuilder::KleedVallei()
 {
     if(!KitMesh(TEXT("Rail"),TEXT("EilHuisje"),true)) return; Furnish(BroerInside,TEXT("Rail"));
     const double X=BroerInside.x,Y=BroerInside.y,Z=BroerInside.z;
-    Floors.Add({{X,Y-5.,Z-.12},{12.2,10.2,.2},FRotator::ZeroRotator,false,0}); Mark(X-16.,Y+2.,62.,18.,0.,8); Mark(X-46.,Y-12.,24.,20.,0.,8);      // bit 8: a lawn, mown and green, no trees on it (bits 1 and 2 would lay gravel)
+    Floors.Add({{X,Y-5.,Z-.12},{12.2,10.2,.2},FRotator::ZeroRotator,false,0}); Mark(X-3.,Y+3.,34.,18.,0.,8); Mark(X-24.,Y-5.,15.,16.,0.,8);      // bit 8: a lawn, mown and green, no trees on it (bits 1 and 2 would lay gravel)
     const TArray<FVector> Path=KleedPad({{X,Y+9.4},{X-.4,Y+13.},{X-1.,Y+17.},{X-1.2,Y+22.4}},2.6,1.); Pave(Path,2.6,Cobbles,.03,0.,0,.5);
     const auto Down=[&](double Dx,double Dy) { return FVector(X+Dx,Y+Dy,KleedGrond(X+Dx,Y+Dy,1.)); };
-    { const FVector A=Down(-36.,-14.),B=Down(-50.,-19.),C=Down(-58.,-4.),D=Down(-55.,-1.); Swings({A.X,A.Y},A.Z,20.); Trampoline({B.X,B.Y},B.Z,0.); SpringDuck({C.X,C.Y},C.Z,60.); SpringDuck({D.X,D.Y},D.Z,30.); }
+    { const FVector A=Down(-24.,-13.),B=Down(-27.,-1.),C=Down(-21.6,7.),D=Down(-18.6,9.6); Swings({A.X,A.Y},A.Z,20.); Trampoline({B.X,B.Y},B.Z,0.); SpringDuck({C.X,C.Y},C.Z,60.); SpringDuck({D.X,D.Y},D.Z,30.); }
     // Lamps along the play street, and his brother in front of the gate with two friends; their mother on the way to the swings.
-    { const CountryRoad& R=RoadOf("speelstraat"); int n=0; for(double S=18.;S<RoadLength(R)-14.;S+=34.,++n) { const Waypoint A=RoadAt(R,S),B=RoadAt(R,S+1.); const double H=FMath::Atan2(B.y-A.y,B.x-A.x),Side=n%2?1.:-1.,Lx=A.x-FMath::Sin(H)*Side*4.6,Ly=A.y+FMath::Cos(H)*Side*4.6; StreetLight(Lx,Ly,FMath::RadiansToDegrees(H)+(n%2?90.:-90.)+180.,3,Terrain(Lx,Ly)); } }
-    int n=0; for(const FVector& P:{FVector(2.6,11.6,95.),FVector(-4.2,12.4,60.),FVector(-32.,-8.,200.),FVector(-47.,-12.,250.)}) { const FVector G=Down(P.X,P.Y); Pawn->AddFolk(n==3?EFigure::Town:EFigure::Kids,2+n*5,G.X,G.Y,G.Z+.02,P.Z,0.,n<2); ++n; }
+    { const CountryRoad& R=RoadOf("speelstraat"); int n=0; for(double S=18.;S<RoadLength(R)-14.;S+=22.) { const Waypoint A=RoadAt(R,S),B=RoadAt(R,S+1.); if(A.x>-690. && A.x<-512.) continue; ++n; const double H=FMath::Atan2(B.y-A.y,B.x-A.x),Side=n%2?1.:-1.,Lx=A.x-FMath::Sin(H)*Side*4.6,Ly=A.y+FMath::Cos(H)*Side*4.6; StreetLight(Lx,Ly,FMath::RadiansToDegrees(H)+(n%2?90.:-90.)+180.,3,Terrain(Lx,Ly)); } }
+    int n=0; for(const FVector& P:{FVector(2.6,11.6,95.),FVector(-4.2,12.4,60.),FVector(-18.,-7.,200.),FVector(-21.,2.,190.)}) { const FVector G=Down(P.X,P.Y); Pawn->AddFolk(n==3?EFigure::Town:EFigure::Kids,2+n*5,G.X,G.Y,G.Z+.02,P.Z,0.,n<2); ++n; }
     Lantern({X-1.75,Y+.36,Z+1.95},FLinearColor(1.f,.82f,.52f),260.,.13); for(double S:{-1.3,1.3}) Lantern({X+S,Y+10.,Z+1.25},FLinearColor(1.f,.90f,.72f),240.,.17);
     Pawn->Galas.Add({{X,Y+7.,Z+5.},FLinearColor(1.f,.88f,.68f),420.f,18.f,0});
 }
@@ -413,6 +414,42 @@ void FIslandBuilder::KleedSkyline()
         const FVector2D Kids_[]={{-38.4,1.},{-37.8,2.6},{-27.,14.2}}; int n=0; for(const FVector2D& K:Kids_) { const FVector P=On(K.X,K.Y,0.); Pawn->AddFolk(n==2?EFigure::Travel:EFigure::Kids,6+n*5,P.X,P.Y,KleedGrond(P.X,P.Y)+.02,155.+(n==2?-90.:0.),0.,n%2==0); ++n; }
     }
     for(double U:{692.,830.}) for(double V:{-54.,54.}) Show.Blinks.Add({{at::SX(U),at::SY(V),54.6},2,1.7,2.2,U>700.?.5:0.,.55});
+    // ---- Three signs in the sky (Tools/rail/eiland7.py): from two kilometres out at sea he sees which island it is, and at night they shine. All three stand still and stop him.
+    auto& Walls=Pawn->Game.walls; const auto Loose=[&](const TCHAR* Name,double X_,double Y_,double Z_,double Heading) { auto* One=KleedStuk(Name,X_,Y_,Z_,Heading); if(One && Z_>20.) One->SetCastShadow(false); return One; };
+    // The airship at its mast: beside the ring road, its nose towards the hall, so that whoever steps out of the train sees it at once.
+    if(KitMesh(TEXT("Rail"),TEXT("EilLuchtschip"),true)) {
+        const double Mx=1036.,My=-1206.,Mz=Terrain(1036.,-1206.)-.17,Tall=44.,Heading=155.; const FTransform At(FRotator(0.,Heading,0.),FVector(Mx,My,Mz+Tall)*100.);
+        const auto On=[&](double A,double B,double C) { return At.TransformPosition(FVector(A,B,C)*100.)*.01; }; const Askew Turn=Askew(FMath::DegreesToRadians(Heading));
+        KleedStuk(TEXT("EilMast"),Mx,My,Mz,Heading); Loose(TEXT("EilLuchtschip"),Mx,My,Mz+Tall,Heading);
+        Mark(Mx,My,10.5,10.5,0.,3); const FVector Mid=On(-44.,0.,0.); Mark(Mid.X,Mid.Y,48.,20.,Heading,8);
+        for(const auto& B:{FVector(3.5,-1.e6,15.),FVector(2.5,15.,30.),FVector(1.7,30.,41.),FVector(2.7,40.9,42.3)}) Walls.push_back({Mx,My,B.X,B.X,Mz+B.Z,B.Y<0.?-1.e9:Mz+B.Y,false,Turn});
+        const auto Thick=[](double S) { const double U=FMath::Clamp(S/84.,0.,1.); return 11.5*FMath::Sqrt(U)*FMath::Pow(1.-U,.60)/(FMath::Sqrt(.4545)*FMath::Pow(.5455,.60)); };
+        for(double S=3.5;S<82.;S+=7.) { const double R=Thick(S); const FVector P=On(-S,0.,0.); for(const auto& B:{FVector2D(.94,.42),FVector2D(.74,.74),FVector2D(.42,.94)}) Walls.push_back({P.X,P.Y,3.6,R*B.X,P.Z+R*B.Y,P.Z-R*B.Y,false,Turn}); }
+        { const FVector P=On(-37.6,0.,-12.3); Walls.push_back({P.X,P.Y,8.4,1.6,P.Z+1.7,P.Z-1.7,false,Turn}); }
+        for(double S:{-1.,1.}) { const FVector P=On(-49.6,S*9.6,-9.),Q=On(-73.,S*8.6,0.),V=On(-73.,0.,S*8.6); Walls.push_back({P.X,P.Y,2.,1.2,P.Z+1.,P.Z-1.,false,Turn}); Walls.push_back({Q.X,Q.Y,6.4,4.3,Q.Z+.3,Q.Z-.3,false,Turn}); Walls.push_back({V.X,V.Y,6.4,.3,V.Z+4.3,V.Z-4.3,false,Turn}); }
+        for(const FVector2D& W:{FVector2D(-66.,-17.),FVector2D(-66.,17.),FVector2D(-22.,-15.),FVector2D(-22.,15.)}) { const FVector P=On(W.X,W.Y,0.); KleedPaal(P.X,P.Y,1.3,Mz+.9); }
+        Show.Blinks.Add({On(.9,0.,1.2),2,2.4,2.2,0.,.5}); Show.Blinks.Add({On(-84.4,0.,0.),0,2.2,1.8,.5,.35}); Show.Blinks.Add({On(-78.,13.2,0.),1,2.,1.8,0.,.5}); Show.Blinks.Add({On(-78.,-13.2,0.),2,2.,1.8,0.,.5}); Show.Blinks.Add({On(-38.,0.,11.8),0,2.2,1.8,.25,.35});
+        for(int k=0;k<6;k++) { const double A=k*PI/3.+.3; Lantern({Mx+7.6*FMath::Cos(A),My+7.6*FMath::Sin(A),Mz+1.1},FLinearColor(1.f,.90f,.72f),420.,.22); Put(Cylinder,0xd8d2c4,{Mx+7.6*FMath::Cos(A),My+7.6*FMath::Sin(A),Mz+.65},{.22,.22,1.}); KleedPaal(Mx+7.6*FMath::Cos(A),My+7.6*FMath::Sin(A),.14,Mz+1.2); }
+        const FVector2D Look[]={{Mx-12.,My-2.},{Mx-12.6,My-.4},{Mx-9.6,My+9.8}}; int n=0; for(const FVector2D& L:Look) { Pawn->AddFolk(n==2?EFigure::Travel:EFigure::Kids,3+n*4,L.X,L.Y,KleedGrond(L.X,L.Y)+.02,n==2?-60.:0.,0.,n%2==0); ++n; }
+    }
+    // The giant ball over the entrance of the stadium, on four lines: two to the light masts, two to weights on the square.
+    if(KitMesh(TEXT("Rail"),TEXT("EilReuzebal"),true)) {
+        const FVector Ball(3812.,0.,90.); constexpr double R=21.; Loose(TEXT("EilReuzebal"),Ball.X,Ball.Y,Ball.Z,0.);
+        for(int k=-2;k<=2;k++) { const double High=k*8.2,Half=FMath::Sqrt(R*R-High*High); Walls.push_back({Ball.X,Ball.Y,Half*.92,Half*.52,Ball.Z+High+4.1,Ball.Z+High-4.1}); Walls.push_back({Ball.X,Ball.Y,Half*.52,Half*.92,Ball.Z+High+4.1,Ball.Z+High-4.1}); }
+        const FVector Ends[]={{at::SX(692.),at::SY(-54.),54.3},{at::SX(692.),at::SY(54.),54.3},{3797.,-31.,Terrain(3797.,-31.)+1.1},{3806.,34.,Terrain(3806.,34.)+1.1}};
+        for(const FVector& E:Ends) {
+            const FVector Way=(E-Ball).GetSafeNormal(),From=Ball+Way*(R-.3); const bool bLow=E.Z<20.; Put(Cylinder,0xc9ced0,(From+E)*.5,{.18,.18,(E-From).Size()},FRotationMatrix::MakeFromZ(E-From).Rotator()); Put(Cylinder,0xffc91f,From+Way*.4,{2.,2.,1.2},FRotationMatrix::MakeFromZ(Way).Rotator());
+            if(bLow) { Put(Cylinder,0xffc91f,{E.X,E.Y,E.Z-.75},{2.8,2.8,1.7}); KleedPaal(E.X,E.Y,1.35,E.Z+.1); Mark(E.X,E.Y,2.4,2.4,0.,8); }
+        }
+        Show.Blinks.Add({Ball+FVector(0.,0.,R+.5),2,2.4,2.2,0.,.5});
+    }
+    // The present on the hill of the fair, and what flies out of it.
+    if(KitMesh(TEXT("Rail"),TEXT("EilTros"),true)) {
+        const double Px=-906.,Py=1764.,Pz=Terrain(Px,Py)-.1; Loose(TEXT("EilTros"),Px,Py,Pz,0.); Mark(Px,Py,24.,24.,0.,8); Walls.push_back({Px,Py,4.1,4.1,Pz+4.9}); Walls.push_back({Px,Py,4.35,4.35,Pz+6.4,Pz+4.9});
+        static const double Tros[][4]={{0,0,73,7.4},{-13.5,3,62,6.4},{12.5,-4,61,6.6},{3,13.5,58.5,6.},{-2.5,-13.5,57.5,6.2},{-15.5,-10.5,48.5,5.2},{15.5,9.5,47,5.3},{-12,14,46,5.},{13,-16,45,4.9},{0,1,46,5.6}};
+        for(const auto& B:Tros) for(double S:{-1.,1.}) Walls.push_back({Px+B[0],Py+B[1],B[3]*(S>0.?.86:.5),B[3]*(&B==&Tros[0]?.45:S>0.?.5:.86),Pz+B[2]+B[3]*.8,Pz+B[2]-B[3]*.9});
+        Show.Blinks.Add({{Px,Py,Pz+84.},2,2.,2.2,0.,.5}); int n=0; for(const FVector2D& L:{FVector2D(-7.4,-3.),FVector2D(-7.9,-1.2),FVector2D(-5.,-8.6)}) { Pawn->AddFolk(n==2?EFigure::Town:EFigure::Kids,9+n*5,Px+L.X,Py+L.Y,KleedGrond(Px+L.X,Py+L.Y)+.02,n==2?60.:10.,0.,n%2==0); ++n; }
+    }
     // Over the back of the dragon a light runs after its train, from one end of the line to the other.
     const double Long=DragonLength(); const int Many=int(Long/13.);
     for(int k=0;k<Many;k++) { const TrackPoint P=DragonAt(Long*k/Many); if(P.z>9.) Show.Blinks.Add({{P.x-P.ux*2.7,P.y-P.uy*2.7,P.z-P.uz*2.7},0,.85,2.8,-double(k%8)/8.,.38}); }

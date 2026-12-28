@@ -159,7 +159,7 @@ const Lot Lots[ParkedCount]={
     {{"Schoolbus","Bus"},Stand("schoolbus")},
     {{"Taxi"},Stand("taxi")},
     {{"Balloon"},{52.,-330.,0.,0.}},                                      // hilltop
-    {{"Ecureuil","Chopper"},{at::VX(-250.),at::VY(-40.),Ground,0.}},                      // tower helipad, placed by the world
+    {{"Ecureuil","Chopper"},{at::VX(-250.),at::VY(-24.),Ground,0.}},                      // the world puts it on the roof of its tower; until then beside the building
     {{"Porsche911","SportGT"},Stand("porsche")},
     {{"Raptor","Suv"},{FarmX-50.,FarmY-230.,Ground,-Tau*.25}},
     {{"Borismaster","Scania","Van"},Stand("borismaster")},
@@ -174,9 +174,9 @@ const Lot Lots[ParkedCount]={
     {{"Boeing747","Liner"},{JumboX,JumboY,Ground,Tau*.5+.45}},            // its own apron, nose to the runway
     {{"LaFerrari","SportGT"},{at::PX(-1285.),at::PY(114.),Ground,0.}},
     {{"Rally","Rio"},{FarmX-50.,FarmY-218.,Ground,-Tau*.25}},
-    {{"Crossmotor","Quad","Buggy"},{at::SX(620.8),at::SY(-17.),Ground,-Tau*.25}},
+    {{"Crossmotor","Quad","Buggy"},{at::SX(620.8),at::SY(-43.),Ground,-Tau*.25}},
     {{"HotRod","Kever","Rio"},{at::SX(852.),at::SY(96.),Ground,0.}},
-    {{"Tecnomar","Boat"},{PierX+22.,165.,.13,Tau*.25}},
+    {{"Tecnomar","Boat"},{PierX+32.,151.4,.13,Tau*.5}},                    // along the back of the jetty of the boats: he steps into it (IslandVeer.cpp)
     // The far corners.
     {{"Kart","Buggy"},{at::KX(-599.),at::KY(48.),Ground,Tau*.25}},                      // 34 fairground
     {{"Tractor","Buggy"},{FarmX+16.,FarmY+94.,Ground,-Tau*.25}},                 // 35 farm yard
@@ -190,7 +190,7 @@ const Lot Lots[ParkedCount]={
     {{"Boat"},{at::vulkaanstrand.X(2888.),at::vulkaanstrand.Y(2252.),.13,Tau*.625}},
     {{"Duikboot","Boat"},{TreasureX,TreasureY-184.,.13,-Tau*.25}},                    // 44 treasure island jetty
     {{"Quad","Buggy"},{CastleX,CastleY-62.,Ground,Tau*.25}},           // 45 castle gate
-    {{"Yacht","Boat"},{CastleX,CastleY-162.,.13,-Tau*.25}},
+    {{"Yacht","Boat"},{CastleX,CastleY-164.,.13,-Tau*.25}},           // its stern just clear of the quay
     {{"Chopper"},{RigX+8.,RigY,RigDeck,0.}},                               // 47 platform at sea
     {{"MonsterTruck","Buggy"},{SummitX-61.,SummitY,SummitTop+14.,0.}},     // 48 summit: on the platform, in front of the run-in
     {{"Quad","Buggy"},{TreasureX+30.,TreasureY-40.,Ground,0.}},            // 49 treasure island
@@ -1078,7 +1078,7 @@ double Game::Sunk(double x,double y,double z,double radius) const
 
 bool Game::Hits(const Pose& from,double x,double y,double z,double radius,bool built,bool rides) const
 {
-    bool found=(built && toybox.Solid(x,y,z,radius,1.6,&from)) || dinos.Solid(x,y,z,radius,1.6,&from) || dieren.Solid(x,y,z,radius,1.6,&from) || schat.Solid(*this,x,y,z,radius,1.6,&from) || stadion.Solid(x,y,z,radius,&from) || rail.hef.Solid(x,y,z,radius,&from) || werf.Solid(x,y,z,radius,1.6,&from) || dorp.Solid(x,y,z,radius,1.6) || tocht.Solid(x,y,z,radius,1.6,&from) || blokken.Solid(x,y,z,radius,1.6,&from) || space.Solid(x,y,z,radius,1.6,&from) || pencil.Solid(x,y,z,radius,1.6,&from) || regie.Solid(x,y,z,radius,1.6,&from);
+    bool found=(built && toybox.Solid(x,y,z,radius,1.6,&from)) || dinos.Solid(x,y,z,radius,1.6,&from) || dieren.Solid(x,y,z,radius,1.6,&from) || schat.Solid(*this,x,y,z,radius,1.6,&from) || stadion.Solid(x,y,z,radius,&from) || rail.hef.Solid(x,y,z,radius,&from) || werf.Solid(x,y,z,radius,1.6,&from) || dorp.Solid(x,y,z,radius,1.6,&from) || tocht.Solid(x,y,z,radius,1.6,&from) || blokken.Solid(x,y,z,radius,1.6,&from) || space.Solid(x,y,z,radius,1.6,&from) || pencil.Solid(x,y,z,radius,1.6,&from) || regie.Solid(x,y,z,radius,1.6,&from);
     const bool walker=radius<.5;     // every ride is wider
     double sunk=-1.;                 // how deep he is in what he touches already: looked up when it matters
     crash.Walls(walls).Near(x,y,radius,[&](int i) {
@@ -2105,7 +2105,7 @@ void Game::Move(const Control& c,double dt)
     if (foot && (hockey.mine>=0 || reading.on || helming || dek.Step(*this,c,dt) || golf.Step(*this,c,dt) || toneel.Step(*this,c,dt) || speel.Step(*this,c,dt) || kast.Step(*this,c,dt) || drijf.Step(*this,c,dt) || slaap.Step(*this,c,dt) || Reign(c,dt))) return;
     if (foot && Carried(c,dt)) return;
     const bool stood=foot && !airborne;
-    if (foot) { crash.Tread(prev,dt); Stroll(c,dt); }
+    if (foot) { crash.Tread(prev,dt); Control way=c; if(stood && !wens.oud) stuurhand.voet.Step(*this,way,dt); Stroll(way,dt); }      // where he gets nowhere: round it (IslandHulpVoet.cpp)
     else if (plane) { if(!wagens.Looping(*this,dt)) Fly(c,dt); }
     else if (heli) Hover(c,dt);
     else if (car) {
@@ -2131,6 +2131,7 @@ void Game::Move(const Control& c,double dt)
     const auto sole=[&](double x,double y) {
         const double high=max(p.z,prev.z),f=Stand(x,y,high);
         if(f<=high+2.2) return f;
+        if(const double on=werf.Floor(x,y,high,-99.);on>high-.6) return on;       // under a bridge on the deck of a boat
         const double low=Terrain(x,y);
         const bool below=high>=1.3 && f-low>3. && f<=Surface(x,y)+.01;        // with room between him and the deck
         if(f<=high+4.7 && !below) return f;
@@ -2206,7 +2207,8 @@ void Game::Move(const Control& c,double dt)
         if(step(go[axis],0.,false,under)) { moved(go[axis],0.,under); return; }
         // Caught on the edge of a doorway or a post: he slips around it when there is room right beside it.
         const double ahead=go[axis],side=go[1-axis],way=ahead<0.?-1.:1.,pace=abs(ahead);
-        if(stood && pace>.004) {
+        // (From standing still his first step is shorter the more pictures a second: with a fixed .004 m nothing helped him past a doorpost above seventy of them.)
+        if(stood && pace>(wens.oud?.004:14.4*dt*dt)) {
             // Right in front of a tree or a lamp post he walks round it as well: that is no wall.
             const double fx=axis?-way*ey:way*ex,fy=axis?way*ex:way*ey;
             const int most=Slim(prev.x+fx*.35,prev.y+fy*.35,prev.z,body)?20:6;
@@ -2230,6 +2232,7 @@ void Game::Move(const Control& c,double dt)
             moved(-way*.045,side,under);
             return;
         }
+        if(stood && !wens.oud && stuurhand.voet.Hop(*this,prev,dx,dy)) return;                     // a low step: up he hops (IslandHulpVoet.cpp)
         settle(prev.x,prev.y,sole(prev.x,prev.y));
         p.speed=0.;
     };

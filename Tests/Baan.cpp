@@ -50,9 +50,9 @@ int main()
             const double off=v*(road.half-1.1),x=p.x+ax*s-ay*off,y=p.y+ay*s+ax*off; ++looked;
             if(city.At(x,y)) continue;
             // The road of the country, from where the city's asphalt ends (wijk::Crust) as far as its own half width goes.
-            bool on=false,mine=false; double away=0.,along=0.; int which=-1;
+            bool on=false,mine=false; double away=0.,along=0.,near=1.e9; int which=-1;      // near: to the edge of its asphalt. A lane of a broad road passes the middle of a narrow one that begins there
             if(wijk::Planned(x,y)) for(const auto& n:wijk::Of(wijk::TownAt(x,y)).nodes) on|=n.ring>0. && std::hypot(n.x-x,n.y-y)<n.ring+.6;       // the line of the map goes over a roundabout, the cars go round it
-            if(!on) for(size_t w=0;w<all.size();w++) if(all[w].rank<3) { const auto& l=all[w].line; for(size_t k=0;k+1<l.size();k++) { if(std::abs(l[k].x-x)>40. || std::abs(l[k].y-y)>40.) continue; const double dx=l[k+1].x-l[k].x,dy=l[k+1].y-l[k].y,t=std::clamp(((x-l[k].x)*dx+(y-l[k].y)*dy)/std::max(1.e-9,dx*dx+dy*dy),0.,1.),d=std::hypot(x-l[k].x-t*dx,y-l[k].y-t*dy); if(d<all[w].half+3. && (which<0 || d<away)) { which=int(w); away=d; along=all[w].run[k]+(all[w].run[k+1]-all[w].run[k])*t; } } }
+            if(!on) for(size_t w=0;w<all.size();w++) if(all[w].rank<3) { const auto& l=all[w].line; for(size_t k=0;k+1<l.size();k++) { if(std::abs(l[k].x-x)>40. || std::abs(l[k].y-y)>40.) continue; const double dx=l[k+1].x-l[k].x,dy=l[k+1].y-l[k].y,t=std::clamp(((x-l[k].x)*dx+(y-l[k].y)*dy)/std::max(1.e-9,dx*dx+dy*dy),0.,1.),d=std::hypot(x-l[k].x-t*dx,y-l[k].y-t*dy); if(d<all[w].half+3. && d-all[w].half<near) { which=int(w); near=d-all[w].half; away=d; along=all[w].run[k]+(all[w].run[k+1]-all[w].run[k])*t; } } }
             if(which>=0) { const CountryRoad& w=all[size_t(which)]; mine=true; on=away<w.half+.4; const Waypoint mid=RoadAt(w,along); if(on && wijk::Planned(mid.x,mid.y) && wijk::Crust(mid.x,mid.y)>0.) on=false; for(const auto& g:brug::Overgangen().gat) on|=g.weg==which && along>=g.van-1. && along<=g.tot+1.; }
             if(on) continue;
             if(std::abs(y+90.)<11.7 && x>871. && x<wijk::Place("nieuw/poort-west").x) continue;            // the boulevard over the great bridge

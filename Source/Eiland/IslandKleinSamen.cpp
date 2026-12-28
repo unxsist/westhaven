@@ -111,7 +111,11 @@ void Samen1::Step(Game& g,double dt)
         if(Weg4(q.at,r.at)>40.) { u=1.; }
         v=r; v.is=true; v.at=Meng(q.at,r.at,u); v.hand=Meng(q.hand,r.hand,u); v.maat=q.maat+(r.maat-q.maat)*u; v.til=q.til+(r.til-q.til)*u; v.yaw=Wrap(q.yaw+Wrap(r.yaw-q.yaw)*u);
         if(r.wat && q.wat==r.wat && q.nr==r.nr) { v.ahead=Recht4(Meng(q.ahead,r.ahead,u)); v.up=Recht4(Meng(q.up,r.up,u)); if(std::abs(r.getal-q.getal)<1.5) v.getal=q.getal+(r.getal-q.getal)*u; } else if(r.wat) { v.ahead=Recht4(r.ahead); v.up=Recht4(r.up); }
-        if(v.bij==g.words.me && v.bij>=0 && !k.Muisje()) houdt=i;
+        // Where he walks comes along another line, that runs a little ahead of this one or behind it: his hand goes with the figure that is drawn, or whoever sits in it floats beside it as he walks.
+        if(const auto& f=g.company.all[size_t(i)]; f.here && !f.rides && !f.guest && v.maat>.5 && std::hypot(f.x-v.at.x,f.y-v.at.y)<(v.maat>2.?14.:3.)) {
+            const double w=Wrap(f.yaw-v.yaw),c=std::cos(w),s=std::sin(w),hx=v.hand.x-v.at.x,hy=v.hand.y-v.at.y; v.at.x=f.x; v.at.y=f.y; v.yaw=f.yaw; v.hand.x=f.x+hx*c-hy*s; v.hand.y=f.y+hx*s+hy*c;
+        }
+        if(v.bij==g.words.me && v.bij>=0 && !k.Muisje()) { houdt=i; g.company.all[size_t(i)].solid=0.; }      // whoever sits in his hand does not push him aside
     }
     // The feet of a giant beside him: he slides aside, softly and in time.
     if(!k.Reus() && bij<0 && g.active==Foot && (k.on || !g.Hauled())) for(const Vriend& v:al) if(v.is && v.maat>3.) {

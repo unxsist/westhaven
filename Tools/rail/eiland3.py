@@ -53,21 +53,20 @@ def veer(p, soort):
     for k in range(6):
         t = k * PI / 3; q.cyl((0, 0, 0), (0, (R_ + .10) * math.cos(t), (R_ + .10) * math.sin(t)), .018, "hout", "#8a5a33", 7)
     q.ball((0, 0, 0), .06, "messing", WHITE, 10, 6); p.put(q, [(-3.86, 0, 1.72)]); pinguin(p, (-4.45, 0, .95))
-    # a roof with stripes on six poles, bulbs along its edge
-    x0, x1, n = -5.4, -1.35, 7; xs = np.linspace(x0, x1, n + 1); t = np.linspace(-1, 1, 11); boog = lambda x: [(x, 1.98 * v, 3.10 + .42 * (1 - v * v)) for v in t]
-    for i in range(n):
-        P = np.array([boog(xs[i]), boog(xs[i + 1])]); k = np.cross(P[1, 5] - P[0, 5], P[0, 6] - P[0, 5]); p.sheet(P, "stof", WIT if i % 2 else A, None, True, flip=k[2] < 0); p.sheet(P - [0, 0, .03], "stof", CREAM, None, True, flip=k[2] > 0)
-        for s in (-1, 1):
-            m = (xs[i] + xs[i + 1]) / 2; w = xs[i + 1] - xs[i]; p.sheet(np.array([[(xs[i], s * 1.985, 3.11), (xs[i] + .001, s * 1.99, 2.94)], [(m, s * 1.985, 3.11), (m, s * 1.99, 2.82)], [(xs[i + 1], s * 1.985, 3.11), (xs[i + 1] - .001, s * 1.99, 2.94)]]), "stof", WIT if i % 2 else A, None, True, two=True)
-            p.ball((m, s * 2.02, 3.13), .065, "lamp", rgb(("#fff1c4", "#ffd2e4", "#c9f0ff")[i % 3]), 9, 6)
-    for x, w in ((-4.9, 1.70), (-1.5, 1.86)):
-        for s in (-1, 1):
-            p.cyl((x, s * w, .95), (x, s * w, 3.16), .05, "lak", WIT, 10)
-    for x in (-4.4, -2.4):
-        p.ball((x, 0, 3.36), .10, "lamp", rgb("#ffe9c0"), 10, 6)
-    # what he sails to stands on the roof
+    # Two arches with strings of flags and bulbs between them, and no cloth: his camera hangs right there, behind and above him, and a roof came between him and it at every wave.
+    for x, w, h in ((-5.30, 1.42, 4.15), (-1.45, 1.92, 4.15)):
+        p.pipe([(x, -w, .95), (x, -w, h - .5), (x, -w + .12, h - .16), (x, -w + .45, h), (x, w - .45, h), (x, w - .12, h - .16), (x, w, h - .5), (x, w, .95)], .06, "lak", WIT if x < -2 else A, 12)
+        for k in range(7):
+            p.ball((x, -w + .45 + k * (2 * w - .9) / 6, h + .11), .065, "lamp", rgb(("#fff1c4", "#ffd2e4", "#c9f0ff")[k % 3]), 9, 6)
+    for s in (-1, 1):
+        at = lambda k: np.array([-5.30 + 3.85 * k, s * (1.42 + .50 * k), 3.72 - .9 * k * (1 - k)]); p.pipe([at(k) for k in np.linspace(0, 1, 9)], .014, "chroom", WHITE, 5)
+        for i in range(8):
+            c, d = at((i + .22) / 8), at((i + .86) / 8); m = (c + d) / 2 - [0, 0, .34]; T = np.array([c, d, m]); q = (A, WIT, B, GEEL)[i % 4]
+            for g in (.006, -.006):
+                P = T + [0, g, 0]; p.add("stof", P, np.array([(0, 1, 2)] if g * s > 0 else [(0, 2, 1)]), None, None, rgb(q)); 
+    # what he sails to stands on the arch at the back
     if soort == "Bal":
-        p.cyl((-5.62, 0, .95), (-5.62, 0, 4.3), .07, "lak", WIT, 12); voetbal(p, (-5.62, 0, 5.05), .80)
+        voetbal(p, (-5.30, 0, 5.02), .84)
     else:
         q = Part(); R_ = 1.15
         for y in (-.12, .12):
@@ -80,7 +79,7 @@ def veer(p, soort):
         q.cyl((0, -.2, 0), (0, .2, 0), .09, "chroom", WHITE, 12)
         for y in (-.18, .18):
             q.cyl((0, y, 0), (-.55, y * 1.6, -1.45), .04, "lak", B, 8); q.cyl((0, y, 0), (.55, y * 1.6, -1.45), .04, "lak", B, 8)
-        q.cyl((0, 0, -1.4), (0, 0, -3.75), .07, "lak", WIT, 12); p.put(q, [(-5.62, 0, 4.75)])
+        p.put(q, [(-5.30, 0, 5.62)])
     for s in (-1, 1):                                                  # life rings
         for x in (-2.0,):
             q = Part()
@@ -272,16 +271,16 @@ def huis(p):
     for i in range(0, len(L), 2):
         q = Part(); q.box(-.09, .09, -.55, .55, .0, .07, "hout", "#5a4632", 0); p.put(q, [(*L[i], 0)], yaw=math.atan2(nx[i, 1], nx[i, 0]))
     # ---- inside
-    vl = "#2b2140"; p.box(-W + .2, W - .2, .1, D - .2, -.4, .012, "beton", "#3a3350", 0); p.box(-W + .3, W - .3, .3, D - .3, H - .02, H + .12, "lak", "#141028", 0)
+    vl = "#2b2140"; p.box(-W + .2, W - .2, .1, D - .2, -.4, .012, "beton", "#3a3350", 0); p.box(-W + .3, W - .3, .3, D - .3, H - .02, H + .12, "stof", "#141028", 0)
     for x, c in ((-W + .33, "#23306a"), (W - .33, "#23306a")):
-        p.box(x - .03, x + .03, .3, D - .3, 0, H, "lak", c, 0)
-    p.box(-W + .3, W - .3, D - .36, D - .3, 0, H, "lak", "#2a2458", 0)
+        p.box(x - .03, x + .03, .3, D - .3, 0, H, "stof", c, 0)
+    p.box(-W + .3, W - .3, D - .36, D - .3, 0, H, "stof", "#2a2458", 0)
     for a, b in ((-W + .3, -11.9), (-8.5, 8.5), (11.9, W - .3)):
-        p.box(a, b, .0, .06, 0, H, "lak", "#2a2458", 0)
+        p.box(a, b, .0, .06, 0, H, "stof", "#2a2458", 0)
     for s in (-1, 1):
-        p.box(s * 10.2 - 1.7, s * 10.2 + 1.7, 0, .06, 3.05, H, "lak", "#2a2458", 0)
+        p.box(s * 10.2 - 1.7, s * 10.2 + 1.7, 0, .06, 3.05, H, "stof", "#2a2458", 0)
     for x, y0, y1, c in ((6.8, .06, 13.4, "#3a2a6a"), (0, 6.6, D - .3, "#1f4a4a"), (-6.8, .06, 13.4, "#5a2a52")):
-        p.box(x - .1, x + .1, y0, y1, 0, H, "lak", c, 0); e = y1 if y0 < 1 else y0; p.box(x - .16, x + .16, e - .12, e + .12, 0, H, "lak", LILA, .03)
+        p.box(x - .1, x + .1, y0, y1, 0, H, "stof", c, 0); e = y1 if y0 < 1 else y0; p.box(x - .16, x + .16, e - .12, e + .12, 0, H, "stof", LILA, .03)
         for f in (-1, 1):
             p.box(min(x + f * .1, x + f * .13), max(x + f * .1, x + f * .13), y0, y1, 1.0, 1.10, "lak", LILA, 0)
     for i in range(110):                                               # stars on the ceiling that always give light
@@ -354,12 +353,12 @@ def kar(p):
     p.ball((1.13, 0, .62), .13, "lamp", rgb("#ffb347"), 14, 9); turned(p, [(.10, 0), (.16, .02), (.16, .06), (.12, .08)], (1.04, 0, .62), "x", "messing", WHITE, 18)
 
 
-LOOSE = ("EilVeerBal", "EilVeerRad", "EilSteiger", "EilLoopbrug", "EilGeest", "EilReus", "EilPompoen", "EilSpin", "EilSpookhuis", "EilSpookdeur", "EilSpookkar")
+LOOSE = ("EilVeerBal", "EilVeerRad", "EilSteiger", "EilLoopbrug", "EilGeest", "EilMonster", "EilPompoen", "EilSpin", "EilSpookhuis", "EilSpookdeur", "EilSpookkar")
 
 
 def make(parts, seats):
     veer(parts["EilVeerBal"], "Bal"); veer(parts["EilVeerRad"], "Rad"); steiger(parts["EilSteiger"]); loopbrug(parts["EilLoopbrug"])
-    geest(parts["EilGeest"]); reus(parts["EilReus"]); pompoen(parts["EilPompoen"]); spin(parts["EilSpin"]); huis(parts["EilSpookhuis"]); deurtje(parts["EilSpookdeur"]); kar(parts["EilSpookkar"])
+    geest(parts["EilGeest"]); reus(parts["EilMonster"]); pompoen(parts["EilPompoen"]); spin(parts["EilSpin"]); huis(parts["EilSpookhuis"]); deurtje(parts["EilSpookdeur"]); kar(parts["EilSpookkar"])
 
 
 def views(parts, out):
@@ -367,5 +366,5 @@ def views(parts, out):
     look_at(scene([(P["EilVeerBal"], (0, 0, 0)), (P["EilVeerRad"], (3, 7.5, 0)), (P["EilSteiger"], (0, -3.8, 0), 180), (P["EilLoopbrug"], (0, -8.4, .95), 90)]), {"eil_veer": ((15, -13, 4.6), (-1, 0, 2.4), 50), "eil_veer_dek": ((1.6, .5, 2.6), (-5, 0, 1.7), 82)}, out, ground=0)
     D = P["EilSpookdeur"]; deur = [(D, (s * 10.2 - 1.7, -.02, 0), 90 - 90) for s in (-1, 1)]; g = P["EilGeest"]
     tab = [(g, (12.5, 18.4, .9), -90), (g, (.95, 1.7, .1), 90), (g, (-.95, 1.7, .1), 90), (g, (-6.1, 9.0, .5), 50), (g, (-6.2, 11.2, .5), -40), (g, (-12.4, 9.9, 1.1), 0), (g, (-13.0, 2.2, .4), 20), (g, (-7.6, 2.2, .4), 160), (P["EilSpin"], (-1.6, 13.2, 2.7), 180)]
-    look_at(scene([(P["EilSpookhuis"], (0, 0, 0)), (P["EilReus"], (6.7, 3.6, 6.9), -90)] + tab + [(P["EilSpookkar"], (2 - 2.2 * i, -2.0, 0), 0) for i in range(2)]), {"eil_spook": ((-9, -27, 3.2), (0, 4, 6.4), 62), "eil_spook_zij": ((-34, -20, 15), (0, 8, 5), 50), "eil_spook1": ((10.2, 1.4, 1.7), (11.4, 12, 1.9), 80), "eil_spook2": ((3.4, 16.4, 1.7), (3.0, 6, 1.4), 84), "eil_spook3": ((-3.4, 3.6, 1.7), (-4.2, 12, 1.6), 84), "eil_spook4": ((-10.2, 16.4, 1.7), (-11.2, 6, 1.4), 84)}, out, ground=-.05)
+    look_at(scene([(P["EilSpookhuis"], (0, 0, 0)), (P["EilMonster"], (6.7, 3.6, 6.9), -90)] + tab + [(P["EilSpookkar"], (2 - 2.2 * i, -2.0, 0), 0) for i in range(2)]), {"eil_spook": ((-9, -27, 3.2), (0, 4, 6.4), 62), "eil_spook_zij": ((-34, -20, 15), (0, 8, 5), 50), "eil_spook1": ((10.2, 1.4, 1.7), (11.4, 12, 1.9), 80), "eil_spook2": ((3.4, 16.4, 1.7), (3.0, 6, 1.4), 84), "eil_spook3": ((-3.4, 3.6, 1.7), (-4.2, 12, 1.6), 84), "eil_spook4": ((-10.2, 16.4, 1.7), (-11.2, 6, 1.4), 84)}, out, ground=-.05)
     look_at(scene([(g, (0, 0, 0)), (P["EilPompoen"], (0, 1, 0)), (P["EilSpin"], (0, 2.3, .6)), (P["EilSpookkar"], (0, -1.6, 0))]), {"eil_geest": ((4.2, -.2, 1.3), (0, .4, .6), 48)}, out, ground=0)

@@ -13,7 +13,7 @@ from werk import *
 import vlak
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-ALL = [m for m in ("stoom", "snel", "panorama", "goederen", "lijn", "halte", "lucht", "brug", "tweede", "goud", "hef", "eiland", "eiland2", "eiland3", "eiland4", "eiland5", "eiland6") if (HERE / (m + ".py")).exists()]
+ALL = [m for m in ("stoom", "snel", "panorama", "goederen", "lijn", "halte", "lucht", "brug", "tweede", "goud", "hef", "eiland", "eiland2", "eiland3", "eiland4", "eiland5", "eiland6", "eiland7") if (HERE / (m + ".py")).exists()]
 names = [m for m in ALL if any(a.startswith(m) for a in argv)] or ALL
 seats = {}
 for m in names:

@@ -567,18 +567,27 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
     if(!g.airborne) { perch=0.; slipX=slipY=0.; }
     const bool tips=std::abs(p.z-was.z)+std::abs(p.pitch-was.pitch)+std::abs(Wrap(p.bank-was.bank))>1e-4;       // standing still, but coming to lie as the ground does
     if(!falls && !tips && p.x==was.x && p.y==was.y && p.yaw==was.yaw && (!wants || std::abs(p.speed)>4.)) return;
-    if(std::hypot(p.x-was.x,p.y-was.y)>6.) return;                       // he was put somewhere else
+    if(std::hypot(p.x-was.x,p.y-was.y)>6.) { inside=0.; through=false; return; }                       // he was put somewhere else
     const Outline& o=OutlineOf(g.Ride());
-    Block near[40]; int which[40],many=0;             // copies: walls, and what stands there without one (from -2 down)
+    // (There were 40 of these. Round a jumbo in a street of houses stand far more, and through the rest it simply went.)
+    constexpr int Most=192;
+    Block near[Most]; int which[Most],many=0;             // copies: walls, and what stands there without one (from -2 down)
+    double along=0.,across=0.;
+    for(int r=0;r<o.count;r++) for(int i=0;i<o.rims[r].count;i++) { along=std::max(along,std::abs(o.rims[r].x[i])); across=std::max(across,std::abs(o.rims[r].y[i])); }
+    const double aheadX=std::cos(p.yaw),aheadY=std::sin(p.yaw);
+    const auto beside=[&](const Block& b) {                                  // within his reach, but beside what he is made of: next to a coach there is nothing to look at ten metres away
+        const double dx=b.x-p.x,dy=b.y-p.y,room=std::hypot(b.halfX,b.halfY)+1.5;
+        return std::abs(dx*aheadX+dy*aheadY)>along+room || std::abs(dy*aheadX-dx*aheadY)>across+room;
+    };
     Walls(g.walls).Near(p.x,p.y,o.reach+.3,[&](int i) {
         const Block& b=g.walls[size_t(i)];
-        if(many==40 || b.top<p.z-o.reach || b.low>p.z+o.reach+6. || b.Away(p.x,p.y)>o.reach+.2) return;
+        if(many==Most || b.top<p.z-o.reach || b.low>p.z+o.reach+6. || b.Away(p.x,p.y)>o.reach+.2 || beside(b)) return;
         for(int k=0;k<many;k++) if(which[k]==i) return;
         which[many]=i; near[many++]=b;
     });
     Posts(p.x,p.y,o.reach+.3,[&](int id,const Frail& f) {
         Block b{};
-        if(many==40 || !Upright(f,b) || b.Away(p.x,p.y)>o.reach+.2) return;
+        if(many==Most || !Upright(f,b) || b.Away(p.x,p.y)>o.reach+.2 || beside(b)) return;
         for(int k=0;k<many;k++) if(which[k]==-2-id) return;
         which[many]=-2-id; near[many++]=b;
     });
@@ -751,7 +760,7 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
         if(std::abs(aground)>.6) { stuck=std::max(stuck,.4); twist+=(clearing*1.5-twist)*(1.-std::exp(-dt*6.)); }
     };
     const Shaft* const shaft=g.wens.oud || g.Sailing()?nullptr:ShaftOf(was);
-    if(!many && !rails && !shore && !shaft) { beach(); return; }
+    if(!many && !rails && !shore && !shaft) { inside=0.; through=false; beach(); return; }
     const double stiff=4.*o.round;                                       // rather aside than round: the wheel stays his
     // Really wedged, and he is trying: two seconds of gas without getting a metre further, while he steers, goes to and fro or sits between two things. A child
     // that cannot get away is worse than a bumper in a hedge, so for as long as it lasts the sides give, slowly and at most this much.
@@ -762,8 +771,10 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
     given=trying?std::min(std::clamp(.15*o.reach,.35,1.3),given+.7*dt):0.;
     yielded=std::max(given,yielded-.2*dt);
     // A bank does not give so soon: along that he comes round by himself.
-    // And what he already stood half inside of, because he called his plane to a wood, holds nothing back at all: there is no way out of it.
-    const auto keep=[&](const Dent& d) { return d.was>std::max(.5,yielded+.1) && !d.shore?std::max(d.was,d.deep):std::max(std::min(d.shore && g.jam<5.?0.:given,d.deep),d.was>.03?std::max(Skin,d.was-(d.shore?std::min(6.,1.+12.*d.was):wants?std::min(2.5,.3+5.*d.was):0.)*dt):Skin); };
+    // And what he already stood half inside of, because he called his plane to a wood, holds nothing back at all: there is no way out of it. That holds for
+    // where he was put, all at once. Where he worked himself in, wedged and trying, it goes on holding him: a jet that had crept half a metre into a
+    // house front went three metres through it.
+    const auto keep=[&](const Dent& d) { return through && d.was>std::max(.5,yielded+.1) && !d.shore?std::max(d.was,d.deep):std::max(std::min(d.shore && g.jam<5.?0.:given,d.deep),d.was>.03?std::max(Skin,d.was-(d.shore?std::min(6.,1.+12.*d.was):wants?std::min(2.5,.3+5.*d.was):0.)*dt):Skin); };
     Dent felt[8];
     int feels=0;
     const auto each=[&](auto&& see) {
@@ -779,6 +790,11 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
         // (Where he comes down onto land in a jump he is over it, not against it.)
         if(shore) Banks(o,p,was,[&](const Dent& d) { if(!g.airborne || (d.was<.3 && Terrain(d.x,d.y)>was.z+Side)) see(d); });
     };
+    {
+        double sunk=0.; each([&](const Dent& d) { if(!d.shore) sunk=std::max(sunk,d.was); });
+        if(sunk>inside+.3) through=true; else if(sunk<.3) through=false;
+        inside=sunk;
+    }
     const auto solve=[&] {
         for(int pass=0;pass<8;pass++) {
             bool any=false;
@@ -796,8 +812,8 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
             if(!any) return true;
         }
         double left=0.;
-        each([&](const Dent& d) { left=std::max(left,d.deep-std::max({.02,d.was,given})); });
-        return left<=.01;
+        each([&](const Dent& d) { left=std::max(left,d.deep-std::max({.03,d.was+1e-4,given+.01})); });        // (a centimetre more than it was, at every step, is half a metre in a second)
+        return left<=0.;
     };
     // A boat that is coming round against a bank does not let its rudder take that back (`aground`, below).
     if(std::abs(aground)>=.4 && g.Sailing() && effort>.4 && std::abs(p.speed)<4. && Wrap(p.yaw-was.yaw)*aground<0.) p.yaw=was.yaw;

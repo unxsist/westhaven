@@ -22,7 +22,7 @@ struct FKleedShow
     TArray<FDancer> Dancers; static constexpr int PopParts=8,PopArms=6; double Flown=0.,Joy=0.,Quiet=0.; bool bStunt=false;      // the stunt park: how high he was in this jump, how glad they are
     static constexpr double StuntX=island::at::PX(-1190.),StuntY=island::at::PY(62.);         // the people on the stands there are counted from here
     double BoatWas[8]{},TrainWas[16]{};                                     // how fast each boat went: it calls when it leaves
-    bool bTried=false,bOld=false,bNew=true,bNear=false,bBowl=false; double Time=0.; int Rode=0;
+    bool bTried=false,bOld=false,bNew=true,bNear=false,bBowl=false; double Time=0.; int Rode=0,Aboard=-1;
     void Step(AIslandPilot& P,double Dt);
     void Traffic(AIslandPilot& P);                           // the crossing of the little train and the cars: who waits for whom
 private:
