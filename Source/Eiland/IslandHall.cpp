@@ -92,7 +92,7 @@ void AIslandPilot::PoseShowroom(double Dt)
     }
 
     // ---- The colour: a new one runs over it from nose to tail behind a line of light.
-    const int Tint=ShelfPaint>=0?PaintAt(ShelfPaint):M.paint;
+    const int His=ShelfPaint>=0 || !Shelf.IsValidIndex(ShelfIndex)?-1:CadeauVerf(Shelf[ShelfIndex]), Tint=ShelfPaint>=0?PaintAt(ShelfPaint):His>=0?His:M.paint;
     if(R.Paint!=Tint) {
         const int Old=R.Paint;
         R.Paint=Tint;

@@ -7,6 +7,14 @@ namespace gevel
 {
 const FShape* Find(const FString& Id) { for(const FShape& Each:Shapes) if(Id==Each.Id) return &Each; return nullptr; }
 const FSpot* SpotOf(const FShape& S,const TCHAR* Id) { for(int k=0;k<S.NumSpots;k++) if(!FCString::Strcmp(S.Spots[k].Id,Id)) return &S.Spots[k]; return nullptr; }
+// How high box k of a building really holds him: to its drawn roof, not to the edge or the ridge of it (Tools/Daken.cpp; what rises above that comes in IslandSolid.cpp).
+struct FKap { const TCHAR* Id; int Box; float Top; };
+const FKap Kappen[]={
+#define KAP(Id,Box,Top) {TEXT(Id),Box,Top},
+#include "IslandDakKap.inl"
+#undef KAP
+};
+float Kap(const FShape& S,int Box) { for(const FKap& K:Kappen) if(K.Box==Box && !FCString::Strcmp(K.Id,S.Id)) return FMath::Min(K.Top,S.Boxes[Box].Top); return S.Boxes[Box].Top; }
 // Every lift needs a name of its own (the cages look for it).
 const char* const LiftNames[]={"gevellift0","gevellift1","gevellift2","gevellift3","gevellift4","gevellift5","gevellift6","gevellift7","gevellift8","gevellift9","gevellift10","gevellift11",
     "gevellift12","gevellift13","gevellift14","gevellift15","gevellift16","gevellift17","gevellift18","gevellift19","gevellift20","gevellift21","gevellift22","gevellift23","gevellift24","gevellift25","gevellift26","gevellift27"};
@@ -54,7 +62,7 @@ bool FIslandBuilder::Gevel(const char* Name,const FVector2D& Front,double Yaw,do
         Pawn->Game.walls.back().deck=bDeck;
         return int(Pawn->Game.walls.size())-1;
     };
-    for(int k=0;k<S.NumBoxes;k++) { const FBox3& B=S.Boxes[k]; Hold(B.X0,B.X1,B.Y0,B.Y1,B.Top,B.Low>0.f || (B.bDeck && B.Low<0.f)?Z+B.Low:-1.e9,B.bDeck); }
+    for(int k=0;k<S.NumBoxes;k++) { const FBox3& B=S.Boxes[k]; Hold(B.X0,B.X1,B.Y0,B.Y1,gevel::Kap(S,k),B.Low>0.f || (B.bDeck && B.Low<0.f)?Z+B.Low:-1.e9,B.bDeck); }
     for(int k=0;k<S.NumGlims;k++) { const FGlim& G=S.Glims[k]; Lantern(At(G.X,G.Y,G.Z),FLinearColor(G.R,G.G,G.B),G.Power,G.Size); }
     if(S.Roof[3]>0.f) Tops.Add(FTop{At(S.Roof[0],S.Roof[1],S.Roof[2]),double(S.Roof[3]),true});
     // Where the pavement lies lower than a door: stone steps down to it, as many as it takes.

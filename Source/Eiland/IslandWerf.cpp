@@ -40,6 +40,7 @@ static void Lay(Way& w,const std::vector<V>& c,const std::vector<double>& round,
     Measure(w);
 }
 void Way::Set(const std::vector<V>& corners,double round,bool closed) { Lay(*this,corners,std::vector<double>(corners.size(),round),closed); }
+void Way::Trace(const std::vector<V>& points) { p=points; loop=true; p.push_back(p.front()); Measure(*this); }
 
 At Way::On(double s) const
 {
@@ -82,9 +83,10 @@ static std::vector<double> Drive(double whole,const std::vector<Halt>& halts,dou
     return out;
 }
 
+using Pendel_=island::Pendel;
 const Shape& Of(What w)
 {
-    static const Shape all[]={{1.5,1.7,.78,2.1,0.},{4.2,4.2,1.2,2.9,0.},{4.7,10.4,1.28,3.5,0.},{4.6,4.6,2.5,11.,0.},{2.3,1.3,.70,2.2,0.}};
+    static const Shape all[]={{1.5,1.7,.78,2.1,0.},{4.2,4.2,1.2,2.9,0.},{4.7,10.4,1.28,3.5,0.},{4.6,4.6,2.5,11.,0.},{2.3,1.3,.70,2.2,0.},{Pendel_::Nose,Pendel_::Tail,Pendel_::Half,2.4,0.},{island::veer::Nose,island::veer::Tail,island::veer::Half,3.4,0.},{island::spook::Nose,island::spook::Tail,island::spook::Half,1.3,0.}};
     return all[size_t(w)];
 }
 // A wagon of the baggage train: he can stand on its floor.
@@ -94,14 +96,14 @@ At Rider::Pose(int wagon) const
 {
     // The front and the back of it lie on the way; what is between them cuts the corner a little, as real wheels do.
     const Shape& k=Of(what);
-    const double mid=s-(wagon?3.45+(wagon-1)*gap:0.),fore=wagon?1.2:k.front*.62,aft=wagon?1.2:k.back*.62;
+    const double mid=s-(wagon?(what==What::Pendel || what==What::Spook?gap:3.45)+(wagon-1)*gap:0.),fore=wagon?1.2:k.front*.62,aft=wagon?1.2:k.back*.62;
     const At a=way.On(mid+fore),b=way.On(mid-aft);
     At q; const double t=aft/(fore+aft);
     q.x=b.x+(a.x-b.x)*t; q.y=b.y+(a.y-b.y)*t; q.z=b.z+(a.z-b.z)*t; q.yaw=std::atan2(a.y-b.y,a.x-b.x);
     return q;
 }
 
-static void Plan(Rider& r,double round,double up=1.4,double down=1.8)
+void Plan(Rider& r,double round,double up,double down)
 {
     const double whole=r.way.Long(); const double grid=.25; const size_t n=size_t(whole/grid)+1;
     std::vector<double> limit(n,r.top);
@@ -207,6 +209,7 @@ void Werf::Settle(const Game& g)
         fork.halts={{Near_(fork.way,x+9.,y),6.},{Near_(fork.way,x,y),5.}};
         Plan(fork,40.); fork.phase=i*13.; riders.push_back(fork);
     }
+    pendel.Lay(*this); veer::Lay(*this); spook::Lay(*this);
     for(Rider& r:riders) r.s=r.when.S(clock+r.phase);
     // The boxes of his own crane: on the quay behind it.
     for(int i=0;i<7;i++) boxes.push_back({E+25.5,Y+40.+(i%3)*13.6-6.,kade+(i>=6?2.6:i>=3 && i<5?2.6:0.),PI_*.5,i,false,0.});
@@ -227,18 +230,22 @@ void Werf::Look(const Game& g)
     for(size_t i=0;i<g.fleet.size();i++) {
         if(int(i)==g.active || i==size_t(Foot)) continue;
         const Pose& q=g.fleet[i];
-        if((awakeField && std::abs(q.x-at::VX(480.))<170. && std::abs(q.y-at::VY(-20.))<90.) || (awakePort && std::abs(q.x-PortEdge-60.)<110. && std::abs(q.y-PortY)<240.)) blobs.push_back({q.x,q.y,g.Ride(Vehicle(i)).length*.42,q.z});
+        if((awakeField && ((std::abs(q.x-at::VX(480.))<170. && std::abs(q.y-at::VY(-20.))<90.) || (std::abs(q.x-Pendel::X(945.))<165. && std::abs(q.y-Pendel::Y(-1077.))<160.))) || (awakePort && std::abs(q.x-PortEdge-60.)<110. && std::abs(q.y-PortY)<240.)) blobs.push_back({q.x,q.y,g.Ride(Vehicle(i)).length*.42,q.z});
     }
+    // The boats between the islands and the train of the ghosts: awake when he is near one; what he left lying in the water is in their way too.
+    awakeRide=false; for(const Rider& r:riders) if(veer::Mine(r.what)) { const At q=r.Pose(); if(!Close(q.x,q.y,260.)) continue; awakeRide=true; if(r.what==What::Veer) for(size_t i=0;i<g.fleet.size();i++) if(int(i)!=g.active && i!=size_t(Foot)) { const Pose& f=g.fleet[i]; if(f.z<.7 && std::abs(f.x-q.x)<60. && std::abs(f.y-q.y)<60.) blobs.push_back({f.x,f.y,g.Ride(Vehicle(i)).length*.42,f.z}); } }
+    for(Rider& r:riders) if(r.what==What::Veer) { const At q=r.Pose(); r.room=Close(q.x,q.y,320.)?veer::Clear(g,r):1.e9; }
     for(const Box& b:boxes) if(!b.held && b.z<7.) for(double k:{-4.4,0.,4.4}) blobs.push_back({b.x+k*std::cos(b.yaw),b.y+k*std::sin(b.yaw),1.4,b.z});
 }
 
 // Is something within `reach` metres before its front? `gap`: how far it is.
-bool Werf::Taken(const At& a,double front,double half,double reach,double& gap) const
+bool Werf::Taken(const At& a,double front,double half,double reach,double& gap,bool boards) const
 {
     const double c=std::cos(a.yaw),s=std::sin(a.yaw); bool any=false;
     for(const Blob& b:blobs) {
         if(b.z>a.z+3.2 || b.z<a.z-2.) continue;
         const double dx=b.x-a.x,dy=b.y-a.y,along=dx*c+dy*s-front,off=std::abs(dy*c-dx*s);
+        if(boards && b.z>a.z+.2 && along<.1 && off<half+.1) continue;      // he is aboard
         if(off>half+b.r+.35 || along<-front*.6 || along-b.r>reach) continue;
         any=true; gap=std::min(gap,std::max(0.,along-b.r));
     }
@@ -250,16 +257,20 @@ void Werf::Run(Game&,Rider& r,int i,double dt)
     const Shape& k=Of(r.what); const double whole=r.way.Long(),t=clock+r.phase;
     // Where it ought to be. When it was held up it makes up for that, a little faster than usual.
     double off=r.when.S(t)-r.s; off-=whole*std::floor((off+6.)/whole);        // held up for long it is far behind, never far ahead: then it would wait
-    const double u=t-r.when.round*std::floor(t/r.when.round); double want=std::clamp(r.when.Pace(u)+off*.7,0.,r.top*(off>3.?1.5:1.12));
+    const double u=t-r.when.round*std::floor(t/r.when.round); double want=std::clamp(r.when.Pace(u)+off*.7,0.,r.top*(off>3.?r.what==What::Pendel || veer::Mine(r.what)?1.2:1.5:1.12));
     const At a=r.Pose();
     double gap=1e9;
     const double see=2.6+r.v*r.v/6.+r.v*.5;
-    bool taken=Taken(a,k.front,k.half,see,gap);
+    const bool boards=veer::Mine(r.what); if(r.what==What::Veer) { sea.clear(); for(const Blob& b:blobs) if(b.z<.7) sea.push_back(b); blobs.swap(sea); }      // who stands on a jetty is not in the way of a boat
+    bool taken=Taken(a,k.front,k.half,see,gap,boards);
     // And along the way itself: in a bend somebody may stand where the nose does not point yet.
-    for(double d=0.;d<see;d+=.7) { const At q=r.way.On(r.s+k.front+d); for(const Blob& b:blobs) if(b.z<q.z+3.2 && b.z>q.z-2. && std::hypot(b.x-q.x,b.y-q.y)<k.half+b.r+.3) { taken=true; gap=std::min(gap,std::max(0.,d-b.r*.5)); } }
+    for(double d=0.;d<see;d+=.7) { const At q=r.way.On(r.s+k.front+d); for(const Blob& b:blobs) if(b.z<q.z+3.2 && b.z>q.z-2. && std::hypot(b.x-q.x,b.y-q.y)<k.half+b.r+.3 && !(boards && b.z>a.z+.2 && (b.x-a.x)*std::cos(a.yaw)+(b.y-a.y)*std::sin(a.yaw)<k.front+.1)) { taken=true; gap=std::min(gap,std::max(0.,d-b.r*.5)); } }
+    if(r.what==What::Veer) blobs.swap(sea);
     if(r.what==What::Train || r.what==What::Tank) {              // the tug on its way back goes first
         const At q=Tug(); if(jet.leg==Jet::Push || jet.leg==Jet::Out) for(double d=0.;d<see+3.;d+=1.) { const At w=r.way.On(r.s+k.front+d); if(std::hypot(q.x-w.x,q.y-w.y)<4.6) want=std::min(want,d<2.?0.:std::sqrt(2.*2.4*(d-1.5))); }
     }
+    if(r.what==What::Pendel) want=std::min(want,pendel.Most(*this,r,{him.x,him.y,him.speed,him.foot && !him.flies && on==None,cut==i},dt));
+    if(boards) want=std::min(want,veer::Most(*this,r,{him.x,him.y,him.speed,him.foot && !him.flies && on==None,cut==i},dt));
     if(taken) {
         want=std::min(want,gap<1.3?0.:std::sqrt(2.*2.4*(gap-1.2)));
         if(off>1.2 && r.v<.3) { r.blocked+=dt; r.look=std::min(1.,r.look+dt*2.); }
@@ -270,7 +281,7 @@ void Werf::Run(Game&,Rider& r,int i,double dt)
     // A carrier does not drive off before its box hangs or stands.
     if(r.what==What::Straddle && r.hold>.02 && r.hold<.98) for(const Halt& h:r.halts) if(std::abs(r.s-h.s)<.12) want=0.;
     // Two that drive the same way keep off each other.
-    for(size_t j=0;j<riders.size();j++) if(int(j)!=i) {
+    if(r.what!=What::Pendel && !boards) for(size_t j=0;j<riders.size();j++) if(int(j)!=i) {
         const Rider& o=riders[j]; const At q=o.Pose(); if(std::hypot(q.x-a.x,q.y-a.y)>34.) continue;
         const Shape& l=Of(o.what); const double c=std::cos(a.yaw),s=std::sin(a.yaw);
         for(double part:{-l.back,0.,l.front}) {
@@ -579,6 +590,26 @@ template<class F> void Werf::Each(double x,double y,double reach,F f) const
             At box; if(!Carries(r,box)) f(Slab{box,6.1,6.1,1.22,0.,2.59,true},204,0);
         } else if(r.what==What::Truck) {
             f(Slab{a,k.front,-2.3,k.half,-.3,3.2,false},int(i),0); f(Slab{a,1.95,k.back,k.half,.7,r.load && r.hold<.05?3.97:1.36,true},int(i),0);
+        } else if(r.what==What::Pendel) {                                        // the nose, and a floor with benches across; a wing for a roof over the first bench only
+            f(Slab{a,k.front,.05,.92,-.3,1.14,false},int(i),0); f(Slab{a,-.05,2.0,k.half-.04,.14,Pendel::Deck,true},int(i),0); f(Slab{a,.12,2.05,1.08,2.28,2.42,true},int(i),0);
+            for(int w=0;w<=r.wagons;w++) {
+                const At q=r.Pose(w); if(w) f(Slab{q,2.0,2.0,k.half-.04,.14,Pendel::Deck,true},int(i),w);
+                for(double seat:{-1.25,-.05,1.15}) { if(!w && seat>-1.) continue; At b=q; const double at_=w?seat:-1.05; b.x+=at_*std::cos(q.yaw); b.y+=at_*std::sin(q.yaw); f(Slab{b,.22,.22,.62,Pendel::Deck,Pendel::Deck+.40,true},int(i),w); f(Slab{b,-.18,.36,.62,Pendel::Deck,Pendel::Deck+.94,false},int(i),w); }
+                if(w==r.wagons) { At b=q; b.x-=2.05*std::cos(q.yaw); b.y-=2.05*std::sin(q.yaw); f(Slab{b,.50,.55,.80,.14,1.70,false},int(i),w); }
+            }
+            continue;
+        } else if(r.what==What::Veer) {                                          // a deck with a rail that is open amidships, benches, the captain at his wheel, two arches with flags over the back (no roof: it came before his lens)
+            const auto Bit=[&](double x0,double x1,double y0,double y1,double low,double high,bool deck) { At q=a; const double mx=(x0+x1)*.5,my=(y0+y1)*.5; q.x+=mx*std::cos(a.yaw)-my*std::sin(a.yaw); q.y+=mx*std::sin(a.yaw)+my*std::cos(a.yaw); f(Slab{q,(x1-x0)*.5,(x1-x0)*.5,(y1-y0)*.5,low,high,deck},int(i),0); };
+            Bit(-5.6,3.6,-2.02,2.02,-.7,veer::Deck,true); Bit(3.6,4.7,-1.6,1.6,-.7,veer::Deck,true); Bit(4.7,5.6,-.95,.95,-.7,veer::Deck,true);
+            Bit(-1.1,1.1,-2.46,2.46,.80,veer::Deck,true);                        // the sill of its two doors, over the gap to the jetty
+            for(double e:{-1.,1.}) { const auto Rail=[&](double x0,double x1,double y,double q) { Bit(x0,x1,e>0.?y-q:-y-q,e>0.?y+q:-y+q,veer::Deck,1.80,false); }; Rail(-5.2,-1.15,1.93,.07); Rail(1.15,3.3,1.90,.10); Rail(3.3,4.4,1.62,.20); Rail(4.4,5.3,1.10,.26); }
+            Bit(-5.6,-5.2,-1.6,1.6,veer::Deck,1.8,false); Bit(5.1,5.35,-.9,.9,veer::Deck,1.8,false);
+            for(double b:{2.9,3.95,-2.35}) { const double h=b<0.?1.6:b>3.5?.95:1.35; Bit(b-.20,b+.20,-h,h,veer::Deck,1.37,true); Bit(b-.27,b-.20,-h,h,veer::Deck,1.78,false); }
+            Bit(-3.78,-3.32,-.42,.42,veer::Deck,1.85,false); Bit(-4.75,-4.15,-.30,.30,veer::Deck,2.1,false);
+            continue;
+        } else if(r.what==What::Spook) {                                         // a car to step into: its sides are low, its back is not
+            for(int w=0;w<=r.wagons;w++) { const At q=r.Pose(w); f(Slab{q,.92,.92,k.half-.02,.05,spook::Deck,true},int(i),w); At b=q; b.x-=.39*std::cos(q.yaw); b.y-=.39*std::sin(q.yaw); f(Slab{b,.23,.23,.54,spook::Deck,spook::Seat,true},int(i),w); f(Slab{b,-.23,.57,.58,spook::Deck,1.28,false},int(i),w); }
+            continue;
         } else f(Slab{a,k.front,k.back,k.half,-.3,r.what==What::Train?1.12:k.tall,false},int(i),0);
         for(int w=1;w<=r.wagons;w++) {
             const At q=r.Pose(w); f(Slab{q,CartFront,CartFront,CartHalf,.16,CartDeck,true},int(i),w);
@@ -586,6 +617,8 @@ template<class F> void Werf::Each(double x,double y,double reach,F f) const
             if(w<r.wagons) f(Slab{q,1.2,1.3,.70,.5,w==2?1.7:1.15,false},int(i),w);      // the cases on it
         }
     }
+    // The arms of its crossings while they are down.
+    for(size_t c=0;c<pendel.cross.size();c++) if(const auto& q=pendel.cross[c]; q.shut>.7 && Near_(q.x,q.y,26.)) for(int e=0;e<Pendel::Arms;e++) { const auto b=pendel.Arm(int(c),e); At m; m.x=b.x+2.9*std::cos(b.yaw); m.y=b.y+2.9*std::sin(b.yaw); m.z=b.z; m.yaw=b.yaw; f(Slab{m,2.8,2.8,.05,-.12,.12,false},207,0); }
     if(Near_(StandX,StandY-10.,46.)) { f(Slab{Tug(),2.6,2.6,1.25,-.3,1.6,false},202,0); f(Slab{Loader(),2.5,2.9,1.0,-.3,1.5,false},203,0); }
     for(size_t i=0;i<boxes.size();i++) if(Near_(boxes[i].x,boxes[i].y,8.)) { const Box& b=boxes[i]; f(Slab{At{b.x,b.y,b.z,b.yaw,0.,0.},6.1,6.1,1.22,0.,2.59,true},100+int(i),0); }
     // The feet of the great cranes, the beams between them, the lift beside one foot; and the box that waits in the hold.
@@ -681,7 +714,7 @@ void Werf::Carry(Game& g)
     Each(p.x,p.y,0.,[&](const Slab& b,int i,int w) {
         if(i>=200 || !b.deck) return;
         const double top=b.a.z+b.high;
-        if(std::abs(p.z-top)<.12 && top>best && Within(b.a,p.x,p.y,b.front,b.back,b.half,.1)) { best=top; cut=i; cutWagon=w; was=b.a; }
+        if(std::abs(p.z-top)<.12 && top>best && Within(b.a,p.x,p.y,b.front,b.back,b.half,.1)) { best=top; cut=i; cutWagon=w; was=i<int(riders.size())?riders[size_t(i)].Pose(w):b.a; }      // the pose of the whole, not of the piece of it he stands on
     });
 }
 
@@ -814,13 +847,15 @@ void Werf::Step(Game& g,const Control& c,double dt)
         if(r.s>whole*.75 && due<whole*.35) --lap; else if(r.s<whole*.25 && due>whole*.75) ++lap;
         r.lap=lap;
     }
-    for(size_t i=0;i<riders.size();i++) if(riders[i].what==What::Train || riders[i].what==What::Tank?awakeField:awakePort) Run(g,riders[i],int(i),dt); else { Rider& r=riders[i]; r.s=r.when.S(clock+r.phase); r.v=r.when.Pace(clock+r.phase-r.when.round*std::floor((clock+r.phase)/r.when.round)); r.blocked=0.; }
+    pendel.Step(g,*this,dt);
+    for(size_t i=0;i<riders.size();i++) if(riders[i].what==What::Train || riders[i].what==What::Tank || riders[i].what==What::Pendel?awakeField:veer::Mine(riders[i].what)?awakeRide && (cut==int(i) || [&] { const At q=riders[i].Pose(); return std::hypot(q.x-him.x,q.y-him.y)<300.; }()):awakePort) Run(g,riders[i],int(i),dt); else { Rider& r=riders[i]; r.s=r.when.S(clock+r.phase); r.v=r.when.Pace(clock+r.phase-r.when.round*std::floor((clock+r.phase)/r.when.round)); r.blocked=0.; }
+    veer::Shove(g,*this,dt);
     if(awakePort || on==Crane) Port(g,c,dt);
     if(on!=Cannon) sloop.gun=-1;
     sloop.Step(g,*this,c,dt); vangst.Step(g,*this,c,dt); redding.Step(g,*this,c,dt); if(on==Plons && !redding.Away()) Drop(g);
     zwaai.Step(g,*this,c,dt); toren.Step(g,dt); roei.Step(g,*this,c,dt); schijn.Step(g,*this,c,dt); if(on==Beam && schijn.mine<0) on=None; aarde.Step(g,*this,c,dt); wind.Step(g,*this,c,dt);
     jachten.Step(g,*this,c,dt); if(on==Eend && !jachten.Away()) Drop(g);
-    if(on==None) { if(awakeField || awakePort) Carry(g); else cut=-1; }
+    if(on==None) { if(awakeField || awakePort || awakeRide) Carry(g); else cut=-1; }
     else {
         const Seat q=Sits(); Pose& p=g.fleet[size_t(Foot)]; p.x=q.x; p.y=q.y; p.z=q.z-.46; p.yaw=std::atan2(q.fy,q.fx); p.speed=p.vz=0.; p.pitch=p.bank=0.; g.airborne=false;
         if(on==Window && std::abs(c.steer)>.5 && since>.5) { const int now=c.steer>0.?1:-1; if(now!=side) { side=now; since=0.; Tell(Say::Steps,p.x,p.y,p.z,.6); } }

@@ -402,12 +402,14 @@ struct FSketch
     void Shop();             // IslandShop.cpp: the garage
     void Pause();            // IslandPause.cpp
     // One button, eight pictures (IslandWielShow.cpp), the weather as a row, the button beside what it is for, and what is behind the gear (IslandWielPapa.cpp).
-    void Wielen(); void Skies(); bool Wijzer(bool bRoom); void WielPlaat(int Which,double X,double Y,double D,double Turn=0.,float Alpha=1.f) const; void WielSign(double X,double Y,double D,float Alpha=1.f) const;
+    void Wielen(); void Skies(); void Kast(); void HeldPlaat(int Which,double X,double Y,double D,double Turn=0.) const; bool Wijzer(bool bRoom); void WielPlaat(int Which,double X,double Y,double D,double Turn=0.,float Alpha=1.f) const; void WielSign(double X,double Y,double D,float Alpha=1.f) const;
     Dash::Part Air() const; void Papa(); void Buttons(double Open); double W1280() const { return FMath::Min(W,1500.); }
     void Trips();            // and the old list of trips
     void Curtain();          // IslandTitle.cpp: the picture while the island wakes up, and the moment with the logo after it
     void Weg(double Alpha,double Part) const;           // the road under the painting, with a car on it as far as Part
     // Who plays (IslandSpelersScherm.cpp).
+    void Cadeaus(); void CadeauWinkel(double X,double Y);             // presents between the players (IslandSpelersCadeau.cpp)
+    void Erbij(); void ErbijRij(const struct FErbijScherm& R,double X,double Y,double K) const;       // his brother wants to join (IslandSpelersErbij.cpp)
     void WieBord(); void WieWeg(); void WieLijst(double Ease) const; void WieGezicht(const island::spelers::Card& C) const;
     void WieKaart(const island::spelers::Card& C,double X,double Y,double K,double Up,double Alpha,bool bMine) const;
     static TArray<TPair<int,FLinearColor>> KopLagen(const island::Look& L,double Alpha);       // what a face is made of: which picture of the sheet, in which colour

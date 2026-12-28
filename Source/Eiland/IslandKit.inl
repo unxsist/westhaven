@@ -213,7 +213,7 @@ void FIslandBuilder::Bulk(double X,double Y,double HalfX,double HalfY,double Yaw
     Bar(X,Y,HalfX*.985,HalfY*.985,A,Top);
 }
 
-// Where something stands or lies. Bit 1 keeps trees away, bit 2 keeps grass away, bit 4 is where cars drive (no guest runs across it).
+// Where something stands or lies. Bit 1 keeps trees away, bit 2 keeps grass away, bit 4 is where cars drive (no guest runs across it). Bit 8 alone is a mown lawn, bit 32 the pavement itself.
 void FIslandBuilder::Mark(double X,double Y,double HalfX,double HalfY,double Yaw,uint8 Bits)
 {
     constexpr double Cell=AIslandPilot::CoverCell;
@@ -501,7 +501,7 @@ void FIslandBuilder::Pave(const TArray<FVector>& Path,double Width,int Tint,doub
         const FVector D=Path[i+1]-Path[i], Mid=(Path[i]+Path[i+1])*.5+FVector(0.,0.,Top-Depth*.5), Size(D.Size()+.6,Width,Depth);
         Pawn->RoadDeck.Add(Mid,Size,D.Rotation());
         if(Driven) { Ways.Add(Mid,Size,D.Rotation()); Mark(Mid.X,Mid.Y,Size.X*.5,Width*.5,D.Rotation().Yaw,4); }
-        Mark(Mid.X,Mid.Y,Size.X*.5+1.6,Width*.5+1.6,D.Rotation().Yaw,3);
+        Mark(Mid.X,Mid.Y,Size.X*.5+1.6,Width*.5+1.6,D.Rotation().Yaw,3); if(Tint!=Dirt) Mark(Mid.X,Mid.Y,Size.X*.5,Width*.5,D.Rotation().Yaw,32);      // 32: the stone itself; the strip beside it stays green (AIslandPilot::MapLand)
         if(Path[i].Z<Terrain(Path[i].X,Path[i].Y)+1.5) Floors.Add({Mid,Size,D.Rotation(),true,Tint});
     }
     UMaterialInterface* Skin=Finishes.FindRef(Tint);

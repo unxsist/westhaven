@@ -402,8 +402,8 @@ void FIslandBuilder::StuntPark()
     }
     for(double Y:{at::PY(50.),at::PY(75.)}) for(int i=1;i<46;i++)
         Put(Box,White,{at::PX(-1420.)+i*15.,Y,3.022},{7.,.22,.02});
-    // Gate arches with the park's name at both ends.
-    for(double X:{at::PX(-1414.),at::PX(-738.)}) {
+    // Gate arches with the park's name at both ends (the ones on tyres of KleedStunt, when they are there).
+    if(!KitMesh(TEXT("Rail"),TEXT("EilStuntPoort"),true)) for(double X:{at::PX(-1414.),at::PX(-738.)}) {
         for(double Y:{at::PY(16.),at::PY(108.)}) Put(Cylinder,0xff5a14,{X,Y,8.},{1.3,1.3,10.});
         Put(Box,0x16233f,{X,at::PY(62.),13.6},{1.6,95.,3.2});
         Label(TEXT("S T U N T P A R K"),{X+(X<at::PX(-1000.)?.9:-.9),at::PY(62.),13.6},2.5,X<at::PX(-1000.)?0.:180.,0xffd21f);

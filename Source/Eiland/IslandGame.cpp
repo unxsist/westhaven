@@ -116,6 +116,7 @@ void AIslandPilot::Bouwen()
     // Cars wait at the barriers of the level crossings: a gate across every road the railway crosses.
     for(const LevelCrossing& Gate:Crossings()) { const RailPoint Mid=RailAt(Gate.at); Roads.gates.push_back({Mid.x,Mid.y,Mid.yaw,Gate.half,false}); }
     for(const auto& Gate:brug::Overgangen().poort) Roads.gates.push_back({Gate.x,Gate.y,Gate.yaw,Gate.half,false});      // and at the drawbridge
+    { const auto Gate=Pendel::Road(); Roads.gates.push_back({Gate.x,Gate.y,PI*.5,Gate.reach+1.,false}); }      // and where the little train of the airport comes by
     Roads.Build();
     Part_(TEXT("roads"));
     ShowLoading(.12);
@@ -394,6 +395,8 @@ Control AIslandPilot::ReadInput(double Dt)
         // A picture in the row: a click chooses it, and a click on the chosen one takes it out.
         const bool Again=Hit(EAct::Card) && Target.Value==ShelfIndex;
         if(Hit(EAct::Card) && !Again && Shelf.IsValidIndex(Target.Value)) { ShelfIndex=Target.Value; ShelfSwap=0.; ButtonAge=0.; ShelfPaint=-1; }
+        if(CadeauWinkel(Press(EKeys::K)||Press(EKeys::Gamepad_FaceButton_Top)||Hit(EAct::Cadeau),Move,Press(EKeys::Enter)||Press(EKeys::E)||Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom),
+            Out||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||RightClick||Hit(EAct::Back),Hit(EAct::ErbijKies)?Target.Value:-1)) return C;
         BrowseGarage(Dt,Move?Move:Along?Along:Hit(EAct::Step)?Target.Value:-Wheel,Jump,
             Press(EKeys::C)||Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Left),
             Press(EKeys::Enter)||Press(EKeys::E)||Press(EKeys::F)||Press(EKeys::Gamepad_FaceButton_Bottom)||Hit(EAct::Go)||Again,
@@ -519,8 +522,9 @@ void AIslandPilot::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if(bTest && !bReel) QualityTiming(false);
-    WieRobot(DeltaSeconds); if(!bWie && !bWaking && Intro.Stage>=5) wie::KoppenWeg(); if(!bWaking && !(bWie && Wie->bFirst)) wie::KalmTik(false,false);                              // -IslandWie: the test of the screen with the players
+    WieRobot(DeltaSeconds); if(!bWie && !Erbij && !(Cadeau && (Cadeau->Row || Cadeau->bDown || Cadeau->Got<8. || Cadeau->Thanked<8. || Cadeau->Sent<8.)) && !bWaking && Intro.Stage>=5) wie::KoppenWeg(); if(!bWaking && !(bWie && Wie->bFirst)) wie::KalmTik(false,false);                              // -IslandWie: the test of the screen with the players
     if(bWie && Wie->bFirst) { WieWacht(DeltaSeconds); return; }       // there is no island yet
+    ErbijTik(FMath::Min(DeltaSeconds,.1f)); CadeauTik(FMath::Min(DeltaSeconds,.1f));
     WatchEars();
     if(bank::Stopped() && !Goodnight(false)) {     // one of the two is done: both keep what they have and go
         static bool bGone=false;
@@ -537,7 +541,7 @@ void AIslandPilot::Tick(float DeltaSeconds)
     if(bFilm || bTitle || LaunchCam>=0. || InMenu()) WielShut();
     { PACE(Input); if(!Dusk()) Input=ReadInput(Dt); else WielShut(); }                // good night: his hands do nothing any more
     if (bTest) {
-        if (HandTest()) {}
+        if (HandTest() || BroersTest()) {}
         else if (bRailTest) RailTest();
         else if (InputFrame<InputTestLength() && !bSkies) CheckInput(Input);
         else TestDrive(Input);
@@ -834,6 +838,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     { PACE(Samen); SamenShow(Dt); }                                          // friends aboard are drawn as he is: at the quay, and then along with her
     { PACE(SeatDress); FZeeView Zee(*this); SeatDress(Dt); MaatShow(Dt); }
     { PACE(AnimateHero); FDekView Aan1(*this,Game.aboard); AnimateHero(Dt,Walking && !Gone && !(BlokShow->Op() && BlokShow->DichtBij<.75) && !(Game.space.trip==Spaceport::Floating && Ster.bRiding && Ster.Reach<.95)); }
+    { PACE(AnimateHeld); FZeeView Zee(*this); AnimateHeld(Dt); }
     CarryTreats(Dt); AnimateLekker(Dt); AnimateKussen(Dt); AnimatePan(Dt); AnimateSlaap(Dt); AnimateStoep(Dt);
     { PACE(Spel); FZeeView Zee(*this); SpelShow(Dt); }
     { PACE(AnimatePet); FDekView Aan1(*this,Game.aboard); AnimatePet(Dt); }

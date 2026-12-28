@@ -148,5 +148,5 @@ void FIslandBuilder::Airfield()
     for(int i=0;i<6;i++) Pawn->Game.AddBarrel(X-17.+(i%3)*1.1,Y+39.+(i/3)*1.1);
     Pawn->Game.AddPickup(Item::Star,X-67.,Y+40.,Z+1.4);
     AirShow();
-    WerfField();
+    WerfField(); Kleed();
 }

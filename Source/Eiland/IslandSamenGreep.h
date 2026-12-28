@@ -70,7 +70,7 @@ struct Verdeler
         if(lead>=n || (lead>=0 && !here[lead])) { lead=mate; mate=-1; both=0.; }
         if(lead>=n || (lead>=0 && !here[lead])) lead=-1;
         if(mate>=n || (mate>=0 && !here[mate])) { mate=-1; both=0.; }
-        for(int i=0;i<n && mate<0;i++) if(i!=lead && here[i] && Busy(g[i]) && silent[i]<4.) {
+        for(int i=0;i<n && (mate<0 || lead<0);i++) if(i!=lead && i!=mate && here[i] && Busy(g[i]) && silent[i]<4.) {
             const bool same=lead>=0 && !Other(g[lead],g[i]);
             if(lead<0 || !Busy(g[lead]) || (silent[lead]>4. && !same)) { lead=i; both=0.; break; }          // this is the one he took
             if(same) { both=0.; if(i<lead) { lead=i; break; } continue; }
@@ -80,7 +80,7 @@ struct Verdeler
         }
         if(keys) return mate;
         if(lead>=0) return lead;
-        for(int i=0;i<n;i++) if(here[i]) return i;
+        for(int i=0;i<n;i++) if(here[i] && i!=mate) return i;
         return -1;
     }
 };

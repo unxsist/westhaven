@@ -57,6 +57,9 @@
 #include "IslandVuur.inl"
 #include "IslandPiraat.inl"
 #include "IslandLoods.inl"
+#include "IslandHangar.inl"
+#include "IslandSpook.inl"
+#include "IslandBroer.inl"
 #include "IslandBoor.inl"
 #endif
 
@@ -701,6 +704,11 @@ public:
     void RocketShow();                 // IslandPlekRuimte.inl
     void AirShow();                    // IslandPlekLucht.inl
     void WerfField(); void AirStrip();   // IslandWerfVeld.inl
+    // The islands of the airport, of sports and of the fair, dressed (IslandKleed.inl).
+    void Kleed(); void KleedVlucht(); void KleedBal(); void KleedKermis(); void KleedUitkijk(); void KleedHangar(); void KleedSkate(); void KleedStunt(); void KleedStrand(); void KleedSteigers(); void KleedSpook(); void KleedVallei(); void KleedSkyline();
+    UStaticMeshComponent* KleedStuk(const TCHAR* Name,double X,double Y,double Z,double Heading,float Cull=0.f); void KleedPaal(double X,double Y,double Half,double Top);
+    void KleedBord(const TCHAR* Kind,double X,double Y,double Z,double Heading,int Arrow=0); double KleedGrond(double X,double Y,double Half=0.) const;
+    TArray<FVector> KleedPad(const TArray<FVector2D>& Points,double Width,double Step=2.) const; FTransform KleedPoort(const TCHAR* Name,const char* Way,const FVector2D& Near,double Side,double Half,double Tall);
     void ControlTower(double X,double Y,int Which);
     void Torch(double X,double Y,double Z,double High);
     void Lands();
@@ -2409,6 +2417,7 @@ void FIslandBuilder::Promenade(double X,double Y,double Direction,bool Canopy)
 #include "IslandPlekSchip.inl"
 #include "IslandPlekLucht.inl"
 #include "IslandWerfVeld.inl"
+#include "IslandKleed.inl"
 #include "IslandWerfKade.inl"
 #include "IslandSloop.inl"
 #include "IslandVisser.inl"
@@ -2471,11 +2480,11 @@ FString SolidPlan(const island::Game& G)
 {
     Game Plain;
     const size_t Before=Plain.walls.size(),Steps0=Plain.stairs.size();
-    for(const Inside* Own:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside}) Plain.Furnish(*Own);
+    for(const Inside* Own:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside,&HangarInside,&SpookInside,&BroerInside}) Plain.Furnish(*Own);
     const auto Wall=[](const Block& B) {
         FString Line=FString::Printf(TEXT("%.3f %.3f %.3f %.3f %.3f %.3f %d"),B.x,B.y,B.halfX,B.halfY,B.top,FMath::Max(B.low,-99.),int(B.deck));
         if(B.turn.angle!=0. || B.firm) Line+=FString::Printf(TEXT(" %.5f"),B.turn.angle);        // only what stands askew has an eighth number
-        if(B.firm) Line+=TEXT(" 1");                                                      // and what IslandSolid.cpp made a ninth
+        if(B.firm) Line+=B.stays?TEXT(" 2"):B.goes?TEXT(" 3"):TEXT(" 1");                 // and what IslandSolid.cpp made a ninth: what the lens may do with it, as Tests/Solid.cpp writes it
         return Line;
     };
     const auto Slope=[](const Stair& S) {

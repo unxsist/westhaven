@@ -45,7 +45,7 @@ static Dash::Part NookPicture(const char* Id)
 {
     using H=Dash::Hapje;
     static const struct { const char* Id; Dash::Part Picture; } Art[]={
-        {"bed",Dash::Play::Moon},{"kleedkast",Dash::Play::Shirt},{"garage",Dash::Play::Garage},{"tv",Dash::Play::Fireworks},{"koelkast",Dash::Of(H::Sap)},
+        {"bed",Dash::Play::Moon},{"kleedkast",Dash::Play::Shirt},{"pakken",Dash::Play::Star},{"garage",Dash::Play::Garage},{"tv",Dash::Play::Fireworks},{"koelkast",Dash::Of(H::Sap)},
         {"arcade",Dash::Play::Helmet},{"racestoel",Dash::Play::Wheel},{"piano",Dash::Play::Music},{"telescoop",Dash::Of(H::Kijker)},{"bad",Dash::Play::Drop},
         {"geheim",Dash::Play::Chest},{"ijswinkel",Dash::Of(H::IJsje)},{"sapbar",Dash::Of(H::Sap)},{"speelgoed",Dash::Play::Toys},{"theater",Dash::Play::Mic},{"grijper",Dash::Play::Toys},{"speelkast",Dash::Play::Rocket},{"etalage",Dash::Play::Music},{"fotohokje",Dash::Play::Smile},{"periscoop",Dash::Play::Diver},
         {"podium",Dash::Play::Mic},{"draaimolen",Dash::Play::Ferris},{"reuzenrad",Dash::Play::Ferris},{"kapitein",Dash::Play::Anchor},{"stuurwiel",Dash::Play::Wheel},{"entree",Dash::Play::Anchor},
@@ -322,7 +322,7 @@ void AIslandHUD::DrawHUD()
     else if(Pawn->ButtonAge<Heard && Pawn->ButtonAge<.05) Pawn->Sounds.Click(ESound::pop,.42,1.12);
     else if(Under && Under!=Touched) Pawn->Sounds.Click(ESound::pop,.10,1.75);
     Heard=Pawn->ButtonAge; Touched=Under;
-    ON_SCOPE_EXIT { Pen.Confetti(); Pen.Curtain(); };
+    ON_SCOPE_EXIT { Pen.Cadeaus(); Pen.Erbij(); Pen.Confetti(); Pen.Curtain(); };
     Pawn->Zones.Reset();
     Pawn->Desk=FVector2D(Pen.W,Pen.H);
     if(Pawn->bWie) { Pen.WieBord(); return; }
@@ -605,8 +605,8 @@ void FSketch::Ask() const
     else if(Walking && G.fair.treats.Near(G)>=0) Mark(G.fair.treats.Near(G)==Treats::Throwing?Dash::Play::Ball:Dash::Play::Gift,Px,Py-4.,94.,94.,-4.);
     else if(Deed && Verb==Deed) Mark(NookPicture(G.spots[G.nook].id),Px,Py,96.,90.,-6.);
     else if(Walking && G.company.Busy()) Mark(Dash::Play::StepOut,Px,Py,112.,96.,-3.);
-    else if(Walking && G.company.lift>=0) Kid(Pawn->Samen->Buddies[G.company.lift].Face,G.company.lift,Px,Py+4.,76.);
-    else if(Walking && G.company.hand>=0) Kid(Pawn->Samen->Buddies[G.company.hand].Face,G.company.hand,Px,Py+4.,76.);
+    else if(Walking && Pawn->Samen && G.company.lift>=0) Kid(Pawn->Samen->Buddies[G.company.lift].Face,G.company.lift,Px,Py+4.,76.);
+    else if(Walking && Pawn->Samen && G.company.hand>=0) Kid(Pawn->Samen->Buddies[G.company.hand].Face,G.company.hand,Px,Py+4.,76.);
     else if(const TCHAR* Together=Walking?Pawn->TownWords():nullptr; Together && Verb==Together) {
         if(Verb==TEXT("Knuffel!")) Mark(Dash::Play::Hug,Px,Py-3.,104.,100.,-3.); else if(Verb==TEXT("Dansen!")) Mark(Dash::Play::Music,Px,Py-3.,96.,96.,-4.);
         else if(Verb==TEXT("Selfie!")) Mark(Dash::Play::Photo,Px,Py-3.,100.,92.,-4.); else Mark(Dash::Play::Hand,Px,Py-3.,96.,100.,-8.);

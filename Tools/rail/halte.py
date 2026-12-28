@@ -1,4 +1,4 @@
-"""The thirteen stations, each its own. A model stands in the middle of its platform: x along the line, y away from the rails: -8.5 is the edge of the platform,
+"""The stations, each its own (13 and 14 in haltes2.py). A model stands in the middle of its platform: x along the line, y away from the rails: -8.5 is the edge of the platform,
 -2 its back, 0..11 the building. z 0 is the square, the platform lies at .45, the rails at -.60. PLAN goes to the game (Source/Eiland/IslandRailPlan.inl):
 where the clocks and the name hang, how large the solid building is, and what stands in the way on the platform."""
 from werk import *
@@ -1092,20 +1092,21 @@ def goudstad(h):
 
 
 ORDER = (bergpas, haven, stadshal, dorp, raket, zuidmeer, schip, thuis, oudestad, westerstad, strand, bergmeer, goudstad)
-LOOSE = tuple("Halte%d" % k for k in range(13))
+LOOSE = tuple("Halte%d" % k for k in range(15))
 
 
 def make(parts, seats):
-    want = [int(a[5:]) for a in sys.argv if a.startswith("halte") and a[5:].isdigit()] or range(13)
+    from haltes2 import vliegveld, stadion
+    want = [int(a[5:]) for a in sys.argv if a.startswith("halte") and a[5:].isdigit()] or range(15)
     for k in want:
-        h = Halte(parts, k); ORDER[k](h); h.done()
+        h = Halte(parts, k); (ORDER + (vliegveld, stadion))[k](h); h.done()
     seats["PLAN"] = PLAN
 
 
 def views(parts, out):
     from lijn import platform, track
     q = Parts(); platform(q); track(q["Track"], ballast=False)
-    for k in range(13):
+    for k in range(15):
         if "Halte%d" % k not in parts:
             continue
         # the platform and a bit of track, in the axes of the station: the rails 10.25 m before it

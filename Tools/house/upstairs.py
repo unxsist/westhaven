@@ -271,27 +271,16 @@ def dressing(P):
     # dress-up chest with a pirate hat, cape on a stand
     with k.at(-4.9, 16.2, z, .5):
         put(k, "treasure_chest", 0, 0, 0, 0, .95)
-    P.slab(-5.3, -4.5, 15.7, 16.7, z, z + .7); hero(k, -4.85, 21.2, z, -.5, "#2f5fa8", "#c8342b", stand=True); P.slab(-5.1, -4.5, 20.95, 21.5, z, z + 1.3)
+    P.slab(-5.3, -4.5, 15.7, 16.7, z, z + .7); foot(k, -4.85, 21.2, z); P.slab(-5.1, -4.5, 20.95, 21.5, z, z + 1.3)      # on it stands the suit of the owl (IslandHeldKleed.cpp, HeldPoppen)
     for s in (-1, 1):
         F.framed(k, ("poster6", "poster2")[s > 0], x1, 18.6 + s * 2.3, z + 1.8, W_, .72, None, fw=.03, mount=0, col="#f4f1ea") if s < 0 else None
     F.trim(k, x0, x1, y0, y1, z, C1, {"N": None, "S": None, "E": [(17.45, 19.75)]}); S.spots(k, P, [(x, y) for x in (-4., -1.9, .2) for y in (16.4, 18.65, 20.9)], C1, [(-2., 18.65)], 110., 9.)
 
 
-def hero(k, x, y, z, yaw, col, cape, mask=None, stand=False, s=1.2):
-    """A suit on a figure without a face: s metres high."""
-    mask = mask or shade(col, .7)
-    with k.at(x, y, z, yaw, scale=s):
+def foot(k, x, y, z, s=1.2):
+    """The round foot under a suit. The suit itself is one of his three, in the colours he gave it, and the game puts it there."""
+    with k.at(x, y, z, 0, scale=s):
         k.cyl(0, 0, 0, .03, .22, "Metal", "#3a4046", 36, b=.006)
-        for q in (-1, 1):
-            k.tube([(0, q * .07, .04), (.005, q * .07, .28), (0, q * .065, .5)], [.04, .05, .062], "Satin", col, 14, smooth=3); k.ball(.03, q * .07, .055, .085, .042, .035, "Satin", cape, 16, 8); k.tube([(0, q * .07, .06), (.004, q * .07, .2)], [.05, .054], "Satin", cape, 14)
-            k.tube([(0, q * .15, .79), (.02, q * .205, .64), (.06, q * .2, .5)], [.045, .038, .032], "Satin", col, 12, smooth=4); k.tube([(.025, q * .204, .6), (.06, q * .2, .5)], [.044, .04], "Satin", cape, 12); k.ball(.068, q * .2, .47, .035, mat="Satin", col=cape, n=12, m=8)
-        k.ball(0, 0, .67, .085, .14, .2, "Satin", col, 24, 14, e=.75); k.ball(0, 0, .5, .08, .105, .07, "Satin", mask, 20, 10); k.lathe([(.088, .0), (.094, .012), (.088, .03)], "Satin", SUN, 30, x=0, y=0, z=.53, sy=1.25)
-        k.ball(0, 0, .935, .082, .076, .1, "Satin", col, 22, 14); k.cbox(.055, 0, .95, .06, .14, .036, "Satin", mask, .015); [k.ball(.085, q * .033, .95, .008, .018, .012, "Neon", "#dff6ff", 10, 6) for q in (-1, 1)]
-        with k.at(.087, 0, .72):
-            k.plate(circle(0, 0, .055, 28), .006, "Satin", SUN, .0, .001); k.plate([(a * .8, b * .8) for a, b in ((-.012, .05), (.028, .05), (.008, .012), (.03, .012), (-.02, -.05), (-.004, -.006), (-.028, -.006))], .004, "Satin", cape, .007, 0)
-        a = np.linspace(-1, 1, 19); zz = np.linspace(.8, .12, 7); P_ = np.array([[(-.075 - .12 * t - .018 * math.cos(q * 11) * (.3 + t), q * (.15 + .12 * t), h) for q in a] for t, h in zip(np.linspace(0, 1, 7), zz)])
-        for sg in (1, -1):
-            N = np.cross(np.gradient(P_, axis=1), np.gradient(P_, axis=0)); N /= np.linalg.norm(N, axis=-1)[..., None]; N *= np.sign(-N[..., :1]) * sg; k.grid(P_ + N * .003, N, P_[..., 1:], "Fabric", cape)
 
 
 # ==================================================================== guests

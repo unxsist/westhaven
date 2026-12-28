@@ -9,6 +9,9 @@
 #include "IslandVuur.inl"
 #include "IslandPiraat.inl"
 #include "IslandLoods.inl"
+#include "IslandHangar.inl"
+#include "IslandSpook.inl"
+#include "IslandBroer.inl"
 #include "IslandBoor.inl"
 #include <cstdio>
 #include <cstring>
@@ -343,7 +346,7 @@ static void check_changes()
 // Cars put down all over the island and on every floor of the house, the quay and the launch centre.
 static void check_everywhere()
 {
-    Game g; g.Furnish(HouseInside); g.Furnish(ShipInside); g.Furnish(SpaceInside); g.Furnish(CastleInside); g.Furnish(VuurInside); g.Furnish(PiraatInside); g.Furnish(LoodsInside); g.Furnish(BoorInside); g.Settle();
+    Game g; g.Furnish(HouseInside); g.Furnish(ShipInside); g.Furnish(SpaceInside); g.Furnish(CastleInside); g.Furnish(VuurInside); g.Furnish(PiraatInside); g.Furnish(LoodsInside); g.Furnish(BoorInside); g.Furnish(HangarInside); g.Furnish(SpookInside); g.Furnish(BroerInside); g.Settle();
     for(int i=Parked;i<VehicleCount;i++) if(g.KindOf(Vehicle(i))==Kind::Car) {
         const Pose was=g.fleet[i];
         g.SetActiveForTest(Vehicle(i)); wait(g,1.);

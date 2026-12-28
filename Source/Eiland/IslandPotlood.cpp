@@ -864,7 +864,9 @@ int Pencil::Near(const Game& g) const
 {
     if(on>=0 || draws || lines.empty() || g.active!=Foot || g.airborne || g.rail.aboard>=0 || g.space.Busy() || g.riding>=0 || g.fair.Busy()) return -1;
     if(open && aimed>=0) { const int i=Index(aimed); if(i>=0 && !lines[size_t(i)].open && Of(lines[size_t(i)].sort).cars) return i; }
-    if(desk->last>=0 && desk->since<14.) { const int i=Index(desk->last); if(i>=0 && !lines[size_t(i)].open && Of(lines[size_t(i)].sort).cars) return i; }
+    // What he has just drawn, from wherever he stands beside it; but not once he went home on the wheel or over the map: there E is for the door before him.
+    const auto here=[&g](const Line& l) { const Pose& he=g.fleet[Foot]; return std::any_of(l.nodes.begin(),l.nodes.end(),[&he](const Node& d) { return std::hypot(d.x-he.x,d.y-he.y)<250.; }); };
+    if(desk->last>=0 && desk->since<14.) { const int i=Index(desk->last); if(i>=0 && !lines[size_t(i)].open && Of(lines[size_t(i)].sort).cars && here(lines[size_t(i)])) return i; }
     const Pose& p=g.fleet[Foot];
     int found=-1; double best=1.e9;
     // Somebody he plays with sits in it, or has just drawn it: from a little further away as well, he hops in beside him.

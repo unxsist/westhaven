@@ -346,6 +346,34 @@ void wonders()
     std::puts("PASS  things that happen by themselves: one at a time, never while he is busy");
 }
 
+void Plan(Game& g);
+// A present from his brother: wherever he stands it comes down in front of him, on open ground, and he only has to walk on to have it. In every season.
+void brother()
+{
+    int places=0, came=0, had=0; double most=0., longest=0.;
+    const auto one=std::make_unique<Game>(); Plan(*one); const Game& first=*one;
+    for(int n=0;n<TripCount*4;n++) {
+        const auto g=std::make_unique<Game>(first); g->Settle(); g->weather.Set(Climate::Sunny,12.); g->Travel(n/4); Pose& me=g->fleet[Foot]; if(g->active!=Foot) { Control c; c.use=true; g->Step(c,Dt); }
+        for(int i=0;i<90;i++) g->Step({},Dt);
+        if(g->active!=Foot || g->airborne || g->riding>=0 || Terrain(me.x,me.y)<.6 || std::abs(me.z-Terrain(me.x,me.y))>1.) continue;
+        places++; const double way=me.yaw+n%4*1.5707963; me.yaw=way; g->kerst.look=way;
+        assert(g->kerst.gaf<0 && g->kerst.gifts.empty()); if(!g->kerst.Cadeau(*g,3)) continue;
+        came++; assert(g->kerst.gifts.size()==1 && g->kerst.gifts[0].van==3 && g->kerst.gifts[0].his);
+        const double far=std::hypot(g->kerst.gifts[0].x-me.x,g->kerst.gifts[0].y-me.y); most=std::max(most,far); assert(far>5. && far<10.);
+        int i=0; for(;i<60*20 && !g->kerst.gifts[0].landed;i++) { g->Step({},Dt); assert(g->kerst.gaf<0 && g->kerst.gifts.size()==1); }
+        assert(g->kerst.gifts[0].landed); longest=std::max(longest,i*Dt);
+        // He walks to it. He only looks where it stands.
+        for(i=0;i<60*8 && g->kerst.gaf<0;i++) { Control c; if(!g->kerst.gifts.empty()) c.viewYaw=std::atan2(g->kerst.gifts[0].y-me.y,g->kerst.gifts[0].x-me.x); c.go=1.; g->Step(c,Dt); }
+        if(g->kerst.gaf==3) had++; else std::printf("   NOT REACHED: trip %d, way %d, at %.1f %.1f %.1f, it stands at %.1f %.1f %.1f, he is %s\n",n/4,n%4,me.x,me.y,me.z,g->kerst.gifts.empty()?0.:g->kerst.gifts[0].x,g->kerst.gifts.empty()?0.:g->kerst.gifts[0].y,g->kerst.gifts.empty()?0.:g->kerst.gifts[0].z,g->active==Foot?"on foot":"in something");
+        assert(g->kerst.gaf!=3 || g->kerst.gifts.empty());
+    }
+    std::printf("   %d places: it came at %d of them, at most %.1f m away, down in %.1f s, opened %d times\n",places,came,most,longest,had);
+    assert(places>40 && came>=places*9/10 && had==came);
+    // From the Kerstman stays from the Kerstman; and not under a roof, on the water, in the air.
+    { const auto g=std::make_unique<Game>(first); g->Settle(); g->fleet[Foot].z+=40.; g->airborne=true; assert(!g->kerst.Cadeau(*g,2) && g->kerst.gifts.empty()); }
+    std::puts("PASS  a present from his brother: in front of him, down softly, and his when he walks into it");
+}
+
 // Everything solid that the real game writes down (see SolidPlan in IslandWorld.cpp).
 void Plan(Game& g)
 {
@@ -438,6 +466,6 @@ int main(int count,char** words)
 {
     std::setvbuf(stdout,nullptr,_IONBF,0);
     // Kerst wonders: only that part.
-    const std::pair<const char*,void(*)()> parts[]={{"calendar",calendar},{"weeks",snowy_weeks},{"off",off},{"save",save},{"sleigh",sleigh},{"presents",presents},{"snowballs",snowballs},{"wonders",wonders},{"santa",santa},{"ways",ways}};
+    const std::pair<const char*,void(*)()> parts[]={{"calendar",calendar},{"weeks",snowy_weeks},{"off",off},{"save",save},{"sleigh",sleigh},{"presents",presents},{"brother",brother},{"snowballs",snowballs},{"wonders",wonders},{"santa",santa},{"ways",ways}};
     for(const auto& [name,part]:parts) if(count<2 || !std::strcmp(words[1],name)) part();
 }

@@ -119,6 +119,8 @@ static bool WayIn(double x,double y)
 }
 // The valley where people live, from the old town to the great bridge, is a meadow with groves in it and no closed wood: 1 in the middle of it, 0 outside.
 static double Valley(double x,double y) { return 1.-Smooth(.72,1.05,std::hypot((x+150.)/900.,(y-20.)/370.)); }
+// Between the house where he lives and the hills it stays the open field it always was: a tree here and there. 1 on it, 0 outside.
+static double Field(double x,double y) { const auto In=[](double v,double a,double b) { return Smooth(a-30.,a+10.,v)*(1.-Smooth(b-10.,b+30.,v)); }; return In(x,-790.,-505.)*In(y,-128.,335.); }
 void Sow(double x0,double y0,const std::function<bool(double,double,double)>& taken,std::vector<Grown>& out)
 {
     const auto rows=Plants(); static const std::vector<uint32_t> names=[&] { std::vector<uint32_t> n; for(const Plant& p:rows) n.push_back(Name(p.model)^(uint32_t(p.biome)*2654435761u)); return n; }();
@@ -137,7 +139,7 @@ void Sow(double x0,double y0,const std::function<bool(double,double,double)>& ta
             if(luck>=may) continue;
             const double z=Terrain(x,y); if(p.high<0.) { if(z>=0.) continue; } else if(z<=0.) continue;
             if(p.apart>0. && p.high>0. && (WayIn(x,y) || std::hypot(x-690.,y-890.)<40.)) continue;      // and none on the south-east cape: there the bridge to the island of blocks comes down
-            if(p.apart>0. && p.high>0. && !p.rock) { may*=1.-.88*Valley(x,y)*(1.-Grove(x,y,85.,41,0u)); if(luck>=may) continue; }
+            if(p.apart>0. && p.high>0. && !p.rock) { may*=(1.-.88*Valley(x,y)*(1.-Grove(x,y,85.,41,0u)))*(1.-.86*Field(x,y)); if(luck>=may) continue; }
             may*=p.high<0.?Between(z,p.low,p.high,.5):Between(z,p.low,p.high,.4); if(luck>=may) continue;
             const shape::Country c=shape::CountryAt(x,y); if(!(p.biome==Biome::Sea && z<0.)) { may*=Share(c,p.biome); if(luck>=may) continue; }
             if(p.bed!=Bed::Any && shape::SeabedAt(x,y)!=p.bed) continue;

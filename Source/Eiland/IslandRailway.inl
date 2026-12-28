@@ -575,7 +575,7 @@ void FIslandBuilder::Railroad()
         const FTransform Site(FRotator(0.,Facing,0.),FVector(Hall.X,Hall.Y,Mid.z+Rail::Floor-.45)*100.);
         const auto InSite=[&](double X,double Y,double Z) { return Site.TransformPosition(FVector(X,Y,Z)*100.)*.01; };
         for(const TCHAR* Part2:{TEXT(""),TEXT("Glas")}) {
-            const bool bGlass=*Part2!=0; if(bGlass && Which!=2 && Which!=8) continue;
+            const bool bGlass=*Part2!=0; if(bGlass && Which!=2 && Which!=8 && Which!=14) continue;
             if(auto* House=KitPiece(nullptr,TEXT("Rail"),*FString::Printf(TEXT("Halte%d%s"),Which,Part2),Site.GetLocation()*.01,Facing)) { House->SetCullDistance(bGlass?90000.f:0.f); if(bGlass) House->SetCastShadow(false); (bGlass?Show.HallGlass:Show.Halls).Add(House); }
         }
         // Text turns its face to its own +x: one board for the platform, one for the square.
@@ -606,7 +606,7 @@ void FIslandBuilder::Railroad()
             Mark(C.X,C.Y,2.6,Rail::Width*.5+1.,FMath::RadiansToDegrees(P.yaw),3);
         }
         const FVector2D Square=RailSide(Mid,Stop.side*(Back+9.));
-        Mark(Square.X,Square.Y,22.,15.5,FMath::RadiansToDegrees(Mid.yaw),3);
+        Mark(Square.X,Square.Y,22.,15.5,FMath::RadiansToDegrees(Mid.yaw),FCStringAnsi::Strcmp(Stop.id,"stadion")==0?8:3);      // before the stadium a lawn beside the path, no bare gravel
         // Lamps for the night: those of the building and its canopy, and posts along the rest of the platform. Each is a real light when he is near.
         const auto Glow=[&](double Along,double Out,double Up,double Power) {
             const RailPoint P=RailAt(Stop.at+Along);

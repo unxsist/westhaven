@@ -31,7 +31,7 @@ int main(int argc,char** argv)
     const auto began=std::chrono::steady_clock::now(); const auto gone=[&] { return std::chrono::duration<double>(std::chrono::steady_clock::now()-began).count(); };
     const int lines=argc>2?std::atoi(argv[2]):12;
     auto g=std::make_unique<Game>();
-    for(const Inside* at:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside}) g->Furnish(*at);
+    for(const Inside* at:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside,&HangarInside,&SpookInside,&BroerInside}) g->Furnish(*at);
     Load(*g,argc>1?argv[1]:"Tests/World.txt"); g->Settle(); g->crash.Walls(g->walls); const auto own=open::Owners(*g);
     size_t mine=0; for(const Block& b:g->walls) mine+=b.firm; std::printf("%zu walls, %zu of them measured, %.1f s\n",g->walls.size(),mine,gone()); assert(mine>1000);
 

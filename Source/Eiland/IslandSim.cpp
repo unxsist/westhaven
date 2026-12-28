@@ -1,3 +1,4 @@
+#include "IslandSkate.h"
 #include "IslandStrook.h"
 #include "IslandInside.h"
 #include "IslandTred.h"
@@ -143,7 +144,7 @@ namespace
 struct Lot { const char* models[4]; Pose pose; };
 const Lot Lots[ParkedCount]={
     {{"Chopper"},{at::VX(-232.),at::VY(-14.),Ground,0.}},                                  // apron by the hangars
-    {{"MonsterTruck","Buggy"},{at::SX(650.),at::SY(-15.),Ground,0.}},                     // stadium forecourt
+    {{"MonsterTruck","Buggy"},{at::SX(608.),at::SY(-17.),Ground,-Tau*.25}},                     // stadium forecourt
     {{"Brandweer","FireVan"},{StationX,StationY,Ground,Tau*.5}},          // fire station yard
     {{"Politie","PoliceSuv"},Stand("politie")},                    // west city
     {{"RedBullF1","SportGT"},{884.,-103.5,Ground,0.}},                    // bridge sprint grid
@@ -173,9 +174,9 @@ const Lot Lots[ParkedCount]={
     {{"Boeing747","Liner"},{JumboX,JumboY,Ground,Tau*.5+.45}},            // its own apron, nose to the runway
     {{"LaFerrari","SportGT"},{at::PX(-1285.),at::PY(114.),Ground,0.}},
     {{"Rally","Rio"},{FarmX-50.,FarmY-218.,Ground,-Tau*.25}},
-    {{"Crossmotor","Quad","Buggy"},{at::SX(640.),at::SY(-15.),Ground,0.}},
+    {{"Crossmotor","Quad","Buggy"},{at::SX(620.8),at::SY(-43.),Ground,-Tau*.25}},
     {{"HotRod","Kever","Rio"},{at::SX(852.),at::SY(96.),Ground,0.}},
-    {{"Tecnomar","Boat"},{PierX+22.,165.,.13,Tau*.25}},
+    {{"Tecnomar","Boat"},{PierX+32.,151.4,.13,Tau*.5}},                    // along the back of the jetty of the boats: he steps into it (IslandVeer.cpp)
     // The far corners.
     {{"Kart","Buggy"},{at::KX(-599.),at::KY(48.),Ground,Tau*.25}},                      // 34 fairground
     {{"Tractor","Buggy"},{FarmX+16.,FarmY+94.,Ground,-Tau*.25}},                 // 35 farm yard
@@ -333,7 +334,7 @@ double Terrain(double x,double y)
             h+=(grade-h)*weight;
         }
     }
-    return h;
+    return skate::Ground(x,y,h);                                                        // the bowl for skateboards on the island of sports
 }
 
 // How high the snow begins: at the sea in the snow country, elsewhere where it is cold enough: some 90 m in the far north, 210 m beside the Great Mountain, never in the south.
@@ -518,7 +519,7 @@ void Game::Travel(int index)
     fair.Off(); spel.Off();
     fair.Off();
     pencil.Off();
-    dinos.Off(); dieren.Off(); werf.Off(); dorp.Off(); tocht.Off(); regie.Off(); klein.Off(); LetGo();
+    dinos.Off(); dieren.Off(); werf.Off(); dorp.Off(); tocht.Off(); regie.Off(); klein.Off(); heldpak.Off(); LetGo();
     crash.Renew(*this);
     if(index==0 || index==1) { match=Match::Waiting; celebration=matchNotice=0.; }
     if(index==0) for(int i=1;i<VehicleCount;i++) if(i!=Garage && i!=active) fleet[i]=base[i];
@@ -1032,9 +1033,13 @@ bool Game::WalledOff(const Pose& ride,double length) const
     return true;
 }
 
+bool Game::Besides(double x,double y,double z,double radius,double tall) const
+{
+    return rail.Solid(x,y,z,radius) || rail.hef.Solid(x,y,z,radius) || toybox.Solid(x,y,z,radius,tall) || dinos.Solid(x,y,z,radius,tall) || dieren.Solid(x,y,z,radius,tall) || schat.Solid(*this,x,y,z,radius,tall) || stadion.Solid(x,y,z,radius) || werf.Solid(x,y,z,radius,tall) || dorp.Solid(x,y,z,radius,tall) || tocht.Solid(x,y,z,radius,tall) || blokken.Solid(x,y,z,radius,tall) || space.Solid(x,y,z,radius,tall) || pencil.Solid(x,y,z,radius,tall) || regie.Solid(x,y,z,radius,tall);
+}
 bool Game::Obstructed(double x,double y,double z,double radius,double tall) const
 {
-    bool found=rail.Solid(x,y,z,radius) || rail.hef.Solid(x,y,z,radius) || toybox.Solid(x,y,z,radius,tall) || dinos.Solid(x,y,z,radius,tall) || dieren.Solid(x,y,z,radius,tall) || schat.Solid(*this,x,y,z,radius,tall) || stadion.Solid(x,y,z,radius) || werf.Solid(x,y,z,radius,tall) || dorp.Solid(x,y,z,radius,tall) || tocht.Solid(x,y,z,radius,tall) || blokken.Solid(x,y,z,radius,tall) || space.Solid(x,y,z,radius,tall) || pencil.Solid(x,y,z,radius,tall) || regie.Solid(x,y,z,radius,tall);
+    bool found=Besides(x,y,z,radius,tall);
     crash.Walls(walls).Near(x,y,radius,[&](int i) {
         if(found) return;
         const Block& b=walls[i];
@@ -1232,7 +1237,7 @@ void Game::Teleport(double x,double y,double yaw)
     fair.Off(); spel.Off();
     fair.Off();
     pencil.Off();
-    dinos.Off(); dieren.Off(); werf.Off(); dorp.Off(); tocht.Off(); regie.Off(); klein.Off(); LetGo();
+    dinos.Off(); dieren.Off(); werf.Off(); dorp.Off(); tocht.Off(); regie.Off(); klein.Off(); heldpak.Off(); LetGo();
     crash.Renew(*this);
     outing=-1; convoyTime=-1.;
     Pose to; to.x=x; to.y=y; to.yaw=yaw; to.z=Surface(x,y);
@@ -1278,6 +1283,7 @@ void Game::Summon(int index)
     if(tocht.Busy()) tocht.Drop(*this);
     if(regie.Busy()) regie.Drop(*this);
     if(klein.Busy()) klein.Drop(*this);
+    if(heldpak.Busy()) heldpak.Drop(*this);
     index=clamp(index,1,ModelCount()-1);
     const Kind next=ModelAt(index).kind;
     const Kind now=KindOf(active);
@@ -1559,6 +1565,7 @@ void Game::Recover()
     if (tocht.Busy()) { tocht.Drop(*this); sound=Cue::Reset; return; }
     if (regie.Busy()) { regie.Drop(*this); sound=Cue::Reset; return; }
     if (klein.Busy()) { klein.Drop(*this); sound=Cue::Star; return; }
+    if (heldpak.Busy()) { heldpak.Drop(*this); sound=Cue::Star; return; }
     if (blokken.Help(*this)) return;
     // The button that puts him back on his wheels also gives him a fresh ride.
     crash.Renew(*this);
@@ -1640,6 +1647,7 @@ void Game::Step(const Control& asked,double seconds)
     pencil.Step(*this,c,seconds);
     blokken.Before(*this,c,seconds);
     if(pencil.Paves(*this)) { c.jump=false; c.up=0.; }                      // up and down are for the road that unrolls before him
+    heldpak.Keys(*this,c);                                                     // his suit (IslandHeld.h)
     Play(c,seconds);
     Sail(c,seconds);
     if(!toybox.open) yards.Listen(*this,c,seconds);
@@ -1695,7 +1703,7 @@ void Game::Step(const Control& asked,double seconds)
         else dives=!dives;
     }
     if (c.jump && space.aboard) space.Leave(*this);
-    else if (c.jump && active==Foot && !space.Busy() && !fair.Busy() && !dinos.Busy() && !dieren.Busy() && !werf.Busy() && !dorp.Busy() && !tocht.Busy() && !company.Busy() && !pencil.Busy() && !regie.Busy() && !klein.Busy() && !blokken.loopt) {
+    else if (c.jump && active==Foot && !space.Busy() && !fair.Busy() && !dinos.Busy() && !dieren.Busy() && !werf.Busy() && !dorp.Busy() && !tocht.Busy() && !company.Busy() && !pencil.Busy() && !regie.Busy() && !klein.Busy() && !heldpak.Busy() && !blokken.loopt) {
         if(hoist>0. || riding>=0) {}
         else if(swim) {
             // At the surface he leaps like a dolphin, or pulls himself onto whatever is in front of him.
@@ -1768,6 +1776,7 @@ void Game::Step(const Control& asked,double seconds)
         dorp.Step(*this,c,dt); regie.Beat(*this,c,dt);
         tocht.Step(*this,c,dt); blokken.Step(*this,dt);
         { Control keys=c; if(i) keys.jump=false; klein.Step(*this,keys,dt); }
+        heldpak.Step(*this,c,dt);
         company.Step(*this,c,dt);
         if (space.trip==Spaceport::Floating) space.Float(*this,c,dt);
         else if (!space.Busy() && !Hauled() && !toybox.Ride(*this,c,dt)) {
@@ -2130,6 +2139,7 @@ void Game::Move(const Control& c,double dt)
     const auto sole=[&](double x,double y) {
         const double high=max(p.z,prev.z),f=Stand(x,y,high);
         if(f<=high+2.2) return f;
+        if(const double on=werf.Floor(x,y,high,-99.);on>high-.6) return on;       // under a bridge on the deck of a boat
         const double low=Terrain(x,y);
         const bool below=high>=1.3 && f-low>3. && f<=Surface(x,y)+.01;        // with room between him and the deck
         if(f<=high+4.7 && !below) return f;
@@ -2763,7 +2773,7 @@ template<class T> double CabOf(const T& t) { if constexpr(requires { t.Cab(); })
 bool Game::Catch(int train)
 {
     if(train<0 || train>=int(rail.trains.size()) || space.Busy()) return false;
-    rail.Off(); fair.Off(); spel.Off(); dinos.Off(); dieren.Off(); dorp.Off(); tocht.Off(); klein.Off();
+    rail.Off(); fair.Off(); spel.Off(); dinos.Off(); dieren.Off(); dorp.Off(); tocht.Off(); klein.Off(); heldpak.Off();
     crash.Renew(*this);
     outing=-1; convoyTime=-1.;
     if(active!=Foot && airborne) fleet[active]=base[active];       // his plane does not stay hanging in the air
@@ -2797,7 +2807,7 @@ bool Game::Escort(const Pose& other,bool air)
         }
         if(best<1.8) return false;
     }
-    rail.Off(); fair.Off(); spel.Off(); dinos.Off(); dieren.Off(); dorp.Off(); tocht.Off(); klein.Off();
+    rail.Off(); fair.Off(); spel.Off(); dinos.Off(); dieren.Off(); dorp.Off(); tocht.Off(); klein.Off(); heldpak.Off();
     crash.Renew(*this);
     outing=-1; convoyTime=-1.;
     if(active!=Foot && active!=ride && airborne) fleet[active]=base[active];

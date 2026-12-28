@@ -30,7 +30,7 @@ int main(int argc,char** argv)
 {
     const int every=argc>2?std::atoi(argv[2]):9; double began=Now();
     auto g=std::make_unique<Game>();
-    for(const Inside* at:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside}) g->Furnish(*at);
+    for(const Inside* at:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside,&HangarInside,&SpookInside,&BroerInside}) g->Furnish(*at);
     Load(*g,argc>1?argv[1]:"Tests/World.txt"); g->Settle();
     std::vector<Block> own,drawn; for(const Block& b:g->walls) (b.firm || !drawn.empty()?drawn:own).push_back(b);
     assert(own.size()>10000 && drawn.size()>10000);

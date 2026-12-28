@@ -445,6 +445,30 @@ void Yule::Start(Game& g,const Happening& h)
     if(what==Wonder::Rainbow) { g.weather.bowTime=40.; g.weather.bowShown=true; }     // it comes up by itself, gently; the voice is ours
 }
 
+// A present from his brother comes down where he sees it and gets to it by himself: a few steps ahead, on open ground as high as he is, with nothing over it.
+bool Yule::Cadeau(Game& g,int van)
+{
+    const Pose& me=g.Player(); const bool walks=g.active==Foot; const double eye=look<1.e8?look:me.yaw;
+    // His own rides stand about as well: nothing comes down on one, or behind it.
+    const auto parked=[&](double x,double y,double z) {
+        for(int i=1;i<VehicleCount;i++) if(g.present[size_t(i)] && i!=int(g.active) && std::abs(g.fleet[size_t(i)].z-z)<4.) {
+            const Pose& r=g.fleet[size_t(i)]; const double c=std::cos(r.yaw), n=std::sin(r.yaw), half=ModelAt(g.model[size_t(i)]).length*.5, along=(x-r.x)*c+(y-r.y)*n, side=std::abs((y-r.y)*c-(x-r.x)*n);
+            if(std::hypot(std::max(0.,std::abs(along)-half),side)<std::clamp(half*(ModelAt(g.model[size_t(i)]).kind==Kind::Plane?1.35:.5),1.7,14.)) return true;      // a plane has wings
+        }
+        return false;
+    };
+    if(!Free(g) || g.airborne || std::abs(me.speed)>(walks?7.:3.) || std::abs(me.z-Terrain(me.x,me.y))>1.2) return false;
+    for(const double far:{walks?6.5:13.,walks?9.:17.}) for(const double turn:{0.,.35,-.35,.8,-.8}) {
+        const double x=me.x+far*std::cos(eye+turn), y=me.y+far*std::sin(eye+turn), ground=Terrain(x,y);
+        if(ground<.6 || std::abs(ground-me.z)>1.6 || g.Obstructed(x,y,ground+.3,1.3,3.) || g.Floor(x,y,ground+26.)>ground+.6) continue;
+        bool open=true; double was=me.z; const int parts=int(std::ceil(far/.4));              // the way to it: nothing to walk round, no step, no ditch
+        for(int i=1;i<=parts && open;i++) { const double u=double(i)/parts, wx=me.x+(x-me.x)*u, wy=me.y+(y-me.y)*u, low=g.Floor(wx,wy,was+.5); open=std::abs(low-was)<.32 && !g.Obstructed(wx,wy,low+.34,.42,1.) && !parked(wx,wy,low); was=low; }      // tall 1: a low deck counts as well
+        if(!open) continue;
+        Gift p; p.x=x; p.y=y; p.z=ground+22.; p.yaw=eye; p.look=van%4; p.swing=1.; p.his=true; p.tx=x; p.ty=y; p.van=van; gifts.push_back(p); return true;
+    }
+    return false;
+}
+
 void Yule::Step(Game& g,const Control& c,double dt)
 {
     tooted=c.horn?0.:tooted+dt;
@@ -457,6 +481,7 @@ void Yule::Step(Game& g,const Control& c,double dt)
     // The one from the Kerstman is for him: it opens as soon as he is there.
     std::erase_if(gifts,[&](const Gift& p) {
         if(!p.his || !p.landed || p.rest<.4 || std::abs(p.z-me.z)>2.5 || Far(p.x,p.y,me.x,me.y)>(g.active==Foot?1.9:3.6)) return false;
+        if(p.van>=0) gaf=p.van;
         unwrapped++; openX=p.x; openY=p.y; openZ=p.z; g.rings+=5; return true;
     });
     for(House& h:houses) h.age+=dt;

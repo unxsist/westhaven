@@ -3,6 +3,7 @@
 #include "IslandSamenGame.h"
 #include "IslandPaint.h"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "Camera/CameraComponent.h"
 
 using namespace island;
@@ -298,10 +299,10 @@ void FSketch::SamenBoard()
     const bool bTall=H>940.;
     const double Y=H*(bTall?.335:.44);
     if(!L.In()) {
-        // Nobody else in the house: two on the sofa, side by side on this screen. One press.
-        const bool Over=Spot(EAct::Sofa,0,X0,Y+6.,520.,430.); const double K=Lift(EAct::Sofa,0,Over,.03);
-        Card(X0,Y+6.,520.*K,430.*K,Over?Ink(0x2456c8,.98f):Ink(0x173780,.96f),44.); Sofa(X0,Y-34.,330.*K);
-        Card(X0,Y+168.,300.*K,66.*K,Over?Ink(0xffe763):Lemon,32.); Mark(Dash::Play::Go,X0-104.,Y+165.,58.+3.*Beat,58.+3.*Beat); Label(TEXT("Samen spelen"),X0+30.,Y+168.,26.,Navy,true,200.);
+        // Nobody else in the house: two on the sofa, side by side on this screen. Whoever comes along stands in the row; one press on his face.
+        const double K1=FMath::Clamp(H/900.,.8,1.3), B1=FMath::Min(330.,H*.36); const bool Over=Spot(EAct::Sofa,0,X0,H*.36,B1*1.5,B1*1.1); const double K=Lift(EAct::Sofa,0,Over,.03);
+        Card(X0,H*.36,B1*1.5*K,B1*1.12*K,Over?Ink(0x2456c8,.98f):Ink(0x173780,.96f),44.); Sofa(X0,H*.36-4.,B1*K);
+        if(Pawn->Erbij) ErbijRij(*Pawn->Erbij,X0,H*.36+B1*.56+104.*K1,K1*FMath::Min(1.,(W-60.)/((Pawn->Erbij->Cards.size()+1.)*126.*K1+80.)));
         Finger(); return;
     }
     if(!Who.Num()) {

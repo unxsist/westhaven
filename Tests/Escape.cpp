@@ -4,6 +4,7 @@
 // V=1 prints more of the places that go wrong.
 #undef NDEBUG
 #include "IslandInside.h"
+#include "IslandTraffic.h"
 #include "IslandHouse.inl"
 #include "IslandShip.inl"
 #include "IslandSpace.inl"
@@ -11,6 +12,9 @@
 #include "IslandVuur.inl"
 #include "IslandPiraat.inl"
 #include "IslandLoods.inl"
+#include "IslandHangar.inl"
+#include "IslandSpook.inl"
+#include "IslandBroer.inl"
 #include "IslandBoor.inl"
 #include <cmath>
 #include <cstdio>
@@ -117,7 +121,7 @@ struct Roam
 static Game World()
 {
     Game g;
-    g.Furnish(HouseInside); g.Furnish(ShipInside); g.Furnish(SpaceInside); g.Furnish(CastleInside); g.Furnish(VuurInside); g.Furnish(PiraatInside); g.Furnish(LoodsInside); g.Furnish(BoorInside);
+    g.Furnish(HouseInside); g.Furnish(ShipInside); g.Furnish(SpaceInside); g.Furnish(CastleInside); g.Furnish(VuurInside); g.Furnish(PiraatInside); g.Furnish(LoodsInside); g.Furnish(BoorInside); g.Furnish(HangarInside); g.Furnish(SpookInside); g.Furnish(BroerInside);
     // The jetty at the end of the beach path, as IslandHome.inl builds it.
     for(int i=0;i<HouseInside.nookCount;i++) if(!std::strcmp(HouseInside.nooks[i].id,"strand")) {
         const double Jx=HomeX+HouseInside.nooks[i].x,Jy=HomeY+HouseInside.nooks[i].y;
@@ -169,7 +173,8 @@ static void Waiting(Game& g)
         const Pose b=g.fleet[i];
         g.SetActiveForTest(Vehicle(i)); Tap(g,false);
         Pose p=g.Player();
-        Check("reset: a ride on a good spot stays there",Distance(p,b)<.1 || Surface(b.x,b.y)>60.,b,p,g.Ride().id);
+        Check("reset: a ride on a good spot stays there",Distance(p,b)<.1 || Surface(b.x,b.y)>60. ||
+            (g.KindOf(Vehicle(i))==Kind::Plane && Roofed(g,b) && !Roofed(g,p) && (p.x-b.x)*std::cos(b.yaw)+(p.y-b.y)*std::sin(b.yaw)>.7*Distance(p,b)),b,p,g.Ride().id);      // an aeroplane in a hangar rolls out of the doors: there it can take off
         g.fleet[i]=b;
         g.SetActiveForTest(Vehicle(i)); Tap(g,true);
         p=g.Player();
@@ -217,6 +222,9 @@ static void Shores(Game& g)
             Rest(g,.4);
             const bool boat=g.KindOf(Garage)==Kind::Boat;
             Check("shore: a called ride floats or stands dry",!g.splash && Distance(p,g.Player())<4. && (boat?OnWater(p):p.z>.5),at,p,id);
+            // The ships of the sea keep to their own course: one that comes past right before his bow goes first.
+            const auto passes=[&] { for(int j=0;j<SeaCount;j++) if(const SailingRoute s=SeaTraffic(j,g.time);std::hypot(s.pose.x-g.Player().x,s.pose.y-g.Player().y)<45.) return true; return false; };
+            if(boat) for(int k=0;k<60 && passes();k++) { if(!k) std::printf("  a ship passes at %.1f %.1f\n",g.Player().x,g.Player().y); Rest(g,1.); }
             Control c; c.go=1.; const Pose was=g.Player();
             if(boat) for(int k=0;k<30*3;k++) g.Step(c,1./30.);
             if(boat) Check("shore: the bow points at open water",Distance(was,g.Player())>12.,at,g.Player(),id);

@@ -52,14 +52,15 @@ void FIslandBuilder::Countryside()
         Done();
         // White posts with a red eye along both sides. Where a guard rail stands (shape::Guards) there is none.
         if(R.rank==3) continue;
-        for(int i=2;i+2<int(R.line.size());i+=1) {
+        const int Mouth=!FCStringAnsi::Strcmp(R.id,"dal")?7:0;      // it becomes wider there, see below
+        for(int i=2;i+2+Mouth<int(R.line.size());i+=1) {
             if(i%(Main?5:8)) continue;
             const Waypoint &P=R.line[size_t(i)],&Q=R.line[size_t(i+1)]; const double L=FMath::Max(.1,FMath::Sqrt(FMath::Square(Q.x-P.x)+FMath::Square(Q.y-P.y)));
             const FVector2D Way((Q.x-P.x)/L,(Q.y-P.y)/L),Out(-Way.Y,Way.X);
             if(RoadSpanAt(Nth,R.run[size_t(i)]) || RoadSpanAt(Nth,R.run[size_t(i+1)])) continue;
             for(double S:{-1.,1.}) {
                 const FVector2D E=FVector2D(P.x,P.y)+Out*S*(Half+1.); const double Z=Terrain(E.X,E.Y);
-                if((GroundUsed(E.X,E.Y) && OnRoad(E.X,E.Y)) || Paved(E.X,E.Y) || RailKeep(E.X,E.Y)) continue;
+                if((GroundUsed(E.X,E.Y) && OnRoad(E.X,E.Y)) || Paved(E.X,E.Y) || RailKeep(E.X,E.Y) || skate::Mouth(E.X,E.Y)) continue;
                 bool Joined=false; for(const CountryRoad& O:All) if(&O!=&R) for(const Waypoint& End:{O.line.front(),O.line.back()}) Joined|=FMath::Square(End.x-P.x)+FMath::Square(End.y-P.y)<FMath::Square(26.);
                 for(const shape::Guard& G:shape::Guards()) Joined|=FMath::Square(G.a.x-E.X)+FMath::Square(G.a.y-E.Y)<9. || FMath::Square(G.b.x-E.X)+FMath::Square(G.b.y-E.Y)<9.;
                 if(Joined || Kat_(E.X,E.Y,Z,FMath::RadiansToDegrees(FMath::Atan2(Way.Y,Way.X))+(S>0.?0.:180.),i)) continue;
@@ -69,6 +70,17 @@ void FIslandBuilder::Countryside()
                 });
             }
         }
+    }
+    {   // Where the valley road comes to the great bridge it becomes twice as wide, over forty metres. It used to end square against the boulevard, at a slant: a black slit across half of it (eilanden).
+        const CountryRoad& R=RoadOf("dal"); const Waypoint &A=R.line[R.line.size()-8],&B=R.line.back(); const double Turn=FMath::Atan2(B.y-A.y,B.x-A.x),Full=11.7; constexpr double Broad=8.;
+        const auto On=[](double X,double Y) { return FVector(X,Y,Terrain(X,Y)); };
+        for(double S:{-1.,1.}) {
+            const FVector2D From(A.x-FMath::Sin(Turn)*S*R.half,A.y+FMath::Cos(Turn)*S*R.half),To(B.x+5.,B.y+S*Full),Way=(To-From).GetSafeNormal(),In(Way.Y*S,-Way.X*S); TArray<FVector> Side;
+            for(int i=0;i<=7;i++) { const FVector2D P=FMath::Lerp(From,To,i/7.)+In*Broad*.5; Side.Add(On(P.X,P.Y)); }
+            Pave(Side,Broad,Road,.066);
+            for(int i=0;i<6;i++) { const FVector2D P=FMath::Lerp(From,To,i/7.)+In*.72,Q=FMath::Lerp(From,To,(i+1)/7.)+In*.72; Beam(On(P.X,P.Y)+FVector(0.,0.,.078),On(Q.X,Q.Y)+FVector(0.,0.,.078),.16,0xd1ccbb,.027); }
+        }
+        const Waypoint& C=R.line[R.line.size()-2]; Pave({On(C.x,C.y),On(B.x,B.y),On(B.x+7.,B.y)},R.half*2.,Road,.073);
     }
     // The guard rails: a band of steel on posts; along the footpath a handrail of wood.
     for(const shape::Guard& G:shape::Guards()) {

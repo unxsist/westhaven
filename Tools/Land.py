@@ -281,7 +281,7 @@ LAY(9,glade*.92*(mud?0.:1.))
 // Not one even lawn in there: cushions of moss, and the litter of the wood that blew in (natuur-noord).
 LAY(10,glade*smoothstep(.52,.66,a1.g*.55+near*.45)*.72*(mud?0.:1.))
 LAY(0,glade*smoothstep(.54,.70,a2.g*.50+a1.g*.22+(1.-near)*.28)*.78*(mud?0.:1.))
-float tidy=smoothstep(.56,.32,wild)*kind.y;
+float tidy=smoothstep(.56,.32,wild)*max(kind.y,step(.2,kind.y)*smoothstep(.12,.04,map.b)*.95);      // the verge of a road is a lawn in a wood and a jungle too (eilanden)
 // Narrow paths that sheep, deer and horses keep open in the open country of the north (natuur-noord; the same lines as noord::Track in IslandNoordHart.cpp: there nothing grows). Two families of long bent lines that meet and split.
 float path=0.; { float gone=first==9?-.75:first==10?-.4:first==16?-.35:first==1||first==2?-.2:first==15?-.1:first==13?0.:first==3?.1:9.;
 [branch] if(gone<8. && !mud) { float2 m=M.xy; float p1=m.y*.017+.3,q1=m.x*.011-m.y*.023,r1=m.y*.061+m.x*.02,p2=m.x*.015+2.,q2=m.y*.012+m.x*.019,r2=m.x*.057-m.y*.013;

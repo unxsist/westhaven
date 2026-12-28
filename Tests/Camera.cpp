@@ -18,6 +18,9 @@
 #include "IslandVuur.inl"
 #include "IslandPiraat.inl"
 #include "IslandLoods.inl"
+#include "IslandHangar.inl"
+#include "IslandSpook.inl"
+#include "IslandBroer.inl"
 #include "IslandBoor.inl"
 #include <algorithm>
 #include <atomic>
@@ -73,7 +76,7 @@ void Load(Game& g,const char* file)
 std::unique_ptr<Game> Build()
 {
     auto g=std::make_unique<Game>();
-    g->Furnish(HouseInside); g->Furnish(ShipInside); g->Furnish(SpaceInside); g->Furnish(CastleInside); g->Furnish(VuurInside); g->Furnish(PiraatInside); g->Furnish(LoodsInside); g->Furnish(BoorInside);
+    g->Furnish(HouseInside); g->Furnish(ShipInside); g->Furnish(SpaceInside); g->Furnish(CastleInside); g->Furnish(VuurInside); g->Furnish(PiraatInside); g->Furnish(LoodsInside); g->Furnish(BoorInside); g->Furnish(HangarInside); g->Furnish(SpookInside); g->Furnish(BroerInside);
     Load(*g,"Tests/World.txt");
     g->Settle();
     return g;
@@ -948,22 +951,25 @@ void Judged(std::vector<Tally>& all)
 }
 
 // Getting off while he looks at the sky (or at his feet): the camera behind him takes over from another one that may look much further up than it may itself. Cut off at once that was a jolt of 17 degrees in one picture.
+// And he is put down beside his seat, metres away from where it was following him: the lens starts from rest all the same.
 void LookingUp()
 {
-    double first=0.,jerk=0.,rest=0.;
-    for(const double hz:{30.,60.,144.}) for(const double tilt:{-.8,-.3,.1,.29,.37,.6,1.}) for(const double aside:{-.6,0.,.6}) {
+    double first=0.,jerk=0.,rest=0.,shove=0.;
+    for(const double beside:{0.,1.,2.4,4.6}) for(const double hz:{30.,60.,144.}) for(const double tilt:{-.8,-.3,.1,.29,.37,.6,1.}) for(const double aside:{-.6,0.,.6}) {
         Game g; sight::Chase eye; sight::Scene s; Pose& p=g.fleet[Foot]; g.active=Foot; p.x=-986.; p.y=102.; p.z=Surface(p.x,p.y); p.yaw=.3;
         for(int i=0;i<60;i++) { g.Step({},1./hz); eye.Follow(g,s,i?1./hz:0.); }
         const Pose& q=g.Player(); const double toward=.3+aside; const sight::Point from{q.x-6.*std::cos(toward),q.y-6.*std::sin(toward),q.z+1.2};
-        eye.Adopt(from,toward,tilt,72.); sight::Scene back; back.snap=true; double pitch=tilt,step=0.;
+        p.x+=beside*std::sin(p.yaw); p.y-=beside*std::cos(p.yaw); p.z=Surface(p.x,p.y);
+        eye.Adopt(from,toward,tilt,72.); sight::Scene back; back.snap=true; double pitch=tilt,step=0.; sight::Point at=from,going{};
         for(int i=0;i<int(3.*hz);i++) {
-            g.Step({},1./hz); const double was=pitch,before=step; pitch=eye.Follow(g,i?s:back,1./hz).pitch; step=(pitch-was)*hz;          // radians/s
+            g.Step({},1./hz); const double was=pitch,before=step; const sight::Lens l=eye.Follow(g,i?s:back,1./hz); pitch=l.pitch; step=(pitch-was)*hz;          // radians/s
+            const sight::Point now=(l.eye-at)*hz; shove=std::max(shove,sight::Long(now-going)*hz); going=now; at=l.eye;          // metres/s2
             jerk=std::max(jerk,std::abs(step-before)); if(!i) first=std::abs(step)>first?std::abs(step):first;
         }
         rest=std::max(rest,pitch);
     }
-    std::printf("  off a ride while he looks up or down: the view starts to turn with %.0f degrees/s, changes that by %.0f at most in one picture, and ends at %.0f degrees\n",Deg(first),Deg(jerk),Deg(rest));
-    MUST(first<=30.*Degree && jerk<=45.*Degree && rest<=.3,"getting off while he looks up");
+    std::printf("  off a ride while he looks up or down: the view starts to turn with %.0f degrees/s, changes that by %.0f at most in one picture, and ends at %.0f degrees; the lens itself is pushed with %.0f m/s2 at most\n",Deg(first),Deg(jerk),Deg(rest),shove);
+    MUST(first<=30.*Degree && jerk<=45.*Degree && rest<=.3 && shove<=60.,"getting off a ride");
 }
 
 // The rides of the fair: the picture flows from behind him into the ride and back again (IslandParkShow.cpp, IslandMotion.cpp),

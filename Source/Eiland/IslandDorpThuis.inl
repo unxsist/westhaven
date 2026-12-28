@@ -1,11 +1,13 @@
 // The village at home, part of FIslandBuilder::Village (IslandWorld.cpp): which house stands where along its lanes. Along: metres from the beginning of the road; Side: which hand.
 const auto Homestead=[&]() {
     struct FPlot { const char* Way; double Along; int Side; const TCHAR* Lot; };
+    // The west end of the play street stays an open meadow, as the middle of the valley always was: whoever drew his own roads there finds them on free land.
     static const FPlot Plots[]={
         {"tuinlaan",36.,1,TEXT("building/house_2005_town_a")},{"tuinlaan",104.,1,TEXT("building/library_1905_a")},{"tuinlaan",40.,-1,TEXT("building/pub_1935_roadhouse_a")},{"tuinlaan",84.,-1,TEXT("building/house_2005_town_a")},
         {"brink",62.,1,TEXT("building/post_1905_a")},{"brink",100.,1,TEXT("building/shop_1890_corner_a")},{"brink",134.,1,TEXT("building/house_2005_town_a")},{"brink",174.,1,TEXT("building/bank_1890_a")},{"brink",172.,-1,TEXT("building/garage_1930_a")},
         {"havenwest",52.,-1,TEXT("building/cinema_1935_a")},{"havenwest",88.,-1,TEXT("building/shop_1890_corner_a")},{"havenwest",212.,-1,TEXT("building/house_2005_town_a")},{"havenwest",248.,-1,TEXT("building/flats_2000_row_a")},
         {"havenwest",284.,-1,TEXT("building/pub_1935_roadhouse_a")},{"havenwest",262.,1,TEXT("building/post_1905_a")},
+        {"speelstraat",258.,1,TEXT("building/house_2005_town_a")},{"speelstraat",296.,1,TEXT("building/shop_1890_corner_a")},
         {"kust",56.,1,TEXT("building/building_2050_market_a")},{"kust",92.,1,TEXT("building/house_2005_town_a")},{"kust",66.,-1,TEXT("building/shop_1890_corner_a")},{"kust",104.,-1,TEXT("building/library_1905_a")}};
     TArray<FVector> Stands_; int Nth=0;
     for(const FPlot& P:Plots) {

@@ -4,7 +4,10 @@ param(
     [string]$Archive = 'Builds',
     [string]$Engine = 'C:\Program Files\Epic Games\UE_5.8',
     # The game has just been compiled (-Step Game): only cook and pack. For when somebody else is compiling at the same time.
-    [switch]$Built
+    [switch]$Built,
+    # Large models that stand still go without their spare copy (Source/Eiland/IslandSpelersSpaar.cpp says which): about 360 MB less on the card for every half of the screen.
+    # OFF, because only six models were tried along this road, never a whole package. The first cook with it takes longer: 886 models are made once more.
+    [switch]$Thrifty
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
@@ -71,6 +74,7 @@ Prepare-Content
 if ($Step -eq 'Assets') { exit 0 }
 $Flags = @('BuildCookRun', "-project=$Project", '-platform=Win64', '-clientconfig=Development',
            '-cook', '-unattended', '-nop4', '-utf8output', '-nocompileeditor', '-map=/Engine/Maps/Entry')
+if ($Thrifty) { $Flags += '-additionalcookeroptions=-ini:Engine:[/Script/WindowsTargetPlatform.WindowsTargetSettings]:bGenerateNaniteFallbackMeshes=False' }
 if ($Step -eq 'Cook') { Build-Target 'Eiland' }
 if ($Step -eq 'Package') {
     $Flags += @('-build','-stage','-pak','-archive',"-archivedirectory=$Root\$Archive")

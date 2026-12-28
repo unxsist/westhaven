@@ -1221,3 +1221,8 @@ Bouwer|Builder
 View|View
 LS in|LS in
 RS in|RS in
+Langs de stadiondeuren|Past the Stadium Doors
+Het uitkijkpad|Lookout Path
+Naar de uitkijkheuvel|To the Lookout Hill
+Naar de eigen hangaar|To Your Own Hangar
+De Speelstraat|Play Street

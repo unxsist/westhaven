@@ -121,6 +121,12 @@ void Box::See(const Seen& now)
         mapped+=dt;
         if(mapped>1.) { grid[int32_t(std::floor(now.x/Sheet)+512.)*1024+int32_t(std::floor(now.y/Sheet)+512.)]+=float(mapped); mapped=0.; }
 
+        // ---- At one place, whatever he presses
+        if(jump || std::hypot(now.x-restX,now.y-restY)>3. || std::abs(now.z-restZ)>3.) {
+            if(rests>15.) rest.Add(restX,restY,rests,clock-rests,restRide);
+            restX=now.x; restY=now.y; restZ=now.z; rests=0.; restRide=now.ride;
+        } else rests+=dt;
+
         // ---- Stuck: he asks, and nothing comes of it
         const bool asks=now.wants>.45 && !now.held && !now.aloft;
         if(now.reset) Free("R"); else if(!same) Free("stapte-uit"); else if(jump) Free("verzet");
@@ -217,7 +223,7 @@ std::string Box::Text(const std::function<std::string(int)>& ride,const std::fun
         std::vector<Place> all=of.all; std::stable_sort(all.begin(),all.end(),[](const Place& a,const Place& b) { return a.sum>b.sum; });
         for(const Place& e:all) s+=Put("%s n=%d som=%.1f meest=%.1f t=%.0f x=%.0f y=%.0f rit=",word,e.n,e.sum,e.most,e.at,e.x,e.y)+name(e.ride)+(e.how.empty()?std::string():" hoe="+Word(e.how))+" | "+where(e.x,e.y)+"\n";
     };
-    list("vast",stuck); list("terug",back); list("vanzelf",self); list("klem",net); list("klap",bang); list("knal",blast); list("slip",slip); list("duw",push); list("ruk",jerk); list("schuif",shift); list("dood",dead);
+    list("vast",stuck); { Places all=rest; if(rests>15.) all.Add(restX,restY,rests,clock-rests,restRide); list("stil",all); } list("terug",back); list("vanzelf",self); list("klem",net); list("klap",bang); list("knal",blast); list("slip",slip); list("duw",push); list("ruk",jerk); list("schuif",shift); list("dood",dead);
     s+=Put("weg op=%.0f af=%.0f\n",onRoad,off);
     // Slow pictures
     s+=Put("traag n=%d\n",lates);

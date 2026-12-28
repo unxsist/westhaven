@@ -14,6 +14,9 @@
 #include "IslandVuur.inl"
 #include "IslandPiraat.inl"
 #include "IslandLoods.inl"
+#include "IslandHangar.inl"
+#include "IslandSpook.inl"
+#include "IslandBroer.inl"
 #include "IslandBoor.inl"
 #include <algorithm>
 #include <array>
@@ -137,7 +140,7 @@ bool Load(const std::string& dir,Game& g)
     // SOLID_WALLS=Tests/World.txt: the walls of a newer version than the pictures.
     if(const char* other=std::getenv("SOLID_WALLS")) if(FILE* w=std::fopen(other,"rb")) {
         g.walls.clear(); g.stairs.clear();
-        for(const Inside* at:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside}) g.Furnish(*at);
+        for(const Inside* at:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside,&HangarInside,&SpookInside,&BroerInside}) g.Furnish(*at);
         const int first=planned=int(g.walls.size());
         while(std::fgets(line,sizeof line,w)) {
             Block b{}; Stair s{}; int deck=0,firm=0; double turn=0.;

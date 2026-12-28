@@ -3,6 +3,7 @@
 // afterwards. One small text file for every session of every player, Saved/Doos/<when>_speler<n>.txt, and the last forty stay. No names in it, nothing leaves the PC.
 //
 //   vast    he wanted to move and stood still: where, in what, how long, and how he got out (by himself, R, got out, map, gave up)
+//   stil    he stayed at one place for more than fifteen seconds while the game went on: he looks, talks, or does not know what to do
 //   weg     left the road with speed: the slips (back within ten seconds) by place, the rest only in seconds
 //   terug   R; vanzelf: the game itself put him somewhere else; klem: lifted out of a spot where nothing moved any more
 //   klap    a hard bang (more than 8 m/s gone at once); knal: his ride blew up
@@ -92,7 +93,7 @@ struct Box
     struct Ride { int id=0,times=0; double time=0.,way=0.; };
     struct Down { float at=0.f,x=0.f,y=0.f,sinks=0.f,speed=0.f; int ride=0; char how='z'; };          // z gentle, h hard, k with a bang, d nearly and up again
     struct Count_ { std::string what; Screen screen=Screen::Play; int n=0; };
-    Places stuck{12.,24},slip{25.,16},back{30.,16},self{30.,10},net{12.,10},bang{15.,20},blast{30.,10},push{12.,14},jerk{12.,12},shift{12.,12},dead{12.,20};
+    Places stuck{12.,24},slip{25.,16},back{30.,16},self{30.,10},net{12.,10},bang{15.,20},blast{30.,10},push{12.,14},jerk{12.,12},shift{12.,12},dead{12.,20},rest{12.,14};
     std::vector<Shown> shown; std::array<Total,size_t(Screen::Count)> total{}; std::array<int,size_t(Screen::Count)> missed{};
     std::vector<Late> late; std::vector<uint16_t> lateIn; int lates=0; long long pictures=0; double holes=0.,off=0.,onRoad=0.; double fullMost=0.,fullFor=0.,fullAt=0.;
     std::vector<Ride> rides; std::vector<Down> down; std::vector<Count_> pressed; std::unordered_map<int32_t,float> grid;
@@ -106,6 +107,7 @@ private:
     Screen open=Screen::Play; double opened=0.; std::string last; double lastAt=-9.; long long lastPicture=-9;
     // stuck
     double sx=0.,sy=0.,sz=0.,still=0.,idle=0.; bool fast=false; double stuckAt=0.; int stuckRide=0;
+    double restX=0.,restY=0.,restZ=0.,rests=0.; int restRide=0;
     // the road
     int road_=-1; double away=0.,leftAt=0.,leftX=0.,leftY=0.; bool left=false;
     double peak=0.,cool=0.,settled=0.,pressedFor=0.,pressX=0.,pressY=0.,jerkCool=0.;

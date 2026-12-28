@@ -9,6 +9,9 @@
 #include "IslandVuur.inl"
 #include "IslandPiraat.inl"
 #include "IslandLoods.inl"
+#include "IslandHangar.inl"
+#include "IslandSpook.inl"
+#include "IslandBroer.inl"
 #include "IslandBoor.inl"
 #include <algorithm>
 #include <cassert>
@@ -93,7 +96,7 @@ static void Stairs(const char* only=nullptr,bool not_=false)
 {
     int lanes=0,pieces=0,thrown=0,taken=0; double walked=0.;
     int climbs=0,stuck=0,loose=0;
-    for(const Inside* place:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside}) {
+    for(const Inside* place:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside,&HangarInside,&SpookInside,&BroerInside}) {
         if(only && (std::strcmp(place->id,only)==0)==not_) continue;
         Game g; g.wens.hulp=speler::Gewoon; g.Furnish(*place);
         Pose& me=g.fleet[Foot];
@@ -322,7 +325,7 @@ static void Steps()
 static void Rides()
 {
     int ends=0,shut=0;
-    for(const Inside* place:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside}) for(int i=0;i<place->glideCount;i++) for(int back=0;back<(place->glides[i].lift?2:1);back++) {
+    for(const Inside* place:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside,&HangarInside,&SpookInside,&BroerInside}) for(int i=0;i<place->glideCount;i++) for(int back=0;back<(place->glides[i].lift?2:1);back++) {
         const Glide& ride=place->glides[i];
         const Waypoint& a=back?ride.line[ride.count-1]:ride.line[0];
         int ways=0;

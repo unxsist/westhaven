@@ -20,7 +20,7 @@ struct Lost { double area,x,y,z; bool car; };
 std::unique_ptr<Game> World(const char* file)
 {
     auto g=std::make_unique<Game>();
-    g->Furnish(HouseInside); g->Furnish(ShipInside); g->Furnish(SpaceInside); g->Furnish(CastleInside); g->Furnish(VuurInside); g->Furnish(PiraatInside); g->Furnish(LoodsInside); g->Furnish(BoorInside);
+    g->Furnish(HouseInside); g->Furnish(ShipInside); g->Furnish(SpaceInside); g->Furnish(CastleInside); g->Furnish(VuurInside); g->Furnish(PiraatInside); g->Furnish(LoodsInside); g->Furnish(BoorInside); g->Furnish(HangarInside); g->Furnish(SpookInside); g->Furnish(BroerInside);
     Load(*g,file); g->Settle(); g->crash.Walls(g->walls);
     return g;
 }

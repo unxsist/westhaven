@@ -33,11 +33,11 @@ GOLD, IVORY, INK = "#e8b23c", "#fff1d2", "#1b1d20"
 
 # Our own slots (Tools/ImportRail.py makes them): roughness, metal, light, see-through, only for the previews.
 OWN = dict(lak=(.22, 0, 0, 1), messing=(.24, 1, 0, 1), chroom=(.16, 1, 0, 1), ijzer=(.62, 0, 0, 1), hout=(.35, 0, 0, 1), plankhout=(.7, 0, 0, 1),
-           glas=(.05, 0, 0, .28), vuur=(.9, 0, 4., 1), bord=(.4, 0, .25, 1), kool=(.55, 0, 0, 1), ballast=(.95, 0, 0, 1), spoorstaal=(.4, 1, 0, 1),
+           glas=(.05, 0, 0, .28), vuur=(.9, 0, 4., 1), bord=(.4, 0, .25, 1), nacht=(.3, 0, 0, 1), kool=(.55, 0, 0, 1), ballast=(.95, 0, 0, 1), spoorstaal=(.4, 1, 0, 1),
            biels=(.9, 0, 0, 1), beton=(.85, 0, 0, 1), metselsteen=(.9, 0, 0, 1), blok=(.9, 0, 0, 1), leien=(.6, 0, 0, 1), pannen=(.7, 0, 0, 1),
            pleister=(.9, 0, 0, 1), tegel=(.7, 0, 0, 1), stof=(.95, 0, 0, 1), brugstaal=(.45, 0, 0, 1), schijn=(.5, 0, 3., 1), zand=(.95, 0, 0, 1),
            kamer=(.08, 0, .1, 1), steen=(.9, 0, 0, 1), sneeuw=(.8, 0, .1, 1), gras=(.95, 0, 0, 1))
-for k, v in dict(lak=3., messing=1., chroom=1., ijzer=1.5, hout=1.6, plankhout=2., kool=1.4, ballast=2.4, spoorstaal=1., biels=1.6, beton=3., metselsteen=1.6, blok=2.6,
+for k, v in dict(lak=3., nacht=3., messing=1., chroom=1., ijzer=1.5, hout=1.6, plankhout=2., kool=1.4, ballast=2.4, spoorstaal=1., biels=1.6, beton=3., metselsteen=1.6, blok=2.6,
                  leien=2.4, pannen=2.4, pleister=4., tegel=3., stof=.8, brugstaal=2.5, zand=3., steen=2.4, sneeuw=2., gras=2.).items():
     kit.TILE[k] = v
 TINT = dict(kamer="#5a6f7a", messing="#e3a22e", chroom="#dfe3e6", kool="#ffffff")
