@@ -48,8 +48,8 @@ void AIslandPilot::WielDo(int Which,Control& C)
     case wiel::Kaart: OpenMap(); break;
     case wiel::Speelgoed: C.build=!Game.toybox.open; break;
     case wiel::Potlood: Wiel.bPen=!Game.pencil.open; break;
-    case wiel::Kleren: Wiel.bSky=Wiel.bKast=true; Wiel.SkyAge=0.; Wiel.Late=0.; Wiel.Went=0.; Focus={EAct::Lucht,Game.heldpak.pak==held::Pak::Geen?20+HeldKeus.Laatst:20}; ButtonAge=0.; break;      // his own clothes, the three suits, the dressing room (IslandHeldKast.cpp)
-    case wiel::Weer: Wiel.bSky=true; Wiel.SkyAge=0.; Wiel.Late=0.; Wiel.Went=0.; Focus={EAct::Lucht,SkyNow()}; ButtonAge=0.; break;
+    case wiel::Kleren: Wiel.bSky=Wiel.bKast=true; Wiel.SkyAge=0.; Wiel.Late=0.; Wiel.Went=0.; Focus={EAct::Lucht,Game.heldpak.pak==held::Pak::Geen?20+HeldKeus.Laatst:20}; ButtonAge=0.; Wiel.bKeys=ByKeys(); break;      // his own clothes, the three suits, the dressing room (IslandHeldKast.cpp)
+    case wiel::Weer: Wiel.bSky=true; Wiel.SkyAge=0.; Wiel.Late=0.; Wiel.Went=0.; Focus={EAct::Lucht,SkyNow()}; ButtonAge=0.; Wiel.bKeys=ByKeys(); break;
     case wiel::Hond:
         // His dog comes. Nobody there yet: then he chooses one, in the wardrobe where they live.
         if(Game.pet.on) C.whistle=true; else { OpenWardrobe(false); Wardrobe.Tab=4; Wardrobe.Row=0; }
@@ -63,6 +63,8 @@ void AIslandPilot::WielDo(int Which,Control& C)
     }
 }
 
+// Whoever opens a row with a key goes on with the keys: the next Enter takes the picture that is lit, without an arrow first.
+bool AIslandPilot::ByKeys() const { const auto* PC=::Cast<APlayerController>(GetController()); return PC && !bPad && (PC->WasInputKeyJustPressed(EKeys::Enter) || PC->WasInputKeyJustPressed(EKeys::E)); }
 void AIslandPilot::WielShut() { if(Wiel.Ring.open) Wiel.Ring.Close(); if(Wiel.bSky) { Wiel.bSky=Wiel.bKast=false; Focus=FZone(); ButtonAge=0.; } }
 
 // ---------------------------------------------------------------- his hands

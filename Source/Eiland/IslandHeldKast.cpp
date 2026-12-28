@@ -33,7 +33,7 @@ void AIslandPilot::HeldProef(int Which,int Set,double Aan)
 // The row by itself: at the cupboard in his dressing room.
 void AIslandPilot::KastOpen()
 {
-    if(InMenu() || Wiel.Busy()) return; const int Nu=int(Game.heldpak.pak); Wiel.bSky=Wiel.bKast=true; Wiel.SkyAge=0.; Wiel.Late=0.; Wiel.Went=0.; Focus={EAct::Lucht,Nu?20:20+HeldKeus.Laatst}; ButtonAge=0.; Fingers.Hush=true; Sounds.Play(ESound::kleren,.4);
+    if(InMenu() || Wiel.Busy()) return; const int Nu=int(Game.heldpak.pak); Wiel.bSky=Wiel.bKast=true; Wiel.SkyAge=0.; Wiel.Late=0.; Wiel.Went=0.; Focus={EAct::Lucht,Nu?20:20+HeldKeus.Laatst}; ButtonAge=0.; Wiel.bKeys=ByKeys(); Fingers.Hush=true; Sounds.Play(ESound::kleren,.4);
 }
 
 void AIslandPilot::KastPick(int Which)

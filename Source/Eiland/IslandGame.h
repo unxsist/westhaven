@@ -1244,7 +1244,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     } Wiel;
     // 0: nothing of his; 1: the wheel or the weather has his hands, and C says how he goes on meanwhile; 2: something else happened, this picture is done.
     int WielRead(island::Control& C,class APlayerController* PC,double Lx,double Ly,double Rx,double Ry,double Dt);
-    bool WielMay() const; bool WielCan(int Which) const; void WielDo(int Which,island::Control& C); void WielShut(); void WielSounds();
+    bool WielMay() const; bool WielCan(int Which) const; void WielDo(int Which,island::Control& C); void WielShut(); bool ByKeys() const; void WielSounds();
     bool SkyRead(island::Control& C,class APlayerController* PC,double Lx,double Ly,double Dt); void SkyPick(int Which); int SkyNow() const;
     bool PapaSees() const; int PapaNow(int Row1) const;
     void PapaRead(class APlayerController* PC,double Lx,double Ly,double Dt); void PapaOpen(bool bOpen); void PapaPick(int Row1,int Value);

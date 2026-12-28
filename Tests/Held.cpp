@@ -98,6 +98,10 @@ const std::vector<Pad>& Paden()
         {"muur",[](Speler& s) { double yaw=0.; if(!NaarMuur(2060.,470.,25.,yaw)) std::puts("no wall"); s.Zet(Pak::Spinner,2060.,470.,yaw); for(int i=0;i<60*40;i++) s.Beeld1(1.,0.,false); }},
         {"muur_oud",[](Speler& s) { double yaw=0.; if(!NaarMuur(-1993.,1012.,6.,yaw)) std::puts("no wall"); s.Zet(Pak::Spinner,-1993.,1012.,yaw); for(int i=0;i<60*30;i++) s.Beeld1(1.,0.,false); }},
         {"muur_knop",[](Speler& s) { double yaw=0.; NaarMuur(2060.,470.,25.,yaw); s.Zet(Pak::Spinner,2060.,470.,yaw); for(int i=0;i<60*30;i++) s.Beeld1(1.,0.,i>90); }},
+        {"muur_film",[](Speler& s) { s.Zet(Pak::Spinner,2060.,470.,-2.985); for(int i=0;i<60*20;i++) s.Beeld1(1.,0.,i>306); }},
+        {"film_steeg",[](Speler& s) { s.Zet(Pak::Spinner,-2033.,980.,-2.409); for(int i=0;i<60*12;i++) s.Beeld1(i>60?1.:0.,0.,false); }},
+        {"film_plafond",[](Speler& s) { s.Zet(Pak::Spinner,-1726.,-428.,1.57); for(int i=0;i<60*8;i++) s.Beeld1(i>162?1.:0.,0.,i>60 && i<162); }},
+        {"film_zee",[](Speler& s) { s.Zet(Pak::Spinner,-555.,-1011.,.4,2.); for(int i=0;i<60*18;i++) { if(i<60*6) { s.c=Control{}; if(s.g->swim) s.c.up=-1.; s.Stap(); } else s.Beeld1(0.,0.,true); } }},
         {"loop_stad",[](Speler& s) { s.Zet(Pak::Geen,2275.,300.,0.); for(int i=0;i<60*20;i++) s.Beeld1(1.,0.,false); }},
         {"muur_langs",[](Speler& s) { double yaw=0.; NaarMuur(2060.,470.,25.,yaw); s.Zet(Pak::Spinner,2060.,470.,yaw); for(int i=0;i<60*30;i++) s.Beeld1(1.,i>300 && i<700?1.:0.,false); }},
         {"uil",[](Speler& s) { s.Zet(Pak::Nachtuil,1880.,600.,0.,160.); for(int i=0;i<60*60;i++) s.Beeld1(0.,0.,i>20 && i<60); }},
@@ -246,9 +250,9 @@ struct Samen
 };
 struct Oordeel
 {
-    struct Erg { double v=0.,t=0.; V p; int doet=0; }; Erg erg[5][4]; double inmuur=0.; int wat=0; double klok=0.;
+    struct Erg { double v=0.,t=0.; V p; int doet=0; }; Erg erg[7][4]; std::vector<float> trek; double inmuur=0.; int wat=0; double klok=0.;
     void Noteer(int k,double v,const V& hier) { Erg* e=erg[k]; for(int i=0;i<4;i++) if(std::abs(e[i].t-klok)<2. && e[i].v>0.) { if(v>e[i].v) e[i]={v,klok,hier,wat}; return; } int m=0; for(int i=1;i<4;i++) if(e[i].v<e[m].v) m=i; if(v>e[m].v) e[m]={v,klok,hier,wat}; }
-    std::vector<float> draai,ruk,knik,hobbel,lens; double onder=0.,tijd=0.,weg=0.,muur=0.,ver=0.,langst=0.,nu=0.; std::string lijst; int sprong=0,klaar=0; double y=0.,p=0.,dy=0.,vz=0.,f=0.; V oog,hij;
+    std::vector<float> draai,ruk,knik,hobbel,lens,plek; double buiten=0.,rand=0.,nubuiten=0.,langbuiten=0.; double onder=0.,tijd=0.,weg=0.,muur=0.,ver=0.,langst=0.,nu=0.; std::string lijst; int sprong=0,klaar=0; double y=0.,p=0.,dy=0.,vz=0.,f=0.; V oog,hij;
     void Zie(const Game* g,const V& e,double yaw,double pitch,double fov,double clip,const V& wie,bool cut)
     {
         if(cut) klaar=0;
@@ -259,6 +263,9 @@ struct Oordeel
         }
         tijd+=Dt; y=yaw; p=pitch; f=fov; oog=e; hij=wie; ++klaar;
         if(g) {
+            // Where in the picture he is: his middle, 0 in the middle, -1 at the lower and 1 at the upper edge (the game keeps the height of the picture, whatever its width; 21:9 is his screen).
+            const double hoog=std::tan(fov*Pi/360.)*9./16.,fx=std::cos(yaw),fy=std::sin(yaw),dx=wie.x-e.x,dy1=wie.y-e.y,dz=wie.z+.8-e.z,vlak=dx*fx+dy1*fy,diep=vlak*std::cos(pitch)+dz*std::sin(pitch),op=(dz*std::cos(pitch)-vlak*std::sin(pitch))/std::max(.1,diep)/hoog,zij=(dx*fy-dy1*fx)/std::max(.1,diep)/(hoog*21./9.);
+            const bool uit=diep<.1 || std::abs(op)>1.02 || std::abs(zij)>1.02; plek.push_back(float(std::clamp(op,-9.,9.))); buiten+=uit?Dt:0.; rand+=std::abs(op)>.7?Dt:0.; nubuiten=uit?nubuiten+Dt:0.; langbuiten=std::max(langbuiten,nubuiten); if(uit) Noteer(5,nubuiten*10.,wie);
             // Is he behind something, or does the picture begin inside a wall?
             const sight::Point him{wie.x,wie.y,wie.z+.9},eye{e.x,e.y,e.z}; double vrij=1.; bool in=false; int wat1=-1,wat2=-1; const sight::Point d=eye-him,begin=eye+sight::Along(yaw,pitch)*(clip+.01);
             g->crash.Walls(g->walls).Near((e.x+wie.x)*.5,(e.y+wie.y)*.5,std::max(std::abs(d.x),std::abs(d.y))*.5+.1,[&](int i) { const Block& b=g->walls[size_t(i)]; if(sight::Post(b) || b.goes || sight::Loose(*g,i)) return; const double q=sight::Touch(b,him,d,.01); if(q<vrij) { vrij=q; wat1=i; } if(sight::Within(b,begin,-.02)) { in=true; wat2=i; } });
@@ -274,8 +281,8 @@ struct Oordeel
     std::string Druk(const char* wie)
     {
         std::string r; char w[700]; const auto zeg=[&](const char* v,auto... a) { std::snprintf(w,sizeof w,v,a...); r+=w; };
-        zeg("  %-22s %5.0f s  turns %5.1f %5.1f %5.1f  gathers %5.0f %5.0f  nods %5.1f %5.1f  up-down %5.1f %5.1f %5.1f  lens %4.1f  jumps %d  hidden %.2f%% (%.1f s)  in a wall %.2f%%  under the ground %.2f%%  furthest %.1f\n",wie,tijd,Deel(draai,.5),Deel(draai,.99),Deel(draai,1.),Deel(ruk,.99),Deel(ruk,1.),Deel(knik,.99),Deel(knik,1.),Deel(hobbel,.5),Deel(hobbel,.99),Deel(hobbel,1.),Deel(lens,1.),sprong,100.*weg/std::max(1.,tijd),langst,100.*muur/std::max(1.,tijd),100.*onder/std::max(1.,tijd),ver);
-        if(std::getenv("ERG") || true) for(int k=0;k<5;k++) { if(erg[k][0].v<=0.) continue; static const char* woord[]={"turns","nods","up-down","in a wall, tenths of a second","hidden, tenths of a second"}; zeg("      %s:",woord[k]); for(const Erg& e:erg[k]) zeg("  %.0f %s at %.1f s (%.0f %.0f %.0f)",e.v,Naam(Doet(e.doet)),e.t,e.p.x,e.p.y,e.p.z); zeg("\n"); }
+        zeg("  %-22s %5.0f s  turns %5.1f %5.1f %5.1f  gathers %5.0f %5.0f  nods %5.1f %5.1f  up-down %5.1f %5.1f %5.1f  lens %4.1f  jumps %d  hidden %.2f%% (%.1f s)  in a wall %.2f%%  under the ground %.2f%%  furthest %.1f  in the picture %.2f (%.2f to %.2f), near an edge %.1f%%, out of it %.2f%% (%.1f s), the thread pulls %.0f %.0f %.0f\n",wie,tijd,Deel(draai,.5),Deel(draai,.99),Deel(draai,1.),Deel(ruk,.99),Deel(ruk,1.),Deel(knik,.99),Deel(knik,1.),Deel(hobbel,.5),Deel(hobbel,.99),Deel(hobbel,1.),Deel(lens,1.),sprong,100.*weg/std::max(1.,tijd),langst,100.*muur/std::max(1.,tijd),100.*onder/std::max(1.,tijd),ver,Deel(plek,.5),Deel(plek,.01),Deel(plek,.99),100.*rand/std::max(1.,tijd),100.*buiten/std::max(1.,tijd),langbuiten,Deel(trek,.5),Deel(trek,.95),Deel(trek,1.));
+        if(std::getenv("ERG") || true) for(int k=0;k<7;k++) { if(erg[k][0].v<=0.) continue; static const char* woord[]={"turns","nods","up-down","in a wall, tenths of a second","hidden, tenths of a second","out of the picture, tenths of a second","the thread pulls, m/s2"}; zeg("      %s:",woord[k]); for(const Erg& e:erg[k]) zeg("  %.0f %s at %.1f s (%.0f %.0f %.0f)",e.v,Naam(Doet(e.doet)),e.t,e.p.x,e.p.y,e.p.z); zeg("\n"); }
         r+=lijst;
         return r;
     }
@@ -302,7 +309,7 @@ int Beeld(int argc,char** argv)
             s.Zet(pak,w.x+d.R(-60.,60.),w.y+d.R(-60.,60.),d.R(-Pi,Pi)); double wissel=0.,go=1.,zij=0.,wasyaw=0.; bool knop=true,liep=false; const double t0=s.t;
             // (The bend that the walking camera was in as he took off is not the suit's: `liep`.)
             // Children who only play: forward, a bend now and then, the button in long and short pushes.
-            while(s.t-t0<40.) { if(s.t>=wissel) { wissel=s.t+d.R(.5,3.5); go=d.Kans(.8)?1.:0.; zij=d.Kans(.35)?(d.Kans(.5)?1.:-1.):0.; knop=d.Kans(.75); } const bool cut=s.cut; s.Beeld1(go,zij,knop); if(s.g->active!=Foot) break; o.wat=int(s.K().doet); o.klok=s.t; const bool mijn=s.g->heldpak.Kijkt(*s.g).on; if(!mijn) { o.klaar=0; o.tijd+=Dt; liep=true; continue; } if(liep) { const double nu=Oordeel::Rond1(s.lens.yaw-wasyaw)/Dt; wasyaw=s.lens.yaw; if(std::abs(nu)>.6 && s.K().sinds<1.) { o.tijd+=Dt; continue; } liep=false; } o.Zie(s.g.get(),{s.lens.eye.x,s.lens.eye.y,s.lens.eye.z},s.lens.yaw,s.lens.pitch,s.lens.fov,s.lens.clip,s.At(),cut || s.lens.cut); }
+            while(s.t-t0<40.) { if(s.t>=wissel) { wissel=s.t+d.R(.5,3.5); go=d.Kans(.8)?1.:0.; zij=d.Kans(.35)?(d.Kans(.5)?1.:-1.):0.; knop=d.Kans(.75); } const bool cut=s.cut; s.Beeld1(go,zij,knop); if(s.g->active!=Foot) break; o.wat=int(s.K().doet); o.klok=s.t; if(s.K().doet==Doet::Zwaai && s.K().slinger.strak) { const auto& z=s.K().slinger; o.trek.push_back(float(z.gang*z.gang/z.lang)); o.Noteer(6,z.gang*z.gang/z.lang,s.At()); } const bool mijn=s.g->heldpak.Kijkt(*s.g).on; if(!mijn) { o.klaar=0; o.tijd+=Dt; liep=true; continue; } if(liep) { const double nu=Oordeel::Rond1(s.lens.yaw-wasyaw)/Dt; wasyaw=s.lens.yaw; if(std::abs(nu)>.6 && s.K().sinds<1.) { o.tijd+=Dt; continue; } liep=false; } o.Zie(s.g.get(),{s.lens.eye.x,s.lens.eye.y,s.lens.eye.z},s.lens.yaw,s.lens.pitch,s.lens.fov,s.lens.clip,s.At(),cut || s.lens.cut); }
         }
         return o.Druk((std::string(Naam(pak))+", "+w.naam).c_str()); });
     }
@@ -384,6 +391,21 @@ void Proeven()
     // Forward, and nothing else: up the tower, round the ledge, over the edge and on over the roof.
     { Proef p(v); p.Zet(Pak::Spinner,30.,1.,0.); double op=-1.,boven=-1.,stil=0.,langst=0.; V was=p.Bij(); for(int i=0;i<60*14 && boven<0.;i++) { p.s.Beeld1(1.,0.,false); const V q=p.Bij(); if(op<0. && q.z>.5) op=p.s.t; if(q.z>29.9 && q.x>51. && p.s.K().doet==Doet::Loopt) boven=p.s.t; if(held::Lengte(q-was)<.02) langst=std::max(langst,stil+=Dt); else stil=0.; was=q; }
         std::printf("  wall: from the ground to the roof of 30 m in %.1f s, never still for more than %.2f s, freed %d\n",boven-op,langst,p.s.K().gered); Moet(boven>0. && boven-op<5.5 && langst<.3 && p.s.K().gered==0,"up the wall and over the edge by only walking on"); }
+    // With the button down he flies on over the edge: brushing it costs him nothing of his way up, whatever moment he comes there.
+    { int bleef=0,over=0; for(int k=0;k<24;k++) { Proef p(v); p.Zet(Pak::Spinner,30.,1.,0.); double was=0.; for(int i=0;i<60*9;i++) { p.s.Beeld1(1.,0.,i>90+k); const V q=p.Bij(); const double op=p.s.K().v.z; if(q.z>29. && q.z<32. && was>6.) { over+=q.z>30. && op>6.; if(p.s.K().doet==Doet::Loopt) { ++bleef; break; } } was=op; if(q.z>32.) break; } }
+        std::printf("  over the edge with the button down: 24 times, stopped dead on it %d times\n",bleef); Moet(over>20 && bleef==0,"over the edge in one go: %d stopped, %d pictures above it",bleef,over); }
+    // The pull at a tree or the edge of a roof catches a fall in a bend: his speed up and down never jumps there.
+    { int n=0; double ergst=0.; for(double yaw:{1.57,0.,-1.57,3.1}) { Speler s; s.Zet(Pak::Spinner,2275.,300.,yaw); int had=0; double was=0.; for(int i=0;i<60*40;i++) { s.Beeld1(1.,i>600 && i<1100?.7:0.,i>20 && i%110<80); const int nu=s.K().rukken; const double op=s.K().v.z; if(nu>had) { ++n; ergst=std::max(ergst,op-was); } had=nu; was=op; } }
+        std::printf("  %d pulls out of the air: at most %.1f m/s up in one picture\n",n,ergst); Moet(ergst<3.5,"a pull that jerks: %.1f m/s in one picture",ergst); }
+    // He stands on the road and a car stops behind him, right before the lens: soon it looks over that, without a jerk (a bumper at his back: then his head is enough). A car that only drives past does nothing.
+    for(const Pak pak:{Pak::Spinner,Pak::Nachtuil,Pak::IJzerpak}) for(const double achter:{2.8,3.4,4.2}) {
+        Proef p(v); p.Zet(pak,-20.,70.,0.); for(int i=0;i<120;i++) p.s.Beeld1(0.,0.,false); auto& e=p.s.g->crash.extras[0]; e.p=p.s.g->Player(); e.halfL=2.1; e.halfW=.95; double knik=0.,op=0.,was=p.s.lens.pitch,wasz=p.s.lens.eye.z,wasop=0.; const double stond=wasz;
+        const auto vrij=[&] { const V h=p.s.At(); const sight::Point borst{h.x,h.y,h.z+(achter<3.?1.2:.75)}; double t=1.; sight::Crates(*p.s.g,h.x,h.y,20.,[&](const sight::Crate& c) { t=std::min(t,sight::Touch(c,borst,p.s.lens.eye-borst,0.)); }); return t>=1.; };
+        const auto kijk=[&] { p.s.Beeld1(0.,0.,false); knik=std::max(knik,std::abs(p.s.lens.pitch-was)/Dt); was=p.s.lens.pitch; const double nu=(p.s.lens.eye.z-wasz)/Dt; op=std::max(op,std::abs(nu-wasop)/Dt); wasop=nu; wasz=p.s.lens.eye.z; };
+        const double x0=e.p.x,y0=e.p.y; e.on=true; e.p.yaw=Pi/2.; e.p.x=x0-achter; for(int i=0;i<90;i++) { e.p.y=y0-12.+24.*i/90.; kijk(); } e.on=false; e.p.y=y0; e.p.yaw=0.; Moet(std::abs(p.s.lens.eye.z-stond)<.15,"a car that only passes lifts the lens %.2f m",p.s.lens.eye.z-stond);
+        const bool eerst=[&] { e.on=true; return vrij(); }(); knik=op=0.; for(int i=0;i<150;i++) kijk(); const bool ziet=vrij(); if(pak==Pak::Spinner) std::printf("  a car %.1f m behind him: %s, after 2.5 s %s, lens %.2f m higher, nods %.1f degrees/s, jolt %.0f m/s2\n",achter,eerst?"free":"hidden",ziet?"free":"hidden",p.s.lens.eye.z-stond,knik*57.3,op);
+        Moet(ziet && knik*57.3<16. && op<25.,"a car that stops %.1f m behind him: %s, nods %.1f, jolt %.0f",achter,ziet?"free":"hidden",knik*57.3,op);
+    }
     // The same slantwise, and into the wall that stands askew.
     for(double w:{-.5,-.25,.25,.5}) { Proef p(v); const double a=Pi+w; p.Zet(Pak::Spinner,-52.-24.*std::cos(a),2.-24.*std::sin(a),a); double hoog=0.; for(int i=0;i<60*17;i++) { p.s.Beeld1(1.,0.,false); hoog=std::max(hoog,p.Bij().z); } Moet(hoog>13.9,"up a wall askew, coming at it from %.1f: %.1f m",w,hoog); }
     // Up under the awning: round it, or along it from below, and on up the house.
@@ -422,13 +444,13 @@ void Proeven()
     // Under the low rock: with the button and forward out from under it, and up it.
     for(int k=0;k<4;k++) { Proef p(v); p.Zet(Pak::Spinner,80.,80.,k*Pi/2.); for(int i=0;i<60*8;i++) p.s.Beeld1(1.,0.,i>10); const V q=p.Bij(); Moet(p.s.K().gered==0 && std::hypot(q.x-80.,q.y-80.)>25.,"out from under a low rock, way %d: %.0f m",k,std::hypot(q.x-80.,q.y-80.)); }
     // The little cape of his dog: on its back when it stands, up behind it when it runs, never through it.
-    { paws::Dog d; paws::Stance a; paws::Mood m; held::HondKaap k; double diep=0.,rek=0.,rust=0.,vliegt=0.; int n=0; const auto lang=[](const paws::V3& p,const paws::V3& q) { return std::hypot(p.x-q.x,p.y-q.y,p.z-q.z); }; const auto& R=held::HondKaap::Rust;
+    { paws::Dog d; paws::Stance a; paws::Mood m; held::HondKaap k; double diep=0.,rek=0.,rust=0.,vliegt=0.,terug=1.,steil=0.,wappert=0.,top=0.; int n=0; const auto lang=[](const paws::V3& p,const paws::V3& q) { return std::hypot(p.x-q.x,p.y-q.y,p.z-q.z); }; const auto& R=held::HondKaap::Rust;
       for(double t=0.;t<20.;t+=Dt) {
           const double hard=t<4.?0.:t<8.?1.3:t<13.?7.:t<16.?0.:9.; a.speed+=std::clamp(hard-a.speed,-9.*Dt,6.*Dt); a.yaw+=(t<8.?.4:t<13.?-1.:2.)*(hard>0.?Dt:0.); a.x+=std::cos(a.yaw)*a.speed*Dt; a.y+=std::sin(a.yaw)*a.speed*Dt; m.sit=t>14. && t<16.?1.:0.;
           d.Step(a,m,Dt,[](double,double,double) { return 0.; }); k.Step(d,a,Dt,t>.3); float uit[held::HondKaap::Getallen]; k.Export(d,a,uit); for(float q:uit) Moet(std::isfinite(q),"the cape of the dog is somewhere");
           paws::V3 r[5]; static constexpr paws::Bone Bij[5]={paws::Bone::Neck,paws::Bone::Chest,paws::Bone::Loin,paws::Bone::Hips,paws::Bone::Hips}; for(int j=0;j<5;j++) r[j]=d.World(Bij[j],R[j]);
-          for(int j=1;j<5;j++) { diep=std::min(diep,k.p[j].z-std::min(r[j].z,r[j-1].z)); rek=std::max(rek,std::abs(lang(k.p[j],k.p[j-1])-lang(R[j],R[j-1]))); } if(t>2. && t<4.) rust=std::max(rust,k.p[4].z-r[4].z); if(t>10. && t<13.) { vliegt+=k.p[4].z-r[4].z; ++n; } }
-      std::printf("  the dog: its cape lies within %.0f cm, flies %.0f cm up when it runs, through its back %.1f cm, stretch %.1f cm\n",rust*100.,vliegt/n*100.,-diep*100.,rek*100.); Moet(rust<.03 && vliegt/n>.08 && diep>-.02 && rek<.02,"the little cape of the dog"); }
+          for(int j=1;j<5;j++) { diep=std::min(diep,k.p[j].z-std::min(r[j].z,r[j-1].z)); rek=std::max(rek,std::abs(lang(k.p[j],k.p[j-1])-lang(R[j],R[j-1]))); } { const auto l=k.p[4],b=k.p[0]; const paws::V3 w{r[4].x-r[0].x,r[4].y-r[0].y,r[4].z-r[0].z}; const double wl=lang(r[4],r[0]),naar=((l.x-b.x)*w.x+(l.y-b.y)*w.y+(l.z-b.z)*w.z)/wl; terug=std::min(terug,naar); steil=std::max(steil,std::acos(std::clamp(naar/std::max(1.e-6,lang(l,b)),-1.,1.))*57.3); wappert=std::max(wappert,std::abs((l.z-r[4].z)-top)/Dt); top=l.z-r[4].z; } if(t>2. && t<4.) rust=std::max(rust,k.p[4].z-r[4].z); if(t>10. && t<13.) { vliegt+=k.p[4].z-r[4].z; ++n; } }
+      std::printf("  the dog: its cape lies within %.0f cm, flies %.0f cm up when it runs, through its back %.1f cm, stretch %.1f cm; at its steepest %.0f degrees, never nearer than %.0f cm behind the collar, flaps %.1f m/s\n",rust*100.,vliegt/n*100.,-diep*100.,rek*100.,steil,terug*100.,wappert); Moet(rust<.03 && vliegt/n>.05 && diep>-.02 && rek<.02 && steil<42. && terug>.22 && wappert<2.8,"the little cape of the dog"); }
     Zee(0);
     // Down in a crack: out of it, whatever he does.
     for(int k=0;k<4;k++) for(bool knop:{false,true}) { Proef p(v); p.Zet(Pak::Spinner,73.25,-80.+k,k*Pi/2.,7.); p.s.g->fleet[size_t(Foot)].vz=-3.; double ver=0.; for(int i=0;i<60*9;i++) { p.s.Beeld1(1.,0.,knop && i>10); const V q=p.Bij(); ver=std::max(ver,std::hypot(q.x-73.25,q.y+80.-k)); } Moet(ver>(knop?9.:3.) && p.s.K().gered==0,"out of a crack, way %d button %d: %.1f m, freed %d",k,knop,ver,p.s.K().gered); }

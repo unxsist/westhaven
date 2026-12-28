@@ -25,12 +25,18 @@ struct Owned { const char* mesh; int count; };
 const Cut CutRows[]={
 #include "IslandCuts.inl"
 };
+const Cut RoofRows[]={
+#include "IslandDaken.inl"
+};
 const Cut PlugRows[]={
 #include "IslandPlugs.inl"
     {}};
 #define CUT_NAMES
 const Owned CutNames[]={
 #include "IslandCuts.inl"
+};
+const Owned RoofNames[]={
+#include "IslandDaken.inl"
 };
 const Owned PlugNames[]={
 #include "IslandPlugs.inl"
@@ -43,7 +49,9 @@ template<size_t N> Shapes Sorted(const Cut* row,const Owned (&names)[N])
     for(const Owned& o:names) { auto& its=all[o.mesh]; its.insert(its.end(),row,row+o.count); row+=o.count; }
     return all;
 }
-const Shapes& Table() { static const Shapes all=[] { Shapes made=Sorted(CutRows,CutNames); for(auto& [mesh,cuts]:made) { OwnPlan(mesh,cuts); OwnTown(mesh,cuts); OwnRails(mesh,cuts); OwnBridge(mesh,cuts); } return made; }(); return all; }
+// Roofs as they are drawn (Tools/Daken.cpp): of such a model everything of the old list above the height in the first row goes, and the rest of its rows comes in its place.
+void Roofs(Shapes& all) { for(auto& [mesh,rows]:Sorted(RoofRows,RoofNames)) { auto& its=all[mesh]; const float from=rows.front().low; its.erase(std::remove_if(its.begin(),its.end(),[&](const Cut& c) { return c.low>from; }),its.end()); its.insert(its.end(),rows.begin()+1,rows.end()); } }
+const Shapes& Table() { static const Shapes all=[] { Shapes made=Sorted(CutRows,CutNames); Roofs(made); for(auto& [mesh,cuts]:made) { OwnPlan(mesh,cuts); OwnTown(mesh,cuts); OwnRails(mesh,cuts); OwnBridge(mesh,cuts); } return made; }(); return all; }
 double Brink(double half) { return half-std::min(.1,half*.3); }
 struct Trunk { const char* mesh; float radius,x,y; };
 const Trunk Trunks[]={

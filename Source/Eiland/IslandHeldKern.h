@@ -69,12 +69,13 @@ struct Kern
     void Tell(Zeg what,const V& waar,double size=1.,int nr=0) { ring[size_t(events%64)]={what,waar,size,nr}; ++events; }
 
     Pak pak=Pak::Geen; Doet doet=Doet::Loopt; double sinds=0.;                                  // sinds: seconds in this state
-    double klok=0.,dobbert=0.,zwom=-9.,aan=9.,rust=0.,lucht=0.,na=0.;                                                     // aan: seconds since he put it on; rust: the ground has him for a moment; lucht: seconds without ground
+    double klok=0.,dobbert=0.,stijgt=0.,zwom=-9.,aan=9.,rust=0.,lucht=0.,na=0.;                                                     // aan: seconds since he put it on; rust: the ground has him for a moment; lucht: seconds without ground
     V at,v; double koers=0.;                                                                    // where he is, how fast, and which way he faces
     // His buttons in this picture. `knop` is held, `drukt` counts once.
     bool knop=false,drukt=false,werpt=false,laat=false; double houdt=0.,los=9.,wil=0.,wilHoek=0.,kijk=0.,kijkOp=0.,zij=0.,neer=0.; bool haast=false;
     // Against a wall.
     V wand; double op=0.,langs=0.,kwijt=0.,duwt=0.,paalt=0.,klom=0.; bool paal=false;
+    V knel; double knelt=-99.;                                                                   // where he last came out from under something too low, and when
     double plafond=0.,vluchtT=0.,muurrust=0.,wiluit=0.; bool uitweg=false; V vluchtweg,anker; std::vector<V> route; V plek; double zoekrust=0.,plekt=0.;                                                                          // how high the thing is from which he hangs
     double worp=0.,groei=0.;                                                                    // of a throw: how fast he still has to go up; of a jump: seconds that it can still grow
     Slinger slinger; double kijkt=0.,wens=0.; int zwaaien=0,rukken=0,reuzen=0,plannen=0,gekeken=0; bool houvast=false;       // wens: the way he swings; gekeken: places looked at for the last plan

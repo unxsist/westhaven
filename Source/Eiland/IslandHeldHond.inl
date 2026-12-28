@@ -21,7 +21,7 @@ struct HondKaap
         using paws::Bone; static constexpr Bone Bij[Punten]={Bone::Neck,Bone::Chest,Bone::Loin,Bone::Hips,Bone::Hips};
         dt=std::clamp(dt,0.,.066); groei=std::clamp(groei+(bGroot?dt/.55:-dt/.3),0.,1.); V3 rug[Punten]; for(int i=0;i<Punten;i++) rug[i]=d.World(Bij[i],Rust[i]);
         const double c=std::cos(at.yaw),s=std::sin(at.yaw); const V3 opzij{s,-c,0.};      // its left
-        const V3 rond=d.World(Bone::Chest,{0.,-.04,.80}),laag=d.World(Bone::Chest,{0.,-.04,.40}); const V3 op=Een(Min(rond,laag),{0.,0.,1.});
+        const V3 rond=d.World(Bone::Chest,{0.,-.04,.80}),laag=d.World(Bone::Chest,{0.,-.04,.40}); const V3 op=Een(Min(rond,laag),{0.,0.,1.}); const V3 rij=Min(rug[Punten-1],rug[0]),achter=Een(Min(rij,Maal(op,In(rij,op))),{-c,-s,0.});
         if(!nieuw && Lang(Min(rug[0],p[0]))>1.2) nieuw=true;
         if(nieuw) { nieuw=false; for(int i=0;i<Punten;i++) { p[i]=rug[i]; v[i]={}; } was=rug[0]; }
         if(dt<=0.) return;
@@ -33,16 +33,19 @@ struct HondKaap
                 // The wind gets under it: the faster, the higher it stands behind him, and it waves.
                 const V3 langs=Een(Min(p[i],p[i-1]),{0.,0.,-1.}); const V3 zij=opzij, boven=Een(Kruis(langs,zij),op); const V3 rel=Min(wind,v[i]);
                 const double wave=std::sin(6.2832*(golf-i*.20))+.45*std::sin(6.2832*(2.*golf-i*.31+traag));
-                V3 a=Plus(Maal(boven,In(rel,boven)*2.4),Maal(rel,.55)); a=Plus(a,Maal(boven,vaart*(1.+.7*i)*(1.+.55*wave))); a=Plus(a,Maal(zij,vaart*.16*std::sin(6.2832*(golf*.5+traag-i*.13)))); a.z-=8.8;
-                v[i]=Maal(Plus(v[i],Maal(a,h)),1.-1.6*h); p[i]=Plus(p[i],Maal(v[i],h));
+                V3 a=Plus(Maal(boven,In(rel,boven)*2.4),Maal(rel,.55)); a=Plus(a,Maal(boven,vaart*(.95+.3*i)*(1.+.4*wave))); a=Plus(a,Maal(zij,vaart*.16*std::sin(6.2832*(golf*.5+traag-i*.13)))); a.z-=8.8;
+                v[i]=Maal(Plus(v[i],Maal(a,h)),1.-3.4*h); p[i]=Plus(p[i],Maal(v[i],h));
             }
             for(int k=0;k<6;k++) {
                 for(int i=1;i<Punten;i++) {
                     const V3 lijn=Min(p[i],p[i-1]); const double l=Lang(lijn),wil=Lang(Min(Rust[i],Rust[i-1])); if(l<1.e-6) continue; const V3 m=Maal(lijn,(l-wil)/l);
                     if(i>1) { p[i-1]=Plus(p[i-1],Maal(m,.5)); p[i]=Min(p[i],Maal(m,.5)); } else p[i]=Min(p[i],m); }
                 // Not through its back, and not far off to one side of it.
-                for(int i=1;i<Punten;i++) {
+                double som=0.; for(int i=1;i<Punten;i++) {
                     const double diep=In(Min(p[i],Rug(rug,p[i])),op); if(diep<0.) p[i]=Min(p[i],Maal(op,diep));
+                    // It streams behind him: never up on end, never over his head when he stops.
+                    const double lengte=Lang(Min(Rust[i],Rust[i-1])); som+=lengte; const V3 stuk=Min(p[i],p[i-1]); if(const double mis=.62*lengte-In(stuk,achter);mis>0.) p[i]=Plus(p[i],Maal(achter,mis));
+                    if(const double hoog=In(Min(p[i],Rug(rug,p[i])),op)-.46*som;hoog>0.) p[i]=Min(p[i],Maal(op,hoog));
                     const double naast=In(Min(p[i],Rug(rug,p[i])),opzij),mag=.02+.03*i; if(std::abs(naast)>mag) p[i]=Min(p[i],Maal(opzij,naast-(naast>0.?mag:-mag))); }
             }
             for(int i=1;i<Punten;i++) { v[i]=Maal(Min(p[i],oud[i]),1./h); if(const double l=Lang(v[i]);l>20.) v[i]=Maal(v[i],20./l); }

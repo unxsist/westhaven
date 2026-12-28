@@ -34,7 +34,8 @@ double Worp(const Slinger& s,const V& p,const V& v,bool zelf)
 void Vrij1(V& p,V& v,double& worp,double wens,double draai,double dt)
 {
     if(draai>0.) if(const double vh=Plat(v);vh>1.) { const double d=std::clamp(Rond(wens-std::atan2(v.y,v.x))*1.8,-draai,draai)*dt; v=Draai(v,d); }
-    if(worp>0. && v.z<worp) v.z=std::min(worp,v.z+36.*dt); else { worp=0.; v.z-=(v.z>-4. && v.z<4.?12.5:Val)*dt; }
+    if(worp>0. && v.z<worp) v.z=std::min(worp,v.z+(36.+2.6*std::max(0.,-v.z))*dt);                  // out of a fall it catches him like elastic: the faster he falls the harder, and always in a bend
+    else { worp=0.; v.z-=(v.z>-4. && v.z<4.?12.5:Val)*dt; }
     p=p+v*dt;
 }
 
@@ -76,28 +77,30 @@ bool Kern::Draad(Game& g)
         double grond=-1.e9; for(double e=0.;e<=54.;e+=6.) { const V q=at+Richting(Rond(eigen+Rond(w-eigen)*std::min(1.,e/22.)))*e; grond=std::max(grond,Land(g,q.x,q.y,at.z)); }
         bool klaar=false;
         for(double hoog:Hoog) {
-            if(klaar) break;
+            if(klaar || (gekeken>900 && beste<5.)) break;      // something good and long enough thought: a throw may not cost a picture
             const double kosth=kostaf+(hoog-4.6)*.026; if(kosth>=beste) break;
             const double laagst=std::max(grond+hoog,at.z-30.); if((laagst>at.z && hoog>4.7) || laagst+6.>h.hoogst) break;
-            for(double lang:{27.,20.,14.5}) {
+            for(double lang:{40.,27.,20.,14.5}) {
+                if(lang>27. && at.z-laagst<18.) continue;      // out of a deep fall a long thread: a short one would catch him with a jerk
                 // Among low houses a shorter thread, and slower: the same swing, only smaller.
-                const double kost=kosth+(27.-lang)*.022; if(kost>=beste) break;
-                Slinger s; s.laag=laagst; s.lang=lang; s.vaart=27.*std::sqrt(lang/27.)+(haast?4.:0.); const double hoogte=.303*lang+2.4;
+                const double kost=kosth+std::max(0.,27.-lang)*.022+(lang<=27. && at.z-laagst>=18.?.12:0.); if(kost>=beste) break;
+                Slinger s; s.laag=laagst; s.lang=lang; s.vaart=27.*std::sqrt(std::min(1.15,lang/27.))+(haast?4.:0.); const double hoogte=.303*lang+2.4;
                 // Hardly above the ground: tight at once, from where he is.
                 if(at.z-laagst<1.5) { if(std::abs(v.z)>std::max(3.,.4*Plat(v)) || at.z<grond+1.) break; s.meteen=true; s.laag=at.z; s.lang=std::min(22.,lang); }
                 if(s.laag+hoogte>h.hoogst) continue;
                 // Where the middle of the round will hang when the thread comes tight, and what there is to hang it on.
                 V om,punt; double tot=0.; { Slinger t=s; V p=at,q=v; for(;tot<3. && !t.strak;tot+=1./30.) Slinger1(t,p,q,w,1./30.); if(!t.strak) continue; om=t.om; if(!h.Beste(g,p+V{0.,0.,1.5},om,t.laag,t.laag+hoogte,punt)) continue; }
-                V p=at,q=v; double worp1=0.,vrij=0.; bool uit=false,stuk=false,los1=false; constexpr double dt=1./30.; V gezien=p;
+                V p=at,q=v; double worp1=0.,vrij=0.,hard=0.; bool uit=false,stuk=false,los1=false; constexpr double dt=1./30.; V gezien=p;
                 for(int i=0;i<150;i++) {
-                    if(!los1) { Slinger1(s,p,q,w,dt); if(s.op) { stuk=true; break; } if(s.strak && s.hoek>=Los1) { los1=true; worp1=Worp(s,p,q,false); } }
+                    if(!los1) { Slinger1(s,p,q,w,dt); if(s.strak) hard=std::max(hard,s.gang); if(s.op) { stuk=true; break; } if(s.strak && s.hoek>=Los1) { los1=true; worp1=Worp(s,p,q,false); } }
                     else { Vrij1(p,q,worp1,w,.8,dt); vrij+=dt; if(q.z<-.36*Plat(q) || vrij>1.5) { uit=true; } }
                     if(Lengte(p-gezien)>1.5 || uit) { gezien=p; ++gekeken; if(Dicht(g,{p.x,p.y,p.z-.5},.95,2.8)) { stuk=true; break; } }
                     if(uit) break;
                 }
                 // Not free to the end: still good when he is through the swing, and has a wall to run up after it.
-                const double k1=!stuk?kost:los1?kost+.9-.5*std::min(1.,vrij):1.e9; if(k1<beste) { beste=k1; goed=s; goed.lang=lang; goed.wacht=std::max(0.,tot-.32); goedwens=w; goedom=om; goedhaak=punt; }
-                if(!stuk) { klaar=true; break; }
+                // Pulled harder than four times his own weight costs: then rather another way or another length.
+                const double trekt1=hard*hard/std::max(1.,s.lang),duur=std::max(0.,trekt1-38.)*.03; const double k1=duur+(!stuk?kost:los1?kost+.9-.5*std::min(1.,vrij):1.e9); if(k1<beste) { beste=k1; goed=s; goed.lang=lang; goed.wacht=std::max(0.,tot-.32); goedwens=w; goedom=om; goedhaak=punt; }
+                if(!stuk && duur<=0.) { klaar=true; break; }
             }
         }
     }
@@ -119,12 +122,14 @@ bool Kern::Ruk(Game& g,double weg,const Haken& h)
     for(const V& q:h.punten) leg(q);
     for(int i=0;i<n;i++) {
         const V& q=beste[size_t(i)].at; if(!Zicht(g,hand,q,.93)) continue;
-        const double op1=std::sqrt(2.*Val*std::clamp(q.z+2.5-at.z,4.,13.)),hard=std::clamp(Plat(v)+3.,11.,17.),naar=std::atan2(q.y-at.y,q.x-at.x);
+        const double hard=std::clamp(Plat(v)+3.,11.,17.),naar=std::atan2(q.y-at.y,q.x-at.x);
+        // Out of his fall in a bend. Is there no room for that, then he comes down first, and bounces up from there (Reus).
         for(double af:{0.,.2,-.2,.42,-.42}) {
-            const V r=Richting(naar+af); V p=at,w=r*hard; w.z=std::max(v.z,0.); double worp1=op1; bool vrij=true; constexpr double stap=1./12.;
-            for(int k=0;k<19 && vrij;k++) { Vrij1(p,w,worp1,0.,0.,stap); ++gekeken; vrij=!Dicht(g,{p.x,p.y,p.z-.1},.6,2.1); if(w.z<-7.) break; }
+            const double val=v.z,zakt=val<0.?val*val/(72.+3.*-val):0.,op1=std::sqrt(2.*Val*std::clamp(q.z+2.5-at.z+zakt,4.,13.));
+            const V r=Richting(naar+af); V p=at,w=r*hard; w.z=val; double worp1=op1; bool vrij=true; constexpr double stap=1./12.;
+            for(int k=0;k<19 && vrij;k++) { Vrij1(p,w,worp1,0.,0.,stap); ++gekeken; vrij=!Dicht(g,{p.x,p.y,p.z-.1},.6,2.1); if(worp1<=0. && w.z<-7.) break; }
             if(!vrij) continue;
-            trekV=r*hard; trekt=.5; v.z=std::max(v.z,0.); worp=op1; haak=q; rukrust=.9; ++rukken; kijkt=.25; Zet(Doet::Vliegt); Tell(Zeg::Draad,q,1.,1); return true;
+            trekV=r*hard; trekt=.5; v.z=val; worp=op1; haak=q; rukrust=.9; ++rukken; kijkt=.25; Zet(Doet::Vliegt); Tell(Zeg::Draad,q,1.,1); return true;
         }
     }
     return false;
@@ -201,7 +206,8 @@ void Kern::Muren(Game& g,double dt)
     v=(at-was)*(1./std::max(1.e-6,dt)); if(Plat(v)>14.) { const double k=14./Plat(v); v.x*=k; v.y*=k; } v.z=std::clamp(v.z,-16.,16.);                              // set on a ledge he moves a bit at once: that is no speed
     if(op<0. && at.z<=Bodem(g,at.x,at.y,at.z+.1)+.06) { Stoot b=s; b.vloer=true; v={}; Neer(g,b); return; }
     if(at.z<.35 && op<0.) { Stoot b; if(Neer(g,b)) return; }
-    if(s.dak && op>.5) { if(Rondom(g)) return; op=0.; if(at.z-Bodem(g,at.x,at.y,at.z)<.8) { muurrust=2.; v=wand*2.5; kwijt=1.; Zet(Doet::Vliegt); return; }      // under a rock that hangs so low there is nothing to hang from
+    // Something over his head: round it, or along under it. Between two houses there is no room to hang: out, and on up outside.
+    if(s.dak && op>.5) { if(Rondom(g)) return; if(Dicht(g,at+wand*.8,Dik-.05,Lang-.1) && Wring(g,true)) { Tell(Zeg::Rand,at,.5); return; } op=0.; if(at.z-Bodem(g,at.x,at.y,at.z)<.8) { muurrust=2.; v=wand*2.5; kwijt=1.; Zet(Doet::Vliegt); return; }      // under a rock that hangs so low there is nothing to hang from
         paalt+=dt; if(paalt>.12) { plafond=at.z+Lang; uitweg=false; for(double e=1.;e<9. && !uitweg;e+=.5) { const V q=at+wand*e; if(Dicht(g,q,Dik-.05,Lang-.1)) break; uitweg=!Dicht(g,q+V{0.,0.,.4},Dik,Lang); } paalt=0.; Zet(Doet::Plafond); Tell(Zeg::Hang,at); return; } }
     // Another wall across his way: on along that one, if that is where he wants to go.
     if(s.wand && Punt(s.n,wand)<.8) { const double in2=wil<=0.?0.:-Punt(w,s.n); if(in2>in-.1 && in2>.2 && !s.paal) { wand=s.n; paal=false; langs=Punt(v,V{-wand.y,wand.x,0.}); return; } }

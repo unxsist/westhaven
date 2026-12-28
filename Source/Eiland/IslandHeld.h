@@ -24,6 +24,7 @@ struct Lens {
     double ruk=1.6;                                        // and it gathers that speed no quicker (radians a second2)
     double traag=5.;                                       // up and down: how quickly it follows
     double nikt=1.4,nik=.24;                               // the angle down: how eagerly it comes, and never faster than this (radians a second)
+    bool vangt=false;                                      // his thread or his cape catches him: he does not fall on down to the ground
     bool recht=false;                                      // straight behind him: at this speed it does not swing aside round what they pass
 };
 }

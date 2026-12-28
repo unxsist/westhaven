@@ -253,7 +253,7 @@ struct Track {
     // it pulls harder. `going` is how fast the goal will be moving in a moment, if somebody knows.
     void Ease(double goal,double w,double slack,double dt,double going=1.e9,double heave=Heave);
     // Along with somebody who swings and falls far: no slack and no pull that gets harder, so that his bow stays one bow in the picture.
-    void Along(double goal,double w,double dt,double going);
+    void Along(double goal,double w,double dt,double going,double glide=42.);          // glide (m/s2): when he stops at the top of a climb it glides on up a little instead of stopping dead with him
 };
 
 // A picture that stands still beside something (Framing::hold): from the side that shows all of `at` (the first one is his own
@@ -348,8 +348,9 @@ public:
     double arm=1.,range=0.,lift=0.,crane=0.,clip=.1;
 
 private:
-    struct Boom { Point focus; double range=4.,side=0.,height=0.,halfL=.3,halfW=.3,top=.3,heading=0.,water=0.,beside=0.; bool straight=false; };      // straight: no swinging aside round what stands behind him (IslandHeld.h, at speed)
+    struct Boom { Point focus; double range=4.,side=0.,height=0.,halfL=.3,halfW=.3,top=.3,heading=0.,water=0.,beside=0.; bool straight=false,suit=false; };      // straight: no swinging aside round what stands behind him (IslandHeld.h, at speed)
     Point Swing(const Game& g,const Boom& b,bool snap,double dt);
+    double kerb=0.,queued=0.;            // how much higher to look over a car that stopped behind him, and how long it is there
     double Through(const Game& g,const Point& eye,const Point& him,double tall,double body,double angle,double aspect,bool snap,double dt);
 
     // The keys
@@ -383,7 +384,7 @@ private:
     int feeler=0; double feel[8]={5.,5.,5.,5.,5.,5.,5.,5.};
     double hillside=0.,bound=0.;         // how steep the land is under his feet (1 is 45 degrees); how far the view still has to come round
     double hid=0.; bool detour=false;     // how long a small thing (a statue, a stall) has stood before him; the lens goes round it
-    double through=0.,steepness=0.,suited=0.; bool crag=false;      // on a steep hillside: it goes through the edge behind him instead of over it
+    double through=0.,steepness=0.,suited=0.,leapt=0.; bool crag=false;      // on a steep hillside: it goes through the edge behind him instead of over it
 };
 }
 }

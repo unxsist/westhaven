@@ -52,7 +52,9 @@ void Heldpak::Step(Game& g,const Control& c,double dt)
 {
     if(!kern) return;
     Kern& k=*kern; k.klok+=dt; k.aan+=dt; if(pak==Pak::Geen) return;
-    if(g.active==Foot && g.swim) { k.zwom=k.klok; k.dobbert=c.up>.5 && g.Under()<.5 && g.hoist<=0.?k.dobbert+dt:0.; } else k.dobbert=0.;
+    if(g.active==Foot && g.swim) { k.zwom=k.klok; k.dobbert=c.up>.5 && g.Under()<.5 && g.hoist<=0.?k.dobbert+dt:0.;
+        // Came up with the button down, he does not stop at the surface first: out in one go, like a dolphin.
+        k.stijgt=c.up>.5?k.stijgt+(g.Under()>.5?dt:0.):0.; if(k.dobbert>0. && k.stijgt>.35) { k.dobbert=1.; k.stijgt=0.; } } else k.dobbert=k.stijgt=0.;
     if(!k.Kan(g)) { if(draagt) Off(); k.drukt=k.laat=k.werpt=false; k.at={g.fleet[Foot].x,g.fleet[Foot].y,g.fleet[Foot].z}; return; }      // while the suit waits it does keep up with where he is
     // Somebody put him down elsewhere in the meantime.
     const Pose& p=g.fleet[Foot]; if(draagt && std::hypot(std::hypot(p.x-k.at.x,p.y-k.at.y),p.z-k.at.z)>5.) Off();
@@ -145,13 +147,16 @@ void Kern::Schuif(const V& naar,double minst,const V& weg)
 bool Kern::Eruit(Game& g,double tot)
 {
     // Is there no open air that near, then a place where he can stand is good too: from there he walks on.
-    double kost=1.e9; V uit; bool ruim=true;
-    for(int keer=0;keer<2 && kost>1.e8;keer++) for(int k=0;k<20;k++) { ruim=keer==0; if(!ruim && (tot<16. || (!k && Zoekweg(g)))) { if(tot<16.) break; return true; } const V r=Richting(koers+k*Pi_/10.); V q=at; for(double e=.35;e<(ruim?tot:4.);e+=.35) {
+    // Was he here just now as well (forward goes in under it again), then this time to where the sky is open, and in one leap over the thing itself.
+    const bool weer=klok-knelt<5. && Lengte(at-knel)<9.; const double lucht1=tot<16.?7.5:4.;
+    double kost=1.e9; V uit; bool ruim=true,over=false;
+    for(int keer=weer?-1:0;keer<2 && kost>1.e8;keer++) for(int k=0;k<20;k++) { ruim=keer<=0; over=keer<0; if(!ruim && (tot<16. || (!k && Zoekweg(g)))) { if(tot<16.) break; return true; } const V r=Richting(koers+k*Pi_/10.); V q=at; for(double e=.35;e<(ruim?tot:4.);e+=.35) {
         { const double f=Bodem(g,at.x+r.x*e,at.y+r.y*e,q.z+.35); if(f<q.z-1.) break; q=at+r*e; q.z=f; } if(Dicht(g,q+V{0.,0.,.2},Dik-.1,e<4.?.5:.9)) break;
         const double k1=e*(1.25-.25*std::cos(k*Pi_/10.)); if(k1>=kost) break;
-        if(!Dicht(g,q+V{0.,0.,.05},ruim?Dik+.1:Dik+.02,!ruim?Lang+.04:tot<16.?7.5:4.)) { kost=k1; uit=q+V{0.,0.,.05}; break; } } }
+        if(!Dicht(g,q+V{0.,0.,.05},ruim?Dik+.1:Dik+.02,!ruim?Lang+.04:over?14.:lucht1)) { kost=k1; uit=q+V{0.,0.,.05}; break; } } }
     if(kost>1.e8) return false;
-    const V d=uit-at,r=Een({d.x,d.y,0.}); Schuif(uit,ruim?.15:.12,ruim?r*1.5+V{0.,0.,9.5}:r*2.5+V{0.,0.,1.}); Tell(Zeg::Sprong,at,.6); return true;
+    knel=uit; knelt=klok;
+    const V d=uit-at,r=Een({d.x,d.y,0.}); Schuif(uit,ruim?.15:.12,ruim?r*1.5+V{0.,0.,over?17.:9.5}:r*2.5+V{0.,0.,1.}); Tell(Zeg::Sprong,at,.6); return true;
 }
 // No straight way out: then round the corners, feeling his way over the ground, up to seven metres far, to the first place where he can stand up and jump.
 bool Kern::Zoekweg(Game& g)
@@ -218,7 +223,8 @@ void Kern::Vlucht(Game& g,double dt)
     const double onder=at.z-Land(g,at.x,at.y,at.z),most=26.+std::clamp((onder-120.)*.1,0.,24.); if(v.z<-most) v.z=Naar(v.z,-most,30.*dt);
     // The last metres the air under him gives: he comes down hard enough for a hero, and never like a brick.
     if(v.z<-9.5) if(const double rek=(v.z*v.z-81.)/58.;at.z-Bodem(g,at.x,at.y,at.z)<rek+.4) v.z=Naar(v.z,-9.,45.*dt);
-    const V van=at; const Stoot s=Ga(g,at,weg,v);
+    const V van=at; Stoot s=Ga(g,at,weg,v);
+    if(s.vloer && val>4. && at.z-van.z<val*dt+.1 && at.z>Terrain(at.x,at.y)+.5) { s.vloer=false; v.z=val; }      // on his way up he brushes an edge: that is no landing (a slope he flies into is)
     if(v.z<0. && Veert(g,van,at,v)) { worp=groei=0.; lucht=0.; sinds=0.; return; }
     if(s.dak && val>0.) { v.z=std::min(v.z,0.); worp=groei=0.; }
     if(val<-1. && Reus(g,s)) return;
@@ -284,7 +290,7 @@ void Kern::Zitten(Game& g,double)
 // How his suit is seen best. The camera itself decides how it gets there. Never faster round than the wings of the long adventure do it.
 Lens Kern::Kijkt(const Game&) const
 {
-    Lens l; l.on=true; l.yaw=koers; const double hard=Lengte(v); l.recht=hard>7. || klok-zwom<1.5;
+    Lens l; l.on=true; l.yaw=koers; l.vangt=doet!=Doet::Vliegt && doet!=Doet::Loopt; const double hard=Lengte(v); l.recht=hard>7. || klok-zwom<1.5;
     switch(doet) {
         case Doet::Loopt: l.volgt=1.6*Zacht(1.-na); l.meest=.5; l.pitch=-.165; l.ver=5.1; l.hoog=1.18; l.wijd=79.; l.traag=4.2+1.8*Zacht(1.1-na); l.recht=false; break;       // just down again: over into the ordinary picture
         case Doet::Muur: l.yaw=std::atan2(-wand.y,-wand.x); l.volgt=.7; l.meest=.45+.3*Zacht((std::abs(Rond(l.yaw-kijk))-1.3)/.8); l.pitch=.06-(op>1. && sinds>.25?.2*Zacht(1.-(klom-at.z-1.5)/7.):0.);      // near the top the lens rises already, so that it looks over the edge when he gets there; and on the other side of the house it does not dawdle
