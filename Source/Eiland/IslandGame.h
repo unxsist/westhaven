@@ -125,6 +125,7 @@ public:
     UPROPERTY() TArray<TObjectPtr<UObject>> SeatKeep;         // what the inside of his ride is made of (IslandSeatShow.cpp)
     UPROPERTY() TObjectPtr<class UMaterialInterface> GuiseWhite;     // of the eyes of a crate
     UPROPERTY() TObjectPtr<class UIslandPenShow> PenShow;     // his magic pencil (IslandPotloodShow.cpp)
+    UPROPERTY() TObjectPtr<class UIslandBlokShow> BlokShow;   // his island of blocks (IslandBlokShow.cpp)
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> NoordTide;      // the water that comes and goes over the mud flats of the north (before Game: what comes behind it is out of reach of the header tool)
     island::Game Game;
     bool bPad = false;
@@ -151,7 +152,7 @@ public:
     // In a menu it moves a pointer, and the dashboard tells what lies under it.
     enum class EAct : uint8 { None, Back, Go, Card, Step, Family, Paint, Resume, Places, Shop, Again, Weather, Clock, Quit, Music, Pace, Speech, Repeat,
                                 MapPick, MapGo, MapWalk, MapJob, MapZoom, Dress, Tab, Wear, Tone, Letter, Rub, Ready, Arrows, Leave, Build, MapBunch, Winter, Story, MapPoke, Seat,
-                                Samen, SamenGo, SamenCall, SamenOff, SamenRace, Sofa, Swap, SamenFun, SamenHand, SamenBook, SamenPlak, Pencil, Beeld, Taal, Toys, Draw, Wie, WieKaart, WieNieuw, WieDoe, WieWeg, WieTerug, Lucht, Papa, PapaRij, PapaDoe };
+                                Samen, SamenGo, SamenCall, SamenOff, SamenRace, Sofa, Swap, SamenFun, SamenHand, SamenBook, SamenPlak, Pencil, Beeld, Taal, Toys, Draw, Wie, WieKaart, WieNieuw, WieDoe, WieWeg, WieTerug, Lucht, Papa, PapaRij, PapaDoe, Blok };
     struct FZone { EAct Act=EAct::None; int32 Value=0; FBox2D Area=FBox2D(ForceInit); };
     TArray<FZone> Zones;              // what can be clicked in the last picture, the top one last
     FZone Target;                     // what he points at
@@ -177,7 +178,7 @@ private:
     friend struct FStadionShow; friend struct FRegieShow;
     friend struct FSketch;
     friend struct FWeideShow;
-    friend class UIslandPenShow;
+    friend class UIslandPenShow; friend class UIslandBlokShow;
     friend struct FSamen;
     friend struct samenbrug;
     void BuildWorld();
@@ -1865,6 +1866,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     island::duo::Spot DuoHere() const;                         // where he himself stands now
     TArray<TSharedPtr<struct FMateAlive>> Mates;
     bool HeroGrip(FVector& At,FVector& Axis) const;            // where he holds something, centimetres, and which way that stands
+    bool MateGrip(int Who,FVector& At) const;                  // the open hand of a friend who carries somebody, as it is drawn, centimetres
     bool HeroCrown(FVector& At,FQuat& Turn) const;             // his head as it is drawn: where it turns on his neck, centimetres, and how it is turned (x to his left, y ahead)
     void HeroPuts();                                           // both hands down before him: out of the toy box
     FVector HeroBall(const FVector& True) const;               // the ball he throws: in his hand at first

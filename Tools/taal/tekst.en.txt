@@ -776,6 +776,7 @@ Stadsgiraf|City Giraffe
 Havengiraf|Harbour Giraffe
 Heuvelgiraf|Hill Giraffe
 Eendenrivier|Duck River
+Blokkeneiland|Block Island
 Grote Spoorbrug|Great Rail Bridge
 Hoge Boog|High Arch
 Hoge Fjordbrug|High Fjord Bridge

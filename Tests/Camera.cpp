@@ -862,12 +862,12 @@ void Lifts(const Game& world)
         const Waypoint w=top?c.line.back():c.line.front();
         const double a=side*Pi*.5;
         Stage s(world,rate); s.Walk(w.x-2.4*std::cos(a),w.y-2.4*std::sin(a),w.z,a); s.c.go=.5;
-        bool rode=false; double in=0.,hidden=0.; sight::Point was;
+        bool rode=false,inside=false; double in=0.,hidden=0.; sight::Point was;
         s.For(34.,[&] {
-            if(!s.g.Lifting()) return;
+            if(!s.g.Lifting()) { inside=false; return; }
             const Pose& p=s.g.Player(); const sight::Point at=s.lens.eye-sight::Point{p.x,p.y,p.z};
-            if(!rode) s.Calm();
-            rode=true; in+=s.dt;
+            if(!inside) { s.Calm(); in=0.; }                 // (out of the one and into the next beside it: a new ride)
+            rode=inside=true; in+=s.dt;
             if(in>1.2) { step=std::max(step,sight::Long(at-was)/s.dt); nod=std::max(nod,s.nodded); turn=std::max(turn,s.turned); }
             MUST(s.Seen(false),"in a lift he is out of the picture"); hidden=s.Seen()?0.:hidden+s.dt; longest=std::max(longest,hidden);
             was=at;
@@ -946,6 +946,25 @@ void Judged(std::vector<Tally>& all)
 }
 }
 
+// Getting off while he looks at the sky (or at his feet): the camera behind him takes over from another one that may look much further up than it may itself. Cut off at once that was a jolt of 17 degrees in one picture.
+void LookingUp()
+{
+    double first=0.,jerk=0.,rest=0.;
+    for(const double hz:{30.,60.,144.}) for(const double tilt:{-.8,-.3,.1,.29,.37,.6,1.}) for(const double aside:{-.6,0.,.6}) {
+        Game g; sight::Chase eye; sight::Scene s; Pose& p=g.fleet[Foot]; g.active=Foot; p.x=-986.; p.y=102.; p.z=Surface(p.x,p.y); p.yaw=.3;
+        for(int i=0;i<60;i++) { g.Step({},1./hz); eye.Follow(g,s,i?1./hz:0.); }
+        const Pose& q=g.Player(); const double toward=.3+aside; const sight::Point from{q.x-6.*std::cos(toward),q.y-6.*std::sin(toward),q.z+1.2};
+        eye.Adopt(from,toward,tilt,72.); sight::Scene back; back.snap=true; double pitch=tilt,step=0.;
+        for(int i=0;i<int(3.*hz);i++) {
+            g.Step({},1./hz); const double was=pitch,before=step; pitch=eye.Follow(g,i?s:back,1./hz).pitch; step=(pitch-was)*hz;          // radians/s
+            jerk=std::max(jerk,std::abs(step-before)); if(!i) first=std::abs(step)>first?std::abs(step):first;
+        }
+        rest=std::max(rest,pitch);
+    }
+    std::printf("  off a ride while he looks up or down: the view starts to turn with %.0f degrees/s, changes that by %.0f at most in one picture, and ends at %.0f degrees\n",Deg(first),Deg(jerk),Deg(rest));
+    MUST(first<=30.*Degree && jerk<=45.*Degree && rest<=.3,"getting off while he looks up");
+}
+
 // The rides of the fair: the picture flows from behind him into the ride and back again (IslandParkShow.cpp, IslandMotion.cpp),
 // it never stands in something solid, and once he is out he is seen from behind as always.
 void Fairground(const Game& world)
@@ -1022,7 +1041,7 @@ int main()
     }
     if(std::getenv("CAMERA_FAIR")) { Fairground(*world); return 0; }
     if(std::getenv("CAMERA_POOLS")) { Pools(*world); return 0; }
-    Keys(*world); Mouse(*world); Aim(*world); Drive(*world); Wider(*world); Jumps(*world); Ring(*world); Arms(*world); Rates(*world); Country(*world); Lifts(*world); Pools(*world); Fairground(*world);
+    Keys(*world); Mouse(*world); Aim(*world); Drive(*world); Wider(*world); Jumps(*world); Ring(*world); Arms(*world); Rates(*world); Country(*world); Lifts(*world); Pools(*world); LookingUp(); Fairground(*world);
     auto all=PlayAll(*world,Areas*6,1,60.,before,4,only,false);        // six minutes for every sort of place: in three a single fall off a rock said too much, and a rare fault was missed
     Table(all,false);
     Judged(all);

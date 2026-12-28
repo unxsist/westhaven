@@ -1,6 +1,7 @@
 // The map: the whole island painted from what stands in the world, with every road, house and place on it. It unrolls like the map
 // of a treasure; he drags it about, picks a place, and jumps there or lets himself be led. IslandChart.cpp paints it,
 // IslandChartRoom.cpp brings it to the card, IslandCompass.cpp has the little round one and everything that moves.
+#include "IslandBlokShow.h"
 #include "IslandPaint.h"
 #include "IslandChartRoom.h"
 #include "ChartArt.inl"
@@ -372,6 +373,7 @@ void FSketch::Chart()
         // And over it what is sharper, each piece as soon as it is painted.
         const FBox2D Part(M.Under(FVector2D(0.,0.),Desk),M.Under(Desk,Desk));
         for(FChartRoom::FTile* Each:Room->Look(Part,M.Metres()/S,Dt)) Paper(Each->Paper,Each->Area,FVector2D(0.,0.),FVector2D(1.,1.),FMath::Clamp(Each->Age*5.,0.,1.));
+        Pawn->BlokShow->OpKaart(*this,On,L,Rr,Night*.82);           // the island of blocks, with what he built on it
     } else Label(TEXT("De kaart wordt getekend..."),X0,H*.5,28.,White);
     // Old folds in the paper. They lie in the paper only: over the emblems they looked like a fault in the picture.
     TArray<FCanvasUVTri> List;
@@ -533,7 +535,7 @@ void FSketch::Chart()
             const Dash::Part Sign=Emblem(Each.Name,Each.Sort);
             if(Shot) { Lens(Photograph(Each.Trip,Each.Seen,Each.Name),At.X,At.Y,D,Near); if(Known<.98) Disc(At.X,At.Y,D,Ink(0x2a4688,float(.62*(1.-Known)*Near))); Stamp(Dash::Halo,At.X,At.Y,D,D,White); }
             const double Size=D*FMath::Lerp(1.02,.62,Shot?Near:0.), Low=Shot?Near:0.;
-            Mark(Sign,At.X+D*.36*Low,At.Y-3.+D*.33*Low,Size,Size,Picked?3.*Beat:0.,Tone);
+            if(!Pawn->BlokShow->Embleem(*this,Each.Name,At.X+D*.36*Low,At.Y-1.+D*.33*Low,Size*.86,Tone)) Mark(Sign,At.X+D*.36*Low,At.Y-3.+D*.33*Low,Size,Size,Picked?3.*Beat:0.,Tone);
         }
         if(Bunch) Counts.Add({At.X+D*.44,At.Y-D*.42,Crowd[i]});
         if(!Leads) continue;
@@ -655,7 +657,7 @@ void FSketch::Chart()
         Soft(Left+128.,Y-8.,238.,142.,24.); Plate(Left+128.,Y-8.,242.,146.,White,26.); Photo(Snap,Left+128.,Y-8.,230.,134.); Shine(Left+128.,Y-8.,230.,134.,10.);
         Mark(Emblem(Each->Name,Each->Sort),Left+236.,Y+42.,70.,66.,Beat*4.);
     } else if(Each && Each->Who!=Who::None) Face(Each->Who,Left+88.,Y-6.,144.,Ink(0xffc27a));
-    else { Coin(Left+88.,Y-4.,136.,White); Coin(Left+88.,Y-4.,124.,Own?Coral:Ring(Each->Sort)); Mark(Own?Dash::Play::Pin:Each->Job>=0?Dash::Play::Gift:Emblem(Each->Name,Each->Sort),Left+88.,Y-8.,120.,112.,Beat*4.); }
+    else { Coin(Left+88.,Y-4.,136.,White); Coin(Left+88.,Y-4.,124.,Own?Coral:Ring(Each->Sort)); if(Own || !Pawn->BlokShow->Embleem(*this,Each->Name,Left+88.,Y-4.,100.,White)) Mark(Own?Dash::Play::Pin:Each->Job>=0?Dash::Play::Gift:Emblem(Each->Name,Each->Sort),Left+88.,Y-8.,120.,112.,Beat*4.); }
     const double X=Shot?Left+284.:Left+182., Last=X0+150.;
     const double Tx=Own?M.Pin.X:Each->X, Ty=Own?M.Pin.Y:Each->Y, Far=FMath::Sqrt(FMath::Square(Tx-Me.x)+FMath::Square(Ty-Me.y));
     Label(Own?FString(TEXT("HIERHEEN?")):Each->Name.ToUpper(),X,Y-28.,38.,Lemon,true,Last-X-10.,-1);

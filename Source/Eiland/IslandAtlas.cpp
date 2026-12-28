@@ -6,6 +6,7 @@
 #include "IslandRegenboog.h"
 #include "IslandKoepel.h"
 #include "IslandTochtKern.h"
+#include "IslandBlok.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -876,8 +877,8 @@ void Atlas::Bring(Game& game,double x,double y,double yaw,double under) const
         if(!found) { x=calmX; y=calmY; }
     }
     game.Teleport(x,y,yaw);
-    // In a cave: not on top of the mountain, but on the floor under it; on a ledge: not on the slope beside it. No car gets in there: it waits nearby, and he stands there himself.
-    if(under>-90. && (walks || drives) && !game.airborne) if(const double z=game.Floor(x0,y0,under+.3);abs(z-under)<.6) {
+    // In a cave: not on top of the mountain, but on the floor under it; on a ledge: not on the slope beside it. No car gets in there: it waits nearby, and he stands there himself. On the island of blocks it does.
+    if(under>-90. && (walks || (drives && !blok::Eiland::Boven(x0,y0))) && !game.airborne) if(const double z=game.Floor(x0,y0,under+.3);abs(z-under)<.6) {
         if(drives) game.SetActiveForTest(Foot);
         // The nearest bit of that floor where nothing stands: the game measures its walls only when it has built everything, and a root or a stone may be one of them.
         Pose& me=game.fleet[Foot]; me.x=x0; me.y=y0; me.z=z; me.yaw=yaw0; me.speed=me.vz=0.;
@@ -1917,6 +1918,8 @@ const std::vector<Spot>& Atlas::Spots()
             { const double a=std::atan2(p.y-p.lookY,p.x-p.lookX),b=a+(side<0.?-.44:.44),x=p.lookX+std::cos(b)*3.6,y=p.lookY+std::sin(b)*3.6; if(Terrain(x,y)<p.floor+.1) { p.x=x; p.y=y; } }
             p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p);
         }
+        // The island of blocks (IslandBlok.h), mark 189: just through its gate, with the square and the mountain before him. Nothing there is ground, so the floor is given.
+        { Spot p{"Blokkeneiland",blok::HoekX+43.,blok::HoekY+84.5,Sort::Fun,-1}; p.mark=189; p.floor=9.; p.lookX=p.x+60.; p.lookY=p.y; p.yaw=0.; s.push_back(p); }
         return s;
     }();
     return spots;

@@ -8,6 +8,7 @@
 //   klap    a hard bang (more than 8 m/s gone at once); knal: his ride blew up
 //   duw     the camera pressed close to him for more than a second; ruk: it swung round without his hand (degrees); schuif: it jumped (metres). hoe=na-...: within a second after that screen
 //   traag   pictures slower than 25 ms: for every minute how many, and the ten worst with their place
+//   kaart   the graphics card was full: how many MB too little at the worst, for how many seconds, and when it was first
 //   scherm  which screen how long, and the press that shut it; druk: the pictures he pressed; leeg: presses beside every picture
 //   dood    presses in the game that did nothing
 //   landing how fast it came down, and the ones that nearly came down and went up again
@@ -45,6 +46,7 @@ struct Seen
     int blasts=0,nets=0;
     // the camera
     double ex=0.,ey=0.,ez=0.,yaw=0.,pitch=0.,hand=0.,arm=1.; // hand: how far he turned it himself in this picture; arm: how much of its way back it gets
+    double over=0.;                          // MB that do not fit on the graphics card
     bool cut=false,own=false;                // a new picture on purpose; own: through his own eyes or from his own seat
 };
 
@@ -92,7 +94,7 @@ struct Box
     struct Count_ { std::string what; Screen screen=Screen::Play; int n=0; };
     Places stuck{12.,24},slip{25.,16},back{30.,16},self{30.,10},net{12.,10},bang{15.,20},blast{30.,10},push{12.,14},jerk{12.,12},shift{12.,12},dead{12.,20};
     std::vector<Shown> shown; std::array<Total,size_t(Screen::Count)> total{}; std::array<int,size_t(Screen::Count)> missed{};
-    std::vector<Late> late; std::vector<uint16_t> lateIn; int lates=0; long long pictures=0; double holes=0.,off=0.,onRoad=0.;
+    std::vector<Late> late; std::vector<uint16_t> lateIn; int lates=0; long long pictures=0; double holes=0.,off=0.,onRoad=0.; double fullMost=0.,fullFor=0.,fullAt=0.;
     std::vector<Ride> rides; std::vector<Down> down; std::vector<Count_> pressed; std::unordered_map<int32_t,float> grid;
 
 private:

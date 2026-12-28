@@ -186,7 +186,7 @@ void AIslandPilot::InitVuurwerk()
     for(auto** Bulb:{&V.Sky,&V.Low}) {
         auto* L=*Bulb=NewObject<UPointLightComponent>(this);
         L->SetupAttachment(GetRootComponent()); L->SetMobility(EComponentMobility::Movable); L->IntensityUnits=ELightUnits::Candelas; L->Intensity=0.f; L->AttenuationRadius=Bulb==&V.Sky?52000.f:6500.f;
-        L->CastShadows=false; L->VolumetricScatteringIntensity=.25f; L->bAffectTranslucentLighting=false; L->SetSourceRadius(Bulb==&V.Sky?900.f:40.f); L->RegisterComponent(); L->SetVisibility(false);
+        L->CastShadows=false; L->VolumetricScatteringIntensity=Bulb==&V.Sky?.06f:.25f; L->bAffectTranslucentLighting=false; L->SetSourceRadius(Bulb==&V.Sky?900.f:40.f); L->RegisterComponent(); L->SetVisibility(false);
     }
     V.bReady=true;
 }

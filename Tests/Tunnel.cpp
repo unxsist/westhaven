@@ -32,6 +32,34 @@ void Picture()
         Say(least>want*.8,"the lens sits in his roof",least,want); Say(shut*50<n,"the lens is in the rock",shut,n);
     }
 }
+// He looks round with the stick in a long ride: up, down, aside and all the way round. The lens stays outside his ride and out of the rock, his roof never fills the picture, and nothing is cut open.
+void Looks()
+{
+    const char* const looks[]={"down","up","left","right","round"}; const double sx[]={0.,0.,.5,-.5,1.4},sy[]={-.35,.35,0.,0.,-.1};
+    for(double aspect:{1.7778,1.19}) for(const char* id:{"Bus","Scania"}) for(int look=0;look<5;look++) {      // the whole screen, and half of it
+        double side=0.,most=0.,much=0.,cut=0.,rock=0.,inside=0.,secs=0.;
+        for(const shape::Hall& h:shape::Halls()) if(!h.cave) {
+            double run=0.; for(size_t i=1;i<h.line.size();i++) run+=std::hypot(h.line[i].x-h.line[i-1].x,h.line[i].y-h.line[i-1].y);
+            Game g=Seated(id,On(h.line,0.),0.); sight::Chase chase; sight::Scene s; s.aspect=aspect; int k=0; const double L=g.Ride().length*.5,W=g.Ride().width*.5,H=g.Ride().length>7.5?3.3:2.2;
+            for(double d=0.;d<std::min(run,260.)-L;d+=13.*Dt) {
+                g.fleet[Garage]=On(h.line,d); g.fleet[Garage].speed=13.; g.time+=Dt; const double t=k*Dt; sight::Hand hand; if(t>3. && t<4.6) { hand.stickX=sx[look]*Dt*1.2; hand.stickY=sy[look]*Dt*1.2; }
+                Control c; c.go=.5; chase.Look(g,c,hand,Dt); chase.given=c; s.cut=k++==0; const sight::Lens e=chase.Follow(g,s,Dt); const Pose& p=g.Player(); if(t<2.5) continue;
+                const sight::Point way=sight::Along(e.yaw,e.pitch),right{-std::sin(e.yaw),std::cos(e.yaw),0.},up{-way.z*std::cos(e.yaw),-way.z*std::sin(e.yaw),std::cos(e.pitch)}; const double high=sight::High(e.fov),cs=std::cos(p.yaw),sn=std::sin(p.yaw);
+                const sight::Point at{(e.eye.x-p.x)*cs+(e.eye.y-p.y)*sn,(e.eye.y-p.y)*cs-(e.eye.x-p.x)*sn,e.eye.z-p.z}; int hits=0,cuts=0;
+                { const sight::Point d=sight::Point{p.x,p.y,p.z+1.}-e.eye; side=std::max(side,std::abs(d.x*right.x+d.y*right.y)/(std::max(1.,d.x*way.x+d.y*way.y+d.z*way.z)*high*aspect)); }
+                for(int i=0;i<16;i++) for(int j=0;j<9;j++) {        // rays through the picture against the box of his ride
+                    const sight::Point r=way+right*(((i+.5)/8.-1.)*high*aspect)+up*(((j+.5)/4.5-1.)*high); const double go[3]={r.x*cs+r.y*sn,r.y*cs-r.x*sn,r.z},o[3]={at.x,at.y,at.z},lo[3]={-L,-W,.4},hi[3]={L,W,H}; double in=-1.e9,out=1.e9;
+                    for(int a=0;a<3;a++) { if(std::abs(go[a])<1.e-9) { if(o[a]<lo[a] || o[a]>hi[a]) in=1.e9; continue; } double x=(lo[a]-o[a])/go[a],y=(hi[a]-o[a])/go[a]; if(x>y) std::swap(x,y); in=std::max(in,x); out=std::min(out,y); }
+                    if(out>std::max(0.,in)) { ++hits; cuts+=in<e.clip && out>e.clip; }
+                }
+                most=std::max(most,hits/144.); secs+=Dt; much+=hits>65?Dt:0.; cut+=cuts>1?Dt:0.;
+                double top=0.; if(!shape::Roofed(e.eye.x,e.eye.y,e.eye.z,top) && Terrain(e.eye.x,e.eye.y)>e.eye.z) rock+=Dt; if(std::abs(at.x)<L+.1 && std::abs(at.y)<W+.1 && at.z<H+.1) inside+=Dt;
+            }
+        }
+        std::printf("   %-7s looks %-6s his ride fills %.0f %% at most, more than 45: %.1f of %.0f s; cut open %.1f s, in the rock %.1f, in the ride %.1f; to the side at most %.2f\n",id,looks[look],100.*most,much,secs,cut,rock,inside,side);
+        Say(side<.7,"his ride goes out of the picture over the side",side,aspect); Say(much<.02*secs,"his own roof fills the picture",much,secs); Say(cut<=0.,"his ride is cut open",cut); Say(rock<.01*secs,"the lens is in the rock while he looks",rock,secs); Say(inside<=0.,"the lens is in his ride",inside);
+    }
+}
 // Like a child: gas, turbo, brake, and the wheel anywhere.
 void Wild()
 {
@@ -49,4 +77,4 @@ void Wild()
     Say(half<.01*in,"rides drive in the rock",half,in); Say(longest<4.,"and he gets stuck there",longest);
 }
 }
-int main() { Picture(); Wild(); std::puts(bad?"TUNNELS NOT GOOD":"TUNNELS PASS"); return bad?1:0; }
+int main() { Picture(); Looks(); Wild(); std::puts(bad?"TUNNELS NOT GOOD":"TUNNELS PASS"); return bad?1:0; }

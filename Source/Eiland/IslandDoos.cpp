@@ -97,6 +97,7 @@ void Box::See(const Seen& now)
     calm=now.screen!=was.screen || !same || now.moved || now.reset?0.:calm+dt;
     const size_t minute=size_t(clock/60.);
     if(minute>=lateIn.size() && minute<1440) lateIn.resize(minute+1,0);
+    if(now.over>0.) { if(fullMost<=0.) fullAt=clock; fullMost=std::max(fullMost,now.over); fullFor+=std::min(now.real,Hole); }
     if(now.real>Hole) holes+=now.real;
     else if(now.real>Slow) {
         ++lates; if(minute<lateIn.size() && lateIn[minute]<65535) ++lateIn[minute];
@@ -223,6 +224,7 @@ std::string Box::Text(const std::function<std::string(int)>& ride,const std::fun
     if(lates) { s+="traagmin"; for(const uint16_t n:lateIn) s+=" "+std::to_string(n); s+="\n"; }
     std::vector<Late> l=late; std::sort(l.begin(),l.end(),[](const Late& a,const Late& b) { return a.ms>b.ms; });
     for(const Late& e:l) s+=Put("beeld ms=%.0f t=%.0f na=%.1f in=%s x=%.0f y=%.0f rit=",e.ms,e.at,e.since,ScreenName[int(e.screen)],e.x,e.y)+name(e.ride)+" | "+where(e.x,e.y)+"\n";
+    if(fullMost>0.) s+=Put("kaart over=%.0f s=%.0f t=%.0f\n",fullMost,fullFor,fullAt);
     for(const Down& e:down) s+=Put("landing %s t=%.0f %s=%.1f v=%.0f x=%.0f y=%.0f rit=",e.how=='z'?"zacht":e.how=='h'?"hard":e.how=='k'?"knal":"bijna",e.at,e.how=='d'?"hoog":"daalt",e.sinks,e.speed,e.x,e.y)+name(e.ride)+" | "+where(e.x,e.y)+"\n";
     std::vector<Ride> r=rides; std::sort(r.begin(),r.end(),[](const Ride& a,const Ride& b) { return a.time>b.time; });
     for(size_t i=0;i<r.size() && i<40;i++) s+="rit "+name(r[i].id)+Put(" n=%d s=%.0f km=%.2f\n",r[i].times,r[i].time,r[i].way*.001);

@@ -131,10 +131,12 @@ static void Filling()
     r.Add(4.5,0.,1.5,1.,0.,1.45);
     r.Put(-1.,0.,0.); r.Go(0.,3.);
     Check(r.Me().z>Aloft_+2.5 || r.Me().x>6.,"up a made-up stair with blocks under it");
-    r.Put(2.5,-3.,Circle/4.); r.Go(Circle/4.,3.);
-    Check(r.Me().y< -1.27 && r.Me().z<Aloft_+.01,"the side of a stair still stops him");
-    r.Put(9.,0.,Circle/2.); r.Go(Circle/2.,3.);
-    Check(r.Me().x>6.27 && r.Me().z<Aloft_+.01,"the back of a stair still stops him");
+    // From aside he may walk over its lowest treads (they are no higher than a step), but never into what lies under it (in this made-up one that begins at 2 m).
+    r.Put(2.5,-3.,Circle/4.); bool in=false; for(int i=0;i<30;i++) { r.Go(Circle/4.,.1); const Pose& m=r.Me(); if(m.x>2. && m.x<6. && std::abs(m.y)<1.) in|=m.z-Aloft_<m.x*.5-.1; }
+    Check(!in,"the side of a stair still stops him");
+    // Against its back he may be led round it (IslandHulpVoet.cpp), but never into it.
+    r.Put(9.,0.,Circle/2.); bool into=false; for(int i=0;i<30;i++) { r.Go(Circle/2.,.1); into|=r.Me().x>.3 && r.Me().x<6.27 && std::abs(r.Me().y)<1.27; }
+    Check(!into && r.Me().z<Aloft_+.01,"the back of a stair still stops him");
 }
 
 // Through every doorway of his house, from both sides, also when he runs at the frame a little beside it.
@@ -266,7 +268,8 @@ static void Thin()
 static void Steps()
 {
     { Room r; r.Add(5.,0.,3.,3.,0.,.3); r.Put(0.,0.,0.); r.Go(0.,1.2); Check(std::abs(r.Me().z-Aloft_-.3)<.01 && r.Me().x>2.,"onto a low platform"); }
-    { Room r; r.Add(5.,0.,3.,3.,0.,.7); r.Put(0.,0.,0.); r.Go(0.,2.); Check(r.Me().z<Aloft_+.01 && r.Me().x<1.73,"not onto a high one"); }
+    { Room r; r.Add(5.,0.,3.,3.,0.,.7); r.Put(0.,0.,0.); double up=0.; for(int i=0;i<25;i++) { r.Go(0.,.1); if(!r.g.airborne) up=std::max(up,r.Me().z-Aloft_); } Check(std::abs(up-.7)<.02,"onto a higher one with a hop"); }
+    { Room r; r.Add(5.,0.,3.,3.,0.,1.1); r.Put(0.,0.,0.); r.Go(0.,2.); Check(r.Me().z<Aloft_+.01 && r.Me().x<1.73,"not onto a high one"); }
     { Room r; r.Add(5.,0.,3.,3.,0.,.7); r.Put(0.,0.,0.); Control c; c.go=1.; for(int i=0;i<150;i++) { c.jump=i==20; r.g.Step(c,1./60.); } Check(r.Me().z>Aloft_+.69 || r.Me().x>8.,"but he can jump onto it"); }
     // The jump itself is as high as it always was.
     { Room r; r.Put(0.,0.,0.); Control c; c.jump=true; double top=0.; for(int i=0;i<60;i++) { r.g.Step(c,1./60.); c.jump=false; top=std::max(top,r.Me().z-Aloft_); } Check(top>1.4 && top<1.52 && !r.g.airborne,"the height of a jump"); }

@@ -313,6 +313,8 @@ void AIslandPilot::Listen()
         return Out;
     });
 }
+// He goes while they are still being read (on the cards nobody waits for them): a TFuture does not wait when it is destroyed, so it is done here.
+void wie::HoorDicht() { if(Hearing.IsValid()) { Hearing.Wait(); Hearing.Reset(); } }
 // They are there: from now on he can be heard. On the first screen that is as soon as they are ready (bWait false), else when the island is built.
 bool AIslandPilot::Heard(bool bWait)
 {

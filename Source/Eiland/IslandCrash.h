@@ -294,6 +294,7 @@ private:
     double sheer=0.;            // how fast he turns away from what sticks out ahead
     double perch=0.;            // how long he has been lying on top of something he slides off
     double slipX=0.,slipY=0.;   // and the way to the nearest place beside it, once he does not get off by himself
+    double inside=0.; bool through=false;  // how deep he was in something a step ago; and he was put down in it, so it lets him go
     double wriggle=0.,given=0.,yielded=0.; // how long he has been steering in a spot he does not get out of, and how much the sides give there
     bool squeezed=false;        // something on both sides of him
     double recent=0.;                            // damage of the last two seconds: one pile-up is one crash

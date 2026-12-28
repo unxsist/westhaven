@@ -28,6 +28,7 @@ FIntRect Place();                                  // of this half, in points of
 island::samen::Halves* Shared();                   // may be null
 
 void Pretend(int Sort);                            // for a photograph, where nobody holds one: 1 of the Xbox sort, 2 of the PlayStation 4, 3 of the 5
+void Calm(bool bOn);                               // the pools of a half that wakes while the other one plays (IslandSpelersKalm.cpp)
 void Picture();                                    // what half a card can carry (see Tools/samen/meet2.ps1)
 void Begin();                                      // before there is a window (IslandSamenBank.cpp, at the start of the module)
 void Loaded(double Part);                          // how far the island is built
