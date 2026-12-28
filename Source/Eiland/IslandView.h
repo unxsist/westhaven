@@ -254,6 +254,12 @@ struct Swivel {
     double rate=0.;
     double Step(double left,double k,double most,double kick,double dt);
 };
+// Points somewhere that may move, bend and jump: right on it as long as that goes calmly, and when it does not, it catches up as fast as it may.
+struct Pointer {
+    double at=0.,vel=0.,aim=0.;
+    void Set(double v,double speed=0.) { at=aim=v; vel=speed; }
+    void Step(double goal,double most,double kick,double dt);
+};
 // Follows a number that may jump: no lag behind something that moves evenly, and no jerk when it suddenly moves otherwise.
 struct Track {
     double at=0.,vel=0.,seen=0.,lead=0.;
@@ -376,7 +382,8 @@ private:
     double wheeled=99.;
     // The turning
     Swivel turn,nod,bow,tip,lean,eyes;
-    double vaulted=0.,vaultYaw=0.,vaultPitch=0.,lid=1.5,wings=4.,swung=0.,glances=0.;  // a long ride in a tunnel: 0 to 1, how steep the boom may stand there, and how far aside
+    double vaulted=0.,vaultYaw=0.,vaultPitch=0.,vaultSees=0.,vaultNod=0.,lid=1.5,wings=4.;  // a long ride in a tunnel: 0 to 1, how steep the boom may stand there, and how far aside
+    Pointer swung,glances; Swivel hood,flaps;      // where the boom and the view then point, and what moves those two limits
     double gaze=0.,seenPitch=0.;         // beside a looping: turned along with him
     double ease=1.,wish=0.,wishing=0.,tumbled=9.,railYaw=1.e9,hauls=0.,pitched=9.,turning=0.,wasYaw=0.;
     // Where he is, smoothed
