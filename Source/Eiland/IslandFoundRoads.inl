@@ -38,7 +38,7 @@ inline std::vector<Route> Routes()
     {"stadionlaan","Langs de stadiondeuren",5,11,150,2.6,1,false,{{3700,14,Join},{3722,5,Free},{3752,0,Free},{3784,-2,Free},{3805,-13,Free},{3813,-34,Free},{3807,-56,Free},{3792,-69,Free},{3774,-73,Join}}},
     {"uitkijkpad","Naar de uitkijkheuvel",1.3,5,300,0.8,3,false,{{60,-1277,Join},{84,-1302,Free},{112,-1326,Free},{120,-1347,Free},{98,-1362,Free},{72,-1353,Free},{48,-1341,Free},{30,-1347,Free},{14,-1351,Free},{4,-1360,Free},{4,-1370,Free},{11.0,-1372.4,Free}}},
     {"hangarlaan","Naar de eigen hangaar",3.2,8,200,1.6,1,false,{{214,-1261,Join},{209,-1274,Free},{206,-1290,Free},{206,-1303,Free}}},
-    {"speelstraat","De Speelstraat",3.2,8,160,1.6,1,false,{{-738,6,Join},{-712,11,Free},{-684,6,Free},{-654,-2,Free},{-622,2,Free},{-590,9,Free},{-556,9,Free},{-524,2,Free},{-494,-10,Free},{-466,-28,Free},{-446,-56,Free},{-426,-89,Join}}},
+    {"speelstraat","De Speelstraat",3.2,8,160,1.6,1,false,{{-738,6,Join},{-712,11,Free},{-684,6,Free},{-654,-2,Free},{-622,2,Free},{-590,9,Free},{-556,9,Free},{-524,2,Free},{-494,-10,Free},{-462,-24,Free},{-438,-47,Free},{-420,-85,Join}}},
     {"achterweg","Achter de hallen",5,12,170,2.6,1,false,{{560,-962,Join},{600,-1010,Free},{660,-1042,Free},{727,-1046,Free},{800,-1042,Free},{846,-1000,Free},{860,-946,Join}}},
     {"havenlaan","De Havenlaan",5,12,170,2.6,1,false,{{-415,-82,Join},{-424,-34,Free},{-418,14,Free},{-405,44,Free},{-404,66,3}}},
     };

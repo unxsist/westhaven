@@ -2,6 +2,7 @@
 // Without arguments: does every one still stand well, on this land, with these roads and walls? "zoek": looks for a good spot near every wish and
 // prints the rows of IslandWagensLots.inl, in the order of the table of rides. After every change of the land: run it, and "zoek" if it complains.
 #include "IslandAtlas.h"
+#include "IslandBlokWereld.h"
 #include "IslandCityPlan.h"
 #include "IslandRace.h"
 #include "IslandRail.h"
@@ -24,7 +25,7 @@ using namespace island;
 namespace
 {
 constexpr double Tau2=6.283185307179586;
-enum class On { Land, Water, Road };                // Road: beside a road, so that he sees it from there
+enum class On { Land, Water, Road, Blok };                // Road: beside a road, so that he sees it from there
 struct Wish { const char* id; double x,y; On on; double yaw; const char* why; const char* place=nullptr; };       // yaw above 9: looks along the road. place: x and y count from this place in one of the towns (IslandCityPlaces.inl)
 const Wish Wishes[]={
     {"Motor",at::VX(-556.),at::VY(17.),On::Land,0.,"where the game begins"},{"Skateboard",at::PX(-1352.),at::PY(20.),On::Land,0.,"the stunt park"},{"Badkuip",-768.,560.,On::Land,2.4,"in his own garden"},
@@ -47,6 +48,7 @@ const Wish Wishes[]={
     {"Schotel",1500.,-2900.,On::Land,0.,"the red desert, where nobody comes: it crashed there"},
     {"Zijspan",-10.,14.,On::Land,.8,"the park of the old city: somebody went for a picnic","oud/Stadspark"},{"Spuitwagen",StationX+20.,StationY+5.,On::Land,1.57,"the yard of the fire station, beside its great-grandchildren"},
     {"Harmonicabus",-12.,-16.,On::Land,0.,"the piano square of the new city","piano/nieuw"},
+    {"Blokkenwagen",1106.,1092.3,On::Blok,1.77,"beside the fountain on the square of the island of blocks, at the mouth of the street"},{"Blokkenrobot",1105.6,1107.7,On::Blok,-1.92,"and across from it"},
 };
 struct Judge
 {
@@ -87,6 +89,7 @@ struct Judge
         char why[80]; std::snprintf(why,sizeof why,"reset takes it %.0f m away",off); return why;
     }
     // He gets in and gives full gas: it has to go somewhere, and not with its nose against a wall. Five seconds, straight ahead.
+    // (On the island of blocks he stands in a village: there the other side of the square is far enough.)
     // How far that brings it in the open, on flat land, at sea or in the air: a mining truck needs longer than a motorbike.
     std::map<int,double> open;
     double Open(int v)
@@ -110,7 +113,7 @@ struct Judge
             const Pose& p=q.Player(); way=std::hypot(p.x-at.x,p.y-at.y); if(last-p.speed>lost) { lost=last-p.speed; when=i/60.; } last=p.speed;
         }
         q.fleet[size_t(v)]=was; q.SetActiveForTest(Foot);
-        char why[90]; const double far=Open(v); if(way<std::min(28.,.72*far)) { std::snprintf(why,sizeof why,"full gas brings it %.0f m further in 5 s (in the open %.0f)",way,far); return why; }
+        char why[90]; const double far=Open(v),least=blok::Eiland::Boven(at.x,at.y,0.)?12.:28.; if(way<std::min(least,.72*far)) { std::snprintf(why,sizeof why,"full gas brings it %.0f m further in 5 s (in the open %.0f)",way,far); return why; }
         if(lost>6. && when<3.) { std::snprintf(why,sizeof why,"it runs into something after %.1f s",when); return why; }
         return {};
     }
@@ -140,6 +143,14 @@ struct Judge
     std::string Own(const Model& m,double x,double y,double yaw,On on) const
     {
         const double round=.5*std::hypot(m.length,m.width),c=std::cos(yaw),s=std::sin(yaw);
+        if(on==On::Blok) {
+            // On the island of blocks, as it was made: flat stone under all of it, nothing against it and nothing over it.
+            const blok::Grond& w=blok::Basis(); const double mid=blok::Stahoogte(w,x-blok::HoekX,y-blok::HoekY,40.);
+            for(int i=-3;i<=3;i++) for(int j=-2;j<=2;j++) { const double u=i/3.*(m.length*.5+.6),v=j/2.*(m.width*.5+.6),a=x+c*u-s*v-blok::HoekX,b=y+s*u+c*v-blok::HoekY; if(std::abs(blok::Stahoogte(w,a,b,40.)-mid)>.01) return "no flat square of blocks"; }
+            if(blok::Dicht(w,x-blok::HoekX,y-blok::HoekY,mid+.1,round,6.)) return "against blocks";
+            for(const Pose& p:taken) if(std::hypot(p.x-x,p.y-y)<round+2.5) return "beside another";
+            return {};
+        }
         double low=1.e9,high=-1.e9;
         for(int i=-3;i<=3;i++) for(int j=-2;j<=2;j++) {
             const double u=i/3.*(m.length*.5+.8),v=j/2.*(m.width*.5+.8),h=Terrain(x+c*u-s*v,y+s*u+c*v);
@@ -213,7 +224,7 @@ int main(int argc,char** argv)
         for(int v:mine) {
             const Pose& p=j.g.fleet[size_t(v)]; const Model& m=j.g.Ride(Vehicle(v));
             j.Look(p.x,p.y,90.);
-            std::string why=j.Wrong(m,p.x,p.y,p.yaw,m.kind==Kind::Boat?On::Water:On::Land);
+            std::string why=j.Wrong(m,p.x,p.y,p.yaw,m.kind==Kind::Boat?On::Water:blok::Eiland::Boven(p.x,p.y,0.)?On::Blok:On::Land);
             if(why.empty() && !std::getenv("PLAATS_SNEL")) why=j.Jumps(v,p);      // PLAATS_SNEL=1: only looks, without driving: seconds instead of a minute
             if(why.empty() && !std::getenv("PLAATS_SNEL")) why=j.Goes(v,p);
             if(why.empty()) why=j.Seen(m,p);

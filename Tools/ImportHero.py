@@ -35,6 +35,8 @@ F1, F3 = u.CustomMaterialOutputType.CMOT_FLOAT1, u.CustomMaterialOutputType.CMOT
 man = json.loads((ART / "hero.json").read_text(encoding="utf8"))
 if (ART / "town.json").exists():
     man["parts"] += json.loads((ART / "town.json").read_text(encoding="utf8"))["parts"]          # the people of the town and their things (Tools/hero/town.py)
+if (ART / "pak.json").exists():
+    man["parts"] += json.loads((ART / "pak.json").read_text(encoding="utf8"))["parts"]           # his three suits (Tools/hero/pak.py)
 count = dict(textures=0, meshes=0, kept=0)
 
 

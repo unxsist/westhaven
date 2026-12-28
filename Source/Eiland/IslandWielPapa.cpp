@@ -154,12 +154,18 @@ void FSketch::Buttons(double Open)
         {{TEXT("LS"),TEXT("WASD"),TEXT("Lopen"),P::Walk},{TEXT("A"),TEXT("Spatie"),TEXT("Spring"),P::Jump},{TEXT("Y"),TEXT("E"),TEXT("Instappen"),P::StepIn},{TEXT("X"),TEXT("E"),TEXT("Doen"),P::Hand},{TEXT("L3"),TEXT("Shift"),TEXT("Sprint"),P::Sprint},{TEXT("RT"),TEXT("H"),TEXT("Gooien"),P::Ball}},
         {{TEXT("RT"),TEXT("W"),TEXT("Gas"),P::Gas},{TEXT("LT"),TEXT("S"),TEXT("Rem"),P::Brake},{TEXT("Y"),TEXT("E"),TEXT("Uitstappen"),P::StepOut},{TEXT("RB"),TEXT("Shift"),TEXT("Turbo"),P::Flame},{TEXT("B"),TEXT("C"),TEXT("Drift"),P::Tyre},{TEXT("LB"),TEXT("H"),TEXT("Toeter"),P::Horn}},
         {{TEXT("RT"),TEXT("W"),TEXT("Vliegen"),P::Plane},{TEXT("A"),TEXT("Spatie"),TEXT("Omhoog"),P::Height},{TEXT("B"),TEXT("C"),TEXT("Omlaag"),P::Land},{TEXT("Y"),TEXT("E"),TEXT("Parachute"),P::Glide},{TEXT("LB"),TEXT("H"),TEXT("Kunstje"),P::Star},{TEXT("X"),TEXT("F"),TEXT("Water spuiten"),P::Drop}}};
+    // While he wears one of his suits the row on foot says what that one does.
+    static const FCell Pakken[3][6]={
+        {{TEXT("LS"),TEXT("WASD"),TEXT("Lopen"),P::Walk},{TEXT("A"),TEXT("Spatie"),TEXT("Slingeren"),P::Glide},{TEXT("B"),TEXT("C"),TEXT("Omlaag"),P::Land},{TEXT("Y"),TEXT("E"),TEXT("Loslaten"),P::Hand},{TEXT("RB"),TEXT("Shift"),TEXT("Sneller"),P::Sprint},{TEXT("RT"),TEXT("H"),TEXT("Net gooien"),P::Ball}},
+        {{TEXT("LS"),TEXT("WASD"),TEXT("Lopen"),P::Walk},{TEXT("A"),TEXT("Spatie"),TEXT("Zweven"),P::Glide},{TEXT("B"),TEXT("C"),TEXT("Duiken"),P::Land},{TEXT("Y"),TEXT("E"),TEXT("Loslaten"),P::Hand},{TEXT("RB"),TEXT("Shift"),TEXT("Sneller"),P::Sprint},{TEXT("RT"),TEXT("H"),TEXT("Touw naar boven"),P::Height}},
+        {{TEXT("LS"),TEXT("WASD"),TEXT("Lopen"),P::Walk},{TEXT("A"),TEXT("Spatie"),TEXT("Vliegen"),P::Plane},{TEXT("B"),TEXT("C"),TEXT("Omlaag"),P::Land},{TEXT("Y"),TEXT("E"),TEXT("Landen"),P::Jump},{TEXT("RB"),TEXT("Shift"),TEXT("Sneller"),P::Flame},{TEXT("RS"),TEXT("Muis"),TEXT("Kijken"),P::Look}}};
+    const int Pak=int(Pawn->Game.heldpak.pak);
     const double Gap=bTall?226.:146., Top=bTall?210.:156., Across=162.;
     for(int r=0;r<4;r++) {
         const double Y=Top+r*Gap+(1.-Open)*24.; Card(X0,Y,1228.,Gap-14.,Ink(0x16306c,.95f),28.,Open);
-        Label(Heads[r],X0-520.,Y,20.,Lemon,true,170.);
+        Label(Pak && r==1?TEXT("In je pak"):Heads[r],X0-520.,Y,20.,Lemon,true,170.);
         for(int c=0;c<6;c++) {
-            const FCell& Q=All[r][c]; const double X=X0-338.+c*Across, Up=bTall?1.3:1.;
+            const FCell& Q=Pak && r==1?Pakken[Pak-1][c]:All[r][c]; const double X=X0-338.+c*Across, Up=bTall?1.3:1.;
             const TCHAR* const Word=!Pad && r==0 && c==2?TEXT("Kaart"):Q.Word;
             if(r==0 && c==0) WielSign(X+8.,Y-14.*Up,72.*Up); else Mark(Q.Picture,X+8.,Y-14.*Up,92.*Up,80.*Up); const FString Button=Pad?Q.Pads:Q.Keys; const double Cap=KeyWide(Button,30.*Up); Key(Button,X-66.+Cap*.5,Y-40.*Up,30.*Up);
             Label(Word,X+6.,Y+46.*Up,16.*Up,White,false,Across-16.);

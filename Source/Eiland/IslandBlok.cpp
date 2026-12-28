@@ -43,7 +43,7 @@ void Schijnsel::Vul(const Grond& g,int i0,int j0,int i1,int j1)
         for(int k=Hoog-1;k>=0 && sterk>0;k--) {
             const int p=Plek(i,j,k); const Aard& a=Van(cel[size_t(p)]);
             if(!a.Licht()) break;
-            if(a.vorm==Vorm::Loof) sterk-=2; else if(a.vorm==Vorm::Nat) --sterk;
+            if(a.vorm==Vorm::Loof || a.vorm==Vorm::Nat) --sterk;      // also under a thick pine he sees where he walks
             licht_[size_t(p)]=uint16_t(std::max(0,sterk)<<12);
         }
     }

@@ -30,6 +30,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <exception>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -1050,6 +1051,8 @@ void Tunnels(const Game& world)
 
 int main()
 {
+    // Once it stopped without a word (28 December): the next time it says why.
+    std::set_terminate([] { try { if(auto e=std::current_exception()) std::rethrow_exception(e); std::puts("STOPS: no exception"); } catch(const std::exception& e) { std::printf("STOPS: %s\n",e.what()); } catch(...) { std::puts("STOPS: something else"); } std::fflush(stdout); std::abort(); });
     std::setvbuf(stdout,nullptr,_IONBF,0);                 // a test that stops itself still says why
     const auto number=[](const char* name,double otherwise) { const char* s=std::getenv(name); return s?std::atof(s):otherwise; };
     const std::unique_ptr<Game> world=Build();

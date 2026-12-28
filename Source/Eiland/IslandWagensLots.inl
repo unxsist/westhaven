@@ -55,6 +55,8 @@
     {{"Zijspan","Sport"},Stand("oud/Stadspark",-37.3,37.5,1.32)},      // the park of the old city: somebody went for a picnic
     {{"Spuitwagen","Sport"},{at::VX(-462.0),at::VY(-23.0),Ground,2.62}},      // the yard of the fire station, beside its great-grandchildren
     {{"Harmonicabus","Sport"},Stand("piano/nieuw",0.0,-16.0,0.00)},      // the piano square of the new city
+    {{"Blokkenwagen","Sport"},{1106.0,1092.3,9.,1.77}},      // beside the fountain on the square of the island of blocks, at the mouth of the street
+    {{"Blokkenrobot","Sport"},{1105.6,1107.7,9.,-1.62}},      // and across from it
     {{"Taxi","Sport"},{at::VX(411.),at::VY(-102.5),Ground,3.14}},      // before the doors of the hall of the airport
     {{"Bus","Schoolbus","Van"},{at::VX(450.),at::VY(-102.5),Ground,3.14}},
     {{"Mini","Sport"},{at::KX(-718.2),at::KY(22.4),Ground,1.57}},      // the parking place of the fair

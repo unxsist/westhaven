@@ -108,6 +108,9 @@ const Row Rows[]={
     {.id="Spuitwagen",.mass=4.5,.spring=9.4,.damp=.32,.bump=.11,.droop=.10,.high=.42,.peak=.14,.deed={.secs=1.8,.keeps=true},.hose={-1.55,2.02}},
     // The long bus with a bend in the middle, that plays like an accordion.
     {.id="Harmonicabus",.mass=9.,.spring=8.4,.damp=.32,.bump=.12,.droop=.11,.high=.50,.peak=.14,.deed={.secs=4.8,.stretch=.55},.train=1,.hitch=4.15,.span=4.55,.tail=2.3},
+    // The car of blocks on its fat wheels, and the robot that it becomes. Their button is not a trick but the folding itself: IslandBlokRit.cpp.
+    {.id="Blokkenwagen",.mass=2.2,.spring=10.,.damp=.44,.bump=.26,.droop=.24,.high=.55,.peak=.15,.hold={0.,.95,.90,.55},.pace={1.,.94,.90},.soft=.35},
+    {.id="Blokkenrobot",.gait=Gait::Legs,.mass=3.,.spring=12.,.damp=.5,.bump=.05,.droop=.05,.high=.6,.peak=.12},
 };
 constexpr int Many=int(std::size(Rows));
 double Smooth(double u) { return inner::Ease(std::clamp(u,0.,1.)); }
@@ -182,7 +185,8 @@ const Jet* JetsOf(const char* id,int& count)
         {"Bank",B::Fire,{-.92,-.62,.27},{-1.,0.,.1},.8},{"Bank",B::Fire,{-.92,.62,.27},{-1.,0.,.1},.8},
         {"Winkelwagen",B::Foam,{-.74,-.17,.58},{-1.,-.08,.05},1.2},{"Winkelwagen",B::Foam,{-.74,.17,.58},{-1.,.08,.05},1.2},
         {"Zijspan",B::Fire,{-1.12,-.30,.33},{-1.,0.,.15},.7},
-        {"Spuitwagen",B::Fire,{-3.27,.60,.38},{-1.,0.,.1},1.}};
+        {"Spuitwagen",B::Fire,{-3.27,.60,.38},{-1.,0.,.1},1.},
+        {"Blokkenwagen",B::Fire,{-1.66,-.52,1.42},{-1.,0.,.35},.9},{"Blokkenwagen",B::Fire,{-1.66,.52,1.42},{-1.,0.,.35},.9}};
     count=0; const Jet* first=nullptr;
     for(const Jet& j:rows) if(!std::strcmp(j.ride,id)) { if(!first) first=&j; ++count; }
     return first;
@@ -534,7 +538,7 @@ const Named Words[]={
     {"Schoen","Stampen"},{"Skippybal","Superspring"},{"Monowiel","Over de kop"},{"Hamsterbal","Stuiteren"},{"Zeilwagen","Windvlaag"},{"Bobslee","Aanduwen"},{"Hondenslee","Awoe"},
     {"Pistenbully","Sneeuwkanon"},{"Rupsauto","Toeteren"},{"Zwaan","Hartjes"},{"Kajak","Omrollen"},{"Catamaran","Bol zeil"},{"Vleugelboot","Vliegen"},{"Moerasboot","Blazen"},
     {"Sleepboot","Waterkanon"},{"Vikingschip","Trommelen"},{"Surfplank","Mega golf"},{"Zweefvliegtuig","Warme lucht"},{"Deltavlieger","Confetti"},{"Gyrocopter","Opspringen"},
-    {"Stuntjet","Rood wit blauw"},{"Luchtschip","Eendjesregen"},{"Jetpack","Schroef"},{"Drone","Salto"},{"Schotel","Trekstraal"},{"Zijspan","Zijspan omhoog"},{"Spuitwagen","Ladder uit"},{"Harmonicabus","Harmonica"},{"",""}};
+    {"Stuntjet","Rood wit blauw"},{"Luchtschip","Eendjesregen"},{"Jetpack","Schroef"},{"Drone","Salto"},{"Schotel","Trekstraal"},{"Zijspan","Zijspan omhoog"},{"Spuitwagen","Ladder uit"},{"Harmonicabus","Harmonica"},{"Blokkenwagen","Word een robot"},{"Blokkenrobot","Word een auto"},{"",""}};
 const Holdfast Holdfasts[]={
 #define WAGEN_GRASP(Ride,Kind,X,Y,Z,Half,Tilt,Ahead,Out,Up,Elbows) {Ride,Grasp::Kind,X,Y,Z,Half,Tilt,Ahead,Out,Up,Elbows},
 #include "IslandWagensParts.inl"
@@ -571,7 +575,9 @@ static const Lens Lenses[]={{"Badkuip",5.3,2.4,1.2},{"Badeend",8.,3.6,1.8},{"Tuk
     // The small ones that fly: as close behind him as a kart, or he is a dot over the land.
     {"Tapijt",6.4,2.6,.8},{"Jetpack",5.4,2.3,.8},{"Drone",8.6,3.2,.8},{"Luchtschip",30.,10.,3.},
     // Up a steep slope the one on the runners behind his dogs fell out of the picture.
-    {"Hondenslee",10.4,3.7,1.25},{"",0.,0.,0.}};
+    {"Hondenslee",10.4,3.7,1.25},
+    // A robot of five metres walks as high as a house front: from behind its shoulder he sees the street before its feet.
+    {"Blokkenwagen",9.2,3.9,1.7},{"Blokkenrobot",12.6,6.3,3.5},{"",0.,0.,0.}};
 const Lens* LensFor(const char* id) { return Search(Lenses,id); }
 const char* Word(const char* id) { const Named* n=Search(Words,id); return n?n->word:""; }
 const Holdfast* HoldFor(const char* id) { return Search(Holdfasts,id); }

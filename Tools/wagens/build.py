@@ -10,7 +10,7 @@ import basis
 from basis import *
 
 ROOT_ = Path(__file__).resolve().parents[2]
-SETS = ("een", "twee", "drie", "vier", "vijf", "zes", "zeven")
+SETS = ("een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht")
 JOINT = .90                                                          # how far apart the halves of the long bus stand, for the photographs
 WATER = {"Badeend", "Zwaan", "Kajak", "Catamaran", "Vleugelboot", "Sleepboot", "Vikingschip", "Surfplank", "Moerasboot"}
 
@@ -51,6 +51,8 @@ def pose(info, name, act, steer, up=None):
     i = info[name]
     at, m = np.array(i["at"]), i["move"]
     R, d = np.eye(3), np.zeros(3)
+    if m == "blok":
+        return blok(info, i["phase"], at)
     if m == "steer":
         R = turn(i["axis"], i["amount"] * steer)
     elif m == "act":
@@ -68,6 +70,18 @@ def pose(info, name, act, steer, up=None):
         R2, s2 = pose(info, i["on"], act, steer)
         return R2 @ R, R2 @ shift + s2
     return R, shift
+
+
+STAND = "recht"
+
+
+def blok(info, k, at):
+    """A piece of the block robot, or of the car that it is (acht.py): modelled round its own joint, and put where that is."""
+    import acht
+    stand = acht.POSES["auto" if any(i["move"] == "wheel" for i in info.values()) else STAND]
+    T, q = stand[acht.VOLG[int(k)]]
+    R = acht.mat3(q)
+    return R, np.array(T) - R @ np.array(at)
 
 
 def on_wagon(r, n):
@@ -116,6 +130,10 @@ def whole(r, act=0., steer=0., who=True, eyes=False):
         R, d = pose(r.info, n, act, steer)
         out.put(p, (d,), R=R, tint={m: c for m in p.mats} if i["coat"] else None)
         for (x, y, z, *rest) in i["more"]:
+            if i["move"] == "blok":
+                R, d = blok(r.info, rest[0], i["at"])
+                out.put(p, (d,), R=R)
+                continue
             out.put(p, (d + [x, y, z],), R=R, tint={m: c for m in p.mats} if i["coat"] else None)
     if who and "seat" in r.places:
         x, y, z, back, wheel, stands, side = r.places["seat"]
@@ -179,6 +197,8 @@ def photos(rides, out, shots):
             for shot in ("voor", "acht", "zij", "oog"):
                 if shots and shot not in shots:
                     continue
+                global STAND
+                STAND = {"acht": "loop", "zij": "zwaai"}.get(shot, "recht")
                 q = whole(r, 1. if shot == "acht" else 0., .45 if shot == "acht" else 0., 2 if shot == "acht" else True, shot == "oog")
                 ob = to_blender(q.pack(), id + shot, look.material)
                 hx = min(hi[0], max(-lo[0], .8) + .6)
@@ -259,7 +279,7 @@ def main():
                 print("SHELL %-14s %-10s %-8s %5d tris, volume %.4f, near %.2f %.2f %.2f" % (id, n, what, tris, vol, *c))
     if opt("--foto"):
         shell_check({i + n: p for i, r in made.items() for n, p in r.parts.items() if not r.info[n]["clear"]})
-        photos(made, Path(opt("--foto")), (opt("--shot") or "").split(",") if opt("--shot") else None)
+        photos(made, Path(opt("--foto")).resolve(), (opt("--shot") or "").split(",") if opt("--shot") else None)
         return
     assert not bad, "a ride failed"
     art = ROOT_ / "Art" / "Wagens"

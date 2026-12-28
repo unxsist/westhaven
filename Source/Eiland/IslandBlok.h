@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include "IslandBlokRit.h"
 
 namespace island
 {
@@ -29,6 +30,7 @@ struct Handen
     bool muur=false;                            // the wall with all of them, open or shut
     bool terug=false;                           // the last thing he did, undone; held down: and the one before that
     bool richt=false; double oog[3]={},lijn[3]={};      // where he looks from, and which way: world metres
+    double op=0.; bool doe=false;               // in the block car and the block robot: up or down, -1 to 1; and its fists
 };
 
 struct Wereld;
@@ -38,6 +40,7 @@ struct Eiland
     bool loopt=false;                           // he is on foot among the blocks: this module moves him
     int door=0; double draaide=0.;              // how often he went through a gate, and how far that turned him: the picture listens to it
     std::shared_ptr<Wereld> in;                 // his island. Made when somebody comes near, or when there is something of his to put back
+    Rit rit;                                    // the car that lays its own road, and the robot that it folds into
 
     static bool Boven(double x,double y,double rand=0.) { return x>HoekX-rand && x<HoekX+Zijde+rand && y>HoekY-rand && y<HoekY+Zijde+rand; }
     Wereld& Echt();                             // his island, made if it was not there yet
@@ -46,7 +49,9 @@ struct Eiland
     void Step(Game& g,double dt);               // once a step: the gates, for his feet and for his ride
     bool Use(Game& g);                          // E: a chest
     bool Help(Game& g);                         // R: a good place near by; again: at the gate
-    void Off() { loopt=false; }
+    void Off() { loopt=false; rit=Rit{}; }
+    bool Zacht(const Game& g) const;            // whatever he rides in cannot break here: it bounces back softly, and never throws him out
+    bool Droog(double x,double y,double z) const;                // below the level of the sea and dry all the same: a cave, or a hole that he dug
     bool Glijdt() const;                        // down the slide of ice, fast: the lens comes round behind him
     double Floor(double x,double y,double z,double f) const;
     bool Solid(double x,double y,double z,double radius,double tall,const Pose* from=nullptr) const;
@@ -60,6 +65,8 @@ struct Eiland
 private:
     int bij=-1; double langs=0.;                // the gate he is at, and on which side of it
     bool liep=false; int stil=0;                // did his feet go since the last step, and how many steps they did not
+    double hulpAt[2]{};                         // where that button put him last
+    double rust=0.;                             // how long his ride stands still, at most .7 s; driving off it runs back
     double droog[2][4]{}; int droge=0;          // the last two dry places his ride stood on: x, y, z, yaw
 };
 }

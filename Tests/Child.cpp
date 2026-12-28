@@ -770,7 +770,7 @@ void Spots(const Game& world)
     }
     // Round the mouth of every tunnel, on foot and in a car, from everywhere to everywhere: no lift up the hill.
     {
-        int tries=0,lifted=0; double most=0.; Dice dice(5);
+        int tries=0,lifted=0; double most=0.,sunk=0.; Dice dice(5);
         for(const RailSpan& r:RailSpans()) if(r.on==Footing::Tunnel) for(int end=0;end<2;end++) for(int k=0;k<40;k++) {
             const double along=dice.R(-16.,12.),side=dice.R(-13.,13.),head=dice.R(-Pi,Pi);
             const RailPoint a=RailAt(end?r.to-along:r.from+along);
@@ -792,12 +792,14 @@ void Spots(const Game& world)
                     step=now-was;
                     if(step>.8) std::printf("  mouth at %.1f %.1f, %s heading %.2f: after %.2f s from %.2f %.2f %.2f to %.2f %.2f %.2f, land %.2f and %.2f\n",a.x,a.y,k%2?"car":"on foot",head,t,old.x,old.y,old.z,q.x,q.y,q.z,Surface(old.x,old.y),Surface(q.x,q.y));
                 }
+                // Nor does he sink through the ground that is drawn beside the vault.
+                double s=0.,off=0.,rails=0.; if(const double lid=RailLid(q.x,q.y); !(k%2) && lid>-1.e8 && RailNear(q.x,q.y,13.,s,off,rails) && std::abs(off)>5.2 && q.z>rails+2.) sunk=std::max(sunk,lid-q.z);
                 old=q; was=now;
             }
             lifted+=step>.8; most=std::max(most,step);
         }
-        std::snprintf(text,sizeof text,"%d of %d times lifted at once, the most %.2f m",lifted,tries,most);
-        Check(tries>150 && lifted==0,"the mouths of the tunnels",text);
+        std::snprintf(text,sizeof text,"%d of %d times lifted at once, the most %.2f m; on foot at most %.2f m under the ground beside a vault",lifted,tries,most,sunk);
+        Check(tries>150 && lifted==0 && sunk<.5,"the mouths of the tunnels",text);
     }
     // Onto the furniture: he stands on it and does not sink into it.
     {

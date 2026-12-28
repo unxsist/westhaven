@@ -44,7 +44,7 @@ void FIslandBuilder::Wagen(AIslandPilot::FRig& R,const Model& Rides)
         if(Mesh) {
             if(P.clear) Mesh->SetCastShadow(false);
             if(P.coat && Lacquer) {
-                if(!Coat) { Coat=UMaterialInstanceDynamic::Create(Lacquer,Pawn); Coat->SetVectorParameterValue(TEXT("Tint"),Pigment(Rides.paint)); R.Coat.Add(Coat); }
+                if(!Coat) { auto* Eigen=UIslandBlokRitShow::Lak(M.id); Coat=UMaterialInstanceDynamic::Create(Eigen?Eigen:Lacquer,Pawn); Coat->SetVectorParameterValue(TEXT("Tint"),Pigment(Rides.paint)); R.Coat.Add(Coat); }
                 for(int m=0;m<Mesh->GetNumMaterials();m++) Mesh->SetMaterial(m,Coat);
             }
             Mesh->SetCustomPrimitiveDataFloat(8,6.f); Mesh->SetCustomPrimitiveDataFloat(9,0.f);       // after the eight of its lamps (IslandShine.h); how its cloth flutters: centimetres, and how far on it is

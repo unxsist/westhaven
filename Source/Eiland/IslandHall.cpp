@@ -1,6 +1,7 @@
 // The garage: the ride he looks at drives in, stops on the turntable and turns round there. Cars stand in the hall,
 // planes and helicopters in the hangar, boats lie at the quay. IslandHall.inl builds the three.
 #include "IslandGame.h"
+#include "IslandBlokRitShow.h"
 #include "IslandFittings.h"
 #include "IslandShine.h"
 #include "Camera/CameraComponent.h"
@@ -76,6 +77,7 @@ void AIslandPilot::PoseShowroom(double Dt)
     // Showing a parent recursively also reveals the hidden transformation
     // parts. Restore a clean display pose even when revisiting the same ride.
     if(M.kind==Kind::Car) SettleBody(R.Body,R.Rest,nullptr);
+    if(R.Wagen.Tilt && UIslandBlokRitShow::Van(M.id)) { wagen::Show Toont; Toont.open=1.; const double Beurt=FMath::Fmod(ShelfSwap,11.); Toont.boom=Beurt>2.6 && Beurt<5.4?.5:Beurt>6.5?.25:0.; PoseWagen(R,{},Dt,&Toont); }      // the block robot folds out, waves and dances a little
     if(M.shifts && M.trick!=Trick::Gift) {
         for(int k=0;k<2;k++) if(R.Wing[k]) {
             R.Wing[k]->SetVisibility(true,true);

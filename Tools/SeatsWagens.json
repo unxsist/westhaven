@@ -53,5 +53,7 @@
  "Schotel": {"own": false, "room": "Heli", "eye": [0.14, 0.0, 1.57], "tilt": -12, "beside": [-1.25, 0.0, 1.8]},
  "Zijspan": {"own": false, "room": "Bars", "eye": [0.14, -0.46, 1.33], "tilt": -14, "dials": [0.585, -0.46, 1.045, -0.72, 0, 0.69, 0.13, 0.055], "pod": 1, "beside": [-0.42, 0.35, 1.255]},
  "Spuitwagen": {"own": false, "room": "Open", "eye": [0.51, -0.42, 1.84], "tilt": -10, "dials": [1.0, -0.42, 1.54, -0.9, 0, 0.43, 0.15, 0.063], "pod": 1, "beside": [-2.18, 0.0, 2.34]},
- "Harmonicabus": {"own": false, "room": "Truck", "eye": [3.53, -0.62, 1.61], "tilt": -9, "dials": [4.2, -0.62, 1.27, -0.9, 0, 0.43, 0.22, 0.092], "pod": 1, "beside": [3.1, 0.26, 1.68]}
+ "Harmonicabus": {"own": false, "room": "Truck", "eye": [3.53, -0.62, 1.61], "tilt": -9, "dials": [4.2, -0.62, 1.27, -0.9, 0, 0.43, 0.22, 0.092], "pod": 1, "beside": [3.1, 0.26, 1.68]},
+ "Blokkenwagen": {"own": false, "room": "Truck", "eye": [-0.13, 0.0, 2.45], "tilt": -9, "dials": [0.234, 0.0, 1.924, -0.951, 0.0, 0.31, 0.34, 0.143], "pod": 1, "beside": [-0.62, 0.0, 2.57]},
+ "Blokkenrobot": {"own": false, "room": "Heli", "eye": [0.02, 0.0, 4.95], "tilt": -9, "dials": [0.384, 0.0, 4.424, -0.951, 0.0, 0.31, 0.34, 0.143], "pod": 1, "beside": [-0.47, 0.0, 5.07]}
 }

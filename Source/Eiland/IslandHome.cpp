@@ -26,6 +26,7 @@ struct FDeed { const char* Id; const TCHAR* Words; const TCHAR* Said; };
 constexpr FDeed Deeds[]={
     {"bed",TEXT("Slapen"),TEXT("huis_bed")},
     {"kleedkast",TEXT("Verkleden"),TEXT("huis_kleedkast")},
+    {"pakken",TEXT("Held worden!"),nullptr},
     {"garage",TEXT("Kies een auto"),TEXT("huis_garage")},
     {"tv",TEXT("Televisie"),TEXT("huis_tv")},
     {"koelkast",TEXT("Smullen!"),TEXT("huis_koelkast")},
@@ -205,6 +206,7 @@ void AIslandPilot::UseNook(int Index)
     if(KerstNook(Id,N) || ThuisNook(Id,N)) return;
     if(Is(TEXT("bed"))) {}                                                         // he lies down: IslandSlaap.cpp
     else if(Is(TEXT("kleedkast"))) OpenWardrobe(false);
+    else if(Is(TEXT("pakken"))) KastOpen();              // the three suits: IslandHeldKast.cpp
     else if(Is(TEXT("garage"))) OpenGarage();
     else if(Is(TEXT("arcade"))) { if(Contest.Begin(Game,Arena::Oval,2,.3)) Sounds.Play(ESound::chime_win,.5); }
     else if(Is(TEXT("racestoel"))) { if(Contest.Begin(Game,Arena::Grand,2,.4)) Sounds.Play(ESound::chime_win,.5); }

@@ -10,6 +10,7 @@
 using namespace measure;
 namespace
 {
+constexpr unsigned Afternoons=72;
 int bad=0;
 void Say(bool good,const char* what,double a=0.,double b=0.) { if(!good) { ++bad; std::printf("FAIL  %s (%.2f, %.2f)\n",what,a,b); } }
 Pose On(const std::vector<Waypoint>& w,double s)
@@ -76,5 +77,31 @@ void Wild()
     std::printf("   %.0f s wild in the tunnels: %.1f %% of it half a metre into the rock, %.2f m at the most; %.1f %% standing with the gas down, %.1f s on end\n",in,100.*half/in,deepest,100.*still/in,longest);
     Say(half<.01*in,"rides drive in the rock",half,in); Say(longest<4.,"and he gets stuck there",longest);
 }
+// The same child in the rides that ask for a lens of their own there, and he steps out and in again, and looks round now and then: the picture never jerks, not while he drives, not when he gets out.
+void Calm()
+{
+    std::vector<Pose> from; for(const shape::Hall& h:shape::Halls()) if(!h.cave) { double run=0.; for(size_t i=1;i<h.line.size();i++) run+=std::hypot(h.line[i].x-h.line[i-1].x,h.line[i].y-h.line[i-1].y); for(double s=6.;s<run-6.;s+=9.) from.push_back(On(h.line,s)); }
+    const char* const rides[]={"MonsterTruck","Bus","Scania","MonsterTruck","Tractor","Bus"}; double secs=0.,turns=0.,kicks=0.,nods=0.,jolts=0.; int outs=0,rough=0,sharp=0;
+    for(unsigned k=0;k<Afternoons;k++) {
+        std::mt19937 dice(k*6151u+7u); Pose at=from[dice()%from.size()]; if(dice()%2) at.yaw=Wrap(at.yaw+3.14159265); Game g=Seated(rides[k%6],at,0.); sight::Chase chase; sight::Scene s; s.aspect=k%4==3?1.19:1.7778;
+        Control c; double next=0.,swaps=3.+4.*(dice()%1000)*.001,look=4.,sx=0.,yaw=0.,pitch=0.,turnWas=0.,nodWas=0.,quiet=0.; int ready=0; auto ride=g.active;
+        for(int i=0;i<60*30;i++) {
+            const double t=i*Dt; c.use=false; if(t>=next) { next=t+.4+1.8*(dice()%1000)*.001; const unsigned w=dice()%10; c.go=w<8?1.:0.; c.brake=w>=8?1.:0.; c.boost=dice()%4==0; c.steer=double(int(dice()%3)-1); }
+            if(t>=swaps) { swaps=t+2.+6.*(dice()%1000)*.001; c.use=true; }
+            if(t>=look) { look=t+3.+6.*(dice()%1000)*.001; sx=(int(dice()%3)-1)*.9; } sight::Hand hand; if(look-t<.7) hand.stickX=sx*Dt; 
+            const double was=chase.yaw,tilt=chase.pitch; chase.Look(g,c,hand,Dt); const double asked=Wrap(chase.yaw-was),tilts=chase.pitch-tilt; c.viewYaw=chase.yaw; g.Step(c,Dt); chase.given=c; s.cut=i==0; const sight::Lens e=chase.Follow(g,s,Dt); const Pose& p=g.Player();
+            if(g.active!=ride) { ride=g.active; ++outs; }
+            quiet=asked!=0. || tilts!=0. || hand.stickX!=0.?.25:quiet-Dt; if(e.cut) ready=0;
+            const double turn=(Wrap(e.yaw-yaw)-asked)/Dt*57.29578,nod=(e.pitch-pitch)/Dt*57.29578,kick=std::abs(turn-turnWas)/Dt,jolt=std::abs(nod-nodWas)/Dt; double top=0.;
+            if(++ready>3 && quiet<=0. && shape::Roofed(p.x,p.y,p.z+.3,top)) {
+                secs+=Dt; turns=std::max(turns,std::abs(turn)); nods=std::max(nods,std::abs(nod)); if(jolt>800. && ++sharp<6) std::printf("   afternoon %u %s at %.2f s (%.1f %.1f): the nodding changes with %.0f degrees/s2, from %.0f to %.0f\n",k,g.active==Foot?"on foot":g.Ride().id,t,p.x,p.y,jolt,nodWas,nod); jolts=std::max(jolts,jolt);
+                if(kick>800.) { if(++rough<6) std::printf("   afternoon %u %s at %.2f s (%.1f %.1f): the turning changes with %.0f degrees/s2, from %.0f to %.0f\n",k,g.active==Foot?"on foot":g.Ride().id,t,p.x,p.y,kick,turnWas,turn); } kicks=std::max(kicks,kick);
+            }
+            yaw=e.yaw; pitch=e.pitch; turnWas=turn; nodWas=nod;
+        }
+    }
+    std::printf("   %.0f s in the tunnels with the lens, %d times out or in: turns %.0f degrees/s and changes that by %.0f degrees/s2 at most (%d times over 800), nods %.0f and %.0f (%d times over 800)\n",secs,outs,turns,kicks,rough,nods,jolts,sharp);
+    Say(rough==0,"the picture jerks in a tunnel",kicks,rough); Say(outs>100 && secs>300.,"too little seen of the picture in tunnels",outs,secs);
 }
-int main() { Picture(); Looks(); Wild(); std::puts(bad?"TUNNELS NOT GOOD":"TUNNELS PASS"); return bad?1:0; }
+}
+int main() { Picture(); Looks(); Calm(); Wild(); std::puts(bad?"TUNNELS NOT GOOD":"TUNNELS PASS"); return bad?1:0; }
