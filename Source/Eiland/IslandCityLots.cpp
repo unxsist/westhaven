@@ -1,8 +1,6 @@
 #include "IslandCityPlan.h"
 #include "IslandCityPlaces.h"
-#ifndef WIJK_PLEKKEN
-#include "IslandRail.h"
-#else
+#ifdef WIJK_PLEKKEN
 #include <fstream>
 #endif
 #include <algorithm>
@@ -103,8 +101,11 @@ struct Builder {
 #ifndef WIJK_PLEKKEN
     static std::vector<Waypoint> Rails(const Plan& p)
     {
+        static constexpr double InTown[][3]={
+        #include "IslandCityRails.inl"
+        };
         std::vector<Waypoint> out;
-        for(double s=0.;s<RailLength();s+=4.) { const RailPoint q=RailAt(s); if(q.x>p.x0-20. && q.x<p.x1+20. && q.y>p.y0-20. && q.y<p.y1+20.) out.push_back({q.x,q.y,q.z}); }
+        for(const auto& q:InTown) if(q[0]>p.x0-20. && q[0]<p.x1+20. && q[1]>p.y0-20. && q[1]<p.y1+20.) out.push_back({q[0],q[1],q[2]});
         return out;
     }
 #else

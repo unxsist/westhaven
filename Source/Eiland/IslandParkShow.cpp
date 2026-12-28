@@ -32,7 +32,7 @@ void AIslandPilot::AnimateFair(double Dt)
     const P& G=Game.fair;
     const double T=Game.time;
     const FVector Eye=Camera->GetComponentLocation()*.01;
-    const double Far=FVector::Dist2D(Eye,FVector(-590.,135.,0.));
+    const double Far=FVector::Dist2D(Eye,FVector(at::KX(-590.),at::KY(135.),0.));
     AnimateTreats(Dt,Far);
     if(Far>1700. && Dt>0.) { static int Raced=0; Raced=Contest.Active()?3:FMath::Max(0,Raced-1); if((PenShow && PenShow->Crowd()) || Raced) DrawGuests(Dt,Far); return; }        // far from here: only those on his own lines
     auto& R=Effects.Random;
@@ -55,7 +55,7 @@ void AIslandPilot::AnimateFair(double Dt)
         // Through the water: two white wings beside the train, and a mist that stays hanging.
         if(Dt>0. && Far<700. && Part==On::Splash) for(int k=0;k<Dragon::Cars;k+=2) {
             const TrackPoint Q=DragonAt(Train.Car(k)+.6);
-            if(Q.z>2.9 || Q.uz<.9 || Q.x<-505. || Q.x>-466.) continue;
+            if(Q.z>2.9 || Q.uz<.9 || Q.x<at::KX(-505.) || Q.x>at::KX(-466.)) continue;
             const double Hard=FMath::Clamp(Train.v/24.,.3,1.2);
             for(int i=0;i<(k?3:7);i++) for(double S:{-1.,1.}) {
                 const FVector At(Q.x+Any(-1.2,1.2),Q.y+S*Any(.9,1.3),.15);
@@ -84,7 +84,7 @@ void AIslandPilot::AnimateFair(double Dt)
             const FTransform His=FairSeat(P::Draak,0);
             const FVector Way=His.GetUnitAxis(EAxis::X),Up=His.GetUnitAxis(EAxis::Z),Side=His.GetUnitAxis(EAxis::Y),Here=His.GetLocation()*.01;
             TakePhoto(Here+Way*6.2+Up*3.1-Side*2.3,Here+Up*.35+Way*.6+Side*.4,44.);
-        } else TakePhoto(FVector(-606.,118.,6.),FVector(-580.,162.,17.),68.);
+        } else TakePhoto(FVector(at::KX(-606.),at::KY(118.),6.),FVector(at::KX(-580.),at::KY(162.),17.),68.);
     }
     // What a photo costs, for the log: the slowest frame while the camera works, and the slowest just before.
     static double Last=0.,Slowest=0.,Before=0.; static int Shots=0;
@@ -151,7 +151,7 @@ void AIslandPilot::AnimateFair(double Dt)
         if(G.on==P::Logs && G.train==G.stream.splashed) Lore.Cheered++;
     }
     // Where the waterfall comes down it smokes.
-    if(Dt>0. && Far<110. && R.FRand()<Dt*9.) Effects.Emit(FVector(-534.7+Any(-1.1,1.1),96.8+Any(-1.1,1.1),P::Ground+.4),FVector(Any(-.5,.3),Any(-.5,.3),Any(.4,1.3)),FLinearColor(.95f,.99f,1.f,.35f),Mask::Spray,Any(.8,1.4),Any(.2,.4),Any(.8,1.3),.4);
+    if(Dt>0. && Far<110. && R.FRand()<Dt*9.) Effects.Emit(FVector(at::KX(-534.7)+Any(-1.1,1.1),at::KY(96.8)+Any(-1.1,1.1),P::Ground+.4),FVector(Any(-.5,.3),Any(-.5,.3),Any(.4,1.3)),FLinearColor(.95f,.99f,1.f,.35f),Mask::Spray,Any(.8,1.4),Any(.2,.4),Any(.8,1.3),.4);
     for(int i=0;i<Flume::Logs;i++) F.Wave[i]=Approach(F.Wave[i],(G.stream.Falls(i) && G.stream.logs[i].v>2.) || (G.on==P::Logs && G.train==i && G.cheer>0.)?1.:0.,Dt*3.4);
 
     const bool Falls=G.lift==P::Fall && G.sink<-2.;
@@ -162,7 +162,7 @@ void AIslandPilot::AnimateFair(double Dt)
     if(Far<500.) for(int i=0;i<F.Balloons.Num();i++) if(auto* One=F.Balloons[i]) {
         const double Round=46.,A=FMath::Fmod(T+i*Round/F.Balloons.Num(),Round);
         const FRandomStream Luck(i*977+int(T/Round+double(i)/F.Balloons.Num())*131);
-        const double X=-614.+Luck.FRandRange(-1.f,28.f),Y=80.+Luck.FRandRange(-10.f,42.f);
+        const double X=at::KX(-614.)+Luck.FRandRange(-1.f,28.f),Y=at::KY(80.)+Luck.FRandRange(-10.f,42.f);
         const bool Up=A<40.;
         if(One->IsVisible()!=Up) One->SetVisibility(Up);
         if(Up) One->SetWorldLocationAndRotation(FVector(X+.9*FMath::Sin(A*.5+i)+A*A*.012,Y+.7*FMath::Cos(A*.43),P::Ground+3.6+A*1.45)*100.,FRotator(5.*FMath::Sin(A*1.3),0.,5.*FMath::Cos(A*1.1)));
@@ -338,7 +338,7 @@ void AIslandPilot::FairSounds(const Pose& P)
     auto& F=Fair;
     const Park& G=Game.fair;
     const FVector Me(P.x,P.y,P.z);
-    const double Far=FVector::Dist2D(Me,FVector(-590.,130.,0.));
+    const double Far=FVector::Dist2D(Me,FVector(at::KX(-590.),at::KY(130.),0.));
     const auto Have=[&](S Which,S Else) { return Sounds.Waves[int(Which)].Num()?Which:Else; };
     const bool Known=F.Heard[0]>=0;
     const double Dt=FMath::Clamp(Game.time-F.HeardAt,0.,.25);
@@ -373,8 +373,8 @@ void AIslandPilot::FairSounds(const Pose& P)
         (void)Side;
         if(Told(1)) { const TrackPoint Q=DragonAt(G.dragon.trains[G.dragon.splashed].s); const bool His=G.on==Park::Draak && G.train==G.dragon.splashed; const double K=His?1.:Loud(Q.x,Q.y,Q.z,190.); if(K>.01) { Sounds.Play(S::splash_big,.75*K,His?0.:Pan(Q.x,Q.y)); Sounds.Play(S::slide_water,.3*K); } }
         if(Told(2)) { const bool His=G.on==Park::Draak && G.train==G.dragon.flashed; if(His) Sounds.Play(Have(S::camera_flash,S::pop),.5); }
-        if(Told(3)) { const double K=G.on==Park::Draak?1.:Loud(-611.,142.,4.,60.); if(K>.02) { Sounds.Play(S::door_slide,.4*K); Sounds.Play(S::ding,.35*K,0.,1.2); Sounds.Play(S::applause_short,.3*K); if(G.on==Park::Draak) { Sounds.Play(S::kids_yay,.45); Voice.Say(TEXT("kermis_klaar"),60.,3.); } } }
-        if(Told(4)) { const double K=G.on==Park::Draak?1.:Loud(-611.,142.,4.,60.); if(K>.02) Sounds.Play(Have(S::fair_bell,S::ding),.45*K,0.,.9); }
+        if(Told(3)) { const double K=G.on==Park::Draak?1.:Loud(at::KX(-611.),at::KY(142.),4.,60.); if(K>.02) { Sounds.Play(S::door_slide,.4*K); Sounds.Play(S::ding,.35*K,0.,1.2); Sounds.Play(S::applause_short,.3*K); if(G.on==Park::Draak) { Sounds.Play(S::kids_yay,.45); Voice.Say(TEXT("kermis_klaar"),60.,3.); } } }
+        if(Told(4)) { const double K=G.on==Park::Draak?1.:Loud(at::KX(-611.),at::KY(142.),4.,60.); if(K>.02) Sounds.Play(Have(S::fair_bell,S::ding),.45*K,0.,.9); }
         if(Told(7)) { const double K=G.bangHis?1.:.45*Loud(G.bangX,G.bangY,3.,45.); if(K>.02) { const double Hard=FMath::Clamp(G.bangHard/5.,.25,1.); Sounds.Play(Have(S::bumper_bonk,S::landing_thud),(.35+.45*Hard)*K,G.bangHis?0.:Pan(G.bangX,G.bangY),1.25-.3*Hard); if(G.bangHis && G.bangHard>2.2) Sounds.Play(S::kids_yay,.22,.2,1.08); } }
         if(Told(8)) { const double K=G.on==Park::Tower?1.:Loud(Park::TowerX,Park::TowerY,25.,90.); if(K>.02) { Sounds.Play(S::whoosh,.6*K,0.,.8); Sounds.Play(Have(S::kids_scream,S::kids_yay),.45*K); } }
         // Motors that hum, for whoever is on or beside one.
@@ -384,7 +384,7 @@ void AIslandPilot::FairSounds(const Pose& P)
         const double Rink=G.on==Park::Bumpers?1.:Loud(Park::RinkX,Park::RinkY,3.,40.);
         if(Rink>.02) Sounds.Hold(S::road_roll,.16*Rink,1.5+(G.on==Park::Bumpers?.12*G.Pace():0.));
         // The log ride: water that runs, a belt that hums, a shriek over the edge and one enormous splash.
-        const double Brook=G.on==Park::Logs?1.:Loud(-534.,97.,4.,55.);
+        const double Brook=G.on==Park::Logs?1.:Loud(at::KX(-534.),at::KY(97.),4.,55.);
         if(Brook>.02) {
             Sounds.Hold(S::waterfall,.20*Brook,1.15);
             for(int i=0;i<Flume::Logs;i++) {
@@ -396,7 +396,7 @@ void AIslandPilot::FairSounds(const Pose& P)
                 if(His && L.v>2.5) Sounds.Hold(S::slide_water,.55*FMath::Clamp(L.v/9.,0.,1.),1.);
             }
         }
-        if(Told(10)) { const bool His=G.on==Park::Logs && G.train==G.stream.splashed; const double K=His?1.:Loud(-531.,88.,4.,130.); if(K>.02) { Sounds.Play(S::splash_big,.8*K,His?0.:Pan(-531.,88.)); if(His) Sounds.Play(S::kids_yay,.4); } }
+        if(Told(10)) { const bool His=G.on==Park::Logs && G.train==G.stream.splashed; const double K=His?1.:Loud(at::KX(-531.),at::KY(88.),4.,130.); if(K>.02) { Sounds.Play(S::splash_big,.8*K,His?0.:Pan(at::KX(-531.),at::KY(88.))); if(His) Sounds.Play(S::kids_yay,.4); } }
         if(Told(11) && G.on==Park::Logs) { Sounds.Play(S::ding,.35,0.,1.1); Sounds.Play(S::applause_short,.25); }
         if(Told(9)) { const Bumper& B=G.cars[size_t(FMath::Clamp(G.seat,0,Park::BumperCount-1))]; (void)B; Sounds.Play(S::horn_small,.4); }
         if(Told(6)) Sounds.Play(S::kids_yay,.4,0.,1.+.04*(Now[6]%3));

@@ -167,7 +167,7 @@ Game Sleigh(const Pose& at)
 void sleigh()
 {
     // On the ground it is a calm ride that turns, stops and goes back.
-    Game g=Sleigh({-140.,0.,Ground,0.});
+    Game g=Sleigh({at::VX(-140.),at::VY(0.),Ground,0.});
     Control gas,brake,bend,up,down,shift; gas.go=1.; brake.brake=1.; bend.go=.6; bend.steer=1.; up.go=1.; up.up=1.; down.up=-1.; shift.jump=true;
     double t=0.; while(g.Player().speed<14. && t<20.) { g.Step(gas,Dt); t+=Dt; }
     const double toRun=t;
@@ -181,7 +181,7 @@ void sleigh()
     for(int i=0;i<60*5;i++) { g.Step(bend,Dt); turned+=Wrap(g.Player().yaw-yaw); yaw=g.Player().yaw; }
     assert(std::abs(turned)>1.2);
     // Into the air with the key he knows, over the roofs, with the lane below him.
-    g=Sleigh({-140.,0.,Ground,0.});
+    g=Sleigh({at::VX(-140.),at::VY(0.),Ground,0.});
     for(int i=0;i<90;i++) g.Step(gas,Dt);
     g.Step(shift,Dt);
     assert(g.Hovering());
@@ -202,7 +202,7 @@ void sleigh()
     const double held=g.Player().z, there=g.Player().x; for(int i=0;i<60*20;i++) g.Step({},Dt);
     std::printf("   hands off for 20 s: %.2f m higher or lower, %.1f m further\n",g.Player().z-held,g.Player().x-there);
     assert(std::abs(g.Player().z-held)<3.);
-    g=Sleigh({-140.,0.,Ground,0.}); g.Step(shift,Dt); for(int i=0;i<60*4;i++) g.Step(up,Dt);
+    g=Sleigh({at::VX(-140.),at::VY(0.),Ground,0.}); g.Step(shift,Dt); for(int i=0;i<60*4;i++) g.Step(up,Dt);
     for(int i=0;i<60*4;i++) g.Step(brake,Dt);
     t=0.; double hardest=0.; while(g.airborne && t<60.) { const double z=g.Player().z; g.Step(down,Dt); hardest=std::max(hardest,(z-g.Player().z)/Dt); t+=Dt; }
     assert(!g.airborne && g.Player().z<Ground+1.);
@@ -212,7 +212,7 @@ void sleigh()
 void presents()
 {
     // A round over roofs: every present lands, softly, and most of them find a roof. That house keeps its lights.
-    Game g=Sleigh({-140.,0.,Ground,0.});
+    Game g=Sleigh({at::VX(-140.),at::VY(0.),Ground,0.});
     // Some blocks as houses, on land where nothing stands.
     const double X=-1800., Y=-760.;
     const auto flat=[&](double x,double y) { return Terrain(x,y); };
@@ -241,7 +241,7 @@ void presents()
     assert(k.dropped>300);
     // Fast over the houses: what he throws comes down before him, on the roof, gently, so that he sees the house light up.
     for(double fast:{12.,30.,48.}) {
-        g=Sleigh({-140.,0.,Ground,0.});
+        g=Sleigh({at::VX(-140.),at::VY(0.),Ground,0.});
         for(int n=0;n<24;n++) { const double x=X+n*34., y=Y+(n%2?17.:-17.); g.walls.push_back({}); Block& b=g.walls.back(); b.x=x; b.y=y; b.halfX=6.; b.halfY=5.; b.top=flat(x,y)+7.; }
         double top=0.; for(int n=0;n<24;n++) top=std::max(top,flat(X+n*34.,Y));
         g.form[Garage]=Kind::Heli; Pose& at2=g.fleet[Garage]; at2={X-60.,Y,top+44.,0.}; at2.speed=fast; g.airborne=true; g.hold=at2.z;
@@ -256,7 +256,7 @@ void presents()
         assert(down>=4 && before2>=down*3/4 && g.kerst.roofs>=down*3/4 && pace<4.8);
     }
     // On the ground he sets them down beside him; they do not end up in the sleigh, and he drives on through them unhindered.
-    g=Sleigh({-140.,0.,Ground,0.}); { Control c; c.horn=true; g.Step(c,Dt); }
+    g=Sleigh({at::VX(-140.),at::VY(0.),Ground,0.}); { Control c; c.horn=true; g.Step(c,Dt); }
     assert(g.kerst.gifts.size()==1); for(int i=0;i<120;i++) g.Step({},Dt);
     assert(g.kerst.gifts[0].landed && std::hypot(g.kerst.gifts[0].x-g.Player().x,g.kerst.gifts[0].y-g.Player().y)<9.);
     // The horn of every other ride stays a horn.

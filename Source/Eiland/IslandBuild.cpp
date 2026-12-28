@@ -15,7 +15,7 @@ using inner::Tau;
 // In the order of fun: what he should find first is on the left.
 const Part Row[Offered]={Part::Ramp,Part::Domino,Part::Loop,Part::Track,Part::Bend,Part::Boost,Part::High,Part::Tower,Part::Wall,Part::Giant,
     Part::Crate,Part::Barrel,Part::Pins,Part::Jump,Part::Arch,Part::Rockets};
-const Stand Stands[2]={{-773.,531.,HomeZ-.08,-.35},{-518.,18.,Ground,-1.5707963}};
+const Stand Stands[2]={{-773.,531.,HomeZ-.08,-.35},{at::VX(-518.),at::VY(18.),Ground,-1.5707963}};
 const char* Name(Part p)
 {
     static const char* const names[Parts]={"Domino","Ramp","High","Crate","Barrel","Tyre","Bale","Beach","Giant","Pins","Track","Bend","Loop","Boost",
@@ -606,7 +606,7 @@ void Builder::Aside(Game& g,double dt)
     for(int k=0;k<int(pieces.size());k++) {
         Piece& q=pieces[size_t(k)];
         const double r=Reach(q.part);
-        bool need=wings && std::abs(me.x-q.x)<1500. && std::abs(me.y-q.y)<600. && q.x>240. && q.x<760. && std::abs(q.y)<60.;
+        bool need=wings && std::abs(me.x-q.x)<1500. && std::abs(me.y-q.y)<600. && q.x>at::VX(240.) && q.x<at::VX(760.) && std::abs(q.y-JumpY)<60.;
         for(const Need& n:needs) need|=std::hypot(n.x-q.x,n.y-q.y)<n.r+r && std::abs(n.z-q.z)<12.;
         if(need==q.aside) continue;
         if(need) { if(round.piece==k) continue; q.aside=true; Leave(q,k); Disarm(g,q); continue; }

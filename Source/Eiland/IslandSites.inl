@@ -1,12 +1,25 @@
 // The table of the sites: included by IslandSites.h. The archipelago: notes/archipel.md, Tools/land/archipel.txt.
 // name, on the old island: middle x y, half size x y, round corners; now: middle x y, lift; own ground goes over in .. m, land leans towards it over .. m, height at its edge
-// The middle of the game stays: pieces with the same offset, because its outline is no box.
-{"midden",-1000.,130.,460.,250.,110., -1000.,130.,0., 80.,160.,3.},
-{"vliegveld",325.,135.,625.,265.,110., 325.,135.,0., 80.,160.,3.},
+// The middle was made anew on 27 December: what stood there went as a whole to three islands of its own. These stand first, because in old coordinates they lie inside
+// each other's outline: the first row that holds a point is the one it belongs to (IslandSites.cpp).
+// Their shifts are whole fours of metres: the ground is drawn in squares of four, so that it looks the same there as it did, and the sand yards need it.
+// The pier of the harbour, the boat house and the cutter: they stay, though the fair and the airfield stood round them.
+{"steiger",-404.,98.5,54.,36.5,4., -404.,98.5,0., 30.,0.,3.},
+{"stadion",762.,0.,108.,92.,6., 3930.,0.,0., 30.,60.,3.},      // no way north or south: the pitch lies on y=0 as it always did, and all its rules count on it
+{"stuntpark",-1083.5,46.,341.5,68.,6., 3928.5,254.,0., 30.,60.,3.},
+// The ground under the west ramp of the red bridge over the harbour: level, as it was built.
+{"rodebrug",-662.,242.,24.,9.,4., -662.,242.,0., 16.,0.,3.},
+// The sand yard near his house: it only steps aside for the road round the harbour.
+{"zandbak",-624.5,33.,47.5,24.,4., -684.5,33.,0., 20.,30.,3.},
+{"kermis",-585.5,120.25,156.5,105.75,6., -601.5,1720.25,0., 30.,60.,3.},
+{"werkplaats",615.,130.,65.,17.,4., 1007.,-998.,0., 30.,60.,3.},      // the work yard behind the airfield: at::vliegveld
+{"vliegveld",130.,-.5,775.,115.5,10., 522.,-1128.5,0., 30.,80.,3.},
+// What stayed.
 {"oudestadje",-1110.,440.,345.,200.,120., -1110.,440.,0., 80.,160.,3.},
 {"huis",-730.,520.,150.,150.,50., -730.,520.,0., 80.,120.,3.},
-{"haven",-345.,425.,255.,565.,60., -345.,425.,0., 80.,0.,3.},
+{"haven",-345.,525.,255.,465.,60., -345.,525.,0., 80.,0.,3.},
 {"heuvels",40.,-330.,330.,170.,150., 40.,-330.,0., 110.,0.,20.},
+{"oostheuvel",325.,310.,190.,140.,120., 325.,310.,0., 90.,0.,20.},
 {"overkant",1425.,-200.,185.,620.,60., 1425.,-200.,0., 80.,160.,3.},
 {"boerderij",-1150.,-470.,260.,175.,150., -1750.,-480.,0., 90.,200.,3.},
 {"racebaan",-3120.,20.,370.,670.,160., 3980.,-1560.,0., 110.,260.,4.},

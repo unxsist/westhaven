@@ -25,6 +25,7 @@ FString Folder();                                  // where he keeps what he did
 void Plays(const FString& Folder);                 // somebody has been chosen
 void Again();                                      // this half stops and is started once more for somebody else (Tools/samen/starter); the other one plays on
 FIntRect Place();                                  // of this half, in points of the screen
+bool Wacht(double Waited);                           // he has chosen: does the other half first have to get on with its building? Asked every picture
 island::samen::Halves* Shared();                   // may be null
 
 void Pretend(int Sort);                            // for a photograph, where nobody holds one: 1 of the Xbox sort, 2 of the PlayStation 4, 3 of the 5

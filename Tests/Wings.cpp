@@ -151,7 +151,7 @@ void feel()
 void strips()
 {
     const struct { const char* name; Pose at; double out; } fields[]={
-        {"first strip, east",{-140.,0.,Ground,0.},420.},{"second strip, east",{420.,0.,Ground,0.},420.},{"first strip, west",{60.,0.,Ground,3.14159265},420.}};
+        {"first strip, east",{at::VX(-140.),at::VY(0.),Ground,0.},420.},{"second strip, east",{at::VX(420.),at::VY(0.),Ground,0.},420.},{"first strip, west",{at::VX(60.),at::VY(0.),Ground,3.14159265},420.}};
     std::puts("   strip, plane                   off after m    over the edge at m/s   hops   rolls out m   stands on");
     for(const auto& f:fields) for(const char* id:{"Plane","Cessna172","Liner","Gulfstream","Boeing747"}) {
         double ends[3]; int k=0;
@@ -165,7 +165,7 @@ void strips()
             while(g.Player().z<Ground+40. && g.time<30.) g.Step(gas,step);
             assert(g.Player().z>=Ground+40. && !g.crash.blasts);
             // Turned round it comes back over the same strip, and he holds the brake.
-            g.fleet[Garage]={f.at.x-120.*std::cos(f.at.yaw),0.,Ground+50.,f.at.yaw,0.,0.,g.Ride().drive.top*.5,0.};
+            g.fleet[Garage]={f.at.x-120.*std::cos(f.at.yaw),f.at.y,Ground+50.,f.at.yaw,0.,0.,g.Ride().drive.top*.5,0.};
             int hops=0; double touch=0.,fall=0.; Pose first{}; bool high=true;
             const double from=g.time;
             while((g.airborne || g.Player().speed>.2) && g.time-from<25.) {
@@ -191,7 +191,7 @@ void strips()
 void rollout()
 {
     for(const char* id:{"Plane","Cessna172","Liner","Gulfstream","Boeing747"}) {
-        Game g=Seated(id,{-140.,0.,Ground,0.},0.);
+        Game g=Seated(id,{at::VX(-140.),at::VY(0.),Ground,0.},0.);
         g.fleet[Garage].speed=g.Ride().drive.top*.6;
         const Control none; Control gas; gas.go=1.;
         Game h=g;
@@ -209,7 +209,7 @@ void rollout()
         const double from=g.time;
         while(g.Player().speed>.1 && g.time-from<10.) { g.Step(c,Dt); assert(!g.airborne); }
         std::printf("   first flight, %s: down after %.1f s, stands still %.1f s later at %.0f\n",holds?"holding on":"letting go",from,g.time-from,g.Player().x);
-        assert(g.Player().x>560. && g.Player().x<604. && std::abs(g.Player().y)<6.);
+        assert(g.Player().x>at::VX(560.) && g.Player().x<at::VX(604.) && std::abs(g.Player().y-at::VY(0.))<6.);
     }
     std::puts("PASS  rolling out: without the throttle it stays on the ground, and the first flight stops before the car");
 }

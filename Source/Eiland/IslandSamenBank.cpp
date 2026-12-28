@@ -486,11 +486,12 @@ void bank::Begin()
 #endif
     // Half of the memory of the card, before anything takes its place in it. Counted in the package with Tools/samen/kaart.ps1 (its list: kaart.py), with
     // photographs of the same places beside each other: together the halves hold 13 GB while they play.
+    // Nanite's room stays at 384: with 256 it drew coarser at his own front door ("fine" .6 to .7 in the GEHEUGEN lines; with 384 it is 1 in all 42 places).
     Dials({{TEXT("r.Nanite.MaxCandidateClusters"),4194304.f},{TEXT("r.Nanite.MaxVisibleClusters"),2097152.f},{TEXT("r.Nanite.MaxNodes"),1048576.f},{TEXT("r.Nanite.MaxCandidatePatches"),262144.f},{TEXT("r.Nanite.MaxVisiblePatches"),262144.f},
-        {TEXT("r.Nanite.Streaming.StreamingPoolSize"),384.f},{TEXT("r.Shadow.Virtual.MaxPhysicalPages"),1536.f},{TEXT("r.LumenScene.SurfaceCache.AtlasSize"),3072.f},{TEXT("r.LumenScene.GlobalSDF.Resolution"),144.f},
+        {TEXT("r.Nanite.Streaming.StreamingPoolSize"),384.f},{TEXT("r.Shadow.Virtual.MaxPhysicalPages"),1536.f},{TEXT("r.LumenScene.SurfaceCache.AtlasSize"),2048.f},{TEXT("r.LumenScene.GlobalSDF.Resolution"),144.f},
         {TEXT("r.Lumen.ScreenProbeGather.RadianceCache.ProbeAtlasResolutionInProbes"),96.f},{TEXT("r.Lumen.TranslucencyVolume.RadianceCache.ProbeAtlasResolutionInProbes"),96.f},
         {TEXT("RHI.TransientAllocator.GarbageCollectLatency"),600.f},        // what only the first pictures needed is given back after ten seconds, not after thirty-three
-        {TEXT("r.Streaming.PoolSize"),2600.f},{TEXT("r.Streaming.MaxEffectiveScreenSize"),950.f}});      // the picture is drawn at 45 to 80 % of its height: 650 to 1150 lines
+        {TEXT("r.Streaming.PoolSize"),1800.f},{TEXT("r.Streaming.MaxEffectiveScreenSize"),950.f}});      // the picture is drawn at 45 to 80 % of its height: 650 to 1150 lines
     if(Tried().Num()) { TArray<TPair<const TCHAR*,float>> Own; for(const auto& Each:Tried()) Own.Emplace(*Each.Key,Each.Value); Dials(Own); }
     FCoreDelegates::OnBeginFrame.AddStatic(&Frame);
     // Whoever closes his half in the ordinary way says so: the starter then never takes it for one that fell over.
@@ -499,7 +500,7 @@ void bank::Begin()
 }
 
 // Behind the curtain: the round over the island may not fill the card, and what a picture needed once goes back after two seconds instead of after half a minute.
-void bank::Calm(bool bOn) { Dials({{TEXT("r.Streaming.PoolSize"),bOn?1800.f:2600.f},{TEXT("RHI.TransientAllocator.GarbageCollectLatency"),bOn?30.f:600.f}}); }
+void bank::Calm(bool bOn) { Dials({{TEXT("r.Streaming.PoolSize"),1800.f},{TEXT("RHI.TransientAllocator.GarbageCollectLatency"),bOn?30.f:600.f}}); }
 
 void bank::Picture()
 {
@@ -511,7 +512,20 @@ void bank::Picture()
         {TEXT("r.VolumetricFog.GridPixelSize"),20.f},{TEXT("r.VolumetricFog.GridSizeZ"),64.f},{TEXT("r.VolumetricCloud.ViewRaySampleMaxCount"),64.f},{TEXT("r.Nanite.MaxPixelsPerEdge"),1.6f}});
 }
 
-void bank::Loaded(double Part) { if(Both && Side>=0) { Both->half[Side].loaded=uint32(FMath::Clamp(Part,0.,1.)*1000.); Both->half[Side].beat++; } }
+void bank::Loaded(double Part) { if(Both && Side>=0) { Both->half[Side].loaded=FMath::Max(1u,uint32(FMath::Clamp(Part,0.,1.)*1000.)); Both->half[Side].beat++; } }
+static constexpr int32 Beurt=0;                      // nobody waits, until the package has shown what it costs and what it saves
+// Two islands that are built in the same second ask the PC for 33 GB between them and the card for all it has (package 10, 28 December); a while later that is 15.
+// -IslandBeurt=<0 to 1000>: whoever comes second waits with his building until the first one is that far. 0: nobody waits. Who only shows the cards has 0 or 1000.
+bool bank::Wacht(double Waited)
+{
+    static const uint32 Till=[] { int32 N=Beurt; FParse::Value(FCommandLine::Get(),TEXT("IslandBeurt="),N); return uint32(FMath::Clamp(N,0,1000)); }();
+    if(!Till || !Both || Side<0 || Waited>40.) return false;
+    const auto& Other=Both->half[1-Side]; const uint32 His=Other.loaded.load();
+    // In the same picture both only say that they want to: then the left one goes first.
+    const bool bBusy=Other.pid.load() && His>0 && His<Till && !(Side==0 && His==1);
+    if(!bBusy) Both->half[Side].loaded=1u;
+    return bBusy;
+}
 void bank::Ready() { if(Both && Side>=0) { Both->half[Side].loaded=1000u; Both->half[Side].ready=1u; } }
 void bank::Told(int Slot) { if(Both && Side>=0) Both->half[Side].slot=uint32(Slot+1); }
 void bank::Where(double X,double Y,double Look,bool bMenu) { if(Both && Side>=0) { auto& He=Both->seen[Side]; He.x=int32(X*100.); He.y=int32(Y*100.); He.look=int32(Look*1000.); He.menu=bMenu?1:0; } }

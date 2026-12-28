@@ -151,6 +151,14 @@ void wie::Gelezen(const std::vector<sp::Pakje>& Had) { FScopeLock On(&Lock); if(
 void wie::Dank(int Aan) { FScopeLock On(&Lock); if(Now!=sp::Nobody) Bus().Dank(Aan,Now); }
 bool wie::Kaart(int Id,sp::Card& C) { if(Verzin()) { for(const sp::Card& Each:Verzonnen()) if(Each.id==Id) { C=Each; return true; } return false; } FScopeLock On(&Lock); for(const sp::Card& Each:Book().Cards(Now)) if(Each.id==Id) { C=Each; return true; } if(Id!=sp::Papa) return false; C=sp::CardOf("",Id); C.look.grown=1; return true; }
 bool wie::Mijn(sp::Card& C) { if(Verzin()) { C=Verzonnen()[0]; return true; } FScopeLock On(&Lock); if(Now==sp::Nobody) return false; for(const sp::Card& Each:Book().Cards(Now)) if(Each.id==Now) { C=Each; return true; } return false; }
+bool wie::Broer(sp::Card& C)
+{
+    if(!Verzin() && Id()==sp::Nobody) return false;       // a run of the workshop: nobody plays
+    const int Beside=bank::Beside(); if(Beside>=0 && Beside!=sp::Papa && Kaart(Beside,C)) return true;
+    FWieScherm All; Fill(All); const int Me=Id(); bool bAny=false;
+    for(const sp::Card& Each:All.Cards) if(Each.id!=Me && Each.id!=sp::Papa && (!bAny || Each.when>C.when)) { C=Each; bAny=true; }
+    return bAny;
+}
 void wie::Taken(FWieScherm& W) { FScopeLock On(&Lock); for(sp::Card& C:W.Cards) C.taken=C.id!=Now && !Book().Claim(C.id); }
 bool wie::Away(int Id,const FString& Naam,int Kleur) { FScopeLock On(&Lock); const bool bGood=Book().Name(Id,Kleur,To(Naam)); Told(); return bGood; }
 bool wie::Remove(int Id) { FScopeLock On(&Lock); const bool bGood=Id!=Now && Book().Remove(Id,sp::Stamp()); Told(); return bGood; }
@@ -229,7 +237,14 @@ bool AIslandPilot::WieEerst()
     if(FParse::Param(FCommandLine::Get(),TEXT("WieKijk"))) { Wie=MakeShared<FWieScherm>(); bWie=true; Listen(); return true; }      // only pictures of the cards, no player and no disk (IslandSpelersTest.cpp)
     if(bTest) return false;
     wie::Open();
-    if(const int Id=wie::Asked(); Id!=sp::Nobody && wie::Take(Id)) return false;
+    if(const int Id=wie::Asked(); Id!=sp::Nobody && wie::Take(Id)) {
+        if(!bank::Wacht(0.)) return false;
+        // The other half is building: until it is far enough he sees his own card, large, on the painting.
+        Wie=MakeShared<FWieScherm>(); Wie->bFirst=true; bWie=true; wie::Fill(*Wie); Wie->Going=Id; Wie->Page=FWieScherm::EPage::Going; Listen();
+        for(size_t i=0;i<Wie->Cards.size();i++) if(Wie->Cards[i].id==Id) Wie->At=int(i);
+        if(auto* View=GetWorld()->GetGameViewport()) View->bDisableWorldRendering=true;
+        return true;
+    }
     Wie=MakeShared<FWieScherm>(); Wie->bFirst=true; bWie=true; wie::Fill(*Wie);
     if(Wie->Cards.empty() || FParse::Param(FCommandLine::Get(),TEXT("SpelerNieuw"))) Wie->Page=FWieScherm::EPage::Kids;              // nobody yet: straight to the faces
     Listen(); bPad=!bank::Keys() || bank::Pads();
@@ -248,7 +263,8 @@ void AIslandPilot::WieWacht(double Real)
     W.Age+=Dt; W.PageAge+=Dt; W.NopeAge+=Dt; ButtonAge+=Dt;
     if(W.Page==FWieScherm::EPage::Going) {
         // His card comes forward for a moment; then the building starts, outside of the tick of the world, as it always did.
-        W.GoingAge+=Dt; if(W.GoingAge<.55 || W.bAway) return;
+        W.GoingAge+=Dt; if(W.GoingAge<.55 || W.bAway || bank::Wacht(W.GoingAge)) return;
+        if(W.GoingAge>1.) UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_BEURT waited %.1f s for the other half"),W.GoingAge-.55);
         W.bAway=true;
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this,[this](float) {
             if(auto* View=GetWorld()->GetGameViewport()) View->bDisableWorldRendering=false;
@@ -333,7 +349,7 @@ void AIslandPilot::Listen()
     });
 }
 // He goes while they are still being read (on the cards nobody waits for them): a TFuture does not wait when it is destroyed, so it is done here.
-void wie::HoorDicht() { PostDicht(); if(Hearing.IsValid()) { Hearing.Wait(); Hearing.Reset(); } }
+void wie::HoorDicht() { KalmDicht(); PostDicht(); if(Hearing.IsValid()) { Hearing.Wait(); Hearing.Reset(); } }
 // They are there: from now on he can be heard. On the first screen that is as soon as they are ready (bWait false), else when the island is built.
 bool AIslandPilot::Heard(bool bWait)
 {

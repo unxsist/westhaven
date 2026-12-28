@@ -45,7 +45,8 @@ bool ParkTree(int N,double U,double V,bool bTower)
 // The colours that stand for the materials of the great buildings (Tools/PlekArt.py).
 namespace plekveld { constexpr int Pitch=0x7e0000,Square=0x7e0001; }
 // The floors of the working places (Tools/WerfArt.py): aprons, the two runways, taxiways, the quay of the container port, the yards.
-namespace werfgrond { enum : int { Plaat=0x7d0000,Baan0,Baan1,Taxi,Kade,Hof,Last }; constexpr bool Is(int C) { return C>=Plaat && C<Last; } }
+namespace werfgrond { enum : int { Plaat=0x7d0000,Baan0,Baan1,Taxi,Kade,Hof,Last }; constexpr bool Is(int C) { return C>=Plaat && C<Last; }
+constexpr double RunwayA=-312.,RunwayB=888.; }          // from where to where the runway lies, in the coordinates of the old island (at::VX)
 
 // Places in the towns, for whoever draws there.
 namespace wijkplan

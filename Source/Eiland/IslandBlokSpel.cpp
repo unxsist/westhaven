@@ -101,7 +101,7 @@ bool Eiland::Walk(Game& g,const Control& c,double dt)
 }
 
 // Through a gate he comes out of the other one, as fast as he went in. A ride as well, when it fits between the posts.
-void Eiland::Step(Game& g,double)
+void Eiland::Step(Game& g,double dt)
 {
     // In a ride, or in the hands of somebody else (a parachute, a rope): then his feet are not among the blocks, and the picture and the row are not either.
     if(g.active!=Foot || g.chute || g.skydive || g.Hauled()) loopt=false;
@@ -120,12 +120,13 @@ void Eiland::Step(Game& g,double)
     Pose& p=g.fleet[g.active]; const Doorgang* d[2]={&Tuin(),&Hier()}; int nu=-1;
     for(int n=0;n<2;n++) if(std::abs(p.x-d[n]->x)<14. && std::abs(p.y-d[n]->y)<14. && p.z>d[n]->z-1.2 && p.z<d[n]->z+d[n]->hoog) nu=n;
     if(nu<0) { bij=-1; return; }
-    const Doorgang &van=*d[nu],&naar=*d[1-nu]; const double l=Langs(van,p),o=Opzij(van,p); const bool door1=bij==nu && (l>0.)!=(langs>0.) && std::abs(l-langs)<3. && std::abs(o)<van.half; bij=nu; langs=l;
+    // Who stands there counts as well: getting out inside the gate puts him on its other side, and that is no walk through it (Tests/Escape.cpp, the bus in the garden).
+    const auto deze=[&](int n) { return n+2*(int(g.active)+1); }; const Doorgang &van=*d[nu],&naar=*d[1-nu]; const double l=Langs(van,p),o=Opzij(van,p); const bool door1=bij==deze(nu) && (l>0.)!=(langs>0.) && std::abs(l-langs)<(g.active==Foot?.3+14.*dt:3.) && std::abs(o)<van.half; bij=deze(nu); langs=l;
     if(!door1) return;
     if(naar.x==Hier().x) Echt();
     const double heen=l<0.?van.yaw+Pi2*.5:van.yaw,draai=Om(naar.yaw-heen),uit=g.active==Foot?1.1:g.Ride().length*.5+1.; const double opzij=l<0.?-o:o,snel=g.active!=Foot && naar.x==Tuin().x?Klem(p.speed,-7.,9.):p.speed,yaw=Om(p.yaw+draai);      // at home the fountain is near: a ride comes out calmly
     p.x=naar.x+uit*std::cos(naar.yaw)-Klem(opzij,-1.,1.)*std::sin(naar.yaw); p.y=naar.y+uit*std::sin(naar.yaw)+Klem(opzij,-1.,1.)*std::cos(naar.yaw); p.z=naar.z; p.yaw=yaw; p.vz=p.pitch=p.bank=0.;
-    g.SetActive(g.active); p.speed=snel; g.airborne=g.swim=false; loopt=false; bij=1-nu; langs=uit; ++door; draaide=draai; if(in) in->vers=true; g.safe=p; g.sound=Cue::Star;
+    g.SetActive(g.active); p.speed=snel; g.airborne=g.swim=false; loopt=false; bij=deze(1-nu); langs=uit; ++door; draaide=draai; if(in) in->vers=true; g.safe=p; g.sound=Cue::Star;
     if(in) in->Meld(Wat::Poort,Lucht,p.x-HoekX,p.y-HoekY,p.z);
 }
 

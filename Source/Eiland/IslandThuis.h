@@ -6,6 +6,8 @@
 #include "UObject/StrongObjectPtr.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Misc/CoreDelegates.h"
 #include "IslandKoor.h"
 #include "IslandHinkel.h"
 #include "IslandKoffer.h"
@@ -22,6 +24,46 @@ class UPointLightComponent;
 class USpotLightComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
+
+// The engine keeps the last movement of a row until it is told otherwise. Whoever was moved in one picture and not in the next (he walks away, the game pauses) is
+// laid still here, at the end of the picture; else it would stay a smear for as long as it stands.
+struct FRolled { TWeakObjectPtr<UInstancedStaticMeshComponent> Row; bool bNow=true; };
+inline void KeepRolled(UInstancedStaticMeshComponent* Row)
+{
+    static TArray<FRolled> All;
+    static const FDelegateHandle End=FCoreDelegates::OnEndFrame.AddLambda([] {
+        for(int i=All.Num()-1;i>=0;i--) {
+            auto* Still=All[i].Row.Get();
+            if(Still && All[i].bNow) { All[i].bNow=false; continue; }
+            if(Still && Still->IsRegistered()) {
+                TArray<FTransform> Now; Now.SetNum(Still->GetInstanceCount());
+                for(int k=0;k<Now.Num();k++) Still->GetInstanceTransform(k,Now[k],false);
+                Still->BatchUpdateInstancesTransforms(0,Now,Now,false,false,true); Still->MarkRenderInstancesDirty();
+            }
+            All.RemoveAtSwap(i);
+        }
+    });
+    for(auto& Each:All) if(Each.Row==Row) { Each.bNow=true; return; }
+    All.Add({Row,true});
+}
+// A row whose things move or turn: it tells the engine where each of them stood a picture ago. A row that is only told "dirty" is made anew every picture,
+// and a new row counts as something that never moves: then a thrown pillow is a smear (found by wonder, 24 December). What jumps further than Jump cm in one
+// picture, or suddenly appears, starts afresh; Jump 0: these things stand still, only the list changes.
+inline void RollRow(UInstancedStaticMeshComponent* Row,const TArray<FTransform>& Now,bool bWorld,double Jump=250.)
+{
+    if(!Row || Now.IsEmpty() || Now.Num()>Row->GetInstanceCount()) return;
+    FTransform Old; const bool bFirst=!Row->GetInstancePrevTransform(0,Old,false);
+    if(bFirst) Row->SetHasPerInstancePrevTransforms(true);
+    TArray<FTransform> Was; Was.Reserve(Now.Num());
+    for(int i=0;i<Now.Num();i++) {
+        const double Size=Now[i].GetScale3D().GetAbsMax();
+        const bool bKeep=!bFirst && Row->GetInstanceTransform(i,Old,bWorld) && FVector::DistSquared(Old.GetLocation(),Now[i].GetLocation())<Jump*Jump && Old.GetScale3D().GetAbsMax()>.5*Size && Size>.01;
+        Was.Add(bKeep?Old:Now[i]);
+    }
+    Row->BatchUpdateInstancesTransforms(0,Now,Was,bWorld,bFirst,true);
+    if(!bFirst) Row->MarkRenderInstancesDirty();
+    KeepRolled(Row);
+}
 
 struct FThuis
 {

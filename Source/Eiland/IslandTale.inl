@@ -136,7 +136,7 @@ void FIslandBuilder::Storyland()
     }
     // The old ship Flip swims to, on its side in the sand, and a smaller one off the beach.
     {
-        const double X=-560.,Y=1500.;
+        const double X=at::WrakX,Y=at::WrakY;
         Galleon(FTransform(FRotator(6.,52.,23.),FVector(X,Y,Terrain(X,Y)+.6)));
     }
 }

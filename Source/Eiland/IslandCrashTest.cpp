@@ -139,10 +139,10 @@ void AIslandPilot::TestCrash(int Step,Control& Input,bool First,double Frame)
                 Toy1.x=Toy1.hx; Toy1.y=Toy1.hy; Toy1.z=Toy1.hz; Toy1.yaw=Toy1.hyaw;
                 Toy1.awake=Toy1.moved=false;
             }
-            Take({"Aventador","SportGT"},{-846.,37.1,Ground,0.,0.,0.,27.});
+            Take({"Aventador","SportGT"},{at::PX(-846.),at::PY(37.1),Ground,0.,0.,0.,27.});
             PlayIndex=C.blasts;
         }
-        if(Night) Film({-828.,64.,7.},{-799.,37.,5.5});
+        if(Night) Film({at::PX(-828.),at::PY(64.),7.},{at::PX(-799.),at::PY(37.),5.5});
         Input.go=PlayStage?0.:1.;
         if(PlayStage==0 && C.blasts>PlayIndex) { PlayStage=1; PlayIndex=0; }
         const auto Shot=[&](const TCHAR* Part) { Shoot(FString(Night?TEXT("65-nacht"):TEXT("64-vaten"))+Part); };

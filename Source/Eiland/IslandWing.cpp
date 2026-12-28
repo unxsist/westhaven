@@ -251,6 +251,8 @@ void Game::Hover(const Control& c,double dt)
     const double top=craft.top*(jet?1.2:1.);
     double target=autoLand?0.:(gas-.55*brake)*top*(1.+.5*boost+rush+kindness);
 
+    const bool sets=!wens.oud && !jet && stuurhand.daal.Step(*this,c,dt,bounceCooldown>.15);       // he sets it down (IslandHulpHeli.cpp)
+    const handje::Daal& down=stuurhand.daal;
     // A hillside steeper than it can climb: it goes slower in time, and up along it.
     if(!autoLand && target>0.) for(int step=1;step<=6;step++) {
         const double a=(.4+.5*std::abs(p.speed))*step,need=Surface(p.x+std::cos(p.yaw)*a,p.y+std::sin(p.yaw)*a)+5.-p.z;
@@ -270,7 +272,8 @@ void Game::Hover(const Control& c,double dt)
     const double was=side;
     double across=0.;
     const Breeze wind=Wind(p.z);
-    if(gas<.04 && brake<.04 && bounceCooldown<=0.) {
+    if(sets) { target=down.vx*nx+down.vy*ny; across=down.vy*nx-down.vx*ny; aloft.held=false; }
+    else if(gas<.04 && brake<.04 && bounceCooldown<=0.) {
         // Nobody at the stick: it stays over one spot, and only a gust moves it a little.
         if(!aloft.held && std::hypot(p.speed,side)<2.2) { aloft.held=true; aloft.x=p.x+.6*(p.speed*nx-side*ny); aloft.y=p.y+.6*(p.speed*ny+side*nx); }
         if(aloft.held) {
@@ -300,7 +303,8 @@ void Game::Hover(const Control& c,double dt)
     if(under>p.z+.5) under=Terrain(p.x,p.y);
     const double high=std::max(0.,p.z-std::max(0.,under)-.13);
     double climb;
-    if (autoLand) climb=jet?-std::clamp((p.z-Floor(p.x,p.y,p.z))*.8,3.,16.):-9.;
+    if (sets) { climb=down.climb; hold=p.z+p.vz*.28; }
+    else if (autoLand) climb=jet?-std::clamp((p.z-Floor(p.x,p.y,p.z))*.8,3.,16.):-9.;
     // Letting go levels off where the machine can stop, instead of sinking back.
     else if (std::abs(c.up)>.08) { climb=c.up*(c.up>0.?jet?24.:15.:jet?18.:12.); hold=p.z+p.vz*.28; }
     else {
@@ -314,7 +318,7 @@ void Game::Hover(const Control& c,double dt)
         climb=std::clamp((wanted-p.z)*1.7,-7.,jet?30.:13.);
     }
     // Just above the ground it rides on the air it blows down itself.
-    if(!jet && climb<0.) climb=std::max(climb,-(1.1+1.7*high));
+    if(!jet && climb<0. && !sets) climb=std::max(climb,-(1.1+1.7*high));
     const double asked=std::clamp((climb-p.vz)*5.,-28.,28.);
     aloft.lift+=(asked-aloft.lift)*(1.-std::exp(-dt*14.));
     p.vz+=aloft.lift*dt;

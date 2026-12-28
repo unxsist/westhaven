@@ -1963,7 +1963,7 @@ void Crash::Boarded(Game& g,int next)
         break;
     }
     if(next==Foot) return;
-    ejected=false; boarding=-1;
+    ejected=false; boarding=-1; inside=0.; through=false;
     // He took something else meanwhile: the new one waits where it would have come.
     if(lost>=0 && next!=lost) { g.fleet[lost]=spot; g.present[lost]=true; }
     lost=-1;

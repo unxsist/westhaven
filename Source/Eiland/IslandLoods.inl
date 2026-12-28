@@ -24,7 +24,7 @@ inline constexpr Lamp Lamps[]={
 inline constexpr Nook Nooks[]={
     {"loodsdeur",0.,-14.,0.,1.571,1.2},{"loodsmotor",0.,-6.3,0.,1.571,2.},
 };
-inline constexpr double HallX=290., HallY=58.;
+inline constexpr double HallX=at::VX(290.), HallY=at::VY(58.);
 }
 inline constexpr Inside LoodsInside{"vliegloods",loods_::HallX,loods_::HallY,3.,loods_::Slabs,14,nullptr,0,nullptr,0,nullptr,0,loods_::Pieces,2,loods_::Doors,2,loods_::Lamps,5,loods_::Nooks,2};
 }

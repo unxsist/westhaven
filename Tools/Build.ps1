@@ -70,7 +70,9 @@ if ($Step -eq 'Editor') { exit 0 }
 Prepare-Content
 if ($Step -eq 'Assets') { exit 0 }
 $Flags = @('BuildCookRun', "-project=$Project", '-platform=Win64', '-clientconfig=Development',
-           '-cook', '-unattended', '-nop4', '-utf8output', '-nocompileeditor', '-map=/Engine/Maps/Entry')
+           '-cook', '-unattended', '-nop4', '-utf8output', '-nocompileeditor', '-map=/Engine/Maps/Entry',
+           # Large models that stand still go without their spare copy (Source/Eiland/IslandSpelersSpaar.cpp says which): memory for two halves on one card.
+           '-additionalcookeroptions=-ini:Engine:[/Script/WindowsTargetPlatform.WindowsTargetSettings]:bGenerateNaniteFallbackMeshes=False')
 if ($Step -eq 'Cook') { Build-Target 'Eiland' }
 if ($Step -eq 'Package') {
     $Flags += @('-build','-stage','-pak','-archive',"-archivedirectory=$Root\$Archive")

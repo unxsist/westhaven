@@ -15,7 +15,7 @@ void Point(double s,double& x,double& y,double& z)
     const double u=Wrapped(s)/FlumeLong*Count; const int i=int(u)%Count; const double t=u-std::floor(u);
     const auto &a=FlumeLine[(i+Count-1)%Count],&b=FlumeLine[i],&c=FlumeLine[(i+1)%Count],&d=FlumeLine[(i+2)%Count];
     const auto curve=[&](int k) { return .5*(2.*b[k]+(c[k]-a[k])*t+(2.*a[k]-5.*b[k]+4.*c[k]-d[k])*t*t+(3.*b[k]-a[k]-3.*c[k]+d[k])*t*t*t); };
-    x=curve(0); y=curve(1); z=curve(2);
+    x=at::KX(curve(0)); y=at::KY(curve(1)); z=curve(2);
 }
 FlumeSpot Between(double back,double front)
 {
