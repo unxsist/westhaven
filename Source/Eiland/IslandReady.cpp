@@ -183,7 +183,7 @@ void AIslandPilot::Rouse(double Real)
         for(const Spot& Each:Atlas->Spots()) for(int Trip:Trips) if(Each.trip==Trip) Around(UTF8_TO_TCHAR(Each.name),Each.x,Each.y);
         Look(TEXT("dinopoort"),dino::Gate.X(),dino::Gate.Y()-20.,Ground,PI*.5,-.05); Look(TEXT("dinodal"),dino::Valley.X()+30.,dino::Valley.Y()-20.,Ground,2.2,-.05);
         for(double D=10.;D<500.;D+=10.) if(const double X=BeachX+(Terrain(BeachX+D,BeachY)<-6.?D:-D); Terrain(X,BeachY)<-6.) { Look(TEXT("onder water"),X,BeachY,-4.,0.,-.1); Looks.Last().Sky=Climate::Sunny; Looks.Last().Hour=12.; break; }
-        Look(TEXT("stadion"),664.,-34.,Ground,.55,-.02); Look(TEXT("het veld"),PitchX,-20.,Ground+.16,UE_DOUBLE_HALF_PI,.05);
+        Look(TEXT("stadion"),at::SX(664.),at::SY(-34.),Ground,.55,-.02); Look(TEXT("het veld"),PitchX,PitchY-20.,Ground+.16,UE_DOUBLE_HALF_PI,.05);
         Look(TEXT("raketbasis"),RocketX+9.,RocketY+137.1,3.06,-PI*.5,.3);
         Look(TEXT("ruimtestation"),Spaceport::StationX,Spaceport::StationY,Spaceport::StationZ+2.,0.,-.1);
         // Every sort of weather at every time of the day, by the quay of the ship and in the village.

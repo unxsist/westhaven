@@ -28,7 +28,7 @@ static void Check(bool ok,const char* what) { if(!ok) { ++bad; std::printf("FAIL
 constexpr double Aloft_=600.;
 struct Room {
     Game g;
-    Room() { g.SetActiveForTest(Foot); Add(0.,0.,60.,60.,-1.,0.); g.walls.back().deck=true; }
+    Room() { g.wens.hulp=speler::Gewoon; g.SetActiveForTest(Foot); Add(0.,0.,60.,60.,-1.,0.); g.walls.back().deck=true; }
     void Add(double x,double y,double halfX,double halfY,double low,double top) { g.walls.push_back({x,y,halfX,halfY,top+Aloft_,low+Aloft_}); }
     Pose& Me() { return g.fleet[Foot]; }
     void Put(double x,double y,double yaw,double z=0.) { g.SetActiveForTest(Foot); Pose p; p.x=x; p.y=y; p.z=z+Aloft_; p.yaw=yaw; Me()=p; }
@@ -52,7 +52,7 @@ static Pose Stand(Game& g,const Inside& place,double x,double y,double z,double 
 // There he walks lane after lane over the whole breadth, every free piece of a lane up and down, and must come to its end.
 static void Slopes(const Inside& place,int i,int& climbs,int& stuck,int& loose,int& lanes,int& pieces,double& walked,int& thrown,int& taken)
 {
-    Game g; g.Furnish(place); Pose& me=g.fleet[Foot];
+    Game g; g.wens.hulp=speler::Gewoon; g.Furnish(place); Pose& me=g.fleet[Foot];
     const Stair& s=place.stairs[i]; const double length=std::hypot(s.x1-s.x0,s.y1-s.y0),ux=(s.x1-s.x0)/length,uy=(s.y1-s.y0)/length;
     const auto at=[&](double t,double aside,double& x,double& y,double& z) { x=place.x+s.x0+ux*t-uy*aside; y=place.y+s.y0+uy*t+ux*aside; z=place.z+s.z0+(s.z1-s.z0)*t/length; };
     const auto stands=[&](double x,double y,double z,double r) { const Block* hit=nullptr; g.crash.Walls(g.walls).Near(x,y,r,[&](int k) { const Block& b=g.walls[size_t(k)]; if(b.top>z+.3 && b.low<z+1.6 && b.Touches(x,y,r)) hit=&b; }); return hit; };
@@ -95,7 +95,7 @@ static void Stairs(const char* only=nullptr,bool not_=false)
     int climbs=0,stuck=0,loose=0;
     for(const Inside* place:{&HouseInside,&ShipInside,&SpaceInside,&CastleInside,&VuurInside,&PiraatInside,&LoodsInside,&BoorInside}) {
         if(only && (std::strcmp(place->id,only)==0)==not_) continue;
-        Game g; g.Furnish(*place);
+        Game g; g.wens.hulp=speler::Gewoon; g.Furnish(*place);
         Pose& me=g.fleet[Foot];
         for(int i=0;i<place->stairCount;i++) if(place->stairs[i].half>4.) Slopes(*place,i,climbs,stuck,loose,lanes,pieces,walked,thrown,taken);
         for(int i=0;i<place->stairCount;i++) if(place->stairs[i].half<=4.) for(int down=0;down<2;down++) for(double fps:{20.,60.,144.}) for(bool run:{false,true}) for(double aside=-.8;aside<.81;aside+=.4) {
@@ -142,7 +142,7 @@ static void Filling()
 // Through every doorway of his house, from both sides, also when he runs at the frame a little beside it.
 static void Doors()
 {
-    Game g; g.Furnish(HouseInside);
+    Game g; g.wens.hulp=speler::Gewoon; g.Furnish(HouseInside);
     Pose& me=g.fleet[Foot];
     int tried=0,through=0,shut=0;
     for(int i=0;i<HouseInside.doorCount;i++) {
@@ -212,7 +212,7 @@ static void Corners()
     { Room r; r.Add(3.,0.,.1,.1,0.,3.); r.Put(1.,.15,0.); r.Go(0.,2.); Check(r.Me().x>4.,"around a thin post"); }
     // The way around must never take him off an edge.
     {
-        Game g; g.SetActiveForTest(Foot);
+        Game g; g.wens.hulp=speler::Gewoon; g.SetActiveForTest(Foot);
         g.walls.push_back({0.,0.,4.,3.,Aloft_,Aloft_-1.,true});
         g.walls.push_back({2.,-.2,.1,3.,Aloft_+1.,Aloft_});        // a railing that stops 20 cm before the edge
         Pose& me=g.fleet[Foot]; me={}; me.x=0.; me.y=2.95; me.z=Aloft_;
@@ -244,7 +244,7 @@ static void Thin()
     std::printf("  thin walls: out of the box %d times\n",out);
     Check(out==0,"no way through a thin wall");
     // And in the house itself: never inside a wall that is higher than he can jump.
-    Game g; g.Furnish(HouseInside);
+    Game g; g.wens.hulp=speler::Gewoon; g.Furnish(HouseInside);
     Pose& me=g.fleet[Foot];
     int inside=0,checks=0;
     for(int n=0;n<HouseInside.nookCount;n++) {
@@ -269,6 +269,7 @@ static void Steps()
 {
     { Room r; r.Add(5.,0.,3.,3.,0.,.3); r.Put(0.,0.,0.); r.Go(0.,1.2); Check(std::abs(r.Me().z-Aloft_-.3)<.01 && r.Me().x>2.,"onto a low platform"); }
     { Room r; r.Add(5.,0.,3.,3.,0.,.7); r.Put(0.,0.,0.); double up=0.; for(int i=0;i<25;i++) { r.Go(0.,.1); if(!r.g.airborne) up=std::max(up,r.Me().z-Aloft_); } Check(std::abs(up-.7)<.02,"onto a higher one with a hop"); }
+    { Room r; r.g.wens.hulp=speler::Groot; r.Add(5.,0.,3.,3.,0.,.7); r.Put(0.,0.,0.); r.Go(0.,2.); Check(r.Me().z<Aloft_+.01 && r.Me().x<1.73,"without the light hand he does that himself"); }
     { Room r; r.Add(5.,0.,3.,3.,0.,1.1); r.Put(0.,0.,0.); r.Go(0.,2.); Check(r.Me().z<Aloft_+.01 && r.Me().x<1.73,"not onto a high one"); }
     { Room r; r.Add(5.,0.,3.,3.,0.,.7); r.Put(0.,0.,0.); Control c; c.go=1.; for(int i=0;i<150;i++) { c.jump=i==20; r.g.Step(c,1./60.); } Check(r.Me().z>Aloft_+.69 || r.Me().x>8.,"but he can jump onto it"); }
     // The jump itself is as high as it always was.
@@ -278,7 +279,7 @@ static void Steps()
     for(double x=-235.;x<-205.;x+=5.) for(bool north:{false,true}) for(double lean:{-.9,-.5,.5,.9}) for(bool jumps:{false,true}) {
         const double y=242.+(north?14.:-14.),yaw=(north?-1.:1.)*(Circle/4.+lean);
         if(Surface(x,y)<1.5 || Surface(x,242.)-Surface(x,y)<2.) continue;
-        Game g; g.SetActiveForTest(Foot);
+        Game g; g.wens.hulp=speler::Gewoon; g.SetActiveForTest(Foot);
         Pose& me=g.fleet[Foot]; me={}; me.x=x; me.y=y; me.z=Surface(x,y); me.yaw=yaw;
         Control c; c.go=1.; c.viewYaw=yaw;
         ++walks; bool back=false;
@@ -295,7 +296,7 @@ static void Steps()
     Check(walks>20 && froze==0 && worst<2.1,"he slides along the side of a bridge");
     // Out of the sea onto the shore below the bridge: wherever he stops, he can go on.
     int landed=0,trapped=0;
-    Game g; Pose& me=g.fleet[Foot];
+    Game g; g.wens.hulp=speler::Gewoon; Pose& me=g.fleet[Foot];
     for(double x:{-590.,-580.,-262.,-258.}) for(double y:{238.,242.,246.}) for(int way=0;way<4;way++) {
         double from=x;
         while(Terrain(from,y)>-1.2 && std::abs(from-x)<30.) from+=x<-400.?1.:-1.;
@@ -326,7 +327,7 @@ static void Rides()
         const Waypoint& a=back?ride.line[ride.count-1]:ride.line[0];
         int ways=0;
         for(int k=0;k<8;k++) {
-            Game g; g.Furnish(*place); g.SetActiveForTest(Foot);
+            Game g; g.wens.hulp=speler::Gewoon; g.Furnish(*place); g.SetActiveForTest(Foot);
             Pose& me=g.fleet[Foot]; me={}; me.x=place->x+a.x; me.y=place->y+a.y; me.z=place->z+a.z;
             Control none; g.Step(none,1./60.);
             assert(g.riding==i);
@@ -371,7 +372,7 @@ static void Ashore()
         double x=side*edge;
         while(Terrain(x,y)<-2.) { x-=side*5.; if(x*side<-edge+10.) break; }
         if(Surface(x,y)>.5 || Terrain(x,y)>3.) continue;
-        Game g; g.SetActiveForTest(Foot);
+        Game g; g.wens.hulp=speler::Gewoon; g.SetActiveForTest(Foot);
         Pose p; p.x=x+side*12.; p.y=y; p.z=-1.; p.yaw=side>0.?Circle*.5:0.;
         g.fleet[Foot]=p; g.swim=true;
         Control c; c.go=1.; c.viewYaw=p.yaw;

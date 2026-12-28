@@ -94,6 +94,7 @@ struct Daal
     bool Step(const Game& g,const Control& c,double dt,bool bumped);       // bumped: it has just touched something. True: it is being set down. Then these three are what it does
     double vx=0.,vy=0.,climb=0.;                                // over the ground and up, m/s
     double x=0.,y=0.,z=0.; bool on=false,spot=false;            // where it comes down, and whether there is such a place here
+    static bool Taken(const Game& g,double x0,double y0,double z0);          // another ride stands there, under any part of this one
 private:
     bool Free(const Game& g,double x0,double y0,double from,double& z0) const;
     double wait=0.,since=0.,hangs=0.,lowest=0.;              // hangs: how long something under it holds it up

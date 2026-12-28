@@ -14,7 +14,7 @@ constexpr double Round=6.28318530718;
 struct Haunt { double x,y,halfX,halfY,z; };
 constexpr Haunt Haunts[Gulls::Places]={
     {HomeX+88.,HomeY+20.,7.,11.,3.},{HomeX+118.,HomeY+2.,7.,1.2,2.2},{QuayEdge+24.,LinerY-60.,12.,16.,4.},{QuayEdge+24.,LinerY+70.,12.,16.,4.},{PierX+74.,150.,22.,22.,4.},
-    {-540.,180.,22.,22.,4.},{1000.,120.,22.,22.,4.},{862.,640.,14.,14.,4.},{HomeX+86.,HomeY-28.,7.,11.,3.}};
+    {at::KX(-540.),at::KY(180.),22.,22.,4.},{1000.,120.,22.,22.,4.},{862.,640.,14.,14.,4.},{HomeX+86.,HomeY-28.,7.,11.,3.}};
 double Soft(double x) { x=std::clamp(x,0.,1.); return x*x*(3.-2.*x); }
 double Go(double a,double b,double rate,double dt) { return a+(b-a)*(1.-std::exp(-rate*dt)); }
 struct Joint { double x,y,z; };

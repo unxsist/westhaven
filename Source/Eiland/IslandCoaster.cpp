@@ -1,4 +1,5 @@
 #include "IslandCoaster.h"
+#include "IslandSites.h"
 #include <algorithm>
 #include <cmath>
 
@@ -54,7 +55,8 @@ TrackPoint DragonAt(double s)
         return (2.*t3-3.*t2+1.)*q+(t3-2.*t2+t)*m+(3.*t2-2.*t3)*r+(t3-t2)*n;
     };
     TrackPoint o{};
-    o.x=spline(a.x,b.x,c.x,d.x,o.fx); o.y=spline(a.y,b.y,c.y,d.y,o.fy); o.z=spline(a.z,b.z,c.z,d.z,o.fz);
+    o.x=at::KX(spline(a.x,b.x,c.x,d.x,o.fx)); o.y=at::KY(spline(a.y,b.y,c.y,d.y,o.fy));      // the table lies where the fair stood before 27 December
+    o.z=spline(a.z,b.z,c.z,d.z,o.fz);
     double n=std::sqrt(o.fx*o.fx+o.fy*o.fy+o.fz*o.fz);
     o.fx/=n; o.fy/=n; o.fz/=n;
     double none=0.;
@@ -101,7 +103,7 @@ double DragonFind(Dragon::On part)
 std::vector<Beam> DragonPillars()
 {
     std::vector<Beam> out;
-    for(const auto& b:dragon::DragonBeams) out.push_back({b.ax,b.ay,b.az,b.bx,b.by,b.bz,b.r});
+    for(const auto& b:dragon::DragonBeams) out.push_back({at::KX(b.ax),at::KY(b.ay),b.az,at::KX(b.bx),at::KY(b.by),b.bz,b.r});
     return out;
 }
 

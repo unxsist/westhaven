@@ -40,12 +40,12 @@ int main(int n,char** a)
         Sit_(*g,20.); Must(l.lit>.9 && q.Paints(i),"it goes out when he walks away"); Sit_(*g,S::Burns+5.); Must(l.lit<.05,"it burns for ever");
     }
     if(Want("dans")) {
-        // Alone: he leaves a whale over the pier, and goes to the airfield to give it a star.
-        auto g=At(2); auto& q=g->werf.schijn; const double mx=(S::Feet[2].x+S::Feet[3].x)*.5,my=(S::Feet[2].y+S::Feet[3].y)*.5; g->Step(E(),Dt); Sit_(*g,1.5,Above(2,mx,my)); g->Step(E(),Dt); Sit_(*g,.4); const auto one=q.Sky(2);
+        // Alone: he leaves a whale over the marina, and goes to the airfield to give it a star.
+        auto g=At(4); auto& q=g->werf.schijn; const double mx=(S::Feet[4].x+S::Feet[3].x)*.5,my=(S::Feet[4].y+S::Feet[3].y)*.5; g->Step(E(),Dt); Sit_(*g,1.5,Above(4,mx,my)); g->Step(E(),Dt); Sit_(*g,.4); const auto one=q.Sky(4);
         const auto& f=S::Feet[3]; Pose& p=g->fleet[size_t(Foot)]; p.x=f.x+1.9; p.y=f.y; p.z=f.z+S::Step_; g->airborne=false; g->Step({},Dt); g->Step(E(),Dt); Must(q.mine==3,"not at the second lamp"); Sit_(*g,1.,Look(-2.,.6)); Must(q.meets==0,"they dance already"); Sit_(*g,2.5,Above(3,mx,my)); const auto two=q.Sky(3);
-        std::printf("pier and airfield: %.0f m between the pictures, %d dances\n",std::hypot(one.x-two.x,one.y-two.y),q.meets); Must(q.meets==1 && q.together>1.,"the two pictures do not find each other"); Sit_(*g,1.,Look(-2.,.6)); Must(q.one<0,"they do not let go"); Sit_(*g,2.5,Above(3,mx,my)); Must(q.meets==2,"no second dance");
+        std::printf("marina and airfield: %.0f m between the pictures, %d dances\n",std::hypot(one.x-two.x,one.y-two.y),q.meets); Must(q.meets==1 && q.together>1.,"the two pictures do not find each other"); Sit_(*g,1.,Look(-2.,.6)); Must(q.one<0,"they do not let go"); Sit_(*g,2.5,Above(3,mx,my)); Must(q.meets==2,"no second dance");
         // Which pairs can reach each other.
-        for(int i=0;i<S::Lamps;i++) for(int j=i+1;j<S::Lamps;j++) if(std::hypot(S::Feet[i].x-S::Feet[j].x,S::Feet[i].y-S::Feet[j].y)<1400.) std::printf("lamps %d and %d can dance\n",i,j);
+        for(int i=0;i<S::Lamps;i++) for(int j=i+1;j<S::Lamps;j++) if(std::hypot(S::Feet[i].x-S::Feet[j].x,S::Feet[i].y-S::Feet[j].y)<1490.) std::printf("lamps %d and %d can dance\n",i,j);
     }
     if(Want("licht")) {
         // He walks through a beam that he left burning low over the ground.

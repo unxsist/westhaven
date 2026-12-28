@@ -3,6 +3,7 @@
 #include "IslandSim.h"
 #include "IslandHulp.h"
 #include "IslandCrash.h"
+#include "IslandOutline.h"
 #include "IslandDinoLand.h"
 #include <algorithm>
 #include <cmath>
@@ -15,6 +16,26 @@ constexpr double Near=8.;                  // metres it moves aside for a better
 constexpr double Wide=20.;                 // over the sea further: a deck, a jetty, the beach
 constexpr double Dry=4.;                   // and without any it hangs this high above the water
 constexpr double Ear=36.;                  // from this height above what lies under it
+}
+
+// Does another ride stand there, under any part of this one? On nearly every pad a helicopter waits for him, and there is room for his skids beside it
+// long before there is for his tail.
+bool Daal::Taken(const Game& g,double x0,double y0,double z0)
+{
+    const Outline& mine=OutlineOf(g.Ride()); const Pose at{x0,y0,z0,g.Player().yaw};
+    for(int v=1;v<VehicleCount;v++) {
+        if(!g.present[size_t(v)] || v==int(g.active)) continue;
+        const Pose& q=g.fleet[size_t(v)]; const Outline& other=OutlineOf(g.Ride(Vehicle(v)));
+        if(std::abs(q.z-z0)>6. || std::hypot(q.x-x0,q.y-y0)>mine.reach+other.reach+2.) continue;
+        for(int k=0;k<other.count;k++) {
+            double x1=1.e9,x2=-1.e9,y1=1.e9,y2=-1.e9; const Rim& rim=other.rims[k];
+            for(int i=0;i<rim.count;i++) { x1=std::min(x1,rim.x[i]); x2=std::max(x2,rim.x[i]); y1=std::min(y1,rim.y[i]); y2=std::max(y2,rim.y[i]); }
+            const double c0=std::cos(q.yaw),s0=std::sin(q.yaw),mx=(x1+x2)*.5,my=(y1+y2)*.5;
+            Block b{}; b.x=q.x+mx*c0-my*s0; b.y=q.y+mx*s0+my*c0; b.halfX=(x2-x1)*.5+1.; b.halfY=(y2-y1)*.5+1.; b.top=q.z+5.; b.turn=q.yaw;
+            Dent d; for(int r=0;r<mine.count;r++) if(Dented(mine.rims[r],at,at,b,d)) return true;
+        }
+    }
+    return false;
 }
 
 // Flat, and nothing in the way of the skids and the rotor. How good it is: 0 is right where he was going.
@@ -30,6 +51,7 @@ bool Daal::Free(const Game& g,double x0,double y0,double from,double& z0) const
     // What is parked there or drives by is no wall, but it holds it up all the same.
     const Pose afar{x0+60.,y0,z0,0.};          // seen from a distance: whoever touches a thing already is not stopped by it
     for(double up:{.3,1.9}) if(g.Hits(afar,x0,y0,z0+up,feet+.3,true)) return false;
+    if(Taken(g,x0,y0,z0)) return false;
     bool free=true;
     g.crash.Posts(x0,y0,blades+1.,[&](int,const Frail& f) { free&=f.down || f.z+f.high<z0+.3 || f.z>from || std::hypot(f.x-x0,f.y-y0)>blades+std::min(2.,f.wide); });
     return free;
@@ -59,7 +81,7 @@ bool Daal::Step(const Game& g,const Control& c,double dt,bool bumped)
         for(const auto& pad:pads) if(std::hypot(pad[0]-sx,pad[1]-sy)<1.5*Near) look(pad[0],pad[1],-1.);
         look(sx,sy,0.);
         for(double r=2.;r<=Near && best>r;r+=2.) for(int k=0;k<12;k++) { const double a=p.yaw+k*.523599; look(sx+r*std::cos(a),sy+r*std::sin(a),r); }
-        if(!spot && (Terrain(sx,sy)<-.2 || vain>0)) for(double r=Near+2.;r<=Wide && !spot;r+=3.) for(int k=0;k<16;k++) { const double a=p.yaw+k*.392699; look(sx+r*std::cos(a),sy+r*std::sin(a),r); }
+        if(!spot && (Terrain(sx,sy)<-.2 || vain>0 || Taken(g,sx,sy,under))) for(double r=Near+2.;r<=Wide && !spot;r+=3.) for(int k=0;k<16;k++) { const double a=p.yaw+k*.392699; look(sx+r*std::cos(a),sy+r*std::sin(a),r); }
         on=true;
     }
     const double dx=x-p.x,dy=y-p.y,far=std::hypot(dx,dy),pace=std::hypot(p.speed,side);

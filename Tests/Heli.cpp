@@ -2,6 +2,8 @@
 // near where he was going; with gas he simply flies on, and with nothing held it hangs still. Heli w: one line for each landing, and what went wrong step by step.
 #include "Measure.h"
 #include "IslandHulp.h"
+#include "IslandOutline.h"
+#include <array>
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -75,6 +77,16 @@ void Hands(const Game& city)
         const Pose pad=world.heliport;
         // Towards a pad: the middle of it.
         { Game g=Aloft(world,id,{pad.x+7.,pad.y-5.,pad.z+14.,.6}); Control c; c.up=-1.; double t=0.; for(;t<25. && g.airborne;t+=Dt) g.Step(c,Dt); const Pose& p=g.Player(); std::printf("   %-8s on the pad after %.1f s, %.1f m from its middle\n",id,t,std::hypot(p.x-pad.x,p.y-pad.y)); Say(!g.airborne && std::hypot(p.x-pad.x,p.y-pad.y)<1.5,"the middle of a pad draws",std::hypot(p.x-pad.x,p.y-pad.y),t); }
+        // A pad where another one waits: beside it, and with no part of it in the other. (On the rig its tail stood right through the red one.)
+        for(int k=0;k<8;k++) {
+            Game g=Aloft(world,id,{pad.x+3.*std::cos(k*.785),pad.y+3.*std::sin(k*.785),pad.z+14.,k*.785}); const Vehicle waits=Vehicle(Parked); g.present[size_t(waits)]=true; g.fleet[size_t(waits)]={pad.x,pad.y,pad.z,.4};
+            Control c; c.up=-1.; double t=0.; for(;t<25. && g.airborne;t+=Dt) g.Step(c,Dt);
+            const Pose& p=g.Player(); const Pose& q=g.fleet[size_t(waits)]; double nearest=1.e9;
+            const auto points=[&](const Pose& at,const Model& m) { std::vector<std::array<double,2>> out; const Outline& o=OutlineOf(m); for(int r=0;r<o.count;r++) for(int i=0;i<o.rims[r].count;i++) for(int j=0;j<o.rims[r].count;j++) for(double part:{0.,.25,.5,.75}) { const double u=o.rims[r].x[i]*(1.-part)+o.rims[r].x[j]*part,v=o.rims[r].y[i]*(1.-part)+o.rims[r].y[j]*part; out.push_back({at.x+u*std::cos(at.yaw)-v*std::sin(at.yaw),at.y+u*std::sin(at.yaw)+v*std::cos(at.yaw)}); } return out; };
+            for(const auto& a:points(p,g.Ride())) for(const auto& b:points(q,g.Ride(waits))) nearest=std::min(nearest,std::hypot(a[0]-b[0],a[1]-b[1]));
+            const double away=std::hypot(p.x-pad.x,p.y-pad.y); if(!k) std::printf("   %-8s beside the one that waits on the pad after %.1f s, %.1f m from it, %.1f m between them\n",id,t,away,nearest);
+            Say(!g.airborne && std::hypot(q.x-pad.x,q.y-pad.y)<.1,"it stands, and the other one still stands where it was",t); Say(nearest>.4,"there is room between them",nearest); Say(away<24.,"and not far from the pad",away);
+        }
         // With gas he flies on, also with "down" held for a moment.
         { Game g=Aloft(world,id,{pad.x,pad.y,pad.z+30.,.6},20.); Control c; c.go=1.; c.up=-1.; for(double t=0.;t<.6;t+=Dt) g.Step(c,Dt); c.up=0.; for(double t=0.;t<3.;t+=Dt) g.Step(c,Dt); Say(g.airborne && g.Player().speed>25.,"with gas he flies on",g.Player().speed); }
         // Nothing held: it hangs still where it is.

@@ -1,4 +1,5 @@
 #include "IslandMascotte.h"
+#include "IslandSites.h"
 #include <algorithm>
 #include <cmath>
 
@@ -8,14 +9,14 @@ namespace mascotte
 {
 namespace
 {
-constexpr double Pi=3.14159265358979323846,MidX=761.;
+constexpr double Pi=3.14159265358979323846,MidX=at::SX(761.);
 double Wrap(double a) { return std::remainder(a,2.*Pi); }
 struct Dot { double x,y; };
 // From the square through the gate to the side of the pitch: the way the substitutes of the bus take as well (IslandStadionBus.cpp).
-constexpr Dot Way[]={{672.6,-9.},{683.,-3.6},{697.,-3.6},{702.4,-12.},{702.6,-35.},{709.,-36.}};
+constexpr Dot Way[]={{at::SX(672.6),at::SY(-9.)},{at::SX(683.),at::SY(-3.6)},{at::SX(697.),at::SY(-3.6)},{at::SX(702.4),at::SY(-12.)},{at::SX(702.6),at::SY(-35.)},{at::SX(709.),at::SY(-36.)}};
 constexpr int Bends=int(sizeof(Way)/sizeof(Way[0])),Gate=2;
 // Where it stands on the square: by the gate, near his statue, and by the way to the cage.
-constexpr Dot Stand3[]={{672.6,-9.},{672.6,-33.},{672.6,11.}};
+constexpr Dot Stand3[]={{at::SX(672.6),at::SY(-9.)},{at::SX(672.6),at::SY(-33.)},{at::SX(672.6),at::SY(11.)}};
 constexpr double Runs=5.6,Walks=1.9;
 }
 
@@ -54,13 +55,13 @@ void Zebra::Square(const Sees& s,int near,double far,double dt)
     if(leads>0. && h) {
         const Dot& to=Way[size_t(leg)]; const bool gone=far>24. || tired>9.;
         if(gone) { leads=0.; shy=35.; tired=0.; }
-        else if(far>9.5 || (leg>Gate && h->x<692.)) {
+        else if(far>9.5 || (leg>Gate && h->x<at::SX(692.))) {
             tired+=dt; Go(x,y,0.,s,dt); Face(std::atan2(h->y-y,h->x-x),dt); mind=near;
             if(act!=Act::Come && act!=Act::Wave) Set(Act::Come); else if(age>2.6) Set(act==Act::Come?Act::Wave:Act::Come);
             return;
         } else {
             tired=std::max(0.,tired-dt); mind=-1; Set(Act::Go); Go(to.x,to.y,std::clamp(2.4+(6.-far)*.6,1.8,Runs),s,dt,.7);
-            if(std::hypot(to.x-x,to.y-y)<1.1 && leg<Bends-1 && !(leg==Gate && h->x<684. && far>5.)) ++leg;
+            if(std::hypot(to.x-x,to.y-y)<1.1 && leg<Bends-1 && !(leg==Gate && h->x<at::SX(684.) && far>5.)) ++leg;
             if(leg==Bends-1) { inside=true; leads=0.; }
             return;
         }
@@ -138,7 +139,7 @@ void Zebra::Step(const Sees& s,double dt)
     const auto nearest=[&](double& far) { int best=-1; far=1e9; for(int i=0;i<s.many;i++) { const double d=std::hypot(s.who[size_t(i)].x-x,s.who[size_t(i)].y-y); if(d<far) { far=d; best=i; } } return best; };
     double far=1e9; int near=nearest(far);
     bool in=false,square=false; double least=1e9;
-    for(int i=0;i<s.many;i++) { const One& h=s.who[size_t(i)]; const bool bowl=std::abs(h.x-MidX)<(inside?64.:58.) && std::abs(h.y)<66.; in|=bowl; square|=!bowl && h.x>640. && h.x<692. && std::abs(h.y)<85.; least=std::min(least,std::hypot(h.x-672.,h.y)); }
+    for(int i=0;i<s.many;i++) { const One& h=s.who[size_t(i)]; const bool bowl=std::abs(h.x-MidX)<(inside?64.:58.) && std::abs(h.y)<66.; in|=bowl; square|=!bowl && h.x>at::SX(640.) && h.x<at::SX(692.) && std::abs(h.y)<85.; least=std::min(least,std::hypot(h.x-672.,h.y)); }
     if(!on) { on=true; const unsigned keep=dice; *this=Zebra(); dice=keep; on=true; inside=in; leg=inside?Bends-1:0; x=inside?MidX-13.:Way[0].x; y=inside?LineY:Way[0].y; yaw=inside?Pi*.5:Pi; near=nearest(far); }
     if(held) { speed=0.; shy=std::max(shy,6.); met=0.; age=0.; act=Act::Laugh; return; }
     // Nobody sees it go: then it simply is where they are.

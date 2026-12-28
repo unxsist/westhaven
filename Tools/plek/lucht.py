@@ -39,7 +39,7 @@ def plan():
     lamps = [(x, y, 7.9, 15, 1, .93, .82, 130) for x in (-6.5, 6.5) for y in (-5, 4.5)] + [(0, 0, 8.6, 16, 1, .93, .82, 150)]
     pieces = [("SM_PlekLLoods", False, 0, 0, 0, 0), ("SM_PlekLStunt", False, 0, -.4, 0, 0)]
     doors = [("SM_PlekLDeurL", -GATE / 2, -D - .52, 0, PI / 2, 7.7, 1), ("SM_PlekLDeurR", GATE / 2, -D - .52, 0, -PI / 2, 7.7, 1)]
-    schrijf("lucht.py", "IslandLoods.inl", "The hall on the airfield.", "loods_", ["inline constexpr double HallX=290., HallY=58.;"],
+    schrijf("lucht.py", "IslandLoods.inl", "The hall on the airfield.", "loods_", ["inline constexpr double HallX=at::VX(290.), HallY=at::VY(58.);"],
             [("Slab", "Slabs", slabs), ("Piece", "Pieces", pieces), ("Door", "Doors", doors), ("Lamp", "Lamps", lamps), ("Nook", "Nooks", nooks)],
             'inline constexpr Inside LoodsInside{"vliegloods",loods_::HallX,loods_::HallY,3.,loods_::Slabs,%d,nullptr,0,nullptr,0,nullptr,0,loods_::Pieces,%d,loods_::Doors,%d,loods_::Lamps,%d,loods_::Nooks,%d};'
             % (len(slabs), len(pieces), len(doors), len(lamps), len(nooks)))

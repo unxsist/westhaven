@@ -218,18 +218,14 @@ void RoadNetwork::Town(int town)
 // line through its middle and it joins whatever it meets.
 void RoadNetwork::Country()
 {
-    // From the stunt park over the great bridge to the gate of the new city.
-    const double west=-1426.,east=wijk::Place("nieuw/poort-west").x;
-    // The boulevard: two lanes each way from the west coast to the east coast. In the cities it
-    // keeps pace with the green wave, in between and on the bridge it is faster.
+    // The boulevard: two lanes each way. In the new city it keeps pace with the green wave, on the great bridge to it it is faster. From the foot of
+    // that bridge to the old city the road through the valley winds (dal, IslandFoundRoads.inl), since 27 December.
     RoadPlan avenue;
     avenue.offset=3.18; avenue.outer=7.53; avenue.half=11.7; avenue.rank=3; avenue.coach=true;
     avenue.rise=RoadPlan::Flat; avenue.speed=16.; avenue.gap=43.;
-    avenue.speed=18.; avenue.gap=51.; avenue.rise=RoadPlan::Own; avenue.line.clear();
-    for(int k=0;k<=272;k++) {
-        const double x=west+(east-west)*k/272.;
-        avenue.line.push_back({x,shape::Avenue(x),Crossing(x)});
-    }
+    avenue.speed=18.; avenue.gap=51.; avenue.rise=RoadPlan::Own;
+    const double west=871.,east=wijk::Place("nieuw/poort-west").x; const int steps=int(std::ceil((east-west)/11.));
+    for(int k=0;k<=steps;k++) { const double x=west+(east-west)*k/steps; avenue.line.push_back({x,Boulevard,Crossing(x)}); }
     plans.push_back(avenue);
 
     const auto road=[&](std::vector<Waypoint> line,double speed,double gap,double offset,double half) -> RoadPlan& {
@@ -247,14 +243,8 @@ void RoadNetwork::Country()
         if(!std::strcmp(w.id,"vuur")) while(line.size()>2 && line.back().y<VolcanoY-190.) line.pop_back();
         RoadPlan& r=road(std::move(line),w.speed,w.gap,w.offset,w.half); r.rank=w.rank; r.rise=RoadPlan::Laid; r.way=int(&w-CountryRoads().data());      // the road itself says how high: under a hill or over a gorge the land does not
     }
-    // Round the harbour over the red bridge. The stalls of the fair stand close to the road.
-    road({{-718.,Boulevard,Ground},{-718.,0.,Ground},{-680.,0.,Ground},{-680.,242.,Ground},{-141.,242.,Ground},{-141.,83.,Ground}},
-         17.,115.,2.75,7.6).soft=6.;
-    // Behind the airfield. It bends round the end of the viewing decks at the first runway and
-    // round the corner of a shop that stands half on the road.
-    road({{-500.,Boulevard,Ground},{-500.,-40.,Ground},{-502.4,-24.,Ground},{-502.4,24.,Ground},{-500.,40.,Ground},{-500.,83.,Ground},
-          {-60.,83.,Ground},{-26.,84.5,Ground},{14.,84.5,Ground},{48.,83.,Ground},{871.,83.,Ground},{871.,Boulevard,Ground}},15.,120.,3.,6.5).soft=6.;
-    road({{-329.,Boulevard,Ground},{-329.,83.,Ground}},14.,75.,3.1,6.5).rise=RoadPlan::Flat;
+    // Over the red bridge, from the road on one side of the harbour to that on the other.
+    road({{-680.,242.,Ground},{-141.,242.,Ground}},17.,115.,2.75,7.6).soft=6.;
 }
 
 // ---- From roads to lanes
@@ -943,10 +933,11 @@ void RoadNetwork::Populate()
 {
     cars.clear(); states.clear(); adrift.clear();
     const auto lively=[](double x,double y) {
-        // Fuller in the hearts of the two cities and on the road past the place where he starts.
+        // Fuller in the hearts of the two cities, round the place where he starts and in the village by his house.
         double more=1.;
         for(int town:{wijk::NewTown,wijk::OldTown}) { const wijk::Plan& t=wijk::Of(town); more+=.55*std::exp(-(SquareOf(x-t.x)+SquareOf(y-t.y))/SquareOf(t.reach*.7)); }
-        if(std::abs(y-Boulevard)<12. && x>-640. && x<900.) more+=.3;
+        if(std::hypot(x+780.,y)<330. || (y<-900. && std::hypot(x-at::VX(130.),y-JumpY)<900.)) more+=.3;             // the village at home, and round the airfield
+        if(std::abs(y-Boulevard)<12. && x>871. && x<1580.) more+=.6;                                                                       // the great bridge, which is all that is left of it out of town
         return more;
     };
     const int lanes=int(paths.size());
@@ -2533,8 +2524,8 @@ struct Round
         const double dx=g(a.x,b.x,c.x,d.x),dy=g(a.y,b.y,c.y,d.y); return {f(a.x,b.x,c.x,d.x),f(a.y,b.y,c.y,d.y),0.,back?std::atan2(-dy,-dx):std::atan2(dy,dx)};
     }
 };
-// The fjord with the harbour, the sea south of the new city, and the sound between the home island and the great land.
-const Round& Waters(int which) { static const Round all[3]={{Lakes[0].x-120.,Lakes[0].y-20.,620.},{Lakes[1].x-190.,Lakes[1].y,560.},{-420.,-1190.,700.}}; return all[which]; }
+// The fjord with the harbour, the sea south of the new city, and the sound between the home island and the airport.
+const Round& Waters(int which) { static const Round all[3]={{Lakes[0].x-120.,Lakes[0].y-20.,620.},{Lakes[1].x-190.,Lakes[1].y,560.},{40.,-780.,700.}}; return all[which]; }
 }
 // Each route is a closed path in real water. Headings, speed and wake length
 // follow the derivative rather than assuming a circle has uniform speed.
@@ -2621,7 +2612,7 @@ Flyby AirTraffic(int index,double seconds)
     bool smoke=false;
     if(index<3) {
         // A tight tricolour pass, the first thing visible above the ramp.
-        x=27.; y=0.; rx=-388.-(index-1)*17.; ry=-319.-(index-1)*13.;
+        x=at::VX(27.); y=at::VY(0.); rx=-388.-(index-1)*17.; ry=-319.-(index-1)*13.;
         h=45.+(index-1)*4.3; gain=161.; phase=-.35-(index==1?-.039:.012);
         w=.142; size=1.14; smoke=true;
     } else if(index<6) {
@@ -2800,9 +2791,12 @@ Pose JumpPartner(int index,double seconds)
     const double start=index?-545.:-558.5;
     const double v=index?52.4:53.8,accel=index?12.4:14.3;
     const double cruise=v/accel;
-    const double lip=(JumpEnd-start)/v+cruise*.5;
+    // Worked out where the airfield used to lie; There() sets it down where it lies now.
+    const double begin=JumpStart-at::VX(0.),end=JumpEnd-at::VX(0.);
+    const auto There=[](Pose q) { q.x=at::VX(q.x); q.y+=JumpY; return q; };
+    const double lip=(end-start)/v+cruise*.5;
     const double air=(v*.4+std::sqrt(v*v*.16+30.*JumpRise))/15.;
-    const double land=JumpEnd+v*air;
+    const double land=end+v*air;
     const double t=std::max(0.,seconds);
     Pose p{start,side*4.44};
     if(t<lip+air) {
@@ -2812,11 +2806,11 @@ Pose JumpPartner(int index,double seconds)
             const double a=t-lip;
             p.z=Ground+JumpRise+v*.4*a-7.5*a*a;
             p.pitch=std::atan2(v*.4-15.*a,v);
-        } else if(p.x>JumpStart) {
-            p.z=Surface(p.x,p.y);
+        } else if(p.x>begin) {
+            p.z=Surface(at::VX(p.x),JumpY+p.y);
             p.pitch=.38;
         }
-        return p;
+        return There(p);
     }
     const double a=t-lip-air;
     const double slow=(v-18.)/10.;
@@ -2851,7 +2845,7 @@ Pose JumpPartner(int index,double seconds)
         p.y=side*(lane+(index?-5.25:7.46)*Smooth((back-stop+6.)/47.));
         p.yaw=side*TwoPi*.5;
     }
-    return p;
+    return There(p);
 }
 }
 

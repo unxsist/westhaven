@@ -174,9 +174,7 @@ void FIslandBuilder::Yards()
     static const TCHAR* Bins[3][2]={{TEXT("BinGreen"),TEXT("CapGreen")},{TEXT("BinBlue"),TEXT("CapBlue")},{TEXT("BinOrange"),TEXT("CapOrange")}};
     for(int i=0;i<int(Work::Street().size());i++) {
         const auto& B=Work::Street()[size_t(i)];
-        const bool Across=B.y<-20. && B.y>-75.;
-        const double Heading=Across?(Work::Facing(B).x>0.?0.:180.):(Work::Facing(B).y>0.?90.:-90.);
-        auto* Bin=KitPiece(nullptr,TEXT("Work"),Bins[i%3][0],{B.x,B.y,Ground+.03},Heading);
+        auto* Bin=KitPiece(nullptr,TEXT("Work"),Bins[i%3][0],{B.x,B.y,Surface(B.x,B.y)+.03},FMath::RadiansToDegrees(B.yaw));
         W.Bins.Add(Bin);
         W.Homes.Add(Bin?Bin->GetRelativeTransform():FTransform::Identity);
         W.Caps.Add(Bin?KitPiece(Bin,TEXT("Work"),Bins[i%3][1],{-.42,0.,1.2},0.):nullptr);

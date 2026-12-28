@@ -76,6 +76,7 @@ static const std::vector<Scene> Scenes={
 
 struct Sheet { double t; Placed at; FBody bones; double floor[2],under[2][2]; double speed,z,yaw,climb; bool air; bool own=true; double phase=0.,sunk=0.; island::tred::Walker::Foot foot[2]; };
 
+static int Hill=0; static bool Hills=false;
 struct Stage {
     Game g; double heading=0.;
     std::vector<std::array<double,2>> kerbs;
@@ -103,13 +104,16 @@ struct Stage {
             const bool down=s.place==2; heading=down?std::atan2(-uy,-ux):std::atan2(uy,ux);
             p.x=h.x+(down?c.x1+ux*1.2:c.x0-ux*1.6); p.y=h.y+(down?c.y1+uy*1.2:c.y0-uy*1.6); p.z=g.Floor(p.x,p.y,h.z+(down?c.z1:c.z0)+.4); p.yaw=heading;
         } else {
-            // The steepest meadow near the flank of the mountain that he can still walk up.
-            double best=0.; for(double x=-1500.;x<1500.;x+=37.) for(double y=-1700.;y<1500.;y+=41.) {
+            // The steepest meadow near the flank of the mountain that he can still walk up; Hill: the next one, and the next.
+            std::vector<std::array<double,3>> all; for(double x=-1500.;x<1500.;x+=37.) for(double y=-1700.;y<1500.;y+=41.) {
                 const double a=Surface(x,y),b=Surface(x+8.,y); const double up=(b-a)/8.; bool even=true;
                 for(double d=0.;d<16.;d+=2.) { const double e=Surface(x+d+2.,y)-Surface(x+d,y); if(e<.35 || e>.75) even=false; }
-                if(even && a>3. && up>best && up<.36) { best=up; p.x=x-1.; p.y=y; }
+                // Across it as well: where the flank falls away under him at more than one in five his feet still slide (`hills` shows it), and this scene is about the hill.
+                for(double d=-6.;d<14.;d+=2.) if(std::abs(Surface(x+11.,y+d+2.)-Surface(x+11.,y+d))>.4) even=false;
+                if(even && a>3. && up<.36) all.push_back({up,x-1.,y});
             }
-            p.z=g.Floor(p.x,p.y,1.e6);
+            std::stable_sort(all.begin(),all.end(),[](const auto& a,const auto& b) { return a[0]>b[0]; }); const auto& at=all[size_t(std::clamp(Hill,0,int(all.size())-1))]; p.x=at[1]; p.y=at[2];
+            p.z=g.Floor(p.x,p.y,1.e6); if(Hills) std::printf("hill %d of %zu at %.0f,%.0f, %.2f up, %.2f across  ",Hill,all.size(),p.x,p.y,at[0],(Surface(p.x+10.,p.y+4.)-Surface(p.x+10.,p.y-4.))/8.);
         }
         g.fleet[Foot]=p;
     }
@@ -256,6 +260,7 @@ int main(int n,char** v)
         }
         return 0;
     }
+    if(way=="hills") { Hills=true; for(const Scene& q:Scenes) if(!std::strcmp(q.name,"helling")) for(Hill=0;Hill<24;Hill++) { const Told r=Count(Play(q)); std::printf("slip %.2f at %.2f, mean %.2f, deep %.2f\n",r.slip,r.slipAt,r.steps?r.slipAll/r.steps:0.,r.deep); } return 0; }
     int bad=0;
     std::printf("%-9s %6s %6s %5s %5s  %7s %7s %5s %4s  %6s %6s  %5s %5s\n","scene","slip","mean","steps",">2cm","jerk99","jerk","at","bone","deep","hover","hop","at");
     for(const Scene& s:Scenes) {

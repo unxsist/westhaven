@@ -142,42 +142,42 @@ namespace
 // models first, so a spot still has something to drive before the imports exist.
 struct Lot { const char* models[4]; Pose pose; };
 const Lot Lots[ParkedCount]={
-    {{"Chopper"},{-232.,-14.,Ground,0.}},                                  // apron by the hangars
-    {{"MonsterTruck","Buggy"},{650.,-15.,Ground,0.}},                     // stadium forecourt
+    {{"Chopper"},{at::VX(-232.),at::VY(-14.),Ground,0.}},                                  // apron by the hangars
+    {{"MonsterTruck","Buggy"},{at::SX(650.),at::SY(-15.),Ground,0.}},                     // stadium forecourt
     {{"Brandweer","FireVan"},{StationX,StationY,Ground,Tau*.5}},          // fire station yard
     {{"Politie","PoliceSuv"},Stand("politie")},                    // west city
     {{"RedBullF1","SportGT"},{884.,-103.5,Ground,0.}},                    // bridge sprint grid
-    {{"Gulfstream","Liner"},{505.,36.,Ground,Tau*.5+.34}},                // its own stand beside the second runway, nose towards it
+    {{"Gulfstream","Liner"},{at::VX(505.),at::VY(36.),Ground,Tau*.5+.34}},                // its own stand beside the second runway, nose towards it
     {{"Waverunner","Boat"},{PierX-9.,150.,.13,Tau*.25}},                  // harbour pier
     {{"SeaRay","Yacht"},{1300.,218.,.13,Tau*.5}},                         // east marina
     {{"Ambulance","Van"},Stand("ambulance")},                         // east city
-    {{"Tractor","Buggy"},{-1380.,62.,Ground,0.}},                         // stunt park gate
-    {{"Aventador","Sport"},{-1345.,38.,Ground,0.}},
-    {{"Chiron","SportGT"},{-1325.,62.,Ground,0.}},
-    {{"McLarenP1","Sport"},{-1305.,88.,Ground,0.}},
+    {{"Tractor","Buggy"},{at::PX(-1380.),at::PY(62.),Ground,0.}},                         // stunt park gate
+    {{"Aventador","Sport"},{at::PX(-1345.),at::PY(38.),Ground,0.}},
+    {{"Chiron","SportGT"},{at::PX(-1325.),at::PY(62.),Ground,0.}},
+    {{"McLarenP1","Sport"},{at::PX(-1305.),at::PY(88.),Ground,0.}},
     {{"Schoolbus","Bus"},Stand("schoolbus")},
     {{"Taxi"},Stand("taxi")},
     {{"Balloon"},{52.,-330.,0.,0.}},                                      // hilltop
-    {{"Ecureuil","Chopper"},{-250.,-24.,Ground,0.}},                      // the world puts it on the roof of its tower; until then beside the building
+    {{"Ecureuil","Chopper"},{at::VX(-250.),at::VY(-24.),Ground,0.}},                      // the world puts it on the roof of its tower; until then beside the building
     {{"Porsche911","SportGT"},Stand("porsche")},
     {{"Raptor","Suv"},{FarmX-50.,FarmY-230.,Ground,-Tau*.25}},
     {{"Borismaster","Scania","Van"},Stand("borismaster")},
     {{"Sail"},{Lakes[0].x-30.,Lakes[0].y+320.,.13,-Tau*.25}},
     {{"Ferry"},{1200.,-420.,.13,Tau*.25}},
-    {{"Kart","Buggy"},{660.,15.,Ground,0.}},
+    {{"Kart","Buggy"},{at::SX(660.),at::SY(15.),Ground,0.}},
     {{"GKlasse","Suv"},{440.,-2429.,0.,0.}},                              // the high road over the steppe, snapped to the road
     {{"Yacht","Boat"},{Lakes[1].x-30.,Lakes[1].y-350.,.13,Tau*.25}},                          // beside the course, not on it
-    {{"Mini","Sport"},{840.,96.,Ground,0.}},
-    {{"Cessna172","Plane"},{-104.,-27.,Ground,0.}},                       // taxiway of the first strip
-    {{"AW139","Chopper"},{-138.,-27.,Ground,0.}},
+    {{"Mini","Sport"},{at::SX(840.),at::SY(96.),Ground,0.}},
+    {{"Cessna172","Plane"},{at::VX(-104.),at::VY(-27.),Ground,0.}},                       // taxiway of the first strip
+    {{"AW139","Chopper"},{at::VX(-138.),at::VY(-27.),Ground,0.}},
     {{"Boeing747","Liner"},{JumboX,JumboY,Ground,Tau*.5+.45}},            // its own apron, nose to the runway
-    {{"LaFerrari","SportGT"},{-1285.,114.,Ground,0.}},
+    {{"LaFerrari","SportGT"},{at::PX(-1285.),at::PY(114.),Ground,0.}},
     {{"Rally","Rio"},{FarmX-50.,FarmY-218.,Ground,-Tau*.25}},
-    {{"Crossmotor","Quad","Buggy"},{640.,-15.,Ground,0.}},
-    {{"HotRod","Kever","Rio"},{852.,96.,Ground,0.}},
+    {{"Crossmotor","Quad","Buggy"},{at::SX(640.),at::SY(-15.),Ground,0.}},
+    {{"HotRod","Kever","Rio"},{at::SX(852.),at::SY(96.),Ground,0.}},
     {{"Tecnomar","Boat"},{PierX+22.,165.,.13,Tau*.25}},
     // The far corners.
-    {{"Kart","Buggy"},{-599.,48.,Ground,Tau*.25}},                      // 34 fairground
+    {{"Kart","Buggy"},{at::KX(-599.),at::KY(48.),Ground,Tau*.25}},                      // 34 fairground
     {{"Tractor","Buggy"},{FarmX+16.,FarmY+94.,Ground,-Tau*.25}},                 // 35 farm yard
     {{"Quad","Buggy"},{FarmX+44.,FarmY+94.,Ground,0.}},
     {{"IJscowagen","Raptor","Suv"},{BeachX+dorp::PierVan+6.,BeachY+dorp::PierY,Ground,Tau*.5}}, // 37 beach: at the root of the pier, full gas leads over the jump on its head into the bay
@@ -215,13 +215,13 @@ const Lot Lots[ParkedCount]={
     {{"Vliegauto","Sport"},{LinerX+59.,LinerY-92.,Ground,Tau*.5}},         // 67 the quay
     {{"Tecnomar","Boat"},{-588.,HomeY+6.,.13,0.}},                         // 68 his jetty
     {{"Duikboot","Waverunner","Boat"},{-588.,HomeY-6.,.13,0.}},
-    {{"Vliegauto","Sport"},{-543.,5.2,Ground,0.}},                         // 70 where the game begins
+    {{"Vliegauto","Sport"},{at::VX(-543.),at::VY(5.2),Ground,0.}},                         // 70 where the game begins
     // The two sand yards: near his house and near the stadium (IslandWork.cpp).
-    {{"Graafmachine","Tractor"},{-643.5,30.,Ground,0.}},                   // 71 its bucket over the heap
-    {{"Hijskraan","Scania"},{-659.5,30.,Ground,-Tau*.25}},
-    {{"Vuilniswagen","Scania"},{-664.,16.5,Ground,0.}},
-    {{"Graafmachine","Tractor"},{584.5,118.,Ground,0.}},                   // 74
-    {{"Hijskraan","Scania"},{568.5,118.,Ground,-Tau*.25}},
+    {{"Graafmachine","Tractor"},{at::zandbak.X(-643.5),at::zandbak.Y(30.),Ground,0.}},                   // 71 its bucket over the heap
+    {{"Hijskraan","Scania"},{at::zandbak.X(-659.5),at::zandbak.Y(30.),Ground,-Tau*.25}},
+    {{"Vuilniswagen","Scania"},{at::zandbak.X(-664.),at::zandbak.Y(16.5),Ground,0.}},
+    {{"Graafmachine","Tractor"},{at::VX(584.5),at::VY(118.),Ground,0.}},                   // 74
+    {{"Hijskraan","Scania"},{at::VX(568.5),at::VY(118.),Ground,-Tau*.25}},
     {{"Arrenslee","Vliegauto","Sport"},{WinterX+8.,WinterY-7.,WinterHigh,Tau*.25}},      // 76 the winter village, in front of the workshop of the Kerstman
     {{"Dinojeep","Suv","Buggy"},{dino::X+14.,dino::Y-181.,Ground,Tau*.25}},   // 77 just inside the gate of the dinosaur island, its nose to the track
     // 78 to 88: the boats at the small harbours of the islands without a bridge (IslandHavens.h).
@@ -305,13 +305,13 @@ int WallAlong(std::vector<Block>& walls,const std::vector<Waypoint>& line,double
 
 double Gateway(double x,double y,double land)
 {
-    // The avenue between the cities lies level, however it swings.
-    if(x>-1330. && x<-700. && y>-230. && y<-70.) return Ground+(land-Ground)*Ease((abs(y-shape::Avenue(x))-19.)/34.);
+    // The foot of the great bridge lies level, as wide as the boulevard that begins there.
+    if(x>830. && x<950. && y>-150. && y<-30.) { const double dx=max(0.,max(866.-x,x-912.)),dy=max(0.,abs(y+90.)-14.); return Ground+(land-Ground)*Ease(std::sqrt(dx*dx+dy*dy)/30.); }
     return land;
 }
 double Terrain(double x,double y)
 {
-    double h=koepel::Ground(x,y,CityGround(x,y,shape::Land(x,y)));      // the streets, squares and quays of the cities; the bowl of the white village (wijk)
+    double h=Gateway(x,y,koepel::Ground(x,y,CityGround(x,y,shape::Land(x,y))));      // the streets, squares and quays of the cities; the bowl of the white village (wijk)
     // Through a town the trains go on a viaduct; only where the track lies on the ground of the town itself, at its edge, that ground takes its height.
     if(!wijk::Planned(x,y)) h=RailGround(x,y,h);
     else if(double s_=0.,side_=0.,z_=0.;RailNear(x,y,13.,s_,side_,z_) && !RailSpanAt(s_) && abs(h-z_)<1.3) h+=(RailGround(x,y,h)-h)*Ease((13.-abs(side_))/7.);
@@ -461,10 +461,10 @@ double Surface(double x,double y)
 Pose Game::Home(Vehicle id)
 {
     switch(id) {
-    case Rally: return {-553.,0.};
-    case Aircraft: return {-181.,0.};
+    case Rally: return {at::VX(-553.),JumpY};
+    case Aircraft: return {at::VX(-181.),JumpY};
     case Rio: return island::Stand("rio");
-    case Striker: return {610.,0.};
+    case Striker: return {at::SX(610.+50.),at::SY(0.)};
     case Trail: return {-410.,82.,Ground,Tau/4.};
     case WestLakeBoat:
     case EastLakeBoat: {
@@ -472,11 +472,11 @@ Pose Game::Home(Vehicle id)
         return {l.x+7.,l.y-l.side*(l.ry-40.),.12,l.side*Tau/4.};
     }
     case Launch: return {PierX+7.,172.,.12,Tau/4.};
-    case Foot: return {-557.,-3.};
+    case Foot: return {at::VX(-557.),at::VY(-3.)};
     default: break;
     }
     if(id>=Parked && id<VehicleCount) return Lots[id-Parked].pose;
-    return {-557.,-3.};
+    return {at::VX(-557.),at::VY(-3.)};
 }
 
 Outing Trip(int index)
@@ -484,7 +484,7 @@ Outing Trip(int index)
     switch(index) {
     case 1:return {Aircraft,Game::Home(Aircraft)};
     case 2:return {Launch,Game::Home(Launch)};
-    case 3:return {Striker,{711.,-87.}};
+    case 3:return {Striker,{874.,-87.}};                    // at the foot of the great bridge, ready for the sprint
     case 4:return {Rally,Stand("reis/nieuw")};
     case 5: { double yaw=0.; const Waypoint p=RoadAt(RoadOf("pas"),1560.,&yaw); return {Trail,{p.x-2.4*std::sin(yaw),p.y+2.4*std::cos(yaw),p.z,yaw}}; }      // on the mountain road, looking up to the winter village
     case 6:return {WestLakeBoat,Game::Home(WestLakeBoat)};
@@ -2375,7 +2375,7 @@ void Game::Move(const Control& c,double dt)
     }
     else if (!boat && p.z<.14 && (floor<.14 || !airborne) && !(car && (dino::Fords(p.x,p.y) || shape::Fords(p.x,p.y)))) { Wet(); return; }      // through a ford it drives on
     // (Where he goes back to out of the sea. Not halfway up a rock or with his nose in one; and turned round, what was up is down.)
-    if (!airborne && !boat && p.z>2.65 && !OnRamp(p.x,p.y) && Distance(safe,p)>14. && !toybox.On(p.x,p.y) && (wens.oud || abs(p.pitch)+abs(p.bank)<.6)) {
+    if (!airborne && !boat && p.z>2.65 && !OnRamp(p.x,p.y) && Distance(safe,p)>14. && !toybox.On(p.x,p.y) && !(p.z>Surface(p.x,p.y)+2. && (pencil.carpet.on || pencil.Floor(p.x,p.y,p.z+.5,-1.e3)>p.z-1.)) && (wens.oud || abs(p.pitch)+abs(p.bank)<.6)) {
         Pose back=p; back.speed=0.; back.yaw=Wrap(p.yaw+Tau*.5); if(!wens.oud) { back.pitch=-p.pitch; back.bank=-p.bank; }
         if(foot || wens.oud || Buried(*this,active,back)<.1) safe=back;
     }
@@ -2430,18 +2430,18 @@ namespace
 {
 // Places a call can happen. `room` is the half length of the loop a runaway toy drives.
 const Venue Venues[]={
-    {"stadion","bij het stadion",652.,-32.,Setting::Road,0.},
-    {"stuntpark","in het stuntpark",-1365.,52.,Setting::Road,0.},
+    {"stadion","bij het stadion",at::SX(652.),at::SY(-32.),Setting::Road,0.},
+    {"stuntpark","in het stuntpark",at::PX(-1365.),at::PY(52.),Setting::Road,0.},
     {"weststad","in West-stad",wijk::Place("weststad").x,wijk::Place("weststad").y,Setting::Road,0.},
     {"ooststad","in Oost-stad",wijk::Place("ooststad").x,wijk::Place("ooststad").y,Setting::Road,0.},
     {"haven","bij de haven",PierX-24.,70.,Setting::Road,0.},
-    {"vliegveld","op het vliegveld",-150.,2.,Setting::Road,62.},
+    {"vliegveld","op het vliegveld",at::VX(-150.),at::VY(2.),Setting::Road,62.},
     {"brug","bij de brug",866.,-104.,Setting::Road,0.},
     {"oostkust","aan de oostkust",wijk::Place("oostkust").x,wijk::Place("oostkust").y,Setting::Road,0.},
     {"bos","bij het bos",-1200.,-716.,Setting::Road,0.},
-    {"plein","op het plein",826.,98.,Setting::Road,0.},
+    {"plein","op het plein",at::SX(826.),at::SY(98.),Setting::Road,0.},
     {"westkust","aan de westkust",wijk::Place("westkust").x,wijk::Place("westkust").y,Setting::Road,0.},
-    {"landing","op de landingsbaan",470.,4.,Setting::Road,90.},
+    {"landing","op de landingsbaan",at::VX(470.),at::VY(4.),Setting::Road,90.},
     {"zee","op zee",1150.,-470.,Setting::Water,0.},
     {"westmeer","op het westmeer",Lakes[0].x-80.,Lakes[0].y+40.,Setting::Water,0.},
     {"oostmeer","op het oostmeer",Lakes[1].x+90.,Lakes[1].y-30.,Setting::Water,0.},
@@ -2932,7 +2932,7 @@ void Game::MatchDay(double dt)
     matchNotice=max(0.,matchNotice-dt);
     const auto& p=Player();
     if(active==Aircraft && match==Match::Flying && !airborne && touchedDown &&
-       p.x>=300. && p.x<697. && abs(p.y)<91.) {
+       p.x>=at::VX(300.) && p.x<at::VX(697.) && abs(p.y-JumpY)<91.) {
         match=Match::Arrived;
         matchNotice=4.5;
     }

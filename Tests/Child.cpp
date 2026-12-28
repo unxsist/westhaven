@@ -836,7 +836,7 @@ void Spots(const Game& world)
     {
         struct At { double x,y; bool sea; };
         int tries=0,in=0,none=0; double most=0.,slowest=0.; std::string where;
-        for(const At& at:{At{2143.,17.,false},{-698.,534.,false},{-699.,580.,false},{-584.,100.,false},{2185.,598.,false},{-274.,538.,true},{-415.,128.,true},{-397.,593.,true},{2123.,377.,true},{-243.,650.,true}})
+        for(const At& at:{At{2143.,17.,false},{-698.,534.,false},{-699.,580.,false},{at::KX(-584.),at::KY(100.),false},{2185.,598.,false},{-274.,538.,true},{-415.,128.,true},{-397.,593.,true},{2123.,377.,true},{-243.,650.,true}})
             for(const char* id:at.sea?std::vector<const char*>{"SeaRay","Ferry","Vikingschip"}:std::vector<const char*>{"AW139","Boeing747","Luchtschip","Schoolbus"}) for(const double yaw:{.4,2.2}) {
                 Game g(world);
                 Put(g,id,at.x,at.y,at.sea?0.:g.Floor(at.x,at.y,Surface(at.x,at.y)+.3),yaw); g.Step(Control{},dt);

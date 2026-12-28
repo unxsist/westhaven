@@ -27,22 +27,22 @@ constexpr double Tau2=6.283185307179586;
 enum class On { Land, Water, Road };                // Road: beside a road, so that he sees it from there
 struct Wish { const char* id; double x,y; On on; double yaw; const char* why; const char* place=nullptr; };       // yaw above 9: looks along the road. place: x and y count from this place in one of the towns (IslandCityPlaces.inl)
 const Wish Wishes[]={
-    {"Motor",-556.,17.,On::Land,0.,"where the game begins"},{"Skateboard",-1352.,20.,On::Land,0.,"the stunt park"},{"Badkuip",-768.,560.,On::Land,2.4,"in his own garden"},
+    {"Motor",at::VX(-556.),at::VY(17.),On::Land,0.,"where the game begins"},{"Skateboard",at::PX(-1352.),at::PY(20.),On::Land,0.,"the stunt park"},{"Badkuip",-768.,560.,On::Land,2.4,"in his own garden"},
     {"Bed",-776.,536.,On::Land,1.2,"in his own garden"},{"Sneeuwscooter",-930.,-2010.,On::Land,.4,"winter village"},{"Slee",-1080.,-2035.,On::Land,1.8,"winter village, on the slope"},
     {"Hovercraft",-2230.,-820.,On::Land,-1.57,"the edge of the mud flats"},{"Badeend",-420.,520.,On::Water,0.,"the harbour"},{"Dubbeldekker",-1890.,-620.,On::Land,0.,"the meadow behind the farm"},
     {"Tapijt",-1400.,3330.,On::Land,2.,"the castle"},{"Scooter",6.,8.,On::Land,.6,"in front of the pizza shop of the old city","pizza"},{"Bakfiets",10.,6.,On::Land,.4,"the market of the old city","oud/Markt"},
     {"Tandem",-1560.,-420.,On::Road,99.,"the flower fields"},{"Rolschaatsen",0.,0.,On::Land,0.,"the square at the cape: smooth stone by the sea","nieuw/Kaapplein"},{"Ballonquad",FairX+34.,FairY+30.,On::Land,1.,"the fair"},
     {"Dragster",3900.,-1560.,On::Land,1.57,"the paddock of the racetrack"},{"Zilverpijl",3925.,-1500.,On::Land,1.57,"the paddock of the racetrack"},{"Tuktuk",2350.,2190.,On::Road,99.,"the lagoon village"},
     {"Kampeerbus",2900.,840.,On::Road,99.,"the beach"},{"Treintje",FairX+44.,FairY-44.,On::Land,0.,"the gate of the fair"},{"Roadtrain",2560.,-1960.,On::Road,99.,"the red road by the gold town"},
-    {"Mijntruck",2330.,-2110.,On::Land,.8,"the gold town"},{"Maaidorser",-1840.,-500.,On::Land,0.,"the fields of the farm"},{"Popcornwagen",660.2,-59.6,On::Land,3.14,"the stadium"},
+    {"Mijntruck",2330.,-2110.,On::Land,.8,"the gold town"},{"Maaidorser",-1840.,-500.,On::Land,0.,"the fields of the farm"},{"Popcornwagen",at::SX(660.2),at::SY(-59.6),On::Land,3.14,"the stadium"},
     {"Hotdogwagen",12.,8.,On::Land,0.,"the square of the new city","nieuw/plein"},{"Bank",0.,0.,On::Land,2.2,"the hill over the old city: somebody left it there with the view","oud/Burchtplein"},{"Winkelwagen",10.,10.,On::Land,0.,"the harbour square of the new city: somebody forgot it there","nieuw/Havenplein"},
-    {"Schoen",-1300.,90.,On::Land,1.,"the stunt park"},{"Skippybal",-742.,585.,On::Land,0.,"in his own garden"},{"Monowiel",-2440.,-60.,On::Land,0.,"the kart track"},
+    {"Schoen",at::PX(-1300.),at::PY(90.),On::Land,1.,"the stunt park"},{"Skippybal",-742.,585.,On::Land,0.,"in his own garden"},{"Monowiel",-2440.,-60.,On::Land,0.,"the kart track"},
     {"Hamsterbal",60.,-330.,On::Land,0.,"the green hills"},{"Zeilwagen",2600.,-2480.,On::Land,0.,"the salt lake"},{"Bobslee",-1130.,-2700.,On::Land,0.,"the summit"},
     {"Hondenslee",-1010.,-2160.,On::Land,3.14,"winter village"},{"Pistenbully",-1060.,-2300.,On::Land,1.57,"the slopes over the winter village"},{"Rupsauto",-620.,-3850.,On::Land,-1.57,"the harbour of the glacier"},
     {"Zwaan",-2050.,760.,On::Water,0.,"the inner bay of the old city"},{"Kajak",-3080.,-2420.,On::Water,3.14,"the fjord"},{"Catamaran",3170.,900.,On::Water,.4,"the beach"},
     {"Vleugelboot",1290.,260.,On::Water,1.57,"the marina"},{"Moerasboot",3330.,-840.,On::Water,0.,"the delta"},{"Sleepboot",1180.,-330.,On::Water,-1.57,"the container port"},
     {"Vikingschip",-3400.,-1960.,On::Water,3.14,"the fjord coast"},{"Surfplank",3130.,1010.,On::Water,1.2,"the surf by the beach"},{"Zweefvliegtuig",420.,-2030.,On::Land,0.,"the steppe"},
-    {"Deltavlieger",-4900.,820.,On::Land,2.4,"the flower island"},{"Gyrocopter",5230.,-60.,On::Land,2.,"the Stone Forest"},{"Stuntjet",235.,-52.,On::Land,0.,"the airfield"},
+    {"Deltavlieger",-4900.,820.,On::Land,2.4,"the flower island"},{"Gyrocopter",5230.,-60.,On::Land,2.,"the Stone Forest"},{"Stuntjet",at::VX(235.),at::VY(-52.),On::Land,0.,"the airfield"},
     {"Luchtschip",-2620.,560.,On::Land,0.,"the heath on the west coast"},{"Jetpack",4060.,2440.,On::Land,0.,"the rocket base"},{"Drone",0.,0.,On::Land,0.,"the sun park of the new city","nieuw/Zonnepark"},
     {"Schotel",1500.,-2900.,On::Land,0.,"the red desert, where nobody comes: it crashed there"},
     {"Zijspan",-10.,14.,On::Land,.8,"the park of the old city: somebody went for a picnic","oud/Stadspark"},{"Spuitwagen",StationX+20.,StationY+5.,On::Land,1.57,"the yard of the fire station, beside its great-grandchildren"},
@@ -180,7 +180,7 @@ struct Judge
         }
         for(const build::Stand& t:build::Stands) if(std::hypot(t.x-x,t.y-y)<round+16.) return "by a toy box";
         // Where he lands, jumps, starts a race or arrives when he travels nothing may stand in his way.
-        if(on!=On::Water && std::abs(y)<27.+round && x>-340. && x<570.) return "on the runway";
+        if(on!=On::Water && std::abs(y-at::VY(0.))<27.+round && x>at::VX(-340.) && x<at::VX(570.)) return "on the runway";
         if(std::abs(y-SummitY)<24.+round && x>SummitX-40. && x<SummitX+1250.) return "on the great jump";
         for(int i=0;i<TripCount;i++) { const Pose at=Trip(i).start; if(std::hypot(at.x-x,at.y-y)<round+9.) return "where he arrives"; }
         for(const wijk::Stek& t:wijk::Steden) { const std::string n=t.name; for(const char* busy:{"race","sprong","anloop","anding","reis/","poort","rijden"}) if(n.find(busy)!=std::string::npos && std::hypot(t.x-x,t.y-y)<round+11.) return "at a start or a gate"; }

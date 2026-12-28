@@ -19,7 +19,7 @@ namespace
 {
 double Clock() { return std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 // A flat field without anything on it.
-constexpr double FieldX=-1000.,FieldY=62.,Half=1.5707963267948966;
+constexpr double FieldX=at::PX(-1000.),FieldY=at::PY(62.),Half=1.5707963267948966;
 struct Dice { uint32_t s=77; double operator()(double a,double b) { s=s*1664525u+1013904223u; return a+(b-a)*double(s>>8)/double(1u<<24); } };
 Form Shape(int k)
 {
@@ -294,7 +294,7 @@ void Wrecks()
                 if(b.R.c.z<-.5) over[i]=1;
                 if(!b.awake && b.R.c.z<.7) side[i]=1;
                 fastest=std::max(fastest,Size(b.v));
-                if(!b.afloat && b.x.z<World::Soil(*g,b.x.x,b.x.y,b.x.z+.6)) ++under;
+                if(const double soil=World::Soil(*g,b.x.x,b.x.y,b.x.z+.6);!b.afloat && b.x.z<soil && (soil-b.x.z<1.2 || b.x.z<Terrain(b.x.x,b.x.y))) ++under;      // two metres below a deck with the land far under it: it flies through under a viaduct
             }
             if(!g->crash.loose.empty()) longest=std::max(longest,s/60.);
         }

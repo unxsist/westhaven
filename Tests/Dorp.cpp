@@ -32,7 +32,8 @@ const std::vector<Block>& Measured()
 }
 std::unique_ptr<Game> World()
 {
-    auto g=std::make_unique<Game>(); dorp::Muren(g->walls); const auto& m=Measured(); g->walls.insert(g->walls.end(),m.begin(),m.end()); return g;
+    auto g=std::make_unique<Game>(); g->wens.hulp=speler::Gewoon;        // as he plays: with the light hand
+    dorp::Muren(g->walls); const auto& m=Measured(); g->walls.insert(g->walls.end(),m.begin(),m.end()); return g;
 }
 void Put(Game& g,double x,double y,double z,double yaw=0.) { g.SetActiveForTest(Foot); Pose& p=g.fleet[size_t(Foot)]; p={}; p.x=x; p.y=y; p.z=z; p.yaw=yaw; g.airborne=false; }
 void Run(Game& g,double seconds,Control c={}) { for(double t=0.;t<seconds;t+=Dt) g.Step(c,Dt); }

@@ -73,7 +73,7 @@ void Ways(const Game& world)
     for(const double rate:{30.,60.,144.}) for(int i=0;i<ModelCount();i++) {
         const Model& m=ModelAt(i); if(m.kind==Kind::Walk || !seat::Known(m.body?m.body:m.id) || (rate!=60. && i%5)) continue;
         Bench s(world,rate);
-        if(m.kind==Kind::Boat) s.Ride(m.id,PierX-60.,520.,1.57); else s.Ride(m.id,-1060.,0.,0.);
+        if(m.kind==Kind::Boat) s.Ride(m.id,PierX-60.,520.,1.57); else s.Ride(m.id,at::PX(-1060.),at::PY(0.),0.);
         const seat::Cabin cab=seat::CabinOf(m);
         for(const bool in:{true,false}) {
             MUST(s.eye.inside.Toggle(s.g),"%s: the button does nothing",m.id);
@@ -103,7 +103,7 @@ void Close(const Game& world)
     bool own=false; for(int i=0;i<ModelCount();i++) own|=seat::CabinOf(ModelAt(i)).own;
     if(!own) { std::puts("  (no windows to go in by: the insides come with the vehicle mods)"); return; }
     for(int k=0;k<4;k++) {
-        Bench s(world); s.Ride("Suv",-1060.,0.,0.);
+        Bench s(world); s.Ride("Suv",at::PX(-1060.),at::PY(0.),0.);
         const Pose p=s.g.Player(); const seat::Cabin cab=seat::CabinOf(s.g.Ride());
         const double own=cab.eye.y>0.?1.:-1.,half=s.g.Ride().width*.5+.5;
         for(const double side:{own,-own}) if(k&(side==own?1:2)) { Block b{}; b.x=p.x; b.y=p.y+side*(half+.3); b.halfX=12.; b.halfY=.3; b.low=p.z-1.; b.top=p.z+6.; s.g.walls.push_back(b); }
@@ -138,22 +138,22 @@ void Mirrors()
 void Moments(const Game& world)
 {
     // On foot the button is nothing, and nothing of the inside is left after he got out.
-    { Bench s(world); s.Ride("Suv",-1060.,0.,0.); s.Sit(true); s.c.go=1.; s.For(1.5); s.c={}; s.c.brake=1.; s.For(1.5); s.c={}; s.For(.6);
+    { Bench s(world); s.Ride("Suv",at::PX(-1060.),at::PY(0.),0.); s.Sit(true); s.c.go=1.; s.For(1.5); s.c={}; s.c.brake=1.; s.For(1.5); s.c={}; s.For(.6);
       s.c.use=true; s.Step(); s.c={}; Point was=s.lens.eye; double yaw=s.lens.yaw,leap=0.,turn=0.; int n=0;
       s.For(2.5,[&] { if(s.g.active!=Foot) return; if(n++) { leap=std::max(leap,sight::Long(s.lens.eye-was)/s.dt); turn=std::max(turn,std::abs(Wrap(s.lens.yaw-yaw))/s.dt); } was=s.lens.eye; yaw=s.lens.yaw; });
       MUST(s.g.active==Foot,"he does not get out"); MUST(!s.eye.inside.Toggle(s.g),"the button works on foot");
       MUST(s.lens.fov>80. || s.lens.clip>0.,"no picture"); MUST(leap<40. && turn<200.*Degree,"getting out the picture flies %.0f m/s, turns %.0f degrees/s",leap,turn/Degree);
       s.c.use=true; s.Step(); s.c={}; s.For(2.6); MUST(s.g.active!=Foot && s.eye.inside.in>=1.,"back in the same car he sits behind it (%.2f)",s.eye.inside.in); }
     // A somersault is seen from outside, and he is back by himself.
-    { Bench s(world); s.Ride("Suv",-1060.,0.,0.); s.Sit(true); s.g.flip=true; s.g.airborne=true; s.g.fleet[Garage].z+=14.; s.g.fleet[Garage].vz=5.;
+    { Bench s(world); s.Ride("Suv",at::PX(-1060.),at::PY(0.),0.); s.Sit(true); s.g.flip=true; s.g.airborne=true; s.g.fleet[Garage].z+=14.; s.g.fleet[Garage].vz=5.;
       double out=1.; s.For(1.4,[&] { out=std::min(out,s.eye.inside.in); }); MUST(out<=0.,"in a somersault he stays inside (%.2f)",out);
       s.For(6.); MUST(s.eye.inside.in>=1.,"after a somersault he has to press again"); }
     // The flying car: one button on the ground and in the air.
-    { Bench s(world); s.Ride("Vliegauto",-1060.,0.,0.); s.Sit(true); double least=1.; bool flew=false;
+    { Bench s(world); s.Ride("Vliegauto",at::PX(-1060.),at::PY(0.),0.); s.Sit(true); double least=1.; bool flew=false;
       s.c.jump=true; s.Step(); s.c={}; s.c.go=1.; s.c.up=1.; s.For(6.,[&] { least=std::min(least,s.eye.inside.in); flew|=s.g.KindOf(s.g.active)!=Kind::Car; });
       MUST(flew && least>=1.,"the flying car: flew %d, inside %.2f",flew,least); }
     // Halfway he changes his mind.
-    { Bench s(world); s.Ride("Suv",-1060.,0.,0.); s.eye.inside.Toggle(s.g); s.For(.25); s.eye.inside.Toggle(s.g); Point was=s.lens.eye,go{}; double hard=0.; int n=0;
+    { Bench s(world); s.Ride("Suv",at::PX(-1060.),at::PY(0.),0.); s.eye.inside.Toggle(s.g); s.For(.25); s.eye.inside.Toggle(s.g); Point was=s.lens.eye,go{}; double hard=0.; int n=0;
       s.For(1.5,[&] { const Point v=(s.lens.eye-was)*(1./s.dt); was=s.lens.eye; if(n++) hard=std::max(hard,sight::Long(v-go)/s.dt); go=v; });
       MUST(s.eye.inside.in<=0. && hard<1200.,"halfway back: %.2f, %.0f m/s2",s.eye.inside.in,hard); }
     std::puts("  getting out, a somersault, the flying car, halfway back: as it should be");

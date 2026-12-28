@@ -15,7 +15,7 @@ void Out(const Treats::Stall& s,double lx,double ly,double& x,double& y) { const
 void In(const Treats::Stall& s,double x,double y,double& lx,double& ly) { const double c=std::cos(s.turn*Deg),n=std::sin(s.turn*Deg),dx=x-s.x,dy=y-s.y; lx=dx*c+dy*n; ly=dy*c-dx*n; }
 }
 
-const Treats::Stall Treats::At[Stalls]={{-613.4,73.5,90.,Sugar},{-613.4,81.5,90.,Balloon},{-588.8,73.5,-90.,Teddy},{-588.8,81.5,-90.,Duck},{-622.5,125.5,60.,Cornet},{-592.,125.5,-60.,Chips}};
+const Treats::Stall Treats::At[Stalls]={{at::KX(-613.4),at::KY(73.5),90.,Sugar},{at::KX(-613.4),at::KY(81.5),90.,Balloon},{at::KX(-588.8),at::KY(73.5),-90.,Teddy},{at::KX(-588.8),at::KY(81.5),-90.,Duck},{at::KX(-622.5),at::KY(125.5),60.,Cornet},{at::KX(-592.),at::KY(125.5),-60.,Chips}};
 
 void Treats::Stack()
 {
@@ -32,7 +32,7 @@ int Treats::Near(const Game& g) const
 {
     if(g.active!=Foot || g.airborne || g.Hauled() || g.space.Busy() || g.riding>=0) return -1;
     const Pose& p=g.fleet[Foot];
-    if(p.x<-640. || p.x>-575. || p.y<60. || p.y>135. || std::abs(p.z-Park::Ground)>1.2) return -1;
+    if(p.x<at::KX(-640.) || p.x>at::KX(-575.) || p.y<at::KY(60.) || p.y>at::KY(135.) || std::abs(p.z-Park::Ground)>1.2) return -1;
     for(int i=0;i<Stalls;i++) {
         double lx,ly; treats::In(At[i],p.x,p.y,lx,ly);
         if(std::abs(lx)<2.3 && ly<-.3 && ly>-2.9) return i;

@@ -81,7 +81,7 @@ void AIslandPilot::AnimateWerf(double Dt)
     const FVector Eye=Camera->GetComponentLocation()*.01;
     const Pose& P=Game.Player();
     const bool Shown=!bGarage && !bDress, Moves=Dt>0. || S.bNew;
-    const bool Yard=Shown && FMath::Abs(Eye.X-480.)<760. && FMath::Abs(Eye.Y+30.)<700., Quay=Shown && FMath::Abs(Eye.X-PortEdge-50.)<1500. && FMath::Abs(Eye.Y-PortY)<1500.;
+    const bool Yard=Shown && FMath::Abs(Eye.X-at::VX(480.))<760. && FMath::Abs(Eye.Y-at::VY(-30.))<700., Quay=Shown && FMath::Abs(Eye.X-PortEdge-50.)<1500. && FMath::Abs(Eye.Y-PortY)<1500.;
     const bool New=S.bNew || Yard!=S.bField || Quay!=S.bPort; S.bNew=false; S.bField=Yard; S.bPort=Quay;
     const auto Put=[&](int Kind,int i,const FTransform& At) { auto& R=S.Rows[Kind]; if(R.Now.IsValidIndex(i)) R.Now[i]=At; };
     const auto Clear=[&](int Kind) { for(auto& One:S.Rows[Kind].Now) One=Away; };

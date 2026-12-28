@@ -208,14 +208,14 @@ std::vector<RailBridge> Plan(const std::vector<Street>& streets)
             // Where the streets of a town leave no room for a leg over a long way, a red bow carries the line from leg to leg.
             for(size_t k=0;k+1<b.legs.size();k++) {
                 RailBridge::Leg &one=b.legs[k],&two=b.legs[k+1]; const double a=one.s,z=two.s;
-                if(z-a<60. || z-a>120. || (one.look!=RailBridge::White && !one.extra) || two.look!=RailBridge::White) continue;
+                if(z-a<57. || z-a>120. || (one.look!=RailBridge::White && !one.extra) || two.look!=RailBridge::White) continue;
                 bool fine=one.right<=0. && two.right<=0.; const RailPoint mid=RailAt((a+z)*.5);
                 fine=fine && mid.z-max(0.,Terrain(mid.x,mid.y))>6.;
                 for(const Asphalt& r:roads) if(fine && r.s>a-6. && r.s<z+6. && abs(r.off)<r.half+7. && r.z>RailAt(r.s).z-3.) fine=false;
                 // Not over a platform: its feet and its hangers stood there in everybody's way. It comes down on the deck just before it.
                 double from=a,to=z;
                 for(const Station& st:Stations()) { const double p0=st.at-Rail::Halfway-2.,p1=st.at+Rail::Halfway+2.; if(from<p1 && to>p0) { if(p0-from>to-p1) to=p0; else from=p1; } }
-                if(!fine || to-from<60.) continue;
+                if(!fine || to-from<57.) continue;
                 laid.push_back({from,to,RailBridge::Red});
                 for(RailBridge::Leg* leg:{&one,&two}) if(leg->s>=from-.01 && leg->s<=to+.01) { leg->look=RailBridge::Red; leg->extra=true; leg->top=-1.6; }
             }

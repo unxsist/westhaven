@@ -23,7 +23,6 @@ namespace island
 {
 double Former(double x,double y);         // the island as it was: IslandSim.cpp
 double RailGround(double x,double y,double land);
-double Gateway(double x,double y,double land);      // where the red road comes into the city
 
 namespace shape
 {
@@ -624,18 +623,20 @@ double Loose(double x,double y,const std::vector<Stretch>& roads)
 // The roads along the cliffs and through the red canyons lie between rocks. All others have soft shoulders.
 bool Rocky_(const CountryRoad& w) { for(const char* id:{"noord","kop","goud","staart","kloofpad"}) if(!std::strcmp(w.id,id)) return true; return false; }
 // The land as the roads want it: hillsides run through them, cut away above and heaped up below, and level under the asphalt.
+// The bridges of 27 December stand in deep water right from the shore. There the bank goes on under their first metres, or the drawn ground, a smooth line through knots of four metres, swings up through the deck.
+bool Afoot(const CountryRoad& w) { return !std::strcmp(w.id,"noord") || !std::strcmp(w.id,"sport") || !std::strcmp(w.id,"kermis"); }
 double Graded(double x,double y,double h,double inland,double kept,const std::vector<Stretch>& roads)
 {
     if(roads.empty()) return h;
     const Paths& all=Laid(); const double before=h,rough=Noise(x*.017+5.,y*.017-3.);
-    struct Touch { double a,z,half,deck,bore; bool rocky; double steep,mouth,drop; bool path; }; Touch hit[24]; int hits=0;      // bore: metres into a tunnel
+    struct Touch { double a,z,half,deck,bore; bool rocky; double steep,mouth,drop; bool path,foot; }; Touch hit[24]; int hits=0;      // bore: metres into a tunnel
     for(const Stretch& s:roads) {
         const CountryRoad& w=all.ways[size_t(s.way)]; double last=1.e9,here=1.e9,t0=0.; bool falling=false; const bool rocky=Rocky_(w);
         const auto keep=[&](int k,double d,double t) {
             if(d>=Reach_ || hits>=24) return;
             const size_t i=size_t(k); double deck=0.,bore=0.,steep=0.,mouth=0.,drop=.8,sunk=0.;      // sunk: under the first metres of a bridge the ground already lies half a metre lower, or grass and rock stick up through the deck. drop: how steeply the ground goes down under a bridge; steep: 1 beside a bridge or a tunnel, 0 from ninety metres on. mouth: beside a tunnel
-            for(const RoadSpan& n:all.spans) if(n.way==s.way) { const double at=w.run[i]+(w.run[i+1]-w.run[i])*t; const double gap=std::max(n.from-at,at-n.to); steep=std::max(steep,1.-Ease((gap-4.)/90.)); if(n.look==2) mouth=std::max(mouth,1.-Ease(gap/60.)); if(n.look==2) bore=std::max(bore,std::min(at-n.from,n.to-at)); else { const double in=std::min(at-n.from,n.to-at)-7.; if(w.rank<3) sunk=std::max(sunk,.55*Ease((in+5.7)/4.)); if(in>deck) { deck=in; drop=n.look==3?4.:n.look==1?1.3:.8; } } }      // the ground goes on under both ends of a bridge
-            hit[hits++]={d,w.line[i].z+(w.line[i+1].z-w.line[i].z)*t-sunk,w.rank==3?w.half-.9:w.half,deck,bore,rocky,steep,mouth,drop,w.rank==3}; };
+            for(const RoadSpan& n:all.spans) if(n.way==s.way) { const double at=w.run[i]+(w.run[i+1]-w.run[i])*t; const double gap=std::max(n.from-at,at-n.to); steep=std::max(steep,1.-Ease((gap-4.)/90.)); if(n.look==2) mouth=std::max(mouth,1.-Ease(gap/60.)); if(n.look==2) bore=std::max(bore,std::min(at-n.from,n.to-at)); else { const double in=std::min(at-n.from,n.to-at)-7.; if(w.rank<3) sunk=std::max(sunk,Afoot(w)?.8*Ease((in+5.4)/3.4):.55*Ease((in+5.7)/4.)); if(in>deck) { deck=in; drop=n.look==3?4.:n.look==1?1.3:.8; } } }      // the ground goes on under both ends of a bridge
+            hit[hits++]={d,w.line[i].z+(w.line[i+1].z-w.line[i].z)*t-sunk,w.rank==3?w.half-.9:w.half,deck,bore,rocky,steep,mouth,drop,w.rank==3,Afoot(w)}; };  
         // Every place where this road comes nearest: both sides of a hairpin count.
         for(int k=s.from;k<=s.to;k++) {
             double t; const double d=Onto(w.line[size_t(k)],w.line[size_t(k+1)],x,y,t);
@@ -667,6 +668,7 @@ double Graded(double x,double y,double h,double inland,double kept,const std::ve
     }
     // The sea is not filled up for a road, but the road itself lies on something: a steep bank goes down from its shoulder. Without that the ground broke off right beside the asphalt on a cliff, along the mountain lake and at the head of a bridge.
     double bank=-1.e9; for(int i=0;i<hits;i++) if(const Touch& t=hit[i];t.deck<=0. && t.bore<=0. && !t.path) { const double u=std::max(0.,t.a-t.half-2.); bank=std::max(bank,t.z-u*u/(u+1.5)*(1.25+.3*rough)); }
+    for(int i=0;i<hits;i++) if(const Touch& t=hit[i];t.foot && t.deck>0. && t.deck<16.) { const double u=std::max(0.,t.a-t.half-1.); bank=std::max(bank,t.z-1.6-t.deck*.8-u*u/(u+1.5)*(1.25+.3*rough)); }
     low=std::min(low,std::max({inland>0. || before>.4?inland*.9+1.6+mine*2.5:-1.e9,low>before && (inland>0. || before>.4)?std::min(low,3.4):-1.e9,bank}));
     if(low<=top) {
         // Where the bank meets the hill there is no sharp edge: a car that flies over one comes down hard.
@@ -684,9 +686,9 @@ double Graded(double x,double y,double h,double inland,double kept,const std::ve
 bool Carries(double x,double y,const std::vector<Stretch>& roads)
 {
     const Paths& all=Laid();
-    for(const Stretch& s:roads) { const CountryRoad& w=all.ways[size_t(s.way)]; if(w.rank==3) continue;
+    for(const Stretch& s:roads) { const CountryRoad& w=all.ways[size_t(s.way)]; if(w.rank==3) continue; const double lip=Afoot(w)?22.:7.;
         for(int k=s.from;k<=s.to;k++) { double t; const double d=Onto(w.line[size_t(k)],w.line[size_t(k+1)],x,y,t); if(d>w.half+12.) continue;
-            const double at=w.run[size_t(k)]+(w.run[size_t(k+1)]-w.run[size_t(k)])*t; bool aloft=false; for(const RoadSpan& n:all.spans) aloft=aloft || (n.way==s.way && at>n.from+7. && at<n.to-7.); if(!aloft) return true; } }
+            const double at=w.run[size_t(k)]+(w.run[size_t(k+1)]-w.run[size_t(k)])*t; bool aloft=false; for(const RoadSpan& n:all.spans) aloft=aloft || (n.way==s.way && at>n.from+lip && at<n.to-lip); if(!aloft) return true; } }
     return false;
 }
 
@@ -1015,11 +1017,6 @@ const std::array<Peak,2>& Peaks()
 double Open(double x,double y) { return Open_(x,y); }
 double Calm(double x,double y) { return 1.-Ease((Open_(x,y)-.06)/.22); }
 // Inside a cave or a tunnel he stands on its floor; beside it, in the hill, is its wall. On the land above nothing changes.
-double Avenue(double x)
-{
-    constexpr double From=-1290.,To=-742.;
-    return x<=From || x>=To?-90.:-90.-33.*(1.-std::cos((x-From)/(To-From)*6.283185307));
-}
 double Below(double x,double y,double z,double floor)
 {
     // Under a bridge of a road the ground is the ground, not the deck over his head.

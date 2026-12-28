@@ -103,7 +103,7 @@ public:
     static constexpr double ShedX=42., ShedY=14.;
 
     // The bins along the streets, in two rounds of two.
-    struct Bin { double x,y,yaw; int round; };
+    struct Bin { double x,y,yaw; int round; };      // yaw: towards the street
     static const std::vector<Bin>& Street();
     static Waypoint Facing(const Bin& b);          // which way the street lies from there
     static constexpr double DumpX=68., DumpY=11.;  // where the garbage truck is emptied

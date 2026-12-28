@@ -21,13 +21,13 @@ void AIslandPilot::AnimateField(double Dt)
     for(int k=0;k<2;k++) if(S.Radar[k] && FVector::Dist2D(Eye,S.Radar[k]->GetComponentLocation()*.01)<900.) S.Radar[k]->SetRelativeRotation(FRotator(0.,FMath::Fmod(T*52.+k*70.,360.),0.));
 
     // ---- The lamps in the runway. They run away from him when he comes onto it, and again and again under a plane.
-    const bool bLong=P.x>300. && P.x<624., bShort=P.x>-314. && P.x<-60.;
-    const bool bStrip=(bLong || bShort) && FMath::Abs(P.y)<19. && P.z<9.;
-    const bool bNear=Game.Flying() && FMath::Abs(P.y)<140. && P.x>-900. && P.x<1200. && P.z<90.;
+    const double West=at::VX(-312.),East=at::VX(888.);
+    const bool bStrip=P.x>West-2. && P.x<East+2. && FMath::Abs(P.y-JumpY)<19. && P.z<9.;
+    const bool bNear=Game.Flying() && FMath::Abs(P.y-JumpY)<140. && P.x>West-590. && P.x<East+590. && P.z<90.;
     if((bStrip && !S.bOnStrip && S.StripAge>5.) || (bNear && S.StripAge>3.4)) {
         S.StripAge=0.;
         // Under a plane in the air they start at the end he comes from, and so they point the way down.
-        S.StripFrom=bStrip?P.x:FMath::Cos(P.yaw)>0.?(P.x<-60.?-312.:302.):(P.x>300.?622.:-62.);
+        S.StripFrom=bStrip?P.x:FMath::Cos(P.yaw)>0.?West:East;
         if(bStrip && !S.bOnStrip) Sounds.Play(ESound::magic_sparkle,.22,0.,1.2);
     }
     S.bOnStrip=bStrip;
@@ -62,14 +62,14 @@ void AIslandPilot::AnimateField(double Dt)
 
     // ---- The yellow car. It always wants to be some way ahead of him; when he stands in front of it, it waits.
     const double Lane=FPlekShow::GuideLane;
-    const bool bHere=FMath::Abs(P.y-12.)<46. && P.x>226. && P.x<452. && P.z<14.;
+    const bool bHere=FMath::Abs(P.y-at::VY(12.))<46. && P.x>at::VX(226.) && P.x<at::VX(452.) && P.z<14.;
     if(bHere) { const double Along=FMath::Cos(P.yaw); if(FMath::Abs(Along)>.3) S.GuideWay=Along>0.?1.:-1.; }
     if(bHere && !S.bGuided && S.GuideRest<=0.) { S.GuideRest=40.; S.GuideToot=0.; }
     S.bGuided=bHere; S.GuideRest=FMath::Max(0.,S.GuideRest-Dt);
     const double TootWas=S.GuideToot; S.GuideToot+=Dt;
     const double Heard=FMath::Exp(-FMath::Square((P.x-S.GuideX)/90.));
     if(TootWas<=0. || (TootWas<.32 && S.GuideToot>=.32)) if(S.GuideToot<1.) Sounds.Play(ESound::horn_small,.34*Heard,0.,1.35);
-    const double Goal=bHere?FMath::Clamp(P.x+S.GuideWay*(13.+FMath::Min(12.,FMath::Abs(P.speed)*.5)),244.,427.):S.GuideX;
+    const double Goal=bHere?FMath::Clamp(P.x+S.GuideWay*(13.+FMath::Min(12.,FMath::Abs(P.speed)*.5)),at::VX(244.),at::VX(427.)):S.GuideX;
     const double Gap=Goal-S.GuideX, Side=Gap>0.?1.:-1.;
     const double Big=Game.Radius(Vehicle(Game.active)), Haste=FMath::Abs(P.speed);
     const bool bBlocked=FMath::Abs(P.y-Lane-S.GuideSide)<2.9+Big && P.z<7. && (P.x-S.GuideX)*Side>0. && FMath::Abs(P.x-S.GuideX)<6.5+Big;
@@ -84,7 +84,7 @@ void AIslandPilot::AnimateField(double Dt)
     const double Aim=Wish*FMath::Max(0.,Facing*(Wish>0.?1.:-1.)), Before=S.GuideSpeed;
     S.GuideSpeed+=FMath::Clamp(Aim-S.GuideSpeed,-16.*Dt,(9.+Haste*.6)*Dt);
     if(bBlocked) S.GuideSpeed=0.;
-    S.GuideX=FMath::Clamp(S.GuideX+S.GuideSpeed*Dt,243.,428.);
+    S.GuideX=FMath::Clamp(S.GuideX+S.GuideSpeed*Dt,at::VX(243.),at::VX(428.));
     const double Push=Dt>0.?(S.GuideSpeed-Before)/Dt*Facing:0.;
     S.GuideLean+=(FMath::Clamp(Push*.35,-3.5,3.5)-S.GuideLean)*(1.-FMath::Exp(-Dt*6.));
     const double Drift=Dt>0.?FMath::Clamp((S.GuideSide-SideWas)/Dt*2.6*Facing,-14.,14.):0.;       // its nose goes along when it steps aside
