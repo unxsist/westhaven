@@ -227,9 +227,21 @@ double Seat::Brace(const Game& g,const Mover& p,double off,double low) const
     return braces?need<8.?0.:std::min(need,140.):room<=5.9 && need>=18.?need:0.;
 }
 
-Stand Seat::Step(const Game& g,const Stand& drawn,double pivot,const sight::Scene& scene,double dt)
+Stand Seat::Step(const Game& g,const Stand& real,double pivot,const sight::Scene& scene,double dt)
 {
-    const Mover p=Now(g);
+    Mover p=Now(g); Stand drawn=real;
+    // A looping he sees from beside (IslandWagens.cpp). On the way out there his eyes stay as high as it began, looking ahead, and do not
+    // shoot up along with the nose.
+    const bool loops=p.kind==Kind::Plane && !g.wens.oud && p.who==int(g.active) && g.wagens.loop>=0.;
+    if(loops) {
+        if(!looped) { floats=0.; rises=in>0.?z.vel:0.; }
+        nose*=std::exp(-2.5*std::max(0.,dt)); wing*=std::exp(-2.5*std::max(0.,dt));
+        const double up=p.z-g.wagens.loopZ; p.z-=up; p.vz=rises; drawn.z-=up; drawn.yaw=p.yaw; drawn.pitch=nose; drawn.roll=wing;
+    } else { nose=Keep(real.pitch,1.); wing=Keep(Wrap(real.roll),1.); }
+    plain=loops?in>=1. || in<=0.?1.:std::min(1.,plain+3.*std::max(0.,dt)):in<=0. || in>=1.?0.:std::max(0.,plain-2.*std::max(0.,dt));
+    // (He was going up already: that dies out, it does not stop dead.)
+    looped=loops;
+    if(in<=0.) floats=rises=0.; else if(floats!=0. || rises!=0.) { const double h=std::max(0.,dt); floats+=rises*h; rises*=std::exp(-1.8*h); if(!loops) floats*=std::exp(-2.*h); p.z+=floats; drawn.z+=floats; }
     const Kind kind=p.kind; const Model& type=ModelAt(p.model);
     const bool sits=Seated(g),car=kind==Kind::Car,air=kind==Kind::Plane || kind==Kind::Heli,boat=kind==Kind::Boat;
     const bool swap=p.who!=ride || p.model!=model || p.place!=place;
@@ -332,7 +344,7 @@ Stand Seat::Step(const Game& g,const Stand& drawn,double pivot,const sight::Scen
     if(cut) trails=0;
     for(int i=0;i<trails;i++) trail[i].x+=std::max(0.,dt);
     if(trails<1 || trail[0].x>.007) { for(int i=std::min(trails,Trail-1);i>0;i--) trail[i]=trail[i-1]; trail[0]={0.,0.,drawn.z}; trails=std::min(trails+1,Trail); }
-    if(in<=0.) { body=drawn; hinge=pivot; return drawn; }
+    if(in<=0.) { body=real; hinge=pivot; return real; }
     // It leans round its own middle, as it does without him. A car that starts to fly has another one: that comes slowly.
     hinge=cut?pivot:hinge+(pivot-hinge)*Part(4.,dt); pivot=hinge;
     const auto stand=[&](double px,double py,double pz,double way,double nose,double wing) {
@@ -343,6 +355,7 @@ Stand Seat::Step(const Game& g,const Stand& drawn,double pivot,const sight::Scen
     // On the way out the ride goes back to how it really is, before he sees it from behind.
     const double u=on?1.:Soft(0.,.9,in);
     body=u>=1.?soft:stand(Mix(drawn.x,x.at,u),Mix(drawn.y,y.at,u),Mix(drawn.z,z.at,u),drawn.yaw+Wrap(soft.yaw-drawn.yaw)*u,Mix(drawn.pitch,soft.pitch,u),drawn.roll+Wrap(soft.roll-drawn.roll)*u);
+    if(loops) body={real.x+(soft.x-drawn.x)*u,real.y+(soft.y-drawn.y)*u,real.z+(soft.z-drawn.z)*u,real.yaw,real.pitch,real.roll};
 
     // ---- His head. Into the bend before the ride goes there, and a little aside and back when it pulls.
     const double fast=Soft(0.,67.,speed),rush=p.rush;
@@ -396,6 +409,7 @@ sight::Lens Seat::View(const Game& g,const sight::Lens& outside)
     const Point from=Own(frame,outside.eye),to=Own(frame,own.eye);
     if(moves) { moves=false; side=Gap(g,frame,from,to); }
     Point at[4]; Curve(from,to,side,at);
+    if(const double even=Soft(0.,1.,plain);even>0.) { at[1]=at[1]*(1.-even)+(from*(2./3.)+to*(1./3.))*even; at[2]=at[2]*(1.-even)+(from*(1./3.)+to*(2./3.))*even; }           // out of a looping straight to the still picture beside it
     const double t=u,s=1.-t;
     sight::Lens out=own;
     out.eye=Place(frame,at[0]*(s*s*s)+at[1]*(3.*s*s*t)+at[2]*(3.*s*t*t)+at[3]*(t*t*t));

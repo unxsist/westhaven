@@ -60,7 +60,7 @@ void FIslandBuilder::Tribune(double X,double Y,double Z,double Heading,double Le
         Skin=UMaterialInstanceDynamic::Create(Look,Pawn);
         Skin->SetScalarParameterValue(TEXT("Kleur"),1.f); Skin->SetScalarParameterValue(TEXT("Reach"),42.f);
     }
-    if(Skin) Audience(Seats,Skin,Which?CircuitX:TrackStartX,Which?CircuitY:TrackStartY,.72,int(1903+X*3.+Y));
+    if(Skin) Audience(Seats,Skin,Which>1?FKleedShow::StuntX:Which?CircuitX:TrackStartX,Which>1?FKleedShow::StuntY:Which?CircuitY:TrackStartY,.72,int(1903+X*3.+Y));
 }
 
 // A row of pit boxes. X and Y: the middle of its front, Heading is where it looks. Rear: the big building of the great circuit has another half.

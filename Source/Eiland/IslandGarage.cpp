@@ -1,5 +1,6 @@
 #include "IslandGame.h"
 #include "IslandVerhuis.h"
+#include "IslandBlokShow.h"
 #include "IslandThuis.h"
 #include "IslandFittings.h"
 #include "IslandPotloodShow.h"
@@ -533,7 +534,7 @@ void AIslandPilot::ReadProgress(const FString& Text)
     UE_LOG(LogTemp,Display,TEXT("ISLAND_SAVE stars %d of %d, xp %d, done %u, calls %d, story %d chars"),Game.stars,Total,Saga.xp,unsigned(Saga.done),SavedCalls,Lore.Saved.Len());
 }
 
-void AIslandPilot::SaveDone() { SavePipe.WaitUntilEmpty(); if(!bTest) wie::Note(); }
+void AIslandPilot::SaveDone() { if(BlokShow) BlokShow->Keep(true); SavePipe.WaitUntilEmpty(); if(!bTest) wie::Note(); }
 
 void AIslandPilot::SaveProgress()
 {

@@ -13,7 +13,7 @@ from werk import *
 import vlak
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-ALL = [m for m in ("stoom", "snel", "panorama", "goederen", "lijn", "halte", "lucht", "brug", "tweede", "goud", "hef") if (HERE / (m + ".py")).exists()]
+ALL = [m for m in ("stoom", "snel", "panorama", "goederen", "lijn", "halte", "lucht", "brug", "tweede", "goud", "hef", "eiland", "eiland2", "eiland3", "eiland4", "eiland5", "eiland6") if (HERE / (m + ".py")).exists()]
 names = [m for m in ALL if any(a.startswith(m) for a in argv)] or ALL
 seats = {}
 for m in names:
@@ -60,8 +60,8 @@ def table(seats):
     o += ["// The stations: clocks (x, y, z, degrees, size), lamps, posts and things that stand in the way (x, y, radius), half its length, its depth, and where the name hangs (x, y, z, size).",
           "struct Klokje { float x,y,z,yaw,size; }; struct Paal { float x,y,r; };",
           "struct Gebouw { float half,depth; float sign[4]; std::vector<Klokje> clocks; std::vector<Paal> lamps,posts; };",
-          "inline const Gebouw Gebouwen[13]={"]
-    for i in range(13):
+          "inline const Gebouw Gebouwen[15]={"]
+    for i in range(15):
         p = old["Halte%d" % i]
         o.append("    {%s,{%s},{%s},{%s},{%s}}," % (f(p["half"], p["depth"]), f(*p["sign"]), ",".join("{%s}" % f(*c) for c in p["clocks"]), ",".join("{%s}" % f(*c) for c in p["lights"]), ",".join("{%s}" % f(*c) for c in p["solid"])))
     o[-1] = o[-1].rstrip(",") + "};"

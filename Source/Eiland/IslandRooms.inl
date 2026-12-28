@@ -8,9 +8,9 @@ void Game::Furnish(const Inside& place)
     const size_t firstWall=walls.size();
     const bool liner=!std::strcmp(place.id,"schip");
     const bool moat=!std::strcmp(place.id,"kasteel");
-    // The container ship, the stack of containers and the hall of the airport have narrow floors as well: a side deck, a landing, the roof of a box. From so wide on
+    // The container ship, the stack of containers, the hall of the airport, the house of his brother and the ghost house have narrow floors as well: a side deck, a landing, a doorstep, the roof of a box. From so wide on
     // to both sides (half of it) a slab carries him there; what is narrower is a rail, a bench or a wall.
-    const double narrow=!std::strcmp(place.id,"dolfijn")?.6:!std::strcmp(place.id,"havenspel")?.54:!std::strcmp(place.id,"vlieghal")?1.2:2.2;
+    const double narrow=!std::strcmp(place.id,"dolfijn")?.6:!std::strcmp(place.id,"havenspel")?.54:!std::strcmp(place.id,"vlieghal")?1.2:!std::strcmp(place.id,"broer")?.6:!std::strcmp(place.id,"spookhuis")?1.2:2.2;
     if(liner) { berth.wall[0]=int(walls.size()); berth.stair[0]=int(stairs.size()); berth.basin[0]=firstPool; berth.chute[0]=int(chutes.size()); berth.spot[0]=int(spots.size()); }
     for(int i=0;i<place.basinCount;i++) {
         Basin b=place.basins[i];

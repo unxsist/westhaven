@@ -55,6 +55,7 @@ const std::vector<Region>& Regions()
         for(Region& one:r) { const Point to=Moved(one.x,one.y); one.x=to.x; one.y=to.y; }
         // The places that only the archipelago has, where they lie there.
         if(Archipelago) r.insert(r.end(),{
+        {"blokkeneiland",1150.,1112.,0.,150.,bed_tuin,.3,W::Always,{{merel,15.,.3,14.,60.,8.,W::Day},{parrot,34.,.24,30.,90.,8.,W::Day},{windgong,30.,.26,10.,40.,6.,W::Windy},{kikker,14.,.26,10.,44.,0.,W::Night}}},      // IslandBlok.h
         {"wad",-2300.,-1050.,260.,430.,bed_wad,.44,W::Always,{{scholekster,15.,.4,50.,170.,6.,W::Day},{wulp,27.,.4,80.,260.,6.,W::Always},{modderbel,6.,.3,2.,9.,0.,W::Always},{gans,60.,.34,120.,300.,40.,W::Day},{meeuw,17.,.34,40.,120.,12.,W::Day}}},
         {"pakijs",0.,-4750.,6300.,900.,bed_pakijs,.42,W::Always,{{ijs_zing,29.,.4,60.,240.,0.,W::Always},{ijs_dreun,47.,.4,150.,420.,0.,W::Always},{ijs_dreun,19.,.4,120.,380.,0.,W::Night}},.5},
         Beside("Pinguineiland",-230.,-372.,{"pinguins",0.,0.,260.,330.,-1,0.,W::Always,{{pinguin,8.,.42,20.,90.,0.,W::Day},{pinguin,26.,.34,40.,120.,0.,W::Night},{zeehond,24.,.38,40.,120.,0.,W::Always}}}),

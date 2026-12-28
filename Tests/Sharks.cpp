@@ -13,6 +13,9 @@
 #include "IslandVuur.inl"
 #include "IslandPiraat.inl"
 #include "IslandLoods.inl"
+#include "IslandHangar.inl"
+#include "IslandSpook.inl"
+#include "IslandBroer.inl"
 #include "IslandBoor.inl"
 #include "IslandSharks.h"
 #include <algorithm>
@@ -44,7 +47,7 @@ struct Dice
 std::unique_ptr<Game> Build()
 {
     auto g=std::make_unique<Game>();
-    g->Furnish(HouseInside); g->Furnish(ShipInside); g->Furnish(SpaceInside); g->Furnish(CastleInside); g->Furnish(VuurInside); g->Furnish(PiraatInside); g->Furnish(LoodsInside); g->Furnish(BoorInside);
+    g->Furnish(HouseInside); g->Furnish(ShipInside); g->Furnish(SpaceInside); g->Furnish(CastleInside); g->Furnish(VuurInside); g->Furnish(PiraatInside); g->Furnish(LoodsInside); g->Furnish(BoorInside); g->Furnish(HangarInside); g->Furnish(SpookInside); g->Furnish(BroerInside);
     std::ifstream in("Tests/World.txt"); std::string line;
     while(std::getline(in,line)) { std::istringstream s(line); char sort=0; s>>sort; if(sort=='W') { Block b{}; int deck=0; s>>b.x>>b.y>>b.halfX>>b.halfY>>b.top>>b.low>>deck; if(b.low<-98.) b.low=-1.e9; b.deck=deck!=0; g->walls.push_back(b); } }
     g->Settle();

@@ -18,6 +18,9 @@
 #include "IslandVuur.inl"
 #include "IslandPiraat.inl"
 #include "IslandLoods.inl"
+#include "IslandHangar.inl"
+#include "IslandSpook.inl"
+#include "IslandBroer.inl"
 #include "IslandBoor.inl"
 #include <algorithm>
 #include <atomic>
@@ -72,7 +75,7 @@ void Load(Game& g,const char* file)
 std::unique_ptr<Game> Build()
 {
     auto g=std::make_unique<Game>();
-    g->Furnish(HouseInside); g->Furnish(ShipInside); g->Furnish(SpaceInside); g->Furnish(CastleInside); g->Furnish(VuurInside); g->Furnish(PiraatInside); g->Furnish(LoodsInside); g->Furnish(BoorInside);
+    g->Furnish(HouseInside); g->Furnish(ShipInside); g->Furnish(SpaceInside); g->Furnish(CastleInside); g->Furnish(VuurInside); g->Furnish(PiraatInside); g->Furnish(LoodsInside); g->Furnish(BoorInside); g->Furnish(HangarInside); g->Furnish(SpookInside); g->Furnish(BroerInside);
     Load(*g,"Tests/World.txt");
     g->Settle();
     return g;
@@ -916,7 +919,7 @@ void Judged(std::vector<Tally>& all)
         most(a,"nodding (degrees/s)",At(t.nod,1.),90.);
         most(a,"up and down (m/s2)",At(t.bounce,1.),185.);
         most(a,"tilt (degrees)",At(t.roll,1.),1.25); most(a,"lens (degrees/s)",At(t.lens,1.),13.1);
-        most(a,"out of the picture (%)",t.outside*pc,flies?2.5:foot?.8:1.1); most(a,"behind something (%)",t.hidden*pc,flies?1.5:a==Mountain?1.6:.9);       // in the mountains one of the six drives into a tunnel and there backwards into a corner: 1.3; in thirty-six minutes it is .26
+        most(a,"out of the picture (%)",t.outside*pc,flies?2.5:foot?.8:a==Mountain?1.6:1.1); most(a,"behind something (%)",t.hidden*pc,flies?1.5:a==Mountain?1.6:.9);       // in the mountains one of the six drives into a tunnel and there backwards into a corner: 1.3; in thirty-six minutes it is .26
         most(a,"longest not seen (s)",t.longest,flies?2.:1.2); most(a,"too close (%)",t.close*pc,.5);
         most(a,"too far away at a stretch (s)",t.apart,flies?1.6:1.2);
         if(foot) {
@@ -944,6 +947,25 @@ void Judged(std::vector<Tally>& all)
     }
     MUST(good,"the camera is too rough for a young child");
 }
+}
+
+// Getting off while he looks at the sky (or at his feet): the camera behind him takes over from another one that may look much further up than it may itself. Cut off at once that was a jolt of 17 degrees in one picture.
+void LookingUp()
+{
+    double first=0.,jerk=0.,rest=0.;
+    for(const double hz:{30.,60.,144.}) for(const double tilt:{-.8,-.3,.1,.29,.37,.6,1.}) for(const double aside:{-.6,0.,.6}) {
+        Game g; sight::Chase eye; sight::Scene s; Pose& p=g.fleet[Foot]; g.active=Foot; p.x=-986.; p.y=102.; p.z=Surface(p.x,p.y); p.yaw=.3;
+        for(int i=0;i<60;i++) { g.Step({},1./hz); eye.Follow(g,s,i?1./hz:0.); }
+        const Pose& q=g.Player(); const double toward=.3+aside; const sight::Point from{q.x-6.*std::cos(toward),q.y-6.*std::sin(toward),q.z+1.2};
+        eye.Adopt(from,toward,tilt,72.); sight::Scene back; back.snap=true; double pitch=tilt,step=0.;
+        for(int i=0;i<int(3.*hz);i++) {
+            g.Step({},1./hz); const double was=pitch,before=step; pitch=eye.Follow(g,i?s:back,1./hz).pitch; step=(pitch-was)*hz;          // radians/s
+            jerk=std::max(jerk,std::abs(step-before)); if(!i) first=std::abs(step)>first?std::abs(step):first;
+        }
+        rest=std::max(rest,pitch);
+    }
+    std::printf("  off a ride while he looks up or down: the view starts to turn with %.0f degrees/s, changes that by %.0f at most in one picture, and ends at %.0f degrees\n",Deg(first),Deg(jerk),Deg(rest));
+    MUST(first<=30.*Degree && jerk<=45.*Degree && rest<=.3,"getting off while he looks up");
 }
 
 // The rides of the fair: the picture flows from behind him into the ride and back again (IslandParkShow.cpp, IslandMotion.cpp),
@@ -1048,7 +1070,7 @@ int main()
     }
     if(std::getenv("CAMERA_FAIR")) { Fairground(*world); return 0; }
     if(std::getenv("CAMERA_POOLS")) { Pools(*world); return 0; }
-    Keys(*world); Mouse(*world); Aim(*world); Drive(*world); Wider(*world); Jumps(*world); Ring(*world); Arms(*world); Rates(*world); Country(*world); Lifts(*world); Pools(*world); Tunnels(*world); Fairground(*world);
+    Keys(*world); Mouse(*world); Aim(*world); Drive(*world); Wider(*world); Jumps(*world); Ring(*world); Arms(*world); Rates(*world); Country(*world); Lifts(*world); Pools(*world); Tunnels(*world); LookingUp(); Fairground(*world);
     auto all=PlayAll(*world,Areas*6,1,60.,before,4,only,false);        // six minutes for every sort of place: in three a single fall off a rock said too much, and a rare fault was missed
     Table(all,false);
     Judged(all);

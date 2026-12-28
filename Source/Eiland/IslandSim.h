@@ -27,6 +27,7 @@
 #include "IslandBuild.h"
 #include "IslandChassis.h"
 #include "IslandPotlood.h"
+#include "IslandBlok.h"
 #include "IslandSites.h"
 #include "IslandCityPlaces.h"
 
@@ -40,7 +41,7 @@ constexpr double EastBridgeStart=898., EastBridgeEnd=1520.;
 
 // Every ride belongs to one family. The family decides the controls and physics.
 enum class Kind : uint8_t { Walk, Car, Plane, Boat, Heli };
-constexpr int ParkedCount=144;
+constexpr int ParkedCount=150;
 // The big airliner stands on its own apron north of the second strip.
 constexpr double JumboX=at::vliegveld.X(562.), JumboY=at::vliegveld.Y(56.);
 // The fire engine waits in the yard of its station, south of the first road.
@@ -165,6 +166,7 @@ struct Control
     pen::Hand pen{};                       // and with the magic pencil: IslandPotlood.h
     int grip = 0;                         // a controller has two buttons for what is one key: 1 the ride goes first, 2 only what stands here, never a ride
     handje::By by = handje::Number;           // what gave `steer`: keys, a stick, or a number that is taken as it is (IslandHulp.h)
+    blok::Handen blok{};                  // and on the island of blocks: IslandBlok.h
 };
 
 // What the thing he is busy with asks of the camera. All zero: the ordinary picture behind him.
@@ -792,14 +794,17 @@ public:
     Spel spel;           // the fair and the sports for two: IslandSpel.h
     Tocht tocht;         // the long adventure: the volcano from inside, the raft, wings, under water, climbing: IslandTocht.h
     Klein klein;         // one sip and he is as small as a mouse or as big as a tower: IslandKlein.h
+    blok::Eiland blokken;     // the island of blocks that he digs in and builds on: IslandBlok.h
     Words words;                               // what everybody's own things tell the other islands (IslandSamenWoord.h)
     void Tailwind(double seconds) { padBoost=std::max(padBoost,seconds); }      // a push in the back, as from a boost pad
 private:
     friend struct Spaceport;
     friend struct handje::Vrij;
+    friend struct handje::Vlucht;
     friend struct wagen::Show;
     friend struct Helper;
     friend struct Klein;
+    friend struct blok::Eiland;
     void Interact();
     void Move(const Control& input, double dt);
     void Drive(const Control& input, double dt);

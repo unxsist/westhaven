@@ -32,8 +32,8 @@ struct FPlekShow
     UMaterialInstanceDynamic* Bulbs[2]{};
     double RunFrom[2]{},RunAge[2]{99.,99.},HornOnBridge=0.;
     bool bOnBridge[2]{};
-    // ---- The circuits: [0] the great one, [1] the oval. The people, the screens, the pit boxes, and a stop in one of them.
-    UMaterialInstanceDynamic* RaceSkin[2]{};
+    // ---- The circuits: [0] the great one, [1] the oval; [2] the stunt park (IslandKleedShow.cpp). The people, the screens, the pit boxes, and a stop in one of them.
+    UMaterialInstanceDynamic* RaceSkin[3]{};
     TArray<UMaterialInstanceDynamic*> RaceBoards;
     struct FBox { FVector At; FVector2D Half; };
     TArray<FBox> Boxes;

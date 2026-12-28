@@ -59,7 +59,7 @@ void FIslandBuilder::Countryside()
             if(RoadSpanAt(Nth,R.run[size_t(i)]) || RoadSpanAt(Nth,R.run[size_t(i+1)])) continue;
             for(double S:{-1.,1.}) {
                 const FVector2D E=FVector2D(P.x,P.y)+Out*S*(Half+1.); const double Z=Terrain(E.X,E.Y);
-                if((GroundUsed(E.X,E.Y) && OnRoad(E.X,E.Y)) || Paved(E.X,E.Y) || RailKeep(E.X,E.Y)) continue;
+                if((GroundUsed(E.X,E.Y) && OnRoad(E.X,E.Y)) || Paved(E.X,E.Y) || RailKeep(E.X,E.Y) || skate::Mouth(E.X,E.Y)) continue;
                 bool Joined=false; for(const CountryRoad& O:All) if(&O!=&R) for(const Waypoint& End:{O.line.front(),O.line.back()}) Joined|=FMath::Square(End.x-P.x)+FMath::Square(End.y-P.y)<FMath::Square(26.);
                 for(const shape::Guard& G:shape::Guards()) Joined|=FMath::Square(G.a.x-E.X)+FMath::Square(G.a.y-E.Y)<9. || FMath::Square(G.b.x-E.X)+FMath::Square(G.b.y-E.Y)<9.;
                 if(Joined || Kat_(E.X,E.Y,Z,FMath::RadiansToDegrees(FMath::Atan2(Way.Y,Way.X))+(S>0.?0.:180.),i)) continue;

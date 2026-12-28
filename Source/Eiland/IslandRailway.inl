@@ -575,7 +575,7 @@ void FIslandBuilder::Railroad()
         const FTransform Site(FRotator(0.,Facing,0.),FVector(Hall.X,Hall.Y,Mid.z+Rail::Floor-.45)*100.);
         const auto InSite=[&](double X,double Y,double Z) { return Site.TransformPosition(FVector(X,Y,Z)*100.)*.01; };
         for(const TCHAR* Part2:{TEXT(""),TEXT("Glas")}) {
-            const bool bGlass=*Part2!=0; if(bGlass && Which!=2 && Which!=8) continue;
+            const bool bGlass=*Part2!=0; if(bGlass && Which!=2 && Which!=8 && Which!=14) continue;
             if(auto* House=KitPiece(nullptr,TEXT("Rail"),*FString::Printf(TEXT("Halte%d%s"),Which,Part2),Site.GetLocation()*.01,Facing)) { House->SetCullDistance(bGlass?90000.f:0.f); if(bGlass) House->SetCastShadow(false); (bGlass?Show.HallGlass:Show.Halls).Add(House); }
         }
         // Text turns its face to its own +x: one board for the platform, one for the square.

@@ -86,6 +86,9 @@ int main()
         p.l.speed=20.; p.For(2.,[&](double t) { p.l.speed=std::max(0.,20.-26.*t); }); CHECK(p.box.bang.n==1);
         p.l.blasts=1; p.l.ride=0; p.l.on=On::Foot; p.For(2.); CHECK(p.box.blast.n==1 && p.box.blast.all[0].ride==5);
     }
+    {   // The graphics card is full for two seconds.
+        Play p; p.For(2.); CHECK(!Has(p.box.Text(Ride,Where),"kaart over")); p.l.over=134.; p.For(1.); p.l.over=90.; p.For(1.); p.l.over=0.; p.For(2.); CHECK(Has(p.box.Text(Ride,Where),"kaart over=134 s=2 t=2\n")); CHECK(p.Wrong()==0);
+    }
     {   // The camera: swinging by itself, jumping, and close against him. His own hand and a new picture on purpose are none of these.
         Play p; p.For(2.); p.l.yaw+=.6; p.For(2.); CHECK(p.box.jerk.n==1 && std::abs(p.box.jerk.all[0].most-34.)<2.); p.l.yaw+=.6; p.l.hand=.6; p.For(Dt); p.l.hand=0.; p.For(2.); CHECK(p.box.jerk.n==1);
         p.l.yaw+=2.; p.l.cut=true; p.For(2.); CHECK(p.box.jerk.n==1 && p.box.shift.n==0);

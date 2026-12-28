@@ -30,6 +30,7 @@ struct Fingers
 {
     double push=0.;                              // what he has built up, m/s2, with its sign
     double held=0.;                              // how long he holds it
+    double keen=1.;                              // above eighty a tap is a little more: the faster he goes, the less the same push turns him
     double last=0.;                              // what he had a moment ago: who comes back from a bend gets at once what it takes to come back
     double Step(double asked,By by,double most,double first,double build,bool sharp,double dt);
 };
@@ -62,7 +63,7 @@ struct Vrij
 {
     void Step(Game& g,const Control& c,double dt);       // before Crash::Contour, which keeps every corner out of the walls meanwhile
     void Rest() { stage=Free; held=total=stall=0.; }
-    void Out() { Rest(); rider=-1; rocks=here=0.; shut=0; }       // he stands somewhere else now
+    void Out() { Rest(); rider=-1; rocks=here=0.; shut=vain=0; }       // he stands somewhere else now
     enum Stage : uint8_t { Free=0, Looks=1, Comes=2 };
     Stage stage=Free;
     double held=0.,total=0.;                     // how long he gets nowhere this way, and all together on this spot
@@ -82,7 +83,31 @@ private:
     std::vector<Thing> things;                   // what is parked or stands in the street beside him
     Place at,goal;                               // where he stood when he looked, and where he goes
     double firstX=0.,firstY=0.,lastX=0.,lastY=0.,lastZ=0.,lastYaw=0.,paceX=0.,paceY=0.,pace=0.,touch=0.,stall=0.,idle=0.,rest=0.,nosed=0.,exitSide=0.,cost=0.,least=0.,veers=0.,still=0.,rocks=0.,run=0.,here=0.,hereX=0.,hereY=0.;
-    int way=1,rider=-1;
+    int way=1,rider=-1,vain=0;                   // how often it helped him on this spot, while he is there still
+};
+
+// In the air (IslandHulpVlucht.cpp). A plane stays at the height where he let go of up and down, also a hand's breadth over the sea; the sea never
+// gets it, and hills and houses lift it over in time and calmly. And whoever comes low towards a strip with the gas let go is brought down onto it:
+// lined up, slower and lower, and the wheels touch by themselves. Gas or up, and he simply flies on; and while he steers, he steers.
+struct Vlucht
+{
+    double Lift(const Game& g,const Control& c,double auto_,double dt);       // how fast it goes up, m/s, while nobody lands it. auto_: where it goes by itself as long as he chose no height, 0 to stay
+    bool Land(const Game& g,const Control& c,double dt);                       // true: it is being brought down. Then these three are what it does
+    double steer=0.,lift=0.,speed=0.;
+    double Sea(const Game& g) const;                                           // how fast it has to go up at least, so close above the sea
+    void Stays(const Game& g,double high);                                      // out of a looping: on at the height where he began it
+    void Rest() { strip=-1; chose=false; rest=0.; look=0; need=0.; crest=-1.e9; rider=-1; held=0.; must=climbs=false; }
+    double hold=0.; bool chose=false;            // the height he chose, and whether he did
+    double margin=38.;                           // how far it keeps above land and houses
+    double held=0.; bool looped=false,wants=false;  // how long he pulls it up at full speed, and that he has had his looping for that
+    int strip=-1; bool back=false;               // the strip it comes down on (strook::Strips), and from which end
+    double left=0.;                              // metres until the wheels touch
+    double need=0.,crest=-1.e9;                  // how fast it has to go up to clear what lies ahead, and how high that is
+    bool must=false,climbs=false;                // and that it is time to begin; and that it is at it
+private:
+    void Scan(const Game& g,double level,double over,double house,double reach=1.e9);
+    bool Fits(const Game& g,int which,bool turned,bool on,double& cost);
+    int look=0,scan=0,rider=-1; bool over=false; double rest=0.,wasZ=0.,out=0.;         // out: metres until the strip begins; over: right above it, nothing in the way
 };
 
 struct Hand
@@ -95,6 +120,7 @@ struct Hand
 
     Fingers fingers;
     Vrij vrij;
+    Vlucht vlucht;
     double pull=0.;                              // what the light hand does at this moment, m/s2 to the right
     double trust=0.;                             // 0 he steers, 1 his hands are off the wheel
     double quiet=0.;                             // and for how long already

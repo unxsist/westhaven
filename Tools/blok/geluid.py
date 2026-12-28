@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""The sounds of the island of blocks, made from numbers: every kind of stuff its own for taking away and for putting down, a few of each. geluid.py -> Art/Sounds/blok_*.wav (32 kHz, one channel).
+Taking away: it lets go, breaks and crumbles. Putting down: one short, soft and full thud of the same stuff, a little lower. Nothing sharp: a child does this a thousand times."""
+import os,wave
+import numpy as np
+SR=32000; UIT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/Art/Sounds'; os.makedirs(UIT,exist_ok=True)
+def band(x,lo,hi):
+    X=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/SR); X*=1/(1+(lo/np.maximum(f,1))**4)*1/(1+(f/hi)**4); return np.fft.irfft(X,len(x))
+def env(n,aan,uit): t=np.arange(n)/SR; return np.minimum(1,t/max(aan,1e-4))*np.exp(-t/uit)
+class Maker:
+    def __init__(s,zaad): s.r=np.random.default_rng(zaad); s.x=np.zeros(int(SR*1.6))
+    def bij(s,y,t=0.,hard=1.): a=int(t*SR); n=min(len(y),len(s.x)-a); s.x[a:a+n]+=y[:n]*hard; return s
+    def ruis(s,t,duur,lo,hi,hard=1.,aan=.001): n=int(SR*min(1.2,duur*7)); y=band(s.r.standard_normal(n),lo,hi); y/=np.abs(y).max()+1e-9; return s.bij(y*env(n,aan,duur),t,hard)
+    def toon(s,t,f,duur,hard=1.,naar=None,aan=.0008):
+        n=int(SR*min(1.5,duur*7)); q=np.arange(n)/SR; fr=f if naar is None else f+(naar-f)*(1-np.exp(-q/duur*1.6)); return s.bij(np.sin(2*np.pi*np.cumsum(np.broadcast_to(fr,n))/SR+s.r.random()*6)*env(n,aan,duur),t,hard)
+    def korrels(s,t,n,over,duur,lo,hi,hard=1.):      # many small crackles that thin out
+        for _ in range(n): u=s.r.random()**1.8*over; s.ruis(t+u,duur*s.r.uniform(.5,1.6),lo*s.r.uniform(.8,1.3),hi*s.r.uniform(.7,1.2),hard*s.r.uniform(.3,1.)*(1-.6*u/over))
+        return s
+    def klaar(s,naam,piek=.55):
+        x=band(s.x,45,13500); x=np.tanh(x/np.abs(x).max()*1.25)/np.tanh(1.25)*piek; stil=np.nonzero(np.abs(x)>.0016)[0]; x=x[:min(len(x),stil[-1]+400)]; x[-300:]*=np.linspace(1,0,300)
+        with wave.open(f'{UIT}/{naam}.wav','wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype('<i2').tobytes())
+def plop(m,f=230,hard=.6): m.toon(0,f,.035,hard,f*.5)
+def weg(k,m):
+    if k=='gras': plop(m,210,.5); m.korrels(0,14,.16,.012,900,5200,.5); m.ruis(0,.045,500,2600,.5)
+    if k=='aarde': plop(m,170,.7); m.korrels(0,16,.17,.014,300,2200,.6); m.ruis(0,.05,180,1100,.6)
+    if k=='steen': plop(m,190,.55); [m.toon(0,f*m.r.uniform(.96,1.04),.022,.22) for f in(640,1130,1720,2480)]; m.korrels(.01,13,.19,.007,1200,5600,.55); m.ruis(0,.02,500,3600,.6)
+    if k=='zand': m.ruis(0,.085,900,6200,.55,.006); m.korrels(0,22,.2,.010,1500,7000,.3); plop(m,150,.4)
+    if k=='sneeuw': m.korrels(0,26,.15,.009,700,3300,.55); m.ruis(0,.05,400,1900,.5,.004); plop(m,160,.35)
+    if k=='hout': [m.toon(0,f*m.r.uniform(.96,1.04),d,h) for f,d,h in((185,.06,.7),(395,.05,.5),(720,.035,.32),(1240,.02,.2))]; m.korrels(.02,8,.12,.008,900,4200,.4); m.ruis(0,.012,800,4500,.5)
+    if k=='glas': [m.toon(m.r.random()*.05,f*m.r.uniform(.9,1.1),d,h) for f,d,h in((1850,.09,.3),(2700,.10,.32),(3650,.12,.26),(4900,.09,.18),(6100,.07,.12))]; m.korrels(.01,14,.24,.006,3000,9000,.30); plop(m,260,.35)
+    if k=='kristal':
+        g=[1046.5,1318.5,1568,2093,2637]; i=int(m.r.integers(3)); [m.toon(.028*n,g[i+n],.26,.30/(1+.25*n)) for n in range(3)]; [m.toon(.028*n,g[i+n]*2.76,.09,.08) for n in range(3)]; m.korrels(.01,8,.2,.006,3500,9000,.16); plop(m,300,.3)
+    if k=='blad': m.korrels(0,24,.19,.013,1700,7500,.42); m.ruis(0,.06,1500,6000,.38,.008); plop(m,240,.25)
+    if k=='zacht': plop(m,200,.8); m.ruis(0,.05,150,900,.7,.003); m.toon(0,320,.03,.3,170)
+    if k=='water': [m.toon(.04*n+m.r.random()*.02,m.r.uniform(420,760),.035,.45,m.r.uniform(900,1500)) for n in range(4)]; m.ruis(0,.08,500,2600,.25,.01)
+def zet(k,m):
+    f={'gras':150,'aarde':125,'steen':165,'zand':120,'sneeuw':135,'hout':210,'glas':330,'kristal':420,'blad':170,'zacht':130,'water':280}[k]*m.r.uniform(.96,1.04); m.toon(0,f*1.5,.045,.9,f)
+    if k=='gras': m.korrels(0,5,.05,.010,900,4200,.35)
+    if k=='aarde': m.ruis(0,.03,180,1200,.6)
+    if k=='steen': [m.toon(0,q*m.r.uniform(.96,1.04),.018,.2) for q in(580,1010,1590)]; m.ruis(0,.012,500,3000,.55)
+    if k=='zand': m.ruis(0,.045,900,5200,.4,.003)
+    if k=='sneeuw': m.korrels(0,9,.06,.009,700,3000,.5)
+    if k=='hout': [m.toon(0,q*m.r.uniform(.97,1.03),d,h) for q,d,h in((420,.045,.5),(760,.03,.3))]; m.ruis(0,.008,900,4200,.4)
+    if k=='glas': [m.toon(0,q*m.r.uniform(.97,1.03),.05,.22) for q in(1500,2350,3300)]
+    if k=='kristal': g=[784,1046.5,1174.7][int(m.r.integers(3))]; m.toon(0,g,.22,.5); m.toon(0,g*2.76,.07,.12); m.toon(.02,g*1.5,.18,.25)
+    if k=='blad': m.korrels(0,8,.07,.011,1700,6500,.4)
+    if k=='zacht': m.ruis(0,.04,120,700,.7,.004)
+    if k=='water': m.toon(.02,520,.05,.6,1100)
+K=['gras','aarde','steen','zand','sneeuw','hout','glas','kristal','blad','zacht','water']; tel=0
+for i,k in enumerate(K):
+    for n in range(4):
+        for j,(w,f) in enumerate((('weg',weg),('zet',zet))): m=Maker(1000*i+10*n+j); f(k,m); m.klaar(f'blok_{k}_{w}'+(f'_{n+1}' if n else ''),{'glas':.42,'kristal':.42,'steen':.5}.get(k,.55)); tel+=1
+m=Maker(1); [m.toon(.09*n,g,.42,.4) or m.toon(.09*n,g*2,.2,.12) for n,g in enumerate((523.3,659.3,784,1046.5,1318.5))]; [m.toon(0,q,.05,.5) for q in(180,390,700)]; m.korrels(.3,18,.6,.006,4000,9500,.10); m.klaar('blok_kist',.6)
+m=Maker(2); m.toon(0,190,.05,.7,150); m.toon(.075,165,.05,.6,130); m.klaar('blok_kan',.4)
+m=Maker(3); m.ruis(0,.24,1800,9000,.7,.02); m.korrels(0,26,.4,.010,900,5000,.3); m.toon(0,300,.12,.5,620); m.klaar('blok_sis',.5)
+m=Maker(4); t=np.arange(int(SR*.5))/SR; m.bij(np.sin(2*np.pi*np.cumsum(170+330*np.minimum(1,t/.16)+38*np.sin(2*np.pi*17*t)*np.exp(-t/.14))/SR)*env(len(t),.003,.12),0,.8); m.klaar('blok_veer',.5)
+m=Maker(5); t=np.arange(int(SR*1.25))/SR; g=np.sin(np.pi*np.minimum(1,t/1.2))**1.5
+for n,f in enumerate((261.6,392,523.3,784,1046.5)): m.bij(np.sin(2*np.pi*np.cumsum(f*(1+.35*np.minimum(1,t/1.0)+.012*np.sin(2*np.pi*(5+n)*t)))/SR)*g,0,.24/(1+.35*n))
+m.bij(band(m.r.standard_normal(len(t)),900,6000)*g*.22,0,1.); m.korrels(.5,20,.6,.006,4000,9500,.12); m.klaar('blok_poort',.5)
+m=Maker(6); m.toon(0,880,.018,.5,760); m.ruis(0,.004,1500,6000,.35); m.klaar('blok_tik',.35)
+print(tel+6,'sounds in',UIT)

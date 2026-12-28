@@ -19,6 +19,8 @@
 #include "IslandSchijn.h"
 #include "IslandAarde.h"
 #include "IslandWindhal.h"
+#include "IslandPendel.h"
+#include "IslandVeer.h"
 
 namespace island
 {
@@ -38,6 +40,7 @@ struct Way
 {
     std::vector<V> p; std::vector<double> far; bool loop=false;
     void Set(const std::vector<V>& corners,double round,bool closed);
+    void Trace(const std::vector<V>& points);                    // a closed way through exactly these points
     double Long() const { return far.empty()?0.:far.back(); }
     At On(double s) const;
 };
@@ -49,7 +52,7 @@ struct Table
 };
 struct Halt { double s,rest; };
 
-enum class What : uint8_t { Train, Tank, Truck, Straddle, Fork };
+enum class What : uint8_t { Train, Tank, Truck, Straddle, Fork, Pendel, Veer, Spook };
 // The size of each: from its middle to its front and its back, half its width, its height, and the floor one can stand on (0: none).
 struct Shape { double front,back,half,tall,deck; };
 const Shape& Of(What w);
@@ -59,9 +62,10 @@ struct Rider
     What what=What::Train; Way way; Table when; std::vector<Halt> halts;
     double phase=0.,s=0.,v=0.,top=4.; int wagons=0; double gap=0.;     // what it pulls, and how far each is behind the one before
     double blocked=0.,toot=0.,look=0.; bool load=false; int colour=0;
-    int lap=0,cargo=0; double hold=0.;                                          // how often it went round; how high it holds what it carries, 0 to 1
+    int lap=0,cargo=0; double hold=0.,room=1.e9;                                          // how often it went round; how high it holds what it carries, 0 to 1
     At Pose(int wagon=0) const;
 };
+void Plan(Rider& r,double round,double up=1.4,double down=1.8);      // its table of times: gently off, gently to a stop, slower in a bend
 }
 
 struct Werf
@@ -146,6 +150,7 @@ struct Werf
     Schijn schijn;                                                       // the great lamps and their pictures on the clouds
     Windhal wind;                                                        // the hangar where he lies on the wind, and is blown out of the roof
     Aarde aarde;                                                         // the drill on the oil rig, and the hole right through the earth
+    Pendel pendel;                                                       // the little train of the airport and its crossings
     Toren toren;                                                         // the control tower: the gate of water, and what flies past the glass
 
     // ---- What it means to him.
@@ -158,10 +163,10 @@ struct Werf
 private:
     struct Him { double x=0.,y=0.,z=0.,speed=0.,yaw=0.,size=.3; bool foot=true,flies=false; } him;
     struct Blob { double x,y,r,z; };
-    std::vector<Blob> blobs; double sight=0.; bool awakeField=false,awakePort=false;
+    std::vector<Blob> blobs,sea; double sight=0.; bool awakeField=false,awakePort=false,awakeRide=false;
     int cut=-1,cutWagon=0; At was;                                       // what he stood on in the last step
     void Look(const Game& g);
-    bool Taken(const At& a,double front,double half,double reach,double& gap) const;
+    bool Taken(const At& a,double front,double half,double reach,double& gap,bool boards=false) const;
     void Run(Game& g,werf::Rider& r,int i,double dt);
     void Fly(Game& g,const Control& c,double dt);
     void Carry(Game& g);

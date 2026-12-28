@@ -75,7 +75,7 @@ void AIslandPilot::AnimateWerf(double Dt)
 {
     using K=FWerfShow; using namespace werfshow;
     auto& S=WerfShow; auto& W=Game.werf;
-    AnimateSloop(Dt); AnimateVisser(Dt); AnimateRedding(Dt); AnimateJacht(Dt); AnimateZwaai(Dt); AnimateToren(Dt); AnimateRoei(Dt); AnimateSchijn(Dt); AnimateAarde(Dt); AnimateWindhal(Dt);
+    AnimateSloop(Dt); AnimateVisser(Dt); AnimateRedding(Dt); AnimateJacht(Dt); AnimateZwaai(Dt); AnimateToren(Dt); AnimateRoei(Dt); AnimateSchijn(Dt); AnimateAarde(Dt); AnimateWindhal(Dt); WerfShow.Kleed.Step(*this,Dt);
     if(!W.ready || !DressWerf()) return;
     if(W.told.size()>64) W.told.clear();                                  // nobody plays along: nobody has to hear it
     const FVector Eye=Camera->GetComponentLocation()*.01;

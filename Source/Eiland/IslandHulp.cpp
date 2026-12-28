@@ -13,6 +13,8 @@ namespace
 // A key, in metres a second squared to the side: what a touch of it is, and how that grows while he holds it. The first moment slowly, so that a tap
 // is a tap; then quickly, to what every ordinary bend takes; and from there slower to the whole wheel. Measured with Tests/Hulp.cpp.
 constexpr double First=5.4,Tapped=.12,Slow=40.,Quick=90.,Plenty=12.,Lock=25.;
+// From this speed on (m/s) a tap grows along with it, up to so many times: else nobody gets round a bend by tapping at a hundred and twenty.
+constexpr double Brisk=19.,Keenest=2.2;
 // The light hand: how much it may ever do, by itself and for every radian he goes askew; how it turns him back; and what the edge of the road adds.
 constexpr double Light=2.8,Askew=15.,Heading=2.3,Edge=4.6;
 // How soon it is there again after he let go (s), how long it goes on when he does nothing at all (s), and how fast it sees that he wants to leave the road.
@@ -29,7 +31,7 @@ double Fingers::Step(double asked,By by,double most,double first,double build,bo
     double now=push*side;                                                                     // what he already had to this side
     if(now<=0.) held=0.;
     if(sharp) now=want;
-    else if(by==Keys) now=now<=0.?std::max(first,-last*side):now+(held<Tapped?Slow:now<Plenty?Quick:Lock)*dt;
+    else if(by==Keys) now=now<=0.?std::max(first,-last*side):now+(held<Tapped?Slow*keen:now<Plenty?Quick:Lock)*dt;
     else now=std::max(std::min(want,2.2*first),now+4.*build*dt);                              // a thumb: only the flick is rounded off
     now=std::min(now,want);
     push=now*side;
@@ -198,7 +200,8 @@ void Hand::Ride(Game& g,Control& c,double dt)
         want*=Soft((v-4.)/5.);
     } else { along=false; road=-1; aims=false; }
     // He steers the way the road goes: then he gets at once what this bend takes.
-    const double first=car?std::max(First,want*asked>0.?std::min(std::abs(need),.8*most):0.):3.4;
+    fingers.keen=car?std::clamp(v/Brisk,1.,Keenest):1.;
+    const double first=car?std::max(First*fingers.keen,want*asked>0.?std::min(std::abs(need),.8*most):0.):3.4;
     double part=fingers.Step(bent,c.by,most,first,car?40.:16.,sharp,dt);
     want*=trust;
     pull=trust<.5?want:pull+std::clamp(want-pull,-13.*dt,13.*dt);

@@ -248,6 +248,9 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
         if(Game.OnVine()) { Now=Clip(EClip::Chute); Rise=0.; Lean=FMath::RadiansToDegrees(P.pitch); About=130.; }      // he hangs on a liana by his hands
         // Under the cable from his tree house: both hands on the bar, his legs trailing and kicking.
         if(Slides && (!FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"kabelbaan") || !FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"stadskabel") || !FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"schatkabel"))) { Now=Clip(EClip::Chute); Rise=0.; Lean=-20.-7.*FMath::Sin(C.Time*3.1); About=165.; Fade=.12; }
+    } else if(Game.blokken.Glijdt()) {
+        // Down the slide of ice on the island of blocks: he sits, and leans back.
+        Now=Clip(EClip::Ride); Rise=-SeatHeight*HeroTall+6.; Lean=-16.; About=SeatHeight; Fade=.25;
     } else if(Game.slaap.On() && Game.hoist<.4) {
         // In bed: flat on his back, his head on the pillow (IslandSlaap.h).
         Now=Clip(EClip::Idle); Fade=.3; About=BodyMiddle*HeroTall; Rise=11.*HeroTall-About; Lean=90.;
@@ -366,7 +369,7 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
     // His soles on the asphalt as it is drawn, a hand above the ground that the simulation knows. In the air that fades.
     const double Sole=Game.Swimming() || Game.space.trip==Spaceport::Floating?0.:RoadDeck.Rise(P.x,P.y,Game.Floor(P.x,P.y,P.z));
     SoleLift+=(Sole-SoleLift)*(Dt<=0. || !C.Hero.bSeen?1.:1.-FMath::Exp(-Dt*(Game.airborne?6.:26.)));
-    const bool OnFeet=!Slides && !Round && !Game.airborne && Game.airTime<=.06 && !Game.Swimming() && !Game.slaap.On() && Game.space.trip!=Spaceport::Floating;
+    const bool OnFeet=!Slides && !Round && !Game.blokken.Glijdt() && !Game.airborne && Game.airTime<=.06 && !Game.Swimming() && !Game.slaap.On() && Game.space.trip!=Spaceport::Floating;
     double Yaw=P.yaw,Z=P.z+SoleLift,Forward=0.,Aside=0.;
     HeroWeighs(Dt,Speed,OnFeet,SoleLift,Yaw,Z,Forward,Aside);
     const FRotator Turn(C.Tilt+Over+(OnFeet?0.:-FMath::RadiansToDegrees(M.squat)*.6)+Forward,FMath::RadiansToDegrees(Yaw+HeroSpin(Dt))+Round2,Aside);
@@ -637,7 +640,7 @@ void AIslandPilot::AnimateSealife(double Dt)
     TArray<FTransform> Now; TArray<FVector2f> Lines;
     // His own one goes first (IslandDieren.h): the others keep their places behind it.
     const auto HisOwn=[&](EAnimal Which,int Who,TArray<FTransform>& Here,TArray<FVector2f>& Zijden) { FTransform At; double Stroke=0.; if(DierZee(Who,At,Stroke)) { Here.Insert(At,0); Zijden.Insert(FVector2f(Play(Which,0,Stroke*Animals[int(Which)].Clips[0].Frames),.4f),0); } };
-    const auto Deep=[](double X,double Y) { return -Surface(X,Y); };
+    const auto Deep=[](double X,double Y) { return island::blok::Eiland::Boven(X,Y,3.)?0.:-Surface(X,Y); };      // nobody swims through the island of blocks
     // Whatever swims stays out of the line from the lens to him, as whatever flies does: a manta or a whale that went through the lens filled the whole
     // picture with black skin for a second. Never up out of the water for it.
     const auto Aside=[&](FVector At,double R) { const double Top=FMath::Max(At.Z,-.45*R); Game.dieren.Ruimt(At.X,At.Y,At.Z,R); At.Z=FMath::Min(At.Z,Top); return At; };

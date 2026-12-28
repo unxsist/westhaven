@@ -93,6 +93,7 @@ void AIslandPilot::AnimateIsland(double Dt)
     Dieren::Schim Beast; const bool Mount=Game.dieren.Schaduw(Beast) && !Beast.flies;          // on the back of an animal: they wait for all of that
     Pose Q=P; if(Mount) { Roads.rideLength=Beast.length; Roads.rideWidth=Beast.width; Q.x=Beast.x; Q.y=Beast.y; Q.z=Beast.z; Q.yaw=Beast.yaw; Q.speed=Beast.speed; }
     for(int i=0;i<int(Roads.gates.size()) && i<int(Crossings().size());i++) Roads.gates[i].shut=Game.rail.shut[i] || Game.rail.barrier[i]>.05;
+    WerfShow.Kleed.Traffic(*this);
     if(Dt>0.) Roads.Step(Dt,Q,Game.active==Foot && !Mount,Game.sound==Cue::Horn || Game.siren);
     if(T>=NextBind || Dt<=0. || Game.sound==Cue::Reset) BindTraffic(P);
     for(auto& Junction:Intersections) {

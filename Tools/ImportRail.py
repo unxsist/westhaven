@@ -320,6 +320,7 @@ wear("zand", "Concrete", (.246, .229, .184), .737, Rough=.95, Grey=.6, Pattern=.
 wear("sneeuw", "Paint", P, .358, (.93, .96, 1.02), Rough=.62, Pattern=.3, Deep=.6, Day=.06)
 wear("gras", "Turf", (.276, .293, .236), .82, Rough=.92, Grey=.4, Pattern=.9)
 wear("bord", "Paint", P, .358, Rough=.40, Deep=.2, Day=.05, Dark=.55)
+wear("nacht", "Paint", P, .358, Rough=.30, Deep=.25, Dark=1.5)                      # paint that shines by itself after dark: a ball, a gate, a sign that has to be seen from the sea
 
 
 def wall(slot, base, mean, span, packed, **more):

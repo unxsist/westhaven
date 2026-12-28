@@ -55,3 +55,9 @@
     {{"Zijspan","Sport"},Stand("oud/Stadspark",-37.3,37.5,1.32)},      // the park of the old city: somebody went for a picnic
     {{"Spuitwagen","Sport"},{at::VX(-462.0),at::VY(-23.0),Ground,2.62}},      // the yard of the fire station, beside its great-grandchildren
     {{"Harmonicabus","Sport"},Stand("piano/nieuw",0.0,-16.0,0.00)},      // the piano square of the new city
+    {{"Taxi","Sport"},{at::VX(411.),at::VY(-102.5),Ground,3.14}},      // before the doors of the hall of the airport
+    {{"Bus","Schoolbus","Van"},{at::VX(450.),at::VY(-102.5),Ground,3.14}},
+    {{"Mini","Sport"},{at::KX(-718.2),at::KY(22.4),Ground,1.57}},      // the parking place of the fair
+    {{"Kever","Sport"},{at::KX(-711.8),at::KY(22.4),Ground,1.57}},
+    {{"Dubbeldekker","Cessna172","Plane"},{206.,-1341.5,Ground,1.57}},      // his own hangar on the island of the airport, nose to the strip
+    {{"Skateboard","Sport"},{3694.7,93.2,Ground,.53}},      // the edge of the bowl on the island of sports

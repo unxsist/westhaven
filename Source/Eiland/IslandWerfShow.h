@@ -13,6 +13,7 @@
 #include "IslandSchijnShow.h"
 #include "IslandAardeShow.h"
 #include "IslandWindhalShow.h"
+#include "IslandKleedShow.h"
 class UStaticMeshComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
@@ -40,6 +41,7 @@ struct FWerfShow
     // His own picture while something carries him.
     double LookX=0.,LookY=0.,Still=9.,In=0.,Fov=76.,Arms=0.,Ease=0.; int Seat=-1; float HisRow=0.f;
     FVector From=FVector::ZeroVector,Eye=FVector::ZeroVector; FQuat FromTurn=FQuat::Identity; double FromFov=76.; bool bRiding=false;
+    FKleedShow Kleed;                                                     // the little train of the airport, propellers and gates of the new islands (IslandKleedShow.cpp)
     FTorenShow Tower;                                                     // the control tower and its gate of water (IslandTorenShow.cpp)
     FRoeiShow Draak;                                                      // the dragon boat and the bells (IslandRoeiShow.cpp)
     FSchijnShow Lampen;                                                   // the great lamps and their pictures on the clouds (IslandSchijnShow.cpp)

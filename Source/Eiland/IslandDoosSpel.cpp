@@ -31,7 +31,7 @@ struct FDoos
 // The pictures of the pause and the other screens, in the order of EAct. What is added there later is a number here until it gets a word.
 const char* const Pictures[]={"","terug","kies","kaartje","stap","soort","verf","verder","plaatsen","garage","opnieuw","weer","klok","stoppen","muziek","muis","stem","nog-eens",
     "kaart-plek","kaart-ga","kaart-loop","kaart-klus","kaart-zoom","kleren","lade","kledingstuk","tint","letter","gum","klaar","pijlen","weg","bouw","kaart-groep","winter","verhaal","kaart-prik","eigen-ogen",
-    "samen","samen-ga","samen-roep","samen-uit","samen-race","bank","wissel","samen-pret","samen-hand","samen-boek","samen-plak","potlood","beeld","taal","speeldoos","tekenen","wie","wie-kaart","wie-nieuw","wie-doe","wie-weg","wie-terug","lucht","voor-papa","papa-rij","papa-doe"};
+    "samen","samen-ga","samen-roep","samen-uit","samen-race","bank","wissel","samen-pret","samen-hand","samen-boek","samen-plak","potlood","beeld","taal","speeldoos","tekenen","wie","wie-kaart","wie-nieuw","wie-doe","wie-weg","wie-terug","lucht","voor-papa","papa-rij","papa-doe","blokken-alles"};
 
 void Buttons(TArray<FButton>& Out)
 {
@@ -130,6 +130,7 @@ void AIslandPilot::DoosKijk(double Real,const Control& C)
     S.wants=FMath::Max(C.go,C.brake); if(Walks) S.wants=FMath::Max(S.wants,FMath::Abs(C.steer));
     S.held=Game.Hauled() || Game.Playing() || Game.throne>0. || Game.riding>=0 || Game.hoist>0. || Game.Resting() || Game.Splashing() || Game.space.aboard || Game.autoLand || LaunchCam>=0. || Wreck.Show>0. ||
         Contest.stage==Contest::Grid || Contest.stage==Contest::Lights || (Walks && Game.shoving>.2) || Dusk();
+    S.over=wie::Over();
     S.reset=C.reset; S.moved=Game.sound==Cue::Reset && !C.reset && FMath::Max(FMath::Abs(P.x-D.Box.Now().x),FMath::Abs(P.y-D.Box.Now().y))>3.;
     if(Game.crash.lost!=D.Lost) { if(Game.crash.lost>=0) ++D.Blown; D.Lost=Game.crash.lost; }
     S.blasts=D.Blown; S.nets=Game.nets;
