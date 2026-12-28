@@ -7,6 +7,7 @@
 #include "IslandPotloodShow.h"
 #include "IslandPace.h"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "IslandSpelSport.h"
 #include "IslandStadionShow.h"
 #include "Animation/AnimationAsset.h"
@@ -85,27 +86,23 @@ void AIslandPilot::BeginPlay()
         ReelDir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Screenshots")/TEXT("Replay"));
         IFileManager::Get().MakeDirectory(*ReelDir,true);
     }
+    const bool bHad=bTest?FPaths::FileExists(bank::Folder()/TEXT("Westhaven.sav")):wie::Open();       // somebody played here before
+    FitScreen(bHad);
+    taal::Begin(bTest || bHad);
+    if(!WieEerst()) Bouwen();                            // first of all: who plays (IslandSpelersStart.cpp)
+}
+
+// The island of whoever plays, from the first stone to the first picture.
+void AIslandPilot::Bouwen()
+{
     // What he waits for, in the log: how long each part of the start took (WESTHAVEN_CLOCK, see also Build).
     FString Took; double Mark_=FPlatformTime::Seconds();
     const auto Part_=[&](const TCHAR* Name) { const double Now=FPlatformTime::Seconds(); Took+=FString::Printf(TEXT(" %s %.2f"),Name,Now-Mark_); Mark_=Now; };
-    FitScreen();
-    taal::Begin(bTest || FPaths::FileExists(bank::Folder()/TEXT("Westhaven.sav")));
     ShowLoading(0.);
+    wie::Here();                                         // the game that this one takes over from may go now
     FetchCast();
     Part_(TEXT("cast"));
-    // Half a thousand sounds and spoken lines are read while the island is built.
-    struct FHeard { FIslandSounds Sounds; FIslandVoice Voice; };
-    auto Hearing=Async(EAsyncExecution::Thread,[Folder=FPaths::ProjectContentDir()/TEXT("Sounds")]() mutable {
-        auto Out=MakeShared<FHeard>();
-#if WITH_EDITOR
-        // A package has its sounds beside the pak. The editor reads them straight from Art, so that new ones are heard without being copied.
-        const FString Fresh=FPaths::ProjectDir()/TEXT("Art/Sounds"); TArray<FString> Here, There;
-        IFileManager::Get().FindFiles(Here,*(Folder/TEXT("*.wav")),true,false); IFileManager::Get().FindFiles(There,*(Fresh/TEXT("*.wav")),true,false);
-        if(There.Num()>=Here.Num()) Folder=Fresh;
-#endif
-        Out->Sounds.Load(Folder); Out->Voice.Load(Folder);
-        return Out;
-    });
+    Listen();                                            // half a thousand sounds and spoken lines are read while the island is built
     {
         // The road over the quay to the cruise ship. The drive to his own house stays quiet.
         RoadPlan Quay; Quay.line=Drive(1); 
@@ -146,7 +143,7 @@ void AIslandPilot::BeginPlay()
     InitVuurwerk(); InitSporen();
     Wreck.Smoke.Init(this,3400,false);
     Wreck.Fire.Init(this,2600,true);
-    { const auto Heard=Hearing.Get(); Sounds=MoveTemp(Heard->Sounds); Voice=MoveTemp(Heard->Voice); }
+    Heard(true);
     Voice.Taal(taal::Nu()==taal::Engels);
     Voice.Volume=SavedVolume;
     Voice.SetMode(SavedSpeech);
@@ -155,17 +152,15 @@ void AIslandPilot::BeginPlay()
     Part_(TEXT("checks"));
     if(bTest && FParse::Param(FCommandLine::Get(),TEXT("IslandDump"))) { DumpWorld(); FPlatformMisc::RequestExit(false); }
     if(!bTest && !bReel) Sounds.Shuffle(FPlatformTime::Cycles());
-    Speaker->Mixer=Sounds.Mixer;
-    Voice.Mixer=Sounds.Mixer.Get();
     if(!bTest && !FParse::Param(FCommandLine::Get(),TEXT("IslandNoWake"))) { bWaking=true; Globe.Veil.Fall(99.,99.); }
     UpdateWorld(0.);
     UpdateSound();
-    if(!bTape && !bReel) Speaker->Start();       // the tape and the film ask the mixer themselves, a picture at a time
+    if(!bTape && !bReel && !Speaker->IsPlaying()) Speaker->Start();       // the tape and the film ask the mixer themselves, a picture at a time
     if(!bTest && !bank::Right()) QuietKeys(true);          // once is enough for two games side by side
     Part_(TEXT("first")); UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_CLOCK start:%s"),*Took);
     // The first time, or the first time since there is a story: how the Golden Star broke.
     const bool bNew=bStory && !Saga.started && !Saga.resting && Saga.done==0 && Saga.quest<0;
-    if(bNew && bank::Right()) {                              // the story is the child's, until he asks for it himself; and he is a grown-up in clothes of his own
+    if(bNew && !bTest && wie::Id()==spelers::Papa) {                              // the story is the child's, until he asks for it himself; and he is a grown-up in clothes of his own
         Saga.Rest(true,Game);
         if(Saga.look==Look()) { Saga.look.grown=1; Saga.look.head=7; Saga.look.top=6; Saga.look.lower=2; Saga.look.shoes=7; }
     }
@@ -176,7 +171,7 @@ void AIslandPilot::BeginPlay()
 
 // The whole screen at its own sharpness, wide screens included. Without this the engine starts
 // in a small picture and stretches it.
-void AIslandPilot::FitScreen()
+void AIslandPilot::FitScreen(bool bHad)
 {
     const auto Dial=[](const TCHAR* Name,float Value) {
         if(auto* Each=IConsoleManager::Get().FindConsoleVariable(Name)) Each->Set(Value,ECVF_SetByCode);
@@ -214,7 +209,7 @@ void AIslandPilot::FitScreen()
     Dial(TEXT("r.DynamicRes.MaxScreenPercentage"),88.f);
     Dial(TEXT("r.DynamicRes.OperationMode"),2.f);
     KeepTime();
-    grafiek::Begin(Whole.X,Whole.Y,FPaths::FileExists(bank::Folder()/TEXT("Westhaven.sav")));
+    grafiek::Begin(Whole.X,Whole.Y,bHad);
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_SCREEN %d x %d"),Whole.X,Whole.Y);
 }
 
@@ -223,6 +218,8 @@ void AIslandPilot::EndPlay(const EEndPlayReason::Type Why)
     if(bTest) QualityTiming(true);
     QuietKeys(false);
     StopChart();                                     // the painter uses what is about to go
+    DoosDicht(); wie::HoorDicht();
+    if(!bTest && wie::Id()==spelers::Nobody) { Sounds.Close(); if(Speaker) Speaker->Stop(); Super::EndPlay(Why); return; }      // he never chose: there is no game to put away
     Sounds.Close(); if(Speaker) Speaker->Stop();     // the sound card does not read our recordings any more
     Samen.Reset();                                   // his friends are told that he goes
     SaveDone();
@@ -243,10 +240,14 @@ Control AIslandPilot::ReadInput(double Dt)
     MouseStir=MouseStir*FMath::Exp(-Dt*7.)+FMath::Abs(MX)+FMath::Abs(MY);
     const bool Stirred=(MX!=0. || MY!=0.) && MouseStir>6.;       // more than a table that trembles
     // In the pause the cross is a click on the picture he has walked to.
-    const bool Click=Press(EKeys::LeftMouseButton)||(bHelp && !bGarage && !bDress && !bMap && !bSamen && Press(EKeys::Gamepad_FaceButton_Bottom)), RightClick=Press(EKeys::RightMouseButton);
+    const bool Tiles=(bHelp || bPapa) && !bGarage && !bDress && !bMap && !bSamen;      // the pause, and what is behind its gear
+    const bool Click=Press(EKeys::LeftMouseButton)||(Tiles && (Press(EKeys::Gamepad_FaceButton_Bottom) || (Wiel.bKeys && Press(EKeys::Enter)))), RightClick=Press(EKeys::RightMouseButton);
     const int Wheel=int(Press(EKeys::MouseScrollUp))-int(Press(EKeys::MouseScrollDown));
     // The sticks as the controller gives them, with the dead zone and the feel of IslandHandig.h: the engine's own takes a quarter off first.
-    const auto Raw=[&](FKey K) { return PC->PlayerInput?double(PC->PlayerInput->GetRawKeyValue(K)):0.; };
+    // A stick that has just chosen a picture on the wheel does nothing in the world before it has been let go.
+    const bool LMute=Wiel.Ring.Mutes(0), RMute=Wiel.Ring.Mutes(1);
+    const auto Bare=[&](FKey K) { return PC->PlayerInput?double(PC->PlayerInput->GetRawKeyValue(K)):0.; };
+    const auto Raw=[&](FKey K) { return (LMute && (K==EKeys::Gamepad_LeftX || K==EKeys::Gamepad_LeftY)) || (RMute && (K==EKeys::Gamepad_RightX || K==EKeys::Gamepad_RightY))?0.:Bare(K); };
     const hand::Two Walk=hand::Move(Raw(EKeys::Gamepad_LeftX),Raw(EKeys::Gamepad_LeftY)), Turns=hand::Round(Raw(EKeys::Gamepad_RightX),Raw(EKeys::Gamepad_RightY),hand::RightDead,hand::RightFull,1.5);
     const double Lx=Walk.x,Ly=Walk.y,Rx=Turns.x,Ry=Turns.y;
     const double RT=hand::Pull(Raw(EKeys::Gamepad_RightTriggerAxis)),LT=hand::Pull(Raw(EKeys::Gamepad_LeftTriggerAxis));
@@ -262,7 +263,7 @@ Control AIslandPilot::ReadInput(double Dt)
         Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_LeftThumbstick)||Press(EKeys::Gamepad_RightThumbstick)) bPad=true;
     const bool Wide=Contest.stage==Contest::Finished && Contest.since>2. && (!Contest.Shared() || Contest.racers.empty() || Contest.Podium()>1.8);
     const bool Building=Game.toybox.open || PenShow->Points();       // or the magic pencil; the toy box: the mouse points at the pictures and at the ground
-    if(InMenu() || Wide || Building) {
+    if(InMenu() || Wide || Building || Wiel.Busy()) {
         bMouseGo=bMouseStop=false;
         Pointer.X=FMath::Clamp(Pointer.X+MX*.8,0.,Desk.X);
         Pointer.Y=FMath::Clamp(Pointer.Y-MY*.8,0.,Desk.Y);
@@ -292,7 +293,12 @@ Control AIslandPilot::ReadInput(double Dt)
         }
         return Way;
     };
-    if(bHelp && bPad && !bGarage && !bDress && !bMap && !bSamen) { FVector2D Way=Steps(false); if(Way.IsNearlyZero()) Way=StickStep(); WalkFocus(Way); } else Focus=FZone();
+    // Over the pictures of the pause, of what is behind the gear and of the weather he walks with the cross or the stick, and as well with the arrows of the keyboard.
+    if(Tiles || Wiel.bSky) {
+        FVector2D Way=Steps(true); if(Way.IsNearlyZero()) Way=StickStep();
+        if(PointerAge<=0. && Stirred) Wiel.bKeys=false; else if(!bPad && !Way.IsNearlyZero()) Wiel.bKeys=true;
+        if(bPad || Wiel.bKeys) WalkFocus(Way);
+    } else { Focus=FZone(); Wiel.bKeys=false; }
     const bool Yes=Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom), No=Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||RightClick;
     if(bTitle) {
         // Whatever he presses, on goes the game.
@@ -301,6 +307,12 @@ Control AIslandPilot::ReadInput(double Dt)
         for(const FKey& Each:All) if(!Each.IsAxis1D() && !Each.IsAxis2D() && !Each.IsAxis3D() && !Each.IsTouch() && Press(Each)) { Intro.bGo=true; break; }
         return C;
     }
+    if(bWie) {
+        // The way out counts along, but for the moment in which one player goes and the other comes.
+        const bool bGoes=Wie->Page==FWieScherm::EPage::Going;
+        if(bGoes || !WayOut(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Hit(EAct::Back),Key(EKeys::Escape)||Key(EKeys::Gamepad_FaceButton_Right),Dt)) WieLees(PC,Dt);
+        return C;
+    }               // who plays (IslandSpelersScherm.cpp)
     if(bFilm) {
         Cinema.bSkip=Yes||No||Click||Press(EKeys::SpaceBar)||Press(EKeys::E)||Press(EKeys::Gamepad_Special_Right);
         return C;
@@ -316,8 +328,13 @@ Control AIslandPilot::ReadInput(double Dt)
         return C;
     }
     if(WayOut(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Hit(EAct::Back),Key(EKeys::Escape)||Key(EKeys::Gamepad_FaceButton_Right),Dt)) return C;
-    // The small button on the left, and the touchpad: the map, and "Samen" (IslandSamenPlay.cpp).
-    const int View=SamenView(PC,Dt); const bool PadMap=Press(bank::Touch())||View==1;
+    // The touchpad, Tab, and the small button on the left of the other sort of controller: the wheel, and out of every screen. On a PlayStation controller that small button is "Samen".
+    if(const int His=WielRead(C,PC,Bare(EKeys::Gamepad_LeftX),Bare(EKeys::Gamepad_LeftY),Bare(EKeys::Gamepad_RightX),Bare(EKeys::Gamepad_RightY),Dt)) {
+        if(His==2 && Wiel.bPen) { Wiel.bPen=false; C.pen.take=true; }
+        return C;
+    }
+    const bool bSony=bank::Sony(); const int View=bSony?SamenView(PC,Dt):0;
+    const bool Out=(Press(EKeys::Tab) && !Key(EKeys::LeftAlt))||Press(bank::Touch())||(!bSony && !(bHelp && bank::On()) && Press(EKeys::Gamepad_Special_Left));
     if(bMap) {
         const FVector2D Way=Steps(true);
         // The sun and the weather at the top of the map: the same two buttons as in the game.
@@ -326,7 +343,7 @@ Control AIslandPilot::ReadInput(double Dt)
         // The stick and the triggers for the pad, dragging and the wheel for the mouse.
         BrowseMap(Dt,FVector2D(Lx,-Ly),Wheel*.22+(RT-LT+Ry*.8)*Dt*1.9+(Hit(EAct::MapZoom)?Target.Value*.45:0.)+.3*(int(Press(EKeys::Equals)||Press(EKeys::Add))-int(Press(EKeys::Hyphen)||Press(EKeys::Subtract))),
             Yes||Press(EKeys::E)||Hit(EAct::MapGo),Press(EKeys::SpaceBar)||Press(EKeys::F)||Press(EKeys::Gamepad_FaceButton_Left)||Hit(EAct::MapWalk),
-            No||Press(EKeys::M)||Press(EKeys::Tab)||PadMap||Press(EKeys::Gamepad_Special_Right)||Hit(EAct::Back),Click,Key(EKeys::LeftMouseButton),FVector2D(MX,-MY)*.8,Way);
+            No||Press(EKeys::M)||Out||Press(EKeys::Gamepad_Special_Right)||Hit(EAct::Back),Click,Key(EKeys::LeftMouseButton),FVector2D(MX,-MY)*.8,Way);
         if(Hit(EAct::SamenGo)) SamenGo(Target.Value);
         return C;
     }
@@ -337,10 +354,11 @@ Control AIslandPilot::ReadInput(double Dt)
         const int Drawer=int(Press(EKeys::Gamepad_RightShoulder)||(!Naming && Press(EKeys::E)))-int(Press(EKeys::Gamepad_LeftShoulder)||(!Naming && Press(EKeys::Q)));
         const bool Turning=Key(EKeys::LeftMouseButton) && Target.Act==EAct::None;
         const bool Start=Press(EKeys::Gamepad_Special_Right), Goes=Start && (Naming || Wardrobe.bFirst); if(Goes && Naming) Wardrobe.Key=LetterCount-1;      // ready, whatever letter his hand is on
-        BrowseWardrobe(Dt,PC,Way,Yes||Goes,No||(!Naming && Press(EKeys::V))||(Start && !Goes),Drawer,(Turning?-MX*.012:0.)-Rx*Dt*2.6,Click);
+        BrowseWardrobe(Dt,PC,Way,Yes||Goes,No||(!Naming && Press(EKeys::V))||(Out && !Wardrobe.bFirst)||(Start && !Goes),Drawer,(Turning?-MX*.012:0.)-Rx*Dt*2.6,Click);
         return C;
     }
-    if(bSamen) { BrowseSamen(int(Steps(true).X)+int(StickStep().X),Yes||Press(EKeys::E),No||Press(EKeys::U)||Press(EKeys::M)||View==2||Press(EKeys::Gamepad_Special_Right)||Hit(EAct::Back),Click); return C; }
+    if(bSamen) { BrowseSamen(int(Steps(true).X)+int(StickStep().X),Yes||Press(EKeys::E),No||Press(EKeys::U)||Press(EKeys::M)||View==2||Out||Press(EKeys::Gamepad_Special_Right)||Hit(EAct::Back),Click); return C; }
+    if(bPapa) { PapaRead(PC,Lx,Ly,Dt); if(Out) PapaOpen(false); return C; }
     if(!bGarage && SamenRowOpen()) if(SamenRow(int(Steps(true).X)+int(StickStep().X),Yes||Press(EKeys::E)||Press(EKeys::SpaceBar),No||Hit(EAct::Back),Click)) return C;
     if(!bGarage && (SamenTap(PC,Dt) || Hit(EAct::Samen) || (View==2 && !bHelp))) { SamenPress(); return C; }
     if(Wide && (Yes||Click||Press(EKeys::E)||Press(EKeys::SpaceBar))) { Contest.since=99.; return C; }
@@ -353,7 +371,7 @@ Control AIslandPilot::ReadInput(double Dt)
         ButtonAge=0.;
         SaveProgress();
     }
-    const bool Shop=Press(EKeys::G)||Hit(EAct::Shop);
+    const bool Shop=Press(EKeys::G)||Hit(EAct::Shop)||(!InMenu() && Press(EKeys::Gamepad_DPad_Up));      // the arrow up: a car, on foot and in every ride, with the toy box and the pencil as well
     if(bGarage) {
         // Left and right pick a ride, up and down change family, X paints it.
         if(FMath::Abs(Lx)<.31 && FMath::Abs(Ly)<.31) bMenuStick=false;
@@ -377,14 +395,14 @@ Control AIslandPilot::ReadInput(double Dt)
         BrowseGarage(Dt,Move?Move:Along?Along:Hit(EAct::Step)?Target.Value:-Wheel,Jump,
             Press(EKeys::C)||Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Left),
             Press(EKeys::Enter)||Press(EKeys::E)||Press(EKeys::F)||Press(EKeys::Gamepad_FaceButton_Bottom)||Hit(EAct::Go)||Again,
-            Shop||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::Gamepad_Special_Right)||RightClick||Hit(EAct::Back));
+            Shop||Out||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::Gamepad_Special_Right)||RightClick||Hit(EAct::Back));
         return C;
     }
     if(Shop && !Contest.Active() && Game.splash<=0.) {
         OpenGarage();
         return C;
     }
-    const bool Browse=Press(EKeys::M)||Press(EKeys::Tab)||PadMap||Hit(EAct::Places);
+    const bool Browse=Press(EKeys::M)||Hit(EAct::Places);
     if(!bHelp || Browse) RestartProgress=0.;
     if(Browse && !Game.space.aboard) {
         OpenMap();
@@ -399,67 +417,26 @@ Control AIslandPilot::ReadInput(double Dt)
         RestartProgress=0.;
         return C;
     }
-    // The sky buttons: T or right on the pad for other weather, N or left for another time of day.
-    C.weather=Press(EKeys::T)||Hit(EAct::Weather);          // with a pad both are in the pause
-    C.clock=Press(EKeys::N)||Hit(EAct::Clock);
+    // The sky buttons: T for other weather, N for another time of day. On the wheel they are pictures.
+    C.weather=Press(EKeys::T);
+    C.clock=Press(EKeys::N);
     if (bHelp) {
-        // The toy box and the pencil have no key of their own to learn first: here they stand as a picture.
-        if(Hit(EAct::Toys) || Hit(EAct::Draw)) {
-            bHelp=false; RestartProgress=0.; if(Contest.Active()) return C;
-            if(Hit(EAct::Toys)) C.build=!Game.toybox.open; else C.pen.take=!Game.pencil.open;
-            return C;
-        }
-        if((Press(EKeys::H)||Hit(EAct::Repeat)) && !Saga.resting && Voice.Repeat()) {
+        const auto Shut=[&] { bHelp=false; RestartProgress=Wiel.Off=Wiel.Gear=0.; };
+        if(Press(EKeys::H) && !Saga.resting && Voice.Repeat()) {
             if(Lore.Line==Voice.Latest()) Lore.WordsTime=Lore.WordsLife;
-            bHelp=false;
-            RestartProgress=0.;
-            return C;
+            Shut(); return C;
         }
-        // Keep this inside Pause. The same shoulder button is turbo in play.
-        if(Press(EKeys::J)||Hit(EAct::Speech)) {
-            Voice.SetMode((Voice.Mode()+2)%3);
-            ButtonAge=0.;
-            SaveProgress();
-        }
-        // K or a click: how quickly the mouse looks around.
-        if(!bank::On() && (Press(EKeys::F)||Hit(EAct::Beeld))) { grafiek::Volgende(); ButtonAge=0.; }      // low, medium, high, ultra or by itself (IslandGrafiek.h)
-        if(Press(EKeys::Y)||Hit(EAct::Taal)) { taal::Volgende(); Voice.Taal(taal::Nu()==taal::Engels); taal::Borden(this); ButtonAge=0.; }      // Dutch or English (IslandTaal.h)
-        if(Press(EKeys::K)||Hit(EAct::Pace)) { MousePace=(MousePace+1)%3; ButtonAge=0.; SaveProgress(); }
-        // P or a click: the yellow arrows on or off.
-        if(Press(EKeys::P)||Hit(EAct::Arrows)) { Saga.guiding=!Saga.guiding; ButtonAge=0.; }
-        // I or a click: snow and Christmas on or off. O or a click: the story waits, or goes on. Then straight back to the game,
-        // so that he sees it happen.
-        const bool Cold=Press(EKeys::I)||Hit(EAct::Winter), Told=Press(EKeys::O)||Hit(EAct::Story);
-        if(Cold || Told) {
-            if(Cold) PullWinter(); else PullStory();
-            bHelp=false;
-            RestartProgress=0.;
-            return C;
-        }
-        if (C.weather || C.clock || RightClick || Hit(EAct::Resume) || Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Right)) {
-            bHelp=false;
-            RestartProgress=0.;
-            return C;
-        }
-        // A recovery tap should never clear the session's records, even in the menu.
-        const bool Presses=Key(EKeys::LeftMouseButton)||Key(EKeys::Gamepad_FaceButton_Bottom);
-        const bool StartHold=Press(EKeys::R)||Hit(EAct::Again);
-        const bool Held=Key(EKeys::R)||(Presses && Target.Act==EAct::Again);
-        RestartProgress=Held && (StartHold || RestartProgress>0.)?RestartProgress+Dt/1.2:0.;
-        if (RestartProgress>=1.) {
-            Game.Restart();
-            GarageShown=-1;
-            ViewYaw=0.; ViewPitch=-.18;
-            CameraWait=RestartProgress=0.;
-            Zoom=1.;
-            TripIndex=0;
-            bHelp=false;
-            ButtonAge=0.;
-        }
-        // No longer on Q: that is the key for his own seat now, and one press too many would have ended the game.
-        // With a pad it has to be held, like beginning again: one press too many in this menu is easily made.
-        const bool Off=Fingers.Quit.Step(bPad && Target.Act==EAct::Quit && Key(EKeys::Gamepad_FaceButton_Bottom),.9,Dt);
-        if (Press(EKeys::F10)||(bank::On() && bank::Leave(Press(EKeys::Gamepad_Special_Left),Key(EKeys::Gamepad_Special_Left),Dt))||Off||(Hit(EAct::Quit) && !bPad))
+        if(Hit(EAct::Wie)) { Shut(); WieSpeelt(); return C; }
+        // The story waits, or goes on; I: snow and Christmas. Then straight back to the game, so that he sees it happen.
+        if(Press(EKeys::I)) { PullWinter(); Shut(); return C; }
+        if(Press(EKeys::O)||Hit(EAct::Story)) { PullStory(); Shut(); return C; }
+        if(C.weather || C.clock || RightClick || Out || Hit(EAct::Resume) || (Press(EKeys::Enter) && !Wiel.bKeys)||Press(EKeys::Gamepad_FaceButton_Right)) { Shut(); return C; }
+        // Stopping has to be held, and so has the gear, by whatever he holds: one press too many in this menu is easily made.
+        const bool Presses=Key(EKeys::LeftMouseButton)||(bPad && Key(EKeys::Gamepad_FaceButton_Bottom))||(Wiel.bKeys && Key(EKeys::Enter));
+        const auto Holds=[&](EAct Act,double& Part,double Long) { Part=Presses && Target.Act==Act && (Click || Part>0.)?Part+Dt/Long:0.; if(Part<1.) return false; Part=0.; return true; };
+        const bool Off=Holds(EAct::Quit,Wiel.Off,1.);
+        if(Holds(EAct::Papa,Wiel.Gear,2.)) { Shut(); PapaOpen(true); return C; }
+        if(Press(EKeys::F10)||(bank::On() && bank::Leave(Press(EKeys::Gamepad_Special_Left),Key(EKeys::Gamepad_Special_Left),Dt))||Off)
         {
             if(bank::On()) bank::Stop(); else if(!Goodnight(true)) UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);
         }
@@ -479,6 +456,7 @@ Control AIslandPilot::ReadInput(double Dt)
     C.go=(Key(EKeys::W)||Key(EKeys::Up)||bMouseGo)?1.:Gas;
     C.brake=(Key(EKeys::S)||Key(EKeys::Down)||(bMouseStop && !Walking))?1.:Rem;
     C.steer=FMath::Clamp((Walking?Lx:hand::Steer(Raw(EKeys::Gamepad_LeftX)))+double(Key(EKeys::D)||Key(EKeys::Right))-double(Key(EKeys::A)||Key(EKeys::Left)),-1.,1.);
+    C.by=Key(EKeys::D)||Key(EKeys::Right)||Key(EKeys::A)||Key(EKeys::Left)?handje::Keys:C.steer!=0.?handje::Thumb:handje::Number;       // a tap on a key is a small correction (IslandHulp.h)
     // The button that shut a menu does nothing in the world before he has let it go.
     Fingers.Hush=Fingers.Hush && (Key(EKeys::Gamepad_FaceButton_Bottom)||Key(EKeys::Gamepad_FaceButton_Right));
     C.up=FMath::Clamp(double(Key(EKeys::SpaceBar)||(!Fingers.Hush && Key(EKeys::Gamepad_FaceButton_Bottom)))-
@@ -494,7 +472,7 @@ Control AIslandPilot::ReadInput(double Dt)
     // On a toy of the meadow the left button is the same as the space bar: he plays with his hand on the mouse.
     if(Game.spel.busy && Walking) { if(bMouseGo) { C.go=0.; C.up=1.; } C.jump|=Click && !Building; }
     if(C.use && Walking) SamenGreets();                                  // nothing here to do, and a friend over there: he waves
-    C.build=(Press(EKeys::B)||(Press(EKeys::Gamepad_DPad_Right) && !Building)) && !Contest.Active();
+    C.build=Press(EKeys::B) && !Contest.Active();
     C.whistle=Press(EKeys::X)||(Press(EKeys::Gamepad_DPad_Left) && !Building);
     C.horn=Press(EKeys::H)||Press(EKeys::MiddleMouseButton)||(!Building && (Press(EKeys::Gamepad_LeftShoulder)||(!Along && Press(EKeys::Gamepad_RightTrigger))));      // on foot the trigger throws, or calls
     if(Game.spel.busy && Walking && !Building) { C.jump|=Press(EKeys::Gamepad_RightTrigger); if(Key(EKeys::Gamepad_RightTrigger)) C.up=1.; }
@@ -539,6 +517,8 @@ void AIslandPilot::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if(bTest && !bReel) QualityTiming(false);
+    WieRobot(DeltaSeconds); if(!bWie && !bWaking && Intro.Stage>=5) wie::KoppenWeg();                              // -IslandWie: the test of the screen with the players
+    if(bWie && Wie->bFirst) { WieWacht(DeltaSeconds); return; }       // there is no island yet
     WatchEars();
     if(bank::Stopped() && !Goodnight(false)) {     // one of the two is done: both keep what they have and go
         static bool bGone=false;
@@ -551,8 +531,9 @@ void AIslandPilot::Tick(float DeltaSeconds)
     WatchCurtain(bTest?Dt:double(DeltaSeconds));
     if(bWaking) { Rouse(DeltaSeconds); return; }
     if(bSession) PlaySession(Dt);
-    Control Input;
-    { PACE(Input); if(!Dusk()) Input=ReadInput(Dt); }                // good night: his hands do nothing any more
+    Control Input; const double Real=Dt;
+    if(bFilm || bTitle || LaunchCam>=0. || InMenu()) WielShut();
+    { PACE(Input); if(!Dusk()) Input=ReadInput(Dt); else WielShut(); }                // good night: his hands do nothing any more
     if (bTest) {
         if (HandTest()) {}
         else if (bRailTest) RailTest();
@@ -566,12 +547,14 @@ void AIslandPilot::Tick(float DeltaSeconds)
     if (!InMenu()) {
         const double OldShow=Game.show,OldRescue=Game.delivered;
         { PACE(StageCrash); StageCrash(); }
-        Dt=Game.crash.Pace(Dt);       // a big bang is seen in slow motion for a moment
+        Dt=Game.crash.Pace(Dt)*Wiel.Ring.pace;       // a big bang is seen in slow motion for a moment, and so is everything while he looks at the wheel
+        if(Wiel.bSky && Wiel.Haste>0.) { Wiel.Haste-=Real; Game.SkyOn(Real*4.); }      // the weather he chose comes at once
+        if(Input.use && Game.active==Foot && !Boarding() && !Prompt().IsEmpty()) Wiel.DeedAge=0.;
         Contest.Before(Game,Input,Dt);
         Game.spel.Play().kart.Step(Game,Contest,Input,Dt);           // bananas and balloons on the kart track
         Chase.given=Input;
         Game.helper.Mix(Game,Input,Dt);                              // the hands of whoever rides along
-        TownJoins(Input);
+        TownJoins(Input); DoosVoor(Input);
         { PACE(Sim); Game.Step(Input,Dt); }
         Evening(Dt);
         if(Input.whistle && Game.active==Foot) HeroCalls();
@@ -583,9 +566,12 @@ void AIslandPilot::Tick(float DeltaSeconds)
     } else {
         if(bMap) MapGoesOn(Input,Dt);
         else if(!bFilm) DrawWay(0.);     // no arrow hangs still behind a menu
+        if(bWie) { Wie->Age+=Dt; Wie->PageAge+=Dt; Wie->NopeAge+=Dt; if(Wie->Page==FWieScherm::EPage::Going) WieGaat(DeltaSeconds); }
         Game.spel.Pause(Game); SamenShow(Dt);                   // his friends go on meanwhile
     }
+    WielAfter(Input,Real);
     { PACE(Samen); SamenSend(Dt); }
+    { PACE(Doos); DoosKijk(DeltaSeconds,Input); }                    // the black box remembers where something went wrong (IslandDoos.h)
     stir::Settle(bTest && IslandTune(TEXT("vegen"),0.)>0.);          // whatever moved and is left alone now stands still, also in the pause
     if(bTest) FilmFrame();
     { PACE(Narrate); Narrate(Dt); }
@@ -874,7 +860,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     if(Wet.WakeGone<.9) LayFoam(Wake,Wet.WakeX,Wet.WakeY,Wet.WakeYaw,.32+.68*Wet.WakeSize,(.25+.75*Wet.WakeSize)*FMath::Max(.02,Open));
     { FZeeView Zee(*this); WatchVuurwerk(); }
     { PACE(ChaseCamera); FDekView Aan1(*this,Game.aboard); ChaseCamera(Dt); }
-    { PACE(UpdateWeather); FZeeView Zee(*this); UpdateWeather(Dt); }
+    { PACE(UpdateWeather); FZeeView Zee(*this); UpdateWeather(Wiel.bSky && Wiel.Ring.pace>.01?Dt/Wiel.Ring.pace:Dt); }      // the row with the weather is open: that does not go slowly
     { PACE(UpdateSea); FZeeView Zee(*this); UpdateSea(Dt); }
     { FZeeView Zee(*this); UpdatePuddles(Dt); }
     { PACE(AnimateTale); FDekView Aan1(*this,Game.aboard); AnimateTale(Dt); }
@@ -1003,6 +989,7 @@ void AIslandPilot::PlaySounds()
 
     // Up among the stars there is no air to carry a sound: everything round him fades, the music plays on.
     if(SpaceSky>0.) Sounds.Hush(1.-SpaceSky);
+    if(Wiel.Ring.pace<1. && !Wiel.bSky) Sounds.Hush(.30+.70*Wiel.Ring.pace);      // the world goes slowly behind the wheel, and softly
     CrashSounds();
     // What just happened in the game. A cue with a recording no longer needs its beep.
     if(Game.sound==Cue::None || Game.time==CueStamp) return;
@@ -1105,9 +1092,10 @@ void AIslandPilot::CheckInput(Control& Input)
     case 30: Button(EKeys::R,true); break;
     case 31: Button(EKeys::R,false); break;
     case 32: Expect(Game.active==Foot); Button(bank::Touch(),true); break;
-    case 33: Expect(bMap && bPad); Button(bank::Touch(),false); break;
-    case 34: Button(EKeys::Gamepad_DPad_Right,true); break;
-    case 35: Expect(Globe.Pick>=0); Button(EKeys::Gamepad_DPad_Right,false); PickPlace(3,true); break;       // the airfield
+    case 33: Expect(Wiel.Ring.open && !bMap && bPad); Button(bank::Touch(),false); break;       // the wheel; the map is one of its pictures (all eight: IslandHandTest.cpp)
+    case 34: WielShut(); OpenMap(); break;
+    case 36: Button(EKeys::Gamepad_DPad_Right,true); break;
+    case 37: Expect(bMap && Globe.Pick>=0); Button(EKeys::Gamepad_DPad_Right,false); PickPlace(3,true); break;       // the airfield
     case 39: Button(EKeys::Gamepad_FaceButton_Bottom,true); break;
     case 40: Expect(!bMap && Game.Nearby()==Aircraft); Button(EKeys::Gamepad_FaceButton_Bottom,false); break;
     case 41: Button(EKeys::Gamepad_RightShoulder,true); break;
@@ -1131,15 +1119,16 @@ void AIslandPilot::CheckInput(Control& Input)
         }
         break;
     case 60: Expect(bHelp && !bPad); Button(EKeys::Escape,false); break;
+    case 61: PapaOpen(true); break;                       // beginning again is behind the gear, and has to be held
     case 62: Capture(TEXT("00-foot")); Button(EKeys::R,true); break;
-    case 66: Expect(RestartProgress>0. && bHelp); Button(EKeys::R,false); break;
+    case 66: Expect(RestartProgress>0. && bPapa && !bHelp); Button(EKeys::R,false); break;
     case 68:
-        Expect(RestartProgress==0. && Game.records[Jump]==173. && bHelp);
-        bPad=true; Focus={EAct::Again,0}; Button(EKeys::Gamepad_FaceButton_Bottom,true);
+        Expect(RestartProgress==0. && Game.records[Jump]==173. && bPapa);
+        bPad=true; Focus={EAct::PapaDoe,3}; Button(EKeys::Gamepad_FaceButton_Bottom,true);
         break;
-    case 90: Expect(bPad && bHelp && RestartProgress>.45); Capture(TEXT("00-hold")); break;
+    case 90: Expect(bPad && bPapa && RestartProgress>.45); Capture(TEXT("00-hold")); break;
     case 111:
-        Expect(!bHelp && Game.records[Jump]==0. && Game.active==Foot && RestartProgress==0.);
+        Expect(!bPapa && !bHelp && Game.records[Jump]==0. && Game.active==Foot && RestartProgress==0.);
         Button(EKeys::Gamepad_FaceButton_Bottom,false);
         break;
 
@@ -1171,15 +1160,17 @@ void AIslandPilot::CheckInput(Control& Input)
     // The menus with the pointer: pause, the map and the garage.
     case 240: Button(EKeys::Escape,true); break;
     case 241: Expect(bHelp); Button(EKeys::Escape,false); break;
-    case 244: Aim(EAct::Music); break;
+    case 242: PapaOpen(true); break;                      // music and how fast he looks round: behind the gear
+    case 244: Aim(EAct::PapaRij,1*16+1); break;
     case 245: Button(EKeys::LeftMouseButton,true); break;
-    case 246: Expect(Voice.Volume==1 && bHelp); Button(EKeys::LeftMouseButton,false); Voice.Volume=2; break;
-    case 247: Aim(EAct::Pace); break;
+    case 246: Expect(Voice.Volume==1 && bPapa); Button(EKeys::LeftMouseButton,false); Voice.Volume=2; break;
+    case 247: Aim(EAct::PapaRij,2*16+2); break;
     case 248: Button(EKeys::LeftMouseButton,true); break;
     case 249: Expect(MousePace==2); Button(EKeys::LeftMouseButton,false); MousePace=1; break;
-    case 250: Aim(EAct::Places); break;
-    case 252: Capture(TEXT("00-muis-pauze")); Button(EKeys::LeftMouseButton,true); break;
-    case 253: Expect(bMap && !bHelp); Button(EKeys::LeftMouseButton,false); Globe.Aim=Globe.Middle=FVector2D(Globe.Places[4].X,Globe.Places[4].Y); Globe.Zoom=Globe.ZoomAim=8.; break;      // near enough for the places to have stepped out of their bunch
+    case 250: Capture(TEXT("00-muis-papa")); Button(EKeys::Escape,true); break;
+    case 251: Expect(!bPapa && !bHelp); Button(EKeys::Escape,false); break;
+    case 252: Button(EKeys::M,true); break;
+    case 253: Expect(bMap && !bHelp); Button(EKeys::M,false); Globe.Aim=Globe.Middle=FVector2D(Globe.Places[4].X,Globe.Places[4].Y); Globe.Zoom=Globe.ZoomAim=8.; break;      // near enough for the places to have stepped out of their bunch
     case 257: Aim(EAct::MapPick,4); break;
     case 258: Button(EKeys::LeftMouseButton,true); break;
     case 259: Button(EKeys::LeftMouseButton,false); break;
@@ -1207,13 +1198,12 @@ void AIslandPilot::CheckInput(Control& Input)
     case 295: Expect(bHelp && !Saga.resting); Button(EKeys::Escape,false); Button(EKeys::O,true); break;
     case 296: Expect(!bHelp && Saga.resting); Button(EKeys::O,false); Saga.Rest(false,Game); Game.kerst.Pull(Game); Button(EKeys::Escape,true); break;
     case 297: Expect(bHelp); Button(EKeys::Escape,false); break;
-    case 300: Aim(EAct::Weather); break;
-    case 301: Button(EKeys::LeftMouseButton,true); break;
-    case 302: Expect(!bHelp && Input.weather); Button(EKeys::LeftMouseButton,false); break;
+    case 300: Button(EKeys::T,true); break;
+    case 301: Expect(!bHelp && Input.weather); Button(EKeys::T,false); break;
     case 306: Button(EKeys::Tab,true); break;
-    case 307: Expect(bMap); Button(EKeys::Tab,false); break;
+    case 307: Expect(Wiel.Ring.open && !bPad); Button(EKeys::Tab,false); break;
     case 309: Button(EKeys::RightMouseButton,true); break;
-    case 310: Expect(!bMap); Button(EKeys::RightMouseButton,false); break;
+    case 310: Expect(!Wiel.Ring.open && !bMap && Wiel.Ring.chosen<0); Button(EKeys::RightMouseButton,false); break;
     // The dressing room: another face, and out again.
     case 311: Button(EKeys::V,true); break;
     case 312: Expect(bDress); Button(EKeys::V,false); break;
@@ -1244,30 +1234,30 @@ void AIslandPilot::CheckInput(Control& Input)
     case 560: Expect(Game.active==Aircraft && Game.Player().vz>-20.); Button(EKeys::LeftMouseButton,false); break;
     // Check mute, guidance and the old save default using real input dispatch.
     case 561: Button(EKeys::Escape,true); break;
-    case 562: Expect(bHelp && Voice.Mode()==1); Button(EKeys::Escape,false); break;
-    case 563: Aim(EAct::Speech); break;
+    case 562: Expect(bHelp && Voice.Mode()==1); Button(EKeys::Escape,false); PapaOpen(true); break;
+    case 563: Aim(EAct::PapaRij,0); break;
     case 564: Button(EKeys::LeftMouseButton,true); break;
     case 565:
-        Expect(bHelp && Voice.Mode()==0 && Voice.Volume==2);
+        Expect(bPapa && Voice.Mode()==0 && Voice.Volume==2);
         Expect(!Voice.Say(TEXT("q_welkom_0"),0.,30.) && !Voice.Repeat());
         Button(EKeys::LeftMouseButton,false);
         break;
     case 566: Button(EKeys::J,true); break;
-    case 567: Expect(bHelp && Voice.Mode()==2); Button(EKeys::J,false); break;
-    case 568: bPad=true; Focus={EAct::Speech,0}; Button(EKeys::Gamepad_FaceButton_Bottom,true); break;
+    case 567: Expect(bPapa && Voice.Mode()==1); Button(EKeys::J,false); break;
+    case 568: bPad=true; Focus={EAct::PapaRij,2}; Button(EKeys::Gamepad_FaceButton_Bottom,true); break;
     case 569:
-        Expect(bHelp && bPad && Voice.Mode()==1 && !Input.boost);
+        Expect(bPapa && bPad && Voice.Mode()==2 && !Input.boost); Voice.SetMode(1);
         Button(EKeys::Gamepad_FaceButton_Bottom,false);
         Capture(TEXT("00-voice-pad"));
         break;
-    case 570: Focus={EAct::Repeat,0}; Button(EKeys::Gamepad_FaceButton_Bottom,true); break;
-    case 571: Expect(!bHelp && Voice.Talking()); Button(EKeys::Gamepad_FaceButton_Bottom,false); break;
+    case 570: Focus={EAct::PapaDoe,2}; Button(EKeys::Gamepad_FaceButton_Bottom,true); break;
+    case 571: Expect(!bPapa && !bHelp && Voice.Talking()); Button(EKeys::Gamepad_FaceButton_Bottom,false); break;
     case 573: Game.Restart(); Game.weather=Kept; bMoused=false; Walked=0.; break;
     default: if(InputFrame>=576 && InputFrame<InputTestLength()-1) CheckMaking(InputFrame-576,Input,Button,Axis,Expect,[&](int32 Value) { Aim(EAct::Build,Value); }); break;
     }
     if(InputFrame==InputTestLength()-1) {
         Expect(Game.active==Foot);
-        bPad=bHelp=bBrowse=bMap=bDress=false;
+        bPad=bHelp=bBrowse=bMap=bDress=bPapa=false; WielShut();
         Game.Restart();
         GarageShown=-1;
         Game.Recover();

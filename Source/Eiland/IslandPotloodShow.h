@@ -27,7 +27,7 @@ public:
     bool Points() const;                                                       // the mouse is a pencil now, not a head
     void Read(island::Control& C,APlayerController* PC,double Rx,double Dt);   // his hands; also for a robot
     void Update(double Dt);
-    void Above(double Dt,bool bMay);                                           // with the pencil in his hand the picture hangs higher: there is room to draw in
+    void Above(double Dt,bool bMay,double Much,bool bCut);                                           // with the pencil in his hand the picture hangs higher: there is room to draw in
     void Ride(double Dt,const FTransform& Before,double Angle);                // the picture on his own line
     void Hear();
     bool Seat(FTransform& At) const;                                           // under his hips
@@ -35,7 +35,6 @@ public:
     void Draw(FSketch& Sketch);                                                // the row with pictures
     static void Sign(const FSketch& Sketch,double X,double Y,double D,double Spin);     // the pencil itself
     void Offer(FSketch& Sketch,double X,double Y);                             // the big button for it in the toy box
-    void Coin(FSketch& Sketch,double X,double Y,double Angle,double Out) const;                // and the small one beside the map
     void Chart(const FSketch& Sketch,TFunctionRef<bool(double,double,FVector2D&)> On,double Least,double Night) const;       // what he drew, on both maps
     // Townspeople on his lines: where their hips are (or, if they stand and wait, their feet), how high their arms, and who it is.
     void Guests(TFunctionRef<void(const FTransform& At,double Arms,int Key,bool bStands)> See) const;
@@ -85,7 +84,8 @@ private:
     TArray<FYoung> Young; TMap<uint32,double> Births; double Clock=0.,Heard=0.;
     TArray<FVector2D> Heads;                                                     // where a train is running now
     island::pen::View View;
-    double Fulls=9.; island::sight::Track Over,Free1;
+    double Fulls=9.;
+    double Over=0.,Free1=-1.,Slip=0.,SlipV=0.; island::sight::Swivel Rise,Yield; island::sight::Track Hill; FVector Mid=FVector::ZeroVector,Aside=FVector::ZeroVector;      // how high the picture hangs (Above)
     double In=0.,HandX=0.,HandY=0.,FromFov=76.,Clear=0.,Turn=0.,Up=0.,Jolt=9.,Spark=0.,Clack=0.,Tune=0.;
     float Swell[16]={};
     FString Kept; int KeptOf=-1;

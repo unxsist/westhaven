@@ -110,3 +110,5 @@ runpy.run_path(str(Path(__file__).with_name("StadionBouw.py")))       # its buil
 # The crossings of the country roads (Art/Bruggen, made by Tools/bruggen). They wear the stone and wood of the great buildings.
 runpy.run_path(str(Path(__file__).with_name("BruggenArt.py")))
 runpy.run_path(str(Path(__file__).with_name("WonderArt.py")))         # what the hidden director puts on the stage (Tools/wonder)
+runpy.run_path(str(Path(__file__).with_name("Spelers.py")))           # the faces on the cards of who plays
+if Path(__file__).with_name("ImportWiel.py").exists(): runpy.run_path(str(Path(__file__).with_name("ImportWiel.py")))      # the pencil in the wheel

@@ -45,6 +45,7 @@
 #include "IslandZuidShow.h"
 #include "IslandDorpShow.h"
 #include "IslandHandig.h"
+#include "IslandWiel.h"
 #include "IslandGame.generated.h"
 
 class UCameraComponent;
@@ -128,8 +129,8 @@ public:
     island::Game Game;
     bool bPad = false;
     bool bHelp = false, bBrowse = false, bGarage = false;
-    bool bMap = false, bDress = false, bFilm = false, bTitle = false, bSamen = false;      // bSamen: the screen with his friends
-    bool InMenu() const { return bHelp || bBrowse || bGarage || bMap || bDress || bFilm || bTitle || bSamen; }
+    bool bMap = false, bDress = false, bFilm = false, bTitle = false, bSamen = false, bPapa = false;      // bSamen: the screen with his friends; bPapa: what is behind the gear
+    bool InMenu() const { return bHelp || bBrowse || bGarage || bMap || bDress || bFilm || bTitle || bSamen || bPapa || bWie; }
     static constexpr int ChartW=3072, ChartH=2560;
     static constexpr double ChartScale=2.9;                   // metres per pixel
     int32 TripIndex=0;
@@ -150,7 +151,7 @@ public:
     // In a menu it moves a pointer, and the dashboard tells what lies under it.
     enum class EAct : uint8 { None, Back, Go, Card, Step, Family, Paint, Resume, Places, Shop, Again, Weather, Clock, Quit, Music, Pace, Speech, Repeat,
                                 MapPick, MapGo, MapWalk, MapJob, MapZoom, Dress, Tab, Wear, Tone, Letter, Rub, Ready, Arrows, Leave, Build, MapBunch, Winter, Story, MapPoke, Seat,
-                                Samen, SamenGo, SamenCall, SamenOff, SamenRace, Sofa, Swap, SamenFun, SamenHand, SamenBook, SamenPlak, Pencil, Beeld, Taal, Toys, Draw };
+                                Samen, SamenGo, SamenCall, SamenOff, SamenRace, Sofa, Swap, SamenFun, SamenHand, SamenBook, SamenPlak, Pencil, Beeld, Taal, Toys, Draw, Wie, WieKaart, WieNieuw, WieDoe, WieWeg, WieTerug, Lucht, Papa, PapaRij, PapaDoe };
     struct FZone { EAct Act=EAct::None; int32 Value=0; FBox2D Area=FBox2D(ForceInit); };
     TArray<FZone> Zones;              // what can be clicked in the last picture, the top one last
     FZone Target;                     // what he points at
@@ -162,7 +163,7 @@ public:
     int SavedBears=0;                 // teddy bears from the fair, as they were saved last
     std::string SavedPet;             // his dog, as it was saved last
     bool bMouseGo=false, bMouseStop=false, bMoused=false;
-    void FitScreen();
+    void FitScreen(bool bHad);
     void QuietKeys(bool bQuiet);      // Windows' own Shift shortcuts (IslandKeys.cpp)
     FVector WorldPoint(const island::Pose& P) const;
     FString Prompt() const;
@@ -1180,6 +1181,13 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     void LoadProgress();
     void SaveProgress();
     void SaveDone();                                     // the last one is on the disk
+    // Who plays (IslandSpelers*.cpp). WieSpeelt: the pause asks for another player. SpelersPapa: behind the gear, putting players away and bringing them back.
+    void WieSpeelt(); void SpelersPapa();
+    TSharedPtr<struct FWieScherm> Wie; bool bWie=false;       // the screen itself, while it is there
+    bool WieEerst(); void WieWacht(double Real); void WieLees(class APlayerController* PC,double Dt); void WieKiest(int Id); void WieGaat(double Dt); void WieSluit(); void WieRobot(double Real);
+    void DoosVoor(const island::Control& C); void DoosKijk(double Real,const island::Control& C); void DoosDicht();        // the black box (IslandDoosSpel.cpp)
+    void Bouwen();                                       // the island, once it is known whose it is
+    void Listen(); bool Heard(bool bWait);               // the sounds: read on the side, and taken over
     void QualityChecks();
     TArray<double> TestTimes;
     double LastTestFrame=0.;
@@ -1217,10 +1225,27 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     int Puff=0;
     bool bMenuStick=false;
     // The controller: IslandHandig.h, IslandKnoppen.cpp. And the way out of every screen: IslandUitweg.cpp.
-    struct { island::hand::Look Look; island::hand::Run Run; island::hand::Held Back,Quit; bool Hush=false; } Fingers;
+    struct { island::hand::Look Look; island::hand::Run Run; island::hand::Held Back; bool Hush=false; } Fingers;
     FZone Focus;                                      // the picture of the pause that the d-pad stands on
     void WalkFocus(FVector2D Way); bool Boarding() const; const TCHAR* UseSign() const;
     int ScreensOpen() const; void ShutAll(const TCHAR* Why); bool WayOut(bool bBack,bool bHeld,double Dt); void WatchFocus(class APlayerController* PC,double Dt);
+    // One button, eight pictures (IslandWiel.h): IslandWielGame.cpp reads his hands and does what he chose, IslandWielShow.cpp draws it, IslandWielPapa.cpp is
+    // what is behind the gear of the pause. bSky: the weather and the hour as a row of pictures. bKeys: he walks over the pictures of a screen with the arrows.
+    struct FWiel {
+        island::wiel::Ring Ring; island::wiel::Laatst Last; island::wiel::Lessen Knows[2]; island::wiel::Vandaag Today, Kept;
+        bool bSky=false, bKeys=false, bTell=false, bPen=false, bInRide=false, bMuted=false; int Page=0, Cuts=0; double Haste=0., Went=0., Gear=0., Off=0., No=9., Again=9., Late=0., SkyAge=9.;
+        island::Control Goes; island::Vehicle Was=island::Foot; int NoWhich=-1; double DeedAge=9.; int Asks=-1;      // what he was doing when it opened, and in what he sat a moment ago
+        double Drawn=9.; FVector2D Middle=FVector2D(640.,340.), Reach=FVector2D(300.,230.);                          // how it lies on the desk, for the mouse
+        bool Busy() const { return Ring.open || bSky; }
+    } Wiel;
+    // 0: nothing of his; 1: the wheel or the weather has his hands, and C says how he goes on meanwhile; 2: something else happened, this picture is done.
+    int WielRead(island::Control& C,class APlayerController* PC,double Lx,double Ly,double Rx,double Ry,double Dt);
+    bool WielMay() const; bool WielCan(int Which) const; void WielDo(int Which,island::Control& C); void WielShut(); void WielSounds();
+    bool SkyRead(island::Control& C,class APlayerController* PC,double Lx,double Ly,double Dt); void SkyPick(int Which); int SkyNow() const;
+    bool PapaSees() const; int PapaNow(int Row1) const;
+    void PapaRead(class APlayerController* PC,double Lx,double Ly,double Dt); void PapaOpen(bool bOpen); void PapaPick(int Row1,int Value);
+    void WielAfter(const island::Control& C,double Dt);          // which buttons he used by himself, what he is busy with, and how long he has played
+    bool Knoppen() const { return Game.wens.invoer==1 || (Game.wens.invoer!=2 && bPad); }      // the pictures of buttons are those of a controller
     void WatchEars();                                 // which loudspeakers the game plays on (IslandOren.cpp)
     double ButtonAge=1.,ChimeAge=1.,RestartProgress=0.,ShelfAge=9.;
     FVector RestOffsets[4]{};
@@ -1921,7 +1946,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     void FetchCast();                                    // everybody's clothes and heads, before anybody asks for them
     // IslandTitle.cpp: the painted island while everything is built, then the name of the game over the real one.
     // Stage: 0 the painting, 1 the title, 2 the star closes, 3 behind it he is brought home, 4 it opens, 5 all over.
-    struct FTitle { int Stage=5; double Age=0., Load=0.; bool bGo=false, bFilm=false; island::Weather Outside; double Yaw=0., Pitch=0.; } Intro;
+    struct FTitle { int Stage=5; double Age=0., Load=0., Life=7.5; bool bGo=false, bFilm=false; island::Weather Outside; double Yaw=0., Pitch=0.; } Intro;
     void ShowLoading(double Part);                       // how far the building is, on the screen at once
     void HideLoading();
     void OpenTitle(bool bThenFilm);
@@ -1958,6 +1983,7 @@ public:
     UPROPERTY() TObjectPtr<UTexture2D> Sheet;
     UPROPERTY() TObjectPtr<UTexture2D> PlaySheet;
     UPROPERTY() TObjectPtr<UTexture2D> WorkSheet;
+    UPROPERTY() TObjectPtr<UTexture2D> PenSheet;            // the magic pencil as a sticker (Tools/ImportWiel.py)
     UPROPERTY() TObjectPtr<UTexture2D> HomeSheet;           // cake, pancakes, a suitcase ... (Dash::Hapje)
     bool bHomeAsked=false;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Albums;

@@ -418,7 +418,11 @@ void FSketch::Compass()
             compass::FPot Pot(*this); const FVector2D Br=compass::Aside(Way); Pot.Plain(Head+Way*11.*Q,Head+Br*10.*Q,Head-Br*10.*Q,Navy); Pot.Pour();
         }
     }
-    if(!Pawn->Contest.Active()) Key(Pad?TEXT("Touch"):TEXT("M"),X-70.,Y+80.,34.);
+    if(!Pawn->Contest.Active()) {
+        // The wheel, with its button. Until he has found it, it is large and hops.
+        const bool Knows=Pawn->Wiel.Knows[Pawn->bPad].Knows(wiel::HetWiel,Pawn->Wiel.Today.day); const double Grown=glass::Slide(glass::Id(455),Knows?0.:1.,5.), Hop=Grown*6.*FMath::Abs(FMath::Sin(Now*2.6))*FMath::Max(0.,FMath::Sin(Now*.7)), D=46.+20.*Grown;
+        WielSign(X-72.,Y+74.-Hop,D); Key(Pad?TEXT("Touch"):TEXT("Tab"),X-72.+D*.52,Y+74.+D*.36-Hop,26.+6.*Grown);
+    }
 }
 
 // Through the periscope or a telescope: round glass in a ring of brass, dark about it, and marks along the top that slide past as he looks round.
