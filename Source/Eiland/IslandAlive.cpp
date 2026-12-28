@@ -2,6 +2,7 @@
 // into the way he runs, a new movement starts from wherever he is, and on top of it he looks at what is interesting, blinks,
 // breathes, gets out of breath, leans, puts his feet on the slope he stands on, and cannot stand still for long. The bones go to
 // the card as a small texture of two rows, this picture and the one before, as those of his dog do.
+#include "IslandBlokShow.h"
 #include "IslandGame.h"
 #include "IslandStadionShow.h"
 #include "Camera/CameraComponent.h"
@@ -26,7 +27,7 @@ using namespace alive;
 struct FHeroAlive
 {
     FGang Gang;                              // his movements and his feet: IslandGang.inl
-    FHands Hands; int Throws=-1,Swings=-1; bool bMelon=false; int Stars=-1; FVector GripAt=FVector::ZeroVector, GripAxis=FVector::UpVector, BallAt=FVector::ZeroVector, CrownAt=FVector::ZeroVector, WandAt[2]{}, WandUp[2]{}; FQuat CrownTurn=FQuat::Identity; uint64 GripAge=0,CrownAge=0,WandAge=0;      // what his arms do on top of it: IslandGrijp.inl
+    FHands Hands; int Throws=-1,Swings=-1; bool bMelon=false; int Stars=-1,Blokken=-1; FVector GripAt=FVector::ZeroVector, GripAxis=FVector::UpVector, BallAt=FVector::ZeroVector, CrownAt=FVector::ZeroVector, WandAt[2]{}, WandUp[2]{}; FQuat CrownTurn=FQuat::Identity; uint64 GripAge=0,CrownAge=0,WandAge=0;      // what his arms do on top of it: IslandGrijp.inl
     FDuoHands Two; FVector3f Hips=FVector3f(0.f,0.f,0.f); double Phase=0.;      // with somebody else: IslandDuo.inl; where his hips were drawn; his own time of the steps when he is not as big as the boy
     FStance Left; bool bLeaves=false;                             // how he sat, for when he gets out
     FSeated Seat; int SitsIn=-1; FVector SeatAt, SeatPace, Felt=FVector::ZeroVector; int SeatFor=0; double SeatOff=0.;      // and how he sits: IslandZit.inl
@@ -391,6 +392,8 @@ template<class TStance,class TBody> void AIslandPilot::HandsBusy(int Doing,const
         A.Hands.Grab(FVector3f(Body.InverseTransformVectorNoScale(To)));
     }
     A.Stars=Game.stars;
+    // On the island of blocks he reaches for the block that he takes away or puts down.
+    { FVector To; const int N=BlokShow->Greep(To); if(A.Blokken>=0 && N!=A.Blokken && Afoot) A.Hands.Grab(FVector3f(Body.InverseTransformVectorNoScale(To-Body.TransformPosition(FVector(0.,0.,82.))))); A.Blokken=N; }
     // On the bench of the dragon boat both his hands hold the paddle (IslandRoeiShow.cpp).
     if(FVector Grip[2],Axis[2]; bRides && !bDress && RoeiHands(Grip,Axis)) {
         FSeated::All(S,Bones); W.bWands=W.bFree=true; W.Holds=EHolds::Nothing;
@@ -751,6 +754,7 @@ void AIslandPilot::Enliven(FPuppet& One,int Clip,double Frame,double Speed,doubl
         A.Hands.Held(Bones); A.GripAge=GFrameCounter;
         A.GripAt=Body.TransformPosition(FVector(A.Hands.Grip)); A.GripAxis=Body.TransformVectorNoScale(FVector(A.Hands.Axis)); A.BallAt=Body.TransformPosition(FVector(A.Hands.Ball(Bones)));
     }
+    if(!bOther && !bRides && !bDress && BlokShow->Op()) { const FQuat4f Hand=Bones.G[B::HandR]; BlokShow->InZijnHand(Body.TransformPosition(FVector(Bones.P[B::HandR]+Hand.RotateVector((B::Rest[B::Mi1R]-B::Rest[B::HandR])*1.6f))),Body.GetRotation()*FQuat(Hand)); }
     // ---- His hands where the wheel is, as he sees them from his own seat (IslandSeatShow.cpp).
     if(FVector Hold[2],Fingers[2],Thumbs[2]; bRides && !bDress && SeatShow.Big>0. && SeatHands(Hold,Fingers,Thumbs)) {
         const float W=float(FMath::SmoothStep(.25,.6,OwnSeat.in));

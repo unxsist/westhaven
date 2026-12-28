@@ -124,12 +124,13 @@ public:
     UPROPERTY() TArray<TObjectPtr<UObject>> SeatKeep;         // what the inside of his ride is made of (IslandSeatShow.cpp)
     UPROPERTY() TObjectPtr<class UMaterialInterface> GuiseWhite;     // of the eyes of a crate
     UPROPERTY() TObjectPtr<class UIslandPenShow> PenShow;     // his magic pencil (IslandPotloodShow.cpp)
+    UPROPERTY() TObjectPtr<class UIslandBlokShow> BlokShow;   // his island of blocks (IslandBlokShow.cpp)
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> NoordTide;      // the water that comes and goes over the mud flats of the north (before Game: what comes behind it is out of reach of the header tool)
     island::Game Game;
     bool bPad = false;
     bool bHelp = false, bBrowse = false, bGarage = false;
     bool bMap = false, bDress = false, bFilm = false, bTitle = false, bSamen = false;      // bSamen: the screen with his friends
-    bool InMenu() const { return bHelp || bBrowse || bGarage || bMap || bDress || bFilm || bTitle || bSamen; }
+    bool InMenu() const { return bHelp || bBrowse || bGarage || bMap || bDress || bFilm || bTitle || bSamen || bWie; }
     static constexpr int ChartW=3072, ChartH=2560;
     static constexpr double ChartScale=2.9;                   // metres per pixel
     int32 TripIndex=0;
@@ -150,7 +151,7 @@ public:
     // In a menu it moves a pointer, and the dashboard tells what lies under it.
     enum class EAct : uint8 { None, Back, Go, Card, Step, Family, Paint, Resume, Places, Shop, Again, Weather, Clock, Quit, Music, Pace, Speech, Repeat,
                                 MapPick, MapGo, MapWalk, MapJob, MapZoom, Dress, Tab, Wear, Tone, Letter, Rub, Ready, Arrows, Leave, Build, MapBunch, Winter, Story, MapPoke, Seat,
-                                Samen, SamenGo, SamenCall, SamenOff, SamenRace, Sofa, Swap, SamenFun, SamenHand, SamenBook, SamenPlak, Pencil, Beeld, Taal, Toys, Draw };
+                                Samen, SamenGo, SamenCall, SamenOff, SamenRace, Sofa, Swap, SamenFun, SamenHand, SamenBook, SamenPlak, Pencil, Beeld, Taal, Toys, Draw, Wie, WieKaart, WieNieuw, WieDoe, WieWeg, WieTerug, Blok };
     struct FZone { EAct Act=EAct::None; int32 Value=0; FBox2D Area=FBox2D(ForceInit); };
     TArray<FZone> Zones;              // what can be clicked in the last picture, the top one last
     FZone Target;                     // what he points at
@@ -162,7 +163,7 @@ public:
     int SavedBears=0;                 // teddy bears from the fair, as they were saved last
     std::string SavedPet;             // his dog, as it was saved last
     bool bMouseGo=false, bMouseStop=false, bMoused=false;
-    void FitScreen();
+    void FitScreen(bool bHad);
     void QuietKeys(bool bQuiet);      // Windows' own Shift shortcuts (IslandKeys.cpp)
     FVector WorldPoint(const island::Pose& P) const;
     FString Prompt() const;
@@ -176,7 +177,7 @@ private:
     friend struct FStadionShow; friend struct FRegieShow;
     friend struct FSketch;
     friend struct FWeideShow;
-    friend class UIslandPenShow;
+    friend class UIslandPenShow; friend class UIslandBlokShow;
     friend struct FSamen;
     friend struct samenbrug;
     void BuildWorld();
@@ -1180,6 +1181,12 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     void LoadProgress();
     void SaveProgress();
     void SaveDone();                                     // the last one is on the disk
+    // Who plays (IslandSpelers*.cpp). WieSpeelt: the pause asks for another player. SpelersPapa: behind the gear, putting players away and bringing them back.
+    void WieSpeelt(); void SpelersPapa();
+    TSharedPtr<struct FWieScherm> Wie; bool bWie=false;       // the screen itself, while it is there
+    bool WieEerst(); void WieWacht(double Real); void WieLees(class APlayerController* PC,double Dt); void WieKiest(int Id); void WieGaat(double Dt); void WieSluit(); void WieRobot(double Real);
+    void Bouwen();                                       // the island, once it is known whose it is
+    void Listen(); bool Heard(bool bWait);               // the sounds: read on the side, and taken over
     void QualityChecks();
     TArray<double> TestTimes;
     double LastTestFrame=0.;
@@ -1921,7 +1928,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     void FetchCast();                                    // everybody's clothes and heads, before anybody asks for them
     // IslandTitle.cpp: the painted island while everything is built, then the name of the game over the real one.
     // Stage: 0 the painting, 1 the title, 2 the star closes, 3 behind it he is brought home, 4 it opens, 5 all over.
-    struct FTitle { int Stage=5; double Age=0., Load=0.; bool bGo=false, bFilm=false; island::Weather Outside; double Yaw=0., Pitch=0.; } Intro;
+    struct FTitle { int Stage=5; double Age=0., Load=0., Life=7.5; bool bGo=false, bFilm=false; island::Weather Outside; double Yaw=0., Pitch=0.; } Intro;
     void ShowLoading(double Part);                       // how far the building is, on the screen at once
     void HideLoading();
     void OpenTitle(bool bThenFilm);

@@ -21,7 +21,9 @@ bool Sony();                                       // and it is one with a cross
 bool Five();                                       // of the PlayStation 5: the two small buttons have a sign instead of a name
 int Helper();                                      // a program that meddles with it: 1 Steam, 2 DS4Windows, 0 nobody
 bool Piped();                                      // a test plays with a controller that is no controller (-SonyPijp=)
-FString Folder();                                  // where he keeps what he did: the left half in Saved, his father in Saved/Papa
+FString Folder();                                  // where he keeps what he did: Saved/Spelers/<n>, his father in Saved/Papa (IslandSpelers.h). In a test: Saved
+void Plays(const FString& Folder);                 // somebody has been chosen
+void Again();                                      // this half stops and is started once more for somebody else (Tools/samen/starter); the other one plays on
 FIntRect Place();                                  // of this half, in points of the screen
 island::samen::Halves* Shared();                   // may be null
 

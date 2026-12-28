@@ -169,6 +169,7 @@ private:
     void Think();
     void Toybox();
     void ThinkFoot(); void ThinkWheels(); void ThinkWings(); void ThinkBoat();
+    int door=0;
     void Watch(const Control& given,const Pose& old,Vehicle rode,double splashing,bool carried,int railBits);
     void Report(const char* sort,const std::string& what,double again=12.,double weight=1.);
     bool Excused() const { return g.fair.Busy() || g.toybox.round.piece>=0 || g.space.Busy() || g.rail.aboard>=0 || g.riding>=0 || g.Splashing() || g.hoist>0. || (g.active!=Foot && g.crash.lost==g.active); }
@@ -503,7 +504,8 @@ void Episode::Watch(const Control& given,const Pose& old,Vehicle rode,double spl
     const bool foot=g.active==Foot,car=g.Driving();
     char text[240];
     // Somebody or something put him somewhere else: that is not a jump.
-    const bool moved=rode!=g.active || given.reset || given.use || splashing>0. || carried || g.riding>=0 || g.hoist>0. || g.space.Busy() || g.rail.aboard>=0 || g.fair.Busy();
+    const bool gate=g.blokken.door!=door; door=g.blokken.door;                 // through the gate of blocks, from his garden to the island or back
+    const bool moved=gate || rode!=g.active || given.reset || given.use || splashing>0. || carried || g.riding>=0 || g.hoist>0. || g.space.Busy() || g.rail.aboard>=0 || g.fair.Busy();
     const bool hopped=(railBits&(Railway::Hopped|Railway::Tossed|Railway::Left|Railway::Boarded))!=0;
     const double far=std::hypot(p.x-old.x,p.y-old.y),up=std::abs(p.z-old.z);
     const double pace=std::max({std::abs(old.speed),std::abs(p.speed),0.})+std::hypot(g.crash.kickX,g.crash.kickY);

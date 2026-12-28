@@ -1,8 +1,10 @@
 // What stands on the glass while he plays. Little, and large: while he goes there is the map and the speed, and what he is
 // asked to do; what he can do besides comes up when he stands still. Every screen that covers the picture has a file of its own.
 #include "IslandPaint.h"
+#include "IslandBlokShow.h"
 #include "ChartArt.inl"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "IslandSamenGame.h"
 #include "IslandSpelSport.h"
 #include "IslandPace.h"
@@ -33,7 +35,7 @@ struct FFirstSteps
         bRead=true;
         if(!bKeep || !GConfig) return;
         int32 Known=0;
-        GConfig->GetInt(TEXT("Westhaven"),bank::Right()?TEXT("FirstStepsPapa"):TEXT("FirstSteps"),Known,GGameUserSettingsIni);
+        GConfig->GetInt(TEXT("Westhaven"),wie::Steps(),Known,GGameUserSettingsIni);
         Able=uint32(Known);
     }
     void Learn(int Sort,bool bKeep)
@@ -41,7 +43,7 @@ struct FFirstSteps
         if(Able&(1u<<Sort)) return;
         Able|=1u<<Sort;
         if(!bKeep || !GConfig) return;
-        GConfig->SetInt(TEXT("Westhaven"),bank::Right()?TEXT("FirstStepsPapa"):TEXT("FirstSteps"),int32(Able),GGameUserSettingsIni);
+        GConfig->SetInt(TEXT("Westhaven"),wie::Steps(),int32(Able),GGameUserSettingsIni);
         GConfig->Flush(false,GGameUserSettingsIni);
     }
     // How far the hint is on the screen, from 0 to 1. `bQuiet`: there is room for it and he can use it.
@@ -352,6 +354,7 @@ void AIslandHUD::DrawHUD()
     ON_SCOPE_EXIT { Pen.Confetti(); Pen.Curtain(); };
     Pawn->Zones.Reset();
     Pawn->Desk=FVector2D(Pen.W,Pen.H);
+    if(Pawn->bWie) { Pen.WieBord(); return; }
     if(Pawn->bWaking || Pen.Nacht()) return;
     if(Pawn->bFilm) { Pen.Cinema(); return; }
     if(Pawn->bMap) { Pen.Chart(); return; }
@@ -367,6 +370,8 @@ void AIslandHUD::DrawHUD()
     if(G.toybox.open) { Pen.Toybox(); Pen.Tale(); return; }
     Pawn->PenShow->Draw(Pen);
     if(Pawn->PenShow->Points()) { Pen.Tale(); return; }
+    if(Pawn->BlokShow->Open()) { Pawn->BlokShow->Wand(Pen); Pen.Tale(); return; }
+    Pawn->BlokShow->Draw(Pen);
     Pen.Playing();
     Pawn->DrawAlbum(Canvas); Pawn->DrawBooth(Canvas);
 }
@@ -441,7 +446,7 @@ void FSketch::Playing()
         // Whoever has come some way in the story has walked and driven.
         const bool Keeps=!Pawn->bTest;
         if(Keeps && (Pawn->Saga.done || G.stars>0)) { FirstSteps.Read(true); FirstSteps.Able|=1u<<FFirstSteps::Walk|1u<<FFirstSteps::Drive; }
-        const bool Quiet=Speed<1. && !Carried && !Paired && !Launching && !Talking && !Racing && !G.airborne && !Pawn->Lore.Banners.Num() && !(G.yards.Claims(G) && (G.yards.Busy() || G.yards.Can(G)));
+        const bool Quiet=Speed<1. && !Pawn->BlokShow->Op() && !Carried && !Paired && !Launching && !Talking && !Racing && !G.airborne && !Pawn->Lore.Banners.Num() && !(G.yards.Claims(G) && (G.yards.Busy() || G.yards.Can(G)));
         const double Up=FirstSteps.Step(Which,Moves,Quiet,Keeps,FMath::Min(.1,double(Hud->GetWorld()->GetDeltaSeconds())));
         if(Up>0.) {
             const double In=FromSeat(), Y=H-60.-76.*In+110.*FMath::Square(1.-Up), X=FMath::Lerp(X0+280.,BesideDial(),In);

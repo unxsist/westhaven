@@ -1,6 +1,7 @@
 #pragma once
 
 // The simulation is independent of the renderer. Positions are metres, angles radians.
+#include "IslandSpeler.h"
 #include "IslandHockey.h"
 #include "IslandReis.h"
 #include "IslandDek.h"
@@ -25,6 +26,7 @@
 #include "IslandBuild.h"
 #include "IslandChassis.h"
 #include "IslandPotlood.h"
+#include "IslandBlok.h"
 #include "IslandSites.h"
 #include "IslandCityPlaces.h"
 
@@ -162,6 +164,7 @@ struct Control
     build::Making make{};                  // what he does with the toy box while it is open: IslandBuild.h
     pen::Hand pen{};                       // and with the magic pencil: IslandPotlood.h
     int grip = 0;                         // a controller has two buttons for what is one key: 1 the ride goes first, 2 only what stands here, never a ride
+    blok::Handen blok{};                  // and on the island of blocks: IslandBlok.h
 };
 
 // What the thing he is busy with asks of the camera. All zero: the ordinary picture behind him.
@@ -623,6 +626,7 @@ public:
     bool CanTow() const;
     Pose spray;
     Motion motion;
+    speler::Wensen wens;                  // how the one who plays likes it: the helping hand, the old feel (IslandSpeler.h)
     Framing framing;
     // Swimming. Water deeper than his chest lifts him off the bottom and he floats by himself.
     // He dives for as long as he holds the button, and there is no air to run out of.
@@ -786,6 +790,7 @@ public:
     Spel spel;           // the fair and the sports for two: IslandSpel.h
     Tocht tocht;         // the long adventure: the volcano from inside, the raft, wings, under water, climbing: IslandTocht.h
     Klein klein;         // one sip and he is as small as a mouse or as big as a tower: IslandKlein.h
+    blok::Eiland blokken;     // the island of blocks that he digs in and builds on: IslandBlok.h
     Words words;                               // what everybody's own things tell the other islands (IslandSamenWoord.h)
     void Tailwind(double seconds) { padBoost=std::max(padBoost,seconds); }      // a push in the back, as from a boost pad
 private:
@@ -793,6 +798,7 @@ private:
     friend struct wagen::Show;
     friend struct Helper;
     friend struct Klein;
+    friend struct blok::Eiland;
     void Interact();
     void Move(const Control& input, double dt);
     void Drive(const Control& input, double dt);

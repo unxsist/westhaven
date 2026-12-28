@@ -637,7 +637,7 @@ void AIslandPilot::AnimateSealife(double Dt)
     TArray<FTransform> Now; TArray<FVector2f> Lines;
     // His own one goes first (IslandDieren.h): the others keep their places behind it.
     const auto HisOwn=[&](EAnimal Which,int Who,TArray<FTransform>& Here,TArray<FVector2f>& Zijden) { FTransform At; double Stroke=0.; if(DierZee(Who,At,Stroke)) { Here.Insert(At,0); Zijden.Insert(FVector2f(Play(Which,0,Stroke*Animals[int(Which)].Clips[0].Frames),.4f),0); } };
-    const auto Deep=[](double X,double Y) { return -Surface(X,Y); };
+    const auto Deep=[](double X,double Y) { return island::blok::Eiland::Boven(X,Y,3.)?0.:-Surface(X,Y); };      // nobody swims through the island of blocks
     // Whatever swims stays out of the line from the lens to him, as whatever flies does: a manta or a whale that went through the lens filled the whole
     // picture with black skin for a second. Never up out of the water for it.
     const auto Aside=[&](FVector At,double R) { const double Top=FMath::Max(At.Z,-.45*R); Game.dieren.Ruimt(At.X,At.Y,At.Z,R); At.Z=FMath::Min(At.Z,Top); return At; };

@@ -776,6 +776,7 @@ Stadsgiraf|City Giraffe
 Havengiraf|Harbour Giraffe
 Heuvelgiraf|Hill Giraffe
 Eendenrivier|Duck River
+Blokkeneiland|Block Island
 Grote Spoorbrug|Great Rail Bridge
 Hoge Boog|High Arch
 Hoge Fjordbrug|High Fjord Bridge
@@ -1119,3 +1120,30 @@ Regenboog|Rainbow
 Gum|Eraser
 Vol! Gum eerst iets uit|Full! Rub something out first
 Houd vast en teken|Hold and draw
+WIE SPEELT ER?|WHO IS PLAYING?
+NIEUW|NEW
+Spelen|Play
+Kiezen|Choose
+WELKE KLEUR?|WHICH COLOUR?
+Kleur|Colour
+Haal terug|Bring back
+Vasthouden: weg|Hold: remove
+SPELERS|PLAYERS
+Rood|Red
+Groen|Green
+Blauw|Blue
+Oranje|Orange
+Paars|Purple
+Zeegroen|Teal
+Grote broer|Big brother
+Kleine broer|Little brother
+Grote zus|Big sister
+Kleine zus|Little sister
+Papa|Dad
+Mama|Mum
+Opa|Grandpa
+Oma|Grandma
+Vriend|Friend
+Vriendin|Best friend
+Piloot|Pilot
+Bouwer|Builder

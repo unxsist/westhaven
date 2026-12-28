@@ -1,4 +1,5 @@
 #include "IslandGame.h"
+#include "IslandBlokShow.h"
 #include "IslandStir.h"
 #include "IslandNaamklank.h"
 #include "IslandCityPlan.h"
@@ -7,6 +8,7 @@
 #include "IslandPotloodShow.h"
 #include "IslandPace.h"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "IslandSpelSport.h"
 #include "IslandStadionShow.h"
 #include "Animation/AnimationAsset.h"
@@ -85,27 +87,23 @@ void AIslandPilot::BeginPlay()
         ReelDir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Screenshots")/TEXT("Replay"));
         IFileManager::Get().MakeDirectory(*ReelDir,true);
     }
+    const bool bHad=bTest?FPaths::FileExists(bank::Folder()/TEXT("Westhaven.sav")):wie::Open();       // somebody played here before
+    FitScreen(bHad);
+    taal::Begin(bTest || bHad);
+    if(!WieEerst()) Bouwen();                            // first of all: who plays (IslandSpelersStart.cpp)
+}
+
+// The island of whoever plays, from the first stone to the first picture.
+void AIslandPilot::Bouwen()
+{
     // What he waits for, in the log: how long each part of the start took (WESTHAVEN_CLOCK, see also Build).
     FString Took; double Mark_=FPlatformTime::Seconds();
     const auto Part_=[&](const TCHAR* Name) { const double Now=FPlatformTime::Seconds(); Took+=FString::Printf(TEXT(" %s %.2f"),Name,Now-Mark_); Mark_=Now; };
-    FitScreen();
-    taal::Begin(bTest || FPaths::FileExists(bank::Folder()/TEXT("Westhaven.sav")));
     ShowLoading(0.);
+    wie::Here();                                         // the game that this one takes over from may go now
     FetchCast();
     Part_(TEXT("cast"));
-    // Half a thousand sounds and spoken lines are read while the island is built.
-    struct FHeard { FIslandSounds Sounds; FIslandVoice Voice; };
-    auto Hearing=Async(EAsyncExecution::Thread,[Folder=FPaths::ProjectContentDir()/TEXT("Sounds")]() mutable {
-        auto Out=MakeShared<FHeard>();
-#if WITH_EDITOR
-        // A package has its sounds beside the pak. The editor reads them straight from Art, so that new ones are heard without being copied.
-        const FString Fresh=FPaths::ProjectDir()/TEXT("Art/Sounds"); TArray<FString> Here, There;
-        IFileManager::Get().FindFiles(Here,*(Folder/TEXT("*.wav")),true,false); IFileManager::Get().FindFiles(There,*(Fresh/TEXT("*.wav")),true,false);
-        if(There.Num()>=Here.Num()) Folder=Fresh;
-#endif
-        Out->Sounds.Load(Folder); Out->Voice.Load(Folder);
-        return Out;
-    });
+    Listen();                                            // half a thousand sounds and spoken lines are read while the island is built
     {
         // The road over the quay to the cruise ship. The drive to his own house stays quiet.
         RoadPlan Quay; Quay.line=Drive(1); 
@@ -128,6 +126,7 @@ void AIslandPilot::BeginPlay()
     Game.paved=[this](double X,double Y,double Z) { if(Z>Surface(X,Y)+.04) return true; const double Up=RoadDeck.Rise(X,Y,Z); return Up>0. && Up>dorp::Voet(X,Y,Z,true)+.003; };      // the trodden snow, dust and clay of the villages stay soft: prints, dust, the sound of a step
     BeginTale();
     PenShow=NewObject<UIslandPenShow>(this); PenShow->RegisterComponent(); PenShow->Ready(this);
+    BlokShow=NewObject<UIslandBlokShow>(this); BlokShow->RegisterComponent(); BlokShow->Ready(this);
     LoadProgress();
     StartAtHome();
     Part_(TEXT("tale"));
@@ -146,7 +145,7 @@ void AIslandPilot::BeginPlay()
     InitVuurwerk(); InitSporen();
     Wreck.Smoke.Init(this,3400,false);
     Wreck.Fire.Init(this,2600,true);
-    { const auto Heard=Hearing.Get(); Sounds=MoveTemp(Heard->Sounds); Voice=MoveTemp(Heard->Voice); }
+    Heard(true);
     Voice.Taal(taal::Nu()==taal::Engels);
     Voice.Volume=SavedVolume;
     Voice.SetMode(SavedSpeech);
@@ -155,17 +154,15 @@ void AIslandPilot::BeginPlay()
     Part_(TEXT("checks"));
     if(bTest && FParse::Param(FCommandLine::Get(),TEXT("IslandDump"))) { DumpWorld(); FPlatformMisc::RequestExit(false); }
     if(!bTest && !bReel) Sounds.Shuffle(FPlatformTime::Cycles());
-    Speaker->Mixer=Sounds.Mixer;
-    Voice.Mixer=Sounds.Mixer.Get();
     if(!bTest && !FParse::Param(FCommandLine::Get(),TEXT("IslandNoWake"))) { bWaking=true; Globe.Veil.Fall(99.,99.); }
     UpdateWorld(0.);
     UpdateSound();
-    if(!bTape && !bReel) Speaker->Start();       // the tape and the film ask the mixer themselves, a picture at a time
+    if(!bTape && !bReel && !Speaker->IsPlaying()) Speaker->Start();       // the tape and the film ask the mixer themselves, a picture at a time
     if(!bTest && !bank::Right()) QuietKeys(true);          // once is enough for two games side by side
     Part_(TEXT("first")); UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_CLOCK start:%s"),*Took);
     // The first time, or the first time since there is a story: how the Golden Star broke.
     const bool bNew=bStory && !Saga.started && !Saga.resting && Saga.done==0 && Saga.quest<0;
-    if(bNew && bank::Right()) {                              // the story is the child's, until he asks for it himself; and he is a grown-up in clothes of his own
+    if(bNew && !bTest && wie::Id()==spelers::Papa) {                              // the story is the child's, until he asks for it himself; and he is a grown-up in clothes of his own
         Saga.Rest(true,Game);
         if(Saga.look==Look()) { Saga.look.grown=1; Saga.look.head=7; Saga.look.top=6; Saga.look.lower=2; Saga.look.shoes=7; }
     }
@@ -176,7 +173,7 @@ void AIslandPilot::BeginPlay()
 
 // The whole screen at its own sharpness, wide screens included. Without this the engine starts
 // in a small picture and stretches it.
-void AIslandPilot::FitScreen()
+void AIslandPilot::FitScreen(bool bHad)
 {
     const auto Dial=[](const TCHAR* Name,float Value) {
         if(auto* Each=IConsoleManager::Get().FindConsoleVariable(Name)) Each->Set(Value,ECVF_SetByCode);
@@ -214,7 +211,7 @@ void AIslandPilot::FitScreen()
     Dial(TEXT("r.DynamicRes.MaxScreenPercentage"),88.f);
     Dial(TEXT("r.DynamicRes.OperationMode"),2.f);
     KeepTime();
-    grafiek::Begin(Whole.X,Whole.Y,FPaths::FileExists(bank::Folder()/TEXT("Westhaven.sav")));
+    grafiek::Begin(Whole.X,Whole.Y,bHad);
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_SCREEN %d x %d"),Whole.X,Whole.Y);
 }
 
@@ -223,6 +220,7 @@ void AIslandPilot::EndPlay(const EEndPlayReason::Type Why)
     if(bTest) QualityTiming(true);
     QuietKeys(false);
     StopChart();                                     // the painter uses what is about to go
+    if(!bTest && wie::Id()==spelers::Nobody) { Sounds.Close(); if(Speaker) Speaker->Stop(); Super::EndPlay(Why); return; }      // he never chose: there is no game to put away
     Sounds.Close(); if(Speaker) Speaker->Stop();     // the sound card does not read our recordings any more
     Samen.Reset();                                   // his friends are told that he goes
     SaveDone();
@@ -261,7 +259,7 @@ Control AIslandPilot::ReadInput(double Dt)
     if(Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)||
         Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_LeftThumbstick)||Press(EKeys::Gamepad_RightThumbstick)) bPad=true;
     const bool Wide=Contest.stage==Contest::Finished && Contest.since>2. && (!Contest.Shared() || Contest.racers.empty() || Contest.Podium()>1.8);
-    const bool Building=Game.toybox.open || PenShow->Points();       // or the magic pencil; the toy box: the mouse points at the pictures and at the ground
+    const bool Building=Game.toybox.open || PenShow->Points() || BlokShow->Open();       // or the magic pencil; the toy box: the mouse points at the pictures and at the ground
     if(InMenu() || Wide || Building) {
         bMouseGo=bMouseStop=false;
         Pointer.X=FMath::Clamp(Pointer.X+MX*.8,0.,Desk.X);
@@ -301,6 +299,7 @@ Control AIslandPilot::ReadInput(double Dt)
         for(const FKey& Each:All) if(!Each.IsAxis1D() && !Each.IsAxis2D() && !Each.IsAxis3D() && !Each.IsTouch() && Press(Each)) { Intro.bGo=true; break; }
         return C;
     }
+    if(bWie) { WieLees(PC,Dt); return C; }               // who plays (IslandSpelersScherm.cpp)
     if(bFilm) {
         Cinema.bSkip=Yes||No||Click||Press(EKeys::SpaceBar)||Press(EKeys::E)||Press(EKeys::Gamepad_Special_Right);
         return C;
@@ -502,12 +501,12 @@ Control AIslandPilot::ReadInput(double Dt)
         Fingers.Run.Step(!Along && !Building && Press(EKeys::Gamepad_LeftThumbstick),Along?0.:Walk.Long(),Dt);
     if(Game.rail.aboard>=0 && Press(EKeys::Q)) RailSeatKey(true);                 // in the train: looking out of the window from his own seat, and back (IslandRailShow.cpp)
     // What the mouse, the right stick and the keys do to the view, and the view to the ride: IslandView.cpp.
-    PenShow->Read(C,PC,Rx,Dt);
+    PenShow->Read(C,PC,Rx,Dt); BlokShow->Read(C,PC,Dt);
     const hand::Two Round=Fingers.Look.Step(Building?0.:Raw(EKeys::Gamepad_RightX),Building?0.:Raw(EKeys::Gamepad_RightY),MousePace,Dt);
     if(Building) { if(Game.toybox.open) ReadMaking(C,PC,Rx,Dt); Chase.Look(Game,C,{},Dt); return C; }
     if(bScripted) return C;
     const double WasX=Chase.handX,WasY=Chase.handY;
-    Chase.Look(Game,C,{MX*.0022,MY*.0018,Round.x,Round.y,!Walking && (bMouseGo || bMouseStop),Wheel},Dt);
+    Chase.Look(Game,C,{MX*.0022,MY*.0018,Round.x,Round.y,!Walking && (bMouseGo || bMouseStop),BlokShow->Op()?0:Wheel},Dt);
     OwnSeat.Look(Game,Chase.handX-WasX,Chase.handY-WasY,Chase.Aiming(),Chase.yaw,Dt);
     OwnEyes.Look(Game,Chase.handX-WasX,Chase.handY-WasY,Dt);
     if(Game.fair.on==Park::Bumpers) C.steer*=seat::BumperSteer(OwnPerch.in);           // round his own eyes the bumper car turns more calmly
@@ -539,6 +538,8 @@ void AIslandPilot::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if(bTest && !bReel) QualityTiming(false);
+    WieRobot(DeltaSeconds); if(!bWie && !bWaking && Intro.Stage>=5) wie::KoppenWeg();                              // -IslandWie: the test of the screen with the players
+    if(bWie && Wie->bFirst) { WieWacht(DeltaSeconds); return; }       // there is no island yet
     WatchEars();
     if(bank::Stopped() && !Goodnight(false)) {     // one of the two is done: both keep what they have and go
         static bool bGone=false;
@@ -583,6 +584,7 @@ void AIslandPilot::Tick(float DeltaSeconds)
     } else {
         if(bMap) MapGoesOn(Input,Dt);
         else if(!bFilm) DrawWay(0.);     // no arrow hangs still behind a menu
+        if(bWie) { Wie->Age+=Dt; Wie->PageAge+=Dt; Wie->NopeAge+=Dt; if(Wie->Page==FWieScherm::EPage::Going) WieGaat(DeltaSeconds); }
         Game.spel.Pause(Game); SamenShow(Dt);                   // his friends go on meanwhile
     }
     { PACE(Samen); SamenSend(Dt); }
@@ -641,6 +643,7 @@ FString AIslandPilot::Prompt() const
         if(Game.spel.busy) return TEXT("");                          // the picture is full enough: his key is in it, and E is the way out as everywhere
         if(Game.company.Busy()) { const auto& With=Game.company.all[size_t(Game.company.host)]; return Game.company.aboard>5. && std::hypot(With.vx,With.vy)>6.?TEXT(""):TEXT("Uitstappen"); }      // on the way it leaves the picture alone
         if(Game.schat.Near(Game)) return TEXT("Openmaken!");
+        if(const TCHAR* Blok=BlokShow->Woord()) return Blok;
         if(Game.company.lift>=0) return TEXT("Meerijden");
         if(Game.company.paw>=0) return TEXT("Aaien");
         if(const TCHAR* Village=DorpWords()) return Village;
@@ -821,6 +824,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     UpdateShine(Dt);
     { PACE(UpdateToys); FZeeView Zee(*this); UpdateToys(Dt); UpdateMaking(Dt); }
     { PACE(Pencil); PenShow->Update(Dt); }
+    { PACE(Blokken); BlokShow->Update(Dt); }
     { PACE(UpdateCalls); FZeeView Zee(*this); UpdateCalls(Dt); }
     Prop->SetRelativeRotation(FRotator(0.,0.,Flying?T*1600.:24.));
     { PACE(AnimateIsland); FZeeView Zee(*this); AnimateIsland(Dt); }
@@ -842,7 +846,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     { PACE(AnimateFolk); AnimateHelms(); AnimateFolk(Dt); }
     { PACE(Samen); SamenShow(Dt); }                                          // friends aboard are drawn as he is: at the quay, and then along with her
     { PACE(SeatDress); FZeeView Zee(*this); SeatDress(Dt); MaatShow(Dt); }
-    { PACE(AnimateHero); FDekView Aan1(*this,Game.aboard); AnimateHero(Dt,Walking && !Gone && !(Game.space.trip==Spaceport::Floating && Ster.bRiding && Ster.Reach<.95)); }
+    { PACE(AnimateHero); FDekView Aan1(*this,Game.aboard); AnimateHero(Dt,Walking && !Gone && !(BlokShow->Op() && BlokShow->DichtBij<.75) && !(Game.space.trip==Spaceport::Floating && Ster.bRiding && Ster.Reach<.95)); }
     CarryTreats(Dt); AnimateLekker(Dt); AnimateKussen(Dt); AnimatePan(Dt); AnimateSlaap(Dt); AnimateStoep(Dt);
     { PACE(Spel); FZeeView Zee(*this); SpelShow(Dt); }
     { PACE(AnimatePet); FDekView Aan1(*this,Game.aboard); AnimatePet(Dt); }

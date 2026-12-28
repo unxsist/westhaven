@@ -163,7 +163,7 @@ void Chase::Look(const Game& g,Control& c,const Hand& in,double dt)
     if(looked) looks=std::max(looks,g.Hauled()?4.:lens::Honour);
     yaw=Wrap(yaw+dx); frame=Wrap(frame+dx);
     // Never at his toes and never at the sky. In the air the mouse also says up or down, and that needs room.
-    const double down=aloft || g.Swimming() || g.Sliding()?-1.05:-.7,high=aloft || g.Swimming() || g.Sliding() || g.Hauled()?.34:.2;
+    const double down=aloft || g.Swimming() || g.Sliding()?-1.05:g.blokken.loopt?-1.38:-.7,high=g.blokken.loopt?.95:aloft || g.Swimming() || g.Sliding() || g.Hauled()?.34:.2;
     if(dy!=0.) pitch=std::clamp(pitch+dy,std::min(down,pitch),std::max(high,pitch));
 
     // ---- A ride with the button held: it turns until it looks the same way. Only after he really pointed, and once it
@@ -562,7 +562,8 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
 
     // ---- Which way it looks.
     const bool push=std::hypot(std::clamp(given.go,0.,1.)-std::clamp(given.brake,0.,1.),given.steer)>.3;
-    const bool going=foot?push || falling:speed>1.2 || push;
+    const bool ijs=foot && g.blokken.Glijdt();
+    const bool going=foot?push || falling || ijs:speed>1.2 || push;
     if(going || aboard || g.framing.hold) looks=std::max(0.,looks-dt);
     ease=looks>0.?0.:std::min(1.,ease+dt/.55);
     const double follow=Soft(0.,1.,ease);
@@ -572,6 +573,7 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
         const double behind=std::abs(Wrap(p.yaw-yaw));
         drive=push?std::min(1.,drive+dt/(behind>2.2?.42:.2)):std::max(0.,drive-dt/.12);
         if(g.Sliding()) { goalYaw=p.yaw; k=3.; }
+        else if(ijs) { goalYaw=p.yaw; k=1.7; most=1.5; }                 // the slide on the island of blocks winds down the mountain: it comes along with him, slower than its bends
         else if(aboard) {
             // Along with the train round the bends, and back to the front after he looked around.
             const double rail=g.rail.aboard>=0?RailAt(g.rail.trains[size_t(g.rail.aboard)].s-g.rail.seat).yaw:p.yaw;

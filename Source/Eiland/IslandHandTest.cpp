@@ -4,6 +4,8 @@
 #include "IslandGame.h"
 #include "IslandInside.h"
 #include "IslandPotloodShow.h"
+#include "IslandBlokShow.h"
+#include "IslandBlokWereld.h"
 #include "IslandSamenBank.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
@@ -194,6 +196,7 @@ bool AIslandPilot::HandTest()
     if(Part.IsEmpty() || Part==TEXT("knoppen")) Buttons();
 
     if(Part.IsEmpty() || Part==TEXT("potlood")) Pencil1();
+#include "IslandHandBlok.inl"
 
     // What stands in the picture for whoever holds the keyboard, and for whoever holds a controller of the PlayStation 5: nobody presses anything wrong here, it is to look at.
     const auto Pictures=[&] {

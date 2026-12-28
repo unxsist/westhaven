@@ -1,5 +1,6 @@
 // The paper of the map: who paints it, when, and how it gets to the card without anybody noticing. See IslandChartRoom.h.
 #include "IslandChartRoom.h"
+#include "IslandSamenBank.h"
 #include "Async/Async.h"
 #include "Async/ParallelFor.h"
 #include "Engine/Texture2D.h"
@@ -97,7 +98,7 @@ void FChartRoom::AddReferencedObjects(FReferenceCollector& Collector)
 namespace chartroom
 {
 constexpr uint32 Mark=0x3154524bu;
-FString Drawer() { return FPaths::ProjectSavedDir()/TEXT("Kaart/Blad.bin"); }
+FString Drawer() { return bank::Folder()/TEXT("Kaart/Blad.bin"); }          // of whoever plays: the sheet shows what he built
 // Which land it is: another island, another number.
 uint32 Land()
 {

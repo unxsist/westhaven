@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "TextureResource.h"
 
+namespace island::spelers { struct Card; }
 namespace bank { bool Sony(); bool Five(); }       // he holds a controller of the PlayStation sort (IslandSamenBank.h)
 
 inline FLinearColor Ink(uint32 Rgb,float Alpha=1.f)
@@ -402,6 +403,13 @@ struct FSketch
     void Pause();            // IslandPause.cpp
     void Trips();            // and the old list of trips
     void Curtain();          // IslandTitle.cpp: the picture while the island wakes up, and the moment with the logo after it
+    void Weg(double Alpha,double Part) const;           // the road under the painting, with a car on it as far as Part
+    // Who plays (IslandSpelersScherm.cpp).
+    void WieBord(); void WieWeg(); void WieLijst(double Ease) const; void WieGezicht(const island::spelers::Card& C) const;
+    void WieKaart(const island::spelers::Card& C,double X,double Y,double K,double Up,double Alpha,bool bMine) const;
+    static TArray<TPair<int,FLinearColor>> KopLagen(const island::Look& L,double Alpha);       // what a face is made of: which picture of the sheet, in which colour
+    void Kop(const island::Look& L,double X,double Y,double D,FLinearColor Rim,double Alpha=1.) const;       // somebody's head as he dressed it, in a round frame
+    void Dashes(double X,double Y,double A,double B,double R,double Wide,FLinearColor Color) const;
     void Meters(bool Launching);        // IslandHUD.cpp: speed, height, depth
     void RailBoard(bool Shown);         // IslandRailHud.cpp: the buttons in the train
     // The button for his own seat: a steering wheel while he sees his ride from behind, his ride while he looks out of it.

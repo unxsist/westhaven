@@ -1,10 +1,12 @@
 #include "IslandGame.h"
+#include "IslandBlokShow.h"
 #include "IslandThuis.h"
 #include "IslandFittings.h"
 #include "IslandPotloodShow.h"
 #include "IslandLock.h"
 #include "IslandWay.h"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -25,7 +27,6 @@ using namespace island;
 namespace
 {
 FLinearColor Shade(int C) { return FLinearColor::FromSRGBColor(FColor((C>>16)&255,(C>>8)&255,C&255)); }
-FString SaveFile() { return bank::Folder()/TEXT("Westhaven.sav"); }
 UE::Tasks::FPipe SavePipe{TEXT("WesthavenSave")};
 
 // The catalogue knows one track and one wheel for each model. These were built with more: half the track in front
@@ -420,9 +421,11 @@ void AIslandPilot::LoadProgress()
 {
     SavedStars=Game.stars; SavedBest=0.; SavedPet=Game.pet.Pack();
     for(double Best:Game.records) SavedBest+=Best;
+    if(!bTest) Game.wens.hulp=speler::Gewoon;      // a save from before the helping hand, or none at all: a light hand
     FString Text;
-    if(bTest || !FFileHelper::LoadFileToString(Text,*SaveFile())) return;
+    if(bTest || !wie::Read(Text)) return;
     ReadProgress(Text);
+    SavePipe.Launch(TEXT("WesthavenKopie"),[] { wie::Keep(); },UE::Tasks::ETaskPriority::BackgroundNormal);          // the copy of this evening, once
 }
 
 // The text of a save (see SaveProgress) back into the game. Lists only ever grow at their end, so an older,
@@ -513,6 +516,8 @@ void AIslandPilot::ReadProgress(const FString& Text)
             Game.pet.Unpack(TCHAR_TO_UTF8(*Value.Left(64)));
         } else if(Key==TEXT("stadion")) {
             Game.stadion.Read(TCHAR_TO_UTF8(*Value.Left(64)));                                        // cups, goals, matches, his number and his team
+        } else if(Key==TEXT("speler")) {
+            Game.wens.Read(TCHAR_TO_UTF8(*Value.Left(64)));                                          // how he likes it: the helping hand, the feel of the rides
         } else if(Key==TEXT("ride")) {
             for(int i=0;i<Shelf.Num();i++) if(Value==ModelAt(Shelf[i]).id) ShelfIndex=i;
         }
@@ -526,7 +531,7 @@ void AIslandPilot::ReadProgress(const FString& Text)
     UE_LOG(LogTemp,Display,TEXT("ISLAND_SAVE stars %d of %d, xp %d, done %u, calls %d, story %d chars"),Game.stars,Total,Saga.xp,unsigned(Saga.done),SavedCalls,Lore.Saved.Len());
 }
 
-void AIslandPilot::SaveDone() { SavePipe.WaitUntilEmpty(); }
+void AIslandPilot::SaveDone() { if(BlokShow) BlokShow->Keep(true); SavePipe.WaitUntilEmpty(); if(!bTest) wie::Note(); }
 
 void AIslandPilot::SaveProgress()
 {
@@ -538,16 +543,13 @@ void AIslandPilot::SaveProgress()
     if(!bTest && Lore.SaveAge>2.) { Lore.SaveAge=0.; Tale=UTF8_TO_TCHAR(Saga.Pack().c_str()); }
     const bool Built=!bTest && Game.toybox.edits!=Making.Saved && Making.SaveAge>1.5;      // not for every stone of a row
     const FString Labour=UTF8_TO_TCHAR(Game.yards.Pack().c_str());
-    if(bTest || (!Built && SaveMore()==SavedMore && Tale==Lore.Saved && Labour==Workshop.Saved && Game.stars==SavedStars && Best==SavedBest && Calls==SavedCalls && Voice.Volume==SavedVolume && Voice.Mode()==SavedSpeech && MousePace==SavedPace && Game.pet.Pack()==SavedPet && Game.fair.treats.bears==SavedBears && Game.dinos.Pack()==SavedDino && Game.kerst.Save()==SavedKerst)) return;
+    if(bTest || bWaking || wie::Id()==spelers::Nobody || (!Built && SaveMore()==SavedMore && Tale==Lore.Saved && Labour==Workshop.Saved && Game.stars==SavedStars && Best==SavedBest && Calls==SavedCalls && Voice.Volume==SavedVolume && Voice.Mode()==SavedSpeech && MousePace==SavedPace && Game.pet.Pack()==SavedPet && Game.fair.treats.bears==SavedBears && Game.dinos.Pack()==SavedDino && Game.kerst.Save()==SavedKerst)) return;
     Lore.Saved=Tale; Workshop.Saved=Labour; SavedMore=SaveMore();
     Making.Saved=Game.toybox.edits; Making.SaveAge=0.;
     SavedStars=Game.stars; SavedBest=Best; SavedCalls=Calls; SavedVolume=Voice.Volume; SavedSpeech=Voice.Mode(); SavedPace=MousePace; SavedPet=Game.pet.Pack(); SavedBears=Game.fair.treats.bears; SavedDino=Game.dinos.Pack(); SavedKerst=Game.kerst.Save();
     // On the side, because a disk that wakes up can take a tenth of a second. First beside the old one, so that there is
     // always a whole one even if the power goes; one after the other, so that the last one stays.
-    SavePipe.Launch(TEXT("WesthavenSave"),[Text=ProgressText(Tale),File=SaveFile()] {
-        const FString Wet=File+TEXT(".new");
-        if(!FFileHelper::SaveStringToFile(Text,*Wet) || !IFileManager::Get().Move(*File,*Wet,true,true)) FFileHelper::SaveStringToFile(Text,*File);
-    },UE::Tasks::ETaskPriority::BackgroundNormal);
+    SavePipe.Launch(TEXT("WesthavenSave"),[Text=ProgressText(Tale)] { wie::Write(Text); },UE::Tasks::ETaskPriority::BackgroundNormal);
 }
 
 // Whoever has something to keep writes one line here and reads it above under the same key: nothing else has to change for it.
@@ -571,6 +573,8 @@ FString AIslandPilot::SaveMore() const
     S+=FString::Printf(TEXT("lijn=%s\n"),*PenShow->Saved());                                // what he drew with the magic pencil
     if(Game.klein.knopen || Game.klein.rondje>0.) S+=FString::Printf(TEXT("klein=%u,%.2f\n"),Game.klein.knopen,Game.klein.rondje);      // golden buttons and his best race as small as a mouse
     if(Saga.far[0] || Saga.far[1]) S+=FString::Printf(TEXT("plekken=%llu,%llu\n"),Saga.far[0],Saga.far[1]);       // the places of the archipelago that he found
+    if(wie::Id()!=spelers::Nobody) S+=FString::Printf(TEXT("wie=%s\n"),UTF8_TO_TCHAR(spelers::Wie(wie::Kleur(),wie::Zelf()).c_str()));      // the colour of his card, and a name if he has one (IslandSpelers.h)
+    S+=FString::Printf(TEXT("speler=%s\n"),UTF8_TO_TCHAR(Game.wens.Pack().c_str()));          // how he likes it (IslandSpeler.h)
     return S;
 }
 
