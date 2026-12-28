@@ -41,5 +41,6 @@ constexpr Rit Ritten[]={
     {"Luchtschip",Silent,0.,wagen_luchtschip,.26,.42,.8,1.15,0.,true,false},   {"Jetpack",Silent,0.,wagen_jetpack,.22,.46,.8,1.2,0.,false,false},
     {"Drone",drone,.85,-1,0.,0.,1.,1.,0.,false,false},                         {"Schotel",Silent,0.,wagen_ufo_zoem,.28,.44,.75,1.4,0.,true,false},
     {"Zijspan",twin,.9,-1,0.,0.,1.,1.,.8,false,false},                         {"Spuitwagen",vracht,.95,-1,0.,0.,1.,1.,1.1,false,true},
-    {"Harmonicabus",vracht,.9,-1,0.,0.,1.,1.,1.1,true,true}};
+    {"Harmonicabus",vracht,.9,-1,0.,0.,1.,1.,1.1,true,true},                   {"Blokkenwagen",trekker,.9,-1,0.,0.,1.,1.15,.9,true,true},
+    {"Blokkenrobot",Silent,0.,wagen_hover,.05,.13,.7,1.1,0.,true,false}};
 int RitOf(const Model& m) { int i=0; for(const Rit& r:Ritten) { if(!std::strcmp(m.id,r.id)) return i; i++; } return -1; }

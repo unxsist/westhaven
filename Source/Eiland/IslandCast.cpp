@@ -2,6 +2,7 @@
 // the sea. Their movements live in textures (see IslandHero.inl); here it is decided who does
 // what, and one movement flows into the next.
 #include "IslandGame.h"
+#include "IslandBlokShow.h"
 #include "IslandPotloodShow.h"
 #include "IslandThuis.h"
 #include "IslandSamenGame.h"
@@ -396,7 +397,8 @@ FTransform AIslandPilot::RideBody() const
     if(const FRig* Own=RigOf(Game.active); Own && Own->Root) {
         // The cab of the excavator turns, and he turns along.
         if(Own->Kind==Work::Digger && Own->Limb[limb::House]) return Own->Limb[limb::House]->GetComponentTransform();
-        return Own->Body?FTransform(-Own->Rest)*Own->Body->GetComponentTransform():Own->Root->GetComponentTransform();
+        FTransform Kop; const bool bKop=BlokShow && BlokShow->Rit && BlokShow->Rit->Hoofd(Own->Root,Game.Ride().id,true,Kop);      // he sits in the head of the block robot
+        return bKop?Kop*Own->Body->GetComponentTransform():Own->Body?FTransform(-Own->Rest)*Own->Body->GetComponentTransform():Own->Root->GetComponentTransform();
     }
     const int Story=Game.active==Trail?0:Game.active==Striker?1:Game.active==Rally?2:Game.active==Rio?3:-1;
     return Story>=0 && Bodies[Story]?FTransform(-RestOffsets[Story])*Bodies[Story]->GetComponentTransform():Ride;

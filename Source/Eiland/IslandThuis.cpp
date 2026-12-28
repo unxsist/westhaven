@@ -564,17 +564,17 @@ void AIslandPilot::AnimateLiner(double Dt)
         const double Ends[2]={54.8,74.2};
         TArray<FTransform> Now2; Now2.Reserve(16);
         for(int e=0;e<2;e++) for(int i=0;i<8;i++) Now2.Add(FTransform(FRotator::ZeroRotator,(Ship+FVector(-1.-9.1+2.6*i,Ends[e]+(e?-.1:.1),4.34+.36*FMath::Sin(T.Crank+(i*3%8)*PI*.25+e*.7)))*100.));
-        if(T.Pistons) T.Pistons->BatchUpdateInstancesTransforms(0,Now2,false,true,false);
+        RollRow(T.Pistons,Now2,false);
         Now2.Reset();
         for(int e=0;e<2;e++) Now2.Add(FTransform(FQuat(FVector(1.,0.,0.),(e?-1.:1.)*T.Wheeled),(Ship+FVector(-1.+11.8,Ends[e],2.0))*100.));
-        if(T.Wheels) T.Wheels->BatchUpdateInstancesTransforms(0,Now2,false,true,false);
+        RollRow(T.Wheels,Now2,false);
         Now2.Reset();
         for(int k=0;k<5;k++) {
             const double High=FMath::Clamp((T.Pace-.5)/2.1,0.,1.), A=FMath::DegreesToRadians(-95.+k*9.+High*(200.-k*14.)+(1.5+5.*High)*FMath::Sin(Now*(5.+k*1.7)+k*2.)), S=k==2?1.22:1.;
             // Seen from the room east goes to the right hand: a hand that rises turns with the clock.
             Now2.Add(FTransform(FQuat(FVector(1.,0.,0.),A),(Ship+FVector(-20.+.36,64.5+(k-2)*2.05,3.0))*100.,FVector(1.,S,S)));
         }
-        if(T.Hands) T.Hands->BatchUpdateInstancesTransforms(0,Now2,false,true,false);
+        RollRow(T.Hands,Now2,false);
         const double Pull=T.Power>0.?FMath::SmoothStep(0.,.45,9.-T.Power):FMath::Clamp((T.Pace-.5)/2.1,0.,1.);
         if(T.Lever) T.Lever->SetRelativeRotation(FRotator(FMath::Lerp(38.,-38.,Pull),0.,0.));
     }

@@ -306,9 +306,9 @@ void Steiger()
     int door=0,open=0,over=0,hang=0,op=0,vast=0,nat=0; const int N=24;
     for(int k=0;k<N;k++) {
         const double w=naar+(k+.5)*2.*Pi_/N; const double graad=Hoek(j.x+std::cos(w),j.y+std::sin(w)); const bool hek=graad>Vlot::HekVan+6. && graad<Vlot::HekTot-6.,vrij=graad<Vlot::HekVan-12. || graad>Vlot::HekTot+12.;
-        // From the middle straight at it, for two seconds; and the same with a hop.
-        for(int hop=0;hop<2;hop++) { auto g=World(); Put(*g,j.x,j.y,j.z+.1,w); Run(*g,.4); Control c; c.go=1.; c.viewYaw=w; double t=0.; bool los=false; while(t<2. && !los) { c.jump=hop && Ver(*g)>1.2 && Ver(*g)<1.6; g->Step(c,Dt); t+=Dt; los=Ver(*g)>2.75; }
-            if(hek && !hop && los) { ++door; std::printf("  through the rope at %.0f degrees\n",graad); } if(vrij && !hop && !los) { ++open; std::printf("  shut at %.0f degrees\n",graad); } if(hek && hop && !los) { ++over; std::printf("  no hop over it at %.0f degrees\n",graad); }
+        // From the middle straight at it, for two seconds; and the same with a hop. (Round the end of the rope, over the open side, is not through it.)
+        for(int hop=0;hop<2;hop++) { auto g=World(); Put(*g,j.x,j.y,j.z+.1,w); Run(*g,.4); Control c; c.go=1.; c.viewYaw=w; double t=0.,bij=graad; bool los=false; while(t<2. && !los) { c.jump=hop && Ver(*g)>1.2 && Ver(*g)<1.6; g->Step(c,Dt); t+=Dt; const Pose& nu=g->Player(); if(Ver(*g)<=Vlot::HekR) bij=Hoek(nu.x,nu.y); los=Ver(*g)>2.75; }
+            if(hek && !hop && los && bij>Vlot::HekVan && bij<Vlot::HekTot) { ++door; std::printf("  through the rope at %.0f degrees\n",graad); } if(vrij && !hop && !los) { ++open; std::printf("  shut at %.0f degrees\n",graad); } if(hek && hop && !los) { ++over; std::printf("  no hop over it at %.0f degrees\n",graad); }
             if(hop) for(double w_=0.;w_<8. && (w_<.5 || (g->airborne && !g->chute));w_+=.1) Run(*g,.1);      // beside the jetty the river takes him along, over its first falls too
             Free(*g,"jetty, "+std::to_string(int(graad))+" degrees"+(hop?" with a hop":""),hop?0.:.5); }
         // From five metres outside, from the ground or out of the water, to the middle: he gets on, or can take the raft, and nothing holds him.

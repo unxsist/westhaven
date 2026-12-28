@@ -41,7 +41,7 @@ constexpr double EastBridgeStart=898., EastBridgeEnd=1520.;
 
 // Every ride belongs to one family. The family decides the controls and physics.
 enum class Kind : uint8_t { Walk, Car, Plane, Boat, Heli };
-constexpr int ParkedCount=144;
+constexpr int ParkedCount=146;
 // The big airliner stands on its own apron north of the second strip.
 constexpr double JumboX=at::vliegveld.X(562.), JumboY=at::vliegveld.Y(56.);
 // The fire engine waits in the yard of its station, south of the first road.
@@ -804,7 +804,7 @@ private:
     friend struct wagen::Show;
     friend struct Helper;
     friend struct Klein;
-    friend struct blok::Eiland;
+    friend struct blok::Eiland; friend struct blok::Rit;
     void Interact();
     void Move(const Control& input, double dt);
     void Drive(const Control& input, double dt);

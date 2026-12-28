@@ -49,3 +49,5 @@
     {"Zijspan",EGrasp::Bars,.225f,-.46f,1.09f,.305f,18.f,.08f,.2f,.275f,.9f},
     {"Spuitwagen",EGrasp::Wheel,.725f,-.42f,1.5f,.225f,60.f,.9f,.1f,1.11f,0.f},
     {"Harmonicabus",EGrasp::Wheel,3.72f,-.62f,1.255f,.245f,24.f,3.82f,.1f,.94f,0.f},
+    {"Blokkenwagen",EGrasp::Wheel,.15f,0.f,1.97f,.17f,24.f,.19f,.1f,1.62f,0.f},
+    {"Blokkenrobot",EGrasp::Levers,.247f,0.f,4.47f,.24f,0.f,.34f,.12f,4.12f,0.f},

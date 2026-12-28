@@ -596,7 +596,8 @@ def naald():
         glaswand(p, [(s * 1.55, m[1] + r - .5), (s * 1.55, yl - 1.4)] if s < 0 else [(s * 1.55, yl - 1.4), (s * 1.55, m[1] + r - .5)], zc + .45, 1.1)
     words(p, "DE NAALD", 0, 1.35 + 0, H - .12, .8, GOLD, .10)
     for s in (-1, 1):
-        plantenbak(p, s * 8.2 - 2.6, s * 8.2 + 2.6, .5, 1.5, 0, .55, rng, wit, .55, True)
+        plantenbak(p, s * 8.2 - 2.6, s * 8.2 + 2.6, .5, 1.5, 0, .5, rng, wit, .55, True)
+        g.doos(s * 8.2 - 2.6, s * 8.2 + 2.6, -.2, 1.5, .5, 0, True)
     g.doos(-w / 2 + 2, w / 2 - 2, -d, -.2, H + .3)
     g.doos(-w / 2, w / 2, -d + 4, -4, H + .3)
     for f0, f1 in ((0, 12), (12, 22), (22, n)):

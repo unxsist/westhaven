@@ -158,7 +158,7 @@ const Lot Lots[ParkedCount]={
     {{"Schoolbus","Bus"},Stand("schoolbus")},
     {{"Taxi"},Stand("taxi")},
     {{"Balloon"},{52.,-330.,0.,0.}},                                      // hilltop
-    {{"Ecureuil","Chopper"},{at::VX(-250.),at::VY(-40.),Ground,0.}},                      // tower helipad, placed by the world
+    {{"Ecureuil","Chopper"},{at::VX(-250.),at::VY(-24.),Ground,0.}},                      // the world puts it on the roof of its tower; until then beside the building
     {{"Porsche911","SportGT"},Stand("porsche")},
     {{"Raptor","Suv"},{FarmX-50.,FarmY-230.,Ground,-Tau*.25}},
     {{"Borismaster","Scania","Van"},Stand("borismaster")},
@@ -189,7 +189,7 @@ const Lot Lots[ParkedCount]={
     {{"Boat"},{at::vulkaanstrand.X(2888.),at::vulkaanstrand.Y(2252.),.13,Tau*.625}},
     {{"Duikboot","Boat"},{TreasureX,TreasureY-184.,.13,-Tau*.25}},                    // 44 treasure island jetty
     {{"Quad","Buggy"},{CastleX,CastleY-62.,Ground,Tau*.25}},           // 45 castle gate
-    {{"Yacht","Boat"},{CastleX,CastleY-162.,.13,-Tau*.25}},
+    {{"Yacht","Boat"},{CastleX,CastleY-164.,.13,-Tau*.25}},           // its stern just clear of the quay
     {{"Chopper"},{RigX+8.,RigY,RigDeck,0.}},                               // 47 platform at sea
     {{"MonsterTruck","Buggy"},{SummitX-61.,SummitY,SummitTop+14.,0.}},     // 48 summit: on the platform, in front of the run-in
     {{"Quad","Buggy"},{TreasureX+30.,TreasureY-40.,Ground,0.}},            // 49 treasure island
@@ -1077,7 +1077,7 @@ double Game::Sunk(double x,double y,double z,double radius) const
 
 bool Game::Hits(const Pose& from,double x,double y,double z,double radius,bool built,bool rides) const
 {
-    bool found=(built && toybox.Solid(x,y,z,radius,1.6,&from)) || dinos.Solid(x,y,z,radius,1.6,&from) || dieren.Solid(x,y,z,radius,1.6,&from) || schat.Solid(*this,x,y,z,radius,1.6,&from) || stadion.Solid(x,y,z,radius,&from) || rail.hef.Solid(x,y,z,radius,&from) || werf.Solid(x,y,z,radius,1.6,&from) || dorp.Solid(x,y,z,radius,1.6) || tocht.Solid(x,y,z,radius,1.6,&from) || blokken.Solid(x,y,z,radius,1.6,&from) || space.Solid(x,y,z,radius,1.6,&from) || pencil.Solid(x,y,z,radius,1.6,&from) || regie.Solid(x,y,z,radius,1.6,&from);
+    bool found=(built && toybox.Solid(x,y,z,radius,1.6,&from)) || dinos.Solid(x,y,z,radius,1.6,&from) || dieren.Solid(x,y,z,radius,1.6,&from) || schat.Solid(*this,x,y,z,radius,1.6,&from) || stadion.Solid(x,y,z,radius,&from) || rail.hef.Solid(x,y,z,radius,&from) || werf.Solid(x,y,z,radius,1.6,&from) || dorp.Solid(x,y,z,radius,1.6,&from) || tocht.Solid(x,y,z,radius,1.6,&from) || blokken.Solid(x,y,z,radius,1.6,&from) || space.Solid(x,y,z,radius,1.6,&from) || pencil.Solid(x,y,z,radius,1.6,&from) || regie.Solid(x,y,z,radius,1.6,&from);
     const bool walker=radius<.5;     // every ride is wider
     double sunk=-1.;                 // how deep he is in what he touches already: looked up when it matters
     crash.Walls(walls).Near(x,y,radius,[&](int i) {
@@ -1774,7 +1774,7 @@ void Game::Step(const Control& asked,double seconds)
             driven=active;
             was=fleet[active];
             hands=yards.Hands(*this,c);
-            stuurhand.Ride(*this,hands,dt);
+            if(!blokken.rit.robot) stuurhand.Ride(*this,hands,dt);            // on its own feet nobody steers along
             wagens.Step(*this,hands,dt);
             Move(hands,dt);
             wagens.Follow(*this,dt);
@@ -1788,8 +1788,8 @@ void Game::Step(const Control& asked,double seconds)
         dek.Around(*this,dt); golf.Around(dt); toneel.Around(dt); speel.Around(*this,dt); kast.Around(dt); drijf.Around(*this,dt); kussen.Around(*this,dt); pan.Around(*this,dt); stoep.Around(*this,dt);
         crash.Step(*this,dt);
         if(active==driven && active==Foot) crash.Afoot(*this,was,hands,dt);
-        if(active==driven && !wens.oud) stuurhand.vrij.Step(*this,hands,dt);                 // he pushes and gets nowhere: on he goes
-        if(active==driven) crash.Contour(*this,was,hands,dt);           // after everything that moved him or turned him
+        if(active==driven && !wens.oud && !blokken.rit.robot) stuurhand.vrij.Step(*this,hands,dt);                 // he pushes and gets nowhere: on he goes
+        if(active==driven && !blokken.rit.robot) crash.Contour(*this,was,hands,dt);           // after everything that moved him or turned him
         // Against the side of a tunnel: whatever pushes him there, never by a hair into the mountain. After a hop he would land on top of it at once, and on his wheels he would be shoved right into it.
         if(Pose& q=fleet[active];active==driven && Is(Kind::Car) && (q.x!=was.x || q.y!=was.y)) {
             const double high=max(q.z,was.z);
@@ -1959,7 +1959,7 @@ void Game::Net(const Control& c,double dt)
 {
     const Pose& p=fleet[active];
     const bool foot=active==Foot;
-    if(foot && blokken.loopt) { jamFrom=p; jam=0.; return; }          // there he digs himself out
+    if((foot && blokken.loopt) || (blokken.rit.robot && blokken.rit.duw<6.)) { jamFrom=p; jam=0.; return; }          // there he digs himself out
     jamGoes+=(min(20.,Distance(p,jamWas)/max(dt,1.e-4))-jamGoes)*(1.-std::exp(-dt*5.)); jamWas=p;
     const double ahead=c.go-c.brake;
     const bool push=foot?std::hypot(ahead,c.steer)>.5:abs(ahead)>.5;
@@ -2050,7 +2050,7 @@ void Game::Move(const Control& c,double dt)
         if(hoist<=0.) { p=hoistTo; swim=airborne=false; safe=p; motion.landing=.28; }
         return;
     }
-    if (foot && blokken.Walk(*this,c,dt)) return;
+    if ((foot || blokken.rit.robot) && blokken.Walk(*this,c,dt)) return;
     if (foot && swim) {
         const double wave=tide==0.?Surf(p.x,p.y).z:0.;
         surge=clamp((wave-crest)/dt,-3.,3.); crest=wave;
@@ -2104,7 +2104,7 @@ void Game::Move(const Control& c,double dt)
     if (foot && (hockey.mine>=0 || reading.on || helming || dek.Step(*this,c,dt) || golf.Step(*this,c,dt) || toneel.Step(*this,c,dt) || speel.Step(*this,c,dt) || kast.Step(*this,c,dt) || drijf.Step(*this,c,dt) || slaap.Step(*this,c,dt) || Reign(c,dt))) return;
     if (foot && Carried(c,dt)) return;
     const bool stood=foot && !airborne;
-    if (foot) { crash.Tread(prev,dt); Stroll(c,dt); }
+    if (foot) { crash.Tread(prev,dt); Control way=c; if(stood && !wens.oud) stuurhand.voet.Step(*this,way,dt); Stroll(way,dt); }      // where he gets nowhere: round it (IslandHulpVoet.cpp)
     else if (plane) { if(!wagens.Looping(*this,dt)) Fly(c,dt); }
     else if (heli) Hover(c,dt);
     else if (car) {
@@ -2205,7 +2205,8 @@ void Game::Move(const Control& c,double dt)
         if(step(go[axis],0.,false,under)) { moved(go[axis],0.,under); return; }
         // Caught on the edge of a doorway or a post: he slips around it when there is room right beside it.
         const double ahead=go[axis],side=go[1-axis],way=ahead<0.?-1.:1.,pace=abs(ahead);
-        if(stood && pace>.004) {
+        // (From standing still his first step is shorter the more pictures a second: with a fixed .004 m nothing helped him past a doorpost above seventy of them.)
+        if(stood && pace>(wens.oud?.004:14.4*dt*dt)) {
             // Right in front of a tree or a lamp post he walks round it as well: that is no wall.
             const double fx=axis?-way*ey:way*ex,fy=axis?way*ex:way*ey;
             const int most=Slim(prev.x+fx*.35,prev.y+fy*.35,prev.z,body)?20:6;
@@ -2229,6 +2230,7 @@ void Game::Move(const Control& c,double dt)
             moved(-way*.045,side,under);
             return;
         }
+        if(stood && !wens.oud && stuurhand.voet.Hop(*this,prev,dx,dy)) return;                     // a low step: up he hops (IslandHulpVoet.cpp)
         settle(prev.x,prev.y,sole(prev.x,prev.y));
         p.speed=0.;
     };
@@ -2371,7 +2373,7 @@ void Game::Move(const Control& c,double dt)
             spray=p; splash=.95; sound=Cue::Splash; motion.landing=.39;
         }
     }
-    else if (!boat && p.z<.14 && (floor<.14 || !airborne) && !(car && (dino::Fords(p.x,p.y) || shape::Fords(p.x,p.y)))) { Wet(); return; }      // through a ford it drives on
+    else if (!boat && p.z<.14 && (floor<.14 || !airborne) && !(car && (dino::Fords(p.x,p.y) || shape::Fords(p.x,p.y) || blokken.Droog(p.x,p.y,p.z)))) { Wet(); return; }      // through a ford it drives on
     // (Where he goes back to out of the sea. Not halfway up a rock or with his nose in one; and turned round, what was up is down.)
     if (!airborne && !boat && p.z>2.65 && !OnRamp(p.x,p.y) && Distance(safe,p)>14. && !toybox.On(p.x,p.y) && !(p.z>Surface(p.x,p.y)+2. && (pencil.carpet.on || pencil.Floor(p.x,p.y,p.z+.5,-1.e3)>p.z-1.)) && (wens.oud || abs(p.pitch)+abs(p.bank)<.6)) {
         Pose back=p; back.speed=0.; back.yaw=Wrap(p.yaw+Tau*.5); if(!wens.oud) { back.pitch=-p.pitch; back.bank=-p.bank; }

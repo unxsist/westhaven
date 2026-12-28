@@ -492,6 +492,45 @@ WAGEN_PART("Harmonicabus","Achterbus",Wagon,0.,0.,0., 0.,0.,1.,1.,8.7,1., "",fal
 WAGEN_PART("Harmonicabus","AchterKap",Fixed,0.,0.,0., 0.,0.,1.,0.,0.,0., "Achterbus",true,false)
 WAGEN_PART("Harmonicabus","AchterRuit",Fixed,0.,0.,0., 0.,0.,1.,0.,0.,0., "Achterbus",false,true)
 WAGEN_PART("Harmonicabus","AsA",Drive,0.,0.,.48, 0.,1.,0.,2.0833,0.,0., "Achterbus",false,false)
+WAGEN_PART("Blokkenwagen","Romp",Fixed,0.,0.,0., 0.,0.,1.,0.,0.,0., "",true,false)
+WAGEN_PART("Blokkenwagen","Trim",Fixed,0.,0.,0., 0.,0.,1.,0.,0.,0., "",false,false)
+WAGEN_PART("Blokkenwagen","KopVerf",Blok,-.15,0.,1.55, 0.,0.,1.,0.,0.,3., "",true,false)
+WAGEN_PART("Blokkenwagen","Kop",Blok,-.15,0.,1.55, 0.,0.,1.,0.,0.,3., "",false,false)
+WAGEN_PART("Blokkenwagen","KopRuit",Blok,-.15,0.,1.55, 0.,0.,1.,0.,0.,3., "",false,true)
+WAGEN_PART("Blokkenwagen","Wiel",Wheel,1.22,-1.2,.6, 0.,1.,0.,1.,0.,0., "",false,false)
+WAGEN_PART("Blokkenwagen","Wiel",Wheel,1.22,1.2,.6, 0.,1.,0.,1.,0.,1., "",false,false)
+WAGEN_PART("Blokkenwagen","Wiel",Wheel,-1.2,-1.2,.6, 0.,1.,0.,1.,0.,2., "",false,false)
+WAGEN_PART("Blokkenwagen","Wiel",Wheel,-1.2,1.2,.6, 0.,1.,0.,1.,0.,3., "",false,false)
+WAGEN_PART("Blokkenwagen","Stuur",Steer,.15,0.,1.97, -.42,0.,.907,2.4,0.,0., "Kop",false,false)
+WAGEN_PART("Blokkenrobot","Bekken",Blok,0.,0.,2.35, 0.,0.,1.,0.,0.,0., "",false,false)
+WAGEN_PART("Blokkenrobot","BorstVerf",Blok,0.,0.,2.65, 0.,0.,1.,0.,0.,1., "",true,false)
+WAGEN_PART("Blokkenrobot","Borst",Blok,0.,0.,2.65, 0.,0.,1.,0.,0.,1., "",false,false)
+WAGEN_PART("Blokkenrobot","Neus",Blok,.74,0.,3.32, 0.,0.,1.,0.,0.,2., "",false,false)
+WAGEN_PART("Blokkenrobot","KopVerf",Blok,0.,0.,4.05, 0.,0.,1.,0.,0.,3., "",true,false)
+WAGEN_PART("Blokkenrobot","Kop",Blok,0.,0.,4.05, 0.,0.,1.,0.,0.,3., "",false,false)
+WAGEN_PART("Blokkenrobot","KopRuit",Blok,0.,0.,4.05, 0.,0.,1.,0.,0.,3., "",false,true)
+WAGEN_PART("Blokkenrobot","ArmLVerf",Blok,0.,-1.08,3.7, 0.,0.,1.,0.,0.,4., "",true,false)
+WAGEN_PART("Blokkenrobot","ArmL",Blok,0.,-1.08,3.7, 0.,0.,1.,0.,0.,4., "",false,false)
+WAGEN_PART("Blokkenrobot","ArmRVerf",Blok,0.,1.08,3.7, 0.,0.,1.,0.,0.,5., "",true,false)
+WAGEN_PART("Blokkenrobot","ArmR",Blok,0.,1.08,3.7, 0.,0.,1.,0.,0.,5., "",false,false)
+WAGEN_PART("Blokkenrobot","OnderL",Blok,0.,-1.08,2.85, 0.,0.,1.,0.,0.,6., "",false,false)
+WAGEN_PART("Blokkenrobot","OnderR",Blok,0.,1.08,2.85, 0.,0.,1.,0.,0.,7., "",false,false)
+WAGEN_PART("Blokkenrobot","DijL",Blok,0.,-.52,2.15, 0.,0.,1.,0.,0.,8., "",false,false)
+WAGEN_PART("Blokkenrobot","DijR",Blok,0.,.52,2.15, 0.,0.,1.,0.,0.,9., "",false,false)
+WAGEN_PART("Blokkenrobot","ScheenLVerf",Blok,0.,-.52,1.22, 0.,0.,1.,0.,0.,10., "",true,false)
+WAGEN_PART("Blokkenrobot","ScheenL",Blok,0.,-.52,1.22, 0.,0.,1.,0.,0.,10., "",false,false)
+WAGEN_PART("Blokkenrobot","ScheenRVerf",Blok,0.,.52,1.22, 0.,0.,1.,0.,0.,11., "",true,false)
+WAGEN_PART("Blokkenrobot","ScheenR",Blok,0.,.52,1.22, 0.,0.,1.,0.,0.,11., "",false,false)
+WAGEN_PART("Blokkenrobot","VoetLVerf",Blok,0.,-.52,.3, 0.,0.,1.,0.,0.,12., "",true,false)
+WAGEN_PART("Blokkenrobot","VoetL",Blok,0.,-.52,.3, 0.,0.,1.,0.,0.,12., "",false,false)
+WAGEN_PART("Blokkenrobot","VoetRVerf",Blok,0.,.52,.3, 0.,0.,1.,0.,0.,13., "",true,false)
+WAGEN_PART("Blokkenrobot","VoetR",Blok,0.,.52,.3, 0.,0.,1.,0.,0.,13., "",false,false)
+WAGEN_PART("Blokkenrobot","Wiel",Blok,0.,1.2,.8, 0.,0.,1.,0.,0.,17., "",false,false)
+WAGEN_PART("Blokkenrobot","Wiel",Blok,0.,-1.2,.8, 0.,0.,1.,0.,0.,16., "",false,false)
+WAGEN_PART("Blokkenrobot","Wiel",Blok,-.76,-.46,3.36, 0.,0.,1.,0.,0.,14., "",false,false)
+WAGEN_PART("Blokkenrobot","Wiel",Blok,-.76,.46,3.36, 0.,0.,1.,0.,0.,15., "",false,false)
+WAGEN_PART("Blokkenrobot","HendelL",Gas,.3,-.24,4.21, 0.,1.,0.,-.28,0.,0., "Kop",false,false)
+WAGEN_PART("Blokkenrobot","HendelR",Gas,.3,.24,4.21, 0.,1.,0.,.28,0.,0., "Kop",false,false)
 #undef WAGEN_PART
 #endif
 // ride, ahead, right, up, leans back, has a wheel, stands, turned
@@ -551,6 +590,8 @@ WAGEN_SEAT("Schotel",-.2,0.,1.,14.,false,false,0.)
 WAGEN_SEAT("Zijspan",-.3,-.46,.83,3.,true,false,0.)
 WAGEN_SEAT("Spuitwagen",.36,-.42,1.225,6.,true,false,0.)
 WAGEN_SEAT("Harmonicabus",3.28,-.62,1.045,6.,true,false,0.)
+WAGEN_SEAT("Blokkenwagen",-.17,0.,1.73,4.,true,false,0.)
+WAGEN_SEAT("Blokkenrobot",-.02,0.,4.23,4.,false,false,0.)
 #undef WAGEN_SEAT
 #endif
 // ride, what he holds, middle (x,y,z), half its width, how it leans (degrees), feet (ahead, out, up), elbows out
@@ -605,6 +646,8 @@ WAGEN_GRASP("Schotel",Levers,.366,0.,1.235,.268,0.,.42,.1,.74,.5)
 WAGEN_GRASP("Zijspan",Bars,.225,-.46,1.09,.305,18.,.08,.2,.275,.9)
 WAGEN_GRASP("Spuitwagen",Wheel,.725,-.42,1.5,.225,60.,.5,.1,.85,0.)
 WAGEN_GRASP("Harmonicabus",Wheel,3.72,-.62,1.255,.245,24.,.5,.1,.7,0.)
+WAGEN_GRASP("Blokkenwagen",Wheel,.15,0.,1.97,.17,24.,.19,.1,1.62,0.)
+WAGEN_GRASP("Blokkenrobot",Levers,.247,0.,4.47,.24,0.,.34,.12,4.12,0.)
 #undef WAGEN_GRASP
 #endif
 // ride, place of the second (x,y,z), leans back, how, turned
@@ -666,6 +709,8 @@ WAGEN_GUEST("Spuitwagen",.36,.4,1.225,6.,Sits,0.)
 WAGEN_GUEST("Harmonicabus",3.1,.26,.96,6.,Sits,0.)
 WAGEN_GUEST("Harmonicabus",1.45,-.47,.88,6.,Sits,0.)
 WAGEN_GUEST("Harmonicabus",1.45,.47,.88,6.,Sits,0.)
+WAGEN_GUEST("Blokkenwagen",-.62,0.,1.85,0.,Sits,0.)
+WAGEN_GUEST("Blokkenrobot",-.47,0.,4.35,0.,Sits,0.)
 #undef WAGEN_GUEST
 #endif
 // ride, place of the dog (x,y,z), turned, how
@@ -725,6 +770,8 @@ WAGEN_DOG("Schotel",1.25,0.,1.08,0.,Seat)
 WAGEN_DOG("Zijspan",.38,.35,.43,0.,Seat)
 WAGEN_DOG("Spuitwagen",-1.42,-.62,1.12,0.,Seat)
 WAGEN_DOG("Harmonicabus",2.35,0.,.43,0.,Seat)
+WAGEN_DOG("Blokkenwagen",-.29,0.,2.842,0.,Stand)
+WAGEN_DOG("Blokkenrobot",-.14,0.,5.342,0.,Stand)
 #undef WAGEN_DOG
 #endif
 // ride, how tall it is
@@ -784,5 +831,7 @@ WAGEN_SIZE("Schotel",2.15)
 WAGEN_SIZE("Zijspan",1.628)
 WAGEN_SIZE("Spuitwagen",2.525)
 WAGEN_SIZE("Harmonicabus",2.861)
+WAGEN_SIZE("Blokkenwagen",3.48)
+WAGEN_SIZE("Blokkenrobot",5.98)
 #undef WAGEN_SIZE
 #endif

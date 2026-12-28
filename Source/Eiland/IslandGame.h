@@ -178,7 +178,7 @@ private:
     friend struct FStadionShow; friend struct FRegieShow;
     friend struct FSketch;
     friend struct FWeideShow;
-    friend class UIslandPenShow; friend class UIslandBlokShow;
+    friend class UIslandPenShow; friend class UIslandBlokShow; friend class UIslandBlokRitShow;
     friend struct FSamen;
     friend struct samenbrug;
     void BuildWorld();
@@ -376,7 +376,7 @@ private:
     };
     static int ShelfGroup(const island::Model& Type) { return Type.wagen?1:!FCStringAnsi::Strcmp(Type.look,"Mod") || !FCStringAnsi::Strcmp(Type.look,"Kit")?0:2; }
     void ShowWagens(double Dt);                                         // IslandWagensShow.cpp
-    void PoseWagen(FRig& R,const island::wagen::Does& Does,double Dt);   // every piece of one ride
+    void PoseWagen(FRig& R,const island::wagen::Does& Does,double Dt,const island::wagen::Show* Told=nullptr);   // every piece of one ride
     void WagenAbroad(FRig& R,double Speed,double Turn,double Dt,double Act=-1.,const island::wagen::Show* Told=nullptr);  // the ride of somebody else (a friend, one in the hall): from what one sees of it
     void StretchWagen(FRig& R);                                         // the bellows of the long bus
     void SettleWagen(FRig& R,const island::wagen::Show::Tilted& T,double Stand);  // how it leans, rears and turns over
@@ -1866,6 +1866,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     island::duo::Spot DuoHere() const;                         // where he himself stands now
     TArray<TSharedPtr<struct FMateAlive>> Mates;
     bool HeroGrip(FVector& At,FVector& Axis) const;            // where he holds something, centimetres, and which way that stands
+    bool MateGrip(int Who,FVector& At) const;                  // the open hand of a friend who carries somebody, as it is drawn, centimetres
     bool HeroCrown(FVector& At,FQuat& Turn) const;             // his head as it is drawn: where it turns on his neck, centimetres, and how it is turned (x to his left, y ahead)
     void HeroPuts();                                           // both hands down before him: out of the toy box
     FVector HeroBall(const FVector& True) const;               // the ball he throws: in his hand at first

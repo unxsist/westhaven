@@ -32,6 +32,29 @@
         Then(TEXT("blokken: rondje erin en eruit"),2.,[=,this](double T,bool F) { if(F) Tel1(); if(At(T,.3)) Tap(K::Gamepad_FaceButton_Right); if(At(T,1.) && !BlokShow->Open()) Hand1=-1; if(At(T,1.3)) Tap(K::Gamepad_FaceButton_Right); },[this] { return Hand1>=0 && !BlokShow->Open() && !InMenu() && Game.blokken.in->Hand()==Hand1; });
         Then(TEXT("blokken: van het eiland af is alles weer gewoon"),2.,[=,this](double T,bool F) { if(F) { Stil(); Clean(); } if(At(T,.6)) Tap(K::C); },[this] { return !BlokShow->Op() && !BlokShow->Open() && !Game.blokken.loopt; });
     }
+    // The block car and the block robot with real keys, the mouse and the controller: -HandDeel=blokrit.
+    if(Part==TEXT("blokrit")) {
+        const auto Rijd=[=,this](const char* Id,double X,double Y,double Z,double Yaw) {
+            Clean(); Game.model[Garage]=FindModel(Id); Game.present[Garage]=true; Pose& P=Game.fleet[Garage]; P=Pose(); P.x=X; P.y=Y; P.z=Z<-50.?Surface(X,Y):Z; P.yaw=Yaw; Game.SetActiveForTest(Garage); Game.airborne=false; ViewYaw=Yaw; ViewPitch=-.15; UpdateWorld(0.); Eerst=FVector(P.x,P.y,P.z); Stappen=Game.blokken.rit.gevouwen; Hoogte=0.; };
+        const auto Los=[=] { Stil(); for(const FKey& Each:{K::SpaceBar,K::F,K::LeftControl,K::Gamepad_FaceButton_Bottom,K::Gamepad_FaceButton_Left,K::Gamepad_FaceButton_Right}) Hold(Each,false); };
+        const auto Ver=[this] { const Pose& P=Game.Player(); return FVector2D::Distance(FVector2D(Eerst),FVector2D(P.x,P.y)); };
+        const char* const Auto=blok::Rit::Wagen; const char* const Robot=blok::Rit::Robot;
+        for(const bool bStok:{false,true}) {
+            const FString H=bStok?TEXT("controller: "):TEXT("toetsen: "); const FKey Vouw=bStok?K::Gamepad_LeftShoulder:K::H,Leg=bStok?K::Gamepad_FaceButton_Bottom:K::SpaceBar,Vuist=bStok?K::Gamepad_FaceButton_Left:K::F,Dans=bStok?K::Gamepad_FaceButton_Right:K::LeftControl;
+            const auto Gas=[=](bool bAan) { if(bStok) Push(K::Gamepad_RightTriggerAxis,bAan?1.:0.); else Hold(K::W,bAan); };
+            Then(H+TEXT("vasthouden legt een weg over zee"),7.,[=,this](double T,bool F) { if(F) Rijd(Auto,20.,1100.,-99.,0.); if(At(T,.5)) { Gas(true); Hold(Leg,true); } if(T<6.5 && Game.Splashing()) Hoogte=1.; if(At(T,6.6)) Los(); },[=,this] { UE_LOG(LogTemp,Display,TEXT("HAND_GOOD weg: %.0f m, %d blokken"),Ver(),Game.blokken.rit.weg.hoeveel); return Ver()>90. && Hoogte==0. && Game.blokken.rit.weg.hoeveel>200; });
+            Then(H+TEXT("en omhoog als hij omhoog kijkt"),8.,[=,this](double T,bool F) { if(F) Rijd(Auto,-1290.,-610.,-99.,0.); if(At(T,.5)) { Gas(true); Hold(Leg,true); } if(bStok) { if(At(T,1.5)) Push(K::Gamepad_LeftY,-1.); if(At(T,6.)) Push(K::Gamepad_LeftY,0.); } else { if(At(T,1.5)) Push(K::MouseY,6.); if(At(T,3.)) Push(K::MouseY,0.); } if(At(T,7.5)) { Hoogte=Game.Player().z-Surface(Game.Player().x,Game.Player().y); Los(); } },[=,this] { UE_LOG(LogTemp,Display,TEXT("HAND_GOOD omhoog: %.1f m"),Hoogte); return Hoogte>12.; });
+            Then(H+TEXT("een druk en hij is een robot"),3.5,[=,this](double T,bool F) { if(F) Rijd(Auto,-540.,19.6,-99.,.26); if(At(T,.6)) Tap(Vouw); },[this] { return Game.blokken.rit.robot && !Game.blokken.rit.Bezig() && Game.blokken.rit.gevouwen==Stappen+1; });
+            Then(H+TEXT("hij loopt en springt"),5.,[=,this](double T,bool F) { if(F) { Eerst=FVector(Game.Player().x,Game.Player().y,Game.Player().z); Hoogte=0.; } if(At(T,.3)) Gas(true); if(At(T,2.)) Hold(Leg,true); if(At(T,2.6)) Hold(Leg,false); if(Game.airborne) Hoogte=1.; if(At(T,3.6)) Los(); },[=] { return Ver()>14. && Hoogte==1.; });
+            Then(H+TEXT("hij danst"),3.,[=](double T,bool F) { if(At(T,.6)) Hold(Dans,true); if(At(T,.8)) Hold(Dans,false); },[this] { return Game.blokken.rit.wilDans; });
+            Then(H+TEXT("hij pakt een blok uit zijn buik en gooit het"),4.4,[=,this](double T,bool F) { if(F) Hoogte=0.; if(At(T,.4)) Tap(Vuist); if(At(T,2.) && Game.blokken.rit.pakt>=0) Hoogte=1.; if(At(T,2.2)) Tap(Vuist); },[this] { return Hoogte==1. && Game.blokken.rit.pakt<0; });
+            Then(H+TEXT("en weer een auto"),3.5,[=,this](double T,bool F) { if(F) Stappen=Game.blokken.rit.gevouwen; if(At(T,.4)) Tap(Vouw); },[this] { return Game.blokken.rit.wagen && Game.blokken.rit.gevouwen==Stappen+1; });
+            Then(H+TEXT("op het eiland graaft hij"),7.,[=,this](double T,bool F) {
+                if(F) { auto& W=Game.blokken.Echt(); for(int J=0;J<12;J++) for(int I=6;I<24;I++) for(int Z=0;Z<8;Z++) W.g.Zet(120+I,20+J,50+Z,blok::Aarde); for(int J=0;J<12;J++) for(int I=0;I<24;I++) W.g.Zet(120+I,20+J,49,blok::Plank); Rijd(Robot,blok::HoekX+122.,blok::HoekY+26.,blok::Onder+50.,0.); }
+                if(At(T,.8)) { Gas(true); Hold(Vuist,true); } if(At(T,6.6)) Los(); },[=,this] { UE_LOG(LogTemp,Display,TEXT("HAND_GOOD graven: %.1f m"),Ver()); return Ver()>7.; });
+        }
+        Then(TEXT("en hij kan eruit"),2.5,[=,this](double T,bool F) { if(F) { Rijd(Robot,-540.,19.6,-99.,.26); } if(At(T,.6)) Tap(K::E); },[this] { return Game.active==Foot; });
+    }
     if(Part==TEXT("blokbeeld")) for(const int Sort:{0,3}) for(const bool bWand:{false,true}) {
         const FString Naam=FString(bWand?TEXT("blok-wand"):TEXT("blok-rij"))+(Sort?TEXT("-ps5"):TEXT("-toetsen"));
         Then(TEXT("foto ")+Naam,4.,[=,this](double T,bool F) {

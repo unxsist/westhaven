@@ -176,6 +176,49 @@ double Rijhoogte(const Grond& g,double x,double y,double z)
     return deel>0.?som/deel:mid;
 }
 
+// The levels round here that wheels can get to block by block, each a little wider than it is, and then the mean of them, the nearest the most. Nothing in it jumps: not when his middle comes over the next block, not at
+// the end of the stair. What is two blocks higher or lower does not count: that is a wall, or a cliff that he drives off.
+double Wielhoogte(const Grond& g,double x,double y,double z,double r)
+{
+    constexpr int N=5,M=2*N+1; r=Klem(r,1.,N-1.); const int ci=Vl(x),cj=Vl(y),n=std::min(N,int(std::ceil(r))+1); const double mid=Stahoogte(g,x,y,z+.5); if(mid<=Geen) return Geen;
+    double h[M][M],d[M][M]; for(auto& e:h) for(double& v:e) v=Geen;
+    struct P { int a,b; } rij[M*M]; int kop=0,staart=0; rij[staart++]={0,0}; h[N][N]=mid;
+    while(kop<staart) {
+        const P p=rij[kop++]; const double l=h[p.b+N][p.a+N];
+        for(const P s:{P{1,0},P{-1,0},P{0,1},P{0,-1}}) {
+            const int a=p.a+s.a,b=p.b+s.b; if(std::abs(a)>n || std::abs(b)>n || h[b+N][a+N]>Geen) continue;
+            const double q=Stahoogte(g,ci+a+.5,cj+b+.5,l+.5); if(q<=Geen || std::abs(q-l)>1.05) continue;
+            const int k=Vl(q-Onder+.01); if(g.Vast(ci+a,cj+b,k) && Van(g.At(ci+a,cj+b,k)).Top()+Onder+k>q+.3) continue;      // the foot of a wall
+            h[b+N][a+N]=q; rij[staart++]={a,b};
+        }
+    }
+    for(int b=-n;b<=n;b++) for(int a=-n;a<=n;a++) { double m=Geen; if(h[b+N][a+N]>Geen) for(int v=std::max(-n,b-1);v<=std::min(n,b+1);v++) for(int u=std::max(-n,a-1);u<=std::min(n,a+1);u++) m=std::max(m,h[v+N][u+N]); d[b+N][a+N]=m; }
+    // How much of a tent of `r` to either side stands over one block.
+    const auto tent=[r](double t) { t=Klem(t/r,-1.,1.); return t<0.?.5*(1.+t)*(1.+t):1.-.5*(1.-t)*(1.-t); }; double wx[M],wy[M]; for(int a=-n;a<=n;a++) { wx[a+N]=tent(ci+a+1.-x)-tent(ci+a-x); wy[a+N]=tent(cj+a+1.-y)-tent(cj+a-y); }
+    double som=0.,deel=0.; for(int b=-n;b<=n;b++) for(int a=-n;a<=n;a++) if(const double w=wx[a+N]*wy[b+N];w>0. && d[b+N][a+N]>Geen) { som+=w*d[b+N][a+N]; deel+=w; } return deel>1.e-9?som/deel:mid;
+}
+
+// Does a ride that takes blocks for a slope stand against something there: what its wheels cannot reach a block at a time, or a roof that is too low over what they can reach.
+bool Wieldicht(const Grond& g,double x,double y,double z,double r,double tall,double laag)
+{
+    constexpr int N=5,M=2*N+1; const int ci=Vl(x),cj=Vl(y),n=std::min(N,int(std::ceil(r))+1); double mid=Stahoogte(g,x,y,z+1.2); if(mid<=Geen || mid<z-2.) mid=z;
+    double h[M][M]; for(auto& e:h) for(double& v:e) v=Geen;
+    struct P { int a,b; } rij[M*M]; int kop=0,staart=0; rij[staart++]={0,0}; h[N][N]=mid;
+    while(kop<staart) {
+        const P p=rij[kop++]; const double l=h[p.b+N][p.a+N];
+        for(const P s:{P{1,0},P{-1,0},P{0,1},P{0,-1}}) {
+            const int a=p.a+s.a,b=p.b+s.b; if(std::abs(a)>n || std::abs(b)>n || h[b+N][a+N]>Geen) continue;
+            const double q=Stahoogte(g,ci+a+.5,cj+b+.5,l+1.1); if(q<=Geen || q>l+1.05 || q<l-3.) continue;
+            h[b+N][a+N]=q; rij[staart++]={a,b};
+        }
+    }
+    for(int b=-n;b<=n;b++) for(int a=-n;a<=n;a++) {
+        const double dx=std::max({ci+a-x,x-(ci+a+1.),0.}),dy=std::max({cj+b-y,y-(cj+b+1.),0.}); if(dx*dx+dy*dy>=r*r) continue;
+        const double l=h[b+N][a+N],van=l>Geen?std::max(l+.6,z+.6):z+laag,tot=l>Geen?std::max(l,z)+tall-.35:z+tall; for(int k=Vl(van-Onder+.001);k<=Vl(tot-Onder-.001);k++) if(g.Vast(ci+a,cj+b,k) && Onder+k+Van(g.At(ci+a,cj+b,k)).Top()>van) return true;
+    }
+    return false;
+}
+
 bool Uitweg(const Grond& g,double x,double y,double z,double& ux,double& uy,double& uz)
 {
     const int ci=Vl(x),cj=Vl(y); double beste=1.e9;

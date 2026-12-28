@@ -151,7 +151,7 @@ double Holds(const Row& w,double tyre,bool road,double snow,bool ice);
 double Pace(const Row& w,bool road,double snow);
 
 // ---- The pieces of its model and how each of them moves: IslandWagensParts.inl, written by Tools/wagens/build.py.
-enum class Move : uint8_t { Fixed, Steer, Wheel, Spin, Drive, Sway, Act, Slide, Boom, Bob, Gas, Wind, Arm, Wagon, Clip, Grow, Fold, Bellows, Skate };          // Bellows: ring number `phase` of `rate` between the ride and what hangs behind it; amount: where that one begins, ahead of its axle
+enum class Move : uint8_t { Fixed, Steer, Wheel, Spin, Drive, Sway, Act, Slide, Boom, Bob, Gas, Wind, Arm, Wagon, Clip, Grow, Fold, Bellows, Skate, Blok };          // Bellows: ring number `phase` of `rate` between the ride and what hangs behind it; amount: where that one begins, ahead of its axle
 enum class Grasp : uint8_t { Wheel, Bars, Stick, Levers };
 enum class Sits : uint8_t { Sits, Stands, Stand, Behind, Seat };
 struct Piece

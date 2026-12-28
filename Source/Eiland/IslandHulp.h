@@ -9,6 +9,7 @@
 // holds it at the edge; on the water it keeps his bow off a quay or a shallow that he only grazes. It lets go as soon as he steers, it never
 // brakes, and off the road, in the air, on his way to a ramp, a star or a heap of crates it does nothing at all.
 // With Game::wens.oud none of this happens: then a ride feels as it did in package 8, to the last bit.
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -86,6 +87,39 @@ private:
     int way=1,rider=-1,vain=0;                   // how often it helped him on this spot, while he is there still
 };
 
+// Setting a helicopter down (IslandHulpHeli.cpp). Whoever holds "down" without the gas comes to hang still above a flat free spot right by, and
+// goes down on it, slower the lower he is. Gas, back or up, and he flies himself.
+struct Daal
+{
+    bool Step(const Game& g,const Control& c,double dt,bool bumped);       // bumped: it has just touched something. True: it is being set down. Then these three are what it does
+    double vx=0.,vy=0.,climb=0.;                                // over the ground and up, m/s
+    double x=0.,y=0.,z=0.; bool on=false,spot=false;            // where it comes down, and whether there is such a place here
+    static bool Taken(const Game& g,double x0,double y0,double z0);          // another ride stands there, under any part of this one
+private:
+    bool Free(const Game& g,double x0,double y0,double from,double& z0) const;
+    double wait=0.,since=0.,hangs=0.,lowest=0.;              // hangs: how long something under it holds it up
+    std::array<std::array<double,2>,6> bad{}; int vain=0;                        // there, so not again
+};
+
+// On foot (IslandHulpVoet.cpp). Whoever keeps the stick against something and gets nowhere for half a second is led round it, when there is a free way
+// within a few steps: out of the notch between two rocks, past a planter, through the door beside him. And onto a step that is just too high to walk up
+// he hops. Not through anything, not off an edge, not onto a table or a fence, and not up a rock. Another way with the stick, and he goes there.
+struct Voet
+{
+    void Step(Game& g,Control& c,double dt);                              // c: where his feet go
+    bool Hop(Game& g,const Pose& from,double dx,double dy);               // true: up he goes
+    bool Leads() const { return leg>0; }
+private:
+    static constexpr int Half=13,Side=2*Half+1; static constexpr double Cell=.25;
+    struct Node { float x,y,z,cost; short up; signed char a,b; };
+    void Look(Game& g);
+    double ax=0.,ay=0.,held=0.;                                          // where he last got on, and how long ago
+    double sx=0.,sy=0.,wish=0.;                                          // the stick when it began, and the way he meant
+    std::vector<Node> found; std::array<bool,Side*Side> seen{}; size_t next=0; int state=0;      // 0 nothing, 1 it is looking, 2 looked in vain here
+    std::vector<std::array<double,2>> way; size_t leg=0; double walks=0.,near_=0.,since=0.;
+    double rest=-9.,hx=0.,hy=0.,hz=0.; int tries=0;
+};
+
 // In the air (IslandHulpVlucht.cpp). A plane stays at the height where he let go of up and down, also a hand's breadth over the sea; the sea never
 // gets it, and hills and houses lift it over in time and calmly. And whoever comes low towards a strip with the gas let go is brought down onto it:
 // lined up, slower and lower, and the wheels touch by themselves. Gas or up, and he simply flies on; and while he steers, he steers.
@@ -121,6 +155,8 @@ struct Hand
     Fingers fingers;
     Vrij vrij;
     Vlucht vlucht;
+    Daal daal;
+    Voet voet;
     double pull=0.;                              // what the light hand does at this moment, m/s2 to the right
     double trust=0.;                             // 0 he steers, 1 his hands are off the wheel
     double quiet=0.;                             // and for how long already

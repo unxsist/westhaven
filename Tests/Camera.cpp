@@ -27,6 +27,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <exception>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -862,12 +863,12 @@ void Lifts(const Game& world)
         const Waypoint w=top?c.line.back():c.line.front();
         const double a=side*Pi*.5;
         Stage s(world,rate); s.Walk(w.x-2.4*std::cos(a),w.y-2.4*std::sin(a),w.z,a); s.c.go=.5;
-        bool rode=false; double in=0.,hidden=0.; sight::Point was;
+        bool rode=false,inside=false; double in=0.,hidden=0.; sight::Point was;
         s.For(34.,[&] {
-            if(!s.g.Lifting()) return;
+            if(!s.g.Lifting()) { inside=false; return; }
             const Pose& p=s.g.Player(); const sight::Point at=s.lens.eye-sight::Point{p.x,p.y,p.z};
-            if(!rode) s.Calm();
-            rode=true; in+=s.dt;
+            if(!inside) { s.Calm(); in=0.; }                 // (out of the one and into the next beside it: a new ride)
+            rode=inside=true; in+=s.dt;
             if(in>1.2) { step=std::max(step,sight::Long(at-was)/s.dt); nod=std::max(nod,s.nodded); turn=std::max(turn,s.turned); }
             MUST(s.Seen(false),"in a lift he is out of the picture"); hidden=s.Seen()?0.:hidden+s.dt; longest=std::max(longest,hidden);
             was=at;
@@ -916,7 +917,7 @@ void Judged(std::vector<Tally>& all)
         most(a,"nodding (degrees/s)",At(t.nod,1.),90.);
         most(a,"up and down (m/s2)",At(t.bounce,1.),185.);
         most(a,"tilt (degrees)",At(t.roll,1.),1.25); most(a,"lens (degrees/s)",At(t.lens,1.),13.1);
-        most(a,"out of the picture (%)",t.outside*pc,flies?2.5:foot?.8:a==Mountain?1.6:1.1); most(a,"behind something (%)",t.hidden*pc,flies?1.5:a==Mountain?1.6:.9);       // in the mountains one of the six drives into a tunnel and there backwards into a corner: 1.3; in thirty-six minutes it is .26
+        most(a,"out of the picture (%)",t.outside*pc,flies?2.5:foot?.8:1.1); most(a,"behind something (%)",t.hidden*pc,flies?1.5:.9);
         most(a,"longest not seen (s)",t.longest,flies?2.:1.2); most(a,"too close (%)",t.close*pc,.5);
         most(a,"too far away at a stretch (s)",t.apart,flies?1.6:1.2);
         if(foot) {
@@ -1047,6 +1048,8 @@ void Tunnels(const Game& world)
 
 int main()
 {
+    // Once it stopped without a word (28 December): the next time it says why.
+    std::set_terminate([] { try { if(auto e=std::current_exception()) std::rethrow_exception(e); std::puts("STOPS: no exception"); } catch(const std::exception& e) { std::printf("STOPS: %s\n",e.what()); } catch(...) { std::puts("STOPS: something else"); } std::fflush(stdout); std::abort(); });
     std::setvbuf(stdout,nullptr,_IONBF,0);                 // a test that stops itself still says why
     const auto number=[](const char* name,double otherwise) { const char* s=std::getenv(name); return s?std::atof(s):otherwise; };
     const std::unique_ptr<Game> world=Build();

@@ -108,6 +108,9 @@ const Row Rows[]={
     {.id="Spuitwagen",.mass=4.5,.spring=9.4,.damp=.32,.bump=.11,.droop=.10,.high=.42,.peak=.14,.deed={.secs=1.8,.keeps=true},.hose={-1.55,2.02}},
     // The long bus with a bend in the middle, that plays like an accordion.
     {.id="Harmonicabus",.mass=9.,.spring=8.4,.damp=.32,.bump=.12,.droop=.11,.high=.50,.peak=.14,.deed={.secs=4.8,.stretch=.55},.train=1,.hitch=4.15,.span=4.55,.tail=2.3},
+    // The car of blocks on its fat wheels, and the robot that it becomes. Their button is not a trick but the folding itself: IslandBlokRit.cpp.
+    {.id="Blokkenwagen",.mass=2.2,.spring=10.,.damp=.44,.bump=.26,.droop=.24,.high=.55,.peak=.15,.hold={0.,.95,.90,.55},.pace={1.,.94,.90},.soft=.35},
+    {.id="Blokkenrobot",.gait=Gait::Legs,.mass=3.,.spring=12.,.damp=.5,.bump=.05,.droop=.05,.high=.6,.peak=.12},
 };
 constexpr int Many=int(std::size(Rows));
 double Smooth(double u) { return inner::Ease(std::clamp(u,0.,1.)); }
@@ -182,7 +185,8 @@ const Jet* JetsOf(const char* id,int& count)
         {"Bank",B::Fire,{-.92,-.62,.27},{-1.,0.,.1},.8},{"Bank",B::Fire,{-.92,.62,.27},{-1.,0.,.1},.8},
         {"Winkelwagen",B::Foam,{-.74,-.17,.58},{-1.,-.08,.05},1.2},{"Winkelwagen",B::Foam,{-.74,.17,.58},{-1.,.08,.05},1.2},
         {"Zijspan",B::Fire,{-1.12,-.30,.33},{-1.,0.,.15},.7},
-        {"Spuitwagen",B::Fire,{-3.27,.60,.38},{-1.,0.,.1},1.}};
+        {"Spuitwagen",B::Fire,{-3.27,.60,.38},{-1.,0.,.1},1.},
+        {"Blokkenwagen",B::Fire,{-1.66,-.52,1.42},{-1.,0.,.35},.9},{"Blokkenwagen",B::Fire,{-1.66,.52,1.42},{-1.,0.,.35},.9}};
     count=0; const Jet* first=nullptr;
     for(const Jet& j:rows) if(!std::strcmp(j.ride,id)) { if(!first) first=&j; ++count; }
     return first;
@@ -377,7 +381,8 @@ void Show::Blow(Game& g,const Row& w,double dt)
 }
 
 // How long the round is: about three seconds of flying, for a fast one as well.
-static double Round(const Game& g,double v) { return std::clamp(v*2.5,60.,g.wens.oud?150.:380.); }
+// (With the turbo it is flown faster, not larger: or he would be a speck at the top.)
+static double Round(const Game& g,double v) { return std::clamp((g.wens.oud?v:std::min(v,g.Ride().drive.top))*2.5,60.,g.wens.oud?150.:380.); }
 bool Show::Loop(Game& g)
 {
     if(loop>=0. || !g.Flying() || !g.airborne || g.roll>0.) return false;
@@ -390,18 +395,21 @@ bool Show::Loop(Game& g)
         if(z>865. || Terrain(x,y)+4.>z || g.Obstructed(x,y,z-1.,half,3.)) return false;
     }
     loop=0.; loopZ=p.z; loopV=v;
-    // From where the whole round is to be seen, nearly behind him.
-    sight::Point ring[8]; for(int k=0;k<8;k++) { const double a=k*inner::Tau/8.; ring[k]={p.x+std::cos(p.yaw)*r*std::sin(a),p.y+std::sin(p.yaw)*r*std::sin(a),p.z+r*(1.-std::cos(a))}; }
+    // From where the whole round is to be seen, half behind him still. The lens stays where it stands and as high as it was: so it looks up
+    // at it. It turns along with him part of the way (sight::LoopEyes) through a narrower lens, and therefore stands much nearer.
     beside=Framing{};
-    // The lens stays as high as it was: so it looks up at it.
-    const double rest=p.z+7.*std::clamp(std::max(g.Ride().length/7.6,g.Ride().width/12.5),.82,5.2);
+    const double rest=p.z+7.*std::clamp(std::max(g.Ride().length/7.6,g.Ride().width/12.5),.82,5.2)+sight::LoopRise*r;
     for(double way:{1.,-1.}) {
-        // Half behind him still, as near as it can be with the whole round in it.
-        Framing f; f.hold=true; f.x=p.x; f.y=p.y; f.z=p.z+r; f.yaw=Wrap(p.yaw+way*.6);
-        for(f.away=1.7*r+2.*half;f.away<260.;f.away*=1.08) { f.tilt=std::asin(std::clamp((f.z-rest)/f.away,-.4,.6)); if(sight::Shows(f,ring,8)) break; }
-        const double ex=f.x-f.away*std::cos(f.yaw),ey=f.y-f.away*std::sin(f.yaw);
-        if(beside.hold && (Terrain(ex,ey)>rest-3. || g.Obstructed(ex,ey,rest,1.5,2.))) continue;
-        beside=f; if(way>0. && Terrain(ex,ey)<rest-3. && !g.Obstructed(ex,ey,rest,1.5,2.)) break;
+        Framing f; f.hold=true; f.x=p.x; f.y=p.y; f.z=p.z+r; f.yaw=Wrap(p.yaw+way*sight::LoopAside);
+        sight::Point eye;
+        for(f.away=std::max(1.1*r,1.6*half)+half;f.away<260.;f.away*=1.05) {
+            f.tilt=std::asin(std::clamp((f.z-rest)/f.away,-.4,.75)); eye=sight::Point{f.x,f.y,f.z}+sight::Along(f.yaw,f.tilt)*-f.away;
+            bool all=true;
+            for(int k=0;k<16 && all;k++) { const double a=k*inner::Tau/16.; all=sight::Follows(f,eye,{p.x+std::cos(p.yaw)*r*std::sin(a),p.y+std::sin(p.yaw)*r*std::sin(a),p.z+r*(1.-std::cos(a))+1.},.4*half); }
+            if(all) break;
+        }
+        if(beside.hold && (Terrain(eye.x,eye.y)>rest-3. || g.Obstructed(eye.x,eye.y,rest,1.5,2.))) continue;
+        beside=f; if(way>0. && Terrain(eye.x,eye.y)<rest-3. && !g.Obstructed(eye.x,eye.y,rest,1.5,2.)) break;
     }
     return true;
 }
@@ -415,7 +423,7 @@ bool Show::Looping(Game& g,double dt)
     if(g.wens.oud?!w || !w->deed.loop || !g.airborne:!g.Flying() || !g.airborne) { loop=-1.; height=0.; return false; }
     const double round=Round(g,loopV);                             // metres along the way
     // Slower over the top, as it is.
-    const double pace=loopV*(1.-.28*std::sin(loop*.5)*std::sin(loop*.5));
+    const double pace=loopV*(1.-(g.wens.oud?.28:1.-.72*std::min(1.,g.Ride().drive.top/loopV))*std::sin(loop*.5)*std::sin(loop*.5));
     loop+=pace/round*inner::Tau*dt;
     if(loop>=inner::Tau) { loop=-1.; height=0.; p.speed=loopV; p.vz=0.; if(!g.wens.oud) { g.aloft.lift=g.aloft.nod=0.; g.stuurhand.vlucht.Stays(g,loopZ); } return false; }
     const double c=std::cos(loop),s=std::sin(loop);
@@ -426,7 +434,7 @@ bool Show::Looping(Game& g,double dt)
     height=round/inner::Tau*(1.-c);
     p.pitch+=(0.-p.pitch)*(1.-std::exp(-dt*4.)); p.bank+=(0.-p.bank)*(1.-std::exp(-dt*6.));
     if(g.wens.oud) g.framing.range=std::max(g.framing.range,16.*std::sin(loop*.5));
-    else if(loop<4.9 && beside.hold) { g.framing=beside; }        // the picture stands still beside it, and is behind him again when he comes out
+    else if(loop<sight::LoopOut && beside.hold) { g.framing=beside; }        // the picture stands still beside it, and is behind him again when he comes out
     return true;
 }
 
@@ -530,7 +538,7 @@ const Named Words[]={
     {"Schoen","Stampen"},{"Skippybal","Superspring"},{"Monowiel","Over de kop"},{"Hamsterbal","Stuiteren"},{"Zeilwagen","Windvlaag"},{"Bobslee","Aanduwen"},{"Hondenslee","Awoe"},
     {"Pistenbully","Sneeuwkanon"},{"Rupsauto","Toeteren"},{"Zwaan","Hartjes"},{"Kajak","Omrollen"},{"Catamaran","Bol zeil"},{"Vleugelboot","Vliegen"},{"Moerasboot","Blazen"},
     {"Sleepboot","Waterkanon"},{"Vikingschip","Trommelen"},{"Surfplank","Mega golf"},{"Zweefvliegtuig","Warme lucht"},{"Deltavlieger","Confetti"},{"Gyrocopter","Opspringen"},
-    {"Stuntjet","Rood wit blauw"},{"Luchtschip","Eendjesregen"},{"Jetpack","Schroef"},{"Drone","Salto"},{"Schotel","Trekstraal"},{"Zijspan","Zijspan omhoog"},{"Spuitwagen","Ladder uit"},{"Harmonicabus","Harmonica"},{"",""}};
+    {"Stuntjet","Rood wit blauw"},{"Luchtschip","Eendjesregen"},{"Jetpack","Schroef"},{"Drone","Salto"},{"Schotel","Trekstraal"},{"Zijspan","Zijspan omhoog"},{"Spuitwagen","Ladder uit"},{"Harmonicabus","Harmonica"},{"Blokkenwagen","Word een robot"},{"Blokkenrobot","Word een auto"},{"",""}};
 const Holdfast Holdfasts[]={
 #define WAGEN_GRASP(Ride,Kind,X,Y,Z,Half,Tilt,Ahead,Out,Up,Elbows) {Ride,Grasp::Kind,X,Y,Z,Half,Tilt,Ahead,Out,Up,Elbows},
 #include "IslandWagensParts.inl"
@@ -567,7 +575,9 @@ static const Lens Lenses[]={{"Badkuip",5.3,2.4,1.2},{"Badeend",8.,3.6,1.8},{"Tuk
     // The small ones that fly: as close behind him as a kart, or he is a dot over the land.
     {"Tapijt",6.4,2.6,.8},{"Jetpack",5.4,2.3,.8},{"Drone",8.6,3.2,.8},{"Luchtschip",30.,10.,3.},
     // Up a steep slope the one on the runners behind his dogs fell out of the picture.
-    {"Hondenslee",10.4,3.7,1.25},{"",0.,0.,0.}};
+    {"Hondenslee",10.4,3.7,1.25},
+    // A robot of five metres walks as high as a house front: from behind its shoulder he sees the street before its feet.
+    {"Blokkenwagen",9.2,3.9,1.7},{"Blokkenrobot",12.6,6.3,3.5},{"",0.,0.,0.}};
 const Lens* LensFor(const char* id) { return Search(Lenses,id); }
 const char* Word(const char* id) { const Named* n=Search(Words,id); return n?n->word:""; }
 const Holdfast* HoldFor(const char* id) { return Search(Holdfasts,id); }
