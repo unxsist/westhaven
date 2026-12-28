@@ -44,6 +44,10 @@ const TCHAR* Steps();                                // the key of what his hand
 bool Mijn(island::spelers::Card& C);                 // the card of who plays now
 int& Kleur(); std::string& Zelf();                   // of who plays now: they go along in his save, as the line "wie="
 bool Again(int Id);                                  // the game once more, straight into that player. False: Windows does not start it
+void HoorDicht();                                    // at the end: the thread that reads the sounds is ready before the program is torn down
+void Stil();                                         // no lines of the engine over his game (IslandSpelersKalm.cpp)
+void KalmBegin(); void KalmTik(bool bAway,bool bWaking); bool Kalm();       // the half that starts while the other one plays leaves it the card and the processor
+double Over();                                       // how many MB do not fit on the card
 int Waits();                                         // what became of it: 0 not there yet, 1 it shows its picture, -1 it fell over
 void Here();                                         // the new one: my picture is on the screen, you may go. And it waits until the old one is gone
 }

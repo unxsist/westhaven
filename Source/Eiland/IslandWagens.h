@@ -96,7 +96,8 @@ struct Show
     double pull=1.,heel=0.;           // what the wind does: of its top speed, and how far it pushes it over
     double beat=0.,ground=0.;         // hops: how often, and how long it is down
     double height=0.;                 // of a looping above where it began
-    double loop=-1.,loopZ=0.,loopV=0.;
+    double loop=-1.,loopZ=0.,loopV=0.;           // round, from 0 to a whole turn; the height and the speed he goes in with
+    Framing beside;                              // from where he sees it
     double roll=0.;                   // metres it rolled, for what turns with that
     double aboard=0.;                 // seconds since he got in
     int mates=0;                      // how many ride along with him
@@ -120,6 +121,7 @@ struct Show
     int drawn=0;                                              // how many things hang in it now
     int laid=0;                                               // how many came off it since he pressed
     bool Looping(Game& g,double dt);                          // IslandWing.cpp: true while the looping flies it
+    bool Loop(Game& g);                                       // begins one, with any plane, if the round is free. It always ends level, as high as it began or higher
     // How the picture of it is turned on top of what the physics says, radians. lean: over its wheels; rear: about its back wheel;
     // the others about its own middle: + = to the right, nose up, and over to the right.
     struct Tilted { double lean=0.,rear=0.,yaw=0.,pitch=0.,roll=0.; };

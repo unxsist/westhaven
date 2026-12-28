@@ -21,6 +21,7 @@
 #include "IslandSamenGame.h"
 #include "IslandGrounding.h"
 #include "IslandPotloodShow.h"
+#include "IslandBlokShow.h"
 #include "IslandRegieSpeler.h"
 #include "IslandTochtSpeler.h"
 #include "IslandGeheim.h"
@@ -108,7 +109,7 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
             }
         }
         Game.toybox.Shut(Game); Game.toybox.round=build::Round(); Game.toybox.Clear(Game); if(Roll.Get(TEXT("clean"),1.)>0.) Game.toybox.Upright(Game);
-        PenShow->FilmStart();
+        PenShow->FilmStart(); { Control Los; BlokShow->FilmStep(TEXT("bloklos"),0.,0.,Los); }
         TestStep=1./FMath::Clamp(Roll.Get(TEXT("fps"),30.),10.,240.);
         FApp::SetFixedDeltaTime(TestStep);
         Roll.Heading=Game.Player().yaw; Roll.From=FVector(Game.Player().x,Game.Player().y,Game.Player().z);
@@ -188,6 +189,7 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
             static int Look=0;
             Game.toybox.Add(Game,build::Part(int(S.Value)),X,Y,FMath::Max(0.,Game.Floor(X,Y,Roll.From.Z+1.2)),Wrap(Roll.Heading+FMath::DegreesToRadians(S.Second)),0.,Look++%20);
         }
+        else if(C==TEXT("pak")) Game.heldpak.Trek(Game,island::held::Pak(FMath::Clamp(int(S.Value),0,3)));      // one of his three suits on, 0: off
         else if(C==TEXT("summon")) { Game.Summon(int(S.Value)); GarageShown=-1; ViewYaw=Game.Player().yaw; ViewPitch=-.15; UpdateWorld(0.); }
         else if(C==TEXT("shop")) { if(On && !bGarage) OpenGarage(); else if(!On && bGarage) BrowseGarage(0.,0,0,false,false,true); }
         else if(C==TEXT("pauze")) bHelp=On;                               // the menu over a world that stands still
@@ -263,6 +265,7 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
         else if(C==TEXT("heading")) { Roll.Held.Remove(TEXT("toX")); Roll.Held.Remove(TEXT("road")); Roll.Held.Add(C,S.Value); }
         else if(C==TEXT("to")) { Roll.Held.Remove(TEXT("heading")); Roll.Held.Add(TEXT("toX"),S.Value); Roll.Held.Add(TEXT("toY"),S.Second); }
         else if(KleinFilm(C,S.Value,S.Second)) {}                                                            // tiny and gigantic: IslandKleinShow.cpp
+        else if(BlokShow->FilmStep(C,S.Value,S.Second,Input)) {}                                              // digging and building on the island of blocks
         else if(PenShow->FilmStep(C,S.Value,S.Second,Input,Roll.From,Roll.Heading)) {}                         // the magic pencil: IslandPotloodFilm.cpp
         else if(C==TEXT("free")) { Roll.Held.Remove(TEXT("toX")); Roll.Held.Remove(TEXT("heading")); Roll.Held.Remove(TEXT("road")); }
         else if(C==TEXT("look")) { ViewYaw=P.yaw+S.Value; CameraWait=1.35; }
@@ -276,7 +279,7 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
     Input.go=Roll.Hold(TEXT("go")); Input.brake=Roll.Hold(TEXT("brake")); Input.steer=Roll.Hold(TEXT("steer")); Input.up=Roll.Hold(TEXT("up"));
     Input.boost=Roll.Hold(TEXT("boost"))>0.;
     if(const int Plays=int(Roll.Hold(TEXT("robot"))); Plays>0) SpelRobotPlays(Input,Plays,int(Roll.Get(TEXT("robotkant"),0.)),TestStep);      // on the fair or the meadow by himself (IslandSpelFilm.cpp)
-    PenShow->FilmDraw(Input,Roll.From,Roll.Heading,TestStep);
+    PenShow->FilmDraw(Input,Roll.From,Roll.Heading,TestStep); BlokShow->FilmDraw(Input,TestStep);
     if(Roll.Held.Contains(TEXT("werk"))) MaatPress(Input,Roll.Hold(TEXT("werk"))>0.,TestStep);          // F held: water, or throwing out of the window
     Input.make.hold=Roll.Hold(TEXT("holds"))>0.; Input.make.clear=Roll.Hold(TEXT("clear"));
     if(Game.toybox.open && Roll.Held.Contains(TEXT("aimU"))) {

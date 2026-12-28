@@ -115,6 +115,8 @@ public:
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Mirrors;      // the dressing room (IslandAlive.cpp)
     UPROPERTY() TObjectPtr<class UPointLightComponent> MirrorLamp;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> PetFaces;      // the six dogs, for the dressing room
+    UPROPERTY() TObjectPtr<UTexture2D> HeldHondBones;         // the little cape of his dog (IslandHeldHond.cpp)
+    UPROPERTY() TArray<TObjectPtr<UTexture2D>> HeldFotos;     // his face in each of the three suits (IslandHeldKast.cpp)
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> GrowthSheets;  // the land as the plants see it, and where something went by (IslandGrowth.cpp)
     UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> GrowthSkins; // the ground and every plant that listens to those two
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Band;      // the rubber ring in which he goes down a river (IslandRivers.inl)
@@ -125,6 +127,7 @@ public:
     UPROPERTY() TArray<TObjectPtr<UObject>> SeatKeep;         // what the inside of his ride is made of (IslandSeatShow.cpp)
     UPROPERTY() TObjectPtr<class UMaterialInterface> GuiseWhite;     // of the eyes of a crate
     UPROPERTY() TObjectPtr<class UIslandPenShow> PenShow;     // his magic pencil (IslandPotloodShow.cpp)
+    UPROPERTY() TObjectPtr<class UIslandBlokShow> BlokShow;   // his island of blocks (IslandBlokShow.cpp)
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> NoordTide;      // the water that comes and goes over the mud flats of the north (before Game: what comes behind it is out of reach of the header tool)
     island::Game Game;
     bool bPad = false;
@@ -151,7 +154,7 @@ public:
     // In a menu it moves a pointer, and the dashboard tells what lies under it.
     enum class EAct : uint8 { None, Back, Go, Card, Step, Family, Paint, Resume, Places, Shop, Again, Weather, Clock, Quit, Music, Pace, Speech, Repeat,
                                 MapPick, MapGo, MapWalk, MapJob, MapZoom, Dress, Tab, Wear, Tone, Letter, Rub, Ready, Arrows, Leave, Build, MapBunch, Winter, Story, MapPoke, Seat,
-                                Samen, SamenGo, SamenCall, SamenOff, SamenRace, Sofa, Swap, SamenFun, SamenHand, SamenBook, SamenPlak, Pencil, Beeld, Taal, Toys, Draw, Wie, WieKaart, WieNieuw, WieDoe, WieWeg, WieTerug, Lucht, Papa, PapaRij, PapaDoe };
+                                Samen, SamenGo, SamenCall, SamenOff, SamenRace, Sofa, Swap, SamenFun, SamenHand, SamenBook, SamenPlak, Pencil, Beeld, Taal, Toys, Draw, Wie, WieKaart, WieNieuw, WieDoe, WieWeg, WieTerug, Lucht, Papa, PapaRij, PapaDoe, Blok };
     struct FZone { EAct Act=EAct::None; int32 Value=0; FBox2D Area=FBox2D(ForceInit); };
     TArray<FZone> Zones;              // what can be clicked in the last picture, the top one last
     FZone Target;                     // what he points at
@@ -177,7 +180,7 @@ private:
     friend struct FStadionShow; friend struct FRegieShow;
     friend struct FSketch;
     friend struct FWeideShow;
-    friend class UIslandPenShow;
+    friend class UIslandPenShow; friend class UIslandBlokShow;
     friend struct FSamen;
     friend struct samenbrug;
     void BuildWorld();
@@ -607,6 +610,7 @@ private:
     // The wardrobe (IslandDress.cpp): what he looks like and what he is called.
     struct FWardrobe {
         int Tab=0, Row=0, Key=0;              // face, clothes, hat, name, dog; the row he is in; the letter he is on
+        int Pak=0, Kast=0;                    // the suit he tries on, and which of the twelve pictures that is
         bool bFirst=false, bStick=false;
         double Turn=0., Time=0., Swap=9., Cheer=9., Denied=9.;
         island::Look Was;
@@ -1233,7 +1237,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     // what is behind the gear of the pause. bSky: the weather and the hour as a row of pictures. bKeys: he walks over the pictures of a screen with the arrows.
     struct FWiel {
         island::wiel::Ring Ring; island::wiel::Laatst Last; island::wiel::Lessen Knows[2]; island::wiel::Vandaag Today, Kept;
-        bool bSky=false, bKeys=false, bTell=false, bPen=false, bInRide=false, bMuted=false; int Page=0, Cuts=0; double Haste=0., Went=0., Gear=0., Off=0., No=9., Again=9., Late=0., SkyAge=9.;
+        bool bSky=false, bKast=false, bKeys=false, bTell=false, bPen=false, bInRide=false, bMuted=false; int Page=0, Cuts=0; double Haste=0., Went=0., Gear=0., Off=0., No=9., Again=9., Late=0., SkyAge=9.;
         island::Control Goes; island::Vehicle Was=island::Foot; int NoWhich=-1; double DeedAge=9.; int Asks=-1;      // what he was doing when it opened, and in what he sat a moment ago
         double Drawn=9.; FVector2D Middle=FVector2D(640.,340.), Reach=FVector2D(300.,230.);                          // how it lies on the desk, for the mouse
         bool Busy() const { return Ring.open || bSky; }
@@ -1475,6 +1479,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     void AnimatePlanets(double Dt);                    // IslandPlekRuimte.cpp
     void AnimateRig(double Dt);                      // IslandPlekRig.cpp
     void AnimateField(double Dt);                    // IslandPlekLucht.cpp
+    struct FLowFast { double Next=0.,Mote=0.,Lit=0.; struct FWake { FVector P; double Time; float Much,Rise; }; TArray<FWake> Sea[2]; } LowFast; void AnimateLowFlight(double Dt);      // speed seen low down, and the lamps along the strip he comes down on (IslandVaart.cpp)
     // The airfield, the ports and what drives there (IslandWerfShow.cpp): Game.werf moves it.
     FWerfShow WerfShow;
     bool DressWerf();
@@ -1758,6 +1763,12 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     TSharedPtr<struct FTochtShow> TochtShow;
     bool DressTocht(); void AnimateTocht(double Dt); void TochtLicht(bool Binnen,bool Zaal,double Dt); void TochtVuur(double Dt,bool Binnen,bool Zaal); void TochtGeluid(double Dt,bool Binnen,bool Zaal);
     const TCHAR* TochtWords() const;
+    TSharedPtr<struct FHeldShow> HeldShow; bool DressHeld(); void AnimateHeld(double Dt); void HeldGeluid(double Dt,const FVector* Fist); bool HeldStands(FTransform& Place,double Dt); bool HeldFists(FVector* Out) const; int HeldSide() const; int HeldWorn=0;      // his three suits: IslandHeldShow.cpp
+    // What he wears of them and how they come on (IslandHeldKleed.cpp), and where he chooses them: on the wheel under Kleren, and in the dressing room (IslandHeldKast.cpp).
+    static constexpr int HeldKleuren=6; struct { int Kleur[3]{}; int Laatst=1; bool bSnel=false; } HeldKeus;      // his colours for each; the one he had on last; and that is what the arrow to the right puts on
+    static FLinearColor HeldVerf(int Which,int Set,int Part); FLinearColor HeldLijn() const; int HeldMark() const; int HeldStaat() const; bool HeldKleed(island::Look& L) const; const void* HeldPart(int Piece) const; float HeldHaar(float Else) const; void HeldTint(int Piece,FLinearColor* Tint) const;
+    bool HeldBot(int Which,FTransform& Out) const; void HeldStukken(double Dt); void HeldLantaarn(double Dt,bool bOp); void HeldVertoon(double Dt,TFunctionRef<void(int,const FTransform&,const FLinearColor&)> Zet,TFunctionRef<void(const FVector*,int,double,const FLinearColor&)> Lijn);
+    void HeldTrek(int Which); void KastPick(int Which); bool HeldOwns(int Sort,int Index) const; FString HeldTell() const; void HeldRead(const FString& Text); UTexture2D* HeldFoto(int Which); void HeldProef(int Which,int Set,double Aan); TSharedPtr<struct FHeldPoppen> Poppen; void HeldPoppen(); void HeldPopStand(TArray<FTransform>& Bot) const; void KastOpen(); TSharedPtr<struct FHeldHond> HondKaap; void HeldHond(double Dt,const island::paws::Stance& At,const FTransform& Now,const FTransform& Was,bool bSeen);
     TSharedPtr<struct FTochtReisShow> ReisShow; bool DressReis(); void AnimateReis(double Dt); void ReisSpat(double Dt); void ReisGeluid(double Dt); bool TochtZit(int Friend,FTransform& Seat) const; void TochtProef(int Kind,double S);      // the journey after it (IslandTochtReisShow.cpp)
     bool SeatInTocht(double Dt); void TochtCamera(double Dt,const FTransform& Before,double Angle); void TochtUit();
     // Tiny and gigantic (IslandKleinShow.cpp): Game.klein moves it.

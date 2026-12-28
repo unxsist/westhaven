@@ -154,11 +154,14 @@ void AIslandPilot::DressHero()
     if(Kit>0) { Suited.outfit=Kit; Suited.top=Suited.lower=Suited.shoes=0; if(Plek.Crowned<=0.) Suited.hat=0; }
     // Whoever drives the sleigh of the Kerstman wears his hat, for as long as the ride lasts.
     if(Game.active!=Foot && Game.Ride().trick==Trick::Gift && !bDress) { Suited.hat=int(EHat::Santa); Suited.hatTint=0; }
+    const int Pak=!Game.space.suit && Kit<=0 && (!Game.slaap.On() || bDress)?HeldStaat():0; if(Pak) HeldKleed(Suited);      // one of his three suits (IslandHeldKleed.cpp); to bed he goes in his own clothes
     const Look& L=Suited;
-    if(C.bDressed && C.Worn==L) return;
+    if(C.bDressed && C.Worn==L && HeldWorn==Pak) return;
+    HeldWorn=Pak;
     const int Head=FMath::Clamp(L.head,0,int(EHead::Count)-1),Outfit=FMath::Clamp(L.outfit,0,int(EOutfit::Count)-1),Hat=FMath::Clamp(L.hat,0,int(EHat::Count)-1);
     FPart Shirt=Outfits[0]; Shirt.Mesh=FStadionShow::Shirt();
     const FPart* Wanted[]={&Heads[Head],Kit>0?&Shirt:&Outfits[Outfit],&Hats[Hat]};
+    if(Pak) for(int k=1;k<3;k++) Wanted[k]=static_cast<const FPart*>(HeldPart(k));
     const FTransform Old=C.Hero.Was;
     for(int k=0;k<3;k++) {
         auto*& Part=C.Hero.Body[k];
@@ -181,11 +184,12 @@ void AIslandPilot::DressHero()
             if(L.shoes>0) Tint[2]=Tone(Dye(EDye::Shoes,L.shoes));
         }
         if(k==2 && L.hatTint>0) Tint[0]=Tone(Dye(EDye::Hat,L.hatTint));
+        if(Pak) HeldTint(k,Tint);
         static const FName Slots[]={TEXT("TintA"),TEXT("TintB"),TEXT("TintC"),TEXT("TintD")};
         Wire(Part);
         for(int i=0;i<Part->GetNumMaterials();i++) if(auto* Skin2=::Cast<UMaterialInstanceDynamic>(Part->GetMaterial(i))) {
             for(int s=0;s<4;s++) Skin2->SetVectorParameterValue(Slots[s],Tint[s]);
-            if(k==0) Skin2->SetScalarParameterValue(TEXT("HideHair"),Hats[Hat].HideHair);
+            if(k==0) Skin2->SetScalarParameterValue(TEXT("HideHair"),Pak?HeldHaar(0.f):Hats[Hat].HideHair);
             if(k==1 && Kit>0) Grounds->Kit(Skin2);
             Skin2->SetForceMipLevelsToBeResident(true,true,30.f,0,true);       // sharp at once: no blurred or black boy in the first pictures of a game or of a new coat
         }
@@ -248,6 +252,9 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
         if(Game.OnVine()) { Now=Clip(EClip::Chute); Rise=0.; Lean=FMath::RadiansToDegrees(P.pitch); About=130.; }      // he hangs on a liana by his hands
         // Under the cable from his tree house: both hands on the bar, his legs trailing and kicking.
         if(Slides && (!FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"kabelbaan") || !FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"stadskabel") || !FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"schatkabel"))) { Now=Clip(EClip::Chute); Rise=0.; Lean=-20.-7.*FMath::Sin(C.Time*3.1); About=165.; Fade=.12; }
+    } else if(Game.blokken.Glijdt()) {
+        // Down the slide of ice on the island of blocks: he sits, and leans back.
+        Now=Clip(EClip::Ride); Rise=-SeatHeight*HeroTall+6.; Lean=-16.; About=SeatHeight; Fade=.25;
     } else if(Game.slaap.On() && Game.hoist<.4) {
         // In bed: flat on his back, his head on the pillow (IslandSlaap.h).
         Now=Clip(EClip::Idle); Fade=.3; About=BodyMiddle*HeroTall; Rise=11.*HeroTall-About; Lean=90.;
@@ -366,7 +373,7 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
     // His soles on the asphalt as it is drawn, a hand above the ground that the simulation knows. In the air that fades.
     const double Sole=Game.Swimming() || Game.space.trip==Spaceport::Floating?0.:RoadDeck.Rise(P.x,P.y,Game.Floor(P.x,P.y,P.z));
     SoleLift+=(Sole-SoleLift)*(Dt<=0. || !C.Hero.bSeen?1.:1.-FMath::Exp(-Dt*(Game.airborne?6.:26.)));
-    const bool OnFeet=!Slides && !Round && !Game.airborne && Game.airTime<=.06 && !Game.Swimming() && !Game.slaap.On() && Game.space.trip!=Spaceport::Floating;
+    const bool OnFeet=!Slides && !Round && !Game.blokken.Glijdt() && !Game.airborne && Game.airTime<=.06 && !Game.Swimming() && !Game.slaap.On() && Game.space.trip!=Spaceport::Floating;
     double Yaw=P.yaw,Z=P.z+SoleLift,Forward=0.,Aside=0.;
     HeroWeighs(Dt,Speed,OnFeet,SoleLift,Yaw,Z,Forward,Aside);
     const FRotator Turn(C.Tilt+Over+(OnFeet?0.:-FMath::RadiansToDegrees(M.squat)*.6)+Forward,FMath::RadiansToDegrees(Yaw+HeroSpin(Dt))+Round2,Aside);
@@ -381,7 +388,7 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
     if(Own>0. && !Game.Swimming()) {
         const double Way=OwnEyes.body;
         Shows(FTransform(FRotator(0.,-90.,0.))*FTransform(FRotator(0.,FMath::RadiansToDegrees(Way),0.),FVector(P.x,P.y,P.z+SoleLift)*100.+FVector(-11.*FMath::Cos(Way),-11.*FMath::Sin(Way),FMath::Max(0.,C.Pose))));
-    } else Shows(HeroHops(Place,false,Dt));
+    } else { HeldStands(Place,Dt); Shows(HeroHops(Place,false,Dt)); }
     return true;
 }
 
@@ -637,7 +644,7 @@ void AIslandPilot::AnimateSealife(double Dt)
     TArray<FTransform> Now; TArray<FVector2f> Lines;
     // His own one goes first (IslandDieren.h): the others keep their places behind it.
     const auto HisOwn=[&](EAnimal Which,int Who,TArray<FTransform>& Here,TArray<FVector2f>& Zijden) { FTransform At; double Stroke=0.; if(DierZee(Who,At,Stroke)) { Here.Insert(At,0); Zijden.Insert(FVector2f(Play(Which,0,Stroke*Animals[int(Which)].Clips[0].Frames),.4f),0); } };
-    const auto Deep=[](double X,double Y) { return -Surface(X,Y); };
+    const auto Deep=[](double X,double Y) { return island::blok::Eiland::Boven(X,Y,3.)?0.:-Surface(X,Y); };      // nobody swims through the island of blocks
     // Whatever swims stays out of the line from the lens to him, as whatever flies does: a manta or a whale that went through the lens filled the whole
     // picture with black skin for a second. Never up out of the water for it.
     const auto Aside=[&](FVector At,double R) { const double Top=FMath::Max(At.Z,-.45*R); Game.dieren.Ruimt(At.X,At.Y,At.Z,R); At.Z=FMath::Min(At.Z,Top); return At; };

@@ -88,7 +88,7 @@ void Vrij::Ask(const Game& g,double steer,bool high)
         double much=std::abs(turn)+(high?.32:.55)*std::abs(lie)+(high?.35*std::abs(back):.4*backs[b]);
         if(steer!=0.) much+=turn*steer*way<-.05 || (turn==0. && lie*steer<0.)?1.3:0.;
         if(exitSide!=0. && turn*exitSide<0.) much+=.35;                                     // not now this way and then the other
-        if(high && std::abs(back)+std::abs(lie)<.6 && std::abs(turn)<.3) continue;
+        if(high && std::abs(back)+std::abs(lie)<(vain>3?2.4:.6) && (vain>3 || std::abs(turn)<.3)) continue;      // (a hand's breadth further on did not help him: a real step then)
         if(!high && ((turn==0. && lie==0. && back==0.) || much<least)) continue;             // there he stands, or that did not help a moment ago
         wants.push_back({back,lie*(high?1.:std::min(1.6,size)),turn,much});
     }
@@ -153,10 +153,10 @@ void Vrij::Lift(Game& g)
 void Vrij::Step(Game& g,const Control& c,double dt)
 {
     const Vehicle ride=g.active; const double push=c.go-c.brake;
-    if(ride==Foot || (!g.Driving() && !g.Sailing()) || g.hoist>0. || g.towing || g.guided || g.Playing() || g.riding>=0 || g.pause>0. || g.splashTimer>0. || g.crash.lost==int(ride) || g.toybox.open || g.toybox.round.piece>=0) { Out(); return; }
+    if(ride==Foot || (!g.Driving() && !g.Sailing()) || g.hoist>0. || g.towing || g.guided || g.Playing() || g.riding>=0 || g.pause>0. || g.splashTimer>0. || g.crash.lost==int(ride) || g.toybox.open || g.toybox.round.piece>=0) { const int kept=g.hoist>0.?vain:0; Out(); vain=kept; return; }
     Pose& p=g.fleet[ride];
     const double gone=std::hypot(p.x-lastX,p.y-lastY),sank=std::abs(p.z-lastZ)/std::max(dt,1e-4);
-    if(rider!=int(ride) || gone>3.) { rider=int(ride); Rest(); firstX=p.x; firstY=p.y; least=rocks=0.; shut=0; paceX=9.; paceY=0.; nosed=0.; exitSide=0.; lastX=p.x; lastY=p.y; lastZ=p.z; return; }
+    if(rider!=int(ride) || gone>3.) { if(rider>=0) vain=0; rider=int(ride); Rest(); firstX=p.x; firstY=p.y; least=rocks=0.; shut=0; paceX=9.; paceY=0.; nosed=0.; exitSide=0.; lastX=p.x; lastY=p.y; lastZ=p.z; return; }
     // How fast he gets on: to and fro against a wall is standing still.
     const double soft=1.-std::exp(-dt*10.); paceX+=((p.x-lastX)/std::max(dt,1e-4)-paceX)*soft; paceY+=((p.y-lastY)/std::max(dt,1e-4)-paceY)*soft; pace=std::hypot(paceX,paceY);
     lastX=p.x; lastY=p.y; lastZ=p.z; rest=std::max(0.,rest-dt); nosed=std::max(0.,nosed-dt);
@@ -169,15 +169,16 @@ void Vrij::Step(Game& g,const Control& c,double dt)
     // He hit something here, and still he is on this same spot: to and fro, on his own bounce.
     if(holds || rocks>0.) rocks+=dt;
     if(std::hypot(p.x-firstX,p.y-firstY)>(g.Sailing()?3.:1.7)) { firstX=p.x; firstY=p.y; total=least=rocks=0.; shut=0; if(stage!=Comes) { stage=Free; held=0.; } }
-    if(std::abs(push)<.4) { if((idle+=dt)>.35) { Rest(); rocks=here=0.; shut=0; } return; }
+    if(std::abs(push)<.4) { if((idle+=dt)>.35) { Rest(); rocks=here=0.; shut=vain=0; } return; }
     idle=0.;
     const int now=push>0.?1:-1; const double steer=std::abs(c.steer)>.25?(c.steer>0.?1.:-1.):0.;
     // Backing out after he stood with his nose against something: without a hand on the wheel his nose comes round to where there was room.
     if(now<0 && way>0 && held>.1) nosed=3.;
-    if(now!=way) { way=now; stage=Free; held=least=0.; here=0.; }
+    if(now!=way) { way=now; stage=Free; held=least=0.; here=0.; vain=0; }
     // All of that and still on the same few metres, pushing the same way all the time: that is enough.
-    if(std::hypot(p.x-hereX,p.y-hereY)>3.5) { hereX=p.x; hereY=p.y; here=0.; } else if(rocks>0. || here>0.) here+=dt;
-    if(here>5. && pace<.8) { shut=2; here=0.; }
+    if(std::hypot(p.x-hereX,p.y-hereY)>3.5) { hereX=p.x; hereY=p.y; here=0.; vain=0; } else if(rocks>0. || here>0.) here+=dt;
+    // (And sooner when it has helped him round here three times already, or over something, and here he still is.)
+    if((here>5. || (here>1.6 && vain>5 && total>.25)) && pace<.8) { shut=2; here=0.; vain=0; }
     if(way<0 && nosed>0. && steer==0. && exitSide!=0. && g.Driving() && !g.airborne && p.speed<-.6) p.yaw=Wrap(p.yaw+exitSide*.75*Smooth((-p.speed-.6)/2.5)*Smooth(nosed)*dt);
     if((run-=dt)>0. && !g.airborne && p.speed*way<3.) p.speed=std::min(3.,p.speed*way+13.*dt)*way;
     if(least>0. && total>0. && veers!=0.) g.crash.clearing=veers;                                       // whatever else turns him against a wall turns him the same way
@@ -185,7 +186,7 @@ void Vrij::Step(Game& g,const Control& c,double dt)
         // He gets nowhere; or he does move, but it brings him no further than this same spot.
         if((touch>0. || rocks>2.5) && (std::abs(p.speed)<4. || pace<.4) && (pace<.8 || total>.9 || rocks>2.5)) { held+=dt; total+=dt; } else { held=std::max(0.,held-2.*dt); if(held==0.) stage=Free; }
         if(rest>0.) return;
-        if(stage==Free && held>.08) { Ask(g,steer,false); stage=Looks; }
+        if(stage==Free && held>.08) { Ask(g,steer,vain>1); stage=Looks; }
         if(stage==Looks) {
             const bool done=Search(g,30); if(found || !done) g.crash.stuck=std::min(g.crash.stuck,.2);      // he is being helped: nothing else turns him meanwhile
             if(!done) return;
@@ -196,10 +197,10 @@ void Vrij::Step(Game& g,const Control& c,double dt)
                 return;
             }
             if(way>0) exitSide=goal.yaw==at.yaw?0.:Wrap(goal.yaw-at.yaw)<0.?-1.:1.;
-            if(over) { if(held>.2 && total>1.1) Lift(g); return; }
+            if(over) { if(held>.2 && (total>1.1 || vain>1)) { Lift(g); vain=std::max(vain,2)+2; } return; }
             if(held<Wait) return;
             if(std::hypot(p.x-at.x,p.y-at.y)>.4 || std::abs(Wrap(p.yaw-at.yaw))>.3) { stage=Free; held=.12; return; }         // he came round meanwhile: look again from here
-            stage=Comes; shut=0; stall=0.; least=cost+.25; ++came; veers=Wrap(goal.yaw-p.yaw)<0.?-1.:1.; g.crash.clearing=veers;
+            stage=Comes; shut=0; stall=0.; least=cost+.25; ++came; ++vain; veers=Wrap(goal.yaw-p.yaw)<0.?-1.:1.; g.crash.clearing=veers;
         }
         if(stage!=Comes) return;
     }

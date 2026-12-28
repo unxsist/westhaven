@@ -899,6 +899,7 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
             ViewYaw=P.yaw; ViewPitch=Tune(TEXT("pitch"),-.146); CameraWait=Has(TEXT("pitch")) || Game.active==Foot?9.:0.;
             if(!bPhoto) UpdateWorld(0.);
         }
+        if(Has(TEXT("pak"))) HeldProef(int(Tune(TEXT("pak"),0.)),int(Tune(TEXT("pakverf"),0.)),Tune(TEXT("pakt"),9.));      // in one of his three suits: which set of colours, and how far its show is
         if(Has(TEXT("tocht"))) TochtProef(int(Tune(TEXT("tocht"),0.)),Tune(TEXT("ts"),0.));      // in the middle of a ride of the long adventure
         if(Has(TEXT("work"))) { Game.yards.Restart(Game); Game.yards.turn.fill(int(Tune(TEXT("work"),0.))); Game.yards.arm.kind=Work::Of(Game.Ride()); Game.yards.arm.load=int(Tune(TEXT("load"),0.)); for(int i=0;i<FMath::Min(Game.yards.arm.load,int(Work::Rounds));i++) { auto& B=Game.yards.bales[size_t(i)]; B.state=Work::Bale::Aboard; B.slot=i; B.pop=1.; } }      // which job is next
         if(Tune(TEXT("rest"),0.)>0.) Saga.Rest(true,Game);        // the story waits
@@ -1066,6 +1067,7 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
         WielShut(); bPapa=false; if(Has(TEXT("taal")) && int(Tune(TEXT("taal"),0.))!=taal::Nu()) taal::Volgende();
         if(const int On=int(Tune(TEXT("wiel"),0.)); On>0) { Wiel.Ring.Open({}); Wiel.Ring.pick=On-2; Pointer=Desk*.5; }
         if(Tune(TEXT("lucht"),0.)>0.) { Wiel.bSky=true; Wiel.SkyAge=0.; Focus={EAct::Lucht,SkyNow()}; }
+        if(const int Row=int(Tune(TEXT("kast"),0.)); Row>0) { Wiel.bSky=Wiel.bKast=true; Wiel.SkyAge=0.; Focus={EAct::Lucht,19+Row}; }      // his clothes and his suits as a row, and he is on that one
         if(const int Page=int(Tune(TEXT("papa"),0.)); Page>0) { PapaOpen(true); Wiel.Page=Page-1; }
         if(Has(TEXT("pinx"))) { Lore.bPin=true; Lore.Pin=FVector(Tune(TEXT("pinx"),0.),Tune(TEXT("piny"),0.),Tune(TEXT("pinz"),0.)); Lore.PinName=TEXT("RACEBAAN"); }
     }

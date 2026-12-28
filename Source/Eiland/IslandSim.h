@@ -16,6 +16,7 @@
 #include "IslandSlaap.h"
 #include "IslandPan.h"
 #include "IslandKast.h"
+#include "IslandHeld.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -27,6 +28,7 @@
 #include "IslandBuild.h"
 #include "IslandChassis.h"
 #include "IslandPotlood.h"
+#include "IslandBlok.h"
 #include "IslandSites.h"
 #include "IslandCityPlaces.h"
 
@@ -165,6 +167,7 @@ struct Control
     pen::Hand pen{};                       // and with the magic pencil: IslandPotlood.h
     int grip = 0;                         // a controller has two buttons for what is one key: 1 the ride goes first, 2 only what stands here, never a ride
     handje::By by = handje::Number;           // what gave `steer`: keys, a stick, or a number that is taken as it is (IslandHulp.h)
+    blok::Handen blok{};                  // and on the island of blocks: IslandBlok.h
 };
 
 // What the thing he is busy with asks of the camera. All zero: the ordinary picture behind him.
@@ -746,6 +749,7 @@ public:
     bool Splashing() const { return splashTimer>0.; }   // a ride that lies in the water comes back in a moment
     bool Resting() const { return pause>0.; }            // and after a first landing it stands still for a moment
     bool Obstructed(double x, double y, double z, double radius, double tall=1.6) const;
+    bool Besides(double x, double y, double z, double radius, double tall=1.6) const;      // of that only what has no wall in `walls`: trains, toys, animals, what moves
     // How well a tyre holds there, against dry asphalt. `paved` knows where the roads lie: the renderer sets it.
     // `rough` gets the size of the little bumps there, in metres.
     double Grip(double x,double y,double z,double* rough=nullptr) const;
@@ -770,7 +774,7 @@ public:
     Railway rail;        // the railway round the island: IslandRail.h
     Park fair;           // the fair and its rides: IslandPark.h
     // Something carries him that is not his own ride: the train, or a ride of the fair.
-    bool Hauled() const { return rail.aboard>=0 || fair.Busy() || dinos.Busy() || dieren.Busy() || werf.Busy() || dorp.Busy() || tocht.Busy() || company.Busy() || pencil.Busy() || spel.busy || regie.Busy() || klein.Busy(); }
+    bool Hauled() const { return rail.aboard>=0 || fair.Busy() || dinos.Busy() || dieren.Busy() || werf.Busy() || dorp.Busy() || tocht.Busy() || company.Busy() || pencil.Busy() || spel.busy || regie.Busy() || klein.Busy() || heldpak.Busy(); }
     pen::Pencil pencil;  // the magic pencil and what he drew: IslandPotlood.h
     Work yards;          // the work machines and their jobs: IslandWork.h
     Herds herds;                     // the beasts in the fields (IslandHerd.cpp)
@@ -792,14 +796,18 @@ public:
     Spel spel;           // the fair and the sports for two: IslandSpel.h
     Tocht tocht;         // the long adventure: the volcano from inside, the raft, wings, under water, climbing: IslandTocht.h
     Klein klein;         // one sip and he is as small as a mouse or as big as a tower: IslandKlein.h
+    blok::Eiland blokken;     // the island of blocks that he digs in and builds on: IslandBlok.h
+    Heldpak heldpak;        // the three suits: up walls, on a rope, on a cape, still in the air: IslandHeld.h
     Words words;                               // what everybody's own things tell the other islands (IslandSamenWoord.h)
     void Tailwind(double seconds) { padBoost=std::max(padBoost,seconds); }      // a push in the back, as from a boost pad
 private:
     friend struct Spaceport;
     friend struct handje::Vrij;
+    friend struct handje::Vlucht;
     friend struct wagen::Show;
     friend struct Helper;
     friend struct Klein;
+    friend struct blok::Eiland;
     void Interact();
     void Move(const Control& input, double dt);
     void Drive(const Control& input, double dt);

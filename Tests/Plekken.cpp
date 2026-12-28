@@ -35,13 +35,13 @@ int main(int n,char** a)
             // The cave and the ledge under the climbing tree: a floor of their own, which is not the ground.
             if(s.floor>-90.) for(const Vehicle with:{Foot,Rally}) {
                 g->SetActiveForTest(with); atlas.Bring(*g,s.x,s.y,0.,s.floor); for(int k=0;k<60;k++) g->Step(none,1./30.);
-                check(g->active==Foot && std::abs(g->Player().z-s.floor)<.6 && std::hypot(g->Player().x-s.x,g->Player().y-s.y)<2.,s,with==Foot?"he does not stand on its own floor":"with a car he does not come to stand on its own floor");
+                check(g->active==(s.mark==189?with:Foot) && std::abs(g->Player().z-s.floor)<.6 && std::hypot(g->Player().x-s.x,g->Player().y-s.y)<2.,s,with==Foot?"he does not stand on its own floor":"with a car he does not come to stand on its own floor");
                 check(!g->Obstructed(g->Player().x,g->Player().y,g->Player().z,.28),s,"he stands inside something");
             }
         }
         if(s.mark<64) continue;
         far++; const double z=Surface(s.x,s.y),look=std::hypot(s.lookX-s.x,s.lookY-s.y);
-        check(Terrain(s.x,s.y)>.5,s,"it lies in the water");
+        check(Terrain(s.x,s.y)>.5 || s.mark==189,s,"it lies in the water");      // 189: the island of blocks, that is no terrain (BlokSpel looks at it)
         g->SetActiveForTest(Foot); atlas.Bring(*g,s.x,s.y,s.yaw<8.?s.yaw:0.,s.floor); const Pose p=g->Player(); const double off=std::hypot(p.x-s.x,p.y-s.y);
         Control none; for(int k=0;k<90;k++) g->Step(none,1./30.);
         const Pose q=g->Player(); check(off<12.,s,"he comes to stand somewhere else"); check(std::hypot(q.x-p.x,q.y-p.y)<2. && std::abs(q.z-p.z)<1.5,s,"he does not stay where he stands"); check(!g->Swimming(),s,"he swims"); check(!g->Obstructed(q.x,q.y,q.z,.27),s,"he stands inside something");

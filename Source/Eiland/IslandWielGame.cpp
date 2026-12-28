@@ -30,7 +30,7 @@ bool AIslandPilot::WielCan(int Which) const
     case wiel::Garage: return !Racing && Game.splash<=0. && Shelf.Num()>0;
     case wiel::Kaart: return !Game.space.aboard;
     case wiel::Speelgoed: case wiel::Potlood: return !Racing && !Game.space.Busy() && Game.toybox.round.piece<0 && (Game.toybox.open || Game.pencil.open || !Game.Hauled() || Game.pencil.Busy());
-    case wiel::Kleren: return !Racing && !Game.space.Busy() && !Game.Hauled();
+    case wiel::Kleren: return !Racing && !Game.space.Busy() && (!Game.Hauled() || Game.heldpak.Busy());
     case wiel::Hond: return Game.pet.on || (!Racing && !Game.space.Busy() && !Game.Hauled());
     case wiel::Huis: return !Game.space.aboard && !Contest.Holding();
     default: return true;
@@ -48,7 +48,7 @@ void AIslandPilot::WielDo(int Which,Control& C)
     case wiel::Kaart: OpenMap(); break;
     case wiel::Speelgoed: C.build=!Game.toybox.open; break;
     case wiel::Potlood: Wiel.bPen=!Game.pencil.open; break;
-    case wiel::Kleren: OpenWardrobe(false); break;
+    case wiel::Kleren: Wiel.bSky=Wiel.bKast=true; Wiel.SkyAge=0.; Wiel.Late=0.; Wiel.Went=0.; Focus={EAct::Lucht,Game.heldpak.pak==held::Pak::Geen?20+HeldKeus.Laatst:20}; ButtonAge=0.; break;      // his own clothes, the three suits, the dressing room (IslandHeldKast.cpp)
     case wiel::Weer: Wiel.bSky=true; Wiel.SkyAge=0.; Wiel.Late=0.; Wiel.Went=0.; Focus={EAct::Lucht,SkyNow()}; ButtonAge=0.; break;
     case wiel::Hond:
         // His dog comes. Nobody there yet: then he chooses one, in the wardrobe where they live.
@@ -63,7 +63,7 @@ void AIslandPilot::WielDo(int Which,Control& C)
     }
 }
 
-void AIslandPilot::WielShut() { if(Wiel.Ring.open) Wiel.Ring.Close(); if(Wiel.bSky) { Wiel.bSky=false; Focus=FZone(); ButtonAge=0.; } }
+void AIslandPilot::WielShut() { if(Wiel.Ring.open) Wiel.Ring.Close(); if(Wiel.bSky) { Wiel.bSky=Wiel.bKast=false; Focus=FZone(); ButtonAge=0.; } }
 
 // ---------------------------------------------------------------- his hands
 int AIslandPilot::WielRead(Control& C,APlayerController* PC,double Lx,double Ly,double Rx,double Ry,double Dt)
@@ -124,6 +124,7 @@ int AIslandPilot::WielRead(Control& C,APlayerController* PC,double Lx,double Ly,
         const int Which=Game.pencil.open?int(wiel::Potlood):Wiel.Last.Again();
         Wiel.Again=0.;
         if(Which<0 || !WielCan(Which)) { Sounds.Click(ESound::pop,.20,.7); return 0; }
+        if(Which==wiel::Kleren && HeldKeus.bSnel) { KastPick(Game.heldpak.pak==held::Pak::Geen?20+HeldKeus.Laatst:20); return 2; }      // his suit, on and off with one press
         Sounds.Click(ESound::pop,.42,1.12); WielDo(Which,C); if(Wiel.bPen) { Wiel.bPen=false; C.pen.take=true; }
         return 2;
     }
@@ -139,6 +140,7 @@ int AIslandPilot::SkyNow() const { for(int i=0;i<6;i++) if(Skies[i]==Game.weathe
 
 void AIslandPilot::SkyPick(int Which)
 {
+    if(Wiel.bKast) { KastPick(Which); return; }
     if(Which<0 || Which>10) return;
     Weather& W=Game.weather; ButtonAge=0.; glass::Tap(glass::Id(64u+uint32(EAct::Lucht),Which));
     if(Which<6) { Game.SkyTo(Skies[Which]); static const double Tone[6]={1.26,1.12,.94,1.5,.7,.84}; Sounds.Click(Which==3?ESound::magic_sparkle:ESound::ding,.42,Tone[Which]); }
@@ -154,8 +156,10 @@ bool AIslandPilot::SkyRead(Control& C,APlayerController* PC,double Lx,double Ly,
     const auto Press=[&](FKey K) { return PC->WasInputKeyJustPressed(K); };
     Wiel.SkyAge+=Dt;
     if(Press(EKeys::Escape)||Press(EKeys::RightMouseButton)||Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::Gamepad_Special_Right)) return false;
-    C.weather=Press(EKeys::T); C.clock=Press(EKeys::N); if(C.weather || C.clock) { Wiel.Haste=3.2; Focus.Value=-1; }      // the two keys do what they always did
-    if(Press(EKeys::I)) SkyPick(10);
+    if(!Wiel.bKast) {
+        C.weather=Press(EKeys::T); C.clock=Press(EKeys::N); if(C.weather || C.clock) { Wiel.Haste=3.2; Focus.Value=-1; }      // the two keys do what they always did
+        if(Press(EKeys::I)) SkyPick(10);
+    }
     const bool Click=Press(EKeys::LeftMouseButton);
     if(Click && Wiel.SkyAge>.2) { if(Target.Act==EAct::Lucht) { Focus=Target; SkyPick(Target.Value); } else if(Target.Act==EAct::None) return false; }
     else if((bPad || Wiel.bKeys) && Wiel.SkyAge>.2 && (Press(EKeys::Enter)||Press(EKeys::SpaceBar)||Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom)) && Focus.Act==EAct::Lucht) SkyPick(Focus.Value);

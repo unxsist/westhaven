@@ -86,6 +86,7 @@ private:
     island::pen::View View;
     double Fulls=9.;
     double Over=0.,Free1=-1.,Slip=0.,SlipV=0.; island::sight::Swivel Rise,Yield; island::sight::Track Hill; FVector Mid=FVector::ZeroVector,Aside=FVector::ZeroVector;      // how high the picture hangs (Above)
+    double Veer=0.;                                                               // how fast the pointer near the side turns the view (never HandX: that is all his hand ever turned, and he got it as a speed when he stepped off)
     double In=0.,HandX=0.,HandY=0.,FromFov=76.,Clear=0.,Turn=0.,Up=0.,Jolt=9.,Spark=0.,Clack=0.,Tune=0.;
     float Swell[16]={};
     FString Kept; int KeptOf=-1;

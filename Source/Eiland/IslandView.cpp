@@ -62,7 +62,7 @@ double Between(const Game& g,const Point& him,const Point& eye,bool land,double 
             if(Soil(g,q,-1.e9)>q.z+.25) { free=std::min(free,t); break; }
         }
     }
-    return std::min(free,Trains(g,him,eye,.05));
+    return std::min({free,Trains(g,him,eye,.05),g.blokken.Vrij(him.x,him.y,him.z,d.x,d.y,d.z,.05)});
 }
 // How far something big or the ground is along an edge of the picture: as a part of the way to `to`. What the lens is
 // inside of does not count, that is looked through anyway. What is drawn on the ground (paving, a kerb, grass) is
@@ -110,7 +110,15 @@ void Track::Step(double goal,double w,double dt)
     vel+=off*(1.-q)*(1.-q)/dt;
 }
 
-void Track::Ease(double goal,double w,double slack,double dt,double going)
+void Track::Along(double goal,double w,double dt,double going)
+{
+    if(dt<=0.) return;
+    const int parts=std::max(1,int(std::ceil(dt*120.-1e-6))); const double h=dt/parts,from=seen;
+    for(int i=1;i<=parts;i++) { lead+=(going-lead)*Part(9.,h); vel+=std::clamp(w*w*(from+(goal-from)*i/parts-at)+2.*w*(.85*lead-vel),-Heave,Heave)*h; at+=vel*h; }
+    seen=goal;
+}
+
+void Track::Ease(double goal,double w,double slack,double dt,double going,double heave)
 {
     if(dt<=0.) return;
     const int parts=std::max(1,int(std::ceil(dt*120.-1e-6)));
@@ -122,7 +130,7 @@ void Track::Ease(double goal,double w,double slack,double dt,double going)
         // Only a really deep fall may ask for more: as much as it takes to stop in time. And it never comes in faster than
         // it can stop again, so it does not swing past.
         const double gap=lead-vel,brake=(k*off+2.*gap)*gap>0.?gap*gap/std::max(1.2,slack):0.;
-        const double most=slack>99.?slack:std::max(Heave,brake)+Heave*4.*std::max(0.,std::abs(off)/slack-1.);
+        const double most=slack>99.?slack:std::max(heave,brake)+heave*4.*std::max(0.,std::abs(off)/slack-1.);
         const double come=std::sqrt(1.1*most*std::abs(off)),pull=std::clamp(2.*k*(lens::Keep(.5*k*off,come)+gap),-most,most);
         vel+=pull*h; at+=vel*h;
     }
@@ -132,13 +140,16 @@ void Track::Ease(double goal,double w,double slack,double dt,double going)
 void Chase::Adopt(const Point& eye,double toward,double tilt,double angle)
 {
     adopted=true; adoptEye=eye; fov=angle;
-    yaw=seen=Wrap(toward); pitch=std::clamp(tilt,-.9,.3);
+    yaw=seen=Wrap(toward); pitch=std::clamp(tilt,-.9,.3); above=tilt-pitch;       // the rest goes along with the way there: cut off at once it was a jolt of 17 degrees for who looked up at the sky
     if(!walking) frame=yaw;                            // the keys he holds go on meaning what they meant
     turn.rate=nod.rate=lean.rate=0.; bend=0.;         // and what it stood aside at the last picture of its own is long ago
 }
 
-void Chase::Look(const Game& g,Control& c,const Hand& in,double dt)
+void Chase::Look(const Game& g,Control& c,const Hand& hand,double dt)
 {
+    // Beside a looping the picture stands still, far away: three seconds nobody turns it, or it would sweep right across the sky.
+    Hand in=hand;
+    if(!g.wens.oud && g.wagens.loop>=0. && g.framing.hold) { in=Hand{}; looks=0.; }
     const bool foot=g.active==Foot,aloft=g.Aloft();
     const Pose& p=g.Player();
     if(yaw!=seen) { frame=yaw; turn.rate=0.; }         // somebody turned him round
@@ -163,7 +174,7 @@ void Chase::Look(const Game& g,Control& c,const Hand& in,double dt)
     if(looked) looks=std::max(looks,g.Hauled()?4.:lens::Honour);
     yaw=Wrap(yaw+dx); frame=Wrap(frame+dx);
     // Never at his toes and never at the sky. In the air the mouse also says up or down, and that needs room.
-    const double down=aloft || g.Swimming() || g.Sliding()?-1.05:-.7,high=aloft || g.Swimming() || g.Sliding() || g.Hauled()?.34:.2;
+    const double down=aloft || g.Swimming() || g.Sliding()?-1.05:g.blokken.loopt?-1.38:-.7,high=g.blokken.loopt?.95:aloft || g.Swimming() || g.Sliding() || g.Hauled()?.34:.2;
     if(dy!=0.) pitch=std::clamp(pitch+dy,std::min(down,pitch),std::max(high,pitch));
 
     // ---- A ride with the button held: it turns until it looks the same way. Only after he really pointed, and once it
@@ -192,6 +203,7 @@ void Chase::Look(const Game& g,Control& c,const Hand& in,double dt)
     // left is a straight walk to what was on his left, back is a straight walk back. Forward and aside together is a bend.
     c.viewYaw=yaw;
     c.viewPitch=g.werf.on==Werf::Cannon || g.werf.on==Werf::Beam?pitch:0.;
+    if(g.heldpak.pak!=held::Pak::Geen && foot) c.viewPitch=pitch;                          // his suit goes and throws where he looks
     if(g.space.trip==Spaceport::Floating) { const double rise=pitch+.26; c.viewPitch=std::abs(rise)<.10?0.:std::clamp((rise-(rise>0.?.10:-.10))*1.25,-1.3,1.3); }        // up there forward is where he looks
     const double ahead=std::clamp(c.go,0.,1.)-std::clamp(c.brake,0.,1.),push=std::hypot(ahead,c.steer);
     if(!foot || g.space.Busy() || g.fair.Busy() || g.dinos.Busy() || g.dieren.Busy() || g.werf.Busy() || g.dorp.Busy() || g.tocht.Busy() || g.regie.Busy() || g.pencil.Busy() || g.Sliding()) { walking=false; seen=yaw; return; }
@@ -243,13 +255,13 @@ Point Chase::Swing(const Game& g,const Boom& b,bool snap,double dt)
         });
         return hides;
     };
-    if(foot && held<=0.) {
+    if(foot && held<=0. && !b.straight) {
         hid=small(bend)?std::min(1.,hid+dt):std::max(0.,hid-dt);
         // Who stands still behind a bar will not come out from behind it by himself: then sooner.
         if(hid>(std::hypot(x.vel,y.vel)<.5?.15:.25)) detour=true; else if(detour && hid<=0. && !small(0.)) detour=false;
     } else { hid=0.; detour=false; }
     if(snap) { hid=0.; detour=foot && held<=0. && small(0.); }
-    if((foot || slow) && held<=0.) {
+    if((foot || slow) && held<=0. && !b.straight) {
         pillars.clear();
         g.crash.Walls(g.walls).Near(pivot.x,pivot.y,b.range+.2,[&](int i) { const Block& w=g.walls[i]; if(!w.firm && Post(w) && (w.halfX>=lens::Thin || w.halfY>=lens::Thin) && w.low<pivot.z && w.top>pivot.z) pillars.push_back(&w); });
         double best=1.e9,to=0.;
@@ -314,7 +326,7 @@ Point Chase::Swing(const Game& g,const Boom& b,bool snap,double dt)
         }
         goal=std::max(goal,std::min(need,1.05)+pitch);
     }
-    if(snap) crane=goal; else crane=std::max(0.,crane+bow.Step(goal-crane,goal>crane?4.5:2.2,foot && hillside>.2?Mix(1.,std::clamp(.69-std::max(0.,goal>crane?-nod.rate:nod.rate),.21,.6),Soft(.3,.7,arm)):.6,NodKick,dt));      // with the nodding itself never too fast
+    if(snap) crane=goal; else crane=std::max(0.,crane+bow.Step(goal-crane,goal>crane?4.5:2.2,foot && hillside>.2?Mix(1.,std::clamp(.69-std::max(0.,goal>crane?-nod.rate:nod.rate),.21,.6),Soft(.3,.7,arm)):b.straight?std::clamp(.42-std::abs(nod.rate),.1,.36):.6,NodKick,dt));      // with the nodding itself never too fast
 
     Point eye=pivot+back(crane)*b.range;
     double rise=0.,least=0.;
@@ -341,7 +353,7 @@ Point Chase::Swing(const Game& g,const Boom& b,bool snap,double dt)
     else {
         // It gathers speed and slows down again, a few metres a second at the most. For the land itself it hurries.
         const bool hill=hard<soft+.001 && hard<arm;
-        const double fastest=(hill?11.:2.6)/b.range,want=std::clamp((soft-arm)*(hill?9.:soft<arm?4.:1.6),-fastest,.6*fastest);
+        const double fastest=(hill?11.:b.straight?6.5:2.6)/b.range,want=std::clamp((soft-arm)*(hill?9.:soft<arm?(b.straight?6.:4.):1.6),-fastest,(b.straight?.24:.6)*fastest);      // straight: in a suit he is round a corner before it would have looked
         armRate+=(want-armRate)*Part(hill?14.:9.,dt);
         arm=std::clamp(arm+armRate*dt,.05,1.);
     }
@@ -498,12 +510,15 @@ bool Shows(const Framing& f,const Point* at,int count)
 
 Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
 {
+    Grottoes=!g.wens.oud;
     const Pose& p=g.Player();
     const Motion& m=g.motion;
     const Model& type=g.Ride();
     const Kind family=g.KindOf(g.active);
     const bool foot=family==Kind::Walk,hover=family==Kind::Heli,flying=family==Kind::Plane || hover,boat=family==Kind::Boat,car=family==Kind::Car;
-    const bool falling=foot && (g.chute || g.skydive),swims=g.Swimming(),aboard=g.Hauled();
+    const held::Lens pak=foot?g.heldpak.Kijkt(g):held::Lens{};                         // his suit moves him, and says how it is seen best (IslandHeld.h)
+    const bool inpak=foot && g.heldpak.pak!=held::Pak::Geen;                             // he wears one, also while he swims or walks
+    const bool falling=foot && (g.chute || g.skydive || pak.on),swims=g.Swimming(),aboard=g.Hauled() && !pak.on;
     const bool lifted=g.Lifting() && !g.chutes[g.riding].called,slides=g.Sliding() && !g.chutes[g.riding].called;
     const bool open=car && !std::strcmp(type.id,"Dinojeep");      // a round trip to look about: from further back and over the roof, or its spare wheel hides the animals
     const bool tall=car && (type.wheel>.45 || open);
@@ -513,6 +528,7 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     const double bulk=foot?1.:std::clamp(std::max(type.length/(flying?7.6:boat?7.2:4.9),type.width/(flying?12.5:2.4)),open?1.12:.82,5.2);
     const wagen::Lens* const perch=foot || !type.wagen?nullptr:wagen::LensFor(type.id);       // a tall ride of round six: from there he sees the road over it
 
+    const bool loops=!g.wens.oud && g.wagens.loop>=0.;
     const Point here{p.x,p.y,p.z};
     const Point before=was; was=last;
     const bool swap=g.active!=ride;
@@ -540,14 +556,18 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
         x.Set(p.x,(p.x-x.at)/dt); y.Set(p.y,(p.y-y.at)/dt); z.Ease(p.z,11.,1.5,dt);
     } else {
         x.Step(p.x,foot?22.:13.,dt); y.Step(p.y,foot?22.:13.,dt);
-        const double wide=foot?.5:.9*std::max(1.,bulk*.8),high=foot?1.15:boat?1.5:flying?2.2:1.7*std::max(1.,bulk*.8);
+        const double wide=foot?.5:.9*std::max(1.,bulk*.8),high=pak.on?1.7:foot?1.15:boat?1.5:flying?2.2:1.7*std::max(1.,bulk*.8);
         // He is falling and the ground is near: it already slows down, instead of stopping dead with him.
-        double going=(p.z-z.seen)/dt;
-        if(going<-4. && g.airborne) { const double ahead=.4,floor=std::max(g.Floor(p.x+x.vel*ahead,p.y+y.vel*ahead,p.z),-1.); going=std::min(0.,std::max(p.z+going*ahead,floor)-p.z)/ahead; }
+        // (In a looping the picture does not go up with it: it comes to stand still beside it, IslandWagens.cpp.)
+        const double pz=loops?g.wagens.loopZ:p.z;
+        double going=(pz-z.seen)/dt;
+        if(going<-4. && g.airborne) { const double ahead=pak.on?.55:.4,floor=std::max(g.Floor(p.x+x.vel*ahead,p.y+y.vel*ahead,p.z),-1.); going=std::min(0.,std::max(p.z+going*ahead,floor)-p.z)/ahead; }
         // A hop hardly moves the picture, unless the lens is so close behind him that he would jump out of it.
         const double hop=3.6*std::clamp(std::pow(4.2/std::max(1.2,range*arm),1.6),1.,4.5);
-        z.Ease(p.z,below?3.2:foot?(g.airborne && !falling?hop:std::max(7.,hop)):boat?1.6:flying?7.:g.airborne?7.:5.2,high,dt,going);
-        x.at=std::clamp(x.at,p.x-wide,p.x+wide); y.at=std::clamp(y.at,p.y-wide,p.y+wide); z.at=std::clamp(z.at,p.z-5.*high,p.z+5.*high);
+        if(pak.on) { if(!waspak) z.lead=z.vel; z.Along(p.z,pak.traag,dt,going); }
+        else z.Ease(pz,below?3.2:foot?(g.airborne && !falling?hop:std::max(7.,hop)):boat?1.6:flying?7.:g.airborne?7.:5.2,high,dt,going);
+        waspak=pak.on;
+        x.at=std::clamp(x.at,p.x-wide,p.x+wide); y.at=std::clamp(y.at,p.y-wide,p.y+wide); z.at=std::clamp(z.at,pz-5.*high,pz+5.*high);
     }
     const double pace=std::hypot(x.vel,y.vel);
     filter(climb,std::atan2(z.vel,std::max(foot?2.5:8.,pace)),foot?3.:5.);
@@ -562,7 +582,8 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
 
     // ---- Which way it looks.
     const bool push=std::hypot(std::clamp(given.go,0.,1.)-std::clamp(given.brake,0.,1.),given.steer)>.3;
-    const bool going=foot?push || falling:speed>1.2 || push;
+    const bool ijs=foot && g.blokken.Glijdt();
+    const bool going=foot?push || falling || ijs:speed>1.2 || push;
     if(going || aboard || g.framing.hold) looks=std::max(0.,looks-dt);
     ease=looks>0.?0.:std::min(1.,ease+dt/.55);
     const double follow=Soft(0.,1.,ease);
@@ -572,6 +593,7 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
         const double behind=std::abs(Wrap(p.yaw-yaw));
         drive=push?std::min(1.,drive+dt/(behind>2.2?.42:.2)):std::max(0.,drive-dt/.12);
         if(g.Sliding()) { goalYaw=p.yaw; k=3.; }
+        else if(ijs) { goalYaw=p.yaw; k=1.7; most=1.5; }                 // the slide on the island of blocks winds down the mountain: it comes along with him, slower than its bends
         else if(aboard) {
             // Along with the train round the bends, and back to the front after he looked around.
             const double rail=g.rail.aboard>=0?RailAt(g.rail.trains[size_t(g.rail.aboard)].s-g.rail.seat).yaw:p.yaw;
@@ -580,7 +602,8 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
             if(railYaw<1.e8) hauls+=lens::Keep(bends-hauls,.5*TurnKick*dt); else hauls=0.;
             yaw=Wrap(yaw+hauls*dt);
             railYaw=rail; goalYaw=rail; k=.7; most=.5;
-        } else if(falling) { goalYaw=p.yaw; k=1.6; most=1.1; }
+        } else if(pak.on) { goalYaw=pak.yaw; k=pak.volgt; most=pak.meest; }
+        else if(falling) { goalYaw=p.yaw; k=1.6; most=1.1; }
         else if(g.hoist<=0.) { goalYaw=p.yaw; k=(swims?2.6:3.3)*Soft(0.,1.,drive); }
         if(!aboard) { railYaw=1.e9; turn.rate+=hauls; hauls=0.; }
     } else {
@@ -598,7 +621,7 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     }
     // What is asked for somewhere else (he jumped across the map in the middle of it) does not count any more.
     Framing ask=g.framing;
-    if((ask.share>0. || ask.hold) && std::hypot(ask.x-p.x,ask.y-p.y)>(foot?25.:60.)) ask=Framing{};
+    if((ask.share>0. || ask.hold) && std::hypot(ask.x-p.x,ask.y-p.y)>(foot?25.:loops?130.:60.)) ask=Framing{};
     // He goes round on rails, or works with an arm: the picture comes to stand still beside that, and lets go of it again.
     const double stood=held;
     held=cut?double(ask.hold):Approach(held,ask.hold?1.:0.,dt/(ask.hold?1.15:.95));
@@ -624,7 +647,7 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     // While it still comes flying from far it keeps looking at him; after that it comes round.
     const double flown=carried<1. && Long(carry)>8.?Soft(.45,.95,carried):1.;
     bound=k*follow*flown>.5?Wrap(goalYaw-yaw):0.;
-    if(!cut) yaw=Wrap(yaw+turn.Step(Wrap(goalYaw-yaw),k*follow*flown,std::max(.8,most-share*std::abs(lean.rate)),TurnKick,dt));
+    if(!cut) yaw=Wrap(yaw+turn.Step(Wrap(goalYaw-yaw),k*follow*flown,std::max(pak.on?.2:.8,most-share*std::abs(lean.rate)),pak.on?pak.ruk:TurnKick*(flying && held>0.?.45:1.),dt));
     if(foot && !walking) frame=yaw;
     seen=yaw;
 
@@ -644,16 +667,16 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     const double grade=car?climb:0.;
     const double plain=flying?(g.airborne?(hover?-.33:-.29):-.235):
         lifted?-.2:g.Sliding()?(p.pitch<-1.3?-.5:std::clamp(p.pitch*.75-.2,-1.,.1)):swims?(depth>.35?std::clamp(p.pitch*.6,-.4,.4)-.1:-.21):
-        foot?(g.skydive?-.78:g.chute?-.46:-.165-.035*roof+std::clamp(climb*.5,-.28,.16)):boat?(perch?-perch->Down():-.165):
+        pak.on?pak.pitch:foot?(g.skydive?-.78:g.chute?-.46:-.165-.035*roof+std::clamp(climb*.5,-.28,.16)):boat?(perch?-perch->Down():-.165):
         (perch?-perch->Down():-.131)+.026*fast+grade*(g.airborne?.12:.32)-(g.airborne?0.:std::min(.15,.7*std::max(0.,crest-grade-.03)+1.1*crest))-.09*reverse;
     const double steep=std::clamp(ask.pitch,-.2,.9);
     framedPitch+=(steep-framedPitch)*(cut?1.:Part(2.2,dt));
     // When he leaves the middle of the picture upwards or downwards (the foot of a ramp, a deep hop) it looks after him.
-    const double off=p.z-z.at,lost=off-lens::Keep(off,.3*bulk);
+    const double off=loops?0.:p.z-z.at,lost=off-lens::Keep(off,.3*bulk);
     const double goalPitch=Mix(plain-framedPitch+(foot || cut?0.:.85*std::atan2(lost,std::max(3.,range))),ask.hold?ask.tilt:pitch,calm);
     const double back=foot && !going && !aboard?(pitched>2.2?.45:0.):follow;
     if(cut) pitch=goalPitch;
-    else pitch+=nod.Step(goalPitch-pitch,(foot?2.6:3.4)*back,std::min(foot && hillside>.2?.46:NodMost,7.5/std::max(1.,range)),NodKick,dt);
+    else pitch+=nod.Step(goalPitch-pitch,(pak.on?pak.nikt:foot?2.6:3.4)*back,std::min(pak.on?pak.nik:inpak?.32:foot && hillside>.2?.46:NodMost,flying && calm>0.?.5:7.5/std::max(1.,range)),inpak?1.6:NodKick,dt);
 
     // ---- How far back. In a small room closer than in a hall, and outside further away.
     if(foot && !falling) {
@@ -671,7 +694,7 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     const double indoors=std::clamp(1.85+.42*room,2.6,4.1)+.2*sprint,outdoors=4.75+.45*sprint;
     // Out of the chest for two he may come as tall as a tree house, or as small as his dog: then the lens goes along. On other days this is 1.
     const double huge=foot?g.schat.Tall(g,g.words.me,1.):1.;
-    const double wanted=lifted?3.:swims?5.2+.35*speed:slides?5.4:foot?(g.skydive?8.6:g.chute?12.5:(outdoors+(indoors-outdoors)*roof)*(huge==1.?1.:.5+.5*huge)):
+    const double wanted=lifted?3.:swims?5.2+.35*speed:slides?5.4:pak.on?pak.ver:foot?(g.skydive?8.6:g.chute?12.5:(outdoors+(indoors-outdoors)*roof)*(huge==1.?1.:.5+.5*huge)):
         perch?perch->Far()+bulk*(.9*reverse-.3*fast):bulk*(flying?(hover?14.2:16.8)+g.boost:boat?9.4:(tall?7.34:6.57)-.3*fast+.9*reverse);
     framedRange+=(std::clamp(ask.range,-2.,40.)-framedRange)*(cut?1.:Part(2.,dt));
     // The point that has to stay in the picture: look in between, and step back far enough for both.
@@ -685,12 +708,13 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     if(cut || swap) range=boom;                        // in and out of a ride the whole lens flows over (below)
     else range+=std::clamp((boom-range)*Part(foot?2.4:2.8,dt),-std::max(5.*bulk,1.6*(range-boom))*dt,6.5*bulk*dt);      // and from too far it is back within a second or two
     // How high above its floor the middle of the picture is.
-    settle(level,perch?perch->look:(swims?108.:foot?(g.chute?330.:118.*huge):bulk*(flying?239.:boat?96.:90.))*.01,3.2);
+    settle(level,perch?perch->look:(swims?108.:pak.on?100.*pak.hoog:foot?(g.chute?330.:118.*huge):bulk*(flying?239.:boat?96.:90.))*.01,3.2);
     settle(height,perch?0.:(swims?46.-34.*Soft(.2,1.,depth):foot?27.:bulk*(flying?112.:boat?93.:52.+(tall?41.:0.)-16.*fast))*.01,3.2);
     settle(side,foot && !lifted && !swims && !falling?.3-.12*roof:0.,3.);
 
-    // ---- The lens. It opens with the speed, slowly.
-    const double angle=swims?76.+speed:slides?86.:lifted?84.:foot?(falling?84.:78.+4.*roof+3.*sprint):flying?81.+6.*fast+rush*5.:boat?76.+speed*.28+rush*5.:74.+18.*fast+rush*6.;
+    // ---- The lens. It opens with the speed, slowly; and a little more for a plane that goes fast close to the ground or the sea.
+    const double skims=family==Kind::Plane && g.airborne && !g.wens.oud?5.*fast*(1.-Soft(3.,30.,p.z-std::max(0.,g.Floor(p.x,p.y,p.z)))):0.;
+    const double angle=swims?76.+speed:slides?86.:lifted?84.:pak.on?pak.wijd:foot?(falling?84.:78.+4.*roof+3.*sprint):flying?81.+6.*fast+rush*5.+skims:boat?76.+speed*.28+rush*5.:74.+18.*fast+rush*6.;
     if(cut) fov=angle; else fov+=std::clamp((angle-fov)*Part(2.6,dt),-LensMost*dt,LensMost*dt);
 
     // Beside him: on the side where there is room, and it stays on that side.
@@ -706,7 +730,7 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     // ---- The boom.
     Boom b;
     b.focus=Mix(Point{x.at,y.at,z.at+level}+framed,Point{stillX.at,stillY.at,stillZ.at},calm);
-    b.range=Mix(range,stillFar.at*std::clamp(zoom,.75,1.4),calm); b.side=side*(1.-calm); b.height=height*(1.-calm); b.heading=foot?yaw:p.yaw; b.beside=besides*besideWay;
+    b.range=Mix(range,stillFar.at*std::clamp(zoom,.75,1.4),calm); b.side=side*(1.-calm); b.height=height*(1.-calm); b.heading=foot?yaw:p.yaw; b.beside=besides*besideWay; b.straight=pak.on && pak.recht;
     const double shape=flying?bulk*3.:boat?bulk*1.9:std::max({tall?2.3:0.,type.length<5.6?1.6:type.length<7.5?2.4:3.4,perch?1.3*perch->look:0.});
     if(!foot) { b.halfL=type.length*.5; b.halfW=flying?std::min(type.width*.5,1.+.12*type.length):type.width*.5; b.top=std::max(.2,shape-level); }
     b.water=below?-1.e9:0.;
@@ -788,7 +812,10 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     if(plunge<=0. && ground-eye.z<1.5) eye.z=std::max(eye.z,ground+.08);
     // On steep land gentler still: there the ground under it comes and goes with every step he takes.
     steepness=cut?double(sheer):Approach(steepness,sheer?1.:0.,dt*2.);
-    if(cut) tail.Set(eye.z); else tail.Ease(eye.z,26.,180.-106.*steepness,dt);
+    // (On its way to the still picture beside a looping, and back until it is there, it only floats.)
+    airy=cut?0.:Approach(airy,loops || (flying && held>0.)?1.:0.,dt*(loops?20.:flying && std::abs(eye.z-tail.at)>1.5?.08:.4));
+    suited=cut?double(inpak):Approach(suited,inpak?1.:0.,dt*2.5);          // (in a suit he comes out of the sea and off a roof faster than anywhere else)
+    const double softly=std::max(steepness,suited)*(1.-airy); if(cut) tail.Set(eye.z); else tail.Ease(eye.z,26.-22.*airy-15.*suited*(1.-airy),180.-106.*softly-105.*airy,dt,1.e9,Heave-28.*suited);
     eye.z=tail.at;
 
     Lens out;
@@ -804,9 +831,9 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     // climbs over the hill behind him faster than he walks. It aims at where he will be a moment later.
     const double soon=foot && !falling && !swims?lens::Keep(((g.airborne?p.vz:z.vel)-tail.vel)*(hillside>.2?.32:.14),hillside>.2?5.:2.5):0.;
     const double aimed=std::atan2(p.z+soon+std::min(level*.8,foot?1.2:1.e9)-eye.z,std::max(1.,away)),shows=aimed-(pitch-crane-bowed);
-    bowed-=std::clamp(shows-std::clamp(shows,-.6*half,.55*half),-1.,1.)*(1.-calm);
-    if(cut) { dip=bowed; tip.rate=0.; } else dip+=tip.Step(bowed-dip,7.,std::clamp((foot && hillside>.2?.7:1.2)-std::abs(nod.rate-bow.rate),.12,.7),NodKick,dt);      // together with the rest never too fast
-    out.eye=eye; out.yaw=Wrap(yaw+share*bend); out.pitch=pitch-crane-dip; out.fov=fov; out.cut=cut;
+    bowed-=std::clamp(shows-std::clamp(shows,-(pak.on?.75:.6)*half,(pak.on?.75:.55)*half),-1.,1.)*(1.-calm);
+    if(cut) { dip=bowed; tip.rate=0.; } else dip+=tip.Step(bowed-dip,7.,std::clamp((pak.on?pak.nik+.06:inpak?.36:foot && hillside>.2?.7:1.2)-std::abs(nod.rate-bow.rate),pak.on?.08:.12,.7),inpak?1.6:NodKick,dt);      // together with the rest never too fast
+    out.eye=eye; out.yaw=Wrap(yaw+share*bend); out.pitch=pitch-crane-dip+above*(1.-Soft(0.,1.,carried)); out.fov=fov; out.cut=cut;
     filter(roll,car?lens::Keep(-m.lean*.35*Degree*60.,TiltMost*.8):flying && g.roll==0.?lens::Keep(p.bank*.06,TiltMost):0.,3.);
     out.roll=roll;
     // ---- And what it looks through.

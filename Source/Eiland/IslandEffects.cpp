@@ -595,6 +595,7 @@ void AIslandPilot::AnimateEffects(double Dt)
             Fx.Cloud.Quad(Start-Wide,Start+Wide,End+Wide*.3,End-Wide*.3,Tint,FLinearColor(1.f,1.f,1.f,0.f),Mask::Trail);
         }
     }
+    AnimateLowFlight(Dt);                             // spray, dust and leaves under a plane (IslandVaart.cpp)
     // A helicopter close to the ground or the water blows a ring of dust or spray.
     if(Game.Hovering() && Game.airborne && Type.trick!=Trick::Gift) {
         const double Under=P.z-FMath::Max(0.,Game.Floor(P.x,P.y,P.z));

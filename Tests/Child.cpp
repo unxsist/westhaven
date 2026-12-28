@@ -170,6 +170,7 @@ private:
     void Think();
     void Toybox();
     void ThinkFoot(); void ThinkWheels(); void ThinkWings(); void ThinkBoat();
+    int door=0;
     void Watch(const Control& given,const Pose& old,Vehicle rode,double splashing,bool carried,int railBits);
     void Report(const char* sort,const std::string& what,double again=12.,double weight=1.);
     Pose parked; double parkedAt=-1.;
@@ -505,13 +506,14 @@ void Episode::Watch(const Control& given,const Pose& old,Vehicle rode,double spl
     const bool foot=g.active==Foot,car=g.Driving();
     char text[240];
     // Somebody or something put him somewhere else: that is not a jump.
-    const bool moved=rode!=g.active || given.reset || given.use || splashing>0. || carried || g.riding>=0 || g.hoist>0. || g.space.Busy() || g.rail.aboard>=0 || g.fair.Busy();
+    const bool gate=g.blokken.door!=door; door=g.blokken.door;                 // through the gate of blocks, from his garden to the island or back
+    const bool moved=gate || rode!=g.active || given.reset || given.use || splashing>0. || carried || g.riding>=0 || g.hoist>0. || g.space.Busy() || g.rail.aboard>=0 || g.fair.Busy();
     const bool hopped=(railBits&(Railway::Hopped|Railway::Tossed|Railway::Left|Railway::Boarded))!=0;
     const double far=std::hypot(p.x-old.x,p.y-old.y),up=std::abs(p.z-old.z);
     const double pace=std::max({std::abs(old.speed),std::abs(p.speed),0.})+std::hypot(g.crash.kickX,g.crash.kickY);
-    if(!moved && !hopped) {
+    if(!moved && !hopped) {                                  // (in a looping it goes straight up, as fast as it flies)
         if(far-pace*dt*1.3>1.5) { std::snprintf(text,sizeof text,"%.1f m opzij in een stap, van %.1f %.1f %.2f",far,old.x,old.y,old.z); Report("sprong in plaats",text,4.); }
-        else if(up-std::max(std::abs(old.vz),std::abs(p.vz))*dt*1.3-far*.75>.6 && !Evenly(old,p)) { std::snprintf(text,sizeof text,"%+.2f m hoogte in een stap, van z %.2f",p.z-old.z,old.z); Report("sprong in hoogte",text,4.); }
+        else if(up-std::max({std::abs(old.vz),std::abs(p.vz),g.wagens.loop>=0.?pace:0.})*dt*1.3-far*.75>.6 && !Evenly(old,p)) { std::snprintf(text,sizeof text,"%+.2f m hoogte in een stap, van z %.2f",p.z-old.z,old.z); Report("sprong in hoogte",text,4.); }
     }
     // In a wall, or halfway down into something he stands on.
     bool in=false; const Block* where=nullptr;

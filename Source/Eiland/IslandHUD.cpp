@@ -1,6 +1,7 @@
 // What stands on the glass while he plays. Little, and large: while he goes there is the map and the speed, and what he is
 // asked to do; what he can do besides comes up when he stands still. Every screen that covers the picture has a file of its own.
 #include "IslandPaint.h"
+#include "IslandBlokShow.h"
 #include "ChartArt.inl"
 #include "IslandSamenBank.h"
 #include "IslandSpelersSpel.h"
@@ -44,7 +45,7 @@ static Dash::Part NookPicture(const char* Id)
 {
     using H=Dash::Hapje;
     static const struct { const char* Id; Dash::Part Picture; } Art[]={
-        {"bed",Dash::Play::Moon},{"kleedkast",Dash::Play::Shirt},{"garage",Dash::Play::Garage},{"tv",Dash::Play::Fireworks},{"koelkast",Dash::Of(H::Sap)},
+        {"bed",Dash::Play::Moon},{"kleedkast",Dash::Play::Shirt},{"pakken",Dash::Play::Star},{"garage",Dash::Play::Garage},{"tv",Dash::Play::Fireworks},{"koelkast",Dash::Of(H::Sap)},
         {"arcade",Dash::Play::Helmet},{"racestoel",Dash::Play::Wheel},{"piano",Dash::Play::Music},{"telescoop",Dash::Of(H::Kijker)},{"bad",Dash::Play::Drop},
         {"geheim",Dash::Play::Chest},{"ijswinkel",Dash::Of(H::IJsje)},{"sapbar",Dash::Of(H::Sap)},{"speelgoed",Dash::Play::Toys},{"theater",Dash::Play::Mic},{"grijper",Dash::Play::Toys},{"speelkast",Dash::Play::Rocket},{"etalage",Dash::Play::Music},{"fotohokje",Dash::Play::Smile},{"periscoop",Dash::Play::Diver},
         {"podium",Dash::Play::Mic},{"draaimolen",Dash::Play::Ferris},{"reuzenrad",Dash::Play::Ferris},{"kapitein",Dash::Play::Anchor},{"stuurwiel",Dash::Play::Wheel},{"entree",Dash::Play::Anchor},
@@ -344,6 +345,8 @@ void AIslandHUD::DrawHUD()
     if(G.toybox.open) { Pen.Toybox(); Pen.Tale(); return; }
     Pawn->PenShow->Draw(Pen);
     if(Pawn->PenShow->Points()) { Pen.Tale(); return; }
+    if(Pawn->BlokShow->Open()) { Pawn->BlokShow->Wand(Pen); Pen.Tale(); return; }
+    Pawn->BlokShow->Draw(Pen);
     Pen.Playing();
     Pawn->DrawAlbum(Canvas); Pawn->DrawBooth(Canvas);
 }
@@ -420,7 +423,7 @@ void FSketch::Playing()
         const bool Shows=Wijzer(Free && !Rowed);
         // Whoever has come some way in the story has walked and driven.
         const bool Knows=Pawn->bTest || Pawn->Wiel.Knows[Pawn->bPad].Knows(Which,Pawn->Wiel.Today.day) || ((Which==wiel::Lopen || Which==wiel::Rijden) && (Pawn->Saga.done || G.stars>0));
-        const double Up=FirstSteps.Step(Which,Knows,Moves,Speed<1. && Free && !Shows,FMath::Min(.1,double(Hud->GetWorld()->GetDeltaSeconds())));
+        const double Up=FirstSteps.Step(Which,Knows,Moves,Speed<1. && Free && !Shows && !Pawn->BlokShow->Op(),FMath::Min(.1,double(Hud->GetWorld()->GetDeltaSeconds())));
         if(Up>0.) {
             const double In=FromSeat(), Y=H-60.-76.*In+110.*FMath::Square(1.-Up), X=FMath::Lerp(X0+280.,BesideDial(),In);
             const TCHAR* Button=Which==wiel::Lopen?(Pad?TEXT("LS"):TEXT("WASD")):Which==wiel::Toveren?(Pad?TEXT("A"):TEXT("Spatie")):Pad?TEXT("RT"):TEXT("W");
@@ -562,7 +565,7 @@ void FSketch::Ask() const
     const FString Verb=May?Pawn->Prompt():FString();
     if(Verb.IsEmpty()) return;
     const bool Locked=Boat && !G.CanExit(), Jumping=Leap || G.skydive;
-    const double New=glass::Since(glass::Id(KPrompt),int64(GetTypeHash(Verb))), Pop=New<.35?.12*FMath::Sin(PI*New/.35):0., K=1.+Pop, Y=H-60.;
+    const double New=glass::Since(glass::Id(KPrompt),int64(GetTypeHash(Verb))), Pop=New<.35?.12*FMath::Sin(PI*New/.35):0., K=1.+Pop, Y=H-60.-Pawn->BlokShow->Ruimte();        // never on his row of blocks
     if(Locked) { Card(X0,Y,300.,58.,White,29.); Label(Verb,X0,Y,19.,Navy,false,260.); return; }
     // In a ride it is a small card beside the big dial, with the picture alone.
     const double In=FromSeat(), Middle=FMath::Lerp(X0,BesideDial(),In), Wide=FMath::Lerp(356.,176.,In)*K;

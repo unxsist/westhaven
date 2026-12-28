@@ -6,6 +6,8 @@
 #include "IslandGrafiek.h"
 #include "IslandInside.h"
 #include "IslandPotloodShow.h"
+#include "IslandBlokShow.h"
+#include "IslandBlokWereld.h"
 #include "IslandSamenBank.h"
 #include "IslandSpelersSpel.h"
 #include "Engine/GameViewportClient.h"
@@ -152,8 +154,10 @@ bool AIslandPilot::HandTest()
             if(T>=1.) { const double Q=FMath::Clamp((T-1.4)/1.6,0.,1.); Go(.30+.36*Q+.05*FMath::Sin(Q*9.)*(1.-Q),.68-.20*Q); }
             if(At(T,1.3)) Hold(K::LeftMouseButton,true); if(At(T,2.2)) Photo(TEXT("skilift-tekenen")); if(At(T,3.2)) Hold(K::LeftMouseButton,false); if(At(T,8.6)) Photo(TEXT("skilift")); },
             [=,this] { const auto W=PenShow->Tally(); return Lines()==1 && Game.pencil.lines[0].sort==Sort::Zip && W.Shown==1 && W.Carriages>=3 && Game.pencil.lines[0].Long()>38.; });
-        Then(TEXT("instappen in de skilift, en eromheen kijken"),16.,[=,this](double T,bool F) { if(F) Kept1=0.; if(At(T,.4)) Tap(K::E); if(At(T,7.)) Photo(TEXT("skilift-rit")); if(At(T,7.3)) Push(K::Gamepad_RightX,1.); if(At(T,8.2)) Push(K::Gamepad_RightX,0.); if(At(T,8.6)) Photo(TEXT("skilift-opzij"));
-            if(Game.pencil.on>=0) Kept1=1.; if(At(T,10.)) Tap(K::E); if(At(T,14.)) Push(K::Gamepad_RightX,0.); },[=,this] { return Kept1>0. && Game.active==Foot && Lines()==1; });
+        // He looked around a lot before this, as after an hour of play; once he is off, the view does not turn by itself.
+        static double Spun=0.,Spot1=0.;
+        Then(TEXT("instappen in de skilift, en eromheen kijken"),16.,[=,this](double T,bool F) { if(F) { Kept1=Spun=0.; Chase.handX+=12.; } if(T>10.15 && T<13.8 && Game.pencil.on<0) Spun+=FMath::Abs(Wrap(ViewYaw-Spot1)); Spot1=ViewYaw; if(At(T,.4)) Tap(K::E); if(At(T,7.)) Photo(TEXT("skilift-rit")); if(At(T,7.3)) Push(K::Gamepad_RightX,1.); if(At(T,8.2)) Push(K::Gamepad_RightX,0.); if(At(T,8.6)) Photo(TEXT("skilift-opzij"));
+            if(Game.pencil.on>=0) Kept1=1.; if(At(T,10.)) Tap(K::E); if(At(T,14.)) { Push(K::Gamepad_RightX,0.); UE_LOG(LogTemp,Display,TEXT("HAND off the lift the view turned %.3f by itself"),Spun); } },[=,this] { return Kept1>0. && Spun<.05 && Game.active==Foot && Lines()==1; });
         Then(TEXT("Z haalt hem weg, Z brengt hem terug"),2.6,[=,this](double T,bool) { if(At(T,.1)) Tap(K::Z); if(At(T,.8)) Kept1=double(Lines()); if(At(T,1.)) Tap(K::Z); },[=,this] { return Kept1==0. && Lines()==1; });
         Then(TEXT("rechter knop gumt wat hij aanwijst"),2.,[=,this](double T,bool) { if(Lines() && T<1.1) { const auto& L=Game.pencil.lines[0]; Aim1(L.nodes[L.nodes.size()/3]); } if(At(T,.8)) Photo(TEXT("gum")); if(At(T,1.)) Hold(K::RightMouseButton,true); if(At(T,1.3)) Hold(K::RightMouseButton,false); },[=] { return Lines()==0; });
         Then(TEXT("een ander plaatje laat de oude lijn met rust"),6.,[=,this](double T,bool F) {
@@ -203,7 +207,7 @@ bool AIslandPilot::HandTest()
         static const TCHAR* Names[]={TEXT("garage"),TEXT("kaart"),TEXT("speelgoedkist"),TEXT("potlood"),TEXT("kleren"),TEXT("weer"),TEXT("hond"),TEXT("naar huis")};
         const auto Did=[this](int i) {
             switch(i) {
-            case wiel::Garage: return bGarage; case wiel::Kaart: return bMap; case wiel::Speelgoed: return Game.toybox.open; case wiel::Potlood: return Game.pencil.open; case wiel::Kleren: return bDress && Wardrobe.Tab!=4;
+            case wiel::Garage: return bGarage; case wiel::Kaart: return bMap; case wiel::Speelgoed: return Game.toybox.open; case wiel::Potlood: return Game.pencil.open; case wiel::Kleren: return Wiel.bKast || (bDress && Wardrobe.Tab!=4);
             case wiel::Weer: return Wiel.bSky; case wiel::Hond: return bDress && Wardrobe.Tab==4;
             default: for(const Spot& S:Atlas->Spots()) if(!FCStringAnsi::Strcmp(S.name,"Mijn huis")) return std::hypot(Game.Player().x-S.x,Game.Player().y-S.y)<25. && Game.active==Foot; return false;
             }
@@ -391,6 +395,8 @@ bool AIslandPilot::HandTest()
     if(Part.IsEmpty() || Part==TEXT("wild")) Wild1();
 
     if(Part.IsEmpty() || Part==TEXT("potlood")) Pencil1();
+#include "IslandHandBlok.inl"
+#include "IslandHandHeld.inl"
 
     // What stands in the picture for whoever holds the keyboard, and for whoever holds a controller of the PlayStation 5: nobody presses anything wrong here, it is to look at.
     const auto Pictures=[&] {

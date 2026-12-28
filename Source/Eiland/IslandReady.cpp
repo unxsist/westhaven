@@ -5,6 +5,7 @@
 #include "IslandPace.h"
 #include "IslandGrafiek.h"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "IslandPaint.h"
 #include "IslandBuildIcons.inl"
 #include "Misc/CoreDelegates.h"
@@ -43,6 +44,7 @@ bool bHurry=false;
 
 void Hurry(bool On)
 {
+    On=On && !wie::Kalm();                           // the other half plays: no haste
     if(On==bHurry) return;
     bHurry=On;
     for(FHurry& Each:Hurries) if(auto* Var=IConsoleManager::Get().FindConsoleVariable(Each.Name)) {
@@ -115,6 +117,7 @@ void AIslandPilot::FetchCast()
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Dino/Meshes"),Found,false);   // and the dinosaurs
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Dieren/Meshes"),Found,false); // and the animals he rides on
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Stadion/Meshes"),Found,false);          // and the two teams of the stadium, with the zebra
+    FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Island/Held"),Found,false);           // and what comes out of the hands of his suits
     for(const FAssetData& Each:Found) {
         Fetching++;
         LoadPackageAsync(Each.PackageName.ToString(),FLoadPackageAsyncDelegate::CreateWeakLambda(this,[this,Name=Each.AssetName](const FName&,UPackage* Pack,EAsyncLoadingResult::Type) {
@@ -204,7 +207,7 @@ void AIslandPilot::Rouse(double Real)
     Intro.Load=.66+.34*Now/FMath::Max(1,Looks.Num()); bank::Loaded(Intro.Load);
     Sounds.bReady=false;
     // The way back has to be walked, also when the time is up between two pictures: without that he stood in the dark for 99 s, and then by the quay in a storm.
-    static bool bBack=false;
+    static bool bBack=false; wie::KalmTik(!bBack,true);
     // How long the longest picture of each look stayed, by the clock on the wall: the time the game gets to hear is never more than .4 s.
     static double Clock=0., Longest=0.;
     { const double Is=FPlatformTime::Seconds(); if(Clock>0.) Longest=FMath::Max(Longest,Is-Clock); Clock=Is; }
