@@ -393,29 +393,30 @@ void FIslandBuilder::FloatingRamp(const Ramp& R)
 void FIslandBuilder::StuntPark()
 {
     auto& G=Pawn->Game;
-    // A wide apron north of the quiet west road. Nothing else drives here.
-    // It begins beside the ring road of the city (IslandCityPlan.cpp), and there is a way in along the whole of its short side.
-    Put(Box,Runway,{-1078.2,62.,2.955},{676.4,96.,.12});
-    Put(Box,Road,{-1078.2,17.,2.95},{676.4,10.,.12});
+    // A wide apron. Nothing else drives here. All numbers are those of the place where it stood before 27 December (at::PX, at::PY).
+    Put(Box,Runway,{at::PX(-1078.2),at::PY(62.),2.955},{676.4,96.,.12});
+    Put(Box,Road,{at::PX(-1078.2),at::PY(17.),2.95},{676.4,10.,.12});
     for(int i=1;i<=34;i++) {
-        const double X=-1425.+i*20.;
-        for(double Y:{14.5,109.5}) Put(Box,i%2?0xf4f4f0:0xd81e1e,{X+10.,Y,3.12},{20.,1.,.28});
+        const double X=at::PX(-1425.)+i*20.;
+        for(double Y:{at::PY(14.5),at::PY(109.5)}) Put(Box,i%2?0xf4f4f0:0xd81e1e,{X+10.,Y,3.12},{20.,1.,.28});
     }
-    for(double Y:{50.,75.}) for(int i=1;i<46;i++)
-        Put(Box,White,{-1420.+i*15.,Y,3.022},{7.,.22,.02});
+    for(double Y:{at::PY(50.),at::PY(75.)}) for(int i=1;i<46;i++)
+        Put(Box,White,{at::PX(-1420.)+i*15.,Y,3.022},{7.,.22,.02});
     // Gate arches with the park's name at both ends.
-    for(double X:{-1414.,-738.}) {
-        for(double Y:{16.,108.}) Put(Cylinder,0xff5a14,{X,Y,8.},{1.3,1.3,10.});
-        Put(Box,0x16233f,{X,62.,13.6},{1.6,95.,3.2});
-        Label(TEXT("S T U N T P A R K"),{X+(X<-1000.?.9:-.9),62.,13.6},2.5,X<-1000.?0.:180.,0xffd21f);
+    for(double X:{at::PX(-1414.),at::PX(-738.)}) {
+        for(double Y:{at::PY(16.),at::PY(108.)}) Put(Cylinder,0xff5a14,{X,Y,8.},{1.3,1.3,10.});
+        Put(Box,0x16233f,{X,at::PY(62.),13.6},{1.6,95.,3.2});
+        Label(TEXT("S T U N T P A R K"),{X+(X<at::PX(-1000.)?.9:-.9),at::PY(62.),13.6},2.5,X<at::PX(-1000.)?0.:180.,0xffd21f);
     }
     int& Group=Formation;
     auto Pins=[&](double X,double Y,double Size,double Dir) {
+        X=at::PX(X); Y=at::PY(Y);
         for(int Row=0;Row<4;Row++) for(int K=0;K<=Row;K++)
             G.AddProp(Toy::Pin,X+Dir*Row*.95*Size,Y+(K-Row*.5)*.95*Size,0.,Size,Group);
         ++Group;
     };
     auto Stack=[&](Toy Kind,double X,double Y,int Wide,int High,double Size,double Step) {
+        X=at::PX(X); Y=at::PY(Y);
         for(int H=0;H<High;H++) for(int K=0;K<Wide;K++)
             G.AddProp(Kind,X+(H%2)*.12,Y+(K-(Wide-1)*.5)*Step,Kind==Toy::Box?((K*5+H*3)%7-3)*.008:(K+H)*.07,Size,Group,Ground+H*Size*(Kind==Toy::Tyre?.26:Kind==Toy::Barrel?.9:Kind==Toy::Bale?.84:1.));
         ++Group;
@@ -432,29 +433,29 @@ void FIslandBuilder::StuntPark()
     // Lane three: the giant ramp over a row of buses, then a huge strike.
     for(int k=0;k<4;k++) {
         auto* Bus=Piece(nullptr,TEXT("SM_Bus"),nullptr,k%2?0xb82e1c:0x1d76ad);
-        Bus->SetRelativeLocationAndRotation(Point(-1238.+k*3.4,88.,Ground+.09),FRotator(0.,90.,0.));
+        Bus->SetRelativeLocationAndRotation(Point(at::PX(-1238.)+k*3.4,at::PY(88.),Ground+.09),FRotator(0.,90.,0.));
         for(int j=0;j<4;j++) {
             auto* Wheel=Piece(Bus,TEXT("SM_RoadWheel"));
             Wheel->SetRelativeLocation(Point(j<2?2.74:-2.67,j%2?1.23:-1.23,.441));
             Wheel->SetRelativeScale3D(FVector(1.3));
         }
     }
-    Wall(-1233.,88.,13.4,10.8,Ground+3.1);
+    Wall(at::PX(-1233.),at::PY(88.),13.4,10.8,Ground+3.1);
     Pins(-1090.,88.,3.4,1.);
     Pins(-945.,88.,3.4,1.);
     Stack(Toy::Box,-880.,88.,9,3,1.25,1.31);
     // A cone slalom and loose toys along the south edge.
-    for(int i=0;i<24;i++) G.AddProp(Toy::Cone,-1400.+i*13.,24.+(i%2?2.2:-2.2),0.,1.3);
-    for(int i=0;i<10;i++) G.AddProp(Toy::Ball,-980.+i*6.,96.+3.*FMath::Sin(i*1.7),i*.8,1.5+.5*(i%3));
-    for(int i=0;i<8;i++) G.AddProp(Toy::Bale,-900.+(i%4)*4.2,40.+(i/4)*3.2,(i%2)*.2,1.);
+    for(int i=0;i<24;i++) G.AddProp(Toy::Cone,at::PX(-1400.)+i*13.,at::PY(24.)+(i%2?2.2:-2.2),0.,1.3);
+    for(int i=0;i<10;i++) G.AddProp(Toy::Ball,at::PX(-980.)+i*6.,at::PY(96.)+3.*FMath::Sin(i*1.7),i*.8,1.5+.5*(i%3));
+    for(int i=0;i<8;i++) G.AddProp(Toy::Bale,at::PX(-900.)+(i%4)*4.2,at::PY(40.)+(i/4)*3.2,(i%2)*.2,1.);
     Stack(Toy::Bale,-860.,62.,5,3,1.,1.4);
     Pins(-820.,88.,2.,1.);
     // Red barrels: hit one and they all go, one after the other.
-    for(int Row=0;Row<3;Row++) for(int K=0;K<3;K++) G.AddBarrel(-806.+Row*1.1,36.+K*1.1);
-    for(int Row=0;Row<2;Row++) for(int K=0;K<2;K++) G.AddBarrel(-805.5+Row*1.1,36.5+K*1.1,1.,Ground+.9);
-    for(int k=0;k<4;k++) G.AddBarrel(-797.+k*7.5,37.+3.*FMath::Sin(k*1.4));
+    for(int Row=0;Row<3;Row++) for(int K=0;K<3;K++) G.AddBarrel(at::PX(-806.)+Row*1.1,at::PY(36.)+K*1.1);
+    for(int Row=0;Row<2;Row++) for(int K=0;K<2;K++) G.AddBarrel(at::PX(-805.5)+Row*1.1,at::PY(36.5)+K*1.1,1.,Ground+.9);
+    for(int k=0;k<4;k++) G.AddBarrel(at::PX(-797.)+k*7.5,at::PY(37.)+3.*FMath::Sin(k*1.4));
     Stack(Toy::Box,-788.,44.,4,2,1.,1.05);
-    for(const Ramp& R:Ramps) if(!R.north && R.y>20. && R.y<110.) {
+    for(const Ramp& R:Ramps) if(!R.north && R.start>at::PX(-1430.) && R.start<at::PX(-740.) && R.y>at::PY(20.) && R.y<at::PY(110.)) {
         const double Lead=R.start-R.dir*46.;
         G.AddPickup(Item::Pad,Lead,R.y,Ground,R.dir>0.?0.:PI);
         G.AddPickup(Item::Ring,R.start+R.dir*(R.run+16.+R.rise*1.4),R.y,Ground+R.rise+5.+R.rise*.32,R.dir>0.?0.:PI);
@@ -471,18 +472,18 @@ void FIslandBuilder::Pickups()
         G.AddPickup(Item::Star,X,Y,Base+Lift);
     };
     const auto Hoop=[&](double X,double Y,double Z,double Yaw) { G.AddPickup(Item::Ring,X,Y,Z,Yaw); };
-    // The first road teaches collecting: a star straight ahead and one over the jump.
-    Star(-520.,0.);
-    Star(-378.,0.,24.,false);
-    Star(-300.,0.);
-    Star(-181.,22.);
-    Star(120.,0.,34.,false);
-    Star(430.,0.);
+    // The run-up before the airfield teaches collecting: a star straight ahead and one over the jump.
+    Star(at::VX(-520.),JumpY);
+    Star(at::VX(-378.),JumpY,24.,false);
+    Star(at::VX(-300.),JumpY);
+    Star(at::VX(-181.),at::VY(22.));
+    Star(at::VX(120.),JumpY,34.,false);
+    Star(at::VX(430.),JumpY);
     Star(PitchX,0.,1.4);
     Star(PitchX+49.,9.5,1.4);        // beside the goal and not before it: there the keeper stands
     Star(PitchX-49.,0.,1.4);
     Star(PitchX,30.,1.3);
-    Star(640.,-30.);
+    Star(at::SX(640.),at::SY(-30.));
     // Harbour, bridges and the three boat courses.
     Star(PierX,120.,1.5);
     Star(PierX+7.,300.,1.6,false);
@@ -502,7 +503,7 @@ void FIslandBuilder::Pickups()
     Star(1190.,400.,1.6,false);
     Star(1150.,-420.,1.6,false);
     // The old jumps and the mountain road.
-    Star(-1010.,0.,21.,false);
+    Star(at::PX(-1010.),at::PY(0.),21.,false);
     // In the towns: above the water behind the ramp, where he flies through it.
     for(int k:{2,3}) { const Ramp& R=Ramps[k]; const double Along=R.start+R.dir*(R.run+16.),Up=R.base-Ground+R.rise+6.; if(R.north) Star(R.y,Along,Up,false); else Star(Along,R.y,Up,false); }
     // Seven along the mountain road, from the sea up to the winter village.
@@ -514,7 +515,7 @@ void FIslandBuilder::Pickups()
     Star(SummitX,SummitY,3.);
     for(const shape::Peak& Top2:shape::Peaks()) Star(Top2.x,Top2.y,3.);
     // High in the sky for the aircraft, and one for a long parachute drop.
-    Star(-181.,0.,160.,false);
+    Star(at::VX(-181.),JumpY,160.,false);
     Star(300.,-600.,260.,false);
     Star(-1200.,900.,220.,false);
     Star(1900.,600.,240.,false);
@@ -562,7 +563,7 @@ void FIslandBuilder::Pickups()
     }
     // Rings: a climbing line off the runway, a dive under the harbour bridge, gates
     // along the bridge sprint and the pass, and a slalom over the west lake.
-    for(int i=0;i<7;i++) Hoop(40.+i*110.,i*i*2.2,26.+i*13.,FMath::Atan2(4.4*i,110.));
+    for(int i=0;i<7;i++) Hoop(at::VX(40.)+i*110.,JumpY+i*i*2.2,26.+i*13.,FMath::Atan2(4.4*i,110.));
     for(double Y:{205.,242.,290.,350.,420.}) Hoop(PierX+7.,Y,7.2,PI*.5);
     for(int i=0;i<6;i++) {
         const double X=960.+i*100.;
@@ -582,7 +583,7 @@ void FIslandBuilder::Pickups()
         const double X=Lakes[1].x+500.*FMath::Cos(A),Y=Lakes[1].y+300.*FMath::Sin(A); Hoop(X,Y,FMath::Max(90.+40.*FMath::Cos(A*2.),Terrain(X,Y)+34.),A+PI*.5);
     }
     // Boost pads on the long empty straights and the boat courses.
-    G.AddPickup(Item::Pad,-895.,0.,Ground,PI);
+    G.AddPickup(Item::Pad,at::PX(-895.),at::PY(0.),Ground,PI);
     for(int k:{2,3}) { const Ramp& R=Ramps[k]; const double Along=R.start-R.dir*26.; G.AddPickup(Item::Pad,R.north?R.y:Along,R.north?Along:R.y,R.base,R.north?R.dir*PI*.5:R.dir>0.?0.:PI); }
     for(double Y:{250.,520.}) G.AddPickup(Item::Pad,PierX+7.,Y,Afloat,PI*.5);
     G.AddPickup(Item::Pad,PierX+12.,400.,Afloat,PI*.5);
@@ -645,11 +646,11 @@ void FIslandBuilder::Heaps()
         ++Group;
     };
     // Behind the gap in the stands, a few seconds from where he starts.
-    Pyramid(-514.5,38.,7,1.25);
-    Dominoes(-557.,34.,0.,.03,20,1.2);
+    Pyramid(at::VX(-514.5),at::VY(38.),7,1.25);
+    Dominoes(at::VX(-557.),at::VY(34.),0.,.03,20,1.2);
     {
         // Barrels that lie on a ramp: one push and they all come rolling down.
-        const double X=-536.,Y=76.,Z=Level(X,Y),Run=12.,Rise=3.,Half=2.6;
+        const double X=at::VX(-536.),Y=at::VY(76.),Z=Level(X,Y),Run=12.,Rise=3.,Half=2.6;
         G.stairs.push_back({X,Y,Z,X+Run,Y,Z+Rise,Half});
         G.stairs.push_back({X+Run,Y,Z+Rise,X+Run+6.,Y,Z+Rise,Half});
         const double Steep=FMath::Atan2(Rise,Run),Long=FMath::Sqrt(Run*Run+Rise*Rise);
@@ -727,9 +728,9 @@ void FIslandBuilder::Playground()
     auto& G=Pawn->Game;
     StuntPark();
     for(const Ramp& R:Ramps) if(R.base<=Afloat) FloatingRamp(R);
-    const auto Open=[&](double X,double Y,double Radius=1.) {
+    const auto Open=[&](double X,double Y,double Radius=1.,double Higher=.6) {
         const double H=Surface(X,Y);
-        return H>2.6 && H<Ground+.6 && !G.Obstructed(X,Y,H+.4,Radius);
+        return H>2.6 && H<Ground+Higher && !G.Obstructed(X,Y,H+.4,Radius);
     };
     // The football waits on the centre spot. Beach balls and giant ducks float about.
     G.AddProp(Toy::Football,PitchX,0.,0.,1.);
@@ -748,17 +749,17 @@ void FIslandBuilder::Playground()
     int& Group=Formation;
     FRandomStream Dice(9021);
     for(int i=0;i<16;i++) {
-        const double X=-530.+i*5.5,Y=i%2?9.5:-9.5;
-        if(X< -456. && Open(X,Y)) G.AddProp(Toy::Cone,X,Y,0.,1.2);
+        const double X=at::VX(-530.)+i*5.5,Y=JumpY+(i%2?9.5:-9.5);
+        if(X<at::VX(-456.) && Open(X,Y)) G.AddProp(Toy::Cone,X,Y,0.,1.2);
     }
     for(int i=0;i<10;i++) for(int k=0;k<=i%4;k++) {
-        const double X=-300.+i*52.,Y=-34.-k*1.1;
+        const double X=at::VX(-300.)+i*52.,Y=at::VY(-34.)-k*1.1;
         if(Open(X,Y)) G.AddProp(i%2?Toy::Barrel:Toy::Box,X,Y,k*.3,1.,Group+i);
     }
     Group+=20;
-    if(Open(650.,-30.,5.)) {
+    if(Open(at::SX(650.),at::SY(-30.),5.,1.4)) {
         for(int Row=0;Row<4;Row++) for(int K=0;K<=Row;K++)
-            G.AddProp(Toy::Pin,668.+Row*1.5,-30.+(K-Row*.5)*1.5,0.,1.6,Group);
+            G.AddProp(Toy::Pin,at::SX(668.)+Row*1.5,at::SY(-30.)+(K-Row*.5)*1.5,0.,1.6,Group);
         ++Group;
     }
     // In the cities they stand along the bending boulevard, near the kerb.
@@ -779,8 +780,8 @@ void FIslandBuilder::Playground()
     Heaps();
     Pickups();
     // Small fires for the fire engine. One or two burn at a time.
-    for(const FVector2D Spot:{FVector2D(-398.,-58.),FVector2D(640.,44.),FVector2D(-1250.,116.),FVector2D(1800.,-62.),FVector2D(-380.,74.)}) {
-        if(!Open(Spot.X,Spot.Y,2.)) continue;
+    for(const FVector2D Spot:{FVector2D(at::VX(-398.),at::VY(-58.)),FVector2D(at::SX(648.),at::SY(44.)),FVector2D(at::PX(-1250.),at::PY(116.)),FVector2D(1800.,-62.),FVector2D(-380.,74.)}) {
+        if(!Open(Spot.X,Spot.Y,2.,1.4)) continue;
         G.fires.push_back({Spot.X,Spot.Y,Surface(Spot.X,Spot.Y)});
         auto* Hearth=Piece(nullptr,TEXT("SM_Campfire"));
         Hearth->SetRelativeLocation(Point(Spot.X,Spot.Y,Surface(Spot.X,Spot.Y)));

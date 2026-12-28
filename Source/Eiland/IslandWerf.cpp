@@ -127,14 +127,14 @@ void Werf::Settle(const Game& g)
     const double z=3.012,run=3.07,lane=3.035;
     // The plane. Back from its stand onto the taxiway, nose to the east; to the end of the runway, off to the west, round over the sea and the old town,
     // in from the west, and back to where it stood.
-    jet.push.Set({{StandX,StandY,z},{StandX,-27.,z},{StandX-26.,-27.,z}},13.,false);
+    jet.push.Set({{StandX,StandY,z},{StandX,at::VY(-27.),z},{StandX-26.,at::VY(-27.),z}},13.,false);
     const double back=StandX-22.;
-    const std::vector<V> c={{back,-27.,lane},{TurnX,-27.,lane},{TurnX,0.,run},{-760.,0.,run},{-760.,900.,run},{-1900.,900.,run},{-1900.,0.,run},{TurnX,0.,run},{TurnX,-27.,lane},{StandX,-27.,lane},{StandX,StandY-12.,z}};
+    const std::vector<V> c={{back,at::VY(-27.),lane},{TurnX,at::VY(-27.),lane},{TurnX,at::VY(0.),run},{at::VX(-760.),at::VY(0.),run},{at::VX(-760.),at::VY(900.),run},{at::VX(-1900.),at::VY(900.),run},{at::VX(-1900.),at::VY(0.),run},{TurnX,at::VY(0.),run},{TurnX,at::VY(-27.),lane},{StandX,at::VY(-27.),lane},{StandX,StandY-12.,z}};
     Lay(jet.way,c,{0.,12.,12.,330.,330.,330.,330.,12.,12.,12.,0.},false);
     // Where it leaves the ground and where it comes down, along the way.
     double up=0.,down=0.; const double whole=jet.way.Long();
     bool west=false;
-    for(double s=0.;s<whole;s+=1.) { const At a=jet.way.On(s); if(std::abs(a.y)<.5) { if(!west && a.x<395.) { up=s; west=true; } if(west && std::cos(a.yaw)>.5 && a.x>326. && down==0.) down=s; } }
+    for(double s=0.;s<whole;s+=1.) { const At a=jet.way.On(s); if(std::abs(a.y-LineY)<.5) { if(!west && a.x<at::VX(395.)) { up=s; west=true; } if(west && std::cos(a.yaw)>.5 && a.x>at::VX(326.) && down==0.) down=s; } }
     jet.lift=up; jet.touch=down; jet.stop=whole-12.;
     // How high it flies: well over the land that is there, no steeper than is pleasant.
     const double grid=10.; const size_t n=size_t(whole/grid)+2; std::vector<double> high(n,0.);
@@ -158,7 +158,7 @@ void Werf::Settle(const Game& g)
     for(size_t i=0;i<m;i++) {
         const double s=double(i)*g2; const At a=jet.way.On(s);
         const double bend=std::abs(Turned(jet.way.On(s+3.).yaw-jet.way.On(s-3.).yaw))/6.;
-        const bool strip=std::abs(a.y)<.6 && a.x<TurnX-14.;
+        const bool strip=std::abs(a.y-LineY)<.6 && a.x<TurnX-14.;
         if(s>up-1. && s<down+1.) limit[i]=s>down-260.?47.+(down-s)*.09:74.; else if(strip) limit[i]=s<up?74.:std::max(7.,47.-(s-down)*.162); else limit[i]=bend>.01?4.6:8.;
     }
     limit[0]=0.; limit[m-1]=0.;
@@ -166,19 +166,19 @@ void Werf::Settle(const Game& g)
     const double fly=double(jet.when.s.size())*.1; jet.when.round=fly+1.;
     jet.standFor=std::max(70.,JetRound-fly-jet.pushFor-2.); jet.pushLong=std::abs(jet.push.Long()-4.);
     // Somebody on the runway: over it, and round once more.
-    jet.join=jet.touch-1400.; while(jet.way.On(jet.join).x<-1000.) jet.join+=.25;
-    { const At in=jet.way.On(jet.join); Lay(jet.loop,{{560.,0.,20.},{1010.,0.,95.},{1010.,760.,135.},{-1500.,760.,135.},{-1500.,0.,135.},{in.x,in.y,in.z}},{0.,300.,300.,300.,300.,0.},false); }
+    jet.join=jet.touch-1400.; while(jet.way.On(jet.join).x<at::VX(-1000.)) jet.join+=.25;
+    { const At in=jet.way.On(jet.join); Lay(jet.loop,{{at::VX(560.),at::VY(0.),20.},{at::VX(1010.),at::VY(0.),95.},{at::VX(1010.),at::VY(760.),135.},{at::VX(-1500.),at::VY(760.),135.},{at::VX(-1500.),at::VY(0.),135.},{in.x,in.y,in.z}},{0.,300.,300.,300.,300.,0.},false); }
 
     // The baggage train: from the belt of the hall to the hold and back.
     Rider train; train.what=What::Train; train.wagons=3; train.gap=CartGap; train.top=4.6; train.colour=0;
-    train.way.Set({{466.,-45.4,z},{474.,-41.4,lane},{510.6,-41.4,lane},{510.6,-71.,z},{518.,-75.,z},{526.,-68.,z},{526.,-38.2,lane},{458.,-38.2,lane},{453.,-42.,z},{456.,-45.4,z}},4.2,true);
+    train.way.Set({{at::VX(466.),at::VY(-45.4),z},{at::VX(474.),at::VY(-41.4),lane},{at::VX(510.6),at::VY(-41.4),lane},{at::VX(510.6),at::VY(-71.),z},{at::VX(518.),at::VY(-75.),z},{at::VX(526.),at::VY(-68.),z},{at::VX(526.),at::VY(-38.2),lane},{at::VX(458.),at::VY(-38.2),lane},{at::VX(453.),at::VY(-42.),z},{at::VX(456.),at::VY(-45.4),z}},4.2,true);
     const auto Near_=[](const Way& w,double x,double y) { double best=1e9,at=0.; for(double s=0.;s<w.Long();s+=.25) { const At a=w.On(s); const double d=std::hypot(a.x-x,a.y-y); if(d<best) { best=d; at=s; } } return at; };
-    train.halts={{Near_(train.way,510.6,-60.3)+3.45+CartGap,15.},{Near_(train.way,463.5,-45.4),11.}};
+    train.halts={{Near_(train.way,at::VX(510.6),at::VY(-60.3))+3.45+CartGap,15.},{Near_(train.way,at::VX(463.5),at::VY(-45.4)),11.}};
     Plan(train,100.); riders.push_back(train);
     // The fuel lorry: between the second stand and its tank.
     Rider tank; tank.what=What::Tank; tank.top=6.; tank.colour=1;
-    tank.way.Set({{535.,-49.5,z},{588.,-49.5,z},{596.,-57.,z},{590.,-70.,z},{545.,-71.,z},{535.,-64.,z}},7.,true);
-    tank.halts={{Near_(tank.way,562.,-70.6),24.},{Near_(tank.way,560.,-49.5),6.}};
+    tank.way.Set({{at::VX(535.),at::VY(-49.5),z},{at::VX(588.),at::VY(-49.5),z},{at::VX(596.),at::VY(-57.),z},{at::VX(590.),at::VY(-70.),z},{at::VX(545.),at::VY(-71.),z},{at::VX(535.),at::VY(-64.),z}},7.,true);
+    tank.halts={{Near_(tank.way,at::VX(562.),at::VY(-70.6)),24.},{Near_(tank.way,at::VX(560.),at::VY(-49.5)),6.}};
     Plan(tank,75.); tank.phase=20.; riders.push_back(tank);
 
     // The port. The quay runs north to south, the water lies to the west.
@@ -220,14 +220,14 @@ void Werf::Look(const Game& g)
     const Pose& p=g.fleet[size_t(g.active)];
     him={p.x,p.y,p.z,p.speed,p.yaw,g.active==Foot?.32:g.Ride().length*.5,g.active==Foot,g.airborne && g.active!=Foot};
     const auto Close=[&](double x,double y,double r) { return std::hypot(p.x-x,p.y-y)<r; };
-    awakeField=Close(480.,-20.,420.); awakePort=Close(PortEdge+60.,PortY,380.);
+    awakeField=Close(at::VX(480.),at::VY(-20.),420.); awakePort=Close(PortEdge+60.,PortY,380.);
     blobs.clear();
     if(on==None && (!him.flies || him.z<9.)) blobs.push_back({him.x,him.y,him.size,him.z});       // in the plane he is not in its way
     for(const V& o:others) blobs.push_back({o.x,o.y,.6,o.z});
     for(size_t i=0;i<g.fleet.size();i++) {
         if(int(i)==g.active || i==size_t(Foot)) continue;
         const Pose& q=g.fleet[i];
-        if((awakeField && std::abs(q.x-480.)<170. && std::abs(q.y+20.)<90.) || (awakePort && std::abs(q.x-PortEdge-60.)<110. && std::abs(q.y-PortY)<240.)) blobs.push_back({q.x,q.y,g.Ride(Vehicle(i)).length*.42,q.z});
+        if((awakeField && std::abs(q.x-at::VX(480.))<170. && std::abs(q.y-at::VY(-20.))<90.) || (awakePort && std::abs(q.x-PortEdge-60.)<110. && std::abs(q.y-PortY)<240.)) blobs.push_back({q.x,q.y,g.Ride(Vehicle(i)).length*.42,q.z});
     }
     for(const Box& b:boxes) if(!b.held && b.z<7.) for(double k:{-4.4,0.,4.4}) blobs.push_back({b.x+k*std::cos(b.yaw),b.y+k*std::sin(b.yaw),1.4,b.z});
 }
@@ -356,15 +356,15 @@ void Werf::Fly(Game&,const Control& c,double dt)
             const double now=clock+j.shift,goal=j.standFor+j.pushFor+Until(j.join+past); j.lag=now-goal-all*std::floor((now-goal)/all); j.loopS=-1.; a=j.way.On(j.join+past); a.yaw=0.;
         }
     } else if(j.leg==Jet::Down && j.s>j.touch-190. && j.over<=0.) {
-        for(const Blob& b:blobs) if(b.x>306. && b.x<TurnX+12. && std::abs(b.y)<14.+b.r && b.z<12.) j.over=1.;
+        for(const Blob& b:blobs) if(b.x>at::VX(306.) && b.x<TurnX+12. && std::abs(b.y-LineY)<14.+b.r && b.z<12.) j.over=1.;
     }
     if(j.over>0.) {
         // Along the runway, high enough for anybody, until it is past the end.
         const double x=a.x; const double t=Glad((x-160.)/110.); a.z=std::max(a.z,18.5+4.*t); a.pitch=.05+.06*t; a.roll=0.; j.leg=Jet::Round; j.over+=dt;
-        a.x=j.at.x+std::max(48.,j.v)*dt; a.y=0.; a.yaw=0.;
+        a.x=j.at.x+std::max(48.,j.v)*dt; a.y=LineY; a.yaw=0.;
         if(a.x<j.way.On(j.touch-190.).x) a.x=j.at.x;
         j.lag+=dt; a.z=std::max(j.at.z-9.*dt,std::max(j.at.z+std::clamp(20.-j.at.z,0.,1.)*9.*dt,18.));
-        if(a.x>=560.) { j.over=0.; j.loopS=a.x-560.; j.loopV=std::max(48.,j.v); }
+        if(a.x>=at::VX(560.)) { j.over=0.; j.loopS=a.x-at::VX(560.); j.loopV=std::max(48.,j.v); }
         pace=std::max(48.,j.v);
     }
     if(ground && j.over<=0. && j.loopS<0. && j.leg!=Jet::Stand) {
@@ -382,9 +382,9 @@ void Werf::Fly(Game&,const Control& c,double dt)
     else if(j.lag>0. && j.leg==Jet::Stand && j.t>8. && j.t<j.standFor-14. && !within) j.lag=std::max(0.,j.lag-dt*2.);      // it makes up for lost time at the gate
     const double bridge=j.bridge,door=j.door;
     j.bridge=Toward(j.bridge,open?1.:0.,dt/3.4); j.door=Toward(j.door,open && j.bridge>.96?1.:j.bridge<.99 || !open?0.:j.door,dt/1.6);
-    if(open && bridge<=0. && j.bridge>0.) Tell(Say::Bridge,StandX-6.,-64.,6.,1.);
-    if(!open && bridge>=1. && j.bridge<1.) Tell(Say::Beep,StandX-6.,-64.,6.,1.);
-    if((door<=0.)!=(j.door<=0.) || (door>=1.)!=(j.door>=1.)) Tell(Say::Door,StandX-1.7,-64.,6.4,1.);
+    if(open && bridge<=0. && j.bridge>0.) Tell(Say::Bridge,StandX-6.,at::VY(-64.),6.,1.);
+    if(!open && bridge>=1. && j.bridge<1.) Tell(Say::Beep,StandX-6.,at::VY(-64.),6.,1.);
+    if((door<=0.)!=(j.door<=0.) || (door>=1.)!=(j.door>=1.)) Tell(Say::Door,StandX-1.7,at::VY(-64.),6.4,1.);
     const double real=std::hypot(a.x-j.at.x,a.y-j.at.y)/std::max(1e-6,dt); j.v=wait?Toward(std::abs(j.v),0.,8.*dt):j.at.z==0. || real>200.?std::abs(pace):real;
     j.wheels=Toward(j.wheels,a.z<48.?1.:0.,dt/3.);
     const double wanted=j.leg==Jet::Stand?(j.t>j.standFor-6. || j.t<4.?.35:0.):j.leg==Jet::Up?1.:j.leg==Jet::Push?.35:.55;
@@ -616,9 +616,9 @@ template<class F> void Werf::Each(double x,double y,double reach,F f) const
         Bit(8.7,0.,.45,.35,-.2,1.6);
     }
     // The part of the bridge that runs out to the plane, and what drives beside the plane while it stands there.
-    if(Near_(StandX-10.,-64.,14.)) {
+    if(Near_(StandX-10.,at::VY(-64.),14.)) {
         const double x0=HalInside.x+hal_::EastWall+.16+6.9-3.*(1.-jet.bridge);
-        const auto Tube=[&](double u,double v,double q0,double q1,double low,double high,bool deck) { f(Slab{At{x0+(u+v)*.5,-64.+(q0+q1)*.5,3.,0.,0.,0.},(v-u)*.5,(v-u)*.5,(q1-q0)*.5,low,high,deck},201,0); };
+        const auto Tube=[&](double u,double v,double q0,double q1,double low,double high,bool deck) { f(Slab{At{x0+(u+v)*.5,at::VY(-64.)+(q0+q1)*.5,3.,0.,0.,0.},(v-u)*.5,(v-u)*.5,(q1-q0)*.5,low,high,deck},201,0); };
         Tube(1.7,13.2,-1.15,1.15,2.18,2.42,true); Tube(13.2,16.,-1.6,1.8,2.18,2.42,true); Tube(1.7,13.2,-1.2,-1.02,2.2,4.8,false); Tube(1.7,13.2,1.02,1.2,2.2,4.8,false);
         Tube(13.2,15.4,-1.66,-1.5,2.2,4.8,false); Tube(13.2,15.4,1.7,1.86,2.2,4.8,false); Tube(1.7,16.,-1.6,1.8,4.7,4.95,true);
         for(double k:{-1.,1.}) Tube(10.4,11.2,1.55*k-.3,1.55*k+.3,-.2,2.2,false);
@@ -724,7 +724,7 @@ Werf::Offer Werf::Near(const Game& g) const
     switch(redding.Near(g)) { case Redding::Offer::In: return Offer::Boat; case Redding::Offer::Valve: return Offer::Valve; default: break; }
     switch(zwaai.Near(g)) { case Zwaai::Offer::Wave: return Offer::Wand; case Zwaai::Offer::In: return Offer::Zoef; case Zwaai::Offer::Swap: return Offer::Swap; default: break; }
     switch(jachten.Near(g)) { case Jachten::Offer::Hoist: return Offer::Sail; case Jachten::Offer::Strike: return Offer::Strike; case Jachten::Offer::In: return Offer::Duck; case Jachten::Offer::Button: return Offer::Foam; default: break; }
-    if(jet.leg==Jet::Stand && jet.t<jet.standFor-9.5 && std::hypot(p.x-StandX,(p.y+63.)*.45)<2.4 && p.z>4.6) return Offer::Board;
+    if(jet.leg==Jet::Stand && jet.t<jet.standFor-9.5 && std::hypot(p.x-StandX,(p.y-at::VY(-63.))*.45)<2.4 && p.z>4.6) return Offer::Board;
     if(std::hypot(p.x-(PortEdge+CraneDoorX),p.y-(PortY+46.+hoist.along+CraneDoorY))<2.6 && p.z<6.) return Offer::Crane;
     return Offer::Nothing;
 }
@@ -783,7 +783,7 @@ void Werf::Drop(Game& g)
     if(from==Crane) { p.x=PortEdge+CraneDoorX; p.y=PortY+46.+hoist.along+CraneDoorY; p.z=g.Floor(p.x,p.y,3.6); p.yaw=PI_; return; }
     if(jet.leg==Jet::Stand) { p.x=StandX-.20; p.y=StandY-5.5; p.z=3.012+CabinFloor; p.yaw=PI_; return; }
     // Anywhere else (a call, a trip, the reset key): beside the hall.
-    p.x=440.; p.y=-50.; p.z=g.Floor(440.,-50.,3.6); p.yaw=PI_*.5;
+    p.x=at::VX(440.); p.y=at::VY(-50.); p.z=g.Floor(at::VX(440.),at::VY(-50.),3.6); p.yaw=PI_*.5;
 }
 
 void Werf::Step(Game& g,const Control& c,double dt)

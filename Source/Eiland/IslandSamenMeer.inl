@@ -44,5 +44,5 @@
                     static double Way=9.; if(T<3.5) Way=9.; const Pose& P=Game.Player(); if(Way>8.) { Way=0.; double Best=1.e9; for(int k=0;k<24;k++) for(double Far=10.;Far<Best && Far<220.;Far+=6.) if(Terrain(P.x+Far*FMath::Cos(k*.2618),P.y+Far*FMath::Sin(k*.2618))<-2.4) { Best=Far; Way=k*.2618; } }
                     if(Part==1) { ViewYaw=Way; Hold(EKeys::W,!Game.Swimming()); Hold(EKeys::LeftShift,!Game.Swimming()); } else Walks(He().Real.X,He().Real.Y,4.,true);
                 }); Off1();
-                Leaf(TEXT("parachute"),G1::Chute,60.,[=,this](double T) { if(At(T,8.)) Put(-300.+(Part-1)*9.,-30.,620.,0.); if(T>10. && Every(T,1.5) && Game.skydive && !Game.chute && Rust()) Tap(EKeys::SpaceBar); }); Off1();
+                Leaf(TEXT("parachute"),G1::Chute,60.,[=,this](double T) { if(At(T,8.)) Put(at::VX(-300.)+(Part-1)*9.,at::VY(-30.),620.,0.); if(T>10. && Every(T,1.5) && Game.skydive && !Game.chute && Rust()) Tap(EKeys::SpaceBar); }); Off1();
             }

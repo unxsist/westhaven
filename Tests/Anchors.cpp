@@ -14,8 +14,9 @@ int main()
     int bad=0,count=0,free=0;
     for(const Anchor& old:Anchors) {
         // What belonged to no place is open country now, in the towns wijk makes the ground, and the stations went along with the new line (Tests/Rail.cpp).
-        const Site* s=SiteOld(old.x,old.y); if(!s || s->hx<0. || std::strstr(old.name,"station")) { ++free; continue; }
-        Anchor a=old; const Waypoint now=New(old.x,old.y,old.height); a.x=now.x; a.y=now.y; a.height=now.z;
+        const Site* s=SiteOld(old.x,old.y); const bool wreck=!std::strcmp(old.name,"wrak");
+        if(!wreck && (!s || s->hx<0. || std::strstr(old.name,"station"))) { ++free; continue; }
+        Anchor a=old; const Waypoint now=New(old.x,old.y,old.height); if(std::strcmp(old.name,"brug_west")) { a.x=now.x; a.y=now.y; a.height=now.z; }      // the great bridge did not go along with the airfield that lay against its foot
         if(wijk::Planned(a.x,a.y)) { ++free; continue; }
         ++count;
         const double here=Surface(a.x,a.y);

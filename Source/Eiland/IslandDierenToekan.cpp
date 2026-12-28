@@ -45,7 +45,7 @@ void Wild::Toekans(Game& g,Dieren& d,Vogel& o,int nth,double dt)
     const auto wil=[&]() {
         const Vogel& eerst=vogels[size_t(Toekan+toekWie)]; if(!d.Lekkers(g) || h.speed>=.8 || h.quiet<=.7 || hapje.maat>0. || (toekWie!=nth && eerst.is && std::hypot(eerst.x-h.x,eerst.y-h.y)<34. && !(eerst.doet==Vlucht::Vliegt && eerst.heen))) return false;
         for(int i=0;i<3;i++) { const Vogel& q=vogels[size_t(Toekan+i)]; if(i!=nth && q.is && (q.doet==Vlucht::Hand || (q.doet==Vlucht::Vliegt && q.straks==Vlucht::Hand))) return false; }
-        for(const Dier& b:d.all) if(Dieren::Er(int(b.soort)) && b.zat<=0. && b.what!=Dieren::Doet::Slaapt && std::hypot(b.x-h.x,b.y-h.y)<17.) return false;
+        for(const Dier& b:d.all) if(Dieren::Er(int(b.soort)) && b.zat<=0. && b.what!=Dieren::Doet::Slaapt && std::hypot(b.x-h.x,b.y-h.y)<17.+Dieren::Van(int(b.soort)).front*b.scale) return false;      // measured from its nose: a big one is still far off when it starts to come
         for(const Wezen& w:alle) if(w.is && w.zat<=0. && !w.mee && w.deep<.1 && w.volk!=int(Volk::Zeehond) && w.volk!=int(Volk::Otter) && std::hypot(w.x-h.x,w.y-h.y)<24.) return false;       // and so does a family that is just making up its mind
         return true; };
     if(!dag || (!oerwoud && dh>70.)) { if(o.doet!=Vlucht::Vliegt || !o.heen) off(true,0.); }

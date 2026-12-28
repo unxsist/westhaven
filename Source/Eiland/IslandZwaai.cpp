@@ -36,7 +36,7 @@ void Zwaai::Plan()
     if(planned==count && plannedFrom.at.x==from.at.x && plannedFrom.at.y==from.at.y && !way.empty()) return;
     planned=count; plannedFrom=from; way.clear();
     // Written as if it flies off to the east; the town stands there, so the whole line is turned over at the end and it goes to the west, over the runway.
-    constexpr double F=-66.;                                                            // what lies far from the field keeps its place between the buildings, wherever the field is
+    constexpr double F=at::VY(-66.);                                                          // what lies far from the field keeps its place between the buildings, wherever the field is
     const double x0=2.*X-from.at.x,y0=from.at.y,g=Floor,sky=Floor+Sky; const int which=Which();
     std::vector<V> c; const auto P=[&](double x,double y,double z) { c.push_back({x,y,z}); };
     P(x0,y0,g); P(x0,y0+5.,g); P(x0,y0+11.,g); P(x0+.5,y0+18.,g+1.); P(x0+3.,y0+27.,g+4.);

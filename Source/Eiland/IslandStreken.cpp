@@ -2,6 +2,7 @@
 #include "IslandStreken.h"
 #include "IslandGehoor.h"
 #include "IslandAtlas.h"
+#include "IslandSites.h"
 #include <algorithm>
 #include <string_view>
 #include <vector>
@@ -31,7 +32,7 @@ const std::vector<Region>& Regions()
     using W=When;
     static const std::vector<Region> all=[] {
         std::vector<Region> r{
-        {"vliegveld",140.,0.,400.,130.,bed_vliegveld,.32,W::Always,{{vlag,13.,.34,15.,50.,8.,W::Windy},{ontluchting,58.,.2,90.,200.,2.,W::Day}},.5},
+        {"vliegveld",island::at::VX(140.),island::at::VY(0.),400.,130.,bed_vliegveld,.32,W::Always,{{vlag,13.,.34,15.,50.,8.,W::Windy},{ontluchting,58.,.2,90.,200.,2.,W::Day}},.5},
         {"containerhaven",1450.,-430.,0.,200.,-1,0.,W::Always,{{container,15.,.5,50.,150.,4.,W::Always},{kraan,21.,.36,40.,130.,20.,W::Always},{staal_kreun,44.,.26,40.,120.,6.,W::Always}}},
         {"jachthaven",1363.,273.,0.,140.,bed_jachthaven,.36,W::Always,{{mast,7.,.38,8.,40.,6.,W::Windy},{houtkraak,17.,.3,6.,26.,0.,W::Always}}},
         {"goudstad",1600.,-1700.,0.,150.,bed_goud,.34,W::Always,{{uithangbord,13.,.36,8.,34.,4.,W::Windy},{houweel,17.,.42,50.,130.,3.,W::Day},{horse_whinny,52.,.3,40.,110.,1.,W::Day},{raaf,40.,.32,40.,110.,16.,W::Day},{houtkraak,21.,.3,6.,24.,2.,W::Always},{krekel,5.,.26,5.,18.,0.,W::Night}},.55},

@@ -376,7 +376,7 @@ void AIslandPilot::Narrate(double Dt)
         TEXT("place_island"),TEXT("place_circuit"),TEXT("place_castle"),TEXT("place_snow"),TEXT("place_village"),TEXT("place_forest"),
         TEXT("place_rocket"),TEXT("place_port"),TEXT("place_oldtown"),TEXT("place_west"),TEXT("place_winter"),TEXT("place_boom")};
     if(Above<25.) {
-        if(Near(-601.,105.)<80.) Here=0;
+        if(Near(at::KX(-601.),at::KY(105.))<80.) Here=0;
         else if(Near(RocketX-150.,RocketY)<230.) Here=16;
         else if(Oval(PortEdge+70.,PortY,95.,225.)) Here=17;
         else if(Oval(TownX,TownY,165.,150.)) Here=18;
@@ -384,8 +384,8 @@ void AIslandPilot::Narrate(double Dt)
         else if(Near(WinterX,WinterY-30.)<135. && FMath::Abs(P.z-WinterHigh)<30.) Here=20;
         else if(Oval(BoomX,BoomY,62.,122.)) Here=21;
         else if(Near(PierX,150.)<70.) Here=1;
-        else if(Near(-190.,-10.)<110. || Near(JumboX,JumboY)<90.) Here=2;
-        else if(Near(PitchX,0.)<125.) Here=3;
+        else if(Near(at::VX(-190.),at::VY(-10.))<110. || Near(JumboX,JumboY)<90.) Here=2;
+        else if(Near(PitchX,PitchY)<125.) Here=3;
         else if((P.x>EastBridgeStart+40. && P.x<EastBridgeEnd-40. && FMath::Abs(P.y+90.)<12.) ||
                 (P.x>-640. && P.x<-180. && FMath::Abs(P.y-242.)<9.)) Here=4;
         else if(wijk::Amid(P.x,P.y)>.7) Here=5;

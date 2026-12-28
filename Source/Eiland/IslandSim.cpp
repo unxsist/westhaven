@@ -141,42 +141,42 @@ namespace
 // models first, so a spot still has something to drive before the imports exist.
 struct Lot { const char* models[4]; Pose pose; };
 const Lot Lots[ParkedCount]={
-    {{"Chopper"},{-232.,-14.,Ground,0.}},                                  // apron by the hangars
-    {{"MonsterTruck","Buggy"},{650.,-15.,Ground,0.}},                     // stadium forecourt
+    {{"Chopper"},{at::VX(-232.),at::VY(-14.),Ground,0.}},                                  // apron by the hangars
+    {{"MonsterTruck","Buggy"},{at::SX(650.),at::SY(-15.),Ground,0.}},                     // stadium forecourt
     {{"Brandweer","FireVan"},{StationX,StationY,Ground,Tau*.5}},          // fire station yard
     {{"Politie","PoliceSuv"},Stand("politie")},                    // west city
     {{"RedBullF1","SportGT"},{884.,-103.5,Ground,0.}},                    // bridge sprint grid
-    {{"Gulfstream","Liner"},{505.,36.,Ground,Tau*.5+.34}},                // its own stand beside the second runway, nose towards it
+    {{"Gulfstream","Liner"},{at::VX(505.),at::VY(36.),Ground,Tau*.5+.34}},                // its own stand beside the second runway, nose towards it
     {{"Waverunner","Boat"},{PierX-9.,150.,.13,Tau*.25}},                  // harbour pier
     {{"SeaRay","Yacht"},{1300.,218.,.13,Tau*.5}},                         // east marina
     {{"Ambulance","Van"},Stand("ambulance")},                         // east city
-    {{"Tractor","Buggy"},{-1380.,62.,Ground,0.}},                         // stunt park gate
-    {{"Aventador","Sport"},{-1345.,38.,Ground,0.}},
-    {{"Chiron","SportGT"},{-1325.,62.,Ground,0.}},
-    {{"McLarenP1","Sport"},{-1305.,88.,Ground,0.}},
+    {{"Tractor","Buggy"},{at::PX(-1380.),at::PY(62.),Ground,0.}},                         // stunt park gate
+    {{"Aventador","Sport"},{at::PX(-1345.),at::PY(38.),Ground,0.}},
+    {{"Chiron","SportGT"},{at::PX(-1325.),at::PY(62.),Ground,0.}},
+    {{"McLarenP1","Sport"},{at::PX(-1305.),at::PY(88.),Ground,0.}},
     {{"Schoolbus","Bus"},Stand("schoolbus")},
     {{"Taxi"},Stand("taxi")},
     {{"Balloon"},{52.,-330.,0.,0.}},                                      // hilltop
-    {{"Ecureuil","Chopper"},{-250.,-40.,Ground,0.}},                      // tower helipad, placed by the world
+    {{"Ecureuil","Chopper"},{at::VX(-250.),at::VY(-40.),Ground,0.}},                      // tower helipad, placed by the world
     {{"Porsche911","SportGT"},Stand("porsche")},
     {{"Raptor","Suv"},{FarmX-50.,FarmY-230.,Ground,-Tau*.25}},
     {{"Borismaster","Scania","Van"},Stand("borismaster")},
     {{"Sail"},{Lakes[0].x-30.,Lakes[0].y+320.,.13,-Tau*.25}},
     {{"Ferry"},{1200.,-420.,.13,Tau*.25}},
-    {{"Kart","Buggy"},{660.,15.,Ground,0.}},
+    {{"Kart","Buggy"},{at::SX(660.),at::SY(15.),Ground,0.}},
     {{"GKlasse","Suv"},{440.,-2429.,0.,0.}},                              // the high road over the steppe, snapped to the road
     {{"Yacht","Boat"},{Lakes[1].x-30.,Lakes[1].y-350.,.13,Tau*.25}},                          // beside the course, not on it
-    {{"Mini","Sport"},{840.,96.,Ground,0.}},
-    {{"Cessna172","Plane"},{-104.,-27.,Ground,0.}},                       // taxiway of the first strip
-    {{"AW139","Chopper"},{-138.,-27.,Ground,0.}},
+    {{"Mini","Sport"},{at::SX(840.),at::SY(96.),Ground,0.}},
+    {{"Cessna172","Plane"},{at::VX(-104.),at::VY(-27.),Ground,0.}},                       // taxiway of the first strip
+    {{"AW139","Chopper"},{at::VX(-138.),at::VY(-27.),Ground,0.}},
     {{"Boeing747","Liner"},{JumboX,JumboY,Ground,Tau*.5+.45}},            // its own apron, nose to the runway
-    {{"LaFerrari","SportGT"},{-1285.,114.,Ground,0.}},
+    {{"LaFerrari","SportGT"},{at::PX(-1285.),at::PY(114.),Ground,0.}},
     {{"Rally","Rio"},{FarmX-50.,FarmY-218.,Ground,-Tau*.25}},
-    {{"Crossmotor","Quad","Buggy"},{640.,-15.,Ground,0.}},
-    {{"HotRod","Kever","Rio"},{852.,96.,Ground,0.}},
+    {{"Crossmotor","Quad","Buggy"},{at::SX(640.),at::SY(-15.),Ground,0.}},
+    {{"HotRod","Kever","Rio"},{at::SX(852.),at::SY(96.),Ground,0.}},
     {{"Tecnomar","Boat"},{PierX+22.,165.,.13,Tau*.25}},
     // The far corners.
-    {{"Kart","Buggy"},{-599.,48.,Ground,Tau*.25}},                      // 34 fairground
+    {{"Kart","Buggy"},{at::KX(-599.),at::KY(48.),Ground,Tau*.25}},                      // 34 fairground
     {{"Tractor","Buggy"},{FarmX+16.,FarmY+94.,Ground,-Tau*.25}},                 // 35 farm yard
     {{"Quad","Buggy"},{FarmX+44.,FarmY+94.,Ground,0.}},
     {{"IJscowagen","Raptor","Suv"},{BeachX+dorp::PierVan+6.,BeachY+dorp::PierY,Ground,Tau*.5}}, // 37 beach: at the root of the pier, full gas leads over the jump on its head into the bay
@@ -214,13 +214,13 @@ const Lot Lots[ParkedCount]={
     {{"Vliegauto","Sport"},{LinerX+59.,LinerY-92.,Ground,Tau*.5}},         // 67 the quay
     {{"Tecnomar","Boat"},{-588.,HomeY+6.,.13,0.}},                         // 68 his jetty
     {{"Duikboot","Waverunner","Boat"},{-588.,HomeY-6.,.13,0.}},
-    {{"Vliegauto","Sport"},{-543.,5.2,Ground,0.}},                         // 70 where the game begins
+    {{"Vliegauto","Sport"},{at::VX(-543.),at::VY(5.2),Ground,0.}},                         // 70 where the game begins
     // The two sand yards: near his house and near the stadium (IslandWork.cpp).
-    {{"Graafmachine","Tractor"},{-643.5,30.,Ground,0.}},                   // 71 its bucket over the heap
-    {{"Hijskraan","Scania"},{-659.5,30.,Ground,-Tau*.25}},
-    {{"Vuilniswagen","Scania"},{-664.,16.5,Ground,0.}},
-    {{"Graafmachine","Tractor"},{584.5,118.,Ground,0.}},                   // 74
-    {{"Hijskraan","Scania"},{568.5,118.,Ground,-Tau*.25}},
+    {{"Graafmachine","Tractor"},{at::zandbak.X(-643.5),at::zandbak.Y(30.),Ground,0.}},                   // 71 its bucket over the heap
+    {{"Hijskraan","Scania"},{at::zandbak.X(-659.5),at::zandbak.Y(30.),Ground,-Tau*.25}},
+    {{"Vuilniswagen","Scania"},{at::zandbak.X(-664.),at::zandbak.Y(16.5),Ground,0.}},
+    {{"Graafmachine","Tractor"},{at::VX(584.5),at::VY(118.),Ground,0.}},                   // 74
+    {{"Hijskraan","Scania"},{at::VX(568.5),at::VY(118.),Ground,-Tau*.25}},
     {{"Arrenslee","Vliegauto","Sport"},{WinterX+8.,WinterY-7.,WinterHigh,Tau*.25}},      // 76 the winter village, in front of the workshop of the Kerstman
     {{"Dinojeep","Suv","Buggy"},{dino::X+14.,dino::Y-181.,Ground,Tau*.25}},   // 77 just inside the gate of the dinosaur island, its nose to the track
     // 78 to 88: the boats at the small harbours of the islands without a bridge (IslandHavens.h).
@@ -304,13 +304,13 @@ int WallAlong(std::vector<Block>& walls,const std::vector<Waypoint>& line,double
 
 double Gateway(double x,double y,double land)
 {
-    // The avenue between the cities lies level, however it swings.
-    if(x>-1330. && x<-700. && y>-230. && y<-70.) return Ground+(land-Ground)*Ease((abs(y-shape::Avenue(x))-19.)/34.);
+    // The foot of the great bridge lies level, as wide as the boulevard that begins there.
+    if(x>830. && x<950. && y>-150. && y<-30.) { const double dx=max(0.,max(866.-x,x-912.)),dy=max(0.,abs(y+90.)-14.); return Ground+(land-Ground)*Ease(std::sqrt(dx*dx+dy*dy)/30.); }
     return land;
 }
 double Terrain(double x,double y)
 {
-    double h=koepel::Ground(x,y,CityGround(x,y,shape::Land(x,y)));      // the streets, squares and quays of the cities; the bowl of the white village (wijk)
+    double h=Gateway(x,y,koepel::Ground(x,y,CityGround(x,y,shape::Land(x,y))));      // the streets, squares and quays of the cities; the bowl of the white village (wijk)
     // Through a town the trains go on a viaduct; only where the track lies on the ground of the town itself, at its edge, that ground takes its height.
     if(!wijk::Planned(x,y)) h=RailGround(x,y,h);
     else if(double s_=0.,side_=0.,z_=0.;RailNear(x,y,13.,s_,side_,z_) && !RailSpanAt(s_) && abs(h-z_)<1.3) h+=(RailGround(x,y,h)-h)*Ease((13.-abs(side_))/7.);
@@ -460,10 +460,10 @@ double Surface(double x,double y)
 Pose Game::Home(Vehicle id)
 {
     switch(id) {
-    case Rally: return {-553.,0.};
-    case Aircraft: return {-181.,0.};
+    case Rally: return {at::VX(-553.),JumpY};
+    case Aircraft: return {at::VX(-181.),JumpY};
     case Rio: return island::Stand("rio");
-    case Striker: return {610.,0.};
+    case Striker: return {at::SX(610.+50.),at::SY(0.)};
     case Trail: return {-410.,82.,Ground,Tau/4.};
     case WestLakeBoat:
     case EastLakeBoat: {
@@ -471,11 +471,11 @@ Pose Game::Home(Vehicle id)
         return {l.x+7.,l.y-l.side*(l.ry-40.),.12,l.side*Tau/4.};
     }
     case Launch: return {PierX+7.,172.,.12,Tau/4.};
-    case Foot: return {-557.,-3.};
+    case Foot: return {at::VX(-557.),at::VY(-3.)};
     default: break;
     }
     if(id>=Parked && id<VehicleCount) return Lots[id-Parked].pose;
-    return {-557.,-3.};
+    return {at::VX(-557.),at::VY(-3.)};
 }
 
 Outing Trip(int index)
@@ -483,7 +483,7 @@ Outing Trip(int index)
     switch(index) {
     case 1:return {Aircraft,Game::Home(Aircraft)};
     case 2:return {Launch,Game::Home(Launch)};
-    case 3:return {Striker,{711.,-87.}};
+    case 3:return {Striker,{874.,-87.}};                    // at the foot of the great bridge, ready for the sprint
     case 4:return {Rally,Stand("reis/nieuw")};
     case 5: { double yaw=0.; const Waypoint p=RoadAt(RoadOf("pas"),1560.,&yaw); return {Trail,{p.x-2.4*std::sin(yaw),p.y+2.4*std::cos(yaw),p.z,yaw}}; }      // on the mountain road, looking up to the winter village
     case 6:return {WestLakeBoat,Game::Home(WestLakeBoat)};
@@ -729,9 +729,10 @@ struct Refuge
         return far;
     }
     // Can he get well away from here? Straight on in some direction, or else round the corners.
+    bool Dead(double x,double y,double z) const { for(const Waypoint& d:dead) if(abs(d.x-x)<1. && abs(d.y-y)<1. && abs(d.z-z)<1.) return true; return false; }
     bool Leads(double x,double y,double z)
     {
-        for(const Waypoint& d:dead) if(abs(d.x-x)<1. && abs(d.y-y)<1. && abs(d.z-z)<1.) return false;
+        if(Dead(x,y,z)) return false;
         const double far=foot?30.:60.,room=12.;
         for(int k=0;k<16;k++) {
             const double a=Tau*(k*7%16)/16.;
@@ -849,6 +850,7 @@ struct Refuge
     {
         // Above the beach, or on a jetty.
         if(z<=(mud?.3:here && !foot?.9:dry) && !(foot && z>=1. && z>Surface(x,y)+.5)) return false;      // who waits on the beach already is fine there
+        if(reach>6. && !here && g.Obstructed(x,y,z+.2,3.)) return false;       // something right at its middle: no need to feel for its wings
         if(Wet(x,y,z) || !Head(x,y,z) || (foot && Carries(x,y,z,2.3))) return false;
         // Level enough, and no corner over an edge.
         const double e=foot?.5:2.,drop=foot?.5:1.1;
@@ -887,13 +889,14 @@ struct Refuge
               !g.Obstructed(x+std::cos(yaw)*(far+6.),y+std::sin(yaw)*(far+6.),.13,2.)) far+=6.;
         return far;
     }
-    // The bow at open water, keeping his own heading when that is as good.
-    double Seaward(double x,double y,double yaw) const
+    // The bow at open water, keeping his own heading when that is as good and when he fits that way: `lies` is how he was put down.
+    double Seaward(double x,double y,double yaw,double lies) const
     {
-        double best=yaw,room=Sail(x,y,yaw,90.);
+        const auto fits=[&](double way) { return Hull(x,y,way) && !Sunken(x,y,Afloat,way); };
+        double best=fits(yaw)?yaw:lies,room=Sail(x,y,best,90.);
         for(int k=1;k<16 && room<90.;k++) {
             const double other=yaw+Tau*((k+1)/2)/16.*(k%2?1.:-1.),clear=Sail(x,y,other,90.);
-            if(clear>room*1.25+3. && Hull(x,y,other)) { best=other; room=clear; }
+            if(clear>room*1.25+3. && fits(other)) { best=other; room=clear; }
         }
         return Wrap(best);
     }
@@ -922,13 +925,14 @@ struct Refuge
         const auto turned=[&](int k) { return Wrap(yaw+Tau*((k+1)/2)/16.*(k%2?1.:-1.)); };
         if(boat) {
             if(!Deep(x,y) || (wings && g.Obstructed(x,y,.13,2.,80.))) return false;
-            const bool lies=Hull(x,y,yaw);
+            const bool lies=Hull(x,y,yaw) && !Sunken(x,y,Afloat,yaw);
             for(int k=0;k<16;k++) if((lies || Hull(x,y,turned(k))) && !Sunken(x,y,Afloat,turned(k)) && Sail(x,y,turned(k),36.)>=36.) { if(!lies) yaw=turned(k); return !Crowded(x,y,Afloat,yaw); }
             return false;
         }
         if(!Stands(x,y,z,here)) return false;
         if(open && !Sky(x,y,z,here)) return false;
         if(foot) return Leads(x,y,z);
+        if(kind==Kind::Car && !wings && Dead(x,y,z)) return false;          // that room was looked at before and has no way out: no need to try sixteen headings there
         if((kind==Kind::Heli || kind==Kind::Plane) && !Sky(x,y,z,here)) return false;
         // Not with its nose against a wall or over the water, when it can just as well stand the other way.
         // Anything with wings also needs room to get off the ground. Whoever only asks for a place keeps his heading.
@@ -987,7 +991,7 @@ struct Refuge
     {
         Pose spot;
         if(Nearest(around,spot)) return spot;
-        if(kind==Kind::Plane || kind==Kind::Heli) { lanes=false; if(Nearest(around,spot)) return spot; }
+        if(lanes && (kind==Kind::Plane || kind==Kind::Heli)) { lanes=false; if(Nearest(around,spot)) return spot; }
         run=0.;      // no room for a take-off anywhere near: then just a spot to stand
         return kind==Kind::Plane && Nearest(around,spot)?spot:Game::Home(foot?Foot:boat?Launch:Rally);
     }
@@ -1030,8 +1034,9 @@ bool Game::Obstructed(double x,double y,double z,double radius,double tall) cons
 {
     bool found=rail.Solid(x,y,z,radius) || rail.hef.Solid(x,y,z,radius) || toybox.Solid(x,y,z,radius,tall) || dinos.Solid(x,y,z,radius,tall) || dieren.Solid(x,y,z,radius,tall) || schat.Solid(*this,x,y,z,radius,tall) || stadion.Solid(x,y,z,radius) || werf.Solid(x,y,z,radius,tall) || dorp.Solid(x,y,z,radius,tall) || tocht.Solid(x,y,z,radius,tall) || space.Solid(x,y,z,radius,tall) || pencil.Solid(x,y,z,radius,tall) || regie.Solid(x,y,z,radius,tall);
     crash.Walls(walls).Near(x,y,radius,[&](int i) {
+        if(found) return;
         const Block& b=walls[i];
-        found|=b.At(z,tall) && !(tall>1. && b.deck && b.top<=z+.55) && b.Touches(x,y,radius);
+        found=b.At(z,tall) && !(tall>1. && b.deck && b.top<=z+.55) && b.Touches(x,y,radius);
     });
     return found;
 }
@@ -1080,8 +1085,8 @@ bool Game::Hits(const Pose& from,double x,double y,double z,double radius,bool b
         if (!b.Touches(x,y,b.turn.angle!=0.?radius-1.e-7:radius)) return;
         // On foot he steps onto whatever Floor() would let him stand on.
         if (walker && ((b.top<=z+.55 && b.halfX>2.2 && b.halfY>2.2) || UnderStair(stairs,b,x,y,z))) return;
-        // Standing on the roof or already overlapping: only block moving deeper in.
-        if (b.Leaves(from.x,from.y,x,y,radius)) return;
+        // Standing on the roof or already overlapping: only block moving deeper in. (Not what hangs over his head: uphill under an overhang he would walk up into the rock.)
+        if (b.Leaves(from.x,from.y,x,y,radius) && !(walker && b.firm && z>from.z && b.low>from.z+1.2 && !b.At(from.z))) return;
         // The next piece of a row he leans on already is no new wall: no deeper than he is in the one before it, he goes on.
         if (b.turn.angle!=0.) {
             if(sunk<0.) sunk=min(.12,Sunk(from.x,from.y,z,radius));
@@ -1191,10 +1196,15 @@ double Game::Stand(double x,double y,double z) const
 // Search outwards for a spot that suits the ride: open water for boats, firm ground clear of scenery
 // for everything else, and always with a way on from there. He never comes back in a closed room,
 // behind a wall or at the bottom of a pool.
-Pose Game::Place(Kind kind,const Pose& around,double size) const
+Pose Game::Place(Kind kind,const Pose& around,double size,int mover,std::vector<Waypoint>* dead) const
 {
     Refuge way(*this,kind,size);
-    return way.Find(around);
+    way.mover=mover;
+    if(dead) way.dead.swap(*dead);         // what a search close by found shut a moment ago
+    if(mover>=0) way.lanes=false;          // where all of it fits, and near him: a plane still gets its fifty metres, not a whole lane as wide as its wings
+    const Pose found=way.Find(around);
+    if(dead) way.dead.swap(*dead);
+    return found;
 }
 
 // Swap into any ride on the spot. Staying in the same family keeps the motion,
@@ -1285,7 +1295,7 @@ void Game::Summon(int index)
         else if(std::hypot(here.x-Toren::X,here.y-Toren::Y)<11.) { from.x=Toren::X-9.; from.y=Toren::Y-10.; from.z=Ground; from.yaw=3.14159265; }
     }
     Pose spot=flying?here:way.Find(from);
-    if(!flying && way.boat) spot.yaw=way.Seaward(spot.x,spot.y,here.yaw);
+    if(!flying && way.boat) spot.yaw=way.Seaward(spot.x,spot.y,here.yaw,spot.yaw);
     spot.pitch=spot.bank=0.;
     spot.vz=0.;
     spot.speed=flying?here.speed:(same && !airborne?carried:0.);
@@ -1558,7 +1568,7 @@ void Game::Recover()
         way.mud=Wades(Ride());
         way.beam=Ride().width*.5+.1;
         Pose p=way.Find(Player());
-        if(way.boat && way.Sail(p.x,p.y,p.yaw,36.)<36.) p.yaw=way.Seaward(p.x,p.y,p.yaw);
+        if(way.boat && way.Sail(p.x,p.y,p.yaw,36.)<36.) p.yaw=way.Seaward(p.x,p.y,p.yaw,p.yaw);
         fleet[active]=p;
         SetActive(active);
         sound=Cue::Reset; notice=show=splash=0.;
@@ -1726,6 +1736,12 @@ void Game::Step(const Control& asked,double seconds)
         if (splashTimer>0.) {
             splashTimer-=dt;
             if (splashTimer<=0.) {
+                // Not back into something that stands there by now, or that it was in before: from there it would only slide into the water again.
+                if(active!=Foot && !wens.oud && KindOf(active)!=Kind::Boat && Buried(*this,active,safe)>.1) {
+                    Refuge way(*this,Shifter()?Kind::Car:KindOf(active),Ride().length);
+                    way.wings=Shifter(); way.mover=active; way.mud=Wades(Ride());
+                    safe=way.Find(safe);
+                }
                 fleet[active]=safe;
                 SetActive(active);
             }
@@ -1741,7 +1757,7 @@ void Game::Step(const Control& asked,double seconds)
         fair.Step(*this,c,dt);
         lekker.Step(*this,dt);
         dinos.Step(*this,c,dt);
-        dieren.Step(*this,i==0?c:held,dt);
+        { Control keys=i==0?c:held; if(dieren.Rides()) stuurhand.Beast(*this,keys,dt); dieren.Step(*this,keys,dt); }
         werf.Step(*this,c,dt);
         pencil.Beat(*this,c,dt);
         dorp.Step(*this,c,dt); regie.Beat(*this,c,dt);
@@ -1753,6 +1769,7 @@ void Game::Step(const Control& asked,double seconds)
             driven=active;
             was=fleet[active];
             hands=yards.Hands(*this,c);
+            stuurhand.Ride(*this,hands,dt);
             wagens.Step(*this,hands,dt);
             Move(hands,dt);
             wagens.Follow(*this,dt);
@@ -1766,6 +1783,7 @@ void Game::Step(const Control& asked,double seconds)
         dek.Around(*this,dt); golf.Around(dt); toneel.Around(dt); speel.Around(*this,dt); kast.Around(dt); drijf.Around(*this,dt); kussen.Around(*this,dt); pan.Around(*this,dt); stoep.Around(*this,dt);
         crash.Step(*this,dt);
         if(active==driven && active==Foot) crash.Afoot(*this,was,hands,dt);
+        if(active==driven && !wens.oud) stuurhand.vrij.Step(*this,hands,dt);                 // he pushes and gets nowhere: on he goes
         if(active==driven) crash.Contour(*this,was,hands,dt);           // after everything that moved him or turned him
         // Against the side of a tunnel: whatever pushes him there, never by a hair into the mountain. After a hop he would land on top of it at once, and on his wheels he would be shoved right into it.
         if(Pose& q=fleet[active];active==driven && Is(Kind::Car) && (q.x!=was.x || q.y!=was.y)) {
@@ -1943,7 +1961,8 @@ void Game::Net(const Control& c,double dt)
         crash.lost==active || (Aloft() && airborne) || (airborne && p.z-Floor(p.x,p.y,p.z)>4.);
     idle=push?0.:idle+dt;
     // A ride that comes down gets on too: the fall off a wall is no time in which it was stuck.
-    if(carried || idle>1.5 || Distance(p,jamFrom)>(foot?.7:1.3) || abs(p.z-jamFrom.z)>3. || (!foot && p.z<jamFrom.z-.4)) {
+    const int shut=!foot && !wens.oud && push && crash.Pressed()<=0.?stuurhand.vrij.shut:0;                // it has been looked at (IslandHulpVrij.cpp): there is no way out
+    if(carried || idle>1.5 || (shut<2 && (Distance(p,jamFrom)>(foot?.7:1.3) || abs(p.z-jamFrom.z)>3. || (!foot && p.z<jamFrom.z-.4)))) {
         jamFrom=p; jam=0.;
         for(double& w:jamWays) w=0.;
         return;
@@ -1951,8 +1970,9 @@ void Game::Net(const Control& c,double dt)
     if(!push) return;
     jam+=dt;
     jamWays[foot?(int(std::floor(Wrap(c.viewYaw+std::atan2(c.steer,ahead))/(Tau/8.)))+4)&7:ahead>0.?1:0]+=dt;
-    if(jam<3.2) return;
-    if(foot) {
+    if(jam<(shut==2?0.:shut==1?1.6:3.2)) return;
+    if(shut) {}
+    else if(foot) {
         // No three neighbouring directions that he left out.
         int skipped=0,most=0;
         for(int k=0;k<16;k++) { skipped=jamWays[k&7]>.25?0:skipped+1; most=max(most,skipped); }
@@ -1981,7 +2001,7 @@ void Game::Net(const Control& c,double dt)
     }
     if(to.boat) spot.z=p.z;
     ++nets;
-    jam=0.;
+    jam=0.; stuurhand.vrij.Out();
     hoistFrom=p; hoistTo=spot; hoistArc=.9;
     hoist=hoistTime=clamp(.8+.05*Distance(p,spot)+.04*abs(p.z-spot.z),.9,3.2);
     sound=Cue::Lift;
@@ -2041,7 +2061,9 @@ void Game::Move(const Control& c,double dt)
             p.x=prev.x; p.y=prev.y;
             const bool byX=!shut(x,prev.y),byY=!byX && !shut(prev.x,y); bool round=false;
             // A pole of a jetty right in front of him: he swims round it. (Straight at it the way that is left along it is no way at all: there he hung.)
-            if((byX?abs(x-prev.x):byY?abs(y-prev.y):0.)<.4*std::hypot(x-prev.x,y-prev.y)) if(const double fx=std::cos(p.yaw),fy=std::sin(p.yaw);Slim(prev.x+fx*.45,prev.y+fy*.45,prev.z,.35)) {
+            // Also when he leans on the jetty itself: its poles stand out a hand's breadth, and he stuck behind every one.
+            const auto pole=[&](double at,double to) { bool one=false; crash.Walls(walls).Near(at,to,.35,[&](int i) { const Block& b=walls[size_t(i)]; one|=b.top>=prev.z+.5 && b.low<=prev.z+1.4 && b.halfX<.62 && b.halfY<.62 && b.Away(at,to)<=.35; }); return one; };
+            if((byX?abs(x-prev.x):byY?abs(y-prev.y):0.)<.4*std::hypot(x-prev.x,y-prev.y)) if(const double fx=std::cos(p.yaw),fy=std::sin(p.yaw);Slim(prev.x+fx*.45,prev.y+fy*.45,prev.z,.35) || pole(prev.x+fx*.45,prev.y+fy*.45)) {
                 for(int k=1;k<=10;k++) { const double off=(k%2?.18:-.18)*((k+1)/2); if(shut(prev.x-fy*off,prev.y+fx*off) || shut(prev.x-fy*off+fx*.3,prev.y+fx*off+fy*.3)) continue; const double pace=clamp(off,-1.2*dt,1.2*dt); if(!shut(prev.x-fy*pace,prev.y+fx*pace)) { p.x-=fy*pace; p.y+=fx*pace; round=true; } break; }
             }
             if(!round) { if(byX) p.x=x; else if(byY) p.y=y; }
@@ -2249,7 +2271,7 @@ void Game::Move(const Control& c,double dt)
         if (airborne && p.z<=floor+.13 && crash.Touchdown(*this,prev,gas)) return;
         if (airborne && p.z<=floor+.13 && p.vz<=.05 && Alight(floor)) {
             airborne=autoLand=false;
-            if (active==Aircraft && p.x>=300. && p.x<697. && abs(p.y)<91.) touchedDown=true;
+            if (active==Aircraft && p.x>=at::VX(300.) && p.x<at::VX(697.) && abs(p.y-JumpY)<91.) touchedDown=true;
             pause=guided?4.:.8;
             guided=false;
         }
@@ -2343,8 +2365,10 @@ void Game::Move(const Control& c,double dt)
         }
     }
     else if (!boat && p.z<.14 && (floor<.14 || !airborne) && !(car && (dino::Fords(p.x,p.y) || shape::Fords(p.x,p.y)))) { Wet(); return; }      // through a ford it drives on
-    if (!airborne && !boat && p.z>2.65 && !OnRamp(p.x,p.y) && Distance(safe,p)>14. && !toybox.On(p.x,p.y)) {
-        safe=p; safe.speed=0.; safe.yaw=Wrap(p.yaw+Tau*.5);
+    // (Where he goes back to out of the sea. Not halfway up a rock or with his nose in one; and turned round, what was up is down.)
+    if (!airborne && !boat && p.z>2.65 && !OnRamp(p.x,p.y) && Distance(safe,p)>14. && !toybox.On(p.x,p.y) && !(p.z>Surface(p.x,p.y)+2. && (pencil.carpet.on || pencil.Floor(p.x,p.y,p.z+.5,-1.e3)>p.z-1.)) && (wens.oud || abs(p.pitch)+abs(p.bank)<.6)) {
+        Pose back=p; back.speed=0.; back.yaw=Wrap(p.yaw+Tau*.5); if(!wens.oud) { back.pitch=-p.pitch; back.bank=-p.bank; }
+        if(foot || wens.oud || Buried(*this,active,back)<.1) safe=back;
     }
     if (Outward(p.x,p.y)>4850. && recenter<=0.) {
         p.yaw=std::atan2(-p.y,110.-p.x); recenter=1.;
@@ -2397,18 +2421,18 @@ namespace
 {
 // Places a call can happen. `room` is the half length of the loop a runaway toy drives.
 const Venue Venues[]={
-    {"stadion","bij het stadion",652.,-32.,Setting::Road,0.},
-    {"stuntpark","in het stuntpark",-1365.,52.,Setting::Road,0.},
+    {"stadion","bij het stadion",at::SX(652.),at::SY(-32.),Setting::Road,0.},
+    {"stuntpark","in het stuntpark",at::PX(-1365.),at::PY(52.),Setting::Road,0.},
     {"weststad","in West-stad",wijk::Place("weststad").x,wijk::Place("weststad").y,Setting::Road,0.},
     {"ooststad","in Oost-stad",wijk::Place("ooststad").x,wijk::Place("ooststad").y,Setting::Road,0.},
     {"haven","bij de haven",PierX-24.,70.,Setting::Road,0.},
-    {"vliegveld","op het vliegveld",-150.,2.,Setting::Road,62.},
+    {"vliegveld","op het vliegveld",at::VX(-150.),at::VY(2.),Setting::Road,62.},
     {"brug","bij de brug",866.,-104.,Setting::Road,0.},
     {"oostkust","aan de oostkust",wijk::Place("oostkust").x,wijk::Place("oostkust").y,Setting::Road,0.},
     {"bos","bij het bos",-1200.,-716.,Setting::Road,0.},
-    {"plein","op het plein",826.,98.,Setting::Road,0.},
+    {"plein","op het plein",at::SX(826.),at::SY(98.),Setting::Road,0.},
     {"westkust","aan de westkust",wijk::Place("westkust").x,wijk::Place("westkust").y,Setting::Road,0.},
-    {"landing","op de landingsbaan",470.,4.,Setting::Road,90.},
+    {"landing","op de landingsbaan",at::VX(470.),at::VY(4.),Setting::Road,90.},
     {"zee","op zee",1150.,-470.,Setting::Water,0.},
     {"westmeer","op het westmeer",Lakes[0].x-80.,Lakes[0].y+40.,Setting::Water,0.},
     {"oostmeer","op het oostmeer",Lakes[1].x+90.,Lakes[1].y-30.,Setting::Water,0.},
@@ -2692,6 +2716,19 @@ void Game::NextWeather()
     sound=Cue::Chime;
 }
 
+// He points at the weather he wants: that one, without a word about it. It stays for as long as such weather can.
+void Game::SkyTo(Climate kind)
+{
+    Weather& w=weather; const Climate before=w.now;
+    if(kind==Climate::Snow && kerst.Snowless()) w.thaw=0.;
+    w.now=kind; w.hold=Outlooks[int(kind)].most; w.rush=9.;
+    if((before==Climate::Rain || before==Climate::Storm) && kind!=Climate::Rain && kind!=Climate::Storm) { w.bowTime=55.; w.bowShown=false; }
+}
+void Game::HourTo(Daypart part)
+{
+    if(weather.warp<0.?weather.Part()!=part:weather.warp!=Dayparts[int(part)]) weather.warp=Dayparts[int(part)];      // it is that already: then the sun does not go all the way round
+}
+
 void Game::NextDaypart()
 {
     Weather& w=weather;
@@ -2886,7 +2923,7 @@ void Game::MatchDay(double dt)
     matchNotice=max(0.,matchNotice-dt);
     const auto& p=Player();
     if(active==Aircraft && match==Match::Flying && !airborne && touchedDown &&
-       p.x>=300. && p.x<697. && abs(p.y)<91.) {
+       p.x>=at::VX(300.) && p.x<at::VX(697.) && abs(p.y-JumpY)<91.) {
         match=Match::Arrived;
         matchNotice=4.5;
     }

@@ -6,6 +6,7 @@
 //
 // No engine types. Metres, seconds, radians. Nothing happens while he is far away.
 #include "IslandAvond.h"
+#include "IslandSites.h"
 #include "IslandTrom.h"
 #include "IslandVoetbal.h"
 #include <cmath>
@@ -40,7 +41,7 @@ struct Stadion
     std::array<int,8> rowOf{-1,-1,-1,-1,-1,-1,-1,-1};      // which of `friends` somebody of the line (Words) is
     const Friend* Of(int who) const { const int r=who>=0 && who<8?rowOf[size_t(who)]:-1; return linked && r>=0 && r<voetbal::Humans && friends[size_t(r)].known?&friends[size_t(r)]:nullptr; }
     // The big drum before the south stand: the stand claps back what he drums (IslandTrom.h). `blows` counts his own, `struck` the seconds since the last of them.
-    static constexpr double TromX=761., TromY=39.95, TromR=.80;
+    static constexpr double TromX=at::SX(761.), TromY=39.95, TromR=.80;
     Trom trom; int blows=0; double struck=99.;
     void Drum() { trom.Hit(); ++blows; struck=0.; }
     unsigned evenings=3;                   // which are there, a bit for each: Match and Penalties always, the others as soon as they are built
@@ -67,7 +68,7 @@ struct Stadion
     bool Icy(double x,double y,double z) const;
     static double Mouth(double x,double y);      // how far the players' tunnel is open to the noise of the pitch: 0 at the hall, 1 on the grass
     // Street football in the little cage on the square: its middle, whether it stands there, his goals in it, and how long ago the last one was.
-    static constexpr double CageX=667., CageY=25., CageLong=4.5, CageWide=3.;
+    static constexpr double CageX=at::SX(667.), CageY=25., CageLong=4.5, CageWide=3.;
     bool caged=false; int cage=-1, cageGoals=0, cageSide=1; double cageWait=0.;
     void Cage(Game& g,double dt);
     // His dog plays along: true while it runs after the ball of the match.
@@ -76,7 +77,7 @@ struct Stadion
     // The pitch belongs to the match now: the old goalkeeper and the loose balls stay out of it.
     bool Busy() const { return open && Of(show)==avond::Kind::None; }
     static bool OnPitch(double x,double y,double more=0.);      // on the island
-    static bool Bowl(double x,double y) { return std::abs(x-761.)<84. && std::abs(y)<62.; }      // within the stands, where one hears the stadium and nothing else
+    static bool Bowl(double x,double y) { return std::abs(x-at::SX(761.))<84. && std::abs(y)<62.; }      // within the stands, where one hears the stadium and nothing else
 private:
     bool runs=false; double ran=0.,keen=6.;                             // his dog: after the ball, how long already, and when it feels like it again
     int big=-1,small=-1; bool centre=false; int nets[2]={0,0};        // the loose balls, and where the big one waits

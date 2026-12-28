@@ -3,6 +3,7 @@
 // swinging ship and the bumper cars. E gets him in and E gets him out; the button that helps him out of trouble always sets him
 // down beside the ride. Nobody is ever hurt, nothing here can keep him. Plain arithmetic; the pictures are in IslandParkShow.cpp.
 #include "IslandCoaster.h"
+#include "IslandSites.h"
 #include "IslandTreats.h"
 #include "IslandFlume.h"
 #include <array>
@@ -32,17 +33,17 @@ struct Park
     enum Ride : uint8_t { None, Draak, Horses, Swings, Tower, Ship, Bumpers, Wheel, Logs, Rides };
     // ---- Where everything stands. Tools/park/build.py and IslandPark.inl use the same numbers.
     static constexpr double Ground=3.;
-    static constexpr double GateX=-601.,GateY=67.;
-    static constexpr double HorseX=-601.,HorseY=99.,HorseR=5.9,HorseIn=4.1; static constexpr int HorsesOut=10,HorsesAll=18;
-    static constexpr double SwingX=-659.,SwingY=79.,SwingTop=11.6,SwingDrop=4.45,SwingR=5.2,SwingL=6.6; static constexpr int SwingSeats=16;
-    static constexpr double TowerX=-570.,TowerY=122.,TowerR=2.35,TowerHigh=41.; static constexpr int TowerSeats=12;
-    static constexpr double ShipX=-659.,ShipY=117.,ShipPivot=10.3,ShipArm=8.6; static constexpr int ShipRows=6;
-    static constexpr double RinkX=-566.,RinkY=85.,RinkL=12.6,RinkW=8.;      // half the floor
-    static constexpr double WheelX=-634.,WheelY=97.,WheelHub=25.5,WheelR=21.; static constexpr int Cabins=12;
-    static constexpr double StageX=-633.,StageY=74.;        // the middle of the front of the stage; the public stands at +y
+    static constexpr double GateX=at::KX(-601.),GateY=at::KY(67.);
+    static constexpr double HorseX=at::KX(-601.),HorseY=at::KY(99.),HorseR=5.9,HorseIn=4.1; static constexpr int HorsesOut=10,HorsesAll=18;
+    static constexpr double SwingX=at::KX(-659.),SwingY=at::KY(79.),SwingTop=11.6,SwingDrop=4.45,SwingR=5.2,SwingL=6.6; static constexpr int SwingSeats=16;
+    static constexpr double TowerX=at::KX(-570.),TowerY=at::KY(122.),TowerR=2.35,TowerHigh=41.; static constexpr int TowerSeats=12;
+    static constexpr double ShipX=at::KX(-659.),ShipY=at::KY(117.),ShipPivot=10.3,ShipArm=8.6; static constexpr int ShipRows=6;
+    static constexpr double RinkX=at::KX(-566.),RinkY=at::KY(85.),RinkL=12.6,RinkW=8.;      // half the floor
+    static constexpr double WheelX=at::KX(-634.),WheelY=at::KY(97.),WheelHub=25.5,WheelR=21.; static constexpr int Cabins=12;
+    static constexpr double StageX=at::KX(-633.),StageY=at::KY(74.);        // the middle of the front of the stage; the public stands at +y
     static constexpr int BumperCount=9;
     static constexpr double BumperR=.98;
-    static constexpr double DeckY0=139.4,DeckY1=144.55,DeckX0=-625.,DeckX1=-597.;       // the platform of De Draak
+    static constexpr double DeckY0=at::KY(139.4),DeckY1=at::KY(144.55),DeckX0=at::KX(-625.),DeckX1=at::KX(-597.);       // the platform of De Draak
 
     Coaster dragon;
     Flume stream;                        // the log ride

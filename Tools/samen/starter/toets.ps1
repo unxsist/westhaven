@@ -12,6 +12,7 @@ function Go($left,$right,$wait){ Remove-Item $mark -ErrorAction SilentlyContinue
 $r=Go '--klaar 1 --stop 3' '--klaar 1.5' 12; Say 'one is done, both go' ($r.done -and $r.code -eq 0 -and $r.left -eq 0) (Log)
 $r=Go '--klaar 1 --stop 12' '--klaar 1 --val 7' 25; $l=Log; Say 'the right one falls and comes back' ($r.done -and $r.left -eq 0 -and $l -match 'right started, time 2' -and $l -notmatch 'left started, time 2') $l
 $r=Go '--klaar 1 --stop 15' '--klaar 1 --hol 7' 28; $l=Log; Say 'it falls, but Windows keeps it' ($r.done -and $r.left -eq 0 -and $l -match 'right started, time 2' -and $l -notmatch 'left started, time 2') $l
+$r=Go '--klaar 1 --stop 10' '--klaar 1 --ander 3' 20; $l=Log; Say 'somebody else on the right' ($r.done -and $r.code -eq 0 -and $r.left -eq 0 -and [regex]::Matches($l,'right started').Count -eq 2 -and [regex]::Matches($l,'left started').Count -eq 1) $l
 $r=Go '--klaar 1' '--klaar 1 --dicht 3' 12; Say 'the right one is closed' ($r.done -and $r.left -eq 0) (Log)
 $p=Start-Process $S -ArgumentList '--blind --links "--klaar 1" --rechts "--klaar 1"' -PassThru; Start-Sleep 5; $n=Left; $u=@(Get-NetUDPEndpoint -LocalPort 47716 -ErrorAction SilentlyContinue | % { $_.LocalAddress }) -join ','
 $q=Start-Process $S -ArgumentList '--blind' -PassThru; $twice=$q.WaitForExit(3000); Say 'started twice: the second one goes' ($twice -and (Left) -eq $n) "$n processes"

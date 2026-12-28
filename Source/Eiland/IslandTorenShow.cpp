@@ -15,7 +15,7 @@ FLinearColor Pigment(int C,float A=1.f) { FLinearColor L=FLinearColor::FromSRGBC
 constexpr int Bow[]={0xff3b30,0xff8a1f,0xffd52e,0x43d35a,0x2fb8ff,0x4a62ff,0xb055ff};
 constexpr double Falls=9.8;
 // The mouth of the cannon of one engine, and how fast the water leaves it to stand High above the middle with this much force.
-FVector Mouth(double Side) { return FVector(T::GateX,Side*(T::GateY-2.4),T::Nozzle); }
+FVector Mouth(double Side) { return FVector(T::GateX,T::LineY+Side*(T::GateY-2.4),T::Nozzle); }
 }
 
 void AIslandPilot::AnimateToren(double Dt)
@@ -65,20 +65,20 @@ void AIslandPilot::AnimateToren(double Dt)
         // Where both meet hangs a mist that comes down over the runway, and the runway is wet.
         S.OwesMist+=Dt*(Far<320.?13.:7.)*Force; for(;S.OwesMist>=1.;S.OwesMist-=1.) {
             Effects.Emit(FVector(T::GateX+Any(-1.2,1.2),Any(-7.,7.),T::Nozzle+Tall*Any(.75,1.)),FVector(Any(-.5,.5),Any(-.6,.6),-Any(1.2,2.6)),FLinearColor(.86f,.95f,1.f,.12f),Mask::Smoke,Any(2.,3.2),1.3,1.1,.12,Any(-.4,.4));
-            if(Far<160.) Effects.Emit(FVector(T::GateX+Any(-2.,2.),Any(-15.,15.),T::Below+.06),FVector(0.,0.,Any(.4,1.2)),FLinearColor(.86f,.95f,1.f,.5f),Mask::Splash,.35,.12,.8,2.);
+            if(Far<160.) Effects.Emit(FVector(T::GateX+Any(-2.,2.),T::LineY+Any(-15.,15.),T::Below+.06),FVector(0.,0.,Any(.4,1.2)),FLinearColor(.86f,.95f,1.f,.5f),Mask::Splash,.35,.12,.8,2.);
         }
         if(Kind==0) {                                                                         // the rainbow between them
             S.NextBow+=Dt*(Far<500.?210.:110.)*FMath::Max(.5,Effects.Thrift); const double Fat=Far<500.?1.:1.7;
             for(;S.NextBow>=1.;S.NextBow-=1.) { const int c=Effects.Random.RandRange(0,6); const double A=Any(.02,.98)*PI,Q=15.6-.55*c; FLinearColor C=Pigment(Bow[c],float((.20+.10*Night)*Force)); Effects.Emit(FVector(T::GateX+1.4,Q*FMath::Cos(A),T::Below+Q*FMath::Sin(A)*.98),FVector::ZeroVector,C,Mask::Halo,1.7,.62*Fat,.05,0.); }
-        } else if(Kind==2 && Effects.Random.FRand()<Dt*3.2) Toon(Effects.Random.FRand()<.6?EToon::Bubbels:EToon::Hartjes,FVector(T::GateX+Any(-2.,2.),Any(-12.,12.),T::Nozzle+Tall*Any(.4,1.)),1.6);
+        } else if(Kind==2 && Effects.Random.FRand()<Dt*3.2) Toon(Effects.Random.FRand()<.6?EToon::Bubbels:EToon::Hartjes,FVector(T::GateX+Any(-2.,2.),T::LineY+Any(-12.,12.),T::Nozzle+Tall*Any(.4,1.)),1.6);
         const double Near=FMath::Clamp(1.15-FMath::Min(FVector::Dist(Ear,Gate),FMath::Min(FVector::Dist(Ear,Mouth(1.)),FVector::Dist(Ear,Mouth(-1.))))/150.,0.,1.); if(Near>.01) { Sounds.Hold(E::water_hose,.55*Near*Force,.85); Sounds.Hold(E::waterfall,.40*Near*Force,1.15); }
         // The blue lamps go round over the ground.
-        if(Far<400.) for(int k=0;k<2;k++) if(Effects.Random.FRand()<Dt*5.) Effects.Emit(FVector(T::GateX+(k?1.:-1.),(k?1.:-1.)*(T::GateY-2.15),T::Below+3.25),FVector::ZeroVector,FLinearColor(.12f,.35f,1.f,.5f),Mask::Halo,.22,.9,1.5,0.);
+        if(Far<400.) for(int k=0;k<2;k++) if(Effects.Random.FRand()<Dt*5.) Effects.Emit(FVector(T::GateX+(k?1.:-1.),T::LineY+(k?1.:-1.)*(T::GateY-2.15),T::Below+3.25),FVector::ZeroVector,FLinearColor(.12f,.35f,1.f,.5f),Mask::Halo,.22,.9,1.5,0.);
     }
 
     // ---- What the airfield says back to whoever calls.
     for(int k=0;k<6;k++) if(S.Honks[k]>0. && (S.Honks[k]-=Dt)<=0.) {
-        const FVector From=k==0?Mouth(1.):k==1?Mouth(-1.):k==2?FVector(290.,48.,4.):k==3?FVector(T::GateX+20.,-30.,4.):Room; const double L=FMath::Clamp(1.1-FVector::Dist(Ear,From)/360.,0.,1.);
+        const FVector From=k==0?Mouth(1.):k==1?Mouth(-1.):k==2?FVector(at::VX(290.),at::VY(48.),4.):k==3?FVector(T::GateX+20.,at::VY(-30.),4.):Room; const double L=FMath::Clamp(1.1-FVector::Dist(Ear,From)/360.,0.,1.);
         if(L<=.02) continue;
         Sounds.Play(k<2?E::horn_truck:k==2?E::horn_car:k==3?KlankOf(TEXT("wagen_roadtrain_hoorn"),E::train_horn):E::crowd_cheer,(k==4?.35:.5)*L,FMath::Clamp((From.Y-Ear.Y)/60.,-.6,.6),k==0?1.:k==1?1.25:1.1);
         if(k<2) for(int i=0;i<3;i++) Effects.Emit(From+FVector(Any(-1.,1.),0.,-.9),FVector(0.,0.,.6),FLinearColor(1.f,.9f,.55f,.8f),Mask::Halo,.35,.7,2.,0.);

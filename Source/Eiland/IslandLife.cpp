@@ -262,8 +262,8 @@ void AIslandPilot::AnimateIsland(double Dt)
     }
     Boats=1./(1.+FMath::Square(BoatDistance/81.));
     // Birds follow a moving leader. The flock gains height and veers away if approached.
-    constexpr double Areas[][3]={{-431.,22.,20.},{-401.,319.,12.},{Lakes[0].x-13.,Lakes[0].y+176.,9.},
-        {Lakes[1].x,Lakes[1].y-165.,10.},{1200.,86.,21.},{726.,-41.,43.}};
+    constexpr double Areas[][3]={{at::VX(-431.),at::VY(22.),20.},{-401.,319.,12.},{Lakes[0].x-13.,Lakes[0].y+176.,9.},
+        {Lakes[1].x,Lakes[1].y-165.,10.},{1200.,86.,21.},{at::SX(726.),at::SY(-41.),43.}};
     double BirdDistance=500.;
     for(int i=0;i<Flock.Num();i++) {
         const auto& Area=Areas[i/9];

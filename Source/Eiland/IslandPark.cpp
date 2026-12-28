@@ -120,7 +120,7 @@ Pose Park::Gate(Ride ride) const
 {
     Pose p; p.z=Ground;
     switch(ride) {
-    case Draak: { const double s=dragon.trains[train].phase==CoasterTrain::Open?std::clamp(Seat().x,DeckX0+3.,DeckX1-3.):-611.;
+    case Draak: { const double s=dragon.trains[train].phase==CoasterTrain::Open?std::clamp(Seat().x,DeckX0+3.,DeckX1-3.):at::KX(-611.);
         p.x=s; p.y=DeckY1-1.6; p.z=Dragon::DeckZ; p.yaw=-Round/4.; break; }
     case Horses: { const double a=on==Horses?std::atan2(Seat().y-HorseY,Seat().x-HorseX):-Round/4.;
         p.x=HorseX+9.3*std::cos(a); p.y=HorseY+9.3*std::sin(a); p.yaw=Around(a+Round/2.); break; }
@@ -139,7 +139,7 @@ Park::Ride Park::Near(const Game& g) const
 {
     if(on!=None || g.active!=Foot || g.airborne || g.rail.aboard>=0 || g.space.Busy() || g.riding>=0) return None;
     const Pose& p=g.fleet[Foot];
-    if(p.x<-675. || p.x>-540. || p.y<60. || p.y>152.) return None;
+    if(p.x<at::KX(-675.) || p.x>at::KX(-540.) || p.y<at::KY(60.) || p.y>at::KY(152.)) return None;
     if(p.x>DeckX0-.5 && p.x<DeckX1+.5 && p.y>DeckY0-.3 && p.y<DeckY1+.5 && p.z>Ground+.6) return Platform()>=0?Draak:None;
     if(std::hypot(p.x-HorseX,p.y-HorseY)<10.4) return Horses;
     const struct { Ride ride; double reach; } gates[]={{Swings,3.6},{Tower,3.6},{Ship,3.6},{Bumpers,3.8},{Wheel,3.6}};
@@ -392,7 +392,7 @@ void Park::Step(Game& g,const Control& c,double dt)
 {
     const Pose& he=g.fleet[Foot];
     const bool foot=g.active==Foot && on==None && g.rail.aboard<0 && !g.space.Busy();
-    bool near=on!=None || std::hypot(g.Player().x-HorseX,g.Player().y-140.)<900.;
+    bool near=on!=None || std::hypot(g.Player().x-HorseX,g.Player().y-at::KY(140.))<900.;
     for(const Mate& m:mates) near|=m.here;
     called=foot?Near(g):None;
     clock+=dt; cheer=std::max(0.,cheer-dt);
@@ -410,13 +410,13 @@ void Park::Step(Game& g,const Control& c,double dt)
     }
 
     // ---- De Draak. Its train stays while he is at the station, and it never comes at somebody on the track.
-    bool there=foot && he.x>DeckX0-14. && he.x<DeckX1+16. && he.y>122. && he.y<152.;
+    bool there=foot && he.x>DeckX0-14. && he.x<DeckX1+16. && he.y>at::KY(122.) && he.y<at::KY(152.);
     unsigned dragons=0u,logged=0u,keeps=0u; bool shore=foot && std::abs(he.x-Flume::GateX)<5. && std::abs(he.y-Flume::GateY)<8.;
     for(const Mate& m:mates) { there|=m.at==Draak; shore|=m.at==Logs; if(m.on==Draak) dragons|=1u<<(m.train&1); if(m.on==Logs) logged|=1u<<(m.train%Flume::Logs); }
     for(int i=0;i<2;i++) if(CoasterTrain& t=dragon.trains[i]; t.phase==CoasterTrain::Open && Riders(Draak,i) && berths[Dock(Draak,i)].wants && berths[Dock(Draak,i)].away) { t.phase=CoasterTrain::Closing; t.clock=0.; }
-    const bool track=foot && he.y>DeckY1+.1 && he.y<149. && he.x>-642. && he.x<-560. && he.z<7.;
+    const bool track=foot && he.y>DeckY1+.1 && he.y<at::KY(149.) && he.x>at::KX(-642.) && he.x<at::KX(-560.) && he.z<7.;
     dragon.Step(dt,on==Draak?train:-1,there,track,dragons);
-    if(foot && he.y>139. && he.x<-430.) for(const CoasterTrain& t:dragon.trains) for(int k=0;k<Dragon::Cars;k++) {
+    if(foot && he.y>at::KY(139.) && he.x<at::KX(-430.)) for(const CoasterTrain& t:dragon.trains) for(int k=0;k<Dragon::Cars;k++) {
         const TrackPoint p=DragonAt(t.Car(k));
         const double dx=he.x-p.x,dy=he.y-p.y;
         if(std::abs(dx)>4. || std::abs(dy)>4. || std::abs(he.z+.6-p.z)>2.2 || t.v<.3) continue;

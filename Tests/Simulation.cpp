@@ -29,7 +29,7 @@ static Pose Runway(const Game& g,double ahead,double need,int mine)
 
 static void drive(Game& g,int fps) {
     // The world hangs a line of rings off the runway. The first flight passes through them.
-    for(int i=0;i<7;i++) g.AddPickup(Item::Ring,40.+i*110.,i*i*2.2,26.+i*13.,std::atan2(4.4*i,110.));
+    for(int i=0;i<7;i++) g.AddPickup(Item::Ring,at::VX(40.)+i*110.,JumpY+i*i*2.2,26.+i*13.,std::atan2(4.4*i,110.));
     auto wait=[&](auto condition,Control c,int limit) {
         for(int i=0;i<fps*limit && !condition();++i) g.Step(c,1./fps);
         if (!condition()) {
@@ -57,6 +57,8 @@ static void drive(Game& g,int fps) {
     assert(!g.airborne);
     const double landing=g.Player().x;
     use();
+    // The stadium lies on an island of its own since 27 December: he comes there another way, and his other car stands before its gate.
+    assert(g.match==Game::Match::Arrived); g.fleet[Foot]={at::SX(645.),at::SY(0.)};
     wait([&]{return g.Nearby()==Striker;},gas,5);
     use();
     assert(g.active==Striker);
@@ -277,7 +279,7 @@ static void check_sandbox() {
         }
         // A helicopter climbs, hangs still hands-off, lands on a roof and lets him walk there.
         Game g;
-        g.walls.push_back({-500.,60.,15.,15.,40.});
+        g.walls.push_back({at::VX(200.),at::VY(60.),15.,15.,40.});
         g.Summon(PickModel({"Heli","Chopper"}));
         Control climb; climb.up=1.;
         move(g,climb,6.);
@@ -285,7 +287,7 @@ static void check_sandbox() {
         const double height=g.Player().z;
         move(g,none,2.);
         assert(g.airborne && std::abs(g.Player().z-height)<5. && std::abs(g.Player().vz)<.6 && std::abs(g.Player().speed)<.5);
-        g.fleet[Garage].x=-500.; g.fleet[Garage].y=60.;
+        g.fleet[Garage].x=at::VX(200.); g.fleet[Garage].y=at::VY(60.);
         Control sink; sink.up=-1.;
         move(g,sink,9.);
         assert(!g.airborne && std::abs(g.Player().z-40.)<.01);
@@ -310,10 +312,10 @@ static void check_sandbox() {
         assert(!g.airborne && !g.splash);
         // Stars stay collected, rings and pads return.
         Game c;
-        c.AddPickup(Item::Star,-540.,0.,Ground+1.2);
+        c.AddPickup(Item::Star,at::VX(-540.),at::VY(0.),Ground+1.2);
         c.AddPickup(Item::Star,-380.,-300.,Ground+1.2);
-        c.AddPickup(Item::Pad,-520.,0.,Ground,0.);
-        c.AddPickup(Item::Ring,-430.,0.,Ground+9.,0.);
+        c.AddPickup(Item::Pad,at::VX(-520.),at::VY(0.),Ground,0.);
+        c.AddPickup(Item::Ring,at::VX(-430.),at::VY(0.),Ground+9.,0.);
         assert(c.starTotal==2);
         c.Step(use,dt);
         const double before=c.records[Jump];
@@ -326,15 +328,15 @@ static void check_sandbox() {
         Game t;
         int pins[10],n=0;
         for(int row=0;row<4;row++) for(int k=0;k<=row;k++)
-            pins[n++]=t.AddProp(Toy::Pin,-520.+row*.95,(k-row*.5)*.95,0.,1.,0);   // as far apart as they stand in the game
+            pins[n++]=t.AddProp(Toy::Pin,at::VX(-520.)+row*.95,at::VY(0.)+(k-row*.5)*.95,0.,1.,0);   // as far apart as they stand in the game
         t.Step(use,dt);
         move(t,gas,4.4);
         if(t.smashed!=10 || t.toast!=Toast::Strike) std::fprintf(stderr,"smashed %d toast %d\n",t.smashed,int(t.toast));
         assert(t.smashed==10 && t.toast==Toast::Strike);
-        for(int i:pins) assert(t.props[i].moved && Distance({t.props[i].x,t.props[i].y},{-520.,0.})>1.5);
+        for(int i:pins) assert(t.props[i].moved && Distance({t.props[i].x,t.props[i].y},{at::VX(-520.),at::VY(0.)})>1.5);
         t.Recover();
         move(t,none,2.);
-        t.fleet[Rally].x=-700.; t.fleet[Rally].y=40.;
+        t.fleet[Rally].x=at::VX(-560.); t.fleet[Rally].y=at::VY(40.);
         move(t,none,26.);
         for(int i:pins) assert(!t.props[i].moved && !t.props[i].awake && t.props[i].x==t.props[i].hx);
         // A car can dribble the football into either goal, as often as he likes.
@@ -357,7 +359,7 @@ static void check_sandbox() {
         assert(flew && top>ramp.rise && !b.airborne && b.Player().y>ramp.start+ramp.run+15. && std::abs(b.Player().z-Afloat-b.Water(b.Player().x,b.Player().y))<.6);
         // Fires go out under the hose and light again later.
         Game h;
-        h.fires.push_back({-540.,12.,Ground});
+        h.fires.push_back({at::VX(-540.),at::VY(12.),Ground});
         h.Summon(1);
         Control horn; horn.horn=true;
         h.Step(horn,dt);
@@ -606,12 +608,12 @@ int main() {
     Control gas; gas.go=1.;
     Control use; use.use=true;
     Game g; g.Step(use,.02);
-    g.walls.push_back({-533.,0.,1.,3.,15.});
+    g.walls.push_back({at::VX(-533.),at::VY(0.),1.,3.,15.});
     for(int i=0;i<150;++i)g.Step(gas,.02);
-    assert(g.Player().x< -534.);
+    assert(g.Player().x<at::VX(-534.));
     g.walls.clear(); g.Recover();
     g.fleet[Rally].yaw=1.570796;
-    g.fleet[Rally].x=-380.;
+    g.fleet[Rally].x=at::VX(-380.);
     for(int i=0;i<800 && !g.splash;++i)g.Step(gas,.02);
     assert(g.splash>0.);
     for(int i=0;i<45;++i)g.Step({},.02);

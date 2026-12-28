@@ -17,7 +17,7 @@ bool AIslandPilot::Boarding() const
 }
 
 // The key that goes with the word on the screen, as FSketch::Key wants it: E on the keyboard, and on a controller one of the two.
-const TCHAR* AIslandPilot::UseSign() const { return !bPad?TEXT("E"):Boarding()?TEXT("Y"):TEXT("X"); }
+const TCHAR* AIslandPilot::UseSign() const { return !Knoppen()?TEXT("E"):Boarding()?TEXT("Y"):TEXT("X"); }
 
 // The pause with the d-pad or the stick: from the picture he is on to the nearest one that way.
 void AIslandPilot::WalkFocus(FVector2D Way)
@@ -33,10 +33,12 @@ void AIslandPilot::WalkFocus(FVector2D Way)
             if(Z.Act==At->Act && Z.Value==At->Value) continue;
             const FVector2D D=Z.Area.GetCenter()-From, Its=Z.Area.GetExtent(); const bool bSide=Way.X!=0.;
             const double Along=bSide?D.X*Way.X:D.Y*Way.Y, Aside=FMath::Abs(bSide?D.Y:D.X), Over=FMath::Max(0.,Aside-(bSide?Mine.Y+Its.Y:Mine.X+Its.X)*.5);
-            if(Along<12. || Over>Along*2.5) continue;      // at the end of a row he stays there, and does not land in quite another one
-            const double Cost=Along+Over*3.+Aside*.12;
+            if(Along<12. || Over>Along*2.5 || (bSide && Over>0. && Z.Act==EAct::Papa)) continue;      // at the end of a row he stays there, and does not land in quite another one
+            const double Cost=(bSide && Over>0.?1.e5:0.)+Along+Over*3.+Aside*.12;        // sideways: whatever stands in the same row first, however far away
             if(Cost<Least) { Least=Cost; Best=&Z; }
         }
+        // The small gear stands far aside in its corner: below everything, so down always leads there in the end.
+        if(!Best && Way.Y>0. && At->Act!=EAct::Papa) Best=Find(EAct::Papa,0);
         ButtonAge=0.; Sounds.Click(ESound::pop,.22,Best?1.35:.8);
         if(Best) At=Best;
     }

@@ -305,13 +305,13 @@ void AIslandPilot::SamenBank(double Dt)
 {
     // The test of a controller (Tools/samen/invoer.ps1) reads here what came of it.
     if(bank::Piped()) {
-        static FString Was; static double Next=0.; const FString Is=bTitle?TEXT("titel"):bMap?TEXT("kaart"):bGarage?TEXT("garage"):bDress?TEXT("kleren"):bSamen?TEXT("samen"):bHelp?TEXT("pauze"):bWaking || bFilm?TEXT("nog niet"):TEXT("spel");
+        static FString Was; static double Next=0.; const FString Is=bTitle?TEXT("titel"):bMap?TEXT("kaart"):bGarage?TEXT("garage"):bDress?TEXT("kleren"):bSamen?TEXT("samen"):bHelp?TEXT("pauze"):bWie?TEXT("wie"):bPapa?TEXT("papa"):Wiel.Ring.open?TEXT("wiel"):Wiel.bSky?TEXT("weer"):bWaking || bFilm?TEXT("nog niet"):TEXT("spel");
         Next-=Dt; if(Is!=Was || Next<=0.) { Was=Is; Next=.25; UE_LOG(LogTemp,Display,TEXT("SONY_IS %s %.2f %.2f %.3f ride %d sort %d pad %d helper %d"),*Is,Game.Player().x,Game.Player().y,ViewYaw,int(Game.active),bank::Sony()?bank::Five()?3:2:bank::Pads()?1:0,int(bPad),bank::Helper()); }
     }
     if(!bank::On()) return;
     FSamen& S=*Samen;
     bank::Told(S.Link.In()?S.Link.slot:-1);
-    bank::Where(Game.Player().x,Game.Player().y,ViewYaw,InMenu());
+    bank::Where(Game.Player().x,Game.Player().y,ViewYaw,InMenu() || Wiel.Busy());
     const int He=bank::Beside();
     // klank's sounds know what a half is; without them both of them are heard whole.
     [He](auto& Set) { if constexpr(requires { Set.Half(1); }) Set.Half(bank::Right()?1:He>=0?-1:0); }(Sounds);
@@ -503,7 +503,8 @@ void AIslandPilot::SamenTells(double Dt)
     if(C.knocks!=S.Knocks) { S.Knocks=C.knocks; double Pan=0.; SamenNear(FVector(C.knockX,C.knockY,Game.Player().z),60.,Pan); Sounds.Play(ESound::crunch_small,FMath::Min(.5,.12+C.knock*.05),Pan,1.15); }
     if(C.leaps!=S.Leaps) { S.Leaps=C.leaps; Sounds.Play(ESound::boing,.35,0.,1.3); }
     // The two buttons of the sky ask for everybody.
-    if(Chase.given.weather || Chase.given.clock) {
+    if(Chase.given.weather || Chase.given.clock || Wiel.bTell) {
+        Wiel.bTell=false;
         samen::Event E=Word(Say::Sky,samen::Everybody,int(Game.weather.now),Game.weather.winter?1:0);
         E.a=Game.weather.warp>=0.?Game.weather.warp:Game.weather.hour;
         L.Tell(E); S.HoldSky=1.5;

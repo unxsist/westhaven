@@ -102,7 +102,7 @@ int main()
     Check(std::string(spots[0].name)=="Mijn huis" && std::string(spots[33].name)=="Dino-eiland","the places kept their numbers, or what he found moves to another place");
     for(const Station& s:Stations()) { const RailPoint q=RailAt(s.at); Check(Paper(q.x,q.y,60.),"a station beside the paper",q.x,q.y); Check(Terrain(q.x,q.y)>0. || (q.z>4. && plan->Offing(q.x,q.y)<90.),"a station in the sea",q.x,q.y); }       // over the water it is allowed, on legs, close to the shore
     // ---- What sails is on the water of the map, all day long.
-    int sails=0; for(int i=0;i<SeaCount;i++) for(double t=0.;t<1200.;t+=97.) { const Pose p=SeaTraffic(i,t).pose; if(!Paper(p.x,p.y,8.)) continue; const Look c=At(*bare,p.x,p.y,1.); Check(c.n<128 || Terrain(p.x,p.y)<=.0,"a ship on land",p.x,p.y); sails++; }
+    int sails=0; for(int i=0;i<SeaCount;i++) for(double t=0.;t<1200.;t+=31.) { const Pose p=SeaTraffic(i,t).pose; Check(Terrain(p.x,p.y)<-1.2,"a ship in the shallows",p.x,p.y); if(!Paper(p.x,p.y,8.)) continue; const Look c=At(*bare,p.x,p.y,1.); Check(c.n<128 || Terrain(p.x,p.y)<=.0,"a ship on land",p.x,p.y); sails++; }
     // ---- How long a piece takes. It is made on the side, but it has to come in time.
     double worst=0.,sum=0.; std::vector<uint8_t> px(128*128*4),lit(128*128); int count=0;
     for(int k=0;k<24;k++) { const auto& l=lines[dice()%lines.size()]; const Waypoint& w=l.line[l.line.size()/2]; const double a=Clock(); plan->Paint(w.x-32.,w.y-32.,.5,128,128,px.data(),512,lit.data(),128); const double b=Clock()-a; worst=std::max(worst,b); sum+=b; count++; }

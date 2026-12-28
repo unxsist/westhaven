@@ -1,10 +1,12 @@
 #include "IslandGame.h"
+#include "IslandVerhuis.h"
 #include "IslandThuis.h"
 #include "IslandFittings.h"
 #include "IslandPotloodShow.h"
 #include "IslandLock.h"
 #include "IslandWay.h"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -25,7 +27,6 @@ using namespace island;
 namespace
 {
 FLinearColor Shade(int C) { return FLinearColor::FromSRGBColor(FColor((C>>16)&255,(C>>8)&255,C&255)); }
-FString SaveFile() { return bank::Folder()/TEXT("Westhaven.sav"); }
 UE::Tasks::FPipe SavePipe{TEXT("WesthavenSave")};
 
 // The catalogue knows one track and one wheel for each model. These were built with more: half the track in front
@@ -420,9 +421,11 @@ void AIslandPilot::LoadProgress()
 {
     SavedStars=Game.stars; SavedBest=0.; SavedPet=Game.pet.Pack();
     for(double Best:Game.records) SavedBest+=Best;
+    if(!bTest) Game.wens.hulp=speler::Gewoon;      // a save from before the helping hand, or none at all: a light hand
     FString Text;
-    if(bTest || !FFileHelper::LoadFileToString(Text,*SaveFile())) return;
+    if(bTest || !wie::Read(Text)) return;
     ReadProgress(Text);
+    SavePipe.Launch(TEXT("WesthavenKopie"),[] { wie::Keep(); },UE::Tasks::ETaskPriority::BackgroundNormal);          // the copy of this evening, once
 }
 
 // The text of a save (see SaveProgress) back into the game. Lists only ever grow at their end, so an older,
@@ -430,7 +433,7 @@ void AIslandPilot::LoadProgress()
 void AIslandPilot::ReadProgress(const FString& Text)
 {
     TArray<FString> Lines;
-    Text.ParseIntoArrayLines(Lines);
+    FString(UTF8_TO_TCHAR(island::verhuis::Along(TCHAR_TO_UTF8(*Text)).c_str())).ParseIntoArrayLines(Lines);      // what stood on a place that has moved since, moves along (IslandVerhuis.h)
     SavedSpeech=1;   // saves from before the voice switch open in quiet mode
     int Land=1;      // which island it was written on: 2 since 23 December 2026
     for(const FString& Line:Lines) {
@@ -513,6 +516,10 @@ void AIslandPilot::ReadProgress(const FString& Text)
             Game.pet.Unpack(TCHAR_TO_UTF8(*Value.Left(64)));
         } else if(Key==TEXT("stadion")) {
             Game.stadion.Read(TCHAR_TO_UTF8(*Value.Left(64)));                                        // cups, goals, matches, his number and his team
+        } else if(Key==TEXT("speler")) {
+            Game.wens.Read(TCHAR_TO_UTF8(*Value.Left(64)));                                          // how he likes it: the helping hand, the feel of the rides
+        } else if(Key==TEXT("wiel")) {
+            wiel::Read(TCHAR_TO_UTF8(*Value.Left(400)),Wiel.Kept,Wiel.Knows); Wiel.Today=Wiel.Kept;       // which buttons he knows, and how long he has played today (IslandWiel.h)
         } else if(Key==TEXT("ride")) {
             for(int i=0;i<Shelf.Num();i++) if(Value==ModelAt(Shelf[i]).id) ShelfIndex=i;
         }
@@ -526,7 +533,7 @@ void AIslandPilot::ReadProgress(const FString& Text)
     UE_LOG(LogTemp,Display,TEXT("ISLAND_SAVE stars %d of %d, xp %d, done %u, calls %d, story %d chars"),Game.stars,Total,Saga.xp,unsigned(Saga.done),SavedCalls,Lore.Saved.Len());
 }
 
-void AIslandPilot::SaveDone() { SavePipe.WaitUntilEmpty(); }
+void AIslandPilot::SaveDone() { SavePipe.WaitUntilEmpty(); if(!bTest) wie::Note(); }
 
 void AIslandPilot::SaveProgress()
 {
@@ -538,16 +545,13 @@ void AIslandPilot::SaveProgress()
     if(!bTest && Lore.SaveAge>2.) { Lore.SaveAge=0.; Tale=UTF8_TO_TCHAR(Saga.Pack().c_str()); }
     const bool Built=!bTest && Game.toybox.edits!=Making.Saved && Making.SaveAge>1.5;      // not for every stone of a row
     const FString Labour=UTF8_TO_TCHAR(Game.yards.Pack().c_str());
-    if(bTest || (!Built && SaveMore()==SavedMore && Tale==Lore.Saved && Labour==Workshop.Saved && Game.stars==SavedStars && Best==SavedBest && Calls==SavedCalls && Voice.Volume==SavedVolume && Voice.Mode()==SavedSpeech && MousePace==SavedPace && Game.pet.Pack()==SavedPet && Game.fair.treats.bears==SavedBears && Game.dinos.Pack()==SavedDino && Game.kerst.Save()==SavedKerst)) return;
+    if(bTest || bWaking || wie::Id()==spelers::Nobody || (!Built && SaveMore()==SavedMore && Tale==Lore.Saved && Labour==Workshop.Saved && Game.stars==SavedStars && Best==SavedBest && Calls==SavedCalls && Voice.Volume==SavedVolume && Voice.Mode()==SavedSpeech && MousePace==SavedPace && Game.pet.Pack()==SavedPet && Game.fair.treats.bears==SavedBears && Game.dinos.Pack()==SavedDino && Game.kerst.Save()==SavedKerst)) return;
     Lore.Saved=Tale; Workshop.Saved=Labour; SavedMore=SaveMore();
     Making.Saved=Game.toybox.edits; Making.SaveAge=0.;
     SavedStars=Game.stars; SavedBest=Best; SavedCalls=Calls; SavedVolume=Voice.Volume; SavedSpeech=Voice.Mode(); SavedPace=MousePace; SavedPet=Game.pet.Pack(); SavedBears=Game.fair.treats.bears; SavedDino=Game.dinos.Pack(); SavedKerst=Game.kerst.Save();
     // On the side, because a disk that wakes up can take a tenth of a second. First beside the old one, so that there is
     // always a whole one even if the power goes; one after the other, so that the last one stays.
-    SavePipe.Launch(TEXT("WesthavenSave"),[Text=ProgressText(Tale),File=SaveFile()] {
-        const FString Wet=File+TEXT(".new");
-        if(!FFileHelper::SaveStringToFile(Text,*Wet) || !IFileManager::Get().Move(*File,*Wet,true,true)) FFileHelper::SaveStringToFile(Text,*File);
-    },UE::Tasks::ETaskPriority::BackgroundNormal);
+    SavePipe.Launch(TEXT("WesthavenSave"),[Text=ProgressText(Tale)] { wie::Write(Text); },UE::Tasks::ETaskPriority::BackgroundNormal);
 }
 
 // Whoever has something to keep writes one line here and reads it above under the same key: nothing else has to change for it.
@@ -571,6 +575,9 @@ FString AIslandPilot::SaveMore() const
     S+=FString::Printf(TEXT("lijn=%s\n"),*PenShow->Saved());                                // what he drew with the magic pencil
     if(Game.klein.knopen || Game.klein.rondje>0.) S+=FString::Printf(TEXT("klein=%u,%.2f\n"),Game.klein.knopen,Game.klein.rondje);      // golden buttons and his best race as small as a mouse
     if(Saga.far[0] || Saga.far[1]) S+=FString::Printf(TEXT("plekken=%llu,%llu\n"),Saga.far[0],Saga.far[1]);       // the places of the archipelago that he found
+    if(wie::Id()!=spelers::Nobody) S+=FString::Printf(TEXT("wie=%s\n"),UTF8_TO_TCHAR(spelers::Wie(wie::Kleur(),wie::Zelf()).c_str()));      // the colour of his card, and a name if he has one (IslandSpelers.h)
+    S+=FString::Printf(TEXT("speler=%s\n"),UTF8_TO_TCHAR(Game.wens.Pack().c_str()));          // how he likes it (IslandSpeler.h)
+    if(Wiel.Kept.day) S+=FString::Printf(TEXT("wiel=%s\n"),UTF8_TO_TCHAR(wiel::Pack(Wiel.Kept,Wiel.Knows).c_str()));     // which buttons he knows, and how long he has played today
     return S;
 }
 
@@ -580,7 +587,7 @@ FString AIslandPilot::ProgressText(const FString& Tale) const
     for(const auto& Item:Game.pickups) if(Item.kind==Item::Star) Stars+=Item.taken?TEXT("1"):TEXT("0");
     for(double Time:Game.records) Records+=FString::Printf(TEXT("%.3f,"),Time);
     const FString Ride=Shelf.IsValidIndex(ShelfIndex)?FString(ModelAt(Shelf[ShelfIndex]).id):FString();
-    return FString::Printf(TEXT("land=2\nstars=%s\nrecords=%s\nride=%s\ncalls=%d,%d,%d\nmusic=%d\nvoice=%d\nmouse=%d\nwork=%s\nhond=%s\nkermis=%d\ndino=%s\nkerst=%s\n%sstory=%s\nbouw=%s\n"),*Stars,*Records,*Ride,
+    return FString::Printf(TEXT("land=3\nstars=%s\nrecords=%s\nride=%s\ncalls=%d,%d,%d\nmusic=%d\nvoice=%d\nmouse=%d\nwork=%s\nhond=%s\nkermis=%d\ndino=%s\nkerst=%s\n%sstory=%s\nbouw=%s\n"),*Stars,*Records,*Ride,
         Game.rescues[1],Game.rescues[2],Game.rescues[3],Voice.Volume,Voice.Mode(),MousePace,UTF8_TO_TCHAR(Game.yards.Pack().c_str()),UTF8_TO_TCHAR(Game.pet.Pack().c_str()),Game.fair.treats.bears,UTF8_TO_TCHAR(Game.dinos.Pack().c_str()),UTF8_TO_TCHAR(Game.kerst.Save().c_str()),*SaveMore(),*Tale,UTF8_TO_TCHAR(Game.toybox.Text().c_str()));
 }
 
@@ -668,7 +675,7 @@ bool AIslandPilot::TestPlay(Control& Input,bool First,double Frame)
         const Model& M=ModelAt(Chosen);
         if(PlayStage==0) {
             Game.Travel(1);
-            Game.fleet[Foot]={-262.,-34.,Ground,.5};
+            Game.fleet[Foot]={at::VX(-262.),at::VY(-34.),Ground,.5};
             Game.Summon(Chosen);
             Game.paint[Garage]=PlayIndex%3==2?PaintAt(PlayIndex):M.paint;
             ViewYaw=Game.Player().yaw+.9; ViewPitch=-.2; CameraWait=3.;
@@ -699,7 +706,7 @@ bool AIslandPilot::TestPlay(Control& Input,bool First,double Frame)
         break;
     }
     case 2: {
-        if(First) { Game.Travel(1); Game.fleet[Foot]={-262.,-34.,Ground,0.}; Game.Summon(PickModel({"Ecureuil","Chopper"})); UpdateWorld(0.); }
+        if(First) { Game.Travel(1); Game.fleet[Foot]={at::VX(-262.),at::VY(-34.),Ground,0.}; Game.Summon(PickModel({"Ecureuil","Chopper"})); UpdateWorld(0.); }
         if(TestTimer<4.) Input.up=1.;
         else if(TestTimer<5.5) { if(Once(5.4) && (!Game.airborne || P.z<30. || FMath::Abs(P.vz)>1.5)) Fail(TEXT("hover")); }
         else if(TestTimer<9.5) { Input.go=1.; Input.steer=TestTimer>7.5?.5:0.; if(Once(8.6)) Capture(TEXT("48-heli")); }
@@ -715,9 +722,9 @@ bool AIslandPilot::TestPlay(Control& Input,bool First,double Frame)
     }
     case 3: {
         if(First) {
-            Game.Travel(1); Game.fleet[Foot]={-262.,-34.,Ground,0.};
+            Game.Travel(1); Game.fleet[Foot]={at::VX(-262.),at::VY(-34.),Ground,0.};
             Game.Summon(FindModel("Plane"));
-            Game.fleet[Garage]={-60.,40.,340.,.3,0.,0.,52.,0.};
+            Game.fleet[Garage]={at::VX(-60.),at::VY(40.),340.,.3,0.,0.,52.,0.};
             Game.airborne=true;
             UpdateWorld(0.);
         }
@@ -733,19 +740,19 @@ bool AIslandPilot::TestPlay(Control& Input,bool First,double Frame)
         break;
     }
     case 4: {
-        if(First) { Game.Travel(0); Game.fleet[Foot]={-1412.,88.,Ground,0.}; Game.Summon(PickModel({"Aventador","SportGT"})); UpdateWorld(0.); }
+        if(First) { Game.Travel(0); Game.fleet[Foot]={at::PX(-1412.),at::PY(88.),Ground,0.}; Game.Summon(PickModel({"Aventador","SportGT"})); UpdateWorld(0.); }
         Input.go=1.; Input.boost=true;
         if(Game.airTime>.3 && Game.flips<2 && !Game.flip) Input.jump=true;
         if(Game.airTime>1.25 && Game.airTime<=1.25+Frame && PlayStage==0) { Capture(TEXT("51-stunt")); PlayStage=1; }
-        if(P.x> -1095. && PlayStage==1) { Capture(TEXT("52-pins")); PlayStage=2; }
-        if(TestTimer>9. || P.x> -900.) {
+        if(P.x>at::PX(-1095.) && PlayStage==1) { Capture(TEXT("52-pins")); PlayStage=2; }
+        if(TestTimer>9. || P.x>at::PX(-900.)) {
             if(Game.smashed<4 || PlayStage<1) Fail(TEXT("stunt park"));
             Next(TEXT("52-park"));
         }
         break;
     }
     case 5: {
-        if(First) Seat(Striker,{PitchX-34.,0.});
+        if(First) Seat(Striker,{PitchX-34.,PitchY});
         Input.go=Game.goals?0.:.8;
         Input.brake=Game.goals?1.:0.;
         // Frames since the goal. The timer stays: a reset would seat the car at the start again.

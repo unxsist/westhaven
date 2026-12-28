@@ -768,8 +768,8 @@ void AIslandPilot::AnimateSealife(double Dt)
     {
         constexpr double Round=1500.;       // seconds for the whole way
         const double A=2.*PI*FMath::Frac(T/Round+.31);
-        FVector At(1000.+FMath::Cos(A)*420.,-1350.+FMath::Sin(A)*260.,0.);                 // the wide water between his island and the mountains
-        const double Yaw=FMath::Atan2(FMath::Cos(A)*260.,-FMath::Sin(A)*420.);
+        FVector At(660.+FMath::Cos(A)*520.,-1640.+FMath::Sin(A)*120.,0.);                  // the wide water between the airport and the mountains
+        const double Yaw=FMath::Atan2(FMath::Cos(A)*120.,-FMath::Sin(A)*520.);
         const double Breath=FMath::Fmod(T,46.);                       // up for air, then away again
         const double Up=FMath::SmoothStep(0.,9.,Breath)*(1.-FMath::SmoothStep(20.,31.,Breath));
         At.Z=FMath::Lerp(-11.,-1.6,Up);

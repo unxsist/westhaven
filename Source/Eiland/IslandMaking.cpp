@@ -52,10 +52,11 @@ void AIslandPilot::ReadMaking(Control& C,APlayerController* PC,double Rx,double 
     if(Click && OnRow && Target.Value<build::Offered) M.pick=Target.Value;
     M.next=int(Press(EKeys::MouseScrollDown)||Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::PageDown))-
            int(Press(EKeys::MouseScrollUp)||Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::PageUp));
-    M.turn=Press(EKeys::RightMouseButton)||Press(EKeys::R)||Press(EKeys::Gamepad_FaceButton_Left)||(Click && OnRow && Target.Value==HitTurn);
-    M.undo=Press(EKeys::Z)||Press(EKeys::BackSpace)||Press(EKeys::Gamepad_FaceButton_Top)||(Click && OnRow && Target.Value==HitUndo);
+    // On a controller the square takes back what he just did, here and with the pencil; the two triggers turn it and put it upright. In a ride those are gas and brake: there the right stick turns it.
+    M.turn=Press(EKeys::RightMouseButton)||Press(EKeys::R)||(Walking && Press(EKeys::Gamepad_RightTrigger))||Press(EKeys::Gamepad_RightThumbstick)||(Click && OnRow && Target.Value==HitTurn);
+    M.undo=Press(EKeys::Z)||Press(EKeys::BackSpace)||Press(EKeys::Gamepad_FaceButton_Left)||(Click && OnRow && Target.Value==HitUndo);
     M.upright=Press(EKeys::F)||(Walking && Press(EKeys::Gamepad_LeftTrigger))||(Click && OnRow && Target.Value==HitUpright);
-    const bool Sweeping=Key(EKeys::C)||Key(EKeys::Delete)||Key(EKeys::Gamepad_FaceButton_Top)||(Down && OnRow && Target.Value==HitClear);
+    const bool Sweeping=Key(EKeys::C)||Key(EKeys::Delete)||Key(EKeys::Gamepad_FaceButton_Left)||(Down && OnRow && Target.Value==HitClear);
     Making.Held=Sweeping?Making.Held+Dt:0.;
     M.clear=FMath::Max(0.,Making.Held-.25);              // a tap is no beginning
     // Click or E puts one down, holding goes on. A click that began on a picture never does.
@@ -101,7 +102,7 @@ void AIslandPilot::CheckMaking(int32 Step,const Control& Input,TFunctionRef<void
     static int32 Before=0;
     switch(Step) {
     // What is pressed in one picture is in the controls in the next, and done in the one after that.
-    case 0: B.Clear(Game); Game.fleet[Foot]={-1000.,62.,Ground,0.}; ViewYaw=0.; break;
+    case 0: B.Clear(Game); Game.fleet[Foot]={at::PX(-1000.),at::PY(62.),Ground,0.}; ViewYaw=0.; break;
     case 6: Button(EKeys::B,true); break;
     case 7: Expect(Input.build); Button(EKeys::B,false); break;
     case 8: Expect(B.open && Count==0); break;
@@ -141,8 +142,7 @@ void AIslandPilot::CheckMaking(int32 Step,const Control& Input,TFunctionRef<void
     case 149: Button(EKeys::Escape,false); break;
     case 150: Expect(!B.open && !bHelp); break;
     // And the pad.
-    case 152: Button(EKeys::Gamepad_DPad_Right,true); break;
-    case 153: Button(EKeys::Gamepad_DPad_Right,false); break;
+    case 152: Game.toybox.open=true; bPad=true; break;
     case 154: Expect(B.open && bPad); Button(EKeys::Gamepad_DPad_Right,true); break;
     case 155: Button(EKeys::Gamepad_DPad_Right,false); break;
     case 156: Expect(B.Chosen()==Part::Loop); Button(EKeys::Gamepad_DPad_Left,true); break;
@@ -151,8 +151,8 @@ void AIslandPilot::CheckMaking(int32 Step,const Control& Input,TFunctionRef<void
     case 162: Button(EKeys::Gamepad_FaceButton_Bottom,true); break;
     case 163: Expect(!Input.jump); Button(EKeys::Gamepad_FaceButton_Bottom,false); break;
     case 164: Expect(Count==1); break;
-    case 166: Button(EKeys::Gamepad_FaceButton_Top,true); break;
-    case 167: Expect(!Input.use); Button(EKeys::Gamepad_FaceButton_Top,false); break;
+    case 166: Button(EKeys::Gamepad_FaceButton_Left,true); break;
+    case 167: Expect(!Input.use); Button(EKeys::Gamepad_FaceButton_Left,false); break;
     case 168: Expect(Count==0); Button(EKeys::Gamepad_FaceButton_Right,true); break;
     case 169: Button(EKeys::Gamepad_FaceButton_Right,false); break;
     case 170: Expect(!B.open); B.Clear(Game); break;
@@ -410,7 +410,7 @@ void FSketch::Toybox()
         const double Hop=M.bKnown && !Near?0.:FMath::Abs(FMath::Sin(Now*3.2))*FMath::Max(0.,FMath::Sin(Now*.8));
         if(Near && G.active==Foot) {
             const double X=W-166.,Y=H-92.;
-            Card(X,Y,256.,90.,Lemon,45.); Key(Pad?TEXT(">"):TEXT("B"),X-78.,Y-1.,56.); Mark(Dash::Play::Toys,X+42.,Y-20.-Hop*16.,168.,150.,-4.+Hop*6.);
+            Card(X,Y,256.,90.,Lemon,45.); Key(Pad?TEXT("Touch"):TEXT("B"),X-78.,Y-1.,Pad?44.:56.);         // on a controller the box is on the wheel Mark(Dash::Play::Toys,X+42.,Y-20.-Hop*16.,168.,150.,-4.+Hop*6.);
         }
         return;
     }
@@ -450,12 +450,12 @@ void FSketch::Toybox()
     };
     const bool Turns=B.Chosen()!=Part::Beach && B.Chosen()!=Part::Giant && B.Chosen()!=Part::Barrel && B.Chosen()!=Part::Tyre && B.Chosen()!=Part::Rockets;
     if(Turns) {
-        Button(HitTurn,Dash::Bouw::Turn,Pad?TEXT("X"):TEXT("R"),62.,Line,78.,0.);
+        Button(HitTurn,Dash::Bouw::Turn,!Pad?TEXT("R"):G.active==Foot?TEXT("RT"):TEXT("R3"),62.,Line,78.,0.);
         if(!Pad) Mark(Dash::Play::MouseRight,122.,Line+28.,30.,40.);
     }
-    Button(HitUndo,Dash::Bouw::Undo,Pad?TEXT("Y"):TEXT("Z"),W-246.,Line,78.,0.);
+    Button(HitUndo,Dash::Bouw::Undo,Pad?TEXT("X"):TEXT("Z"),W-246.,Line,78.,0.);
     Button(HitUpright,Dash::Bouw::Upright,Pad?TEXT("LT"):TEXT("F"),W-152.,Line,78.,0.);
-    Button(HitClear,Dash::Bouw::Clear,Pad?TEXT("Y"):TEXT("C"),W-58.,Line,78.,B.clearing);
+    Button(HitClear,Dash::Bouw::Clear,Pad?TEXT("X"):TEXT("C"),W-58.,Line,78.,B.clearing);
     Pawn->PenShow->Offer(*this,84.,Line-138.);                  // the magic pencil
     // And the way out, where the menus have it.
     Button(HitShut,Dash::Bouw::Box,TEXT("B"),W-62.,62.,82.,0.);

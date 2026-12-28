@@ -516,7 +516,7 @@ void AIslandPilot::ProgrammeVuurwerk(double Dt,double T,double Dark)
     const double Party=Game.toast==Toast::AllStars?2.:Game.toast==Toast::Rescue && Game.toastValue>=3?1.:0.;
     if(Party>V.PartyWas) Cheer(Party>1.?Stage::Eve:Stage::Party,Party>1.?340.:215.,.4);
     V.PartyWas=Party;
-    if(Game.celebration>V.CheerWas+2. && FVector2D::Distance(Me,{PitchX,0.})>200. && !V.Runs.Num()) Cheer(Stage::Party,215.,.2);
+    if(Game.celebration>V.CheerWas+2. && FVector2D::Distance(Me,{PitchX,PitchY})>200. && !V.Runs.Num()) Cheer(Stage::Party,215.,.2);
     V.CheerWas=Game.celebration;
     // The rocket has left: they send it off.
     const int Now=int(Game.space.stage);

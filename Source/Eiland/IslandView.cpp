@@ -317,12 +317,15 @@ Point Chase::Swing(const Game& g,const Boom& b,bool snap,double dt)
     if(snap) crane=goal; else crane=std::max(0.,crane+bow.Step(goal-crane,goal>crane?4.5:2.2,foot && hillside>.2?Mix(1.,std::clamp(.69-std::max(0.,goal>crane?-nod.rate:nod.rate),.21,.6),Soft(.3,.7,arm)):.6,NodKick,dt));      // with the nodding itself never too fast
 
     Point eye=pivot+back(crane)*b.range;
+    // Under the vault of a cave or a road tunnel it stays under it, also behind a bus on a slope: once in the rock it was pushed up through the mountain and looked down on his roof.
+    const auto vaulted=[&g](Point& q) { double top=0.; if(q.z>g.Player().z+1.5 && shape::Vault(q.x,q.y,top) && g.Player().z+1.<top && q.z<top+20.) q.z=std::max(std::min(q.z,top-.95),std::min(q.z,g.Player().z+1.5)); };
+    vaulted(eye);
     double rise=0.,least=0.;
     const double land=Land(g,pivot,eye,b.water,most,&rise,&least);
     const double higher=std::max(rise,least);
     if(snap) heap.Set(higher); else heap.Ease(higher,higher>heap.at?9.:3.,1.5,dt,lens::Keep((higher-heap.seen)/dt,8.));
     lift=std::max(0.,heap.at);
-    eye.z+=lift;
+    eye.z+=lift; vaulted(eye);
 
     // In a room it comes as close as the room asks, but slowly: until it is there it looks through the wall.
     const double hard=Land(g,pivot,eye,b.water,most);
@@ -743,6 +746,7 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
     const auto under=[&](const Point& q) {
         double b0=0.;
         if(tunnel && !Tube(q,0.,b0)) return bore;
+        if(double top=0.;shape::Vault(q.x,q.y,top) && here.z<top && q.z>top-1. && q.z<top+20.) return shape::Below(q.x,q.y,top-1.,Surface(q.x,q.y));       // a hair into the vault: not up through the mountain
         const double f=Soil(g,q,-1.e9);
         return f>std::max(q.z,here.z)+1.8*steepest && own<here.z+1.?own:f;
     };

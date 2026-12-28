@@ -258,7 +258,7 @@ static void Boxed()
 {
     for(double half:{2.4,4.,9.}) {
         Game g;
-        const double x=-1300.,y=-30.;
+        const double x=at::PX(-1200.),y=at::PY(-6.);
         for(double s:{-1.,1.}) {
             g.walls.push_back({x+s*(half+.3),y,.3,half+.6,Ground+5.});
             g.walls.push_back({x,y+s*(half+.3),half+.6,.3,Ground+5.});

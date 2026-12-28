@@ -157,6 +157,7 @@ inline double Bottom(const Point& p,double water=0.)
     double g=0.;
     if(Tube(p,0.,g)) return g;
     g=Surface(p.x,p.y);
+    if(p.z<g) g=shape::Below(p.x,p.y,p.z,g);        // in a cave or a tunnel of a road it is the floor there, and beside it the rock; until 28 December the lens took the top of the mountain for the ground and crept onto his head
     double s=0.,side=0.,z=0.;
     if(p.z>g && RailNear(p.x,p.y,Rail::Deck,s,side,z))
         if(const RailSpan* r=RailSpanAt(s); r && r->on==Footing::Bridge && p.z>z-Thick) g=std::max(g,z-Rail::Ballast);

@@ -41,11 +41,11 @@ void FIslandBuilder::Speelwei()
     const FLinearColor Warm(1.f,.70f,.40f),Pink(1.f,.38f,.55f),Mint(.35f,1.f,.75f),Sky(.4f,.75f,1.f);
 
     // ---- The paths and the gate: from the road between the two giant pins, and from the star in the middle to every toy.
-    const W::Frame World{-712.,88.,0.}; Stand(TEXT("Square"),World);
-    static const double Ways[][5]={{-689.,62.,-694.5,62.4,3.1},{-694.5,62.4,-700.,62.9,3.1},{-700.,62.9,-705.5,62.6,3.1},{-705.5,62.6,-710.4,60.1,3.1},{-704.,63.,-704.8,68.6,2.9},{-704.8,68.6,-706.1,74.,2.9},{-706.1,74.,-708.1,79.3,2.9},{-708.1,79.3,-709.,84.8,2.9},{-709.,84.8,-708.,90.3,2.9},{-708.,90.3,-706.5,95.7,2.9},{-706.5,95.7,-705.6,101.2,2.9},{-705.6,101.2,-705.1,106.8,2.9},{-705.1,106.8,-704.6,112.4,2.9},{-704.6,112.4,-704.,118.,2.9},{-703.5,63.5,-701.,68.,2.3},{-701.,68.,-700.,73.,2.3},{-709.,84.,-717.,84.,2.3},{-706.,98.,-710.2,98.7,2.3},{-710.2,98.7,-714.,100.6,2.3},{-706.5,98.5,-708.9,103.6,2.3},{-708.9,103.6,-712.1,108.1,2.3},{-712.1,108.1,-716.9,111.,2.3},{-716.9,111.,-722.,113.4,2.3},{-724.6,115.8,-727.9,119.7,2.1},{-727.9,119.7,-728.,125.1,2.1},{-728.,125.1,-728.,130.4,2.1},{-728.,130.4,-727.9,135.7,2.1},{-727.9,135.7,-727.2,141.,2.1}};      // the same lines as ground() in Tools/spel/build.py: the slabs lie just inside the paving of the model
+    const W::Frame World{at::KX(-712.),at::KY(88.),0.}; Stand(TEXT("Square"),World);
+    static const double Ways[][5]={{at::KX(-689.),at::KY(62.),at::KX(-694.5),at::KY(62.4),3.1},{at::KX(-694.5),at::KY(62.4),at::KX(-700.),at::KY(62.9),3.1},{at::KX(-700.),at::KY(62.9),at::KX(-705.5),at::KY(62.6),3.1},{at::KX(-705.5),at::KY(62.6),at::KX(-710.4),at::KY(60.1),3.1},{at::KX(-704.),at::KY(63.),at::KX(-704.8),at::KY(68.6),2.9},{at::KX(-704.8),at::KY(68.6),at::KX(-706.1),at::KY(74.),2.9},{at::KX(-706.1),at::KY(74.),at::KX(-708.1),at::KY(79.3),2.9},{at::KX(-708.1),at::KY(79.3),at::KX(-709.),at::KY(84.8),2.9},{at::KX(-709.),at::KY(84.8),at::KX(-708.),at::KY(90.3),2.9},{at::KX(-708.),at::KY(90.3),at::KX(-706.5),at::KY(95.7),2.9},{at::KX(-706.5),at::KY(95.7),at::KX(-705.6),at::KY(101.2),2.9},{at::KX(-705.6),at::KY(101.2),at::KX(-705.1),at::KY(106.8),2.9},{at::KX(-705.1),at::KY(106.8),at::KX(-704.6),at::KY(112.4),2.9},{at::KX(-704.6),at::KY(112.4),at::KX(-704.),at::KY(118.),2.9},{at::KX(-703.5),at::KY(63.5),at::KX(-701.),at::KY(68.),2.3},{at::KX(-701.),at::KY(68.),at::KX(-700.),at::KY(73.),2.3},{at::KX(-709.),at::KY(84.),at::KX(-717.),at::KY(84.),2.3},{at::KX(-706.),at::KY(98.),at::KX(-710.2),at::KY(98.7),2.3},{at::KX(-710.2),at::KY(98.7),at::KX(-714.),at::KY(100.6),2.3},{at::KX(-706.5),at::KY(98.5),at::KX(-708.9),at::KY(103.6),2.3},{at::KX(-708.9),at::KY(103.6),at::KX(-712.1),at::KY(108.1),2.3},{at::KX(-712.1),at::KY(108.1),at::KX(-716.9),at::KY(111.),2.3},{at::KX(-716.9),at::KY(111.),at::KX(-722.),at::KY(113.4),2.3},{at::KX(-724.6),at::KY(115.8),at::KX(-727.9),at::KY(119.7),2.1},{at::KX(-727.9),at::KY(119.7),at::KX(-728.),at::KY(125.1),2.1},{at::KX(-728.),at::KY(125.1),at::KX(-728.),at::KY(130.4),2.1},{at::KX(-728.),at::KY(130.4),at::KX(-727.9),at::KY(135.7),2.1},{at::KX(-727.9),at::KY(135.7),at::KX(-727.2),at::KY(141.),2.1}};      // the same lines as ground() in Tools/spel/build.py: the slabs lie just inside the paving of the model
     for(const auto& Q:Ways) Path(Q[0],Q[1],Q[2],Q[3],Q[4]);
-    Put(Box,0x8c7d5e,{-704.,63.,Z-.10},{4.8,4.8,.18});
-    const W::Frame Gate{-690.6,62.05,PI}; Stand(TEXT("Gate"),Gate,0.,0.,Grass-Z);
+    Put(Box,0x8c7d5e,{at::KX(-704.),at::KY(63.),Z-.10},{4.8,4.8,.18});
+    const W::Frame Gate{at::KX(-690.6),at::KY(62.05),PI}; Stand(TEXT("Gate"),Gate,0.,0.,Grass-Z);
     for(double S:{-1.,1.}) { Solid(Gate,-.80,.80,S*3.4-.80,S*3.4+.80,4.4); Solid(Gate,-.35,.35,S*3.4-.35,S*3.4+.35,4.6); Glow(In(Gate,-1.9,S*2.2,3.4),Warm,240.f,15.f); }
 
     // ---- The giant pins.
@@ -132,10 +132,10 @@ void FIslandBuilder::Speelwei()
     auto* Seats=KitRow(TEXT("Park"),TEXT("Bench"),260.f); auto* Pots=KitRow(TEXT("Park"),TEXT("Planter"),260.f);
     const auto Bench=[&](double X,double Y,double Turn) { if(Seats) Seats->AddInstance(FTransform(FRotator(0.,Turn,0.),FVector(X,Y,Grass)*100.),false); const bool bAcross=FMath::Abs(FMath::Abs(Turn)-90.)<1.; Walls.push_back({X,Y,bAcross?1.:.32,bAcross?.32:1.,Z+.85}); };
     const auto Pot=[&](double X,double Y) { if(Pots) Pots->AddInstance(FTransform(FRotator(0.,X*37.,0.),FVector(X,Y,Grass)*100.),false); Walls.push_back({X,Y,.8,.8,Z+.75}); };
-    Bench(-707.6,65.8,0.); Bench(-722.,90.6,-90.); Bench(-711.4,110.,-90.); Bench(-715.6,124.,180.); Bench(-696.3,122.,180.); Bench(-696.3,134.,180.); Bench(-696.3,146.,180.);
-    Pot(-700.4,59.8); Pot(-708.9,64.9); Pot(-708.9,55.6); Pot(-693.2,57.4); Pot(-693.2,66.8); Pot(-698.4,116.4); Pot(-711.6,116.4);
+    Bench(at::KX(-707.6),at::KY(65.8),0.); Bench(at::KX(-722.),at::KY(90.6),-90.); Bench(at::KX(-711.4),at::KY(110.),-90.); Bench(at::KX(-715.6),at::KY(124.),180.); Bench(at::KX(-696.3),at::KY(122.),180.); Bench(at::KX(-696.3),at::KY(134.),180.); Bench(at::KX(-696.3),at::KY(146.),180.);
+    Pot(at::KX(-700.4),at::KY(59.8)); Pot(at::KX(-708.9),at::KY(64.9)); Pot(at::KX(-708.9),at::KY(55.6)); Pot(at::KX(-693.2),at::KY(57.4)); Pot(at::KX(-693.2),at::KY(66.8)); Pot(at::KX(-698.4),at::KY(116.4)); Pot(at::KX(-711.6),at::KY(116.4));
     bPlanting=true;
-    static const double Trees[][3]={{-732.,67.,6.8},{-732.,72.,7.4},{-732.5,95.,6.4},{-731.5,108.,7.},{-736.5,139.,6.6},{-717.,147.5,7.4},{-737.,152.,6.8},{-736.,167.,7.2},{-716.6,163.,6.6},{-694.,158.,6.4},{-693.6,170.,7.},{-692.8,100.,6.2},{-693.4,110.,6.6}};
+    static const double Trees[][3]={{at::KX(-732.),at::KY(67.),6.8},{at::KX(-732.),at::KY(72.),7.4},{at::KX(-732.5),at::KY(95.),6.4},{at::KX(-731.5),at::KY(108.),7.},{at::KX(-736.5),at::KY(139.),6.6},{at::KX(-717.),at::KY(147.5),7.4},{at::KX(-737.),at::KY(152.),6.8},{at::KX(-736.),at::KY(167.),7.2},{at::KX(-716.6),at::KY(163.),6.6},{at::KX(-694.),at::KY(158.),6.4},{at::KX(-693.6),at::KY(170.),7.},{at::KX(-692.8),at::KY(100.),6.2},{at::KX(-693.4),at::KY(110.),6.6}};
     for(const auto& Q:Trees) Tree(Q[0],Q[1],Q[2]);
     bPlanting=false;
     for(auto* Row:{Seats,Pots}) if(Row) Row->MarkRenderStateDirty();
@@ -147,8 +147,8 @@ void FIslandBuilder::SpeelweiPeople()
 {
     constexpr double Z=3.03; int n=0;
     const auto One=[&](EFigure Who,double X,double Y,double Turn) { Pawn->AddFolk(Who,n*11+5,X,Y,Z,Turn,0.,n%3==0); n++; };
-    One(EFigure::Seated,-722.,90.6,-90.); One(EFigure::Seated,-711.4,110.,-90.); One(EFigure::Seated,-696.3,134.,180.);
-    for(int i=0;i<6;i++) One(i%2?EFigure::Town:EFigure::Kids,-697.7-.3*(i%3),127.+i*4.1,184.-i*2.);
-    for(int i=0;i<3;i++) One(i%2?EFigure::Town:EFigure::Kids,-727.6+.4*i,86.2+i*1.3,-20.);
-    One(EFigure::Kids,-705.6,76.4,60.); One(EFigure::Town,-706.4,77.6,55.); One(EFigure::Kids,-708.6,58.,170.); One(EFigure::Town,-713.,107.,-90.);
+    One(EFigure::Seated,at::KX(-722.),at::KY(90.6),-90.); One(EFigure::Seated,at::KX(-711.4),at::KY(110.),-90.); One(EFigure::Seated,at::KX(-696.3),at::KY(134.),180.);
+    for(int i=0;i<6;i++) One(i%2?EFigure::Town:EFigure::Kids,at::KX(-697.7)-.3*(i%3),at::KY(127.)+i*4.1,184.-i*2.);
+    for(int i=0;i<3;i++) One(i%2?EFigure::Town:EFigure::Kids,at::KX(-727.6)+.4*i,at::KY(86.2)+i*1.3,-20.);
+    One(EFigure::Kids,at::KX(-705.6),at::KY(76.4),60.); One(EFigure::Town,at::KX(-706.4),at::KY(77.6),55.); One(EFigure::Kids,at::KX(-708.6),at::KY(58.),170.); One(EFigure::Town,at::KX(-713.),at::KY(107.),-90.);
 }

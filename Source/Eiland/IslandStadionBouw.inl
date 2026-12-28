@@ -5,7 +5,7 @@
 namespace stadionbouw
 {
 constexpr const TCHAR* Kit=TEXT("Stadion");
-constexpr double MuralX=689., MuralY=44.28, MuralZ=5.;             // the paintings on the blind sides of the front (Tools/stadion/plein.py)
+constexpr double MuralX=at::SX(689.), MuralY=44.28, MuralZ=5.;             // the paintings on the blind sides of the front (Tools/stadion/plein.py)
 constexpr double Front=41.5;                                       // where the stands begin
 constexpr double Half=2.1, Gate=1.6, Y0=12.1, Y1=22.2, Far=14.6, High=3.6, FloorZ=.172, Door0=15.2, Door1=18.;       // as in bouw.py
 }
@@ -124,8 +124,8 @@ void FIslandBuilder::StadiumSquare()
     for(double S:{-1.,1.}) {
         const double Edge=S<0.?78.:75.7;
         const auto Row=[&](double X0,double X1,double Q0,double Q1) { Pave(X0,X1,FMath::Min(S*Q0,S*Q1),FMath::Max(S*Q0,S*Q1)); };
-        Row(657.,681.6,9.3,Edge); Row(681.6,X+79.5,64.3,Edge); Row(681.6,X-65.,43.8,64.3); Row(X+65.,X+79.5,43.8,64.3); Row(X+79.5,X+88.5,0.,Edge);
-        Row(681.6,X-66.8,9.3,12.4);                                         // under the gate, on both sides of the lane: there lay bare earth
+        Row(at::SX(657.),at::SX(681.6),9.3,Edge); Row(at::SX(681.6),X+79.5,64.3,Edge); Row(at::SX(681.6),X-65.,43.8,64.3); Row(X+65.,X+79.5,43.8,64.3); Row(X+79.5,X+88.5,0.,Edge);
+        Row(at::SX(681.6),X-66.8,9.3,12.4);                                         // under the gate, on both sides of the lane: there lay bare earth
     }
     // Kerb stones in black and white where it meets a road: there lay a strip of bare earth.
     const auto Kerb=[&](double X0,double Q0,double X1,double Q1) {
@@ -134,25 +134,25 @@ void FIslandBuilder::StadiumSquare()
     };
     for(double S:{-1.,1.}) {
         const double Edge=S<0.?78.15:75.85;
-        Kerb(657.,S*9.17,X-66.8,S*9.17); Kerb(656.75,S*8.94,656.75,S*(Edge-.22)); Kerb(656.4,S*Edge,X+79.5,S*Edge);
+        Kerb(at::SX(657.),S*9.17,X-66.8,S*9.17); Kerb(at::SX(656.75),S*8.94,at::SX(656.75),S*(Edge-.22)); Kerb(at::SX(656.4),S*Edge,X+79.5,S*Edge);
     }
     // ---- What stands on it.
     auto& Walls=Pawn->Game.walls;
     const auto Stands=[&](const TCHAR* Name,double Px,double Py,double Turn,double Wide,double Deep,double Tall) {
         Plek6(Name,{Px,Py,G+.05},Turn,420.f); if(Wide>0.) Walls.push_back({Px,Py,Wide*.5,Deep*.5,G+Tall});
     };
-    Stands(TEXT("Bus"),664.8,-21.,0.,12.,2.6,3.5);                       // between the ride that stands ready at (650,-15) and the pins he bowls over from (650,-30)
-    Stands(TEXT("Snack"),660.2,-66.,-90.,2.7,4.6,3.); Stands(KitMesh(Kit,TEXT("IJskraam"),true)?TEXT("IJskraam"):TEXT("Snack"),660.2,38.5,-90.,2.7,4.6,3.);
+    Stands(TEXT("Bus"),at::SX(664.8),at::SY(-21.),0.,12.,2.6,3.5);                       // between the ride that stands ready and the pins he bowls over
+    Stands(TEXT("Snack"),at::SX(660.2),at::SY(-66.),-90.,2.7,4.6,3.); Stands(KitMesh(Kit,TEXT("IJskraam"),true)?TEXT("IJskraam"):TEXT("Snack"),at::SX(660.2),at::SY(38.5),-90.,2.7,4.6,3.);
     // Something nice from the counter: it goes into his hand like at the fair (IslandStadionHuis.cpp).
-    Pawn->Game.spots.push_back({"stadion_friet",662.5,-66.9,G+.05,UE_DOUBLE_PI,1.5}); Pawn->Game.spots.push_back({"stadion_ijs",662.5,37.6,G+.05,UE_DOUBLE_PI,1.5});
-    for(double Py:{-36.,-54.,62.}) { Plek(TEXT("Kassa"),{660.,Py,G+.05},-90.); Walls.push_back({660.,Py,2.1,2.5,G+3.2}); }
+    Pawn->Game.spots.push_back({"stadion_friet",at::SX(662.5),at::SY(-66.9),G+.05,UE_DOUBLE_PI,1.5}); Pawn->Game.spots.push_back({"stadion_ijs",at::SX(662.5),at::SY(37.6),G+.05,UE_DOUBLE_PI,1.5});
+    for(double Py:{-36.,-54.,62.}) { Plek(TEXT("Kassa"),{at::SX(660.),Py,G+.05},-90.); Walls.push_back({at::SX(660.),Py,2.1,2.5,G+3.2}); }
     // The tubs with flowers between the doors (Tools/plek/stadion.py, voorkant): he stood in the middle of them. Low enough to step onto.
-    for(double S:{-1.,1.}) for(int i=0;i<4;i++) Walls.push_back({681.15,S>0.?14.105+i*8.427:-16.905-i*8.427,.35,.90,G+.55});
-    Stands(TEXT("Sokkel"),669.,-48.,0.,3.8,3.8,1.82);
-    Huis.StatueAt=FVector(669.,-48.,G+.05+1.82);
+    for(double S:{-1.,1.}) for(int i=0;i<4;i++) Walls.push_back({at::SX(681.15),S>0.?14.105+i*8.427:-16.905-i*8.427,.35,.90,G+.55});
+    Stands(TEXT("Sokkel"),at::SX(669.),at::SY(-48.),0.,3.8,3.8,1.82);
+    Huis.StatueAt=FVector(at::SX(669.),at::SY(-48.),G+.05+1.82);
     for(double S:{-1.,1.}) {
         // The turnstiles by the gate: four in a row under a small roof, he walks through them to the west front.
-        const double Px=675.4, Py=S*15.35;
+        const double Px=at::SX(675.4), Py=S*15.35;
         Plek6(TEXT("DraaiBoog"),{Px,Py,G+.05},90.,300.f);
         for(double T:{-1.,1.}) Walls.push_back({Px,Py+T*2.55,.5,.13,G+3.});
         for(int k=0;k<4;k++) {
@@ -163,19 +163,19 @@ void FIslandBuilder::StadiumSquare()
         }
         // Strings of lamps over the square.
         const int From=S<0.?2:4;
-        for(int k=From;k<8;k++) { Plek6(TEXT("LampBoog"),{663.2,S*(7.+k*8.+(S>0.?1.:0.)),G+.05},k<7?S*90.:S*90.+180.,420.f,false); Walls.push_back({663.2,S*(7.+k*8.+(S>0.?1.:0.)),.12,.12,G+5.}); }
+        for(int k=From;k<8;k++) { Plek6(TEXT("LampBoog"),{at::SX(663.2),S*(7.+k*8.+(S>0.?1.:0.)),G+.05},k<7?S*90.:S*90.+180.,420.f,false); Walls.push_back({at::SX(663.2),S*(7.+k*8.+(S>0.?1.:0.)),.12,.12,G+5.}); }
     }
     // The fence with the scarves, with gaps to walk through.
     for(int i=0;i<13;i++) {
         const double Py=-35.-i*3.; if(i%5==4 || i==8 || FMath::Abs(Py+36.)<3.9 || FMath::Abs(Py+54.)<3.9) continue;      // the wide opening is for the popcorn cart (IslandWagensLots.inl); not before the paintings on the ticket booths
-        Plek6(TEXT("SjaalHek"),{657.6,Py,G+.05},90.,320.f); Walls.push_back({657.6,Py,.10,1.5,G+1.15});
+        Plek6(TEXT("SjaalHek"),{at::SX(657.6),Py,G+.05},90.,320.f); Walls.push_back({at::SX(657.6),Py,.10,1.5,G+1.15});
     }
-    for(int i=0;i<14;i++) { const double Py=33.5+i*3.; if(i%5==4 || FMath::Abs(Py-62.)<3.9) continue; Plek6(TEXT("SjaalHek"),{657.6,Py,G+.05},90.,320.f); Walls.push_back({657.6,Py,.10,1.5,G+1.15}); }
+    for(int i=0;i<14;i++) { const double Py=33.5+i*3.; if(i%5==4 || FMath::Abs(Py-62.)<3.9) continue; Plek6(TEXT("SjaalHek"),{at::SX(657.6),Py,G+.05},90.,320.f); Walls.push_back({at::SX(657.6),Py,.10,1.5,G+1.15}); }
     // Paintings on the walls that had nothing: the backs of the booths, and the blind sides of the front.
-    { int k=0; for(double Py:{-36.,-54.,62.}) Plek6(*FString::Printf(TEXT("Muur%d"),k++),{657.82,Py,G+.35},90.,420.f); }
+    { int k=0; for(double Py:{-36.,-54.,62.}) Plek6(*FString::Printf(TEXT("Muur%d"),k++),{at::SX(657.82),Py,G+.35},90.,420.f); }
     KitPiece(nullptr,Kit,TEXT("MuurGroot0"),{MuralX,-MuralY,G+MuralZ},180.); KitPiece(nullptr,Kit,TEXT("MuurGroot1"),{MuralX,MuralY,G+MuralZ},0.);
     // Bicycles along both ends.
-    for(double Px:{664.,668.4,672.8,677.2}) { Stands(TEXT("Fietsen"),Px,-74.6,0.,4.,1.9,1.1); if(Px>666.) Stands(TEXT("Fietsen"),Px,72.4,180.,4.,1.9,1.1); }
+    for(double Px:{at::SX(664.),at::SX(668.4),at::SX(672.8),at::SX(677.2)}) { Stands(TEXT("Fietsen"),Px,-74.6,0.,4.,1.9,1.1); if(Px>at::SX(666.)) Stands(TEXT("Fietsen"),Px,72.4,180.,4.,1.9,1.1); }
     // The cage for street football; its way in looks at the stadium.
     if(KitMesh(Kit,TEXT("Kooi"),true)) {
         constexpr double Cx=Stadion::CageX, Cy=Stadion::CageY, L=Stadion::CageLong, W=Stadion::CageWide;
@@ -189,12 +189,12 @@ void FIslandBuilder::StadiumSquare()
         Pawn->Galas.Add({FVector(Cx,Cy,G+5.),FLinearColor(1.f,.95f,.85f),1500.f,14.f,0});
     }
     // One stone with a star for every cup: from the gate to his plinth, and then round it (IslandStadionHuis.cpp fills them).
-    for(int k=0;k<20;k++) Huis.Stones.Add(FVector(673.5,-21.6-k*1.35,G+.06));
-    for(int k=0;k<12;k++) { const double A=k*UE_DOUBLE_PI/6.; Huis.Stones.Add(FVector(669.+3.5*FMath::Cos(A),-48.-3.5*FMath::Sin(A),G+.06)); }
+    for(int k=0;k<20;k++) Huis.Stones.Add(FVector(at::SX(673.5),at::SY(-21.6)-k*1.35,G+.06));
+    for(int k=0;k<12;k++) { const double A=k*UE_DOUBLE_PI/6.; Huis.Stones.Add(FVector(at::SX(669.)+3.5*FMath::Cos(A),-48.-3.5*FMath::Sin(A),G+.06)); }
     for(const FVector& At:Huis.Stones) Plek6(TEXT("Tegel"),At,-90.,200.f,false);
     Huis.Stars=KitRow(Kit,TEXT("TegelSter"),240.f); if(Huis.Stars) Huis.Stars->SetCastShadow(false);
     // The lamps of the square, in the evening.
-    for(double Py:{-62.,-36.,-20.,24.,44.,64.}) Pawn->Galas.Add({FVector(668.,Py,G+5.2),FLinearColor(1.f,.86f,.62f),1400.f,24.f,0});
+    for(double Py:{-62.,-36.,-20.,24.,44.,64.}) Pawn->Galas.Add({FVector(at::SX(668.),Py,G+5.2),FLinearColor(1.f,.86f,.62f),1400.f,24.f,0});
     Huis.bReady=true;
     Pawn->Grounds->RaiseAvond();
 }

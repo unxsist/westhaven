@@ -43,7 +43,7 @@ int main(int count,char** word)
     }
     // ---- The plane, twice round, with nobody near.
     if(Want("vlucht")) {
-        Game g; g.Settle(); Put(g,440.,-45.,3.); g.werf.jet.shift=60.;
+        Game g; g.Settle(); Put(g,at::VX(440.),at::VY(-45.),3.); g.werf.jet.shift=60.;
         auto& j=g.werf.jet; std::printf("plane: stands %.0f s, pushed %.0f s, away %.0f s; leaves the ground at %.0f, down at %.0f, stops at %.0f m\n",j.standFor,j.pushFor,j.when.round,j.lift,j.touch,j.stop);
         int last=-1; double jump=0.,top=0.,low=1e9,rollMost=0.,turnMost=0.,pitchMost=0.; auto was=j.at; bool first=true; double begun=0.; double wingLow=1e9;
         for(int i=0;i<60*620;i++) {
@@ -64,7 +64,7 @@ int main(int count,char** word)
     }
     // ---- What drives: no two in the same place, on time, and nobody touched who stands in the way.
     if(Want("rijden")) {
-        Game g; g.Settle(); Put(g,440.,-45.,3.);
+        Game g; g.Settle(); Put(g,at::VX(440.),at::VY(-45.),3.);
         double near=99.,late=0.; int a_=-1,b_=-1;
         for(int place=0;place<2;place++) {
             Put(g,place?PortEdge+90.:440.,place?PortY:-46.,3.1);
@@ -97,7 +97,7 @@ int main(int count,char** word)
     }
     // ---- He stands on the floor of the last cart and goes along; and on the box that hangs in the crane.
     if(Want("mee")) {
-        Game g; g.Settle(); auto& r=g.werf.riders[0]; Put(g,440.,-45.,3.1);
+        Game g; g.Settle(); auto& r=g.werf.riders[0]; Put(g,at::VX(440.),at::VY(-45.),3.1);
         for(int i=0;i<60*200 && !(r.v>1. && std::abs(r.Pose(3).y+41.4)<1.);i++) g.Step({},Frame);
         const auto w=r.Pose(3); Put(g,w.x,w.y,w.z+.575); double far=0.,slip=0.; const Pose from=g.fleet[Foot];
         for(int i=0;i<60*14;i++) { g.Step({},Frame); const Pose& h=g.fleet[Foot]; const auto q=r.Pose(3); slip=std::max(slip,std::hypot(h.x-q.x,h.y-q.y)); far=std::hypot(h.x-from.x,h.y-from.y); }
@@ -105,7 +105,7 @@ int main(int count,char** word)
     }
     // ---- In the plane: he sits down, it leaves, he looks out, flies in front, jumps; and the next time he stays until it stands again.
     if(Want("mee")) for(int stay=0;stay<2;stay++) {
-        Game g; g.Settle(); auto& f=g.werf; Put(g,761.,60.,3.1); f.jet.shift=20.; for(int i=0;i<60*10;i++) g.Step({},Frame);
+        Game g; g.Settle(); auto& f=g.werf; Put(g,at::VX(761.),at::VY(60.),3.1); f.jet.shift=20.; for(int i=0;i<60*10;i++) g.Step({},Frame);
         Put(g,Werf::StandX-.2,Werf::StandY-6.,3.012+Werf::CabinFloor); for(int i=0;i<30;i++) g.Step({},Frame);
         const Pose in=g.fleet[Foot]; Must(std::abs(in.z-5.41)<.1,"he does not stand on the floor of the cabin but at "+std::to_string(in.z));
         Must(f.Near(g)==Werf::Offer::Board,"he is not asked to sit down"); Control e; e.use=true; g.Step(e,Frame); Must(f.Busy(),"he does not sit");
@@ -117,8 +117,8 @@ int main(int count,char** word)
     }
     // ---- He plays on the runway when it wants to land: it goes round again, and lands when he is gone.
     if(Want("baan")) {
-        Game g; g.Settle(); auto& j=g.werf.jet; Put(g,470.,0.,3.1); int rounds=0; bool low=true; double under=99.; auto was=j.at; double jump=0.; bool was_=false;
-        for(int i=0;i<60*760;i++) { g.Step({},Frame); if(i*Frame>420.) { if(g.fleet[Foot].y<30.) Put(g,470.,40.,3.1); } else if(std::hypot(g.fleet[Foot].x-470.,g.fleet[Foot].y)>1.) Put(g,470.,0.,3.1);
+        Game g; g.Settle(); auto& j=g.werf.jet; Put(g,at::VX(470.),at::VY(0.),3.1); int rounds=0; bool low=true; double under=99.; auto was=j.at; double jump=0.; bool was_=false;
+        for(int i=0;i<60*760;i++) { g.Step({},Frame); if(i*Frame>420.) { if(g.fleet[Foot].y<at::VY(30.)) Put(g,at::VX(470.),at::VY(40.),3.1); } else if(std::hypot(g.fleet[Foot].x-at::VX(470.),g.fleet[Foot].y-at::VY(0.))>1.) Put(g,at::VX(470.),at::VY(0.),3.1);
             const bool over=j.over>0.; if(over && !was_) ++rounds; was_=over; if(over) under=std::min(under,j.at.z); if(i>5) { const double d=std::hypot(j.at.x-was.x,j.at.y-was.y); if(d>1.8) std::printf("  LEAP %.1f m at %.1f s leg %s %.0f,%.0f -> %.0f,%.0f\n",d,i*Frame,Name(j.leg),was.x,was.y,j.at.x,j.at.y); jump=std::max(jump,d); } was=j.at; if(j.leg==Werf::Jet::Stand && i*Frame>430.) low=false; }
         std::printf("on the runway: went round %d times, %.0f m over him, stood again: %d, fastest frame %.2f\n",rounds,under,int(!low),jump); Must(rounds>=1 && under>14. && !low,"it does not go round well"); Must(jump<1.8,"it leaps");
     }

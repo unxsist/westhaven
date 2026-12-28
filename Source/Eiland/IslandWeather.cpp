@@ -545,7 +545,7 @@ void AIslandPilot::UpdateLights(double Dt,double Lit)
         // His own torch, close to a wall or a rock: it burned a white hole in it. The nearer, the softer (mooi).
         const Pose& Own=Game.Player(); double Room=3.6;      // on the pitch and on the square before the stadium the lamps do it: there his torch burned whoever stood before him white
         for(double D:{.5,.9,1.4,2.,2.7}) { const double X=Own.x+FMath::Cos(Own.yaw)*(D+.3),Y=Own.y+FMath::Sin(Own.yaw)*(D+.3),Z=Own.z+1.25-.2*D; if(Terrain(X,Y)>Z || Game.Hits(Own,X,Y,Z,.1)) { Room=D; break; } }
-        const double Clear=FMath::Clamp(FMath::Square(Room/3.2),.07,Game.stadion.OnPitch(Own.x,Own.y)?.12:Own.x>656.7 && Own.x<681.6 && FMath::Abs(Own.y)<78.?.35:1.);
+        const double Clear=FMath::Clamp(FMath::Square(Room/3.2),.07,Game.stadion.OnPitch(Own.x,Own.y)?.12:Own.x>at::SX(656.7) && Own.x<at::SX(681.6) && FMath::Abs(Own.y)<78.?.35:1.);
         H.Dipped=Dt<=0.?Clear:FMath::FInterpTo(H.Dipped,Clear,Dt,Clear<H.Dipped?7.:3.);
     } else H.Dipped=1.;
     for(int k=0;k<2;k++) {
@@ -718,8 +718,8 @@ bool AIslandPilot::TestSkies(Control& Input,bool First,double Frame)
         const FVector None=FVector::ZeroVector;
         constexpr auto Towers=island::wijk::Place("nieuw/hart"),Harbour=island::wijk::Place("oud/Markt"),Skid=island::wijk::Place("slippen");
         const FStop Stops[]={
-            {TEXT("card-00"),0,10.,Up(-530.,-26.,9.),Up(-430.,0.,8.)},
-            {TEXT("card-01"),1,10.,Up(-110.,44.,16.),Up(-230.,-30.,4.)},
+            {TEXT("card-00"),0,10.,Up(at::VX(-530.),at::VY(-26.),9.),Up(at::VX(-430.),at::VY(0.),8.)},
+            {TEXT("card-01"),1,10.,Up(at::VX(-110.),at::VY(44.),16.),Up(at::VX(-230.),at::VY(-30.),4.)},
             {TEXT("card-02"),2,11.,Up(-474.,112.,16.),Up(-398.,190.,3.)},
             {TEXT("card-03"),3,10.,Up(860.,-140.,22.),Up(1000.,-90.,14.)},
             {TEXT("card-04"),4,16.,Up(Towers.x-430.,Towers.y+360.,70.),Up(Towers.x,Towers.y,50.)},
@@ -727,9 +727,9 @@ bool AIslandPilot::TestSkies(Control& Input,bool First,double Frame)
             {TEXT("card-06"),6,11.,Up(Lakes[0].x+34.,Lakes[0].y+402.,18.),Up(Lakes[0].x-14.,Lakes[0].y+290.,0.)},
             {TEXT("card-07"),7,11.,Up(Lakes[1].x+52.,Lakes[1].y-430.,18.),Up(Lakes[1].x-4.,Lakes[1].y-330.,0.)},
             {TEXT("card-08"),8,16.,Up(Harbour.x-190.,Harbour.y-260.,40.),Up(Harbour.x,Harbour.y,4.)},
-            {TEXT("card-09"),9,10.,Up(612.,-46.,58.),Up(772.,4.,0.)},
+            {TEXT("card-09"),9,10.,Up(at::SX(612.),at::SY(-46.),58.),Up(at::SX(772.),at::SY(4.),0.)},
             {TEXT("card-10"),10,11.,Up(Skid.x-10.,Skid.y-7.,2.6),Up(Skid.x,Skid.y,1.2)},
-            {TEXT("tour-11-kermis"),11,11.,None,None},{TEXT("card-11"),11,11.,Up(-585.,6.,26.),Up(-607.,125.,15.)},
+            {TEXT("tour-11-kermis"),11,11.,None,None},{TEXT("card-11"),11,11.,Up(at::KX(-585.),at::KY(6.),26.),Up(at::KX(-607.),at::KY(125.),15.)},
             {TEXT("tour-12-boerderij"),12,11.,None,None},{TEXT("card-12"),12,11.,Up(FarmX+150.,FarmY+178.,46.),Up(FarmX-30.,FarmY-30.,6.)},
             {TEXT("tour-13-strand"),13,14.,None,None},{TEXT("card-13"),13,14.,Up(BeachX-78.,BeachY+62.,26.),Up(BeachX+14.,BeachY+26.,2.)},
             {TEXT("tour-14-circuit"),14,10.,None,None},{TEXT("card-14"),14,10.,Up(CircuitX+105.,CircuitY+40.,34.),Up(CircuitX-28.,CircuitY+120.,5.)},
@@ -816,10 +816,10 @@ bool AIslandPilot::TestSkies(Control& Input,bool First,double Frame)
         case 2: Game.active=Launch; Game.Recover(); Game.fleet[Launch]={PierX+4.,236.,Afloat,1.5708}; ViewYaw=1.2; break;
         case 3: Game.active=Aircraft; Game.Recover(); Game.fleet[Aircraft]={-340.,-240.,190.,.55,0.,0.,58.,0.};
                 Game.airborne=true; ViewYaw=.55; break;
-        case 4: Game.active=Rally; Game.Recover(); Game.fleet[Rally]={-505.,55.,Ground,2.84}; ViewYaw=2.84; break;
+        case 4: Game.active=Rally; Game.Recover(); Game.fleet[Rally]={at::VX(-505.),at::VY(-55.),Ground,2.84}; ViewYaw=2.84; break;
         case 6: Game.active=Launch; Game.Recover(); Game.fleet[Launch]={PierX+4.,236.,Afloat,1.5708}; ViewYaw=1.2; break;
-        case 5: Game.active=Rally; Game.Recover(); Game.fleet[Rally]={-560.,0.,Ground,PI}; ViewYaw=PI; break;
-        default: Game.active=Rally; Game.Recover(); Game.fleet[Rally]={-610.,0.,Ground,0.}; ViewYaw=0.; break;
+        case 5: Game.active=Rally; Game.Recover(); Game.fleet[Rally]={at::VX(-560.),JumpY,Ground,PI}; ViewYaw=PI; break;
+        default: Game.active=Rally; Game.Recover(); Game.fleet[Rally]={at::VX(-610.),JumpY,Ground,0.}; ViewYaw=0.; break;
         }
         UpdateWorld(0.);
     }

@@ -3,56 +3,30 @@
 #include "IslandPaint.h"
 #include "ChartArt.inl"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "IslandSamenGame.h"
 #include "IslandSpelSport.h"
 #include "IslandPace.h"
 #include "IslandPotloodShow.h"
 #include "GameFramework/PlayerController.h"
-#include "Misc/ConfigCacheIni.h"
 
 using namespace island;
 #include "IslandWerfTeken.inl"
 
 namespace
 {
-// How he gets going is only shown when he does not find it out by himself: after he has stood still for a
-// while, a few times for every sort of ride, and never again once he has done it. The computer remembers
-// that beside his save, not in it.
+// How he gets going is only shown when he does not find it out by himself: after he has stood still for a while, a few times for every sort of ride. What he knows by
+// now is kept beside the other buttons that he knows (IslandWiel.h).
 struct FFirstSteps
 {
-    enum { Walk, Drive, Sail, Wings, Rotor, Magic, Sorts };
-    uint32 Able=0;
-    int32 Times[Sorts]{};
+    int32 Times[wiel::Lessen_]{};
     int Now=-1;
-    double Still=0., Moving=0., Shown=0., Up=0.;
-    bool bRead=false;
-
-    void Read(bool bKeep)
-    {
-        if(bRead) return;
-        bRead=true;
-        if(!bKeep || !GConfig) return;
-        int32 Known=0;
-        GConfig->GetInt(TEXT("Westhaven"),bank::Right()?TEXT("FirstStepsPapa"):TEXT("FirstSteps"),Known,GGameUserSettingsIni);
-        Able=uint32(Known);
-    }
-    void Learn(int Sort,bool bKeep)
-    {
-        if(Able&(1u<<Sort)) return;
-        Able|=1u<<Sort;
-        if(!bKeep || !GConfig) return;
-        GConfig->SetInt(TEXT("Westhaven"),bank::Right()?TEXT("FirstStepsPapa"):TEXT("FirstSteps"),int32(Able),GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
-    }
+    double Still=0., Shown=0., Up=0.;
     // How far the hint is on the screen, from 0 to 1. `bQuiet`: there is room for it and he can use it.
-    double Step(int Sort,bool bMoves,bool bQuiet,bool bKeep,double Dt)
+    double Step(int Sort,bool bKnows,bool bMoves,bool bQuiet,double Dt)
     {
-        Read(bKeep);
-        if(Sort!=Now) { Now=Sort; Still=Moving=Shown=Up=0.; }
-        Moving=bMoves?Moving+Dt:0.;
-        if(Moving>.5) Learn(Sort,bKeep);
+        if(Sort!=Now) { Now=Sort; Still=Shown=Up=0.; }
         Still=bQuiet && !bMoves?Still+Dt:FMath::Min(Still,0.);
-        const bool bKnows=(Able&(1u<<Sort))!=0;
         if(Shown<=0. && !bKnows && Still>3.5 && Times[Sort]<3) { Shown=8.; Times[Sort]++; }
         if(!bQuiet || bKnows) Shown=0.;
         // After the eight seconds it stays away for a good while.
@@ -198,24 +172,21 @@ void FSketch::Meters(bool Launching)
 void FSketch::Corner(bool Shown)
 {
     const auto& G=Pawn->Game;
-    const Weather& Sky=G.weather;
     const bool Walking=G.active==Foot;
-    const Dash::Part Signs[]={Dash::Play::Sun,Dash::Play::Cloud,Dash::Play::Rain,Dash::Play::Storm,Dash::Play::Mist,Dash::Play::Snow};
-    const bool Dark=Sky.hour<5.5 || Sky.hour>=20.2;
-    const Dash::Part Air=Dark && int(Sky.now)==0?Dash::Play::Moon:Signs[FMath::Clamp(int(Sky.now),0,5)];
-    const Dash::Part Hour=Dark?Dash::Play::Night:Sky.hour<11.?Dash::Play::Dawn:Sky.hour<17.2?Dash::Play::Noon:Dash::Play::Dusk;
+    // The arrow to the right does once more what this small picture shows.
+    const int Once=Pad?Pawn->Wiel.Last.Again():-1; static const Dash::Part Plates[wiel::Aantal]={Dash::Play::Garage,Dash::Play::Chart,Dash::Play::Toys,Dash::Play::Star,Dash::Play::Shirt,Dash::Play::Sun,Dash::Play::Hug,Dash::Play::House};
+    static const uint32 Tones[wiel::Aantal]={0x2f7df2,0x1fa6c8,0xffb21e,0x7b4be0,0x36c46b,0x5aa8ff,0xe8901c,0xd8384a};
     struct FKnob { const TCHAR* Button; Dash::Part Picture; uint32 Tint; double Size; bool Here; };
     const FKnob Knobs[]={
-        // On a controller the cross holds what he can take out; the garage, his clothes, the weather and the hour are pictures in the pause.
-        {Pad?TEXT(">"):TEXT("B"),Dash::Play::Toys,0xffb21e,64.,!G.space.Busy() && !G.Hauled()},
-        {TEXT("G"),Dash::Play::Garage,0x2f7df2,64.,!Pad},
-        {TEXT("V"),Dash::Play::Shirt,0x36c46b,64.,Walking && !Pad},
-        {Pad?TEXT("<"):TEXT("T"),Pad?Dash::Part(Dash::Play::Hug):Air,0x5aa8ff,64.,!Pad || (G.pet.on && Walking)},
-        {Pad?TEXT("v"):TEXT("N"),Pad?Dash::Part(Dash::Play::Again):Hour,0x8a63f0,64.,true}};
+        // Everything he can take out is on the wheel (its button stands beside the little map). Here is only what has a button of its own as well.
+        {Pad?TEXT("+"):TEXT("G"),Dash::Play::Garage,0x2f7df2,64.,!G.space.Busy()},
+        {TEXT(">"),Once==wiel::Weer?Air():Plates[FMath::Max(0,Once)],Tones[FMath::Max(0,Once)],64.,Once>=0},
+        {Pad?TEXT("<"):TEXT("X"),Dash::Play::Hug,0xe8901c,64.,G.pet.on && Walking},
+        {Pad?TEXT("v"):TEXT("R"),Dash::Play::Again,0x8a63f0,64.,true}};
     const double Mx=126.,My=H-126.;
     double Turn=-92.;
     int Row=0;
-    for(int i=0;i<5;i++) {
+    for(int i=0;i<4;i++) {
         const auto& Each=Knobs[i];
         if(!Each.Here) continue;
         // They come out of the map one after the other, and all go back at once.
@@ -225,9 +196,9 @@ void FSketch::Corner(bool Shown)
         if(Out<.04) continue;
         const uint32 Sign=uint32(Each.Picture.X)*4099u+uint32(Each.Picture.Y);
         const double New=glass::Since(glass::Id(KCorner,40+i),Sign), Hop=New<.5?.35*FMath::Sin(PI*New/.5):0.;
-        Knob(Each.Picture,Each.Button,Mx+FMath::Cos(T)*R,My+FMath::Sin(T)*R,Each.Size*FMath::Min(1.15,Out)*(1.+Hop),i==4?0.:3.*FMath::Sin(Now*1.7+i),Ink(Each.Tint),FMath::Min(1.,Out*1.4));
+        Knob(Each.Picture,Each.Button,Mx+FMath::Cos(T)*R,My+FMath::Sin(T)*R,Each.Size*FMath::Min(1.15,Out)*(1.+Hop),i==3?0.:3.*FMath::Sin(Now*1.7+i),Ink(Each.Tint),FMath::Min(1.,Out*1.4));
+        if(i==1 && Once==wiel::Potlood) { const double D=Each.Size*FMath::Min(1.15,Out); Coin(Mx+FMath::Cos(T)*R,My+FMath::Sin(T)*R,D,Ink(Each.Tint)); UIslandPenShow::Sign(*this,Mx+FMath::Cos(T)*R,My+FMath::Sin(T)*R,D*.82,0.); Key(TEXT(">"),Mx+FMath::Cos(T)*R-D*.36,My+FMath::Sin(T)*R+D*.38,D*.40); }
     }
-    if(!G.space.Busy()) Pawn->PenShow->Coin(*this,Mx,My,Turn,glass::Spring(glass::Id(KCorner,30),Shown?1.:0.,210.,18.));        // the magic pencil
     // And the way to the pause, small.
     const double Out=glass::Slide(glass::Id(KCorner,10),Shown?1.:0.,8.);
     if(Out>.02) {
@@ -338,20 +309,22 @@ void AIslandHUD::DrawHUD()
     if(!Sheet) Sheet=LoadObject<UTexture2D>(nullptr,Dash::Asset);
     if(!Sheet) return;
     if(!PlaySheet) PlaySheet=LoadObject<UTexture2D>(nullptr,Dash::Play::Asset);
-    if(!bHomeAsked) { bHomeAsked=true; HomeSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/House/T_House_Plaatjes.T_House_Plaatjes")); }
-    if(!WorkSheet) WorkSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Island/Scenery/T_WesthavenWork.T_WesthavenWork"));
+    if(!bHomeAsked) { bHomeAsked=true; HomeSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/House/T_House_Plaatjes.T_House_Plaatjes")); PenSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pen/T_Pen_Potlood.T_Pen_Potlood")); }
+        if(!WorkSheet) WorkSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Island/Scenery/T_WesthavenWork.T_WesthavenWork"));
     FSketch Pen(this,Canvas,Pawn);
+    if(!Pawn->PetFaces.Num()) Pen.Dog(-1,0.,0.,0.);           // the dog of the wheel: fetched behind the curtain, not when he opens it for the first time
     glass::Step(Pen.Dt);
     // Every button gives a little when he presses it, and sounds. So does whatever he does with a key.
     static double Heard=99.; static uint32 Touched=0;
     const uint32 Under=Pen.Pointing && Pawn->Target.Act!=AIslandPilot::EAct::None?FSketch::Zone(Pawn->Target.Act,Pawn->Target.Value):0;
-    if(Under && (PlayerOwner->WasInputKeyJustPressed(EKeys::LeftMouseButton) || (Pawn->bPad && PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)))) { glass::Tap(Under); Pawn->Sounds.Click(ESound::pop,.55,1.); }
+    if(Under && (PlayerOwner->WasInputKeyJustPressed(EKeys::LeftMouseButton) || (Pawn->bPad && PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)) || (Pawn->Wiel.bKeys && PlayerOwner->WasInputKeyJustPressed(EKeys::Enter)))) { glass::Tap(Under); Pawn->Sounds.Click(ESound::pop,.55,1.); }
     else if(Pawn->ButtonAge<Heard && Pawn->ButtonAge<.05) Pawn->Sounds.Click(ESound::pop,.42,1.12);
     else if(Under && Under!=Touched) Pawn->Sounds.Click(ESound::pop,.10,1.75);
     Heard=Pawn->ButtonAge; Touched=Under;
     ON_SCOPE_EXIT { Pen.Confetti(); Pen.Curtain(); };
     Pawn->Zones.Reset();
     Pawn->Desk=FVector2D(Pen.W,Pen.H);
+    if(Pawn->bWie) { Pen.WieBord(); return; }
     if(Pawn->bWaking || Pen.Nacht()) return;
     if(Pawn->bFilm) { Pen.Cinema(); return; }
     if(Pawn->bMap) { Pen.Chart(); return; }
@@ -360,9 +333,13 @@ void AIslandHUD::DrawHUD()
     LastCard=-1;
     if(Pawn->bGarage && Pawn->Shelf.Num()) { Pen.Shop(); return; }
     if(Pawn->bHelp) { Pen.Pause(); return; }
+    if(Pawn->bPapa) { Pen.Papa(); return; }
     if(Pawn->bSamen) { Pen.SamenBoard(); return; }
     if(Pawn->bTitle) return;
     const auto& G=Pawn->Game;
+    // The wheel has the whole picture while it is there, and so has the row with the weather.
+    ON_SCOPE_EXIT { Pen.Wielen(); };
+    if(Pawn->Wiel.Busy()) return;
     // With the toy box open there is only that: the world, the pictures and what is said.
     if(G.toybox.open) { Pen.Toybox(); Pen.Tale(); return; }
     Pawn->PenShow->Draw(Pen);
@@ -436,20 +413,21 @@ void FSketch::Playing()
     // How he gets going, beside the yellow card: never on top of him or his ride.
     {
         const bool Magic=G.Shifter() && G.mayFly, Carried=G.Hauled() || G.riding>=0 || G.space.Busy() || G.Swimming();
-        const int Which=Walking?FFirstSteps::Walk:Magic?FFirstSteps::Magic:Boat?FFirstSteps::Sail:Air?FFirstSteps::Wings:Heli?FFirstSteps::Rotor:FFirstSteps::Drive;
+        const int Which=Walking?wiel::Lopen:Magic?wiel::Toveren:Boat?wiel::Varen:Air?wiel::Vliegen:Heli?wiel::Heli:wiel::Rijden;
         const bool Moves=!Carried && (Walking?Speed>1. && !G.airborne:Magic || Aloft?G.airborne:Speed>4.);
+        const bool Free=!Carried && !Paired && !Launching && !Talking && !Racing && !G.airborne && !Pawn->Lore.Banners.Num() && !(G.yards.Claims(G) && (G.yards.Busy() || G.yards.Can(G)));
+        // Beside the car, the door or the animal stands the button for it. Together with the yellow card that is two pictures of a button: then this one waits.
+        const bool Shows=Wijzer(Free && !Rowed);
         // Whoever has come some way in the story has walked and driven.
-        const bool Keeps=!Pawn->bTest;
-        if(Keeps && (Pawn->Saga.done || G.stars>0)) { FirstSteps.Read(true); FirstSteps.Able|=1u<<FFirstSteps::Walk|1u<<FFirstSteps::Drive; }
-        const bool Quiet=Speed<1. && !Carried && !Paired && !Launching && !Talking && !Racing && !G.airborne && !Pawn->Lore.Banners.Num() && !(G.yards.Claims(G) && (G.yards.Busy() || G.yards.Can(G)));
-        const double Up=FirstSteps.Step(Which,Moves,Quiet,Keeps,FMath::Min(.1,double(Hud->GetWorld()->GetDeltaSeconds())));
+        const bool Knows=Pawn->bTest || Pawn->Wiel.Knows[Pawn->bPad].Knows(Which,Pawn->Wiel.Today.day) || ((Which==wiel::Lopen || Which==wiel::Rijden) && (Pawn->Saga.done || G.stars>0));
+        const double Up=FirstSteps.Step(Which,Knows,Moves,Speed<1. && Free && !Shows,FMath::Min(.1,double(Hud->GetWorld()->GetDeltaSeconds())));
         if(Up>0.) {
             const double In=FromSeat(), Y=H-60.-76.*In+110.*FMath::Square(1.-Up), X=FMath::Lerp(X0+280.,BesideDial(),In);
-            const TCHAR* Button=Which==FFirstSteps::Walk?(Pad?TEXT("LS"):TEXT("WASD")):Which==FFirstSteps::Magic?(Pad?TEXT("A"):TEXT("Spatie")):Pad?TEXT("RT"):TEXT("W");
+            const TCHAR* Button=Which==wiel::Lopen?(Pad?TEXT("LS"):TEXT("WASD")):Which==wiel::Toveren?(Pad?TEXT("A"):TEXT("Spatie")):Pad?TEXT("RT"):TEXT("W");
             Card(X,Y,188.,60.,White,30.);
             Key(Button,X-82.+KeyWide(Button,36.)*.5,Y-1.,36.);
-            Mark(Which==FFirstSteps::Walk?Dash::Play::Walk:Which==FFirstSteps::Magic?Dash::Play::Rocket:Dash::Play::Gas,X+34.,Y-14.+Beat*2.,84.,88.,Beat*3.);
-            if(!Pad && Which!=FFirstSteps::Walk && Which!=FFirstSteps::Magic) Mark(Dash::Play::MouseLeft,X+82.,Y-2.,40.,52.,5.);
+            Mark(Which==wiel::Lopen?Dash::Play::Walk:Which==wiel::Toveren?Dash::Play::Rocket:Dash::Play::Gas,X+34.,Y-14.+Beat*2.,84.,88.,Beat*3.);
+            if(!Pad && Which!=wiel::Lopen && Which!=wiel::Toveren) Mark(Dash::Play::MouseLeft,X+82.,Y-2.,40.,52.,5.);
         }
     }
     if(!Paired) { Ask(); Hands(); }
