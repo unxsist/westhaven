@@ -72,6 +72,11 @@ int main()
         Play q; q.l.x=-40.; for(int i=0;i<3;i++) { q.l.wants=1.; q.For(5.); q.l.wants=0.; q.l.reset=true; q.For(3.); }        // three times at the same place is one line
         CHECK(q.box.stuck.n==3 && q.box.stuck.all.size()==1 && q.box.stuck.all[0].n==3 && q.box.back.n==3); CHECK(Has(q.box.Text(Ride,Where),"vast n=3")); CHECK(Has(q.box.Text(Ride,Where),"| Het   dorp"));
     }
+    {   // He stays at one place for a while: a look round on foot, or a car that waits. Not while the pause is open, nor while he drives.
+        Play p; p.l.speed=10.; p.For(20.); CHECK(p.box.rest.n==0); p.l.speed=0.; p.For(40.); CHECK(p.box.rest.n==0); CHECK(Has(p.box.Text(Ride,Where),"tel stil n=1"));       // he stands there still
+        p.l.speed=10.; p.For(2.); CHECK(p.box.rest.n==1 && p.box.rest.all[0].most>39. && p.box.rest.all[0].most<42.);
+        p.l.speed=0.; p.Screens(Screen::Pause,"Escape"); p.For(60.); p.Screens(Screen::Play,"Escape"); p.For(5.); p.l.speed=10.; p.For(2.); CHECK(p.box.rest.n==1);
+    }
     {   // Set down by the game: counted, but not at the start of a race, where he is kept for a moment.
         Play p; p.For(3.); p.l.moved=true; p.l.x+=60.; p.For(1.); CHECK(p.box.self.n==1); p.l.held=true; p.l.moved=true; p.l.x+=60.; p.For(3.); CHECK(p.box.self.n==1); p.l.held=false; p.l.nets=1; p.For(1.); CHECK(p.box.net.n==1);
         CHECK(p.box.bang.n==0 && p.box.jerk.n==0 && p.box.shift.n==0);
@@ -85,6 +90,9 @@ int main()
         Play p; p.l.wants=1.; p.l.speed=20.; p.For(2.); p.l.speed=3.; p.For(2.); CHECK(p.box.bang.n==1); CHECK(std::abs(p.box.bang.all[0].most-17.)<1.);
         p.l.speed=20.; p.For(2.,[&](double t) { p.l.speed=std::max(0.,20.-26.*t); }); CHECK(p.box.bang.n==1);
         p.l.blasts=1; p.l.ride=0; p.l.on=On::Foot; p.For(2.); CHECK(p.box.blast.n==1 && p.box.blast.all[0].ride==5);
+    }
+    {   // The graphics card is full for two seconds.
+        Play p; p.For(2.); CHECK(!Has(p.box.Text(Ride,Where),"kaart over")); p.l.over=134.; p.For(1.); p.l.over=90.; p.For(1.); p.l.over=0.; p.For(2.); CHECK(Has(p.box.Text(Ride,Where),"kaart over=134 s=2 t=2\n")); CHECK(p.Wrong()==0);
     }
     {   // The camera: swinging by itself, jumping, and close against him. His own hand and a new picture on purpose are none of these.
         Play p; p.For(2.); p.l.yaw+=.6; p.For(2.); CHECK(p.box.jerk.n==1 && std::abs(p.box.jerk.all[0].most-34.)<2.); p.l.yaw+=.6; p.l.hand=.6; p.For(Dt); p.l.hand=0.; p.For(2.); CHECK(p.box.jerk.n==1);

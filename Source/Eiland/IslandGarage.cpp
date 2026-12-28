@@ -1,4 +1,5 @@
 #include "IslandGame.h"
+#include "IslandBlokShow.h"
 #include "IslandThuis.h"
 #include "IslandFittings.h"
 #include "IslandPotloodShow.h"
@@ -402,7 +403,7 @@ void AIslandPilot::BrowseGarage(double Dt,int Move,int Jump,bool Colour,bool Con
         CloseHall();
         if(Confirm) {
             Game.Summon(Shelf[ShelfIndex]);
-            if(ShelfPaint>=0) Game.paint[Garage]=PaintAt(ShelfPaint);
+            if(ShelfPaint>=0) Game.paint[Garage]=PaintAt(ShelfPaint); else if(const int His=CadeauVerf(Shelf[ShelfIndex]); His>=0) Game.paint[Garage]=His;      // the colour his brother gave him
             ViewYaw=Game.Player().yaw;
             ViewPitch=-.15;
             ChimeAge=0.;
@@ -462,6 +463,7 @@ void AIslandPilot::ReadProgress(const FString& Text)
             if(Value==TEXT("0") || Value==TEXT("1") || Value==TEXT("2")) SavedSpeech=FCString::Atoi(*Value);
         } else if(Key==TEXT("mouse")) {
             SavedPace=MousePace=FMath::Clamp(FCString::Atoi(*Value),0,2);
+        } else if(Key==TEXT("cadeau")) { CadeauLees(Value);
         } else if(Key==TEXT("story")) {
             Saga.Unpack(TCHAR_TO_UTF8(*Value));
             Lore.Shown=Saga.xp; Lore.Saved=Value;
@@ -532,7 +534,7 @@ void AIslandPilot::ReadProgress(const FString& Text)
     UE_LOG(LogTemp,Display,TEXT("ISLAND_SAVE stars %d of %d, xp %d, done %u, calls %d, story %d chars"),Game.stars,Total,Saga.xp,unsigned(Saga.done),SavedCalls,Lore.Saved.Len());
 }
 
-void AIslandPilot::SaveDone() { SavePipe.WaitUntilEmpty(); if(!bTest) wie::Note(); }
+void AIslandPilot::SaveDone() { if(BlokShow) BlokShow->Keep(true); SavePipe.WaitUntilEmpty(); if(!bTest) wie::Note(); }
 
 void AIslandPilot::SaveProgress()
 {
@@ -575,6 +577,7 @@ FString AIslandPilot::SaveMore() const
     if(Game.klein.knopen || Game.klein.rondje>0.) S+=FString::Printf(TEXT("klein=%u,%.2f\n"),Game.klein.knopen,Game.klein.rondje);      // golden buttons and his best race as small as a mouse
     if(Saga.far[0] || Saga.far[1]) S+=FString::Printf(TEXT("plekken=%llu,%llu\n"),Saga.far[0],Saga.far[1]);       // the places of the archipelago that he found
     if(wie::Id()!=spelers::Nobody) S+=FString::Printf(TEXT("wie=%s\n"),UTF8_TO_TCHAR(spelers::Wie(wie::Kleur(),wie::Zelf()).c_str()));      // the colour of his card, and a name if he has one (IslandSpelers.h)
+    if(const FString Kado=CadeauText(); !Kado.IsEmpty()) S+=TEXT("cadeau=")+Kado+TEXT("\n");      // the rides his brother gave him, with their colour (IslandSpelersPost.h)
     S+=FString::Printf(TEXT("speler=%s\n"),UTF8_TO_TCHAR(Game.wens.Pack().c_str()));          // how he likes it (IslandSpeler.h)
     if(Wiel.Kept.day) S+=FString::Printf(TEXT("wiel=%s\n"),UTF8_TO_TCHAR(wiel::Pack(Wiel.Kept,Wiel.Knows).c_str()));     // which buttons he knows, and how long he has played today
     return S;

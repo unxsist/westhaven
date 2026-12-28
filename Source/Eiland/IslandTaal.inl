@@ -105,6 +105,7 @@
     {TEXT("Bloemeneiland"),TEXT("Flower Island")},
     {TEXT("Bloemenhof"),TEXT("Flower Garden")},
     {TEXT("Bloesemdal"),TEXT("Blossom Valley")},
+    {TEXT("Blokkeneiland"),TEXT("Block Island")},
     {TEXT("Blus de brand"),TEXT("Put out the fire")},
     {TEXT("Blussen"),TEXT("Spray")},
     {TEXT("Blussen!"),TEXT("Spray!")},

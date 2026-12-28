@@ -3,6 +3,7 @@
 // The players themselves, their folders and their copies are in IslandSpelers.h; that part has no engine in it and has a test of its own.
 #include "CoreMinimal.h"
 #include "IslandSpelers.h"
+#include "IslandSpelersPost.h"
 
 struct FWieScherm
 {
@@ -21,8 +22,29 @@ struct FWieScherm
     int Which() const { return At<int(Cards.size())?Cards[size_t(At)].id:island::spelers::Nobody; }
 };
 
+// His brother took the other controller and wants to join: the row with the faces (IslandSpelersErbij.cpp). The first one is whoever plays here.
+struct FErbijScherm
+{
+    std::vector<island::spelers::Card> Cards; bool bRoom=false, bGift=false;          // bRoom: and a plus behind them, for somebody new; bGift: he gives something
+    int At=0, Going=island::spelers::Nobody; bool bNieuw=false, bWeg=false, bHand=false, bStick=false, bSony=false;       // bHand: the other controller chooses, over a game that goes on
+    double Age=0., GoingAge=0., Moved=0.; FString Handen;
+};
+
+// Small presents between the players (IslandSpelersCadeau.cpp).
+struct FCadeau
+{
+    std::vector<island::spelers::Pakje> Had, Lies; island::spelers::Pakje Down;       // opened, waiting for him, and the one that hangs in the air or stands there
+    bool bDown=false; double Look=2., Calm=0., Got=99., Thanked=99., Sent=99.; int Model=0;      // seconds since he opened one, since somebody thanked him, since he gave one
+    island::spelers::Card From, Thanks, To; TSharedPtr<FErbijScherm> Row;            // Row: in the garage, for whom is it?
+};
+
+namespace bank { struct FErbijHand; }
 namespace wie
 {
+bool Geef(int Aan,const island::spelers::Pakje& P);                                  // into the letter box of another player (IslandSpelersPost.h)
+struct FPost { std::vector<island::spelers::Pakje> Lies; int Dank=island::spelers::Nobody; };
+FPost Post(const std::vector<island::spelers::Pakje>& Had);                          // reads the disk: not on the thread of the game
+void Gelezen(const std::vector<island::spelers::Pakje>& Had); void Dank(int Aan); bool Kaart(int Id,island::spelers::Card& C); void PostDicht();        // PostDicht: the game goes away, the postman is home
 bool Open();                                         // the folders, once. False: nobody has ever played here
 int Id();                                            // who plays, spelers::Nobody before that is known
 int Side();                                          // -1 alone, 0 the left half, 1 the right one
@@ -33,6 +55,7 @@ bool Read(FString& Text);                            // his save, or the best co
 void Keep();                                         // and the copy of this evening. On the thread of the save
 void Write(const FString& Text);                     // on that thread too
 void Note();                                         // Speler.txt
+bool Verzin(); extern bank::FErbijHand* ProefHand;             // the photographs (-IslandBroers): made-up players, and a controller that the robot holds
 void Fill(FWieScherm& W);                                  // the cards as they are now
 void Taken(FWieScherm& W);                                 // only who of them plays in the other half of the screen
 bool Away(int Id,const FString& Naam,int Kleur);     // another name or colour
@@ -45,6 +68,10 @@ bool Mijn(island::spelers::Card& C);                 // the card of who plays no
 int& Kleur(); std::string& Zelf();                   // of who plays now: they go along in his save, as the line "wie="
 bool Again(int Id);                                  // the game once more, straight into that player. False: Windows does not start it
 void HoorDicht();                                    // at the end: the thread that reads the sounds is ready before the program is torn down
+void Stil();                                         // no lines of the engine over his game (IslandSpelersKalm.cpp)
+void GeheugenBegin();                                // -BankMeet=<seconds>: what lies on the card (IslandSpelersGeheugen.cpp)
+void KalmBegin(); void KalmTik(bool bAway,bool bWaking); bool Kalm();       // the half that starts while the other one plays leaves it the card and the processor
+double Over();                                       // how many MB do not fit on the card
 int Waits();                                         // what became of it: 0 not there yet, 1 it shows its picture, -1 it fell over
 void Here();                                         // the new one: my picture is on the screen, you may go. And it waits until the old one is gone
 }

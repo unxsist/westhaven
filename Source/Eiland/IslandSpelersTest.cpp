@@ -75,6 +75,13 @@ void AIslandPilot::WieRobot(double Real)
         const auto Key=[&](const TCHAR* Name,FKey K,TFunction<bool()> Good,const TCHAR* Seen=nullptr) { Then(Name,.9,[K](double T,bool F) { if(F) P.Kept.Add(TEXT("!tap"),K.ToString()); },Good); if(Seen) Then(*FString::Printf(TEXT("foto %s"),Seen),.5,[Name1=FString(Seen)](double,bool F) { if(F) P.Kept.Add(TEXT("!foto"),Name1); },nullptr); };
         const auto Click=[&](const TCHAR* Name,EAct Act,int Value,TFunction<bool()> Good,const TCHAR* Seen=nullptr) { Then(Name,1.2,[Act,Value](double T,bool F) { if(F) P.Kept.Add(TEXT("!aim"),FString::Printf(TEXT("%d %d"),int(Act),Value)); },Good); if(Seen) Then(*FString::Printf(TEXT("foto %s"),Seen),.5,[Name1=FString(Seen)](double,bool F) { if(F) P.Kept.Add(TEXT("!foto"),Name1); },nullptr); };
         const auto See=[&](const TCHAR* Name) { Then(*FString::Printf(TEXT("foto %s"),Name),.5,[Name1=FString(Name)](double,bool F) { if(F) P.Kept.Add(TEXT("!foto"),Name1); },nullptr); };
+        // Tools/spelers/pakspelers.sh writes down how many stars each of the two saves has. They differ, so whoever gets the other one's save is found out here.
+        const auto Has=[](const TCHAR* Who) { const FString* N=P.Kept.Find(Who); return N?FCString::Atoi(**N):-1; };
+        // The wheel and "Voor papa": the black box has to know them by name, also in the package.
+        const auto Boxed=[&] {
+            Key(TEXT("het wiel"),EKeys::Tab,[this] { return Wiel.Busy() && !InMenu(); }); Key(TEXT("het wiel weer weg"),EKeys::Escape,[this] { return !Wiel.Busy() && !InMenu(); });
+            Then(TEXT("voor papa"),1.,[this](double,bool F) { if(F) PapaOpen(true); },[this] { return bPapa; }); Key(TEXT("voor papa weer weg"),EKeys::Escape,[this] { return !bPapa && !InMenu(); });
+        };
         const auto Where=[this](int At) { return [this,At] { return bWie && Wie->At==At; }; };
 
         // ---- two halves of one screen, each in a game of its own (Tools/spelers/twee.ps1 starts them, and starts one again that goes away with number 77).
@@ -113,9 +120,9 @@ void AIslandPilot::WieRobot(double Real)
             Then(TEXT("licht: niemand kwam aan zijn save"),.2,nullptr,[Held] { return Sum(Save(Held))==P.Kept.FindRef(TEXT("som1")); });
         }
         else if(bank::On() && !bank::Right()) {
-            Then(TEXT("links: zijn kaart staat vooraan"),6.,nullptr,[this,Is] { return Is(EPage::Cards) && Wie->Cards[0].id==1 && Wie->At==0; },[this] { return bWie && Wie->Age>1.6; }); See(TEXT("h1-kaarten"));
+            Then(TEXT("links: zijn kaart staat vooraan"),6.,nullptr,[this,Is,Has] { return Is(EPage::Cards) && Wie->Cards[0].id==1 && Wie->At==0 && Wie->Cards[0].stars==Has(TEXT("sterren")) && Wie->Cards.back().stars==Has(TEXT("papa")); },[this] { return bWie && Wie->Age>1.6; }); See(TEXT("h1-kaarten"));
             Key(TEXT("links: Enter"),EKeys::Enter,[Is] { return !(Is(EPage::Kids) || Is(EPage::Colours)); });
-            Then(TEXT("links: in het spel als speler 1"),200.,nullptr,[this] { return wie::Id()==1 && Game.stars==FCString::Atoi(*P.Kept.FindRef(TEXT("sterren"))); },Free); See(TEXT("h2-spel"));
+            Then(TEXT("links: in het spel als speler 1"),200.,nullptr,[this] { return wie::Id()==1 && Game.stars==FCString::Atoi(*P.Kept.FindRef(TEXT("sterren"))); },Free); See(TEXT("h2-spel")); Boxed();
             Then(TEXT("links: de andere helft is papa geworden"),400.,nullptr,[=] { return There(Done(TEXT("-rechts"))); },[=] { return There(Done(TEXT("-rechts"))); });
             Then(TEXT("links: wie speelt er"),1.6,[this](double,bool F) { if(F) WieSpeelt(); },[this,Is] { return Is(EPage::Cards) && Wie->At==0 && Wie->Cards.back().id==sp::Papa && Wie->Cards.back().taken && (Wie->Cards.size()<3 || !Wie->Cards[1].taken); }); See(TEXT("h3-papa-bezet"));
             Then(TEXT("links: papa kan hij niet zijn"),1.2,[this](double,bool F) { if(F) WieKiest(sp::Papa); },[this,Is] { return Is(EPage::Cards) && wie::Id()==1; });
@@ -123,7 +130,7 @@ void AIslandPilot::WieRobot(double Real)
             Then(TEXT("links: zegt dat hij klaar is"),.5,[=](double,bool F) { if(F) FFileHelper::SaveStringToFile(TEXT("1"),*Done(TEXT("-links"))); },nullptr);
         }
         else if(bank::On()) {
-            Then(TEXT("rechts: papa staat vooraan"),6.,nullptr,[this,Is] { return Is(EPage::Cards) && Wie->Cards[size_t(Wie->At)].id==sp::Papa; },[this] { return bWie && Wie->Age>1.6; });
+            Then(TEXT("rechts: papa staat vooraan"),6.,nullptr,[this,Is,Has] { return Is(EPage::Cards) && Wie->Cards[size_t(Wie->At)].id==sp::Papa && Wie->Cards[size_t(Wie->At)].stars==Has(TEXT("papa")); },[this] { return bWie && Wie->Age>1.6; });
             Then(TEXT("rechts: links heeft speler 1"),90.,nullptr,[this] { return bWie && Wie->Cards[0].taken; },[this] { return bWie && Wie->Cards[0].taken; }); See(TEXT("h1-bezet"));
             Then(TEXT("rechts: speler 1 kan hij niet zijn"),1.2,[this](double,bool F) { if(F) WieKiest(1); },[this,Is] { return Is(EPage::Cards) && wie::Id()==sp::Nobody; });
             Then(TEXT("rechts: naar de plus"),3.,[this](double T,bool F) { if(FMath::Frac(T/.6)<.02 || F) if(Wie->At!=2) P.Kept.Add(TEXT("!tap"),EKeys::Gamepad_DPad_Right.ToString()); },Where(2),nullptr);
@@ -131,12 +138,13 @@ void AIslandPilot::WieRobot(double Real)
             Then(TEXT("rechts: in het spel als speler 2"),250.,nullptr,[this] { return wie::Id()==2 && Game.stars==0; },Free); See(TEXT("h3-spel"));
             Then(TEXT("rechts: wie speelt er"),1.6,[this](double,bool F) { if(F) WieSpeelt(); },[this,Is] { return Is(EPage::Cards) && Wie->Cards[0].taken && !Wie->Cards[1].taken && Wie->Cards[1].id==2 && !Wie->Cards[2].taken; }); See(TEXT("h4-kaarten"));
             Then(TEXT("rechts: dan maar papa"),60.,[this](double,bool F) { if(F) WieKiest(sp::Papa); },nullptr,nullptr,true);
-            Then(TEXT("rechts: terug als papa, zonder vragen"),250.,nullptr,[this] { return wie::Id()==sp::Papa && Game.stars==1 && Sum(Save(2))!=TEXT("none"); },Free); See(TEXT("h5-papa"));
+            Then(TEXT("rechts: terug als papa, zonder vragen"),250.,nullptr,[this,Has] { return wie::Id()==sp::Papa && Game.stars==Has(TEXT("papa")); },Free); See(TEXT("h5-papa"));
+            Then(TEXT("rechts: ieder heeft nog zijn eigen save"),.2,nullptr,[=] { return Has(TEXT("papa"))!=Has(TEXT("sterren")) && Stars(Save(1))==Has(TEXT("sterren")) && Stars(Save(sp::Papa))==Has(TEXT("papa")) && Stars(Save(2))==0 && Sum(Save(2))!=TEXT("none"); });
             Then(TEXT("rechts: zegt dat hij er is"),Light.IsEmpty()?45.:1.,[=](double,bool F) { if(F) FFileHelper::SaveStringToFile(TEXT("1"),*Done(TEXT("-rechts"))); },nullptr);
         }
         else {
         // ---- the first game: his save of before has moved, and he finds his card in front.
-        Then(TEXT("de kaarten staan er"),6.,nullptr,[this,Is] { return Is(FWieScherm::EPage::Cards) && Wie->Cards.size()==2 && Wie->Cards[0].id==1 && Wie->Cards[1].id==sp::Papa && Wie->At==0 && Wie->bRoom; },[this] { return bWie && Wie->Age>1.6; });
+        Then(TEXT("de kaarten staan er"),6.,nullptr,[this,Is,Has] { return Is(FWieScherm::EPage::Cards) && Wie->Cards[0].stars==Has(TEXT("sterren")) && Wie->Cards[1].stars==Has(TEXT("papa")) && Wie->Cards.size()==2 && Wie->Cards[0].id==1 && Wie->Cards[1].id==sp::Papa && Wie->At==0 && Wie->bRoom; },[this] { return bWie && Wie->Age>1.6; });
         Then(TEXT("verhuisd, letter voor letter"),.2,nullptr,[] { return Sum(Save(1))==Sum(FPaths::ProjectSavedDir()/TEXT("Westhaven.sav")) && Sum(Save(1))!=TEXT("none") && IFileManager::Get().FileExists(*(FPaths::ProjectSavedDir()/TEXT("Spelers/1/Fotoboek/proef.txt"))); });
         See(TEXT("1-kaarten"));
         Key(TEXT("pijl naar rechts"),EKeys::Right,Where(1),TEXT("2-papa")); Key(TEXT("D naar de plus"),EKeys::D,Where(2),TEXT("3-plus")); Key(TEXT("en rond, weer vooraan"),EKeys::Right,Where(0)); Key(TEXT("A terug naar de plus"),EKeys::A,Where(2));
@@ -160,6 +168,7 @@ void AIslandPilot::WieRobot(double Real)
         Key(TEXT("Esc, gewoon verder"),EKeys::Escape,[this] { return !InMenu(); });
         Then(TEXT("nog eens"),1.,[this](double,bool F) { if(F) WieSpeelt(); },[Is] { return Is(EPage::Cards); });
         Key(TEXT("zijn eigen kaart, gewoon verder"),EKeys::Enter,[this] { return !InMenu() && wie::Id()==1; });
+        Boxed(); Then(TEXT("hij speelt nog even"),18.,nullptr,nullptr);          // under twenty seconds of play the box writes nothing
         Then(TEXT("en nog eens"),1.,[this](double,bool F) { if(F) WieSpeelt(); },[Is] { return Is(EPage::Cards); });
         Click(TEXT("klik op de plus"),EAct::WieKaart,2,[Is] { return Is(EPage::Kids); }); Click(TEXT("klik op een gezicht"),EAct::WieKaart,104,[Is,this] { return Is(EPage::Colours) && Wie->Kid==4; });
         Click(TEXT("klik op een kleur"),EAct::WieKaart,204,[Is,this] { return Is(EPage::Colours) && Wie->Kleur==4; },TEXT("9-nieuwe-kaart"));
@@ -167,6 +176,10 @@ void AIslandPilot::WieRobot(double Real)
         // ---- the second game: she has nothing yet, and nothing of him came along.
         Then(TEXT("speler 2 speelt, alles nieuw"),150.,[](double,bool F) { if(F) P.Kept.Add(TEXT("som1"),Sum(Save(1))); },[this] { return wie::Id()==2 && Game.stars==0 && Saga.xp==0 && Saga.done==0 && Game.toybox.Text().size()<4 && Game.pencil.lines.empty() && Saga.look==sp::Child(4) && Game.wens.hulp==speler::Gewoon; },[this] { return wie::Id()==2 && !bWaking && !bTitle && !bWie; });
         See(TEXT("11-nieuwe-speler"));
+        Then(TEXT("de zwarte doos van speler 1 ligt er, met het wiel en voor papa"),.2,nullptr,[] {
+            const FString Doos=FPaths::ProjectSavedDir()/TEXT("Doos"); TArray<FString> F; IFileManager::Get().FindFiles(F,*(Doos/TEXT("*_speler1.txt")),true,false); FString T; if(F.Num()!=1 || !FFileHelper::LoadFileToString(T,*(Doos/F[0]))) return false;
+            return T.Contains(TEXT("scherm wiel n=1 ")) && T.Contains(TEXT("scherm voor-papa n=1 ")) && T.Contains(TEXT("scherm spelers n=")) && T.TrimEnd().EndsWith(TEXT("einde"));
+        });
         Then(TEXT("speler 2 speelt even: een ster en een blok"),8.,[this](double T,bool F) { if(F) { bFilm=false; Cinema.bSkip=true; bDress=false; for(auto& I:Game.pickups) if(I.kind==Item::Star && !I.taken) { I.taken=true; ++Game.stars; break; } } },[Stars] { return Stars(Save(2))==1; });
         Then(TEXT("en de save van speler 1 is niet aangeraakt"),.2,nullptr,[] { return Sum(Save(1))!=TEXT("none") && Sum(Save(1))==P.Kept.FindRef(TEXT("som1")); });
         Then(TEXT("terug naar speler 1"),1.,[this](double,bool F) { if(F) { if(bDress) CloseWardrobe(); WieSpeelt(); } },[Is,this] { return Is(EPage::Cards) && Wie->Cards.size()==3 && Wie->At==1; }); See(TEXT("12-drie-kaarten"));

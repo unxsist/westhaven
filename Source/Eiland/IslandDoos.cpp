@@ -97,6 +97,7 @@ void Box::See(const Seen& now)
     calm=now.screen!=was.screen || !same || now.moved || now.reset?0.:calm+dt;
     const size_t minute=size_t(clock/60.);
     if(minute>=lateIn.size() && minute<1440) lateIn.resize(minute+1,0);
+    if(now.over>0.) { if(fullMost<=0.) fullAt=clock; fullMost=std::max(fullMost,now.over); fullFor+=std::min(now.real,Hole); }
     if(now.real>Hole) holes+=now.real;
     else if(now.real>Slow) {
         ++lates; if(minute<lateIn.size() && lateIn[minute]<65535) ++lateIn[minute];
@@ -119,6 +120,12 @@ void Box::See(const Seen& now)
         ride->time+=dt; if(!jump) ride->way+=gone;
         mapped+=dt;
         if(mapped>1.) { grid[int32_t(std::floor(now.x/Sheet)+512.)*1024+int32_t(std::floor(now.y/Sheet)+512.)]+=float(mapped); mapped=0.; }
+
+        // ---- At one place, whatever he presses
+        if(jump || std::hypot(now.x-restX,now.y-restY)>3. || std::abs(now.z-restZ)>3.) {
+            if(rests>15.) rest.Add(restX,restY,rests,clock-rests,restRide);
+            restX=now.x; restY=now.y; restZ=now.z; rests=0.; restRide=now.ride;
+        } else rests+=dt;
 
         // ---- Stuck: he asks, and nothing comes of it
         const bool asks=now.wants>.45 && !now.held && !now.aloft;
@@ -216,13 +223,14 @@ std::string Box::Text(const std::function<std::string(int)>& ride,const std::fun
         std::vector<Place> all=of.all; std::stable_sort(all.begin(),all.end(),[](const Place& a,const Place& b) { return a.sum>b.sum; });
         for(const Place& e:all) s+=Put("%s n=%d som=%.1f meest=%.1f t=%.0f x=%.0f y=%.0f rit=",word,e.n,e.sum,e.most,e.at,e.x,e.y)+name(e.ride)+(e.how.empty()?std::string():" hoe="+Word(e.how))+" | "+where(e.x,e.y)+"\n";
     };
-    list("vast",stuck); list("terug",back); list("vanzelf",self); list("klem",net); list("klap",bang); list("knal",blast); list("slip",slip); list("duw",push); list("ruk",jerk); list("schuif",shift); list("dood",dead);
+    list("vast",stuck); { Places all=rest; if(rests>15.) all.Add(restX,restY,rests,clock-rests,restRide); list("stil",all); } list("terug",back); list("vanzelf",self); list("klem",net); list("klap",bang); list("knal",blast); list("slip",slip); list("duw",push); list("ruk",jerk); list("schuif",shift); list("dood",dead);
     s+=Put("weg op=%.0f af=%.0f\n",onRoad,off);
     // Slow pictures
     s+=Put("traag n=%d\n",lates);
     if(lates) { s+="traagmin"; for(const uint16_t n:lateIn) s+=" "+std::to_string(n); s+="\n"; }
     std::vector<Late> l=late; std::sort(l.begin(),l.end(),[](const Late& a,const Late& b) { return a.ms>b.ms; });
     for(const Late& e:l) s+=Put("beeld ms=%.0f t=%.0f na=%.1f in=%s x=%.0f y=%.0f rit=",e.ms,e.at,e.since,ScreenName[int(e.screen)],e.x,e.y)+name(e.ride)+" | "+where(e.x,e.y)+"\n";
+    if(fullMost>0.) s+=Put("kaart over=%.0f s=%.0f t=%.0f\n",fullMost,fullFor,fullAt);
     for(const Down& e:down) s+=Put("landing %s t=%.0f %s=%.1f v=%.0f x=%.0f y=%.0f rit=",e.how=='z'?"zacht":e.how=='h'?"hard":e.how=='k'?"knal":"bijna",e.at,e.how=='d'?"hoog":"daalt",e.sinks,e.speed,e.x,e.y)+name(e.ride)+" | "+where(e.x,e.y)+"\n";
     std::vector<Ride> r=rides; std::sort(r.begin(),r.end(),[](const Ride& a,const Ride& b) { return a.time>b.time; });
     for(size_t i=0;i<r.size() && i<40;i++) s+="rit "+name(r[i].id)+Put(" n=%d s=%.0f km=%.2f\n",r[i].times,r[i].time,r[i].way*.001);

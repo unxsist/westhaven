@@ -43,6 +43,7 @@ struct Yule
         double rest=0.;
         bool his=false; double tx=0.,ty=0.;                // from the Kerstman to him: it comes down there, and opens when he gets to it
         double flight=0.,fx=0.,fy=0.,fz=0.,tz=0.;          // thrown to a roof ahead of him: so many seconds on its way, from there to there
+        int van=-1;                                        // from this player, his brother (IslandSpelersCadeau.cpp); -1: from the Kerstman
     };
     std::vector<Gift> gifts;
     static constexpr int MostGifts=36;
@@ -50,6 +51,8 @@ struct Yule
     double pause=0.;
     double lastX=0.,lastY=0.,lastZ=0.;                     // where the last one came down
     void Drop(Game& g);
+    bool Cadeau(Game& g,int van);                          // from his brother: under a parachute, down in front of him. False: there is no room for it here
+    int gaf=-1;                                            // he opened that one just now: who gave it
     void Aim(const Game& g,Gift& gift) const;              // which roof ahead of him it goes to, if there is one
 
     // The houses that got one: their roof edges are hung with lights. Which roof, and since when.

@@ -2,6 +2,7 @@
 #include "IslandInner.h"
 #include "IslandWagens.h"
 #include "IslandWagensPet.h"
+#include "IslandView.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -257,7 +258,7 @@ void Show::Press(Game& g)
             train[size_t(i)].vz=2.6;
         }
     }
-    if(d.loop) { loop=0.; loopZ=p.z; loopV=std::max(p.speed,g.Ride().drive.top*.62); }
+    if(d.loop && (g.wens.oud || !Loop(g))) { loop=0.; loopZ=p.z; loopV=std::max(p.speed,g.Ride().drive.top*.62); beside=Framing{}; }
     if(d.up>0. && !g.Aloft()) {
         if(g.Sailing()) { p.vz=std::max(p.vz,d.up*.72); }
         else if(!g.airborne) { p.vz=d.up; g.airborne=true; g.motion.chassis.nod=g.motion.chassis.rock=0.; }
@@ -375,18 +376,48 @@ void Show::Blow(Game& g,const Row& w,double dt)
     });
 }
 
+// How long the round is: about three seconds of flying, for a fast one as well.
+static double Round(const Game& g,double v) { return std::clamp(v*2.5,60.,g.wens.oud?150.:380.); }
+bool Show::Loop(Game& g)
+{
+    if(loop>=0. || !g.Flying() || !g.airborne || g.roll>0.) return false;
+    const Pose& p=g.Player();
+    const double v=std::max(p.speed,g.Ride().drive.top*.62),r=Round(g,v)/inner::Tau,half=.5*std::max(g.Ride().width,g.Ride().length);
+    if(p.z-std::max(0.,g.Floor(p.x,p.y,p.z))<5.) return false;
+    // It needs the air over it, and what lies under the way out must not be higher than the way in.
+    for(int k=0;k<16;k++) {
+        const double a=k*inner::Tau/16.,d=r*std::sin(a),x=p.x+std::cos(p.yaw)*d,y=p.y+std::sin(p.yaw)*d,z=p.z+r*(1.-std::cos(a));
+        if(z>865. || Terrain(x,y)+4.>z || g.Obstructed(x,y,z-1.,half,3.)) return false;
+    }
+    loop=0.; loopZ=p.z; loopV=v;
+    // From where the whole round is to be seen, nearly behind him.
+    sight::Point ring[8]; for(int k=0;k<8;k++) { const double a=k*inner::Tau/8.; ring[k]={p.x+std::cos(p.yaw)*r*std::sin(a),p.y+std::sin(p.yaw)*r*std::sin(a),p.z+r*(1.-std::cos(a))}; }
+    beside=Framing{};
+    // The lens stays as high as it was: so it looks up at it.
+    const double rest=p.z+7.*std::clamp(std::max(g.Ride().length/7.6,g.Ride().width/12.5),.82,5.2);
+    for(double way:{1.,-1.}) {
+        // Half behind him still, as near as it can be with the whole round in it.
+        Framing f; f.hold=true; f.x=p.x; f.y=p.y; f.z=p.z+r; f.yaw=Wrap(p.yaw+way*.6);
+        for(f.away=1.7*r+2.*half;f.away<260.;f.away*=1.08) { f.tilt=std::asin(std::clamp((f.z-rest)/f.away,-.4,.6)); if(sight::Shows(f,ring,8)) break; }
+        const double ex=f.x-f.away*std::cos(f.yaw),ey=f.y-f.away*std::sin(f.yaw);
+        if(beside.hold && (Terrain(ex,ey)>rest-3. || g.Obstructed(ex,ey,rest,1.5,2.))) continue;
+        beside=f; if(way>0. && Terrain(ex,ey)<rest-3. && !g.Obstructed(ex,ey,rest,1.5,2.)) break;
+    }
+    return true;
+}
+
 // A looping: round once, nose up, and out again exactly as he went in.
 bool Show::Looping(Game& g,double dt)
 {
     if(loop<0.) return false;
     Pose& p=g.fleet[g.active];
     const Row* w=Of(g.Ride());
-    if(!w || !w->deed.loop || !g.airborne) { loop=-1.; height=0.; return false; }
-    const double round=std::clamp(loopV*2.5,60.,150.);             // metres along the way
+    if(g.wens.oud?!w || !w->deed.loop || !g.airborne:!g.Flying() || !g.airborne) { loop=-1.; height=0.; return false; }
+    const double round=Round(g,loopV);                             // metres along the way
     // Slower over the top, as it is.
     const double pace=loopV*(1.-.28*std::sin(loop*.5)*std::sin(loop*.5));
     loop+=pace/round*inner::Tau*dt;
-    if(loop>=inner::Tau) { loop=-1.; height=0.; p.speed=loopV; p.vz=0.; return false; }
+    if(loop>=inner::Tau) { loop=-1.; height=0.; p.speed=loopV; p.vz=0.; if(!g.wens.oud) { g.aloft.lift=g.aloft.nod=0.; g.stuurhand.vlucht.Stays(g,loopZ); } return false; }
     const double c=std::cos(loop),s=std::sin(loop);
     // Move() takes it ahead by its speed: what the looping goes less than that is taken off here.
     p.speed=loopV;
@@ -394,7 +425,8 @@ bool Show::Looping(Game& g,double dt)
     p.z+=pace*s*dt; p.vz=0.;
     height=round/inner::Tau*(1.-c);
     p.pitch+=(0.-p.pitch)*(1.-std::exp(-dt*4.)); p.bank+=(0.-p.bank)*(1.-std::exp(-dt*6.));
-    g.framing.range=std::max(g.framing.range,16.*std::sin(loop*.5));
+    if(g.wens.oud) g.framing.range=std::max(g.framing.range,16.*std::sin(loop*.5));
+    else if(loop<4.9 && beside.hold) { g.framing=beside; }        // the picture stands still beside it, and is behind him again when he comes out
     return true;
 }
 

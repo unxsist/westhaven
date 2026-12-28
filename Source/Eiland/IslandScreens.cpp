@@ -2,6 +2,7 @@
 // level, everything he wins, the race, and the words under the opening film.
 #include "IslandPaint.h"
 #include "IslandSamenGame.h"
+#include "IslandBlokShow.h"
 
 using namespace island;
 
@@ -146,9 +147,9 @@ void FSketch::Tale()
     }
     // ---- In the water: up and down.
     if(G.Swimming() && L.WordsTime<=0.) {
-        const bool Below=G.Under()>.35;
+        const bool Below=G.Under()>.35; const double Lift=Pawn->BlokShow->Ruimte();
         const auto Go=[&](const TCHAR* Button,Dash::Part Picture,double X,FLinearColor Tone,double Turn,bool Rat) {
-            Card(X,H-60.,206.,62.,Tone,31.); Key(Button,X-90.+KeyWide(Button,38.)*.5,H-61.,38.); Mark(Picture,X+(Rat?20.:44.),H-74.+Beat*2.,96.,88.,Turn); if(Rat) Mark(Dash::Play::MouseRight,X+80.,H-62.,36.,46.);
+            Card(X,H-60.-Lift,206.,62.,Tone,31.); Key(Button,X-90.+KeyWide(Button,38.)*.5,H-61.-Lift,38.); Mark(Picture,X+(Rat?20.:44.),H-74.-Lift+Beat*2.,96.,88.,Turn); if(Rat && Lift<1.) Mark(Dash::Play::MouseRight,X+80.,H-62.,36.,46.);
         };
         if(Below) Go(Pad?TEXT("A"):TEXT("Spatie"),Dash::Play::Swimmer,X0-112.,White,-12.,false);
         Go(Pad?TEXT("B"):TEXT("C"),Dash::Play::Diver,X0+(Below?112.:0.),Lemon,18.,!Pad);

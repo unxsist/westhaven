@@ -84,7 +84,7 @@ struct PC : Disk
     std::shared_ptr<void> Claim(const std::string& path) override
     {
         // Twice in the same game is a no as well.
-        static std::atomic_flag door; static std::set<std::string> own;          // no std::mutex: with an older msvcp140.dll on the PC that falls over
+        static std::atomic_flag door; static std::set<std::string>& own=*new std::set<std::string>;          // (never cleared away: whoever holds a claim when the game closes gives it back after everything static has gone) no std::mutex: with an older msvcp140.dll on the PC that falls over
         struct Hold { Hold() { while(door.test_and_set()) {} } ~Hold() { door.clear(); } }; const Hold hold;
         if(own.count(path)) return nullptr;
         const auto keep=[&](auto give) { own.insert(path); return std::shared_ptr<void>(new int(0),[path,give](void* p) { const Hold hold2; give(); own.erase(path); delete static_cast<int*>(p); }); };

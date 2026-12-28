@@ -92,7 +92,7 @@ int main()
         names.insert(s.name); Check(Paper(s.x,s.y,60.),s.name,s.x,s.y);
         const double z=Surface(s.x,s.y);
         // A boat starts on the water, and a rig and a ship stand in it. Everything else has land under it.
-        const std::string name=s.name; const bool afloat=s.sort==Sort::Boat || s.sort==Sort::Heli || name=="Waterval" || name=="Grot" || name=="Regenboogbaai";     // a landing stage, a ledge of stone and the round deck of the fishing hamlet
+        const std::string name=s.name; const bool afloat=s.sort==Sort::Boat || s.sort==Sort::Heli || name=="Waterval" || name=="Grot" || name=="Regenboogbaai" || name=="Blokkeneiland";     // a landing stage, a ledge of stone, the round deck of the fishing hamlet, and blocks
         if(!afloat && z<-.9) { std::printf("  %s: %.1f m deep\n",s.name,-z); Check(false,"a place on land that lies in the water",s.x,s.y); }
         // From above the map says the same as the place itself.
         const Look c=At(*bare,s.x,s.y); if(std::abs(Terrain(s.x,s.y))>.8) Check((c.n>127)==(Terrain(s.x,s.y)>0.),s.name,s.x,s.y);

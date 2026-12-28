@@ -1,5 +1,6 @@
 #include "IslandOutline.h"
 #include "IslandRail.h"
+#include "IslandShape.h"
 #include "IslandTraffic.h"
 #include <algorithm>
 #include <cmath>
@@ -232,6 +233,54 @@ template<class See> void Tracks(const Game& g,const Outline& o,const Pose& p,con
 
 namespace
 {
+// A road tunnel through a hill. Its wall is the mountain itself, and that only stopped the middle of a ride: a lorry drove on with half of itself in the rock, where no
+// camera sees it. So his sides meet it as well, from one mouth to the other.
+struct Shaft { std::vector<Waypoint> line; std::vector<double> half; double high=0.,x0=1.e9,y0=1.e9,x1=-1.e9,y1=-1.e9; };
+const std::vector<Shaft>& Shafts()
+{
+    static const std::vector<Shaft> all=[] {
+        std::vector<Shaft> out;
+        for(const shape::Hall& h:shape::Halls()) if(!h.cave) {
+            Shaft s; s.line=h.line; s.half=h.half; for(double a:h.high) s.high=std::max(s.high,a);
+            for(size_t i=0;i<s.line.size();i++) { const double e=s.half[i]+8.; s.x0=std::min(s.x0,s.line[i].x-e); s.x1=std::max(s.x1,s.line[i].x+e); s.y0=std::min(s.y0,s.line[i].y-e); s.y1=std::max(s.y1,s.line[i].y+e); }
+            out.push_back(s);
+        }
+        return out;
+    }();
+    return all;
+}
+// Metres to the wall (below zero: that far into the rock), the way back to the middle, and how high the floor lies. In front of a mouth there is no wall.
+double Room(const Shaft& s,double x,double y,double& nx,double& ny,double& floor)
+{
+    double best=-1.e9; bool out=false;
+    for(size_t i=0;i+1<s.line.size();i++) {
+        const Waypoint &p=s.line[i],&q=s.line[i+1]; const double dx=q.x-p.x,dy=q.y-p.y,u=((x-p.x)*dx+(y-p.y)*dy)/std::max(1.e-9,dx*dx+dy*dy),t=std::clamp(u,0.,1.);
+        const double ax=p.x+dx*t-x,ay=p.y+dy*t-y,a=std::hypot(ax,ay),room=s.half[i]+(s.half[i+1]-s.half[i])*t-a;
+        if(room<=best) continue;
+        best=room; out=(i==0 && u<0.) || (i+2==s.line.size() && u>1.); floor=p.z+(q.z-p.z)*t; nx=ax/std::max(1.e-6,a); ny=ay/std::max(1.e-6,a);
+    }
+    return out?1.e9:best;
+}
+// The tunnel he is in with his middle, if he is in one.
+const Shaft* ShaftOf(const Pose& p)
+{
+    for(const Shaft& s:Shafts()) if(p.x>s.x0 && p.x<s.x1 && p.y>s.y0 && p.y<s.y1) { double nx,ny,floor=0.; const double in=Room(s,p.x,p.y,nx,ny,floor); if(in>-1. && in<1.e8 && p.z>floor-2. && p.z<floor+s.high) return &s; }
+    return nullptr;
+}
+template<class See> void Sides(const Shaft& s,const Outline& o,const Pose& p,const Pose& was,See&& see)
+{
+    const Frame now(p),then(was);
+    for(int r=0;r<o.count;r++) for(int i=0;i<o.rims[r].count;i++) {
+        const Rim& rim=o.rims[r]; const int j=(i+1)%rim.count,bits=std::clamp(int(std::hypot(rim.x[j]-rim.x[i],rim.y[j]-rim.y[i])/1.5),1,10);
+        for(int k=0;k<bits;k++) {
+            const double t=double(k)/bits,a=rim.x[i]+(rim.x[j]-rim.x[i])*t,b=rim.y[i]+(rim.y[j]-rim.y[i])*t; Dent d; double floor=0.,mx,my;
+            d.x=now.X(a,b); d.y=now.Y(a,b); d.deep=-Room(s,d.x,d.y,d.nx,d.ny,floor);
+            if(d.deep<=0. || Terrain(d.x,d.y)<p.z+1.5) continue;                       // (beside the mouth the hill is still low)
+            const double bx=then.X(a,b),by=then.Y(a,b); d.was=std::max(0.,-Room(s,bx,by,mx,my,floor)); if(d.was>0. && Terrain(bx,by)<was.z+1.5) d.was=0.;
+            see(d);
+        }
+    }
+}
 // A quay, the side of a canal, a cliff: the land itself, standing up out of the water. A boat meets that with its whole side, like a wall,
 // and not only when its middle is there. On a beach the bow may slide up, but never into land that is higher than a man above the water.
 constexpr double Side=.7,Deck=1.9;                       // so far above the water steep land is in the way of the hull, and any land
@@ -317,6 +366,7 @@ double Buried(const Game& g,Vehicle ride,const Pose& p,int* wall)
     });
     Tracks(g,o,p,p,[&](const Dent& d) { if(d.deep>deep) { deep=d.deep; if(wall) *wall=-1; } });
     if(g.KindOf(ride)==Kind::Boat && Ashore(p,o.reach)) Banks(o,p,p,[&](const Dent& d) { if(d.deep>deep) { deep=d.deep; if(wall) *wall=-1; } });
+    if(const Shaft* s=g.wens.oud || g.KindOf(ride)==Kind::Boat?nullptr:ShaftOf(p)) Sides(*s,o,p,p,[&](const Dent& d) { if(d.deep>deep) { deep=d.deep; if(wall) *wall=-1; } });
     return deep;
 }
 
@@ -700,7 +750,8 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
         comes();
         if(std::abs(aground)>.6) { stuck=std::max(stuck,.4); twist+=(clearing*1.5-twist)*(1.-std::exp(-dt*6.)); }
     };
-    if(!many && !rails && !shore) { beach(); return; }
+    const Shaft* const shaft=g.wens.oud || g.Sailing()?nullptr:ShaftOf(was);
+    if(!many && !rails && !shore && !shaft) { beach(); return; }
     const double stiff=4.*o.round;                                       // rather aside than round: the wheel stays his
     // Really wedged, and he is trying: two seconds of gas without getting a metre further, while he steers, goes to and fro or sits between two things. A child
     // that cannot get away is worse than a bumper in a hedge, so for as long as it lasts the sides give, slowly and at most this much.
@@ -724,6 +775,7 @@ void Crash::Contour(Game& g,const Pose& was,const Control& c,double dt)
             }
         }
         if(rails) Tracks(g,o,p,was,see);
+        if(shaft) Sides(*shaft,o,p,was,see);
         // (Where he comes down onto land in a jump he is over it, not against it.)
         if(shore) Banks(o,p,was,[&](const Dent& d) { if(!g.airborne || (d.was<.3 && Terrain(d.x,d.y)>was.z+Side)) see(d); });
     };

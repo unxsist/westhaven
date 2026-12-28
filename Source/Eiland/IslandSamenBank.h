@@ -28,6 +28,7 @@ FIntRect Place();                                  // of this half, in points of
 island::samen::Halves* Shared();                   // may be null
 
 void Pretend(int Sort);                            // for a photograph, where nobody holds one: 1 of the Xbox sort, 2 of the PlayStation 4, 3 of the 5
+void Calm(bool bOn);                               // the pools of a half that wakes while the other one plays (IslandSpelersKalm.cpp)
 void Picture();                                    // what half a card can carry (see Tools/samen/meet2.ps1)
 void Begin();                                      // before there is a window (IslandSamenBank.cpp, at the start of the module)
 void Loaded(double Part);                          // how far the island is built
@@ -41,5 +42,10 @@ bool Leave(bool bPress,bool bDown,double Dt);      // the button of a controller
 double Leaving();                                  // how far that is, for the picture
 int Stopped();                                     // how often one of them pressed for it: once, good night (IslandMorgen.h); again, at once
 bool Starter(FString& Program);                    // the program that puts two of them side by side, if it is there
-bool StartTogether();                              // out of a game that runs already: it becomes the left half
+bool StartTogether(const FString& Links=FString(),const FString& Rechts=FString());      // out of a game that runs already: it becomes the left half. With words for each of the two: who plays there
+struct FErbijHand { uint16 Press=0; double X=0., Open=0.; bool bSony=false; };
+bool Erbij(FErbijHand& Out);                       // his brother took another controller and pressed: he wants to join, and this is what he does (one game only)
+void ErbijMag(bool bOn);                           // may he now? Not at the title, nor while something wakes
+void ErbijDicht(bool bIk=false);                   // the row is gone. bIk: it was the same child, with another controller
+FString Handen();                                  // which device each of the two holds, for -Handen=
 }
