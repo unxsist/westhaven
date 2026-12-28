@@ -5,6 +5,7 @@
 // walks on (the models themselves have no collision). No engine types: the pilot only copies the result into the
 // camera component, and Tests/Camera.cpp plays for hours with it through his house, the ship, the city and the hills.
 #include "IslandSim.h"
+#include "IslandShape.h"
 #include "IslandTraffic.h"
 #include <algorithm>
 #include <cmath>
@@ -140,9 +141,20 @@ inline double Touch(const Crate& c,const Point& a,const Point& d,double grow)
     }
     return within?1.:in;                               // whoever is inside of it is not stopped by it
 }
-// Inside a railway tunnel: how high the ground is there. `room` is what has to stay free of its walls.
+// Inside a cave or the tunnel of a road: the same, with the floor that somebody at that height stands on. (Without this the lens took the top of the hill for the ground
+// there, and sat in his roof from one mouth to the other.)
+inline bool Grottoes=true;              // Game::wens.oud: the picture as it was in package 8, to compare
+inline bool Grotto(const Point& p,double room,double& ground)
+{
+    constexpr double Rock=1.e6; if(!Grottoes) return false;
+    const double f=shape::Below(p.x,p.y,p.z,Rock); if(f>=Rock) return false;
+    if(room>0.) for(const double d:{-room,room}) if(shape::Below(p.x+d,p.y,p.z,Rock)>=Rock || shape::Below(p.x,p.y+d,p.z,Rock)>=Rock) return false;
+    ground=f; return true;
+}
+// Inside a tunnel: how high the ground is there. `room` is what has to stay free of its walls.
 inline bool Tube(const Point& p,double room,double& ground)
 {
+    if(Grotto(p,room,ground)) return true;
     double s=0.,side=0.,z=0.;
     if(!RailNear(p.x,p.y,Rail::Bore-room,s,side,z)) return false;
     const RailSpan* r=RailSpanAt(s);
@@ -351,6 +363,7 @@ private:
     Swivel turn,nod,bow,tip,lean;
     double ease=1.,wish=0.,wishing=0.,tumbled=9.,railYaw=1.e9,hauls=0.,pitched=9.,turning=0.,wasYaw=0.;
     // Where he is, smoothed
+    double airy=0.;                      // 0 to 1: beside a looping
     Track x,y,z,heap,over,tail;          // `heap` and `over`: how much higher for the land; `tail`: the height of the lens itself
     Point spot;
     Vehicle ride=Foot;

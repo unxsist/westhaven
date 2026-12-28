@@ -1,5 +1,6 @@
 // Everything that flies: planes, helicopters, the balloon, the flying car and the parachute. No engine types.
 #include "IslandInner.h"
+#include "IslandStrook.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -70,12 +71,15 @@ void Game::Fly(const Control& c,double dt)
     const Handling craft=Ride().drive;
     const wing::Frame f=wing::FrameOf(Ride());
     const double gas=std::clamp(c.go,0.,1.), brake=std::clamp(c.brake,0.,1.);
-    const double steer=std::clamp(c.steer,-1.,1.);
+    double steer=std::clamp(c.steer,-1.,1.);
     const bool freeInput=std::abs(steer)>.19 || std::abs(c.up)>.2 || c.boost;
     const bool story=active==Aircraft;
     if (freeInput || brake>.05) guided=false;
-    if (story && airborne && !touchedDown && !freeInput && !autoLand && p.x>198. && p.x<392. &&
-        std::abs(p.y)<40. && std::abs(Wrap(p.yaw))<.32 && brake<.1) guided=true;
+    // Everything about the first flight is counted from where the first strip of the list begins (IslandStrook.h), so it moves along with the airfield.
+    constexpr double From=strook::Strips[0].x0,Middle=strook::Strips[0].y0;
+    if (story && airborne && !touchedDown && !freeInput && !autoLand && p.x>From+510. && p.x<From+704. &&
+        std::abs(p.y-Middle)<40. && std::abs(Wrap(p.yaw))<.32 && brake<.1) guided=true;
+    handje::Vlucht& air=stuurhand.vlucht;                  // the height he chose, and the way down onto a strip (IslandHulpVlucht.cpp)
     // The first flight is flown for him: rings along the way must not stretch the landing.
     const double rush=padBoost>0. && !guided && !autoLand?.35:0.;
     const double full=craft.top*(1.+.6*boost+rush+kindness), power=1.09*craft.power+boost*15.+rush*50.;
@@ -92,25 +96,28 @@ void Game::Fly(const Control& c,double dt)
         // Rolling out: the brakes bite at speed and let it come to a stop gently.
         else {
             // After the first flight a car stands waiting further along the strip: it brakes as hard as it takes to stop before it.
-            const bool first=story && touchedDown && p.x>500. && p.x<600.;
-            const double firm=first?std::min(24.,p.speed*p.speed*.5/std::max(1.,600.-p.x)):0.;
+            const bool first=story && touchedDown && p.x>From+812. && p.x<From+912.;
+            const double firm=first?std::min(24.,p.speed*p.speed*.5/std::max(1.,From+912.-p.x)):0.;
             p.speed=Approach(p.speed,goal,(goal>0.?12.:std::max(firm,wing::Wheels(p.speed)))*dt);
         }
         aloft.turn+=(steer*1.55*craft.agility/(1.+std::abs(p.speed)*.012)-aloft.turn)*(1.-std::exp(-dt*9.));
         p.yaw=Wrap(p.yaw+aloft.turn*dt);
         aloft.roll=aloft.nod=aloft.lift=0.;
+        air.Rest();
         // It only leaves the ground when he wants it to: rolling out with the throttle closed it stays down, however fast.
         if (p.speed>craft.top*(Ride().wagen?Ride().wagen->lift:.37) && (gas>.04 || c.up>.2) && brake<.05 && !guided && pause<=0. && c.up>-.2) { airborne=true; sound=Cue::Lift; flightTime=0.; aloft.touch=0.; p.vz=.7; aloft.lift=3.; }
         if (!airborne) return;
     }
     // ---- In the air
-    const bool helped=guided || autoLand || brake>.04;
+    const bool lands=!wens.oud && air.Land(*this,c,dt);
+    if(lands) steer=air.steer;
+    const bool helped=guided || autoLand || brake>.04 || lands;
     double under=Floor(p.x,p.y,p.z);
     if(under>p.z+.5) under=Terrain(p.x,p.y);                // a bridge overhead
     const double high=std::max(0.,p.z-std::max(0.,under)-.13);
     // Landing for him it comes down steeply and slowly, and near the ground so slowly that nothing it meets there is a bang.
     const double slowest=craft.top*.33+(std::min(15.,craft.top*.33)-craft.top*.33)*inner::Ease((34.-high)/22.);
-    const double goal=autoLand || brake>.03?slowest:guided?craft.top*(.56+(1.-.56)*std::clamp((546.-p.x)/120.,0.,1.))*std::max(gas,.56):gas>.04?full*gas:craft.top*.56;
+    const double goal=lands?std::max(air.speed,slowest):autoLand || brake>.03?slowest:guided?craft.top*(.56+(1.-.56)*std::clamp((From+858.-p.x)/120.,0.,1.))*std::max(gas,.56):gas>.04?full*gas:craft.top*.56;
     if(aloft.touch>0.) p.speed=Approach(p.speed,0.,wing::Wheels(p.speed)*dt);
     else if(goal>p.speed) pull(goal);
     else p.speed=Approach(p.speed,goal,(helped?20.:std::min(12.,1.5+.38*(p.speed-goal)))*dt);
@@ -121,12 +128,14 @@ void Game::Fly(const Control& c,double dt)
 
     // Where he wants it to go, as metres a second up.
     double lift=0.;
-    if (guided) lift=std::clamp((Ground+std::max(0.,(536.-p.x)*.2)-p.z)*2.2,-19.,7.);
+    if (guided) lift=std::clamp((Ground+std::max(0.,(From+848.-p.x)*.2)-p.z)*2.2,-19.,7.);
+    else if (lands) lift=air.lift;
     else if (autoLand || brake>.04) lift=-17.;
+    else if (!wens.oud) lift=air.Lift(*this,c,gas<=.08?0.:Ground+((p.x<From-8. || p.x>From+1032. || std::abs(p.y-Middle)>130.)?218.:64.),dt);
     else if (std::abs(c.up)>.08) lift=c.up*24.;
     else {
         // With the throttle open it finds a good height by itself; gliding it stays where it is. Hills it always clears.
-        const double cruise=gas<=.08?-1.e3:(p.x< -320. || p.x>720. || std::abs(p.y)>130.)?218.:64.;
+        const double cruise=gas<=.08?-1.e3:(p.x<From-8. || p.x>From+1032. || std::abs(p.y-Middle)>130.)?218.:64.;
         double wanted=Ground+cruise;
         double over=0.;                      // what it takes to clear whatever stands in the way
         const double stride=std::max(45.,p.speed*.9);
@@ -145,6 +154,9 @@ void Game::Fly(const Control& c,double dt)
     if(!helped && aloft.touch<=0.) lift=std::min(lift,lift*carries-(gas>.5 && c.up>-.2?2.5:9.)*(1.-carries));
     // Near the ground the air under the wings holds it up: it floats, and comes down softly. Not when he dives at it with the throttle open.
     if(lift<0. && (helped || gas<.5 || aloft.touch>0.)) lift=std::max(lift,-(1.2+(helped?.95:.8)*high));
+    if(air.wants) { air.wants=false; if(wagens.Loop(*this)) { sound=Cue::Lift; return; } }
+    // The sea does not get it: with wheels under it, or with the gas open, it skims on.
+    if(!wens.oud && !guided && !(autoLand && !lands) && !(Floats(active) && gas<.25)) lift=std::max(lift,air.Sea(*this));
     const double grip=std::clamp(p.speed*p.speed/(.3*craft.top*craft.top),.35,1.2);
     const double quick=high<45. && lift<0.?std::max(3.6,f.quick):f.quick;         // the flare comes in time, also for a big one
     const double asked=std::clamp((lift-p.vz)*quick*(helped?1.35:1.),-f.pull*(high<30. && lift>-20.?1.2:1.),f.pull*grip*(high<25.?1.4:1.));
@@ -165,7 +177,7 @@ void Game::Fly(const Control& c,double dt)
         aloft.roll=0.; banked=steer*.7;
     } else {
         double want=steer*f.bank*(high<6.?.4:1.);
-        if(guided) want=std::clamp(Wrap(std::atan2(-p.y,std::max(12.,540.-p.x))-p.yaw)*1.4,-.3,.3);
+        if(guided) want=std::clamp(Wrap(std::atan2(Middle-p.y,std::max(12.,From+852.-p.x))-p.yaw)*1.4,-.3,.3);
         if(aloft.touch>0.) want=0.;
         aloft.roll+=((want-p.bank)*f.roll*f.roll-1.75*f.roll*aloft.roll+rough*1.9*wing::Gusts(time*1.3,2.9))*dt;
         p.bank+=aloft.roll*dt;
@@ -175,7 +187,7 @@ void Game::Fly(const Control& c,double dt)
     const double turn=.89*craft.agility*pace*(.82*banked+.18*steer);
     aloft.turn+=(turn-aloft.turn)*(1.-std::exp(-dt*12.));
     p.yaw=Wrap(p.yaw+(guided?0.:aloft.turn)*dt);
-    if (guided) p.yaw=Approach(p.yaw,std::atan2(-p.y,std::max(12.,540.-p.x)),dt*.82);
+    if (guided) p.yaw=Approach(p.yaw,std::atan2(Middle-p.y,std::max(12.,From+852.-p.x)),dt*.82);
     // The wind takes it along a little.
     const Breeze wind=Wind(high);
     const double loose=helped?0.:.2*inner::Ease((high-8.)/40.);

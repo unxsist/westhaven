@@ -134,6 +134,7 @@ private:
     double Been(double ago) const;
     double Brace(const Game& g,const Mover& p,double off,double low) const;      // how hard his eyes brake before a landing, m/s2; 0: nothing to brace for
     bool braces=false;
+    bool looped=false; double floats=0.,rises=0.,nose=0.,wing=0.,plain=0.;   // a looping begins: how much higher his eyes still come, and how fast; how it lay; and how straight the way out is
     static constexpr int Trail=48,Looks=7; static constexpr double Every=.055;
     Point trail[Trail]; int trails=0;          // x: how long ago, z: how high the ride was
     double high=0.,rise=0.;                    // how fast the ride goes up, smoothed

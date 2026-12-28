@@ -294,8 +294,10 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR,int)
         for(int i=0;i<2 && !ending;i++) if(!alive[i]) {
             DWORD how=0; GetExitCodeProcess(game[i].process,&how);
             char said[80]; std::snprintf(said,sizeof said,"%s has gone, code %08lx",i?"right":"left",how); Note(said);
-            // Closed in the ordinary way: that was the end for both. Fallen over: once more, and the other one does not notice.
-            if(!how || game[i].starts>=3 || t-game[i].began<6.) { ending=true; deadline=t+50.; both->stop=1; break; }
+            // Closed in the ordinary way: that was the end for both. Fallen over: once more, and the other one does not notice. Somebody else wants to play
+            // in this half: it starts again as often as they like.
+            const bool other=how==Halves::Again; if(other) game[i].starts=0;
+            if(!how || game[i].starts>=3 || (!other && t-game[i].began<6.)) { ending=true; deadline=t+50.; both->stop=1; break; }
             both->half[i].ready=0; both->half[i].loaded=0; both->half[i].pid=0; both->half[i].slot=0; both->half[i].window=0;
             if(!blind && opened) splash->Cover(i);
             Start(game[i],i,exe,server,job,blind);

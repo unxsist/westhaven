@@ -4,6 +4,7 @@
 #include "IslandPotloodShow.h"
 #include "IslandSamenGame.h"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
@@ -13,15 +14,15 @@ using namespace island;
 
 namespace
 {
-const TCHAR* const Screens[]={TEXT("pause"),TEXT("places"),TEXT("garage"),TEXT("map"),TEXT("wardrobe"),TEXT("together"),TEXT("film"),TEXT("toybox"),TEXT("pencil")};
-constexpr int Solid=(1<<6)-1;          // the ones that hold the game still, without the film
+const TCHAR* const Screens[]={TEXT("pause"),TEXT("places"),TEXT("garage"),TEXT("map"),TEXT("wardrobe"),TEXT("together"),TEXT("film"),TEXT("toybox"),TEXT("pencil"),TEXT("wheel"),TEXT("weather"),TEXT("papa"),TEXT("players")};
+constexpr int Solid=((1<<6)-1)|15<<9;   // the ones that have his hands, without the film: three presses, or holding, always end them
 FString Named(int Mask) { FString S; for(int i=0;i<int(UE_ARRAY_COUNT(Screens));i++) if(Mask>>i&1) S+=(S.IsEmpty()?TEXT(""):TEXT("+"))+FString(Screens[i]); return S.IsEmpty()?FString(TEXT("the world")):S; }
 struct FWay { int Was=0,Presses=0,Fewest=99; double Held=0.,Lost=0.; bool bActive=true,bKnown=false; } Way;
 }
 
 int AIslandPilot::ScreensOpen() const
 {
-    return int(bHelp)|int(bBrowse)<<1|int(bGarage)<<2|int(bMap)<<3|int(bDress)<<4|int(bSamen)<<5|int(bFilm)<<6|int(Game.toybox.open)<<7|int(Game.pencil.open)<<8;
+    return int(bHelp)|int(bBrowse)<<1|int(bGarage)<<2|int(bMap)<<3|int(bDress)<<4|int(bSamen)<<5|int(bFilm)<<6|int(Game.toybox.open)<<7|int(Game.pencil.open)<<8|int(Wiel.Ring.open)<<9|int(Wiel.bSky)<<10|int(bPapa)<<11|int(bWie)<<12;
 }
 
 // Everything shut, whatever state it was in. Nothing of his world changes by it.
@@ -31,7 +32,8 @@ void AIslandPilot::ShutAll(const TCHAR* Why)
     Game.used=-1;
     if(bGarage) BrowseGarage(0.,0,0,false,false,true);
     if(bDress) CloseWardrobe();
-    bGarage=bDress=bHelp=bBrowse=bMap=bSamen=false; Lore.bPin=false;
+    if(bWie && Wie->Page!=FWieScherm::EPage::Going) WieSluit();
+    bGarage=bDress=bHelp=bBrowse=bMap=bSamen=bPapa=false; WielShut(); Lore.bPin=false;
     if(Samen) { Samen->Book.bOpen=false; Samen->Hand.bRow=false; }
     Game.toybox.open=Game.pencil.open=false;
     RestartProgress=0.; ButtonAge=0.; Way.Presses=0; Way.Fewest=99; Way.Held=0.;

@@ -97,6 +97,7 @@ private:
     bool flew=false;
     double held=0.,stuck=0.,lost=0.,still=0.,idle=4.,since=0.,wait=0.,again=0.,side=1.,sideClock=0.,heading=0.,hurry=0.,bark=0.,nextDig=40.,nextShow=45.,nextBark=3.,happy=0.,look=0.,glance=0.,walked=0.,dodge=0.,heed=0.,away=0.,tick=0.,edgeX=0.,edgeY=0.,edge=0.,legClock=0.,best=0.,bored=0.;
     double goX=0.,goY=0.,goZ=0.,aimX=0.,aimY=0.,aimZ=0.;
+    double walled=0.;                           // how long it stands in something solid
     bool posed=false; double blocked=0.;        // he stands still, and it has a place where he can see it; how long it has been trying
     bool direct=false, sitsBy=false, inside=false, swims=false, offered=false;
     double nextChase=20.,seeX=0.,seeY=0.,seeZ=0.;
