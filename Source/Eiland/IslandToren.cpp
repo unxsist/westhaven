@@ -21,7 +21,7 @@ Toren::V Toren::Down(int lane,double u)
 Toren::V Toren::Drop(int side,double u,double force)
 {
     // A bow of water: steep out of the hose, over the middle at its highest. With little force it does not get there.
-    const double s=side?1.:-1.,reach=.25+.75*force,k=std::clamp(u,0.,1.); return {GateX,s*(GateY-2.4)*(1.-k*reach),Nozzle+(High-Nozzle)*force*(1.-(1.-k)*(1.-k))};
+    const double s=side?1.:-1.,reach=.25+.75*force,k=std::clamp(u,0.,1.); return {GateX,LineY+s*(GateY-2.4)*(1.-k*reach),Nozzle+(High-Nozzle)*force*(1.-(1.-k)*(1.-k))};
 }
 
 void Toren::Stand(Game& g)
@@ -50,7 +50,7 @@ void Toren::Stand(Game& g)
     Floor(X-38.8,Y+13.6,1.9,2.2,Below+.13,.3);                                                              // the thick mat it ends on
     for(double u:{.47,.66}) { const V p=Down(0,u),q=Down(1,u); Wall(p.x,(p.y+q.y)*.5,.55,1.5,p.z-1.,Below-.2); }                                                                                                           // what holds it up
     // The two engines, each at its own side of the runway.
-    for(double s:{-1.,1.}) Wall(GateX,s*(GateY+.4),1.42,3.8,Below+3.2,Below-.2);
+    for(double s:{-1.,1.}) Wall(GateX,LineY+s*(GateY+.4),1.42,3.8,Below+3.2,Below-.2);
     g.spots.push_back({Button,X,Y-2.62,Deck,-PI_*.5,1.5}); g.spots.push_back({Radio,X+2.15,Y-1.45,Deck,-.60,1.3}); g.spots.push_back({Glass,X-2.6,Y-5.75,Deck,-2.0,1.4});
 }
 
@@ -81,13 +81,13 @@ void Toren::Step(Game& g,double dt)
         Track& w=tracks[who]; const V was=w.at; const bool known=w.known; w.at=now; w.known=true; w.quiet=std::max(0.,w.quiet-dt); if(!known || dt<=0.) return;
         const double vx=(now.x-was.x)/dt,vy=(now.y-was.y)/dt,pace=std::hypot(vx,vy); if(pace>260.) return;                 // it was put somewhere else
         // Through the gate.
-        if((was.x-GateX)*(now.x-GateX)<=0. && was.x!=now.x && std::abs(now.y)<GateY-3. && now.z<High-1. && Force()>.55 && w.quiet<=0.) { w.quiet=2.5; ++through; Tell(Say::Through,GateX,now.y,now.z,through,his); }
+        if((was.x-GateX)*(now.x-GateX)<=0. && was.x!=now.x && std::abs(now.y-LineY)<GateY-3. && now.z<High-1. && Force()>.55 && w.quiet<=0.) { w.quiet=2.5; ++through; Tell(Say::Through,GateX,now.y,now.z,through,his); }
         // Close past the glass.
         const double dx=now.x-X,dy=now.y-Y,dz=now.z-(Deck+2.),d=std::sqrt(dx*dx+dy*dy+dz*dz); if(flies && pace>17. && d<27. && dx*vx+dy*vy>=0. && w.quiet<=0.) { w.quiet=5.; ducks=0.; ++past; Tell(Say::Past,now.x,now.y,now.z,past,his); if(past%3==0 && his) Open(g,true); }
     };
     Looks(8,{p.x,p.y,p.z},true,rides && g.Flying() && g.airborne);
     for(size_t i=0;i<8;i++) { if(i<g.werf.others.size()) { const auto& o=g.werf.others[i]; Looks(i,{o.x,o.y,o.z},false,o.z>Below+8.); } else tracks[i].known=false; }
     // He comes in to land: then they do it by themselves, once in a while.
-    if(rides && g.airborne && g.Flying() && rests<=0. && p.z<Below+60. && std::abs(p.y)<45. && std::abs(p.x-GateX)<420. && std::abs(p.x-GateX)>60.) { const double way=(GateX-p.x)*std::cos(p.yaw); if(way>0. && std::abs(std::sin(p.yaw))<.3 && p.speed>12.) Open(g,true); }
+    if(rides && g.airborne && g.Flying() && rests<=0. && p.z<Below+60. && std::abs(p.y-LineY)<45. && std::abs(p.x-GateX)<420. && std::abs(p.x-GateX)>60.) { const double way=(GateX-p.x)*std::cos(p.yaw); if(way>0. && std::abs(std::sin(p.yaw))<.3 && p.speed>12.) Open(g,true); }
 }
 }

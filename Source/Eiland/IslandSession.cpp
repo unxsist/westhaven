@@ -162,7 +162,7 @@ void AIslandPilot::PlaySession(double Dt)
         };
         Sky(Climate::Sunny,11.);
         Then(TEXT("zoeken"),60.,[=,this](double T,bool F) {
-            if(F) Put(-300.+Beside,-30.-Beside,Ground,0.);
+            if(F) Put(at::VX(-300.)+Beside,at::VY(-30.)-Beside,Ground,0.);
             if(!Samen) return;
             const auto& Line=Samen->Link;
             if(T>2.5 && !Line.In() && Line.found.here && !Line.Wants() && !Taps.Num() && !TapsOld.Num()) { UE_LOG(LogTemp,Display,TEXT("SAMEN_BUTTON after %.1f s"),T); Tap(EKeys::U); }
@@ -172,7 +172,7 @@ void AIslandPilot::PlaySession(double Dt)
         Together(TEXT("tel een")); Then(TEXT("zien"),4.,[](double,bool) {}); Peek(TEXT("zien"),3.,1);
         Together(TEXT("tel twee")); Then(TEXT("lopen"),6.,[=](double T,bool) { Hold(EKeys::W,T<5.4); Hold(EKeys::LeftShift,T>3.); Hold(EKeys::A,T>4. && T<4.6); });
         for(const double When:{1.2,2.4,3.6,4.8}) Peek(TEXT("lopen"),When,1);
-        Then(TEXT("auto"),1.,[=,this](double,bool F) { if(F) { Put(-300.-(Part-1)*9.,Part==1?-2.:-6.,Ground,0.); Game.Summon(Part==1?21:8); Pose At1=Game.Player(); At1.x=-300.-(Part-1)*9.; At1.y=Part==1?-2.:-6.; At1.yaw=0.; Game.fleet[Game.active]=At1; UpdateWorld(0.); } });
+        Then(TEXT("auto"),1.,[=,this](double,bool F) { if(F) { Put(at::VX(-300.)-(Part-1)*9.,at::VY(Part==1?-2.:-6.),Ground,0.); Game.Summon(Part==1?21:8); Pose At1=Game.Player(); At1.x=at::VX(-300.)-(Part-1)*9.; At1.y=at::VY(Part==1?-2.:-6.); At1.yaw=0.; Game.fleet[Game.active]=At1; UpdateWorld(0.); } });
         Together(TEXT("tel drie")); Then(TEXT("rijden"),8.,[=](double T,bool) { Hold(EKeys::W,T<6.); Hold(EKeys::S,T>6.4); });
         for(const double When:{1.5,3.,4.5,6.}) Peek(TEXT("rijden"),When,1);
         // The second one gets out and rides along with the first.
@@ -184,7 +184,7 @@ void AIslandPilot::PlaySession(double Dt)
         });
         for(const double When:{2.4,4.5,6.5,11.6}) Peek(TEXT("mee"),When,1);
         // On foot beside each other: a hug from the row of pictures, and then a fight with snowballs or water, each from behind his own bales.
-        Then(TEXT("samen te voet"),1.6,[=,this](double,bool F) { if(F) { Put(-300.+(Part-1)*1.5,-60.,Ground,Part==1?0.:PI); } });
+        Then(TEXT("samen te voet"),1.6,[=,this](double,bool F) { if(F) { Put(at::VX(-300.)+(Part-1)*1.5,at::VY(-60.),Ground,Part==1?0.:PI); } });
         Together(TEXT("tel vijf")); Then(TEXT("knuffel"),8.,[=](double T,bool) { if(Part==1) { if(At(T,.6)) Tap(EKeys::U); if(At(T,1.8)) Tap(EKeys::E); } });
         for(const double When:{1.4,2.6,3.4,4.6}) Peek(TEXT("knuffel"),When,1);
         Then(TEXT("gevecht"),34.,[=,this](double T,bool F) {
@@ -211,13 +211,13 @@ void AIslandPilot::PlaySession(double Dt)
     } else if(Show==12) {
         // For the first time through his own eyes, and from his own seat: in the street by day, in a wet night, and high up in a bus. PACE_TABLE says for
         // each of them how long the longest picture stayed; what the waking (IslandReady.cpp) forgot to make beforehand shows up here.
-        Then(TEXT("zet neer"),2.,[=,this](double,bool F) { if(F) { Put(-300.,-6.,Ground,0.); Game.weather.Set(Climate::Sunny,13.); } });
+        Then(TEXT("zet neer"),2.,[=,this](double,bool F) { if(F) { Put(at::VX(-300.),at::VY(-6.),Ground,0.); Game.weather.Set(Climate::Sunny,13.); } });
         Then(TEXT("eigen ogen"),4.,[=,this](double T,bool) { if(At(T,.5) && !OwnEyes.wish) Tap(EKeys::Q); Look(T>1.5 && T<3.?1.4:0.,0.); if(At(T,3.6) && OwnEyes.wish) Tap(EKeys::Q); }); Peek(TEXT("eigen ogen"),1.4,1);
         const auto Seat=[&](const TCHAR* Name,int Model,Climate Sort,double Hour) {
             Then(TEXT("zet neer"),2.5,[=,this](double,bool F) {
                 if(!F) return;
-                Put(-300.,0.,Ground,0.); Game.weather.Set(Sort,Hour); Game.Summon(Model);
-                Pose Me=Game.Player(); Me.x=-300.; Me.y=0.; Me.yaw=0.; Game.fleet[Game.active]=Me; UpdateWorld(0.);
+                Put(at::VX(-300.),JumpY,Ground,0.); Game.weather.Set(Sort,Hour); Game.Summon(Model);
+                Pose Me=Game.Player(); Me.x=at::VX(-300.); Me.y=JumpY; Me.yaw=0.; Game.fleet[Game.active]=Me; UpdateWorld(0.);
             });
             Then(Name,6.,[=,this](double T,bool) { if(At(T,.5) && !OwnSeat.Wants(Game)) Tap(EKeys::Q); Hold(EKeys::W,T>2.5 && T<4.5); Hold(EKeys::S,T>4.6 && Game.Player().speed>.5); }); Peek(Name,2.4,1);
         };

@@ -593,7 +593,6 @@ public:
     bool Wijzers_();
     bool Landing_(const Haven& Bay,int Nth);
     bool Uitzicht_(double X,double Y,double Heading,bool Glass);
-    void Avenue();
     void Spanned(const RoadSpan& S);
     void Fence_(const FVector& A,const FVector& B,double Tall,double Thick=.4,double Low=-1.e9);
     void Wall_(const FVector& At,double Heading,double HalfX,double HalfY,double Top);
@@ -667,15 +666,15 @@ public:
     void Dress(UMeshComponent* Model,AIslandPilot::FRig* Rig=nullptr,int Tint=0xe82118,int Contrast=0xf4f4f0,bool Imported=false);
     int Formation=0;
     // The stunt park is kept clear of trees, rocks and grass.
-    static bool InPark(double X,double Y) { return X> -1446. && X< -726. && Y>9. && Y<114.; }
+    static bool InPark(double X,double Y) { return X>at::PX(-1446.) && X<at::PX(-726.) && Y>at::PY(9.) && Y<at::PY(114.); }
     // Later additions that need open ground: the airliner's apron and the fire station's yard.
     // Set while a clearing is being planted on purpose: its own trees and palms may stand in it.
     bool bPlanting=false;
     int Species=-1;               // what the next tree is, or -1 when the ground decides
     static bool Cleared(double X,double Y) {
-        return (FMath::Abs(X-(JumboX-16.))<68. && Y>19. && Y<94.) ||
+        return (FMath::Abs(X-(JumboX-16.))<68. && Y>at::VY(19.) && Y<at::VY(94.)) ||
                (FMath::Abs(X-StationX)<36. && Y>StationY-36. && Y<StationY+12.) ||
-               (X>-676. && X<-538. && Y>46. && Y<233.) || (X>-540. && X<-436. && Y>138. && Y<222.) || (X>-540. && X<-508. && Y>82. && Y<127.) ||       // the fair, De Draak and the log ride
+               (X>at::KX(-676.) && X<at::KX(-538.) && Y>at::KY(46.) && Y<at::KY(233.)) || (X>at::KX(-540.) && X<at::KX(-436.) && Y>at::KY(138.) && Y<at::KY(222.)) || (X>at::KX(-540.) && X<at::KX(-508.) && Y>at::KY(82.) && Y<at::KY(127.)) ||       // the fair, De Draak and the log ride
                // The far corners: the whole circuit island, the farm's fields, the castle, the beach and the summit.
                FVector2D((X-CircuitX)/400.,(Y-CircuitY)/245.).SizeSquared()<1. ||
                FVector2D((X-FarmX)/268.,(Y-FarmY)/168.).SizeSquared()<1. ||
@@ -683,6 +682,7 @@ public:
                (X>FallX-4. && X<FallX+206. && FMath::Abs(Y-FallY-(X-FallX)*.18)<9.) ||
                FVector2D((X-VillageX)/(RailX+12.),(Y-VillageY)/(RailY+12.)).SizeSquared()<1. ||
                FVector2D(X-SummitX,Y-SummitY).SizeSquared()<60.*60. ||
+               (X>at::VX(-645.) && X<at::VX(905.) && FMath::Abs(Y-JumpY)<23.) ||                        // the runway and the run-up to it
                Reserved(X,Y) || Dieren::Wei(X,Y,6.) || Work::Yard(X,Y) || Work::Acre(X,Y,2.) || dino::Near(X,Y) ||           // the island of the dinosaurs has a jungle of its own
                (X>BeachX-178. && X<BeachX+122. && Y>BeachY-92. && Y<BeachY+172. && dorp::Landzij(X-BeachX,Y-BeachY)<34.);
     }
@@ -699,7 +699,7 @@ public:
     void Platform();                   // IslandPlekRig.inl
     void RocketShow();                 // IslandPlekRuimte.inl
     void AirShow();                    // IslandPlekLucht.inl
-    void WerfField();                  // IslandWerfVeld.inl
+    void WerfField(); void AirStrip();   // IslandWerfVeld.inl
     void ControlTower(double X,double Y,int Which);
     void Torch(double X,double Y,double Z,double High);
     void Lands();
@@ -790,8 +790,13 @@ public:
             for(const auto& Each:Slow) if(!FCString::Strcmp(Each.Key,Name)) return Each.Value;
             return .1;
         };
+        // Every step throws the dice it always threw, whatever the steps before it took: so nothing changed its looks when the airfield, the stadium and the fair moved (27 December 2026).
+        // A step that is not named goes on with the dice of the one before.
+        const TPair<const TCHAR*,int32> Dice[]={{TEXT("Stadium"),-1136181066},{TEXT("Village"),-1117857010},{TEXT("Region"),1361121984},{TEXT("Water"),-2054374254},{TEXT("Paddock"),-1357541343},{TEXT("Airfield"),998471850},
+            {TEXT("Farm"),-1836218742},{TEXT("OldTown"),-205288386},{TEXT("Harbour"),602244202},{TEXT("RocketBase"),1742027964},{TEXT("Residences"),-1106324179},{TEXT("Storyland"),-287238716}};
         double All=0.,Done=0.,Drawn=Began; for(const FStep& Each:Steps) All+=Weight(Each.Name);
         for(const FStep& Each:Steps) {
+            for(const auto& Throw:Dice) if(!FCString::Strcmp(Throw.Key,Each.Name)) Random=FRandomStream(Throw.Value);
             const double At=FPlatformTime::Seconds(); (this->*Each.Do)(); const double Now=FPlatformTime::Seconds(),Took=Now-At; if(Took>.15) Long+=FString::Printf(TEXT(" %s %.2f"),Each.Name,Took);
             Done+=Weight(Each.Name); if(Now-Drawn>.3) { Pawn->ShowLoading(.12+.5*Done/All); Drawn=FPlatformTime::Seconds(); }
         }
@@ -1421,6 +1426,9 @@ void FIslandBuilder::Zuid() {}
 
 void FIslandBuilder::Roadway()
 {
+    // Everything here belongs to the airfield, which lies on an island of its own since 27 December: written in the coordinates of the old island, set down through VX and VY.
+    using namespace island::at;
+    const double Line=JumpY;                         // the middle of the runway
     auto RoadStrip=[&](double X,double Y,double Length,double Width,double Angle) {
         Put(Box,Road,{X,Y,2.95},{Length,Width,.18},FRotator(0.,Angle,0.));
         for (double i=-Length*.5+5.;i<Length*.5-2.;i+=10.) {
@@ -1428,197 +1436,136 @@ void FIslandBuilder::Roadway()
             Put(Box,White,{X+i*FMath::Cos(A),Y+i*FMath::Sin(A),3.051},{4.,.20,.02},FRotator(0.,Angle,0.));
         }
     };
-    RoadStrip(-534.,0.,180.,15.4,0.);
-    RoadStrip(-326.,0.,62.,15.4,0.);
-    RoadStrip(-500.,-7.,190.,13.,90.);   // as far as the avenue: beyond it lies the hill
-    RoadStrip(-453.,83.,107.,12.,0.);
-    RoadStrip(-404.,91.,25.,12.,90.);
-    RoadStrip(130.,-90.,1270.,23.4,0.);
-    RoadStrip(130.,83.,1270.,14.,0.);
-    for(double X:{-329.,-65.,180.,466.,650.}) RoadStrip(X,-4.,177.,13.,90.);
-    RoadStrip(633.,0.,166.,18.,0.);
-    RoadStrip(111.,0.,487.,14.,0.);
+    RoadStrip(VX(-534.),Line,180.,15.4,0.);          // the run-up to the great jump
+    RoadStrip(VX(-326.),Line,62.,15.4,0.);           // where he comes down, and on to the runway
+    RoadStrip(VX(-500.),VY(-41.),67.,13.,90.);       // the yard of the fire station
+    RoadStrip(-404.,91.,25.,12.,90.);                // to the pier in the harbour at home
     for (double Side:{-1.,1.}) {
-        Put(Box,0xcac9be,{-534.,Side*6.86,3.055},{180.,.16,.025});
+        Put(Box,0xcac9be,{VX(-534.),Line+Side*6.86,3.055},{180.,.16,.025});
         for (int i=0;i<98;i++) {
-            const double X=-612.+i*3.13;
-            if ((X> -445. && X< -349.) || FMath::Abs(X+500.)<12. || FMath::Abs(X+329.)<9.) continue;
-            Wall(X,Side*7.75,3.09,.55,3.86);
+            const double Was=-612.+i*3.13,X=VX(Was);
+            if (Was> -445. || (Side<0. && FMath::Abs(Was+500.)<12.)) continue;
+            Wall(X,Line+Side*7.75,3.09,.55,3.86);
             Weak(Brittle::Barrier,[&]{
-                Put(Barrier,0,{X,Side*7.75,3.04},{2.,1.,.98},FRotator(0,Side>0?0:180,0));
-                if (i%4==0) Put(Box,0xca732b,{X-.32,Side*7.56,3.75},{.14,.06,.12});
+                Put(Barrier,0,{X,Line+Side*7.75,3.04},{2.,1.,.98},FRotator(0,Side>0?0:180,0));
+                if (i%4==0) Put(Box,0xca732b,{X-.32,Line+Side*7.56,3.75},{.14,.06,.12});
             },LastWall());
             if (i%8==0) Weak(Brittle::Lamp,[&]{
-                Put(Cylinder,0x59636a,{X,Side*8.42,7.36},{.15,.15,8.72});
-                Put(Cylinder,Grey,{X,Side*7.11,11.67},{.1,.1,2.85},FRotator(0,0,90));
-                Put(Box,Ink,{X,Side*5.82,11.64},{.46,1.23,.14});
-                Put(Box,White,{X,Side*5.82,11.56},{.39,1.06,.04},FRotator::ZeroRotator,false);
-                Lantern({X,Side*5.82,11.4},FLinearColor(1.f,.78f,.5f),620.,.42);
+                Put(Cylinder,0x59636a,{X,Line+Side*8.42,7.36},{.15,.15,8.72});
+                Put(Cylinder,Grey,{X,Line+Side*7.11,11.67},{.1,.1,2.85},FRotator(0,0,90));
+                Put(Box,Ink,{X,Line+Side*5.82,11.64},{.46,1.23,.14});
+                Put(Box,White,{X,Line+Side*5.82,11.56},{.39,1.06,.04},FRotator::ZeroRotator,false);
+                Lantern({X,Line+Side*5.82,11.4},FLinearColor(1.f,.78f,.5f),620.,.42);
             });
         }
         for (int i=0;i<92;i++) {
-            const double X=Random.FRandRange(-655.,-328.),Y=Side*Random.FRandRange(13.,74.);
-            if (FMath::Abs(X+500.)<14. || FMath::Abs(X+329.)<12. || X> -347. || (X>-503. && X<-448. && FMath::Abs(Y)<20.)) continue;
+            const double Was=Random.FRandRange(-655.,-328.),Off=Side*Random.FRandRange(13.,74.),X=VX(Was),Y=Line+Off;
+            if (FMath::Abs(Was+500.)<14. || Was> -347. || (Was>-503. && Was<-448. && FMath::Abs(Off)<20.) || OnRoad(X,Y)) continue;
             if (i%4) Tree(X,Y,Random.FRandRange(6.,17.));
             else if(Terrain(X,Y)>2.6) Palm(X,Y,Random.FRandRange(.88,1.66));
         }
-        for(int j=0;j<8;j++) if(j<5) Palm(-611.+j*22.,Side*10.6,Random.FRandRange(1.02,1.66));
+        for(int j=0;j<5;j++) Palm(VX(-611.+j*22.),Line+Side*10.6,Random.FRandRange(1.02,1.66));
         for (int i=0;i<1700;i++) {
-            const double X=Random.FRandRange(-630.,-313.),Y=Side*Random.FRandRange(8.3,25.);
-            if (FMath::Abs(X+500.)<9. || FMath::Abs(X+329.)<9. || Terrain(X,Y)<2.6) continue;
+            const double Was=Random.FRandRange(-630.,-313.),X=VX(Was),Y=Line+Side*Random.FRandRange(8.3,25.);
+            if ((Side<0. && FMath::Abs(Was+500.)<9.) || Terrain(X,Y)<2.6 || OnRoad(X,Y)) continue;
             const double Z=Terrain(X,Y);
             if (i%13==0) Put(Shrub,0,{X,Y,Z-.09},FVector(Random.FRandRange(.6,1.46)),FRotator(0,i*31.,0));
             else Put(Grass,0,{X,Y,Z-.02},FVector(Random.FRandRange(1.7,3.3)),FRotator(0,i*33.,0));
         }
     }
-    for(double Side:{-1.,1.}) {
-        // Blue wayfinding signs at the fork to the mountain road and harbor.
-        const double Y=Side*8.46;
-        for(double K:{-1.,1.}) Put(Cylinder,Grey,{-520.,Y+K*1.43,4.79},{.095,.095,3.54});
-        Put(Box,White,{-520.,Y,6.32},{.19,4.92,1.58});
-        Put(Box,0x12416a,{-520.11,Y,6.32},{.065,4.77,1.44});
-        Label(Side<0.?TEXT("Bergpas"):TEXT("Haven"),{-520.18,Y-Side*.51,6.32},.72);
-        Put(Box,White,{-520.19,Y+Side*1.48,6.32},{.018,1.04,.106});
-        for(double K:{-1.,1.}) Put(Box,White,{-520.19,Y+Side*1.84,6.32+K*.15},{.02,.52,.11},FRotator(0,0,K*Side*40.));
-    }
     const double Run=JumpEnd-JumpStart;
     const double Slope=FMath::RadiansToDegrees(FMath::Atan2(JumpRise,Run));
     const double Mid=(JumpStart+JumpEnd)*.5;
     const double L=FMath::Sqrt(JumpRise*JumpRise+Run*Run);
-    Put(Box,Road,{Mid,0.,Ground+JumpRise*.5-.3},{L,20.,.76},FRotator(Slope,0,0));
+    Put(Box,Road,{Mid,Line,Ground+JumpRise*.5-.3},{L,20.,.76},FRotator(Slope,0,0));
     for (int i=0;i<13;i++) {
-        const double X=JumpStart+Run*(i+.5)/13.,Z=Surface(X,0.);
+        const double X=JumpStart+Run*(i+.5)/13.,Z=Surface(X,Line);
         // Each step ends below the asphalt at its own low side, or it shows as a dark rib across the ramp.
         const double Step=Z-Ground-JumpRise/26.-.26;
-        if(Step>.1) Put(Box,Concrete,{X,0.,Ground+Step*.5},{Run/13.+.03,19.94,Step});
+        if(Step>.1) Put(Box,Concrete,{X,Line,Ground+Step*.5},{Run/13.+.03,19.94,Step});
         for(double Side:{-1.,1.}) {
-            Put(Box,0x545e62,{X,Side*7.65,Z+.17},{.13,.14,1.04});
-            if (i%3==0) Put(Box,Yellow,{X,Side*7.65,Z+.67},{.19,.18,.17});
+            Put(Box,0x545e62,{X,Line+Side*7.65,Z+.17},{.13,.14,1.04});
+            if (i%3==0) Put(Box,Yellow,{X,Line+Side*7.65,Z+.67},{.19,.18,.17});
         }
     }
     for (double Side:{-1.,1.}) {
-        Put(Box,0x848887,{Mid,Side*7.65,Ground+JumpRise*.5+.58},{L,.21,.33},FRotator(Slope,0,0));
-        Put(Box,0xe2b04c,{Mid,Side*6.86,Ground+JumpRise*.5+.14},{L,.18,.038},FRotator(Slope,0,0));
+        Put(Box,0x848887,{Mid,Line+Side*7.65,Ground+JumpRise*.5+.58},{L,.21,.33},FRotator(Slope,0,0));
+        Put(Box,0xe2b04c,{Mid,Line+Side*6.86,Ground+JumpRise*.5+.14},{L,.18,.038},FRotator(Slope,0,0));
     }
-    for (double X:{-187.,462.}) {
-        const double Span=X<0.?250.:320.;
-        // The asphalt and its paint: WerfField (IslandWerfVeld.inl). No posts where the taxiways come onto the runways.
-        for(double dx=-Span*.5;dx<=Span*.5;dx+=12.) for(double S:{-1.,1.}) {
-            if(S<0. && (X>0.?FMath::Abs(X+dx-Werf::TurnX)<17.:FMath::Abs(FMath::Abs(dx)-92.)<13.)) continue;
-            if(S<0. && FMath::Abs(X+dx-Windhal::X)<11.) continue;      // the way in to the wind hall
-            Weak(Brittle::Bollard,[&]{
-                Put(Cylinder,Ink,{X+dx,S*19.,3.35},{.32,.32,.7});
-                Put(Sphere,Yellow,{X+dx,S*19.,3.74},{.46,.46,.36},FRotator::ZeroRotator,false);
-                Lantern({X+dx,S*19.,3.9},FLinearColor(1.f,.72f,.2f),0.,.3);
-            });
-        }
+    // Yellow posts along the runway. None where a taxiway comes onto it, none in the way in to the wind hall. The asphalt and its paint: WerfField (IslandWerfVeld.inl).
+    for(double Was=werfgrond::RunwayA;Was<=werfgrond::RunwayB;Was+=12.) for(double S:{-1.,1.}) {
+        const double X=VX(Was);
+        if(S<0. && (FMath::Abs(X-Werf::TurnX)<17. || FMath::Abs(FMath::Abs(Was+187.)-92.)<13. || FMath::Abs(Was-352.)<13. || FMath::Abs(X-Windhal::X)<11.)) continue;
+        Weak(Brittle::Bollard,[&]{
+            Put(Cylinder,Ink,{X,Line+S*19.,3.35},{.32,.32,.7});
+            Put(Sphere,Yellow,{X,Line+S*19.,3.74},{.46,.46,.36},FRotator::ZeroRotator,false);
+            Lantern({X,Line+S*19.,3.9},FLinearColor(1.f,.72f,.2f),0.,.3);
+        });
     }
     // Hangars and a control tower beside the take-off strip.
     Hangars();
-    Label(TEXT("WESTHAVEN    /    AIRFIELD"),{-290.,-54.,11.6},1.42);
-    // The hall between the second strip and the avenue, the stand of the plane and everything on the apron: WerfField (IslandWerfVeld.inl).
-    ControlTower(-268.,43.,1);
+    Label(TEXT("WESTHAVEN    /    AIRFIELD"),{VX(-290.),VY(-54.),11.6},1.42);
+    // The hall between the runway and the road, the stand of the plane and everything on the apron: WerfField (IslandWerfVeld.inl).
+    ControlTower(VX(-268.),VY(43.),1);
     for (double S:{-1.,1.}) {
         for(int i=0;i<40;i++) {
-            double X=-309.+i*6.12;
+            const double X=VX(-309.+i*6.12);
             if(S<0. && FMath::Abs(X-Windhal::X)<13.) continue;         // wide open before the wind hall: from the runway he sees the door and walks straight in
             Weak(Brittle::Fence,[&]{
-                Put(Cylinder,0x44484a,{X,23.5*S,3.8},{.092,.092,1.57});
-                for (double V:{3.49,4.14,4.56}) Put(Box,Grey,{X,23.5*S,V},{6.13,.037,.039});
+                Put(Cylinder,0x44484a,{X,Line+23.5*S,3.8},{.092,.092,1.57});
+                for (double V:{3.49,4.14,4.56}) Put(Box,Grey,{X,Line+23.5*S,V},{6.13,.037,.039});
             });
         }
     }
-    for (double Z:{26.,32.}) Put(Cylinder,White,{-268.,43.,Z},{21.,21.,1.1});
-    Put(Cylinder,Red,{-268.,43.,35.},{.5,.5,6.});
-    Put(Sphere,Red,{-268.,43.,38.},{1.,1.,1.},FRotator::ZeroRotator,false);
+    for (double Z:{26.,32.}) Put(Cylinder,White,{VX(-268.),VY(43.),Z},{21.,21.,1.1});
+    Put(Cylinder,Red,{VX(-268.),VY(43.),35.},{.5,.5,6.});
+    Put(Sphere,Red,{VX(-268.),VY(43.),38.},{1.,1.,1.},FRotator::ZeroRotator,false);
 }
 
 void FIslandBuilder::Village()
 {
-    // Open city blocks on both sides of the cross-island road: shops and small offices.
-    static const TCHAR* Lots[]={TEXT("building/flats_1960_walkup_a"),TEXT("building/shop_1890_corner_a"),TEXT("building/flats_2000_infill_a"),TEXT("building/cinema_1935_a"),TEXT("building/pub_1935_roadhouse_a"),
-        TEXT("building/house_2005_town_a"),TEXT("building/bank_1890_a"),TEXT("building/flats_2035_infill_a"),TEXT("building/post_1905_a"),TEXT("building/building_2050_market_a"),TEXT("building/flats_2000_row_a"),
-        TEXT("building/library_1905_a"),TEXT("building/tower_2000_glass_b"),TEXT("building/building_2050_apartments_a"),TEXT("building/garage_1930_a"),TEXT("building/flats_2035_row_a"),TEXT("building/office_1968_curtain_b")};
-    int Nth=0;
-    for(int i=0;i<10;i++) for(int j:{-2,-1,1,2}) {
-        if(i==8 || i==9 || (i==4 && j<0)) continue;
-        // The last row stands beside the cross street at 180, not on it.
-        const double X=i==7?202.:-38.+i*32., Y=j*31.+(FMath::Abs(j)==2?j*1.5:0.);
-        const TCHAR* Lot=Lots[(Nth*5+2)%UE_ARRAY_COUNT(Lots)];
-        Put(Box,0x93918a,{X,Y,2.99},{28.,27.,.2});
-        // A deep one steps back from the avenue.
-        const double Out=FMath::Abs(j)==2?FMath::Max(0.,Footprint(Lot).Y*.5-10.2):0.;
-        Centre(Lot,X,Y-FMath::Sign(double(j))*Out,Ground+.08,FMath::Abs(j)==1?(j>0?-90.:90.):(j>0?90.:-90.));
-        if(Nth%3==0) StreetLight(X+15.,Y+(j>0?-13.:13.),j>0?-90.:90.,1,Ground);
-        Nth++;
-    }
+    using namespace island::at;
+    // The village at home: the houses that stood between the two runways, now along the Brink, the Tuinlaan and the way to the harbour (IslandDorpThuis.inl).
+    #include "IslandDorpThuis.inl"
+    // The houses of the village choose their faces for themselves: the towns after it do not look at them, or streets he knows would get other houses.
+    const auto Count=Swapped.size();
+    const TArray<FVector> Plots=Homestead(); Swapped.resize(Count);
     for(int i=0;i<3600;i++) {
         const double X=Random.FRandRange(-702.,880.),Y=Random.FRandRange(-544.,526.),Z=Terrain(X,Y);
-        if (FMath::Abs(Y-242.)<17. || FMath::Abs(X+680.)<16. || FMath::Abs(X+141.)<14. || Z<2.8 || FMath::Abs(Y)<119. || (X< -474. && X> -521. && Y> -236.) ||
-            (X< -300. && X> -545. && Y>0. && Y<234.)) continue;
-        if (X>=-500. && X<=340.) {
-            const double T=(X+500.)/840.;
-            if (FMath::Abs(Y+90.+242.*FMath::Sin(T*PI)-27.*FMath::Sin(4.*T*PI))<14.) continue;
-        }
+        if (Z<2.8 || FMath::Abs(Y)<119. || OnRoad(X,Y) || (X< -300. && X> -545. && Y>0. && Y<234.)) continue;
+        bool bRoom=true; for(const FVector& Plot:Plots) bRoom&=FVector2D(X-Plot.X,Y-Plot.Y).SizeSquared()>FMath::Square(Plot.Z+4.);
+        if(!bRoom) continue;
         const double H=Random.FRandRange(7.,20.);
         if (Z>28. && i%4==0)
             Put(Rock,0,{X,Y,Z-.75},{1.25,1.25,3.8},FRotator(0,i*67.,0));
         else Tree(X,Y,H,i%4==0);
     }
+    // Trees along both edges of the airfield.
     for (double Side:{-1.,1.}) for(int i=0;i<91;i++) {
-        const double X=-308.+i*11.;
-        if (X< -95. || FMath::Abs(X+65.)<13. || FMath::Abs(X-180.)<12. ||
-              FMath::Abs(X-466.)<12. || FMath::Abs(X-650.)<13.) continue;
-        Tree(X,Side*Random.FRandRange(102,112),Random.FRandRange(8,16));
-        if (X>214. && X<620. && FMath::Abs(X-466.)>14.) {
-            const double Far=Random.FRandRange(43,72),Tall=Random.FRandRange(6,14);
-            if(Side>0. || X<360.) Tree(X,Side*Far,Tall);                 // not on the apron
-        }
+        const double Was=-308.+i*11.;
+        if (Was< -95. || (Side<0. && Was>330. && Was<640.)) continue;            // open before the hall: cars drive up there
+        const double X=VX(Was),Y=VY(Side*Random.FRandRange(102,112)),Tall=Random.FRandRange(8,16);
+        if(!OnRoad(X,Y) ) Tree(X,Y,Tall);
     }
-    // The airliner's apron north of the second strip, with a lead-in line to the runway.
+    // The airliner's apron north of the runway, with a lead-in line to it.
     {
-        const double X=JumboX-16.;
-        Put(Box,werfgrond::Plaat,{X,55.5,2.93},{132.,73.,.2});           // its lines: SM_WerfVerfStand2
+        const double X=JumboX-16.,Y=VY(55.5);
+        Put(Box,werfgrond::Plaat,{X,Y,2.93},{132.,73.,.2});           // its lines: SM_WerfVerfStand2
         for(int i=0;i<=11;i++) for(double S:{-1.,1.}) {
             Weak(Brittle::Bollard,[&]{
-                Put(Cylinder,Ink,{X-66.+i*12.,55.5+S*36.6,3.3},{.3,.3,.6});
-                Put(Sphere,0x3d8bff,{X-66.+i*12.,55.5+S*36.6,3.66},{.44,.44,.34},FRotator::ZeroRotator,false);
-                Lantern({X-66.+i*12.,55.5+S*36.6,3.8},FLinearColor(.2f,.45f,1.f),0.,.3);
+                Put(Cylinder,Ink,{X-66.+i*12.,Y+S*36.6,3.3},{.3,.3,.6});
+                Put(Sphere,0x3d8bff,{X-66.+i*12.,Y+S*36.6,3.66},{.44,.44,.34},FRotator::ZeroRotator,false);
+                Lantern({X-66.+i*12.,Y+S*36.6,3.8},FLinearColor(.2f,.45f,1.f),0.,.3);
             });
         }
     }
-    // Taxiways, service roads and landscaped verges around the two strips.
-    for(double X:{-187.,462.}) {
-        const double Length=X<0?218.:248.;
-        for(int i=0;i<12 && X<0.;i++) {                                  // the asphalt and its paint: WerfField
-            const double M=X-Length*.5+(i+.5)*Length/12.;
-            if(i%3==0 && FMath::Abs(M-Windhal::X)>14. && FMath::Abs(M-Zwaai::X)>9.) Weak(Brittle::Sign,[&]{      // none in the door of the wind hall, none on the field of ZOEF
-                Put(Box,0x3e4547,{M,-34.8,3.62},{2.54,.43,1.15});
-                Put(Box,0xd99627,{M,-34.56,3.62},{2.3,.07,.85});
-            });
-        }
-    }
-    for(double S:{-1.,1.}) {
-        Put(Box,Concrete,{59.5,S*15.,2.85},{226.,12.,.43});
-        for(int j=0;j<20;j++) {
-            const double X=-48.+j*12.;
-            if (FMath::Abs(X-180.)<10.) continue;
-            Palm(X,S*13.8,.87+.09*(j%4));
-            Put(Box,0x55585a,{X,S*13.8,3.19},{2.2,2.2,.35});
-            if(j%2==0) Weak(Brittle::Lamp,[&]{
-                Put(Cylinder,Ink,{X,S*9.,7.14},{.17,.17,8.26});
-                Put(Lamppost,0,{X,S*9.,10.96},FVector(.98),FRotator(0.,S*90.,0.));
-            });
-        }
-    }
-    for(int j=0;j<41;j++) {
-        const double X=208.+j*10.4;
-        if(FMath::Abs(X-466.)<12. || X<221.) continue;
-        for(double K:{-1.,1.}) {
-            Put(Box,0x505054,{X,K*76.,3.47},{10.43,.34,.92});
-            if(j%2) Palm(X,K*73.,Random.FRandRange(.82,1.52));
-            Put(Box,0x888a83,{X,K*70.,3.03},{10.53,7.,.09});
-        }
+    // The yellow boards along the western taxiway: none in the door of the wind hall, none on the field of ZOEF.
+    for(int i=0;i<12;i+=3) {
+        const double M=VX(-187.-109.+(i+.5)*218./12.);
+        if(FMath::Abs(M-Windhal::X)>14. && FMath::Abs(M-Zwaai::X)>9.) Weak(Brittle::Sign,[&]{
+            Put(Box,0x3e4547,{M,VY(-34.8),3.62},{2.54,.43,1.15});
+            Put(Box,0xd99627,{M,VY(-34.56),3.62},{2.3,.07,.85});
+        });
     }
     // A row of wind turbines on the high ridge.
     for(int i=0;i<5;i++) {
@@ -2357,10 +2304,6 @@ void FIslandBuilder::Region()
     }
     Viaduct(false);
     Viaduct(true);
-    for(double X:{-680.,-141.}) {
-        Put(Box,Road,{X,129.,2.78},{16.,242.,.61});
-        for(int i=0;i<18;i++) Put(Box,White,{X,15.+i*12.,3.1},{.2,5.,.025});
-    }
     for(int Town=0;Town<wijk::Towns();Town++) Settle(Town);
     auto Highway=[&](FVector A,FVector B,double Width=17.) {
         const double Span=(B-A).Size();
@@ -2377,14 +2320,9 @@ void FIslandBuilder::Region()
             Beam(A+Shift,B+Shift,.16,0xd1ccbb,.027);
         }
     };
-    Highway({-1414.8,-90.,3.},{-1290.,-90.,3.},23.4); Avenue(); Highway({-742.,-90.,3.},{-501.,-90.,3.},23.4);
-    Highway({-1421.6,0.,3.},{-622.,0.,3.});
-    Highway({-718.,-90.,3.},{-718.,0.,3.});
-    Highway({-621.,-90.,3.},{-621.,0.,3.});
-    Highway({750.,-90.,3.},{EastBridgeStart,-90.,3.},23.4);
+    // The boulevard on both sides of the great bridge; west of it runs the road through the valley (IslandFoundRoads.inl).
+    Highway({871.,-90.,3.},{EastBridgeStart,-90.,3.},23.4);
     Highway({EastBridgeEnd,-90.,3.},{wijk::Place("nieuw/poort-west").x,-90.,3.},23.4);          // where the boulevard of the new city begins
-    Highway({871.,-90.,3.},{871.,83.,3.});
-    Highway({766.,83.,3.},{871.,83.,3.});
     Countryside(); Bruggen(); Finds();
     for (const Lake& L:Lakes) {
         const double Y=L.y-L.side*(L.ry+120.);
@@ -2420,11 +2358,11 @@ void FIslandBuilder::Region()
     // Two blocks and three bare jetties stood here: now the marina (IslandJacht.inl). What is planted after this keeps its dice.
     for(int i=0;i<36;i++) Random.FRand();
     // Crowds are confined to protected decks, never the driving or landing line.
-    Promenade(-475.,-12.5,1.,true);
-    Promenade(-474.,12.5,-1.,false);
-    Promenade(-271.,28.,-1.,false);
-    Promenade(572.,-42.,1.,true);                                        // behind the taxiway: from here they watch the planes
-    Promenade(640.,27.,-1.,false);
+    Promenade(at::VX(-475.),at::VY(-12.5),1.,true);
+    Promenade(at::VX(-474.),at::VY(12.5),-1.,false);
+    Promenade(at::VX(-271.),at::VY(28.),-1.,false);
+    Promenade(at::VX(572.),at::VY(-42.),1.,true);                                        // behind the taxiway: from here they watch the planes
+    Promenade(at::VX(640.),at::VY(27.),-1.,false);
 }
 
 void FIslandBuilder::Promenade(double X,double Y,double Direction,bool Canopy)

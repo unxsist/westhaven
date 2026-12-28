@@ -14,8 +14,8 @@ class Game;
 struct Toren
 {
     struct V { double x=0.,y=0.,z=0.; };
-    static constexpr double X=313.,Y=57.,Below=3.,Deck=23.5,Ring=7.,Room=4.6,LiftX=X+3.4,LiftY=Y+7.95;                  // its middle, the floor up there, the gallery, the glass, the lift
-    static constexpr double GateX=318.,GateY=25.5,Nozzle=Below+4.3,High=Below+18.5,Lasts=32.;                               // the gate of water: between the two engines, from the mouth of the hose to its top
+    static constexpr double X=at::VX(313.),Y=at::VY(57.),Below=3.,Deck=23.5,Ring=7.,Room=4.6,LiftX=X+3.4,LiftY=Y+7.95;                  // its middle, the floor up there, the gallery, the glass, the lift
+    static constexpr double GateX=at::VX(318.),LineY=at::VY(0.),GateY=25.5,Nozzle=Below+4.3,High=Below+18.5,Lasts=32.;                               // the gate of water: between the two engines, from the mouth of the hose to its top
     static void Stand(Game& g);
     static V Down(int lane,double u);                                                   // the slide: lane 0 or 1, from 0 to 1
     static constexpr double Lane=.86;

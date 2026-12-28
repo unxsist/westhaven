@@ -454,11 +454,11 @@ void FWeideShow::Extras(AIslandPilot& Me,const W& G,double Dt)
 // The gate: every toy he played gives a ball, which drops on to the arch. With all seven there is a party: fireworks, paper, and the giant pins dance.
 void FWeideShow::Gate(AIslandPilot& Me,const W& G,double Dt)
 {
-    const SpelLampen& Balls=Me.Game.spel.Play().gate; const struct Pose& At1=Me.Game.Player(); const double Off=FMath::Sqrt(FMath::Square(At1.x+712.)+FMath::Square(At1.y-100.)), Loud=1.-Soft(70.,130.,Off); Hangs=Balls.on;
+    const SpelLampen& Balls=Me.Game.spel.Play().gate; const struct Pose& At1=Me.Game.Player(); const double Off=FMath::Sqrt(FMath::Square(At1.x-at::KX(-712.))+FMath::Square(At1.y-at::KY(100.))), Loud=1.-Soft(70.,130.,Off); Hangs=Balls.on;
     // A new ball: it is heard when it lands on the arch, each a note higher than the one before.
     if(Lit!=Balls.lit) { Rings=Lit>=0 && Balls.since<1.?.42:0.; Lit=Balls.lit; }
     if(Rings>0. && Dt>0. && (Rings-=Dt)<=0. && Loud>.02) { static const double Notes[]={1.,1.,1.122,1.26,1.335,1.498,1.682,2.}; Me.Sounds.Play(ESound::ding,.55*Loud,0.,.8*Notes[FMath::Clamp(Balls.Many(),0,7)]); Me.Sounds.Play(ESound::pop,.3*Loud,0.,1.1); }
-    const FStage F(W::Frame{-690.6,62.05,UE_DOUBLE_PI}); const double Late=Balls.feast; const bool bNow=Balls.Feasts() && Late>=0.;
+    const FStage F(W::Frame{at::KX(-690.6),at::KY(62.05),UE_DOUBLE_PI}); const double Late=Balls.feast; const bool bNow=Balls.Feasts() && Late>=0.;
     for(int t=1;t<W::Toys;t++) {
         auto& One=Hung[t]; const bool bHas=Balls.Has(t);
         if(!One) {
@@ -473,7 +473,7 @@ void FWeideShow::Gate(AIslandPilot& Me,const W& G,double Dt)
     }
     Danced=bNow?Soft(0.,.6,Late)*(1.-Soft(SpelLampen::Party-1.2,SpelLampen::Party-.2,Late)):0.;
     if(bNow && !bParty) {
-        const struct Pose& He=Me.Game.Player(); Me.StartShow(vuur::Stage::Party,FVector(-729.,104.,W::Ground+.4),FVector2D(He.x,He.y),true,false);
+        const struct Pose& He=Me.Game.Player(); Me.StartShow(vuur::Stage::Party,FVector(at::KX(-729.),at::KY(104.),W::Ground+.4),FVector2D(He.x,He.y),true,false);
         if(Loud>.02) { Me.Sounds.Play(ESound::fanfare_hero,.5*Loud); Me.Sounds.Play(ESound::applause_short,.5*Loud); Me.Sounds.Play(ESound::kids_yay,.55*Loud); Me.Lore.Confetti=FMath::Max(Me.Lore.Confetti,3.); Me.Lore.Cheered++; } Bang=.4;
     }
     bParty=bNow;
@@ -715,7 +715,7 @@ bool AIslandPilot::WeideGuest(int Nth,FTransform& At,float& RowA,float& RowB,flo
 void AIslandPilot::WeideShow(double Dt)
 {
     if(!WeideParts.Ball) return;
-    const W& G=Game.spel.Play().weide; const Pose& P=Game.Player(); const double Far=FMath::Sqrt(FMath::Square(P.x+712.)+FMath::Square(P.y-100.)); const SpelLampen& Balls=Game.spel.Play().gate; bool bUse=G.me.on!=W::None || Balls.Feasts() || Balls.since<5. || (Wei && Wei->Hangs!=Balls.on); for(const auto& M:G.mates) bUse|=M.on!=W::None; for(const auto& L:G.lanes) bUse|=L.phase!=Lane::Ready; bUse|=G.rope.phase!=Rope::Waits || G.Fell()<6. || G.swing.away || G.swing.Power()>.01;
+    const W& G=Game.spel.Play().weide; const Pose& P=Game.Player(); const double Far=FMath::Sqrt(FMath::Square(P.x-at::KX(-712.))+FMath::Square(P.y-at::KY(100.))); const SpelLampen& Balls=Game.spel.Play().gate; bool bUse=G.me.on!=W::None || Balls.Feasts() || Balls.since<5. || (Wei && Wei->Hangs!=Balls.on); for(const auto& M:G.mates) bUse|=M.on!=W::None; for(const auto& L:G.lanes) bUse|=L.phase!=Lane::Ready; bUse|=G.rope.phase!=Rope::Waits || G.Fell()<6. || G.swing.away || G.swing.Power()>.01;
     if((!bUse && Wei && Wei->Seen<=0.) || (Far>320. && G.me.on==W::None && Wei)) return;                    // nobody there: it costs nothing
     auto& Show=Of(Wei); Show.Seen=bUse?4.5:Show.Seen-FMath::Max(Dt,.01); Show.Clock+=Dt; for(auto& One:Show.Folk) { One.Gone+=Dt; if(One.Gone>.5) { One.Toy=0; One.Place=-1; } }
     Show.Extras(*this,G,Dt); Show.Lanes(*this,G,Dt); Show.Things(*this,G,Dt); Show.Ropes(*this,G,Dt); Show.Cows(*this,G,Dt); Show.Hears(*this,G,Dt); Show.Gate(*this,G,Dt);
@@ -790,7 +790,7 @@ void FSketch::WeideGlas() const
     }
 
     // ---- The seven balls of the gate: a row of pictures when he gets a new one, so that he sees which toys are left; at the party they dance.
-    const struct Pose& Mine=Pawn->Game.Player(); const bool bThere=FMath::Square(Mine.x+712.)+FMath::Square(Mine.y-100.)<130.*130.;
+    const struct Pose& Mine=Pawn->Game.Player(); const bool bThere=FMath::Square(Mine.x-at::KX(-712.))+FMath::Square(Mine.y-at::KY(100.))<130.*130.;
     if(const auto& B=Pawn->Game.spel.Play().gate; true) if(const double On=glass::Slide(glass::Id(898),bThere && (B.since<4.6 || B.Feasts())?1.:0.,8.,0.); On>.02) {
         static const Dash::Part* Which[]={nullptr,&Dash::Play::Pins,&Dash::Play::Jump,&Dash::Play::Swimmer,&Dash::Play::Palm,&Dash::Play::Pin,&Dash::Play::Again,&Dash::Play::Shoes};
         const FLinearColor Hues[]={Coral,Blue,Ink(0x8a3fd0)}; const double Y=168.-250.*(1.-On); Card(X0,Y,7.*74.+36.,92.,Faded(Glass,On),40.);

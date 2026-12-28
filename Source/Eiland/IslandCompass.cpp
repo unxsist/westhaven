@@ -2,6 +2,7 @@
 // IslandChartRoom.cpp; here is what lies over it: cars, trains, boats and planes where they are now, his way with the next bend,
 // his friends, his dog, his rides, and along the rim an arrow to whatever he cannot see from here.
 #include "IslandPotloodShow.h"
+#include "IslandBlokShow.h"
 #include "IslandPaint.h"
 #include "IslandChartRoom.h"
 #include "ChartArt.inl"
@@ -221,6 +222,7 @@ void FSketch::Compass()
         if(In0<.999 && In1<.999) Paper(Room->Whole,[](const FVector2D& P) { return FChartRoom::WholeUV(P.X,P.Y); },1.f);
         if(In0<.999 && In1>.01) Paper(Room->Rolls[1].Paper,[&](const FVector2D& P) { return Room->Rolls[1].UV(P.X,P.Y); },bPlain?1.f:float(In1));
         if(In0>.01) Paper(Room->Rolls[0].Paper,[&](const FVector2D& P) { return Room->Rolls[0].UV(P.X,P.Y); },bPlain?1.f:float(In0));
+        Pawn->BlokShow->Kompas(*this,Desk1,World1,Rings,Spokes,Night);      // the island of blocks, with what he built on it
         // Far away the air is light.
         if(Lean>.05) {
             TArray<FCanvasUVTri> Haze; const FLinearColor Sky=FMath::Lerp(Ink(0xcdeafc),Ink(0x24356b),float(Night));

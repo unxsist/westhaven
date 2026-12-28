@@ -95,7 +95,7 @@ struct Werf
         double t=0.,s=0.,v=0.; Leg leg=Stand; At at;
         double bridge=1.,door=1.,wheels=1.,fan=0.,steer=0.,sway=0.,tilt=0.,rolls=0.,gone=0.;
     } jet;
-    static constexpr double JetRound=300.,StandX=496.57,StandY=-57.3,TurnX=572.;      // TurnX: where the taxiway meets the runway
+    static constexpr double JetRound=300.,StandX=at::VX(496.57),StandY=at::VY(-57.3),TurnX=at::VX(572.),LineY=at::VY(0.);      // TurnX: where the taxiway meets the runway
     static constexpr double CabinFloor=2.40;
     At InJet(double x,double y,double z) const;                         // a place in the plane, in the world
     double Until(double s) const;
@@ -117,7 +117,7 @@ struct Werf
 
     // ---- The scales beside the hall, and the scanner.
     double weight=0.,pointer=0.,swing=0.; double scan=0.; bool scanning=false;
-    static constexpr double ScaleX=398.,ScaleY=-44.;
+    static constexpr double ScaleX=at::VX(398.),ScaleY=at::VY(-44.);
 
     // ---- The port: a crane that he can work himself. Trolley, height, along the quay; what hangs in it.
     struct Box { double x=0.,y=0.,z=0.,yaw=0.; int colour=0; bool held=false; double vz=0.; };

@@ -28,7 +28,7 @@ else:                                                                    # of 32
         W+=run*c*STEP/1500./32
     o=np.repeat(np.repeat(np.where(sea,np.clip(W*1.6,0,1),0),c,0),c,1)[:NY,:NX].copy()
 b=np.fromfile(name+".berg","<f4").reshape(-1,2,361,361) if has(".berg") else np.zeros((0,2,361,361))
-where=[[float(v) for v in l.split()[:2]] for l in open(name+".berg.txt")] if has(".berg.txt") else [[40.,1410.]][:len(b)]
+where=[[float(v) for v in l.split()[:2]] for l in open(name+".berg.txt")] if has(".berg.txt") else [[40.,1530.]][:len(b)]
 if has(".biome"): bio=np.fromfile(name+".biome","<u1").reshape(NY,NX)
 else:                                                                    # a land without biomes: by height and place, only so that everything has something to look at
     Y,X=np.mgrid[0:NY,0:NX]; X=GX+X*STEP; Y=GY+Y*STEP; bio=np.where(h>0,1,0); bio[(h>0)&(h>150)]=3; bio[(h>0)&(np.hypot(X+500,Y+2000)<1100)]=4; bio[(h>0)&(np.hypot(X-1900,Y+1500)<900)]=5; bio[(h>0)&(np.hypot(X-2900,Y-1000)<700)]=7

@@ -227,6 +227,7 @@ static void Total()
 {
     std::sort(All.gaps.begin(),All.gaps.end()); const auto at=[&](double q) { return All.gaps.empty()?0.:All.gaps[size_t(q*double(All.gaps.size()-1))]/60.; };
     SAY("together %.1f hours: %d began, %.1f an hour; between two %.1f / %.1f / %.1f min; %d different; in sight %d of %d; joined %d, passed by %d without harm\n",All.hours,All.begun,All.begun/All.hours,at(0.),at(.5),at(1.),int(All.names.size()),All.sight,All.begun,All.joined,All.ignored);
+    Check(All.begun<20 || All.sight>=All.begun*.94,"nearly all of them begin where he can see them");
     for(const auto& [n,k]:All.names) SAY("  %s %d",n.c_str(),k);
     SAY("\n");
 }
@@ -270,7 +271,7 @@ static void Hours(double hours,uint64_t seed)
     SAY("robot %d, %.1f h: %d began (%d of the big ones of kerst), between two %.1f / %.1f / %.1f min (least, middle, most), %d different, in sight %d of %d, joined %d, passed by %d, twice in an evening %d, %.0f%% of the time something is going on\n",int(seed),hours,begun,kerst,at(0.),at(.5),at(1.),int(names.size()),sight,begun,joined,ignored,twice,100.*busyAt/(hours*3600.));
     for(const auto& [n,k]:names) SAY("  %s %d",n.c_str(),k);
     SAY("\n");
-    Check(twice==0,"never twice the same in an evening"); Check(begun==0 || sight>=begun*.9,"it begins where he can see it"); if(!gaps.empty()) Check(at(0.)>3.5,"with quiet play in between");
+    Check(twice==0,"never twice the same in an evening"); Check(begun==0 || sight>=std::min(begun*.9,begun-1.),"it begins where he can see it"); if(!gaps.empty()) Check(at(0.)>3.5,"with quiet play in between");
     { std::lock_guard<std::mutex> in(All.door); All.begun+=begun; All.sight+=sight; All.joined+=joined; All.ignored+=ignored; All.hours+=hours; All.gaps.insert(All.gaps.end(),gaps.begin(),gaps.end()); for(const auto& [n,k]:names) All.names[n]+=k; }
     if(hours>=1.) Check(double(begun)>=hours*3.,"often enough");
 }

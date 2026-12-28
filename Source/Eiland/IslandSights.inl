@@ -107,17 +107,17 @@ void FIslandBuilder::Torch(double X,double Y,double Z,double High)
 void FIslandBuilder::Airfield()
 {
     const double Z=Ground;
-    const double X=335.;
-    Put(Box,werfgrond::Plaat,{X,33.,2.93},{196.,27.,.16}); Mark(X,44.,100.,26.,0.,3);
-    for(double S:{-1.,1.}) Put(Box,Yellow,{X,33.+S*13.,3.02},{196.,.28,.025});
-    Centre(TEXT("airport/terminal_2000_a"),X+8.,56.,Z,-90.);
+    const double X=at::VX(335.),Y=at::VY(0.);          // the numbers behind them are those of the old island
+    Put(Box,werfgrond::Plaat,{X,Y+33.,2.93},{196.,27.,.16}); Mark(X,Y+44.,100.,26.,0.,3);
+    for(double S:{-1.,1.}) Put(Box,Yellow,{X,Y+33.+S*13.,3.02},{196.,.28,.025});
+    Centre(TEXT("airport/terminal_2000_a"),X+8.,Y+56.,Z,-90.);
     // Its street side has one black slab, 24 m wide: windows with what goes along on a journey stand before it (Tools/werf/toren.py, pui).
-    KitPiece(nullptr,TEXT("Werf"),TEXT("Pui"),{X+8.,56.,Z},0.); Wall(X+8.,63.99,24.2,1.36,Z+3.36);
-    if(auto* Panes=KitPiece(nullptr,TEXT("Werf"),TEXT("PuiGlas"),{X+8.,56.,Z},0.)) { Panes->SetCastShadow(false); Panes->SetCullDistance(20000.f); }
-    for(double S:{-1.,1.}) Lantern({X+8.+S*6.4,64.3,Z+2.75},FLinearColor(1.f,.84f,.60f),420.,.3);
-    Centre(TEXT("airport/hangar_1960_a"),X-74.,55.,Z,-90.,.82); Centre(TEXT("airport/hangar_1930_a"),X+62.,56.,Z,-90.);
-    Centre(TEXT("airport/airport_windsock_a"),X+92.,48.,Z,0.);
-    Put(Box,0x14306b,{X+8.,45.2,Z+12.6},{27.,.5,3.}); Label(TEXT("VLIEGVELD"),{X+8.,44.9,Z+12.6},2.2,-90.); Label(TEXT("VLIEGVELD"),{X+8.,45.5,Z+12.6},2.2,90.);
+    KitPiece(nullptr,TEXT("Werf"),TEXT("Pui"),{X+8.,Y+56.,Z},0.); Wall(X+8.,Y+63.99,24.2,1.36,Z+3.36);
+    if(auto* Panes=KitPiece(nullptr,TEXT("Werf"),TEXT("PuiGlas"),{X+8.,Y+56.,Z},0.)) { Panes->SetCastShadow(false); Panes->SetCullDistance(20000.f); }
+    for(double S:{-1.,1.}) Lantern({X+8.+S*6.4,Y+64.3,Z+2.75},FLinearColor(1.f,.84f,.60f),420.,.3);
+    Centre(TEXT("airport/hangar_1960_a"),X-74.,Y+55.,Z,-90.,.82); Centre(TEXT("airport/hangar_1930_a"),X+62.,Y+56.,Z,-90.);
+    Centre(TEXT("airport/airport_windsock_a"),X+92.,Y+48.,Z,0.);
+    Put(Box,0x14306b,{X+8.,Y+45.2,Z+12.6},{27.,.5,3.}); Label(TEXT("VLIEGVELD"),{X+8.,Y+44.9,Z+12.6},2.2,-90.); Label(TEXT("VLIEGVELD"),{X+8.,Y+45.5,Z+12.6},2.2,90.);
     struct FCraft { const TCHAR* Id; double X; TArray<FVector> Props; };
     // Their propellers, as left, forward and up from the middle of each plane.
     const FCraft Row[]={
@@ -129,7 +129,7 @@ void FIslandBuilder::Airfield()
         {TEXT("aircraft_1933_feeder_a"),62.,{{2.35,4.14,1.68},{-2.35,4.14,1.68}}}};
     for(const FCraft& C:Row) {
         const FString Id=FString(TEXT("aircraft/"))+C.Id;
-        const FVector At(X+C.X,33.,Z+.1);
+        const FVector At(X+C.X,Y+33.,Z+.1);
         const double Heading=-90.;
         Place(Id,At,Heading);
         const FRotator Turn(0.,Heading-90.,0.);
@@ -139,14 +139,14 @@ void FIslandBuilder::Airfield()
             Place(Id+TEXT("_gear_nose"),At+Turn.RotateVector({0.,9.9,1.25}),Heading,1.,false);
         }
     }
-    Centre(TEXT("prop/prop_air_fuel_a"),X-12.,40.,Z+.1,0.); Centre(TEXT("prop/prop_air_tug_a"),X+24.,38.,Z+.1,-60.); Centre(TEXT("prop/prop_air_cart_a"),X+24.,42.5,Z+.1,-60.);
-    Centre(TEXT("prop/prop_air_stairs_a"),X+51.,38.,Z+.1,0.); Centre(TEXT("prop/prop_air_uld_a"),X+76.,42.,Z+.1,0.); Centre(TEXT("prop/prop_air_uld_a"),X+79.,42.,Z+.1,0.);
-    for(int i=0;i<4;i++) { const double Lx=X-72.+i*48.; Centre(TEXT("prop/prop_air_floodlight_a"),Lx,45.5,Z,-90.,1.,true); Lantern({Lx,44.85,Z+18.3},FLinearColor(1.f,.93f,.82f),5600.,1.); }
-    for(int i=0;i<8;i++) if(Roomy(X-30.+i*9.,45.5,.8)) Pawn->AddFolk(EFigure::Travel,i*3,X-30.+i*9.,45.,Z+.1,-90.,i%2?8.:0.);
-    Motor(4,X+40.,43.5,Z+.1,180.,2); Motor(2,X-92.,40.,Z+.1,90.,0);
-    for(int i=0;i<3;i++) Pawn->AddFolk(EFigure::Crew,i*5,X-66.+i*46.,40.5,Z+.1,-90.,0.,true);
-    for(int i=0;i<6;i++) Pawn->Game.AddBarrel(X-17.+(i%3)*1.1,39.+(i/3)*1.1);
-    Pawn->Game.AddPickup(Item::Star,X-67.,40.,Z+1.4);
+    Centre(TEXT("prop/prop_air_fuel_a"),X-12.,Y+40.,Z+.1,0.); Centre(TEXT("prop/prop_air_tug_a"),X+24.,Y+38.,Z+.1,-60.); Centre(TEXT("prop/prop_air_cart_a"),X+24.,Y+42.5,Z+.1,-60.);
+    Centre(TEXT("prop/prop_air_stairs_a"),X+51.,Y+38.,Z+.1,0.); Centre(TEXT("prop/prop_air_uld_a"),X+76.,Y+42.,Z+.1,0.); Centre(TEXT("prop/prop_air_uld_a"),X+79.,Y+42.,Z+.1,0.);
+    for(int i=0;i<4;i++) { const double Lx=X-72.+i*48.; Centre(TEXT("prop/prop_air_floodlight_a"),Lx,Y+45.5,Z,-90.,1.,true); Lantern({Lx,Y+44.85,Z+18.3},FLinearColor(1.f,.93f,.82f),5600.,1.); }
+    for(int i=0;i<8;i++) if(Roomy(X-30.+i*9.,Y+45.5,.8)) Pawn->AddFolk(EFigure::Travel,i*3,X-30.+i*9.,Y+45.,Z+.1,-90.,i%2?8.:0.);
+    Motor(4,X+40.,Y+43.5,Z+.1,180.,2); Motor(2,X-92.,Y+40.,Z+.1,90.,0);
+    for(int i=0;i<3;i++) Pawn->AddFolk(EFigure::Crew,i*5,X-66.+i*46.,Y+40.5,Z+.1,-90.,0.,true);
+    for(int i=0;i<6;i++) Pawn->Game.AddBarrel(X-17.+(i%3)*1.1,Y+39.+(i/3)*1.1);
+    Pawn->Game.AddPickup(Item::Star,X-67.,Y+40.,Z+1.4);
     AirShow();
     WerfField();
 }

@@ -780,6 +780,7 @@ void UIslandPenShow::Read(Control& C,APlayerController* PC,double Rx,double Dt)
     H.take=Press(EKeys::P) && !Pawn->Contest.Active();
     if(Pawn->Game.toybox.open && Press(EKeys::LeftMouseButton) && Pawn->Target.Act==AIslandPilot::EAct::Pencil && Pawn->Target.Value==HitTake) H.take=true;
     if(P.open && Pawn->Contest.Active()) H.take=true;                // nobody draws in a race
+    if(!Points()) Veer=0.;                                           // it starts again from rest
     if(!P.open) return;
     // One button does it all: it writes, or rubs when the rubber is in his hand. Letting go is done. Picking a picture says what the next line will be.
     H.easy=true; bRubs=false;
@@ -813,12 +814,12 @@ void UIslandPenShow::Read(Control& C,APlayerController* PC,double Rx,double Dt)
     } else H.aimed=false;
     const double Ox=Pawn->bPad?0.:FMath::Clamp((At1.X-Desk.X*.5)/(Desk.X*.5),-1.,1.),Oy=Pawn->bPad?0.:FMath::Clamp((At1.Y-Desk.Y*.5)/(Desk.Y*.5),-1.,1.);
     const double Goal=FMath::Sign(Ox)*1.5*FMath::SmoothStep(.80,1.,FMath::Abs(Ox)),Rise=Oy<0.?.7*FMath::SmoothStep(.80,1.,-Oy):0.;
-    HandX+=(Goal-HandX)*(1.-FMath::Exp(-Dt*7.));
+    Veer+=(Goal-Veer)*(1.-FMath::Exp(-Dt*7.));
     const double Ry=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY);
-    Pawn->ViewYaw=Wrap(Pawn->ViewYaw+(HandX+Rx*2.4)*Dt);
+    Pawn->ViewYaw=Wrap(Pawn->ViewYaw+(Veer+Rx*2.4)*Dt);
     if(Rise>.001 || FMath::Abs(Ry)>.2) Pawn->ViewPitch=FMath::Clamp(Pawn->ViewPitch+(Rise+(FMath::Abs(Ry)>.2?Ry*1.4:0.))*Dt,-1.05,.55);
     // While he draws standing still the picture stands still as well: he has it in his hand.
-    if(H.draw || H.rub || Rise>.001 || FMath::Abs(HandX)>.01 || FMath::Abs(Ry)>.2) Pawn->CameraWait=FMath::Max(Pawn->CameraWait,1.2);
+    if(H.draw || H.rub || Rise>.001 || FMath::Abs(Veer)>.01 || FMath::Abs(Ry)>.2) Pawn->CameraWait=FMath::Max(Pawn->CameraWait,1.2);
 }
 
 // From behind his back half of the picture is the grass at his feet: a stroke right across the screen was a line of ten metres. With the pencil in his

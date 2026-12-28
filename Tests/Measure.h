@@ -68,7 +68,7 @@ inline Flying Plane(const char* id)
     Control gas,none,up,down,bend,use,fast; gas.go=1.; up.go=up.up=1.; down.go=1.; down.up=-1.; bend.go=bend.steer=1.; use.use=true; fast.go=1.; fast.boost=true;
     const Pose strip{5500.,-3600.,Ground,0.};      // high in the air over the sea, or from the runway
     {
-        Game g=Seated(id,{-140.,0.,Ground,0.});
+        Game g=Seated(id,{at::VX(-140.),at::VY(0.),Ground,0.});
         const Pose from=g.Player();
         while(!g.airborne && r.runTime<30.) { g.Step(gas,Dt); r.runTime+=Dt; }
         r.run=Distance(from,g.Player());
@@ -102,11 +102,11 @@ inline Flying Plane(const char* id)
     }
     {
         // The way to somewhere else: off from the strip, 3 km away over the land and the landing by itself.
-        Game g=Seated(id,{-140.,0.,Ground,0.});
+        Game g=Seated(id,{at::VX(-140.),at::VY(0.),Ground,0.});
         double t=0.;
-        while(Distance(g.Player(),{-140.,0.})<2000. && t<120.) { g.Step(gas,Dt); t+=Dt; }
+        while(Distance(g.Player(),{at::VX(-140.),at::VY(0.)})<2000. && t<120.) { g.Step(gas,Dt); t+=Dt; }
         r.trip=t;
-        Game h=Seated(id,{-380.,0.,Ground+64.,0.}); h.fleet[Garage].speed=h.Ride().drive.top*.56; h.airborne=true;
+        Game h=Seated(id,{at::VX(-380.),at::VY(0.),Ground+64.,0.}); h.fleet[Garage].speed=h.Ride().drive.top*.56; h.airborne=true;
         h.Step(none,Dt);
         const Pose from=h.Player();
         Control land; land.brake=1.;

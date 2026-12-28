@@ -111,6 +111,14 @@ const Soil& SoilOf(Biome what)
     for(const Soil& s:all) if(s.biome==what) return s;
     return all.front();
 }
+// Beside a runway and under the way in no trees grow, as at every airfield: a strip along it, and past its ends a wedge that gets wider.
+static bool WayIn(double x,double y)
+{
+    const double west=at::VX(-645.),east=at::VX(860.),past=std::max({0.,west-x,x-east});
+    return past<420. && std::abs(y-at::VY(0.))<130.+past*.12;
+}
+// The valley where people live, from the old town to the great bridge, is a meadow with groves in it and no closed wood: 1 in the middle of it, 0 outside.
+static double Valley(double x,double y) { return 1.-Smooth(.72,1.05,std::hypot((x+150.)/900.,(y-20.)/370.)); }
 void Sow(double x0,double y0,const std::function<bool(double,double,double)>& taken,std::vector<Grown>& out)
 {
     const auto rows=Plants(); static const std::vector<uint32_t> names=[&] { std::vector<uint32_t> n; for(const Plant& p:rows) n.push_back(Name(p.model)^(uint32_t(p.biome)*2654435761u)); return n; }();
@@ -128,6 +136,8 @@ void Sow(double x0,double y0,const std::function<bool(double,double,double)>& ta
             double may=1.; if(p.clump>0.) may*=1.-p.clump*(1.-Grove(x,y,p.wide,p.kin,names[r]));
             if(luck>=may) continue;
             const double z=Terrain(x,y); if(p.high<0.) { if(z>=0.) continue; } else if(z<=0.) continue;
+            if(p.apart>0. && p.high>0. && (WayIn(x,y) || std::hypot(x-690.,y-890.)<40.)) continue;      // and none on the south-east cape: there the bridge to the island of blocks comes down
+            if(p.apart>0. && p.high>0. && !p.rock) { may*=1.-.88*Valley(x,y)*(1.-Grove(x,y,85.,41,0u)); if(luck>=may) continue; }
             may*=p.high<0.?Between(z,p.low,p.high,.5):Between(z,p.low,p.high,.4); if(luck>=may) continue;
             const shape::Country c=shape::CountryAt(x,y); if(!(p.biome==Biome::Sea && z<0.)) { may*=Share(c,p.biome); if(luck>=may) continue; }
             if(p.bed!=Bed::Any && shape::SeabedAt(x,y)!=p.bed) continue;

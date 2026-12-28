@@ -315,16 +315,19 @@ void Wadweg(Bouw& b)
 }
 
 // ---- The tunnels. The hole itself belongs to the land (shape::Halls): half the road + 1.7 wide, 7.2 high. Here stand the fronts, the lining, the lamps.
+// A front carries a flat floor of six metres, and its wall stands at the far end of that. Where the road goes down into the hill the front stands as deep as the road lies there:
+// at the height of the mouth its floor stood across the road as a sill (60 cm in the Dassentunnel, 46 in the Havikstunnel).
+double Zakt(const Lijn& l,int e) { const double in=e?l.L-5.6:5.6; return std::max(0.,l.Op(e?l.L:0.).z-l.Op(in).z); }
 void Tunnel(Bouw& b,const char* begin,const char* eind,double top=12.4)
 {
     b.tunnel=true; const Lijn& l=b.l; const double L=l.L,H=l.weg->half+1.7,W=H+11.;
     for(int e=0;e<2;e++) {
-        const double s=e?L:0.,in=e?-1.:1.; b.Zet(e?eind:begin,s,0.,0.,e?180.:0.);
+        const double s=e?L:0.,in=e?-1.:1.; const double zakt=Zakt(l,e); b.Zet(e?eind:begin,s,0.,-zakt,e?180.:0.);
         // The wing beside the opening: short where the railway comes past, with a shoulder of rock behind it (the same shapes as the model).
         const bool smal=!e && !std::strcmp(begin,"BergPoortSmal"); for(double z:{-1.,1.}) { const double breed=smal && z>0.?4.6:W-H; b.Muur(s+in*8.1,z*(H+.15+breed*.5),2.6,breed*.5,-7.,top-1.); }
         if(smal) { b.Muur(13.4,11.2,2.8,2.0,-7.,8.6); b.Muur(18.2,11.4,2.2,2.2,-5.,8.6); b.Muur(22.8,11.0,2.6,1.8,-3.,8.); }
         b.Muur(s+in*8.1,0.,2.6,H+.3,7.3,top); b.Vrij(s+in*8.,0.,14.,H+9.);
-        if(!std::strcmp(e?eind:begin,"DasPoort")) for(double z:{-1.,1.}) { b.Muur(s+in*3.,z*12.1,2.8,1.7,-3.,6.); b.Muur(s-in*1.6,z*11.2,2.3,2.2,-3.,1.9); }      // the arms and the paws of the badger
+        if(!std::strcmp(e?eind:begin,"DasPoort")) for(double z:{-1.,1.}) { b.Muur(s+in*3.,z*12.1,2.8,1.7,-3.,6.); b.Muur(s-in*1.6,z*11.2,2.3,2.2,-3.,1.9-zakt); }      // the arms and the paws of the badger
         for(double z:{-1.,1.}) { b.Schijn(s-in*5.,z*(H+.6),3.4,1500.f,20.f,1.f,.80f,.55f); b.Richt(s+in*1.5,z*3.,9.6); }
     }
 }
@@ -383,7 +386,7 @@ void Dassentunnel(Bouw& b)
 {
     const Lijn& l=b.l; Plan& p=b.p; const double L=l.L,H=l.weg->half+1.7; Tunnel(b,"DasPoort","DasPoort",13.); b.Ringen("DasRing",5.6,L-5.6,10.,H); { const int n=std::max(1,int(std::lround((L-11.2)/10.))); for(int i=0;i<n;i++) { const double s=5.6+(L-11.2)*(i+.5)/n,z=i%2?1.:-1.; b.Lamp(s,z*(H-1.4),3.6,1700.f,17.f,1.f,.76f,.46f); b.Richt(s,-z*H*.7,4.2); } }
     for(int e=0;e<2;e++) {
-        const double s=e?L+2.6:-2.6,uit=e?1.:-1.; const int kop=b.Los_("DasKop",s+uit*-3.8,0.,11.6,e?0.:180.); p.loer.push_back({kop,38.,false,false});
+        const double s=e?L+2.6:-2.6,uit=e?1.:-1.; const int kop=b.Los_("DasKop",s+uit*-3.8,0.,11.6-Zakt(l,e),e?0.:180.); p.loer.push_back({kop,38.,false,false});
         Kijk k; k.ouder=kop; k.bereik=150.; for(int i=0;i<2;i++) { k.oog[i]=b.Los_("Oog",s,0.,12.); k.lid[i]=b.Los_("OoglidZwart",s,0.,12.); for(int j:{k.oog[i],k.lid[i]}) { p.los[size_t(j)].maat=.58; p.los[size_t(j)].Rust(); } k.plek[i]={3.02,i?1.32:-1.32,2.26}; } p.kijk.push_back(k);
         b.Schijn(s+uit*5.,0.,14.6,2400.f,44.f,1.f,.90f,.66f); b.Richt(s-uit*3.,0.,12.6); for(double z:{-1.,1.}) b.Muur(s+uit*3.4,z*11.2,3.4,2.3,-3.,4.6);
     }

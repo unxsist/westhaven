@@ -23,7 +23,7 @@ def lees(pad):
         r = r.rstrip("\n"); kop, _, waar = r.partition(" | "); w = kop.split()
         if not w: continue
         kv = dict(x.split("=", 1) for x in w[1:] if "=" in x); kv["waar"] = waar
-        for k in ("n", "som", "meest", "t", "x", "y", "ms", "na", "kort", "leeg", "daalt", "hoog", "v", "s", "km", "op", "af"):
+        for k in ("n", "som", "meest", "t", "x", "y", "ms", "na", "kort", "leeg", "daalt", "hoog", "v", "s", "km", "op", "af", "over"):
             if k in kv: kv[k] = float(kv[k])
         a = w[0]
         if a in ("begin", "bouw", "speler"): d[a] = " ".join(w[1:])
@@ -33,6 +33,7 @@ def lees(pad):
         elif a == "druk": d["druk"].append((w[1], w[2], int(w[3])))
         elif a == "tel": d["tel"][w[1]] = kv
         elif a == "weg": d["weg"] = kv
+        elif a == "kaart": d["kaart"] = kv
         elif a == "traag": d["traag"] = int(kv["n"])
         elif a == "traagmin": d["min"] = [int(x) for x in w[1:]]
         elif a == "beeld": d["beeld"].append(kv)
@@ -61,6 +62,7 @@ def regels(d):
     if vast:
         lang = [v for v in vast if v["meest"] >= 5 or v["n"] >= 2]
         if lang: let.append(f"{keer(sum(v['n'] for v in vast))} vast, het langst {vast[0]['meest']:.0f} s bij {vast[0]['waar']}")
+    if d.get("kaart"): let.append(f"de grafische kaart was vol: {d['kaart']['over']:.0f} MB te weinig, {min_(d['kaart']['s'])} lang, voor het eerst om {om(d['kaart']['t'])}")
     if tel("klem"): let.append(f"{keer(tel('klem'))} door het spel uit een klem getild")
     s = d["scherm"]; p = s.get("pauze")
     per = [(n, s[n]) for n in ("speeldoos", "potlood", "kaart", "samen", "kleren") if n in s and s[n]["kort"] >= 3 and s[n]["kort"] >= .4 * s[n]["n"]]

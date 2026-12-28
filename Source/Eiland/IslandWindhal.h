@@ -19,7 +19,7 @@ struct Windhal
 {
     struct V { double x=0.,y=0.,z=0.; };
     // ---- The hangar, its door to the south (+y), and in the back of it the tube.
-    static constexpr double X=-176.,Y=-54.,Half=18.4,Top=20.,Floor=3.06,CX=X,CY=Y-4.,R=4.4,Net=Floor+.62,High_=13.4,WheelX=CX+7.4,WheelY=CY+6.2,DoorHalf=9.2,DoorHigh=11.6,Lid=4.9;
+    static constexpr double X=at::VX(-176.),Y=at::VY(-54.),Half=18.4,Top=20.,Floor=3.06,CX=X,CY=Y-4.,R=4.4,Net=Floor+.62,High_=13.4,WheelX=CX+7.4,WheelY=CY+6.2,DoorHalf=9.2,DoorHigh=11.6,Lid=4.9;
     static constexpr int Hardest=4;
     static void Stand(Game& g);
 

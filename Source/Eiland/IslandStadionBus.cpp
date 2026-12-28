@@ -13,8 +13,8 @@ using Doe=voetbal::Do;
 namespace stadionbus
 {
 constexpr int Squad=8;
-const FVector2D DoorAt(669.6,-19.0);                                 // the bus stands at (664.8,-21) with its nose to the pitch (IslandStadionBouw.inl)
-const FVector2D Path[]={{671.2,-16.7},{673.4,-10.2},{683.,-3.6},{697.,-3.6},{702.4,-12.},{702.6,-36.2},{706.,-37.6}};
+const FVector2D DoorAt(at::SX(669.6),at::SY(-19.0));                                 // the bus stands at (664.8,-21) with its nose to the pitch (IslandStadionBouw.inl)
+const FVector2D Path[]={{at::SX(671.2),at::SY(-16.7)},{at::SX(673.4),at::SY(-10.2)},{at::SX(683.),at::SY(-3.6)},{at::SX(697.),at::SY(-3.6)},{at::SX(702.4),at::SY(-12.)},{at::SX(702.6),at::SY(-36.2)},{at::SX(706.),at::SY(-37.6)}};
 constexpr int Bends=int(UE_ARRAY_COUNT(Path));
 // Home players 1 to 4 and four of the others: the same four faces, so it costs four rows.
 int ManOf(int k) { return k<4?k+1:voetbal::Eleven+k-2; }
@@ -40,7 +40,7 @@ void FStadionShow::AnimateBus(double Dt)
     if(!B.bReady) { B.bReady=true; MakeTeam(B.Team,false,true); }
     const Pose& P=Game.Player(); const FVector2D He(P.x,P.y); const bool bFoot=Game.active==Foot;
     if(B.State==FBusShow::EState::None) {
-        B.State=P.x<692.?FBusShow::EState::Inside:FBusShow::EState::Out; B.Clock=0.; B.Left=0;
+        B.State=P.x<at::SX(692.)?FBusShow::EState::Inside:FBusShow::EState::Out; B.Clock=0.; B.Left=0;
         for(int k=0;k<Squad;k++) {
             auto& O=B.One[k]; O=FBusShow::FOne(); O.At=DoorAt; O.Yaw=UE_DOUBLE_HALF_PI;
             if(B.State==FBusShow::EState::Out) { O.Leg=Bends+1; O.At=SpotOf(k); O.Age=k*1.7; }
@@ -91,11 +91,11 @@ void FStadionShow::AnimateBus(double Dt)
         for(int j=0;j<Squad;j++) if(j!=k && B.One[j].Leg>=0) { const FVector2D D=O.At-B.One[j].At; const double L=D.Size(); if(L<.75 && L>.01) O.Push+=D/L*(.75-L)*6.*Dt; }
         O.Speed+=(Want-O.Speed)*(1.-FMath::Exp(-Dt*(Want>O.Speed?5.:8.)));
         O.At+=Way*O.Speed*Dt+O.Push; O.Push*=FMath::Exp(-Dt*9.);
-        const double Look=O.Speed>.5?FMath::Atan2(Way.Y,Way.X):O.At.X<697.?FMath::Atan2(-From.Y,-From.X):UE_DOUBLE_HALF_PI;
+        const double Look=O.Speed>.5?FMath::Atan2(Way.Y,Way.X):O.At.X<at::SX(697.)?FMath::Atan2(-From.Y,-From.X):UE_DOUBLE_HALF_PI;
         O.Yaw+=FMath::FindDeltaAngleRadians(O.Yaw,Look)*(1.-FMath::Exp(-Dt*8.));
         Me.x=float(O.At.X-PitchX); Me.y=float(O.At.Y); Me.yaw=float(O.Yaw); Me.speed=float(O.Speed); Me.doing=O.Does; Me.age=float(O.Wait);
         // The pavement lies a hand lower than the grass; and out of the door there is a step.
-        Me.z=float(-.10*(1.-FMath::SmoothStep(694.,699.,O.At.X))+(O.Leg==0?.34*(1.-FMath::SmoothStep(.15,.7,O.Age)):0.));
+        Me.z=float(-.10*(1.-FMath::SmoothStep(at::SX(694.),at::SX(699.),O.At.X))+(O.Leg==0?.34*(1.-FMath::SmoothStep(.15,.7,O.Age)):0.));
     }
     Draw(B.Team,M,Dt,B.Left>0);
 }

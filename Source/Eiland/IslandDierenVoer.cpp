@@ -108,7 +108,10 @@ bool Dieren::Ruikt(Game& g,Dier& b,int i,double dt)
     if(i==Lama && std::fmod(clock+b.luck*9.,10.)<2.2) { Halt(g,b,dt); const double w=std::atan2(dy,dx)+2.2; kijk(b.x+6.*std::cos(w),b.y+6.*std::sin(w),b.z+1.8); b.feel.chew=1.; return true; }
     const bool aan=hapt<0 || hapt==i; const double nose=i==Lang?8.8*k:i==Vlieg?1.60*k:a.body!=Breed::Count?-dino::Skeleton(a.body).mouth[1]*k:a.front*k,keep=nose+(aan?.04:1.3+.45*((i*5)%4));
     kijk(geur.x,geur.y,geur.z); b.feel.happy=1.; b.feel.ears=-1.;
-    if(d>keep+.5) { Loop(g,b,geur.x,geur.y,std::clamp((d-keep)*1.1+him.speed,.8*a.walk,Kent(i)?a.run:1.3*a.walk),keep,dt); if(b.stuck>3.) { b.stuck=0.; b.zat=4.; } return true; }
+    if(d>keep+.5) { Loop(g,b,geur.x,geur.y,std::clamp((d-keep)*1.1+him.speed,.8*a.walk,Kent(i)?a.run:1.3*a.walk),keep,dt);
+        // Nearly there and somebody stands before it: he throws the apple over, instead of it giving up (28 December: a toucan had it then).
+        if(b.stuck>1.4 && aan && i!=Lang && d<keep+3.5 && him.speed<.8 && appel>0. && !worp.er && Gooi(g)) { b.stuck=0.; hapt=i; hapT=0.; worp.naar=i; worp.lang=.42; return true; }
+        if(b.stuck>3.) { b.stuck=0.; b.zat=4.; } return true; }
     Halt(g,b,dt); draai(geur.x,geur.y); if(!aan) { b.feel.alert=.5; return true; }
     if(him.speed>1.6 && !worp.er) return true;                        // he walks on: it comes along behind its nose
     if(hapt!=i) { hapt=i; hapT=0.; }

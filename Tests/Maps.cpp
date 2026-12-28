@@ -270,7 +270,7 @@ static void Blocks(const Atlas& atlas)
     {
         Game g;
         Pose road;
-        assert(atlas.OnRoad(-553.,0.,60.,road));
+        assert(atlas.OnRoad(at::VX(-553.),at::VY(0.),60.,road));
         const Waypoint from{road.x,road.y,3.},to{TownX+30.,TownY-30.,3.};
         const Route free=Way(atlas,g,from,to,Kind::Car,15.);
         assert(free.possible && free.roads && free.line.size()>40);
@@ -282,7 +282,7 @@ static void Blocks(const Atlas& atlas)
     // No road leads over the sea, and nobody swims that far.
     for(Kind how:{Kind::Walk,Kind::Car}) {
         Game g;
-        const Route r=Way(atlas,g,{-553.,0.,3.},{TreasureX,TreasureY,Surface(TreasureX,TreasureY)},how);
+        const Route r=Way(atlas,g,{at::VX(-553.),at::VY(0.),3.},{TreasureX,TreasureY,Surface(TreasureX,TreasureY)},how);
         assert(!r.possible && r.gap>50.);
     }
 }
@@ -335,9 +335,9 @@ static void Along(const Atlas& atlas)
     }
     // By car, over the road and off it again.
     {
-        Game g; g.Furnish(HouseInside); Put(g,Rally,{-557.,-3.,3.});
+        Game g; g.Furnish(HouseInside); Put(g,Rally,{at::VX(-557.),at::VY(-3.),3.});
         Guide guide;
-        const Outcome o=Follow(g,atlas,guide,{HomeX-16.,HomeY+3.,HomeZ},8.,120.);
+        const Outcome o=Follow(g,atlas,guide,{HomeX-16.,HomeY+3.,HomeZ},8.,300.);         // two kilometres and a half from the airfield island
         std::printf("  home by car: %.0f m in %.0f s, %d times looked, slowest step %.1f ms\n",o.walked,o.seconds,o.plans,o.slowest);
         assert(o.there && o.plans<=3 && o.back<8.);
     }
@@ -371,7 +371,7 @@ static void Along(const Atlas& atlas)
 static void Steps(const Atlas& atlas)
 {
     Game g; g.Furnish(HouseInside);
-    const Waypoint starts[]={{-557.,-3.,3.},{HomeX+3.3,HomeY+13.,HomeZ+5.},{VillageX,VillageY+10.,3.}};
+    const Waypoint starts[]={{at::VX(-557.),at::VY(-3.),3.},{HomeX+3.3,HomeY+13.,HomeZ+5.},{VillageX,VillageY+10.,3.}};
     int most=0,long_=0; double slow=0.;
     for(Kind how:{Kind::Walk,Kind::Car}) for(const Waypoint& s:starts) for(const Spot& to:Main()) {
         if(how==Kind::Car && s.z>HomeZ+1.) continue;
@@ -444,7 +444,7 @@ static void Aboard(const Atlas& atlas)
     Game g; g.Furnish(HouseInside); g.Furnish(ShipInside); g.Settle();
     for(double x=-281.5;x<-280.;x+=.25) assert(std::abs(g.Floor(x,LinerY+138.,43.)-43.)<.01);
     const Waypoint ducks[]={{LinerX+12.4,LinerY+12.8,9.},{LinerX+12.2,LinerY+25.4,43.},{LinerX,LinerY-98.4,43.},{LinerX,LinerY+170.,21.},{LinerX+4.6,LinerY-130.9,37.5},{LinerX,LinerY+124.6,21.5}};
-    const Waypoint starts[]={{-557.,-3.,3.},{LinerX+38.5,LinerY-8.,3.03},{LinerX,LinerY+33.,9.}};
+    const Waypoint starts[]={{at::VX(-557.),at::VY(-3.),3.},{LinerX+38.5,LinerY-8.,3.03},{LinerX,LinerY+33.,9.}};
     for(const Waypoint& s:starts) for(const Waypoint& d:ducks) {
         g.active=Foot; g.fleet[Foot]={s.x,s.y,g.Floor(s.x,s.y,s.z+.3)};
         const Route r=atlas.Find(g.Player(),d.x,d.y,d.z,Kind::Walk,&g,2.6);

@@ -1,4 +1,5 @@
 #include "IslandGame.h"
+#include "IslandBlokShow.h"
 #include "IslandStir.h"
 #include "IslandNaamklank.h"
 #include "IslandCityPlan.h"
@@ -125,6 +126,7 @@ void AIslandPilot::Bouwen()
     Game.paved=[this](double X,double Y,double Z) { if(Z>Surface(X,Y)+.04) return true; const double Up=RoadDeck.Rise(X,Y,Z); return Up>0. && Up>dorp::Voet(X,Y,Z,true)+.003; };      // the trodden snow, dust and clay of the villages stay soft: prints, dust, the sound of a step
     BeginTale();
     PenShow=NewObject<UIslandPenShow>(this); PenShow->RegisterComponent(); PenShow->Ready(this);
+    BlokShow=NewObject<UIslandBlokShow>(this); BlokShow->RegisterComponent(); BlokShow->Ready(this);
     LoadProgress();
     StartAtHome();
     Part_(TEXT("tale"));
@@ -218,7 +220,7 @@ void AIslandPilot::EndPlay(const EEndPlayReason::Type Why)
     if(bTest) QualityTiming(true);
     QuietKeys(false);
     StopChart();                                     // the painter uses what is about to go
-    DoosDicht();
+    DoosDicht(); wie::HoorDicht();
     if(!bTest && wie::Id()==spelers::Nobody) { Sounds.Close(); if(Speaker) Speaker->Stop(); Super::EndPlay(Why); return; }      // he never chose: there is no game to put away
     Sounds.Close(); if(Speaker) Speaker->Stop();     // the sound card does not read our recordings any more
     Samen.Reset();                                   // his friends are told that he goes
@@ -262,7 +264,7 @@ Control AIslandPilot::ReadInput(double Dt)
     if(Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)||
         Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_LeftThumbstick)||Press(EKeys::Gamepad_RightThumbstick)) bPad=true;
     const bool Wide=Contest.stage==Contest::Finished && Contest.since>2. && (!Contest.Shared() || Contest.racers.empty() || Contest.Podium()>1.8);
-    const bool Building=Game.toybox.open || PenShow->Points();       // or the magic pencil; the toy box: the mouse points at the pictures and at the ground
+    const bool Building=Game.toybox.open || PenShow->Points() || BlokShow->Open();       // or the magic pencil; the toy box: the mouse points at the pictures and at the ground
     if(InMenu() || Wide || Building || Wiel.Busy()) {
         bMouseGo=bMouseStop=false;
         Pointer.X=FMath::Clamp(Pointer.X+MX*.8,0.,Desk.X);
@@ -480,12 +482,12 @@ Control AIslandPilot::ReadInput(double Dt)
         Fingers.Run.Step(!Along && !Building && Press(EKeys::Gamepad_LeftThumbstick),Along?0.:Walk.Long(),Dt);
     if(Game.rail.aboard>=0 && Press(EKeys::Q)) RailSeatKey(true);                 // in the train: looking out of the window from his own seat, and back (IslandRailShow.cpp)
     // What the mouse, the right stick and the keys do to the view, and the view to the ride: IslandView.cpp.
-    PenShow->Read(C,PC,Rx,Dt);
+    PenShow->Read(C,PC,Rx,Dt); BlokShow->Read(C,PC,Dt);
     const hand::Two Round=Fingers.Look.Step(Building?0.:Raw(EKeys::Gamepad_RightX),Building?0.:Raw(EKeys::Gamepad_RightY),MousePace,Dt);
     if(Building) { if(Game.toybox.open) ReadMaking(C,PC,Rx,Dt); Chase.Look(Game,C,{},Dt); return C; }
     if(bScripted) return C;
     const double WasX=Chase.handX,WasY=Chase.handY;
-    Chase.Look(Game,C,{MX*.0022,MY*.0018,Round.x,Round.y,!Walking && (bMouseGo || bMouseStop),Wheel},Dt);
+    Chase.Look(Game,C,{MX*.0022,MY*.0018,Round.x,Round.y,!Walking && (bMouseGo || bMouseStop),BlokShow->Op()?0:Wheel},Dt);
     OwnSeat.Look(Game,Chase.handX-WasX,Chase.handY-WasY,Chase.Aiming(),Chase.yaw,Dt);
     OwnEyes.Look(Game,Chase.handX-WasX,Chase.handY-WasY,Dt);
     if(Game.fair.on==Park::Bumpers) C.steer*=seat::BumperSteer(OwnPerch.in);           // round his own eyes the bumper car turns more calmly
@@ -517,7 +519,7 @@ void AIslandPilot::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if(bTest && !bReel) QualityTiming(false);
-    WieRobot(DeltaSeconds); if(!bWie && !bWaking && Intro.Stage>=5) wie::KoppenWeg();                              // -IslandWie: the test of the screen with the players
+    WieRobot(DeltaSeconds); if(!bWie && !bWaking && Intro.Stage>=5) wie::KoppenWeg(); if(!bWaking && !(bWie && Wie->bFirst)) wie::KalmTik(false,false);                              // -IslandWie: the test of the screen with the players
     if(bWie && Wie->bFirst) { WieWacht(DeltaSeconds); return; }       // there is no island yet
     WatchEars();
     if(bank::Stopped() && !Goodnight(false)) {     // one of the two is done: both keep what they have and go
@@ -627,6 +629,7 @@ FString AIslandPilot::Prompt() const
         if(Game.spel.busy) return TEXT("");                          // the picture is full enough: his key is in it, and E is the way out as everywhere
         if(Game.company.Busy()) { const auto& With=Game.company.all[size_t(Game.company.host)]; return Game.company.aboard>5. && std::hypot(With.vx,With.vy)>6.?TEXT(""):TEXT("Uitstappen"); }      // on the way it leaves the picture alone
         if(Game.schat.Near(Game)) return TEXT("Openmaken!");
+        if(const TCHAR* Blok=BlokShow->Woord()) return Blok;
         if(Game.company.lift>=0) return TEXT("Meerijden");
         if(Game.company.paw>=0) return TEXT("Aaien");
         if(const TCHAR* Village=DorpWords()) return Village;
@@ -712,6 +715,7 @@ void AIslandPilot::UpdateWorld(double Dt)
             const double Dip=FMath::Asin(FMath::Min(1.,High/FMath::Max(10.,Craft.width*.5)));
             Nose=FMath::Clamp(Nose,-Nod,Nod);
             if(Game.roll<=0.) Wings=FMath::Clamp(Wings,-Dip,Dip);
+            if(!Type.wagen && Game.wagens.loop>=0.) Nose+=Game.wagens.loop;       // a looping; the others turn it themselves (IslandWagensShow.cpp)
         }
         double Lift=0.;
         if(Family==Kind::Car) {
@@ -807,6 +811,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     UpdateShine(Dt);
     { PACE(UpdateToys); FZeeView Zee(*this); UpdateToys(Dt); UpdateMaking(Dt); }
     { PACE(Pencil); PenShow->Update(Dt); }
+    { PACE(Blokken); BlokShow->Update(Dt); }
     { PACE(UpdateCalls); FZeeView Zee(*this); UpdateCalls(Dt); }
     Prop->SetRelativeRotation(FRotator(0.,0.,Flying?T*1600.:24.));
     { PACE(AnimateIsland); FZeeView Zee(*this); AnimateIsland(Dt); }
@@ -828,7 +833,7 @@ void AIslandPilot::UpdateWorld(double Dt)
     { PACE(AnimateFolk); AnimateHelms(); AnimateFolk(Dt); }
     { PACE(Samen); SamenShow(Dt); }                                          // friends aboard are drawn as he is: at the quay, and then along with her
     { PACE(SeatDress); FZeeView Zee(*this); SeatDress(Dt); MaatShow(Dt); }
-    { PACE(AnimateHero); FDekView Aan1(*this,Game.aboard); AnimateHero(Dt,Walking && !Gone && !(Game.space.trip==Spaceport::Floating && Ster.bRiding && Ster.Reach<.95)); }
+    { PACE(AnimateHero); FDekView Aan1(*this,Game.aboard); AnimateHero(Dt,Walking && !Gone && !(BlokShow->Op() && BlokShow->DichtBij<.75) && !(Game.space.trip==Spaceport::Floating && Ster.bRiding && Ster.Reach<.95)); }
     CarryTreats(Dt); AnimateLekker(Dt); AnimateKussen(Dt); AnimatePan(Dt); AnimateSlaap(Dt); AnimateStoep(Dt);
     { PACE(Spel); FZeeView Zee(*this); SpelShow(Dt); }
     { PACE(AnimatePet); FDekView Aan1(*this,Game.aboard); AnimatePet(Dt); }
@@ -891,7 +896,7 @@ void AIslandPilot::PlaySounds()
     const bool Riding=Game.active!=Foot, Car=Riding && Family==Kind::Car;
     // How near a place is that has a sound of its own, wherever it lies now.
     const auto Off=[&](double X,double Y) { const gehoor::Point At=gehoor::Moved(X,Y); return FMath::Sqrt(FMath::Square(P.x-At.x)+FMath::Square(P.y-At.y)); };
-    const double Stand=FMath::Max(0.,1.-Off(PitchX,0.)/143.);
+    const double Stand=FMath::Max(0.,1.-Off(PitchX,PitchY)/143.);
     const double Day=Wx.Daylight(), Dry=1.-FMath::Min(1.,Wx.rain*3.);
     FRandomStream Luck(int32(Game.time*613.)+HeardBursts*7);
     using S=ESound;
@@ -952,7 +957,7 @@ void AIslandPilot::PlaySounds()
     // Places with a sound of their own.
     const auto Close=[&](double X,double Y,double Reach) { return FMath::Clamp(1.2-Off(X,Y)/Reach,0.,1.); };
     const double Low=FMath::Clamp(1.5-P.z/80.,0.,1.);
-    Sounds.Hold(S::fair_crowd,.4*Close(-602.,104.,150.)*Low);
+    Sounds.Hold(S::fair_crowd,.4*Close(at::KX(-602.),at::KY(104.),150.)*Low);
     if(!gehoor::Archipelago) Sounds.Hold(S::harbour_bells,.34*FMath::Max(Close(PierX,150.,150.),Close(1300.,218.,120.))*Low);
     if(!gehoor::Archipelago) Sounds.Hold(S::jungle_ambience,.36*FMath::Max(Close(TreasureX,TreasureY,190.),Close(VolcanoX-120.,VolcanoY-120.,230.))*Dry);
     // The volcano, the waterfall, rivers and surf: IslandGehoor.cpp finds them in the land itself.
@@ -1142,7 +1147,7 @@ void AIslandPilot::CheckInput(Control& Input)
     case 128: Expect(Input.jump && Input.brake==0.); Button(EKeys::RightMouseButton,false); break;
     // And in a car on the runway: it turns until it goes where he points.
     case 150:
-        Game.fleet[Rally]={-110.,0.,Ground,PI}; Game.fleet[Foot]={-110.,-3.,Ground,PI};
+        Game.fleet[Rally]={at::VX(-110.),JumpY,Ground,PI}; Game.fleet[Foot]={at::VX(-110.),JumpY-3.,Ground,PI};
         Button(EKeys::F,true);
         break;
     case 151: Expect(Input.use); Button(EKeys::F,false); break;
@@ -1214,7 +1219,7 @@ void AIslandPilot::CheckInput(Control& Input)
     // A plane: the button takes it off by itself, then it climbs, turns and sinks where he points.
     case 320:
         Game.Restart(); Game.weather=Kept; Zoom=1.; TripIndex=0;
-        Game.fleet[Aircraft]={-60.,0.,Ground,PI}; Game.fleet[Foot]={-60.,-6.,Ground,PI};
+        Game.fleet[Aircraft]={at::VX(-60.),JumpY,Ground,PI}; Game.fleet[Foot]={at::VX(-60.),JumpY-6.,Ground,PI};
         Button(EKeys::Enter,true);
         break;
     case 321: Expect(Input.use); Button(EKeys::Enter,false); break;
@@ -1375,7 +1380,7 @@ void AIslandPilot::TestDrive(Control& Input)
         break;
     case 2:
         Input.go=1.;
-        if(Game.Player().x> -530. && Game.Player().x< -528.95) Capture(TEXT("02-drive"));
+        if(Game.Player().x>at::VX(-530.) && Game.Player().x<at::VX(-528.95)) Capture(TEXT("02-drive"));
         if (Game.didJump && Game.airTime>.53) Next(TEXT("03-jump")); break;
     case 3:
         Input.go=1.;
@@ -1387,18 +1392,19 @@ void AIslandPilot::TestDrive(Control& Input)
         if (Game.Nearby()==Aircraft && TestTimer>.8) { Input.use=true; Input.go=0.; Next(TEXT("06-plane")); } break;
     case 6:
         Input.go=1.;
-        if (Game.Player().x>65.) Next(TEXT("07-view")); break;
+        if (Game.Player().x>at::VX(65.)) Next(TEXT("07-view")); break;
     case 7:
         Input.go=1.;
         if (Game.touchedDown) { Input.go=0.; Next(TEXT("08-strip")); } break;
     case 8:
         if (TestTimer>.5 && Game.Player().speed<.5) { Input.use=true; Next(TEXT("09-stadium")); } break;
     case 9:
+        if(Distance(Game.fleet[Foot],Game::Home(Striker))>90. && Game.active==Foot) Game.fleet[Foot]={at::SX(640.),at::SY(0.),Surface(at::SX(640.),at::SY(0.)),0.};      // the stadium lies on an island of its own, with a slope before its square
         Input.go=1.;
         if (Game.Nearby()==Striker) { Input.use=true; Input.go=0.; Next(TEXT("10-car")); } break;
     case 10:
         Input.go=1.;
-        if (Game.Player().x>659.) Next(TEXT("11-gate")); break;
+        if (Game.Player().x>at::SX(659.)) Next(TEXT("11-gate")); break;
     case 11:
         Input.go=1.;
         if (Game.Player().x>PitchX-10.) { Input.go=0.; Next(TEXT("12-pitch")); } break;

@@ -776,6 +776,7 @@ Stadsgiraf|City Giraffe
 Havengiraf|Harbour Giraffe
 Heuvelgiraf|Hill Giraffe
 Eendenrivier|Duck River
+Blokkeneiland|Block Island
 Grote Spoorbrug|Great Rail Bridge
 Hoge Boog|High Arch
 Hoge Fjordbrug|High Fjord Bridge
@@ -1120,6 +1121,19 @@ Regenboog|Rainbow
 Gum|Eraser
 Vol! Gum eerst iets uit|Full! Rub something out first
 Houd vast en teken|Hold and draw
+De dalweg|Valley Road
+De Brink|The Green
+De Tuinlaan|Garden Lane
+De Havenlaan|Harbour Lane
+Naar het vliegveld|To the airport
+Rond het vliegveld|Around the airport
+De voorrijweg|Arrivals Road
+Achter de hallen|Behind the hangars
+Naar de grote sprong|To the big jump
+Naar het stadion|To the stadium
+Rond het stadion|Around the stadium
+Naar de kermis|To the funfair
+Stadion|Stadium
 Speelgoedkist|Toy box
 Weer|Weather
 Zon|Sun

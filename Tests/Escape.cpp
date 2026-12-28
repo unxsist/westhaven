@@ -139,6 +139,7 @@ static void Seat(Game& g,const char* id,const Pose& p)
     if(m<0) std::abort();
     g.model[Garage]=m; g.present[Garage]=true; g.fleet[Garage]=p; g.form[Garage]=Kind::Walk;
     g.SetActiveForTest(Garage);
+    g.blokken.Step(g,0.);      // the test lifts him from one seat into the next without a step between: for the gate of blocks in the garden that is no walk
 }
 static void Tap(Game& g,bool use) { Control c; c.use=use; c.reset=!use; g.Step(c,1./60.); }
 static void Rest(Game& g,double seconds) { for(int i=0;i<int(seconds*30.);i++) g.Step({},1./30.); }
@@ -258,7 +259,7 @@ static void Boxed()
 {
     for(double half:{2.4,4.,9.}) {
         Game g;
-        const double x=-1300.,y=-30.;
+        const double x=at::PX(-1200.),y=at::PY(-6.);
         for(double s:{-1.,1.}) {
             g.walls.push_back({x+s*(half+.3),y,.3,half+.6,Ground+5.});
             g.walls.push_back({x,y+s*(half+.3),half+.6,.3,Ground+5.});

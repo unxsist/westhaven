@@ -35,11 +35,11 @@ void Keys(Control& c,double steer) { c.steer=steer; c.by=steer!=0.?handje::Keys:
 struct Drive { double aside=0.,turn=0.,rate=0.,round=9.; };
 Drive Tap(int m,double kmh,double lang,How how,double after=1.)
 {
-    Game g; Seat(g,m,-250.,0.,Ground,0.,how); const Model& M=ModelAt(m); const double v=std::min(kmh/3.6,.95*M.drive.top); Control c; c.go=v/M.drive.top; g.fleet[Garage].speed=v;
-    const auto keep=[&] { Pose& p=g.fleet[Garage]; if(p.x>200.) p.x-=400.; if(p.x<-300.) p.x+=400.; };
-    for(int i=0;i<60;i++) { g.Step(c,dt); keep(); } g.fleet[Garage].y=0.; g.fleet[Garage].yaw=0.; Drive d;
+    Game g; Seat(g,m,at::VX(-250.),at::VY(0.),Ground,0.,how); const Model& M=ModelAt(m); const double v=std::min(kmh/3.6,.95*M.drive.top); Control c; c.go=v/M.drive.top; g.fleet[Garage].speed=v;
+    const auto keep=[&] { Pose& p=g.fleet[Garage]; if(p.x>at::VX(200.)) p.x-=400.; if(p.x<at::VX(-300.)) p.x+=400.; };
+    for(int i=0;i<60;i++) { g.Step(c,dt); keep(); } g.fleet[Garage].y=at::VY(0.); g.fleet[Garage].yaw=0.; Drive d;
     for(int i=0;i<int(after*60.);i++) { Keys(c,i*dt<lang?1.:0.); const double was=g.Player().yaw; g.Step(c,dt); keep(); d.rate=Wrap(g.Player().yaw-was)/dt; if(d.round>8. && std::abs(g.Player().yaw)>90.*Degree) d.round=(i+1)*dt; }
-    d.aside=g.Player().y; d.turn=g.Player().yaw/Degree; return d;
+    d.aside=g.Player().y-at::VY(0.); d.turn=g.Player().yaw/Degree; return d;
 }
 void Stuur()
 {
@@ -57,7 +57,7 @@ void Stuur()
     // On the back of an animal as well: a tap is a step aside, and it still comes round.
     {
         const auto rides=[&](bool old,double lang,double for_,bool& on) {
-            Game g; Seat(g,Id("Rio"),-250.,60.,Ground,0.,old?Oud:Groot); g.SetActiveForTest(Foot); Pose& he=g.fleet[Foot]; he.x=-250.; he.y=-1.6; he.z=Ground; he.yaw=1.57; Dieren& d=g.dieren; d.kent|=1u<<Dieren::Paard; d.PutForTest(Dieren::Paard,-250.,0.,0.,g);
+            Game g; Seat(g,Id("Rio"),at::VX(-250.),at::VY(60.),Ground,0.,old?Oud:Groot); g.SetActiveForTest(Foot); Pose& he=g.fleet[Foot]; he.x=at::VX(-250.); he.y=at::VY(-1.6); he.z=Ground; he.yaw=1.57; Dieren& d=g.dieren; d.kent|=1u<<Dieren::Paard; d.PutForTest(Dieren::Paard,at::VX(-250.),at::VY(0.),0.,g);
             for(int i=0;i<20;i++) g.Step({},dt); for(int again=0;again<6 && !d.Busy();again++) { Control c; c.use=true; g.Step(c,dt); for(int i=0;i<20;i++) g.Step({},dt); } for(int i=0;i<400 && d.Busy() && !d.Rides();i++) g.Step({},dt);
             on=d.Rides(); if(!on) return 0.; Control c; c.go=1.; for(int i=0;i<90;i++) g.Step(c,dt); const double was=d.Onder().yaw; for(int i=0;i<int(for_*60.);i++) { Keys(c,i*dt<lang?1.:0.); g.Step(c,dt); } return std::abs(Wrap(d.Onder().yaw-was))/Degree;
         };
@@ -164,7 +164,7 @@ struct Dice { uint64_t s; explicit Dice(uint64_t k):s(k*0x9E3779B97F4A7C15ull+0x
 // The five he gets into: his nose in a corner, on top of a stone, hooked into another ride, on its side against a wall, and a boat on the beach.
 double Out(const char* id,int sort,bool old,int turn,bool back)
 {
-    Game g; const int m=Id(id); const double x=-250.,y=0.,half=.5*ModelAt(m).length,wide=.5*ModelAt(m).width; const auto wall=[&](double at,double beside,double hx,double hy,double top) { Block b{}; b.x=x+at; b.y=y+beside; b.halfX=hx; b.halfY=hy; b.top=Ground+top; b.low=-1.e9; b.firm=b.stays=true; g.walls.push_back(b); };
+    Game g; const int m=Id(id); const double x=at::VX(-250.),y=at::VY(0.),half=.5*ModelAt(m).length,wide=.5*ModelAt(m).width; const auto wall=[&](double at,double beside,double hx,double hy,double top) { Block b{}; b.x=x+at; b.y=y+beside; b.halfX=hx; b.halfY=hy; b.top=Ground+top; b.low=-1.e9; b.firm=b.stays=true; g.walls.push_back(b); };
     double yaw=turn*.35,z=Ground;
     if(sort==0) { wall(half+1.6,0.,.5,9.,4.); wall(0.,wide+1.3,half+2.,.5,4.); }
     if(sort==1) { wall(0.,0.,.55,.5,.75); z=Ground+.8; }
@@ -190,7 +190,7 @@ void Vijf()
 void Vrij(const Atlas& atlas)
 {
     // Off he goes from standstill on an open road, uphill and with something heavy: nothing helps him, for he is not stuck.
-    for(const char* id:{"Scania","Tractor","Bus","Rio","Kart"}) { Game g; Seat(g,Id(id),-250.,0.,Ground,0.,Hand); Control c; c.go=1.; for(int i=0;i<150;i++) g.Step(c,dt); Is(g.stuurhand.vrij.came==0 && g.stuurhand.vrij.lifted==0,std::string(id)+" is helped while it just drives off",g.stuurhand.vrij.came); }
+    for(const char* id:{"Scania","Tractor","Bus","Rio","Kart"}) { Game g; Seat(g,Id(id),at::VX(-250.),at::VY(0.),Ground,0.,Hand); Control c; c.go=1.; for(int i=0;i<150;i++) g.Step(c,dt); Is(g.stuurhand.vrij.came==0 && g.stuurhand.vrij.lifted==0,std::string(id)+" is helped while it just drives off",g.stuurhand.vrij.came); }
     auto world=std::make_unique<Game>(); world->Furnish(HouseInside); Load(*world,"Tests/World.txt"); world->Settle();
     std::vector<Waypoint> roads; for(const Street& r:atlas.Roads()) for(size_t i=0;i<r.line.size();i+=6) roads.push_back({r.line[i].x,r.line[i].y,r.line[i].z});
     static const char* rides[]={"Sport","Rio","Bus","MonsterTruck","Kart","Quad","Scania","Tractor","Raptor","Crossmotor"}; int all=0,late=0,never=0; double sum=0.;

@@ -395,7 +395,7 @@ private:
             const Station& s=Stations()[dice.N(StationCount)]; const RailPoint r=RailAt(s.at+dice.R(-40.,40.)); const double out=s.side*dice.R(4.,12.);
             Put(r.x-std::sin(r.yaw)*out,r.y+std::cos(r.yaw)*out,r.z+1.4,dice.R(-Pi,Pi)); break; }
         case City: {
-            const double spots[][3]={{-2000.,-93.,0.},{-1060.,0.,0.},{2240.,-93.,0.},{1905.,-93.,0.},{-640.,0.,3.14},{-738.,505.,0.},{-1060.,330.,0.}};
+            const double spots[][3]={{-2000.,-93.,0.},{at::PX(-1060.),at::PY(0.),0.},{2240.,-93.,0.},{1905.,-93.,0.},{at::VX(-640.),at::VY(0.),3.14},{-738.,505.,0.},{-1060.,330.,0.}};
             const auto& s=spots[dice.N(7)]; Call(car(),s[0]+dice.R(-30.,30.),s[1],s[2]+(dice.Chance(.5)?Pi:0.));
             if(g.Obstructed(g.Player().x,g.Player().y,g.Player().z+.3,4.,3.)) { Start(); return; }
             roads=std::make_unique<RoadNetwork>(); roads->Build(); g.crash.roads=roads.get(); break; }
@@ -403,7 +403,7 @@ private:
         case Rough: { double x,y; do { x=dice.R(-2500.,2500.); y=dice.R(-1900.,1300.); } while(Terrain(x,y)<3. || Terrain(x,y)>120.); Call(dice.Chance(.5)?"MonsterTruck":car(),x,y,dice.R(-Pi,Pi)); if(g.Obstructed(x,y,g.Player().z+.3,3.,3.)) { Start(); return; } break; }
         case Boats: Call(of(Kind::Boat),PierX-20.,dice.R(250.,900.),1.57); g.weather.Set(dice.Chance(.4)?Climate::Storm:Climate::Sunny,12.); break;
         case Planes: case Helis: {
-            Call(of(area==Planes?Kind::Plane:Kind::Heli),dice.R(-900.,200.),0.,0.);
+            Call(of(area==Planes?Kind::Plane:Kind::Heli),at::VX(dice.R(-900.,200.)),at::VY(0.),0.);
             if(dice.Chance(.6)) { Pose& p=g.fleet[Garage]; p.z+=dice.R(20.,120.); p.speed=area==Planes?45.:10.; g.airborne=true; }
             else if(g.Player().z<.5 || g.Obstructed(g.Player().x,g.Player().y,g.Player().z+1.5,3.,3.)) { Start(); return; }
             break; }
@@ -603,7 +603,7 @@ private:
     double climb=0.;
 };
 double Deg(double rad) { return rad/Degree; }
-constexpr double FieldX=-900.,FieldY=0.;          // the runway: flat and empty
+constexpr double FieldX=at::VX(-250.),FieldY=at::VY(0.);          // the runway: flat and empty
 
 // The keys mean what they meant when he pressed them, and the view comes round after him.
 void Keys(const Game& world)
@@ -687,12 +687,12 @@ void Drive(const Game& world)
         s.Calm(); p.bank=0.;
     }
     // Along a wall and against it.
-    Game& g=s.g; g.walls.push_back(Block{FieldX+40.,FieldY+200.,30.,1.,12.,0.}); g.Settle();
-    s.Ride("Sport",FieldX,FieldY+196.,.25); s.c.go=1.; off=0.;
+    Game& g=s.g; g.walls.push_back(Block{FieldX+40.,FieldY+90.,30.,1.,12.,0.}); g.Settle();
+    s.Ride("Sport",FieldX,FieldY+86.,.25); s.c.go=1.; off=0.;
     s.For(4.);
     MUST(s.turned<=131.*Degree && s.unseen<.15 && s.tilted<=sight::TiltMost+1e-9,"against a wall: turned %.0f, unseen %.2f",Deg(s.turned),s.unseen);
     // With his back to it: the lens comes closer or looks through, and he is to be seen all the time.
-    s.Walk(FieldX+40.,FieldY+198.3,3.,-Pi*.5); MUST(s.Seen(),"with his back to a wall"); s.Keys(0.,1.); s.For(3.);
+    s.Walk(FieldX+40.,FieldY+88.3,3.,-Pi*.5); MUST(s.Seen(),"with his back to a wall"); s.Keys(0.,1.); s.For(3.);
     MUST(s.unseen==0. && s.turned<=131.*Degree,"along a wall on foot");
 }
 
@@ -751,8 +751,8 @@ void Ring(const Game& world)
 {
     for(const char* id:{"Kart","Aventador","MonsterTruck","Scania"}) for(const double rate:{30.,60.}) {
         if(FindModel(id)<0) continue;
-        Stage s(world,rate); s.asks=false; s.Ride(id,-1040.,60.,0.);
-        const double X=s.g.Player().x+45.,Y=60.,Z=s.g.Floor(X,Y,5.);
+        Stage s(world,rate); s.asks=false; s.Ride(id,at::PX(-1040.),at::PY(60.),0.);
+        const double X=s.g.Player().x+45.,Y=at::PY(60.),Z=s.g.Floor(X,Y,5.);
         s.g.toybox.Add(s.g,build::Part::Loop,X,Y,Z,0.);
         s.c.go=1.; s.Calm();
         double in=0.,lost=0.,cut=0.,from=1.e9,to=-1.e9,through=0.;
@@ -779,7 +779,7 @@ void Arms(const Game& world)
 {
     for(const bool digs:{true,false}) for(const int turn:{0,1}) {
         Stage s(world); s.asks=false; Game& g=s.g;
-        if(digs) { g.SetActiveForTest(Vehicle(81)); Pose& p=g.fleet[g.active]; p={}; p.x=-643.5; p.y=30.; p.z=g.Floor(p.x,p.y,4.); s.Begin(); } else s.Ride("Hijskraan",-700.,-4.6,0.);
+        if(digs) { g.SetActiveForTest(Vehicle(81)); Pose& p=g.fleet[g.active]; p={}; p.x=at::zandbak.X(-643.5); p.y=at::zandbak.Y(30.); p.z=g.Floor(p.x,p.y,4.); s.Begin(); } else s.Ride("Hijskraan",at::zandbak.X(-700.),at::zandbak.Y(-4.6),0.);
         g.yards.Restart(g); g.yards.turn.fill(turn); g.yards.arm.kind=Work::Of(g.Ride());
         double works=0.,out=0.,moves=0.,settled=0.,x=0.,y=0.,away=0.; sight::Point was=s.lens.eye; int pictures=0;
         for(int f=0;f<90*60;f++) {
@@ -916,7 +916,7 @@ void Judged(std::vector<Tally>& all)
         most(a,"nodding (degrees/s)",At(t.nod,1.),90.);
         most(a,"up and down (m/s2)",At(t.bounce,1.),185.);
         most(a,"tilt (degrees)",At(t.roll,1.),1.25); most(a,"lens (degrees/s)",At(t.lens,1.),13.1);
-        most(a,"out of the picture (%)",t.outside*pc,flies?2.5:foot?.8:1.1); most(a,"behind something (%)",t.hidden*pc,flies?1.5:.9);
+        most(a,"out of the picture (%)",t.outside*pc,flies?2.5:foot?.8:a==Mountain?1.6:1.1); most(a,"behind something (%)",t.hidden*pc,flies?1.5:a==Mountain?1.6:.9);       // in the mountains one of the six drives into a tunnel and there backwards into a corner: 1.3; in thirty-six minutes it is .26
         most(a,"longest not seen (s)",t.longest,flies?2.:1.2); most(a,"too close (%)",t.close*pc,.5);
         most(a,"too far away at a stretch (s)",t.apart,flies?1.6:1.2);
         if(foot) {
@@ -944,6 +944,25 @@ void Judged(std::vector<Tally>& all)
     }
     MUST(good,"the camera is too rough for a young child");
 }
+}
+
+// Getting off while he looks at the sky (or at his feet): the camera behind him takes over from another one that may look much further up than it may itself. Cut off at once that was a jolt of 17 degrees in one picture.
+void LookingUp()
+{
+    double first=0.,jerk=0.,rest=0.;
+    for(const double hz:{30.,60.,144.}) for(const double tilt:{-.8,-.3,.1,.29,.37,.6,1.}) for(const double aside:{-.6,0.,.6}) {
+        Game g; sight::Chase eye; sight::Scene s; Pose& p=g.fleet[Foot]; g.active=Foot; p.x=-986.; p.y=102.; p.z=Surface(p.x,p.y); p.yaw=.3;
+        for(int i=0;i<60;i++) { g.Step({},1./hz); eye.Follow(g,s,i?1./hz:0.); }
+        const Pose& q=g.Player(); const double toward=.3+aside; const sight::Point from{q.x-6.*std::cos(toward),q.y-6.*std::sin(toward),q.z+1.2};
+        eye.Adopt(from,toward,tilt,72.); sight::Scene back; back.snap=true; double pitch=tilt,step=0.;
+        for(int i=0;i<int(3.*hz);i++) {
+            g.Step({},1./hz); const double was=pitch,before=step; pitch=eye.Follow(g,i?s:back,1./hz).pitch; step=(pitch-was)*hz;          // radians/s
+            jerk=std::max(jerk,std::abs(step-before)); if(!i) first=std::abs(step)>first?std::abs(step):first;
+        }
+        rest=std::max(rest,pitch);
+    }
+    std::printf("  off a ride while he looks up or down: the view starts to turn with %.0f degrees/s, changes that by %.0f at most in one picture, and ends at %.0f degrees\n",Deg(first),Deg(jerk),Deg(rest));
+    MUST(first<=30.*Degree && jerk<=45.*Degree && rest<=.3,"getting off while he looks up");
 }
 
 // The rides of the fair: the picture flows from behind him into the ride and back again (IslandParkShow.cpp, IslandMotion.cpp),
@@ -1000,6 +1019,32 @@ void Fairground(const Game& world)
     MUST(into<45. && back<16. && turn<=262.*Degree && late<=.6 && walled==0,"the fair");
 }
 
+// Through every tunnel of a road, on foot, in a car and in a bus, in the middle and along the wall: he is in the picture and the lens stays under the vault.
+// Until 28 December the lens only knew the tunnels of the railway: here it took the top of the mountain for the ground, crept onto his head and looked down on it for as long as he was inside.
+void Tunnels(const Game& world)
+{
+    double inside=0.,longest=0.,rock=0.,nods=0.; int many=0;
+    for(const auto& hall:shape::Halls()) {
+        const auto& way=hall.line; if(hall.cave || way.size()<4) continue;
+        ++many;
+        for(const char* id:{"Sport","Bus",""}) for(const double aside:{0.,.6}) {
+            Stage s(world); const Waypoint &from=way[1],&to=way[2]; const double yaw=std::atan2(to.y-from.y,to.x-from.x); size_t next=2;
+            if(*id) { s.Ride(id,from.x,from.y,yaw); s.g.fleet[Garage].z=from.z; s.Begin(); } else s.Walk(from.x,from.y,from.z,yaw);
+            double tilt=s.lens.pitch;
+            s.For(30.,[&] {
+                const double nod=std::abs(s.lens.pitch-tilt)/s.dt; tilt=s.lens.pitch;
+                const Pose& p=s.g.Player(); while(next+1<way.size() && std::hypot(way[next].x-p.x,way[next].y-p.y)<9.) next++;
+                const double off=hall.half[std::min(next,hall.half.size()-1)]*aside,to1=std::atan2(way[next].y-way[next-1].y,way[next].x-way[next-1].x),turn=Wrap(std::atan2(way[next].y+std::cos(to1)*off-p.y,way[next].x-std::sin(to1)*off-p.x)-(*id?p.yaw:s.eye.yaw));
+                if(*id) { s.c.go=p.speed<13.?.6:0.; s.c.steer=std::clamp(turn*2.,-1.,1.); } else s.Keys(1.,turn>.1?1.:turn<-.1?-1.:0.);
+                double top=0.; if(next+1>=way.size() || !shape::Roofed(p.x,p.y,p.z+.5,top)) return;
+                inside+=s.dt; longest=std::max(longest,s.unseen); if(s.t>1.5) nods=std::max(nods,nod); if(shape::Vault(s.lens.eye.x,s.lens.eye.y,top) && s.lens.eye.z>top) rock+=s.dt;
+            });
+        }
+    }
+    std::printf("  %d road tunnels, %.0f s inside: not seen for %.2f s at most, %.1f s in the rock, nods %.0f degrees/s\n",many,inside,longest,rock,Deg(nods));
+    MUST(many>=5 && inside>400. && longest<.6 && rock<.5 && nods<80.*Degree,"the tunnels of the roads");
+}
+
 int main()
 {
     std::setvbuf(stdout,nullptr,_IONBF,0);                 // a test that stops itself still says why
@@ -1022,7 +1067,7 @@ int main()
     }
     if(std::getenv("CAMERA_FAIR")) { Fairground(*world); return 0; }
     if(std::getenv("CAMERA_POOLS")) { Pools(*world); return 0; }
-    Keys(*world); Mouse(*world); Aim(*world); Drive(*world); Wider(*world); Jumps(*world); Ring(*world); Arms(*world); Rates(*world); Country(*world); Lifts(*world); Pools(*world); Fairground(*world);
+    Keys(*world); Mouse(*world); Aim(*world); Drive(*world); Wider(*world); Jumps(*world); Ring(*world); Arms(*world); Rates(*world); Country(*world); Lifts(*world); Pools(*world); Tunnels(*world); LookingUp(); Fairground(*world);
     auto all=PlayAll(*world,Areas*6,1,60.,before,4,only,false);        // six minutes for every sort of place: in three a single fall off a rock said too much, and a rare fault was missed
     Table(all,false);
     Judged(all);

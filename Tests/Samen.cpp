@@ -315,13 +315,13 @@ struct Pair
     double Apart() { const Pose &a=side[0].g.Player(),&b=side[1].g.Player(); return std::hypot(a.x-b.x,a.y-b.y); }
 };
 // A stretch of road that is straight for a while.
-static double side_y() { return -3.5; }
+static double side_y() { return at::VY(-3.5); }                 // on the runway, wide and level
 constexpr double Pi=3.14159265358979;
 static void Friends()
 {
     // Head on, on a road: a bump, nobody flies, and they are past each other soon after.
     {
-        Pair p; const double y=side_y(); p.Seat(0,"Sport",560.,y,0.,24.); p.Seat(1,"Schoolbus",640.,y,Pi,16.);
+        Pair p; const double y=side_y(); p.Seat(0,"Sport",at::VX(560.),y,0.,24.); p.Seat(1,"Schoolbus",at::VX(640.),y,Pi,16.);
         double least=99.,worst=0.,lift=0.,past=0.; Pose was[2]={p.side[0].g.Player(),p.side[1].g.Player()};
         for(int n=0;n<120*8;n++) {
             for(auto& s:p.side) s.c.go=.8;
@@ -343,7 +343,7 @@ static void Friends()
     }
     // Changing places at speed: the one who gives sits beside, the ride goes on without a jerk, and it goes back the same way.
     {
-        Pair p; const double y=side_y(); p.Seat(0,"Sport",560.,y,0.,20.); p.side[1].g.SetActiveForTest(Foot); p.side[1].g.company.all[0].here=true; p.side[1].g.company.Sit(p.side[1].g,0,1);
+        Pair p; const double y=side_y(); p.Seat(0,"Sport",at::VX(560.),y,0.,20.); p.side[1].g.SetActiveForTest(Foot); p.side[1].g.company.all[0].here=true; p.side[1].g.company.Sit(p.side[1].g,0,1);
         for(int n=0;n<240;n++) { p.side[0].c.go=.6; p.Step(); }
         Check(p.side[1].g.company.Busy(),"he rides along");
         for(int turn=0;turn<4;turn++) {
@@ -357,23 +357,23 @@ static void Friends()
     }
     // Standing in somebody's way for ever does not work: on foot in front of a car, and two on foot.
     {
-        Pair p; const double y=side_y(); p.side[0].g.Teleport(600.,y,0.); p.Seat(1,"Sport",580.,y,0.,8.); double past=0.;
+        Pair p; const double y=side_y(); p.side[0].g.Teleport(at::VX(600.),y,0.); p.Seat(1,"Sport",at::VX(580.),y,0.,8.); double past=0.;
         for(int n=0;n<120*7;n++) { p.side[1].c.go=.5; p.Step(); if(!past && p.side[1].g.Player().x>p.side[0].g.Player().x+4.) past=p.t; }
         Check(past>0. && past<5.,"a child that stands in the road is passed"); Check(p.side[0].g.company.leaps>0,"and he jumps aside");
-        Pair q; double x=600.; do { x-=8.; q.side[0].g.Teleport(x,y,0.); } while(x>480. && q.side[0].g.Nearby()!=Foot); /* not beside a plane: there the button is for that */ q.side[1].g.Teleport(x+4.,y,Pi); double walked=0.; int hands=0;
+        Pair q; double x=at::VX(600.); do { x-=8.; q.side[0].g.Teleport(x,y,0.); } while(x>at::VX(480.) && q.side[0].g.Nearby()!=Foot); /* not beside a plane: there the button is for that */ q.side[1].g.Teleport(x+4.,y,Pi); double walked=0.; int hands=0;
         for(int n=0;n<120*5;n++) { q.side[1].c.go=1.; q.side[1].c.viewYaw=Pi; q.Step(); hands+=q.side[0].g.company.hand==1; if(!walked && q.side[1].g.Player().x<x-2.) walked=q.t; }
         Check(walked>0. && walked<4.5,"a walker walks past a friend who stands still"); Check(hands>20,"and close by they can clap hands");
     }
     // Along in a friend's car, while he drives, and out again: beside it, on the ground. Out of a helicopter there is a parachute.
     {
-        Pair p; const double y=side_y(); p.side[0].g.Teleport(601.,y+3.,0.); p.Seat(1,"Sport",600.,y,0.,0.); Game& me=p.side[0].g; Company& c=me.company;
+        Pair p; const double y=side_y(); p.side[0].g.Teleport(at::VX(601.),y+3.,0.); p.Seat(1,"Sport",at::VX(600.),y,0.,0.); Game& me=p.side[0].g; Company& c=me.company;
         for(int n=0;n<40;n++) p.Step();
         Check(c.lift==1,"there is room beside him"); p.side[0].c.use=true; p.Step(); Check(c.asks==1 && me.active==Foot,"one press asks for the seat"); c.asks=-1; c.Sit(me,1,1); Check(c.Busy(),"and he sits");
-        for(int n=0;n<120*6;n++) { p.side[1].c.go=1.; p.Step(); } Check(c.Busy() && p.Apart()<8.,"he comes along"); Check(p.side[1].g.Player().x>650.,"and off they go");
+        for(int n=0;n<120*6;n++) { p.side[1].c.go=1.; p.Step(); } Check(c.Busy() && p.Apart()<8.,"he comes along"); Check(p.side[1].g.Player().x>at::VX(650.),"and off they go");
         for(int n=0;n<240;n++) { p.side[1].c.go=0.; p.side[1].c.brake=1.; p.Step(); }
         p.side[0].c.use=true; p.Step(); Check(!c.Busy() && c.leaves,"one press and he is out"); const Pose& at=me.Player();
         Check(p.Apart()>1.2 && p.Apart()<7. && std::abs(at.z-me.Floor(at.x,at.y,at.z+.4))<.6,"beside it, on the ground");
-        c.leaves=false; p.Seat(1,"Heli",600.,y,0.,0.); Pose& up=p.side[1].g.fleet[Garage]; up.z=160.; p.side[1].g.airborne=true; for(int n=0;n<30;n++) { up.z=160.; p.Step(); }
+        c.leaves=false; p.Seat(1,"Heli",at::VX(600.),y,0.,0.); Pose& up=p.side[1].g.fleet[Garage]; up.z=160.; p.side[1].g.airborne=true; for(int n=0;n<30;n++) { up.z=160.; p.Step(); }
         c.Sit(me,1,1); for(int n=0;n<120;n++) { up.z=160.; p.Step(); } Check(me.Player().z>150.,"up in the air with him");
         p.side[0].c.use=true; p.Step(); Check(me.skydive && !me.chute,"out of it he falls"); double low=1.e9; for(int n=0;n<120*70 && me.airborne;n++) { if(n>120*4 && me.skydive) p.side[0].c.use=true; p.Step(); low=std::min(low,me.Player().z); }
         Check(!me.airborne,"and lands on his feet"); Check(low>-3.,"on the island");
@@ -381,8 +381,8 @@ static void Friends()
     // The ride goes off under the two of them: both go up, each comes down under his own parachute, and at sea he is back aboard by himself.
     for(int sea=0;sea<2;sea++) {
         Pair p; const double y=side_y(); Game away; Contest course; course.Begin(away,Arena::Bay,1,.5); const auto open=course.Line().At(300.); const double bx=open.x, by=open.y, bw=open.yaw;      // open water, on the course of the boat race
-        if(sea) p.Seat(1,ModelAt(Contest::RideFor(Arena::Bay)).id,bx,by,bw,0.); else p.Seat(1,"Sport",600.,y,0.,0.);
-        Game &me=p.side[0].g,&he=p.side[1].g; Company& c=me.company; if(sea) me.Teleport(bx,by,bw); else me.Teleport(601.,y+3.,0.);
+        if(sea) p.Seat(1,ModelAt(Contest::RideFor(Arena::Bay)).id,bx,by,bw,0.); else p.Seat(1,"Sport",at::VX(600.),y,0.,0.);
+        Game &me=p.side[0].g,&he=p.side[1].g; Company& c=me.company; if(sea) me.Teleport(bx,by,bw); else me.Teleport(at::VX(601.),y+3.,0.);
         for(int n=0;n<40;n++) p.Step(); c.Sit(me,1,1); for(int n=0;n<120*5;n++) { p.side[1].c.go=1.; p.Step(); } Check(c.Busy(),"he rides along before the bang");
         p.side[1].c=Control(); const double from=he.Player().z; he.crash.Boom(he); double mine=-9.,his=-9.,apart=0.; bool chute=false,dive=false,asked=false; double down=0.;
         for(int n=0;n<120*30;n++) { p.Step(); mine=std::max(mine,me.Player().z-from); his=std::max(his,he.Player().z-from); chute|=me.chute; dive|=me.skydive; if(n<120*6) apart=std::max(apart,p.Apart()); asked|=c.asks==1; if(c.asks==1) c.asks=-1; if(!down && n>60 && !me.airborne) down=p.t; }
@@ -463,7 +463,7 @@ static void Chest()
     for(int round=0;round<4;round++) {
         World w; w.net.dice.seed(uint32_t(round)*31u+7u+Luck1()); if(round) { w.net.loss=.05; w.net.jitter=.05; w.net.twice=.03; w.net.delay=round*.04; }
         const int all=round==3?3:2; std::vector<std::unique_ptr<Game>> g; std::vector<Control> c(static_cast<size_t>(all)); std::vector<std::vector<std::pair<W,double>>> log(static_cast<size_t>(all));
-        for(int i=0;i<all;i++) { auto& k=w.Add(); k.does=[](double,State&) {}; k.link->Join(Sky()); g.push_back(std::make_unique<Game>()); g.back()->Teleport(560.+i*4.,side_y()-1.,0.); }
+        for(int i=0;i<all;i++) { auto& k=w.Add(); k.does=[](double,State&) {}; k.link->Join(Sky()); g.push_back(std::make_unique<Game>()); g.back()->Teleport(at::VX(560.)+i*4.,side_y()-1.,0.); }
         const auto slot=[&](int i) { return size_t(std::max(0,w.kids[size_t(i)].link->slot)); };
         double next=0.; const auto each=[&] {
             if(w.now<next) return;
@@ -516,7 +516,7 @@ static void Chest()
         w.Run(3.,each); for(int i=0;i<all;i++) Check(g[size_t(i)]->schat.phase==P::None && g[size_t(i)]->schat.Tall(*g[size_t(i)],0,1.)==1.,"alone it is an island without a chest");
     }
     // By itself, now and then, and it goes away again when nobody wants it.
-    { World w; Game g[2]; Control c; for(int i=0;i<2;i++) { w.Add().link->Join(Sky()); g[i].Teleport(560.+i*4.,side_y()-1.,0.); } w.Run(3.); int comes=0,poof=0; double first=0.;
+    { World w; Game g[2]; Control c; for(int i=0;i<2;i++) { w.Add().link->Join(Sky()); g[i].Teleport(at::VX(560.)+i*4.,side_y()-1.,0.); } w.Run(3.); int comes=0,poof=0; double first=0.;
       for(int n=0;n<30*60*20;n++) { w.now+=1./30.; if(w.now>3600.) break; for(int i=0;i<2;i++) { Words& s=g[i].words; s.on=true; s.me=i; s.who=uint8_t(1u<<(1-i)); s.clock=n/30.; auto& f=g[i].company.all[size_t(1-i)]; f=Pair::Tell(g[1-i]); f.held=f.solid=false; g[i].schat.busy=n<30*200; g[i].Step(c,1./30.); if(s.fresh>>int(Topic::Schat)&1u) g[1-i].words.Saw(Topic::Schat,i,s.clock,s.shows[size_t(Topic::Schat)]); s.fresh=0; for(const auto& m:g[i].schat.moments) if(!i) { if(m.what==W::Comes) { if(!comes++) first=s.clock; } poof+=m.what==W::Poof; } g[i].schat.moments.clear(); } }
       Check(first>200.+Schat::First-5. && first<200.+Schat::First+60.,"not while they are busy with something else"); Check(comes>=2 && comes<=3 && poof>=1,"now and then, and it goes away by itself"); SAY("chest: the first after %.0f s, %d in twenty minutes\n",first,comes); }
     Check(apart<.05 && late<.05,"on every screen at the same moment"); Check(quick<1.,"and quickly");
@@ -539,7 +539,7 @@ static void Hands()
         }
     };
     const auto none=[](int) {};
-    const auto fresh=[&](Pair& p,double apart) { line[0].clear(); line[1].clear(); const double y=side_y()-1.; for(int i=0;i<2;i++) p.side[i].g.Teleport(560.+i*apart,y,i?Pi:0.); play(p,.4,none); };
+    const auto fresh=[&](Pair& p,double apart) { line[0].clear(); line[1].clear(); const double y=side_y()-1.; for(int i=0;i<2;i++) p.side[i].g.Teleport(at::VX(560.)+i*apart,y,i?Pi:0.); play(p,.4,none); };
     for(int k=1;k<int(D::Count);k++) if(D(k)!=D::Swing) for(int who=0;who<2;who++) {
         Pair p; fresh(p,k==int(D::Ball)?4.:3.6); Game &a=p.side[who].g,&b=p.side[1-who].g;
         Check(a.twosome.Near(a)==1-who,"his friend is near enough"); Check(a.twosome.Ask(D(k),1-who,a),"he asks"); play(p,2.4,none);
@@ -650,7 +650,7 @@ static void Playing()
     Check(went>4.,"he kicks it"); Check(worst<3.5,"it rolls in the other world as well"); Check(std::hypot(x.x-y.x,x.y-y.y)<.6,"and lies in the same place"); Check(jump<40.,"without jumping");
     SAY("ball: rolled %.1f m, at most %.2f m apart, at the end %.2f; goals %d and %d\n",went,worst,std::hypot(x.x-y.x,x.y-y.y),goals[0],goals[1]);
     // Dominoes.
-    Game g,h; for(Game* q:{&g,&h}) { q->toybox.Clear(*q); q->Teleport(-1000.,62.,0.); }
+    Game g,h; for(Game* q:{&g,&h}) { q->toybox.Clear(*q); q->Teleport(at::PX(-1000.),at::PY(62.),0.); }
     const double x0=g.Player().x+8.,y0=g.Player().y; for(int i=0;i<24;i++) g.toybox.Add(g,build::Part::Domino,x0+i*1.02,y0,g.Floor(x0+i*1.02,y0,g.Player().z+3.),0.,0.,0);
     for(const build::Piece& q:g.toybox.pieces) if(!q.given) { build::Ghost w; w.part=q.part; w.x=q.x; w.y=q.y; w.z=q.z; w.yaw=q.yaw; Check(h.toybox.Share(h,0,q.tag,w),"the row stands there"); }
     uint32_t first=0; for(const build::Piece& q:g.toybox.pieces) if(!q.given && !first) first=q.tag;
@@ -686,7 +686,7 @@ struct Fair2
     }
     void Seconds(double n,const std::function<void()>& each) { for(int i=0;i<int(n*120.);i++) { each(); Step(); } }
 };
-constexpr double FieldX=-330.,FieldY=-60.;
+constexpr double FieldX=at::VX(-330.),FieldY=at::VY(-60.);
 static void Tagging()
 {
     for(int run=0;run<3;run++) {
@@ -707,7 +707,7 @@ static void Tagging()
         SAY("tag %d: %d times in 100 s, the longest %.0f s\n",run,tags,longest);
     }
     // In cars: a bump is a tag.
-    { Fair2 f; f.p.Seat(0,"Sport",560.,-3.5,0.,0.); f.p.Seat(1,"Schoolbus",590.,-3.5,0.,0.); f.Begin(Fun::Tag,560.,-3.5);
+    { Fair2 f; f.p.Seat(0,"Sport",at::VX(560.),at::VY(-3.5),0.,0.); f.p.Seat(1,"Schoolbus",at::VX(590.),at::VY(-3.5),0.,0.); f.Begin(Fun::Tag,at::VX(560.),at::VY(-3.5));
       f.Seconds(40.,[&] { if(!f.counts[int(Romp::What::Tagged)]) f.p.side[0].c.go=.7; else f.p.side[0].c.go=0.; }); Check(f.counts[int(Romp::What::Tagged)]==2,"in cars it works as well"); }
 }
 // Snowballs: both hit, whoever is behind gets help, the forts are there on both islands and are gone afterwards.

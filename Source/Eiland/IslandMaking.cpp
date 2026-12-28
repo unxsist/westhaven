@@ -102,7 +102,7 @@ void AIslandPilot::CheckMaking(int32 Step,const Control& Input,TFunctionRef<void
     static int32 Before=0;
     switch(Step) {
     // What is pressed in one picture is in the controls in the next, and done in the one after that.
-    case 0: B.Clear(Game); Game.fleet[Foot]={-1000.,62.,Ground,0.}; ViewYaw=0.; break;
+    case 0: B.Clear(Game); Game.fleet[Foot]={at::PX(-1000.),at::PY(62.),Ground,0.}; ViewYaw=0.; break;
     case 6: Button(EKeys::B,true); break;
     case 7: Expect(Input.build); Button(EKeys::B,false); break;
     case 8: Expect(B.open && Count==0); break;

@@ -3,6 +3,7 @@
 #include "IslandView.h"
 #include "IslandPace.h"
 #include "IslandPotloodShow.h"
+#include "IslandBlokShow.h"
 #include "IslandSpelSport.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -65,7 +66,9 @@ void AIslandPilot::ChaseCamera(double Dt)
     const bool Plays=Game.spel.busy && !bPhoto;                 // and on a toy of the play meadow (IslandSpelWeideShow.cpp)
     const FTransform Before=Camera->GetComponentTransform();
     const double Angle=Camera->FieldOfView;
-    bool Beside=false,Back=false;
+    const bool Poort=BlokShow->Sprong(); bool Beside=Poort,Back=false;      // through a gate of blocks: that is a cut
+    const bool Bloks=BlokShow->Lens(!bPhoto && OwnEyes.in<.02 && !Mounted && !Thrill && !Drawn && !Plays);      // on foot among the blocks (IslandBlokShow.cpp)
+    if(!Bloks && BlokShow->Verlaat() && !Beside) { if(Dt>0. && Game.sound!=Cue::Reset && !bPhoto) { Handover(); Back=true; } else Beside=true; }
     if(Fair.bRiding && !Thrill) {
         Fair.bRiding=false;
         if(Dt>0. && Game.sound!=Cue::Reset && !bPhoto && FVector::Dist(Before.GetLocation()*.01,FVector(P.x,P.y,P.z+1.2))<17.) { Handover(); Back=true; }          // he stands at the gate now: that is no cut
@@ -85,7 +88,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     }
 
     sight::Scene Around;
-    Around.cut=Dt==0. || Game.sound==Cue::Reset;
+    Around.cut=Dt==0. || Game.sound==Cue::Reset || Poort;       // and with a cut the lens is at the new height at once
     Around.snap=Other || Beside || Back;
     Around.jolt=Wreck.Jolt;
     if(const auto* PC=Cast<APlayerController>(GetController())) {
@@ -103,7 +106,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     const sight::Lens Now=OwnSeat.Seated(Game)?SeatView(Outside):OwnEyes.View(Game,Outside,Chase.yaw,Left,Around,Around.aspect,Dt);
     const bool Within=FMath::Max(OwnSeat.in,OwnEyes.in)>.35;
     const bool Cut=Now.cut;
-    if((Cut && !Thrill && !Mounted && !Drawn && !Plays) || Other || Beside) NewPicture();
+    if((Cut && !Thrill && !Mounted && !Drawn && !Plays && !Bloks) || Other || Beside) NewPicture();
     Camera->SetWorldLocationAndRotation(Centimetres(Now.eye),FRotator(FMath::RadiansToDegrees(Now.pitch),FMath::RadiansToDegrees(Now.yaw),FMath::RadiansToDegrees(Now.roll)));
     Camera->SetFieldOfView(float(Now.fov));
     Camera->PostProcessSettings.MotionBlurAmount=float(Walking?.1:.12+.3*Fast+.14*Rush);
@@ -116,7 +119,7 @@ void AIslandPilot::ChaseCamera(double Dt)
         Camera->AddWorldOffset(Camera->GetComponentRotation().RotateVector(FVector(0.,RumbleWave(37.,0.),RumbleWave(29.,0.)+RumbleWave(43.,2.))*FMath::Min(1.,Rumble)*sight::SpiceMost*60.));
     }
     ClipEye=Camera->GetComponentLocation();
-    const bool Own=Picture==0 && LaunchCam<0. && !bPhoto && Wreck.Show<=0. && !Thrill && !Mounted && !Drawn && !Plays;
+    const bool Own=Picture==0 && LaunchCam<0. && !bPhoto && Wreck.Show<=0. && !Thrill && !Mounted && !Drawn && !Plays && !Bloks;
     if(!bPerched) { PerchSort=-1; if(OwnPerch.in>0.) OwnPerch.Leave(); }          // nothing carries him any more
     bPerched=false;                                              // whoever carries him says so again in every picture
     if(Thrill) {
@@ -124,6 +127,7 @@ void AIslandPilot::ChaseCamera(double Dt)
         const Perched Sits=Game.fair.Seat();
         PerchCamera({100+int(Game.fair.on),{Sits.x,Sits.y,Sits.z},{Sits.fx,Sits.fy,Sits.fz},{Sits.ux,Sits.uy,Sits.uz},.62*FMath::Min(HeroTall,1.3),0.,false,Game.fair.on==Park::Bumpers?1.:0.},0,Dt);
     } else if(Plays) WeideCamera(Dt,Before,Angle);
+    else if(Bloks) BlokShow->Kijk(Dt,Before);
     else if(Mounted && Game.dieren.Busy()) DierenCamera(Dt,Before,Angle);
     else if(Mounted && (Game.werf.Busy() || Waves)) {                       // in the plane, the crane, the net (IslandWerfShow.cpp)
         WerfCamera(Dt,Before,Angle); DinoShow.bRiding=true;

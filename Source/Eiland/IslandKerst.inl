@@ -130,7 +130,7 @@ void FIslandBuilder::KerstMan(double X,double Y,double Z,double Yaw,double Tall,
 void FIslandBuilder::Festoon(double X,double Y,double Z,double Heading,double Tall)
 {
     struct FPlace { double X,Y,R; };
-    static const FPlace Places[]={{TownX,TownY,180.},{WinterX,WinterY,160.},{VillageX-13.,VillageY-14.,190.},{wijk::Of(wijk::NewTown).x,wijk::Of(wijk::NewTown).y,700.},{wijk::Of(wijk::OldTown).x,wijk::Of(wijk::OldTown).y,700.},{HomeX,HomeY,150.},{-560.,60.,200.},{660.,0.,170.}};
+    static const FPlace Places[]={{TownX,TownY,180.},{WinterX,WinterY,160.},{VillageX-13.,VillageY-14.,190.},{wijk::Of(wijk::NewTown).x,wijk::Of(wijk::NewTown).y,700.},{wijk::Of(wijk::OldTown).x,wijk::Of(wijk::OldTown).y,700.},{HomeX,HomeY,150.},{at::KX(-560.),at::KY(60.),200.},{at::SX(660.),at::SY(0.),170.},{-960.,-60.,190.}};
     for(const FPlace& P:Places) if(FMath::Square(X-P.X)+FMath::Square(Y-P.Y)<P.R*P.R) {
         Hang(TEXT("Lampster"),{X,Y,Z+FMath::Clamp(Tall*.66,2.9,5.3)},Heading,1.,!(P.X==WinterX));
         return;
@@ -259,10 +259,10 @@ void FIslandBuilder::KerstDress()
     // ---- The stadium: a tree and two nutcrackers by the gate.
     {
         const double Z=Ground+.05;
-        KerstTree(668.,-22.5,Z,.95,true,Luck,true);
-        for(double S:{-1.,1.}) { Hang(TEXT("Notenkraker"),{680.2,S*19.8,Z},180.,1.15,true); KerstWall(680.2,S*19.8,1.7,1.7,Z+4.); }
-        KerstStall(1,664.,22.5,Z,-90.,true); KerstMan(659.,-20.5,Z,2.6,1.1,true);
-        Lights(TEXT("Snoer"),{681.9,-11.,Z+15.},{681.9,11.,Z+15.},6.,true);
+        KerstTree(at::SX(668.),at::SY(-22.5),Z,.95,true,Luck,true);
+        for(double S:{-1.,1.}) { Hang(TEXT("Notenkraker"),{at::SX(680.2),at::SY(S*19.8),Z},180.,1.15,true); KerstWall(at::SX(680.2),at::SY(S*19.8),1.7,1.7,Z+4.); }
+        KerstStall(1,at::SX(664.),at::SY(22.5),Z,-90.,true); KerstMan(at::SX(659.),at::SY(-20.5),Z,2.6,1.1,true);
+        Lights(TEXT("Snoer"),{at::SX(681.9),at::SY(-11.),Z+15.},{at::SX(681.9),at::SY(11.),Z+15.},6.,true);
     }
     // ---- The village in the east and the city.
     KerstTree(VillageX-13.,VillageY-14.,Terrain(VillageX,VillageY)+.08,.8,true,Luck,true);

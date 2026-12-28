@@ -20,7 +20,7 @@ using build::Part;
 
 namespace
 {
-constexpr double FieldX=-1000.,FieldY=62.,Tau=6.283185307179586;
+constexpr double FieldX=at::PX(-1000.),FieldY=at::PY(62.),Tau=6.283185307179586;
 double Clock() { return std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 struct Dice { uint32_t s=77; double operator()(double a,double b) { s=s*1664525u+1013904223u; return a+(b-a)*double(s>>8)/double(1u<<24); } };
 std::unique_ptr<Game> World(double x=FieldX,double y=FieldY,double yaw=0.)
@@ -184,7 +184,7 @@ void Saving()
 // What he built on the island as it was stands on the new land: dry, on the ground, off the roads, and what clicked together still does.
 void NewLand()
 {
-    const double places[][2]={{FieldX,FieldY},{40.,-1500.},{-3300.,-2300.},{1900.,1900.},{-2500.,1500.},{800.,-1100.},{3300.,-600.},{-3500.,300.},{300.,1600.},{1500.,-1900.}};
+    const double places[][2]={{-1000.,62.},{40.,-1500.},{-3300.,-2300.},{1900.,1900.},{-2500.,1500.},{800.,-1100.},{3300.,-600.},{-3500.,300.},{300.,1600.},{1500.,-1900.}};
     int moved=0,same=0;
     for(const auto& at:places) {
         const double x=at[0],y=at[1],old=Former(x,y); if(old<.5) continue;

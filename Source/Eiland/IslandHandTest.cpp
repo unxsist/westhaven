@@ -6,6 +6,8 @@
 #include "IslandGrafiek.h"
 #include "IslandInside.h"
 #include "IslandPotloodShow.h"
+#include "IslandBlokShow.h"
+#include "IslandBlokWereld.h"
 #include "IslandSamenBank.h"
 #include "IslandSpelersSpel.h"
 #include "Engine/GameViewportClient.h"
@@ -132,7 +134,7 @@ bool AIslandPilot::HandTest()
     const auto Pencil1=[&] {
         using K=EKeys; using pen::Sort; static double Kept1=0.;
         const auto Photo=[](const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/TEXT("hand")/(FString(Name)+TEXT(".png")),true,false); };
-        const auto Field=[=,this] { Clean(); Game.pencil.Read(Game,""); Game.pencil.sort=Sort::Coaster; Pose P; P.x=-1000.; P.y=62.; P.z=Surface(P.x,P.y); P.yaw=0.; Game.fleet[Foot]=P; ViewYaw=0.; ViewPitch=-.28; UpdateWorld(0.); Tap(K::P); };
+        const auto Field=[=,this] { Clean(); Game.pencil.Read(Game,""); Game.pencil.sort=Sort::Coaster; Pose P; P.x=at::VX(-250.); P.y=at::VY(0.); P.z=Surface(P.x,P.y); P.yaw=0.; Game.fleet[Foot]=P; ViewYaw=0.; ViewPitch=-.28; UpdateWorld(0.); Tap(K::P); };
         const auto Tile=[this](int Value) { for(const FZone& Z:Zones) if(Z.Act==EAct::Pencil && Z.Value==Value) Pointer=Z.Area.GetCenter(); };
         const auto Lines=[this] { return Game.pencil.lines.size(); };
         // The mouse goes to a place in the picture, in parts of it.
@@ -152,8 +154,10 @@ bool AIslandPilot::HandTest()
             if(T>=1.) { const double Q=FMath::Clamp((T-1.4)/1.6,0.,1.); Go(.30+.36*Q+.05*FMath::Sin(Q*9.)*(1.-Q),.68-.20*Q); }
             if(At(T,1.3)) Hold(K::LeftMouseButton,true); if(At(T,2.2)) Photo(TEXT("skilift-tekenen")); if(At(T,3.2)) Hold(K::LeftMouseButton,false); if(At(T,8.6)) Photo(TEXT("skilift")); },
             [=,this] { const auto W=PenShow->Tally(); return Lines()==1 && Game.pencil.lines[0].sort==Sort::Zip && W.Shown==1 && W.Carriages>=3 && Game.pencil.lines[0].Long()>38.; });
-        Then(TEXT("instappen in de skilift, en eromheen kijken"),16.,[=,this](double T,bool F) { if(F) Kept1=0.; if(At(T,.4)) Tap(K::E); if(At(T,7.)) Photo(TEXT("skilift-rit")); if(At(T,7.3)) Push(K::Gamepad_RightX,1.); if(At(T,8.2)) Push(K::Gamepad_RightX,0.); if(At(T,8.6)) Photo(TEXT("skilift-opzij"));
-            if(Game.pencil.on>=0) Kept1=1.; if(At(T,10.)) Tap(K::E); if(At(T,14.)) Push(K::Gamepad_RightX,0.); },[=,this] { return Kept1>0. && Game.active==Foot && Lines()==1; });
+        // He looked around a lot before this, as after an hour of play; once he is off, the view does not turn by itself.
+        static double Spun=0.,Spot1=0.;
+        Then(TEXT("instappen in de skilift, en eromheen kijken"),16.,[=,this](double T,bool F) { if(F) { Kept1=Spun=0.; Chase.handX+=12.; } if(T>10.15 && T<13.8 && Game.pencil.on<0) Spun+=FMath::Abs(Wrap(ViewYaw-Spot1)); Spot1=ViewYaw; if(At(T,.4)) Tap(K::E); if(At(T,7.)) Photo(TEXT("skilift-rit")); if(At(T,7.3)) Push(K::Gamepad_RightX,1.); if(At(T,8.2)) Push(K::Gamepad_RightX,0.); if(At(T,8.6)) Photo(TEXT("skilift-opzij"));
+            if(Game.pencil.on>=0) Kept1=1.; if(At(T,10.)) Tap(K::E); if(At(T,14.)) { Push(K::Gamepad_RightX,0.); UE_LOG(LogTemp,Display,TEXT("HAND off the lift the view turned %.3f by itself"),Spun); } },[=,this] { return Kept1>0. && Spun<.05 && Game.active==Foot && Lines()==1; });
         Then(TEXT("Z haalt hem weg, Z brengt hem terug"),2.6,[=,this](double T,bool) { if(At(T,.1)) Tap(K::Z); if(At(T,.8)) Kept1=double(Lines()); if(At(T,1.)) Tap(K::Z); },[=,this] { return Kept1==0. && Lines()==1; });
         Then(TEXT("rechter knop gumt wat hij aanwijst"),2.,[=,this](double T,bool) { if(Lines() && T<1.1) { const auto& L=Game.pencil.lines[0]; Aim1(L.nodes[L.nodes.size()/3]); } if(At(T,.8)) Photo(TEXT("gum")); if(At(T,1.)) Hold(K::RightMouseButton,true); if(At(T,1.3)) Hold(K::RightMouseButton,false); },[=] { return Lines()==0; });
         Then(TEXT("een ander plaatje laat de oude lijn met rust"),6.,[=,this](double T,bool F) {
@@ -391,6 +395,7 @@ bool AIslandPilot::HandTest()
     if(Part.IsEmpty() || Part==TEXT("wild")) Wild1();
 
     if(Part.IsEmpty() || Part==TEXT("potlood")) Pencil1();
+#include "IslandHandBlok.inl"
 
     // What stands in the picture for whoever holds the keyboard, and for whoever holds a controller of the PlayStation 5: nobody presses anything wrong here, it is to look at.
     const auto Pictures=[&] {
@@ -417,7 +422,7 @@ bool AIslandPilot::HandTest()
     // Every way into and out of the pencil, the toy box and the other screens, and the camera never jumps (-IslandDoos measures: WESTHAVEN_SPRONG says which picture).
     const auto Calm=[&] {
         using K=EKeys;
-        const auto Field=[=,this](double Pitch=-.146) { Clean(); Game.pencil.Read(Game,""); Pose P; P.x=-1000.; P.y=62.; P.z=Surface(P.x,P.y); P.yaw=0.; Game.fleet[Foot]=P; ViewYaw=0.; ViewPitch=Pitch; UpdateWorld(0.); };
+        const auto Field=[=,this](double Pitch=-.146) { Clean(); Game.pencil.Read(Game,""); Pose P; P.x=at::VX(-250.); P.y=at::VY(0.); P.z=Surface(P.x,P.y); P.yaw=0.; Game.fleet[Foot]=P; ViewYaw=0.; ViewPitch=Pitch; UpdateWorld(0.); };
         const auto Car=[=,this] { Field(); Pose P=Game.fleet[Foot]; Game.fleet[Rally]=P; const double Off=Game.Ride(Rally).width*.5+1.; P.y+=Off; Game.fleet[Foot]=P; UpdateWorld(0.); };
         struct FDo { double When; FKey Key; int How; };              // How: 0 a tap, 1 down, 2 up
         const auto Way=[&](const TCHAR* Name,double Life,int Where,TArray<FDo> Keys,TFunction<void(double)> More=nullptr) {

@@ -140,8 +140,8 @@ void FIslandBuilder::Farm()
     Centre(TEXT("prop/prop_life_water_trough"),Mx+20.,My+20.,Z,0.,1.2);
     Mark(X+150.,Y+96.,21.,13.,0.,3);        // the water itself is laid by Pond() (IslandGrowth.inl), when the land is drawn
     for(int i=0;i<7;i++) Pawn->AddFolk(EFigure::Duck,0,X+140.+(i%4)*5.,Y+93.+(i/4)*5.,Z+.06,i*51.,4.,true);
-    Street({{X+24.,Y+96.},{X+24.,shape::Avenue(X+24.)-13.}},6.,0xb59a6a,false);
-    Welcome(TEXT("BOERDERIJ"),X+37.,shape::Avenue(X+37.)-30.,Z,90.,0x2f6b2c,1.8);
+    Street({{X+24.,Y+96.},{X+24.,-103.}},6.,0xb59a6a,false);
+    Welcome(TEXT("BOERDERIJ"),X+37.,-120.,Z,90.,0x2f6b2c,1.8);
     for(int i=0;i<34;i++) {
         const double A=i*2.*PI/34.;
         Tree(X+FMath::Cos(A)*262.,Y+FMath::Sin(A)*164.,Luck.FRandRange(9.,17.));

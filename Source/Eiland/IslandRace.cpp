@@ -126,10 +126,10 @@ const Loop& ArenaLoop(Arena which)
     static const Loop loops[int(Arena::Count)]={
         Trace(TrackLine(),4.,TrackWidth*.5-1.3,Kind::Car,"Circuit Westhaven"),
         Trace(Oval(),4.,7.2,Kind::Car,"Kartbaan"),
-        // Out of the bay, round the little volcano that stands in it, and home along the west side.
+        // Out of the bay, round the green rock that stands in it, close past the big wheel of the fair island, and home along the west side.
         Trace(Round({{PierX+10.,640.,Afloat},{-340.,900.,Afloat},{-320.,1130.,Afloat},{-190.,1330.,Afloat},{10.,1430.,Afloat},{80.,1620.,Afloat},
-                     {30.,1830.,Afloat},{-90.,2020.,Afloat},{-290.,2090.,Afloat},{-490.,2010.,Afloat},{-640.,1850.,Afloat},{-690.,1650.,Afloat},
-                     {-650.,1440.,Afloat},{-590.,1260.,Afloat},{-620.,1090.,Afloat},{-640.,930.,Afloat},{-590.,740.,Afloat},{-500.,600.,Afloat}},8.),6.,20.,Kind::Boat,"Botenrace"),
+                     {40.,1830.,Afloat},{-60.,2000.,Afloat},{-230.,2050.,Afloat},{-380.,1990.,Afloat},{-415.,1870.,Afloat},{-335.,1770.,Afloat},{-215.,1700.,Afloat},
+                     {-190.,1570.,Afloat},{-280.,1455.,Afloat},{-450.,1400.,Afloat},{-580.,1290.,Afloat},{-620.,1090.,Afloat},{-640.,930.,Afloat},{-590.,740.,Afloat},{-500.,600.,Afloat}},8.),6.,20.,Kind::Boat,"Botenrace"),
         Trace(Round({{80.,40.,78.},{420.,40.,84.},{760.,150.,92.},{880.,480.,104.},{760.,820.,120.},{420.,1000.,156.},{60.,960.,130.},
                      {-230.,760.,74.},{-420.,480.,58.},{-640.,330.,70.},{-760.,110.,86.},{-560.,-20.,80.},{-240.,10.,74.}},10.),8.,16.,Kind::Plane,"Luchtrace"),
         Streets(wijk::OldTown,"Door de oude stad"),
