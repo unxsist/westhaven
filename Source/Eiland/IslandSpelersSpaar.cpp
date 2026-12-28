@@ -1,12 +1,13 @@
 // The spare copies. Beside every model that Nanite draws lies a coarser one, for when it cannot: 4,000 of them, half a GB of the card in every game, so a whole
 // one when two of them play on one sofa. Nobody draws them, but for what turns to glass (a ride, a boat, a block in front of him: IslandVeil.cpp,
 // IslandMaking.cpp), and glass is never drawn by Nanite.
-//   While a package is made the engine leaves them out: Tools/Build.ps1 asks for it (bGenerateNaniteFallbackMeshes=False beside the cook; set from here it
-//   comes too late). Only of the large models that stand still for good. All others keep theirs: they are named here as an exception the moment they
+//   OFF as long as no whole package was looked at with it. Tools/Build.ps1 -Thrifty asks the cook for it (bGenerateNaniteFallbackMeshes=False beside the cook;
+//   set from here it comes too late); without that word nothing in this file does anything while a package is made, and all copies are there.
+//   With it the engine leaves them out. Only of the large models that stand still for good. All others keep theirs: they are named here as an exception the moment they
 //   are read. The game that he plays has none of this in it, and neither has a game in the workshop: there they all are.
 //   -IslandMetKopie beside the cook: every model keeps its copy, as before.
 //   -IslandSpaar in the workshop: says so when a model that will miss its copy is drawn without Nanite after all (WESTHAVEN_SPAAR ... NOT GOOD).
-// A model without a copy has another key in the shared cache: the first package makes those models anew, once.
+// A model without a copy has another key in the shared cache: the first package with it makes those models anew, once.
 #include "CoreMinimal.h"
 #include "IslandSpelersSpel.h"
 #if WITH_EDITOR

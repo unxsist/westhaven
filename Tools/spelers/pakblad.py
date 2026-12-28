@@ -22,7 +22,7 @@ def robot(rows, page, name, whole):
     for r in rows:
         if r[1].startswith('WIE_FAIL'): out.append('  - ' + r[1][:230])
 def faults(rows, name):
-    f = [r for r in rows if re.search(r'Fatal|Assertion|Unhandled|WESTHAVEN_TAAL_MIST|it does not start again|have a fallback mesh|WESTHAVEN_SPAAR.*NOT GOOD', r[1])]
+    f = [r for r in rows if re.search(r'Fatal|Assertion|Unhandled|WESTHAVEN_TAAL_MIST|it does not start again|have a fallback mesh|Set new viewmode|WESTHAVEN_SPAAR.*NOT GOOD', r[1])]
     check(not f, f'{name}: no fault in the logs' if not f else f'{name}: {len(f)} faults in the logs'); [out.append('  - ' + r[1][:200]) for r in f[:4]]
 def quiet(rows, name):
     s = [r[1] for r in rows if r[1].startswith('WESTHAVEN_STIL')]

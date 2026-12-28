@@ -51,8 +51,10 @@ bool AIslandPilot::HandTest()
     // Everything shut and he on foot, whatever the step before it left behind.
     // The screen with the players only opens in a test that asks for it: these steps do, and Clean takes it back.
     static const FString Words=FCommandLine::Get(); const auto Players=[](bool bOn) { FCommandLine::Set(*(bOn?Words+TEXT(" -IslandWieHand"):Words)); };
+    // The wild steps press the button for his own eyes and turn the wheel of the mouse, and the game keeps that choice, as it should: here every step gets the view of the start again.
+    static const FString Views=SeatText();                        // once: this whole plan is made anew for every picture
     const auto Clean=[this,Hold,Players] {
-        Players(false); bWie=false;
+        Players(false); bWie=false; ReadSeat(Views); Zoom=1.;
         for(const FKey& Key:TArray<FKey>(Down.Array())) Hold(Key,false);
         for(auto& Each:Sticks) Each.Value=0.f;
         Game.used=-1; if(bDress) CloseWardrobe(); if(bGarage) BrowseGarage(0.,0,0,false,false,true);
@@ -207,7 +209,7 @@ bool AIslandPilot::HandTest()
         static const TCHAR* Names[]={TEXT("garage"),TEXT("kaart"),TEXT("speelgoedkist"),TEXT("potlood"),TEXT("kleren"),TEXT("weer"),TEXT("hond"),TEXT("naar huis")};
         const auto Did=[this](int i) {
             switch(i) {
-            case wiel::Garage: return bGarage; case wiel::Kaart: return bMap; case wiel::Speelgoed: return Game.toybox.open; case wiel::Potlood: return Game.pencil.open; case wiel::Kleren: return bDress && Wardrobe.Tab!=4;
+            case wiel::Garage: return bGarage; case wiel::Kaart: return bMap; case wiel::Speelgoed: return Game.toybox.open; case wiel::Potlood: return Game.pencil.open; case wiel::Kleren: return Wiel.bKast || (bDress && Wardrobe.Tab!=4);
             case wiel::Weer: return Wiel.bSky; case wiel::Hond: return bDress && Wardrobe.Tab==4;
             default: for(const Spot& S:Atlas->Spots()) if(!FCStringAnsi::Strcmp(S.name,"Mijn huis")) return std::hypot(Game.Player().x-S.x,Game.Player().y-S.y)<25. && Game.active==Foot; return false;
             }
@@ -396,6 +398,7 @@ bool AIslandPilot::HandTest()
 
     if(Part.IsEmpty() || Part==TEXT("potlood")) Pencil1();
 #include "IslandHandBlok.inl"
+#include "IslandHandHeld.inl"
 
     // What stands in the picture for whoever holds the keyboard, and for whoever holds a controller of the PlayStation 5: nobody presses anything wrong here, it is to look at.
     const auto Pictures=[&] {

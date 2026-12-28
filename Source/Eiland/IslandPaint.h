@@ -402,7 +402,7 @@ struct FSketch
     void Shop();             // IslandShop.cpp: the garage
     void Pause();            // IslandPause.cpp
     // One button, eight pictures (IslandWielShow.cpp), the weather as a row, the button beside what it is for, and what is behind the gear (IslandWielPapa.cpp).
-    void Wielen(); void Skies(); bool Wijzer(bool bRoom); void WielPlaat(int Which,double X,double Y,double D,double Turn=0.,float Alpha=1.f) const; void WielSign(double X,double Y,double D,float Alpha=1.f) const;
+    void Wielen(); void Skies(); void Kast(); void HeldPlaat(int Which,double X,double Y,double D,double Turn=0.) const; bool Wijzer(bool bRoom); void WielPlaat(int Which,double X,double Y,double D,double Turn=0.,float Alpha=1.f) const; void WielSign(double X,double Y,double D,float Alpha=1.f) const;
     Dash::Part Air() const; void Papa(); void Buttons(double Open); double W1280() const { return FMath::Min(W,1500.); }
     void Trips();            // and the old list of trips
     void Curtain();          // IslandTitle.cpp: the picture while the island wakes up, and the moment with the logo after it

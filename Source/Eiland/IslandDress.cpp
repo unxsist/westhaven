@@ -58,7 +58,11 @@ TArray<AIslandPilot::FRow> AIslandPilot::WardrobeRows()
         if(bank::On() || L.grown || SamenGathered()) { FRow R; R.Value=&L.grown; R.Count=2; R.bColour=true; R.Sort=-3; All.Add(R); }     // boy or father
         return All;
     }
-    case 1: return {Thing(L.outfit,9,Prize::Outfit),Colour(L.top,EDye::Top),Colour(L.lower,EDye::Lower),Colour(L.shoes,EDye::Shoes)};
+    case 1:
+        // Behind his nine sets of clothes hang the three suits, each with its own colours (IslandHeldKast.cpp).
+        Wardrobe.Kast=Wardrobe.Pak>0?8+Wardrobe.Pak:L.outfit;
+        if(Wardrobe.Pak>0) { FRow R; R.Value=&HeldKeus.Kleur[Wardrobe.Pak-1]; R.Count=HeldKleuren; R.bColour=true; R.Sort=-4; return {Thing(Wardrobe.Kast,12,Prize::Outfit),R}; }
+        return {Thing(Wardrobe.Kast,12,Prize::Outfit),Colour(L.top,EDye::Top),Colour(L.lower,EDye::Lower),Colour(L.shoes,EDye::Shoes)};
     case 2: return {Thing(L.hat,11,Prize::Hat),Colour(L.hatTint,EDye::Hat)};
     case 4: return {Thing(Game.pet.breed,Pet::Breeds,-2),Colour(Game.pet.collar,EDye::Collar)};     // his dog
     default: return {};
@@ -88,7 +92,7 @@ void AIslandPilot::OpenWardrobe(bool bFirst)
     LiftVeil();
     auto& W=Wardrobe;
     bDress=true; bHelp=bBrowse=bMap=false;
-    W.Tab=W.Row=0; W.Key=0; W.bFirst=bFirst; W.bStick=true; W.Turn=0.; W.Time=0.; W.Swap=9.; W.Cheer=9.;
+    W.Tab=W.Row=0; W.Key=0; W.Pak=int(Game.heldpak.pak); W.bFirst=bFirst; W.bStick=true; W.Turn=0.; W.Time=0.; W.Swap=9.; W.Cheer=9.;
     W.Was=Saga.look;
     W.Name=FString(UTF8_TO_TCHAR(Saga.look.name.c_str())).ToUpper();
     ButtonAge=0.;
@@ -119,6 +123,7 @@ void AIslandPilot::CloseWardrobe()
         Saga.Start(0,Game);
         Lore.CardAge=0.;
     }
+    if(W.Pak!=int(Game.heldpak.pak)) HeldTrek(W.Pak);      // then it comes on outside, before his eyes
     ViewYaw=Game.Player().yaw; ViewPitch=-.146;
     if(auto* PC=Cast<APlayerController>(GetController()); PC && PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame();
     UpdateWorld(0.);
@@ -160,8 +165,9 @@ void AIslandPilot::BrowseWardrobe(double Dt,APlayerController* PC,FVector2D Step
         if(Step.X!=0.) { *R.Value=(*R.Value+int(Step.X)+R.Count)%R.Count; Turned(); }
         if(bClick && Target.Act==EAct::Wear) { W.Row=0; *Rows[0].Value=Target.Value; Turned(); }
         if(bClick && Target.Act==EAct::Tone && Rows.IsValidIndex(Target.Value/100)) { W.Row=Target.Value/100; *Rows[W.Row].Value=Target.Value%100; Turned(); }
+        if(W.Tab==1) { if(W.Kast<9) { Saga.look.outfit=W.Kast; W.Pak=0; } else W.Pak=W.Kast-8; }
         if(W.Swap==0. && R.Sort>=0) {
-            const bool Mine=Saga.Owns(Prize::Sort(R.Sort),*R.Value);
+            const bool Mine=HeldOwns(R.Sort,*R.Value);
             if(Mine && FMath::FRand()<.4f) W.Cheer=0.;
             if(!Mine) { W.Denied=0.; Voice.Say(TEXT("kleding_slot"),25.,2.); }
         }
@@ -267,16 +273,17 @@ void FSketch::Closet()
             const bool Here=C.Row==r;
             if(!R.bColour) {
                 // Five across, with a lock on what still has to be earned.
-                const bool Dogs=R.Sort==-2; const int Wide5=bTall?Dogs?2:3:Dogs?3:5;
-                const int Lines=(R.Count+Wide5-1)/Wide5; const double Cell=bTall?FMath::Min(Dogs?232.:176.,Left1/FMath::Max(1,Lines)):Dogs?160.:Full?95.:106., High=Lines*Cell;
+                const bool Dogs=R.Sort==-2; const int Wide5=bTall?Dogs?2:R.Count>9?4:3:Dogs?3:R.Count>9?6:5;
+                const int Lines=(R.Count+Wide5-1)/Wide5; const double Cell=bTall?FMath::Min(Dogs?232.:R.Count>9?136.:176.,Left1/FMath::Max(1,Lines)):Dogs?160.:R.Count>9?91.:Full?95.:106., High=Lines*Cell;
                 for(int i=0;i<R.Count;i++) {
                     const double X=Mid+(i%Wide5-(Wide5-1)*.5)*Cell*1.03, Cy=Y+(i/Wide5+.5)*Cell;
-                    const bool On=*R.Value==i, Mine=R.Sort<0 || Pawn->Saga.Owns(Prize::Sort(R.Sort),i), Over=Spot(EAct::Wear,i,X,Cy,Cell,Cell);
+                    const bool On=*R.Value==i, Mine=Pawn->HeldOwns(R.Sort,i), Over=Spot(EAct::Wear,i,X,Cy,Cell,Cell);
                     const double D=Cell*.87*Lift(EAct::Wear,i,Over || On,.07)+(On && C.Swap<.3?10.*FMath::Sin(PI*C.Swap/.3):0.);
                     Soft(X,Cy,D,D,20.); Plate(X,Cy,D+6.,D+6.,On?White:Over?Lemon:Ink(0xc8dbff),22.);
                     Plate(X,Cy,D,D,On?Lemon:Mine?Ink(0x4d86ee):Ink(0x53617f),19.); Shine(X,Cy,D,D,19.);
                     if(On && Here && Pad) Nine(Dash::Edge,X,Cy,D+12.,D+12.,24.,64.,White);
                     if(Dogs) { Dog(i,X,Cy,D*.92); continue; }
+                    if(R.Count>9 && i>8) { HeldPlaat(i-8,X,Cy,D*.98); continue; }
                     const Dash::Part Pic=R.Sort<0?Dash::Play::Head[i]:R.Sort==Prize::Outfit?Dash::Play::Outfit[i]:i<int(UE_ARRAY_COUNT(Dash::Play::Hat))?Dash::Play::Hat[i]:Dash::Play::Gift;
                     if(R.Sort==Prize::Hat && i==0) Stamp(Dash::Cross,X,Cy,D*.62,D*.62,On?Navy:White);
                     else Mark(Pic,X,Cy-1.,D*.92,D*.92,0.,Mine?White:FLinearColor(.28f,.32f,.42f,1.f),true);
@@ -305,14 +312,14 @@ void FSketch::Closet()
                     const double X=Mid+29.+(i-(R.Count-1)*.5)*Gap;
                     const bool On=*R.Value==i, Over=Spot(EAct::Tone,r*100+i,X,Y+6.,Gap,54.);
                     const double D=(bTall?37.:33.)*Lift(EAct::Tone,r*100+i,Over || On,On?.32:.16);
-                    Coin(X,Y+6.,D+7.,On?Lemon:White); Coin(X,Y+6.,D,Ink(AIslandPilot::Dye(R.Dye,i)));
+                    Coin(X,Y+6.,D+7.,On?Lemon:White); Coin(X,Y+6.,D,R.Sort==-4?AIslandPilot::HeldVerf(Pawn->Wardrobe.Pak,i,0):Ink(AIslandPilot::Dye(R.Dye,i))); if(R.Sort==-4) { Disc(X,Y+6.,D*.56,AIslandPilot::HeldVerf(Pawn->Wardrobe.Pak,i,1)); Disc(X,Y+6.,D*.24,AIslandPilot::HeldVerf(Pawn->Wardrobe.Pak,i,2)); }
                 }
                 Y+=Line;
             }
         }
         // What a locked thing asks of him.
         const auto& First=Rows[0];
-        if(First.Sort>=0 && !Pawn->Saga.Owns(Prize::Sort(First.Sort),*First.Value)) for(const Prize& P:Prizes()) if(P.sort==First.Sort && P.index==*First.Value) {
+        if(!Pawn->HeldOwns(First.Sort,*First.Value)) for(const Prize& P:Prizes()) if(P.sort==First.Sort && P.index==*First.Value) {
             const double X=W-250., Y2=H-150.;
             Card(X,Y2,410.,100.,Glass,36.);
             if(P.quest>=0) Face(Quests()[P.quest].giver,X-160.,Y2,92.,Ink(0xffc27a)); else { Mark(Dash::Play::Shield,X-160.,Y2-2.,104.,108.,Beat*4.); Label(FString::FromInt(P.level),X-162.,Y2-6.,40.,White,true); }

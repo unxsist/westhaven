@@ -45,7 +45,7 @@ static Dash::Part NookPicture(const char* Id)
 {
     using H=Dash::Hapje;
     static const struct { const char* Id; Dash::Part Picture; } Art[]={
-        {"bed",Dash::Play::Moon},{"kleedkast",Dash::Play::Shirt},{"garage",Dash::Play::Garage},{"tv",Dash::Play::Fireworks},{"koelkast",Dash::Of(H::Sap)},
+        {"bed",Dash::Play::Moon},{"kleedkast",Dash::Play::Shirt},{"pakken",Dash::Play::Star},{"garage",Dash::Play::Garage},{"tv",Dash::Play::Fireworks},{"koelkast",Dash::Of(H::Sap)},
         {"arcade",Dash::Play::Helmet},{"racestoel",Dash::Play::Wheel},{"piano",Dash::Play::Music},{"telescoop",Dash::Of(H::Kijker)},{"bad",Dash::Play::Drop},
         {"geheim",Dash::Play::Chest},{"ijswinkel",Dash::Of(H::IJsje)},{"sapbar",Dash::Of(H::Sap)},{"speelgoed",Dash::Play::Toys},{"theater",Dash::Play::Mic},{"grijper",Dash::Play::Toys},{"speelkast",Dash::Play::Rocket},{"etalage",Dash::Play::Music},{"fotohokje",Dash::Play::Smile},{"periscoop",Dash::Play::Diver},
         {"podium",Dash::Play::Mic},{"draaimolen",Dash::Play::Ferris},{"reuzenrad",Dash::Play::Ferris},{"kapitein",Dash::Play::Anchor},{"stuurwiel",Dash::Play::Wheel},{"entree",Dash::Play::Anchor},
@@ -496,6 +496,11 @@ void FSketch::Playing()
         Tag(Dives?Dash::Play::Hand:Dash::Play::Ball,Pad?TEXT("A"):TEXT("Spatie"),Dives?TEXT("Duik!"):Shot?TEXT("Schiet!"):TEXT("Speel!"),Pad?226.:282.,Shot || Dives?Lemon:Glass,Shot?Beat*8.:-4.+Beat*3.);
     } else if(Car && G.motion.skid>.58 && FMath::Abs(G.motion.slip)>.1) {      // spinning wheels alone are no drift
         Mark(Dash::Play::Tyre,72.,Ty,96.,84.,-6.+Beat*4.); Shout(TEXT("DRIFT!"),196.,Ty,38.,Lemon);
+    } else if(const int Wenk=Pawn->BlokShow->Rit->Wenk()) {
+        // The block car and the block robot: one of the buttons that he did not find yet.
+        const struct { const TCHAR *Pads,*Keys,*Word; Dash::Part Picture; } Each[]={{TEXT("LB"),TEXT("H"),TEXT("Word een robot!"),Dash::Play::Star},{TEXT("A"),TEXT("Spatie"),TEXT("Leg een weg!"),Dash::Play::Drive},{TEXT("LB"),TEXT("H"),TEXT("Word een auto!"),Dash::Play::Car},
+            {TEXT("X"),TEXT("F"),TEXT("Graven!"),Dash::Play::Hand},{TEXT("X"),TEXT("F"),TEXT("Pak en gooi!"),Dash::Play::Ball},{TEXT("B"),TEXT("C"),TEXT("Dansen!"),Dash::Play::Music}};
+        const auto& Now1=Each[Wenk-1]; Tag(Now1.Picture,Pad?Now1.Pads:Now1.Keys,Now1.Word,(Pad || Now1.Keys[1]==0?170.:226.)+10.5*FCString::Strlen(Now1.Word),Glass,-5.+Beat*3.);
     } else if(Knack==Trick::Own && G.wagens.count<2 && G.wagens.aboard>1.5 && G.wagens.aboard<14.) {
         // What this one can do, until he found it out.
         const FString Word=FString(UTF8_TO_TCHAR(wagen::Word(G.Ride().id)))+TEXT("!");

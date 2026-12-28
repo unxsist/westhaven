@@ -196,7 +196,7 @@ void check_rest()
 void check_transfer()
 {
     double worst=0.; int seen=0;
-    for(int i=0;i<ModelCount();i++) if(ModelAt(i).kind==Kind::Car && !Hops(i) && UndercartOf(ModelAt(i)).wheels==4) {
+    for(int i=0;i<ModelCount();i++) if(ModelAt(i).kind==Kind::Car && !Hops(i) && !blok::Rit::Is(ModelAt(i),blok::Rit::Robot) && UndercartOf(ModelAt(i)).wheels==4) {      // what walks has no springs
         const Undercart& f=UndercartOf(ModelAt(i));
         const double top=ModelAt(i).drive.top,dt=1./120.;
         // Pulling away: a force that stays the same long enough for the springs to come to rest.

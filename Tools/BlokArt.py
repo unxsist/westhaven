@@ -130,7 +130,7 @@ return C.rgb*lerp(Schaduw,1.,sqrt(dag));""",blokpunt(N=node("VertexNormalWS"),WP
 def gaten():
     # What grows bends in the wind: not its points but its picture moves, so that its shadow can stay where it was drawn.
     k=code("""float buig=Tegel.y*(1.-UV.y); UV.x+=buig*(.055*sin(View.GameTime*1.7+WP.x*.011+WP.y*.007)+.03*sin(View.GameTime*4.3+WP.x*.02-WP.y*.017));
-"""+PIXEL+LICHT+"C.rgb*=.92+.13*Eigen.y; if(Tegel.y>.001) C.rgb*=lerp(C.rgb,1.,.42)*.84;      // it catches the whole sun, so its own colour is a little deeper\n"+GLOED+"""if(Tegel.y>.001) licht+=C.rgb*dag*dag*lerp(float3(.7,.7,.7),float3(.022,.034,.045),Night);      // thin things find no light of the sky in the shade: this is what the grass beside them has
+"""+PIXEL+LICHT+"C.rgb*=.92+.13*Eigen.y; if(Tegel.y>.001) C.rgb*=lerp(C.rgb,1.,.42)*.84;      // it catches the whole sun, so its own colour is a little deeper\n"+GLOED+"""if(Tegel.y>.001) licht+=C.rgb*dag*dag*lerp(float3(.7,.7,.7),float3(.040,.060,.080),Night);      // thin things find no light of the sky in the shade: this is what the grass beside them has
 Emis=licht; Gat=C.a; Ao=saturate(dag*1.15); Op=float3(0.,0.,abs(N.z)>.9?Kant:1.);      // what grows takes the light as the grass under it does, on both of its sides: never a black flower against the sun
 return C.rgb*lerp(.10,1.,sqrt(dag));""",blokpunt(WP=node("WorldPosition"),N=node("VertexNormalWS"),Kant=node("TwoSidedSign")),3,{"Emis":3,"Gat":1,"Ao":1,"Op":3}); prop((k,"Op"),MP.MP_NORMAL)
     # What throws the shadow of a plant stands a foot further from the sun than what he sees: the shadow falls on the same grass, and no longer on the side of the plant itself.
@@ -179,6 +179,19 @@ def spook():
     # Where the block in his hand would come: its own picture, see-through, breathing.
     k=code(PIXEL+"Door=C.a*(.30+.12*sin(View.GameTime*5.))*Sterk; return C.rgb*lerp(.9,.5,Night)+.06;",dict(TA=sheet(),UV=node("TextureCoordinate",coordinate_index=0),Tegel=node("TextureCoordinate",coordinate_index=1),Night=dial("Night"),Sterk=number("Sterk",1.)),3,{"Door":1})
     prop((k,"return"),MP.MP_EMISSIVE_COLOR); prop((k,"Door"),MP.MP_OPACITY)
+
+@recipe("M_BlokLos",uses=("INSTANCED_STATIC_MESHES",),helpers=(PIXEL,WEER))
+def los():
+    # A block that lies by itself, of the road that comes up before the block car. Its own numbers: the picture on top, the one on its sides, a shade of its own, and how much it shines at night.
+    k=code("float dag=1.,diep_=0.; float2 Tegel=float2(N.z>.5?Boven:Zij,0.),Eigen=float2(0.,Tint);\n"+PIXEL+"C.rgb*=.93+.11*Eigen.y;\n"+WEER+"""Emis=C.rgb*Schijn*Night*.55; Ruw=lerp(.93,.42,nat); return C.rgb;""",
+        dict(TA=sheet(),UV=node("TextureCoordinate"),N=node("VertexNormalWS"),Snow=dial("Snow"),Wet=dial("Wet"),Night=dial("Night"),Boven=node("PerInstanceCustomData",data_index=0),Zij=node("PerInstanceCustomData",data_index=1),Tint=node("PerInstanceCustomData",data_index=2),Schijn=node("PerInstanceCustomData",data_index=3)),3,{"Emis":3,"Ruw":1})
+    prop((k,"return"),MP.MP_BASE_COLOR); prop((k,"Emis"),MP.MP_EMISSIVE_COLOR); prop((k,"Ruw"),MP.MP_ROUGHNESS); prop(number("Glans",.28),MP.MP_SPECULAR)
+
+@recipe("M_BlokLak",uses=("NANITE",))
+def lak():
+    # The coat of the block car and the block robot: the colour he chose, in the little squares that are painted on its points (Tools/wagens/acht.py).
+    prop(code("return pow(max(VC,0.),2.2)*Tint*Meer;",dict(VC=(node("VertexColor"),""),Tint=(node("VectorParameter",parameter_name="Tint",default_value=u.LinearColor(.03,.21,.67,1.)),""),Meer=number("Meer",1.))),MP.MP_BASE_COLOR)
+    prop(number("Ruw",.42),MP.MP_ROUGHNESS); prop(number("Glans",.5),MP.MP_SPECULAR)
 
 @recipe("M_BlokWolk",uses=("INSTANCED_STATIC_MESHES",))
 def wolk():

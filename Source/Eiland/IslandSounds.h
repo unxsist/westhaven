@@ -88,7 +88,8 @@
     X(zoef_ijs) X(zoef_robot) \
     X(blok_gras_weg) X(blok_aarde_weg) X(blok_steen_weg) X(blok_zand_weg) X(blok_sneeuw_weg) X(blok_hout_weg) X(blok_glas_weg) X(blok_kristal_weg) X(blok_blad_weg) X(blok_zacht_weg) X(blok_water_weg) \
     X(blok_gras_zet) X(blok_aarde_zet) X(blok_steen_zet) X(blok_zand_zet) X(blok_sneeuw_zet) X(blok_hout_zet) X(blok_glas_zet) X(blok_kristal_zet) X(blok_blad_zet) X(blok_zacht_zet) X(blok_water_zet) \
-    X(blok_kist) X(blok_kan) X(blok_sis) X(blok_veer) X(blok_poort) X(blok_tik)
+    X(blok_kist) X(blok_kan) X(blok_sis) X(blok_veer) X(blok_poort) X(blok_tik) \
+    X(robot_vouw) X(robot_auto) X(robot_stap) X(robot_neer) X(robot_spring) X(robot_stomp) X(robot_nee) X(robot_hoi) X(robot_pak) X(robot_gooi) X(robot_dans) X(weg_leg)
 
 enum class ESound : uint16 {                          // more than 255 of them since round six
 #define X(Name) Name,

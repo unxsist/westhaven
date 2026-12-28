@@ -59,3 +59,6 @@
         {"Zijspan","Motor met zijspan","Wagen",K::Car,{48.,14.,8.4,1.12},2.40,1.90,1.52,1.22,.34,T::Own,0x1f5c4a,true},
         {"Spuitwagen","Oude brandweerwagen","Wagen",K::Car,{38.,9.,6.8,1.15},6.40,2.15,3.60,1.62,.46,T::Own,0xc8161d,true},
         {"Harmonicabus","Harmonicabus","Wagen",K::Car,{32.,8.,6.2,1.15},8.60,2.50,4.70,2.02,.48,T::Own,0xffb627,true},
+        // Of the island of blocks: the car that climbs blocks and lays its own road, and the robot that it folds out into (IslandBlokRit.h).
+        {"Blokkenwagen","Blokkenwagen","Wagen",K::Car,{44.,13.,7.6,1.25},4.55,2.78,2.42,2.40,.60,T::Own,0x2f7fd6,true},
+        {"Blokkenrobot","Blokkenrobot","Wagen",K::Car,{14.,12.,7.,1.2},2.40,2.60,1.20,1.04,.30,T::Own,0x2f7fd6,true},

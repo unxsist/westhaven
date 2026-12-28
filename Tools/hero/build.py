@@ -31,7 +31,7 @@ def parts():
     import heads
     import outfits
     out = ["head_" + n for n in heads.HEADS] + ["outfit_" + n for n in outfits.OUTFITS]
-    for mod, pre, tab in (("hats", "hat_", "HATS"), ("people", "char_", "PEOPLE"), ("sea", "sea_", "SEA"), ("town", "town_", "TOWN"), ("town", "hold_", "PROPS"), ("gear", "gear_", "GEAR")):
+    for mod, pre, tab in (("hats", "hat_", "HATS"), ("people", "char_", "PEOPLE"), ("sea", "sea_", "SEA"), ("town", "town_", "TOWN"), ("town", "hold_", "PROPS"), ("gear", "gear_", "GEAR"), ("pak", "pak_", "PAK")):
         try:
             m = __import__(mod)
         except ImportError:
@@ -81,6 +81,9 @@ def make(name):
     elif kind == "gear":
         import gear
         gear.make(n, OUT, size, lods)
+    elif kind == "pak":                              # his three suits
+        import pak
+        pak.make(n, OUT, size, lods)
     else:
         import sea
         sea.make(n, OUT, size, lods)
@@ -130,7 +133,7 @@ def main():
         return
     only = arg("--only")
     names = parts()
-    late = ["strands", "clips", "poses", "table", "town", "proof"]
+    late = ["strands", "clips", "poses", "table", "town", "pak", "proof"]
     if only:
         want = only.split(",")
         names = [n for n in names if n in want or n.split("_")[0] in want]

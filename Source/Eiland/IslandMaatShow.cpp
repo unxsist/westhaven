@@ -1,6 +1,7 @@
 // Whoever rides along has something to do, and whoever drives too: the water cannon of a fire engine that points where he looks, and in every
 // other ride what he throws out of the window (IslandMaat.h). Here is what is seen and heard of it, and which keys it has.
 #include "IslandGame.h"
+#include "IslandBlokShow.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -18,6 +19,7 @@ void AIslandPilot::MaatPress(Control& C,bool bHeld,double Dt)
     const bool bAlong=OwnSeat.rides, bRides=Game.active!=Foot || bAlong;
     if(!bRides || Game.toybox.open || Contest.stage==Contest::Grid || LaunchCam>=0. || bPhoto) { MaatAsk={}; return; }
     const Model& Type=ModelAt(bAlong?OwnSeat.mate.model:Game.model[Game.active]);
+    if(!bAlong && !FCStringAnsi::Strcmp(Type.id,blok::Rit::Robot)) { C.blok.doe|=bHeld; MaatAsk={}; return; }      // the block robot has hands of its own
     if(bAlong) { bHeld|=C.go>.3; }
     // From where his picture is taken to what he looks at, and then from the nozzle or his window to there.
     const FVector Eye=Camera->GetComponentLocation()*.01; const FRotator Way=Camera->GetComponentRotation();

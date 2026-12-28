@@ -22,7 +22,7 @@ SOORT(Blad,        Loof, 0x000, bladGroen,   bladGroen,   bladGroen,   Blad,   0
 SOORT(BladLicht,   Loof, 0x000, bladLicht,   bladLicht,   bladLicht,   Blad,   0x9ccc3f, true)
 SOORT(BladOerwoud, Loof, 0x000, bladOerwoud, bladOerwoud, bladOerwoud, Blad,   0x2f8a3c, true)
 SOORT(BladRoze,    Loof, 0x000, bladRoze,    bladRoze,    bladRoze,    Blad,   0xf79ac0, true)
-SOORT(BladDen,     Loof, 0x000, bladDen,     bladDen,     bladDen,     Blad,   0x2f6b4a, true)
+SOORT(BladDen,     Loof, 0x000, bladDen,     bladDen,     bladDen,     Blad,   0x3c8054, true)
 SOORT(Glas,        Ruit, 0x000, glas,        glas,        glas,        Glas,   0xd8f4ff, true)
 SOORT(Baksteen,    Vol,  0x000, baksteen,    baksteen,    baksteen,    Steen,  0xc4563f, true)
 SOORT(SteenGlad,   Vol,  0x000, steenGlad,   steenGlad,   steenGlad,   Steen,  0xc3c8d0, true)

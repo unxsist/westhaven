@@ -38,7 +38,7 @@
 {"Vleugelboot",1,-.08,.5,.72,10.,EGuest::Sits},
 {"Moerasboot",1,.84,-.38,.6,6.,EGuest::Sits},
 {"Moerasboot",2,.84,.38,.6,6.,EGuest::Sits},
-{"Sleepboot",1,.8,.62,2.31,0.,EGuest::Stands},
+{"Sleepboot",1,-1.05,.55,2.28,0.,EGuest::Stands},
 {"Vikingschip",1,-2.6,-.45,.52,0.,EGuest::Sits},
 {"Vikingschip",2,-2.6,.45,.52,0.,EGuest::Sits},
 SatAside({"Surfplank",1,.55,0.,-.055,0.,EGuest::Stands},62.),
@@ -55,4 +55,6 @@ SatAside({"Surfplank",1,.55,0.,-.055,0.,EGuest::Stands},62.),
 {"Spuitwagen",2,.36,.4,1.225,6.,EGuest::Sits},
 {"Harmonicabus",1,3.1,.26,.96,6.,EGuest::Sits},
 {"Harmonicabus",2,1.45,-.47,.88,6.,EGuest::Sits},
-{"Harmonicabus",3,1.45,.47,.88,6.,EGuest::Sits}
+{"Harmonicabus",3,1.45,.47,.88,6.,EGuest::Sits},
+{"Blokkenwagen",1,-.62,0.,1.85,0.,EGuest::Sits},
+{"Blokkenrobot",1,-.47,0.,4.35,0.,EGuest::Sits}
