@@ -521,6 +521,8 @@ void AIslandPilot::ReadProgress(const FString& Text)
             Game.wens.Read(TCHAR_TO_UTF8(*Value.Left(64)));                                          // how he likes it: the helping hand, the feel of the rides
         } else if(Key==TEXT("wiel")) {
             wiel::Read(TCHAR_TO_UTF8(*Value.Left(400)),Wiel.Kept,Wiel.Knows); Wiel.Today=Wiel.Kept;       // which buttons he knows, and how long he has played today (IslandWiel.h)
+        } else if(Key==TEXT("held")) {
+            HeldRead(Value.Left(48));       // his suit and its colours (IslandHeldKast.cpp)
         } else if(Key==TEXT("ride")) {
             for(int i=0;i<Shelf.Num();i++) if(Value==ModelAt(Shelf[i]).id) ShelfIndex=i;
         }
@@ -579,6 +581,7 @@ FString AIslandPilot::SaveMore() const
     if(wie::Id()!=spelers::Nobody) S+=FString::Printf(TEXT("wie=%s\n"),UTF8_TO_TCHAR(spelers::Wie(wie::Kleur(),wie::Zelf()).c_str()));      // the colour of his card, and a name if he has one (IslandSpelers.h)
     S+=FString::Printf(TEXT("speler=%s\n"),UTF8_TO_TCHAR(Game.wens.Pack().c_str()));          // how he likes it (IslandSpeler.h)
     if(Wiel.Kept.day) S+=FString::Printf(TEXT("wiel=%s\n"),UTF8_TO_TCHAR(wiel::Pack(Wiel.Kept,Wiel.Knows).c_str()));     // which buttons he knows, and how long he has played today
+    S+=HeldTell();                                                                          // his suit, and the colours he gave each
     return S;
 }
 

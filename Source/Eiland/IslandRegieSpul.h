@@ -10,7 +10,9 @@ namespace regie
 // The stories. The number is saved and goes over the line: a new one at the end, before Count.
 enum class Story : uint8_t { None, Ship, Duck, Market, Whale, Star, Parade, Secret, Thing,
     // IslandRegieMeer.cpp and IslandRegieNogMeer.cpp.
-    Gnome, Bunch, Giant, Moon, Egg, Mice, Train, Fireflies, Cannon, Cloud, Ducklings, Choir, Penguins, Snails, Glutton, Soap, Post, SkyFish, Slide, Sheep, Geese, Cake, Count };
+    Gnome, Bunch, Giant, Moon, Egg, Mice, Train, Fireflies, Cannon, Cloud, Ducklings, Choir, Penguins, Snails, Glutton, Soap, Post, SkyFish, Slide, Sheep, Geese, Cake,
+    // IslandRegieHeld.cpp: somebody needs a hand.
+    Kitten, Tram, Bridge, Elephant, Kite, Tail, Tower, Count };
 constexpr int Stories=int(Story::Count);       // Secret and Thing: never begun by the director, but by whoever comes near one (IslandGeheim.h, IslandWeet.h)
 
 // What there is to see. The model is /Game/Wonder/SM_<name> (ModelName).
@@ -29,12 +31,14 @@ enum class Model : uint8_t {
     // The later stories.
     Sleeper, Lids, Blanket, Palm, Zed, Egg, EggTop, Dragon, Wing, Loco, Wagon, Rail, Cannon, CannonCart, Pillows, CloudSad, CloudGlad, Leaf, Bow, Flowers, Feather,
     Penguin, Suitcase, BusStop, Floe, Igloo, Snail, Blower, BlowerArm, Bubble, Letterbox, Letter, Heart, Fish, GoldPot, Coin, Sheep, Fence, Goose, GooseWing, Cake, Candle, Flame, GooseSits,
+    // His work as a hero.
+    Beacon, Basket, Kitten, Tram, Plank, Net, Elephant, Kite, Drawing, StarLamp,
     Count };
 const char* ModelName(Model m);
 
 enum class Role : uint8_t { Child, Grown, Drummer, Clown, Self, Dog, Count };
 enum class Act_ : uint8_t { Stand, Walk, Wave, Cheer, Clap, Dance, Point, Hop, Talk, Count };
-enum class Hear : uint8_t { Whistle, Bang, Thud, Pop, Tone, Click, Launch, Quack, Peep, Splash, Boom, Popcorn, Fizz, Song, Blow, Giggle, Chime, Twinkle, Fanfare, Cheer, Toot, Drumroll, Confetti, Whoosh, Heave, Magic, Goodbye, Ring, Creak, Rub, Hoot, Croak, Babble, Dig, Rumble, Knock, Call, Snore, Brush, Leaves, Photo, Squeak, Honk, Munch, Growl, Burp, Bubbles, Baa, Puff, Note, Count };
+enum class Hear : uint8_t { Whistle, Bang, Thud, Pop, Tone, Click, Launch, Quack, Peep, Splash, Boom, Popcorn, Fizz, Song, Blow, Giggle, Chime, Twinkle, Fanfare, Cheer, Toot, Drumroll, Confetti, Whoosh, Heave, Magic, Goodbye, Ring, Creak, Rub, Hoot, Croak, Babble, Dig, Rumble, Knock, Call, Snore, Brush, Leaves, Photo, Squeak, Honk, Munch, Growl, Burp, Bubbles, Baa, Puff, Note, Meow, Count };
 enum class Loop : uint8_t { Hum, Band, Musicbox, Murmur, Shimmer, Bubble, Count };
 enum class Word : uint8_t { None, Take, Give, Push, Pull, Board, Off, Join, Throw, Knock, Launch, Wind, Up, Heave, Stroke, Rub, Answer, Phone, Turn, Look, Call, Dig, Sing, Hello, Paint, Plant, Water, Shake, Climb, Slide, Read, Flag, Tickle, Pop, Toot, Five, Wake, Cheer, Pump, Blow, Count };
 
@@ -54,12 +58,16 @@ struct Script
     bool (*seat)(const Game& g,const Act& a,int k,double clock,Seat& q);          // false: nobody rides now
     bool (*goal)(const Game& g,const Regie& r,const Act& a,int who,Goal& to);
 };
-const Script* ScriptOf(Story s); const Script* MoreOf(Story s); const Script* EvenMoreOf(Story s);          // the first six and what is not begun by the director; the rest of them
+const Script* ScriptOf(Story s); const Script* MoreOf(Story s); const Script* EvenMoreOf(Story s); const Script* HeroOf(Story s);          // the first six and what is not begun by the director; the rest of them
 
 // The pictures he made in the sky with a star that he threw up: they stay there. Points from -1 to 1 (right, up) and which belong together.
 struct SkyPicture { const char* name; struct P { double x,y; }; std::vector<P> stars; struct L { int a,b; }; std::vector<L> lines; };
 const SkyPicture& SkyOf(int k);
 void Heaven(int k,double x,double y,double z,double yaw,double t,double bright,Scene& s,double far=620.,double wide=120.,double high=.52);
+
+// His star on the clouds: somebody needs him there (IslandRegieHeld.cpp).
+void Beacon(const Game& g,Scene& s,double x,double y,double z,double now,double bright);
+bool Heroic(Story s);
 
 // ---- Tools for a script.
 // What somebody wears, as a colour that only the screen knows: 0 his skin, 1 his hair, 2 his coat, 3 his trousers, 4 his cap.
@@ -99,7 +107,7 @@ Prop& Gnome(Scene& s,double x,double y,double z,double yaw,double size,uint32_t 
 }
 }
 
-enum class Regie::Gift : uint8_t { Saucer, Duckpond, Lampion, Shell, Stars, Giant, Gnome, Bunch, Slipper, Moon, Dragon, Mice, Train, Fireflies, Cannon, Cloud, Ducklings, Choir, Penguins, Snail, Glutton, Bubbles, Post, Fish, Rainbow, Sheep, Geese, Cake, Count };
+enum class Regie::Gift : uint8_t { Saucer, Duckpond, Lampion, Shell, Stars, Giant, Gnome, Bunch, Slipper, Moon, Dragon, Mice, Train, Fireflies, Cannon, Cloud, Ducklings, Choir, Penguins, Snail, Glutton, Bubbles, Post, Fish, Rainbow, Sheep, Geese, Cake, Hero, Count };
 
 // ---- Templates.
 namespace regie

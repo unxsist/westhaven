@@ -155,11 +155,14 @@ void AIslandPilot::DressHero()
     if(Kit>0) { Suited.outfit=Kit; Suited.top=Suited.lower=Suited.shoes=0; if(Plek.Crowned<=0.) Suited.hat=0; }
     // Whoever drives the sleigh of the Kerstman wears his hat, for as long as the ride lasts.
     if(Game.active!=Foot && Game.Ride().trick==Trick::Gift && !bDress) { Suited.hat=int(EHat::Santa); Suited.hatTint=0; }
+    const int Pak=!Game.space.suit && Kit<=0 && (!Game.slaap.On() || bDress)?HeldStaat():0; if(Pak) HeldKleed(Suited);      // one of his three suits (IslandHeldKleed.cpp); to bed he goes in his own clothes
     const Look& L=Suited;
-    if(C.bDressed && C.Worn==L) return;
+    if(C.bDressed && C.Worn==L && HeldWorn==Pak) return;
+    HeldWorn=Pak;
     const int Head=FMath::Clamp(L.head,0,int(EHead::Count)-1),Outfit=FMath::Clamp(L.outfit,0,int(EOutfit::Count)-1),Hat=FMath::Clamp(L.hat,0,int(EHat::Count)-1);
     FPart Shirt=Outfits[0]; Shirt.Mesh=FStadionShow::Shirt();
     const FPart* Wanted[]={&Heads[Head],Kit>0?&Shirt:&Outfits[Outfit],&Hats[Hat]};
+    if(Pak) for(int k=1;k<3;k++) Wanted[k]=static_cast<const FPart*>(HeldPart(k));
     const FTransform Old=C.Hero.Was;
     for(int k=0;k<3;k++) {
         auto*& Part=C.Hero.Body[k];
@@ -182,11 +185,12 @@ void AIslandPilot::DressHero()
             if(L.shoes>0) Tint[2]=Tone(Dye(EDye::Shoes,L.shoes));
         }
         if(k==2 && L.hatTint>0) Tint[0]=Tone(Dye(EDye::Hat,L.hatTint));
+        if(Pak) HeldTint(k,Tint);
         static const FName Slots[]={TEXT("TintA"),TEXT("TintB"),TEXT("TintC"),TEXT("TintD")};
         Wire(Part);
         for(int i=0;i<Part->GetNumMaterials();i++) if(auto* Skin2=::Cast<UMaterialInstanceDynamic>(Part->GetMaterial(i))) {
             for(int s=0;s<4;s++) Skin2->SetVectorParameterValue(Slots[s],Tint[s]);
-            if(k==0) Skin2->SetScalarParameterValue(TEXT("HideHair"),Hats[Hat].HideHair);
+            if(k==0) Skin2->SetScalarParameterValue(TEXT("HideHair"),Pak?HeldHaar(0.f):Hats[Hat].HideHair);
             if(k==1 && Kit>0) Grounds->Kit(Skin2);
             Skin2->SetForceMipLevelsToBeResident(true,true,30.f,0,true);       // sharp at once: no blurred or black boy in the first pictures of a game or of a new coat
         }
@@ -385,7 +389,7 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
     if(Own>0. && !Game.Swimming()) {
         const double Way=OwnEyes.body;
         Shows(FTransform(FRotator(0.,-90.,0.))*FTransform(FRotator(0.,FMath::RadiansToDegrees(Way),0.),FVector(P.x,P.y,P.z+SoleLift)*100.+FVector(-11.*FMath::Cos(Way),-11.*FMath::Sin(Way),FMath::Max(0.,C.Pose))));
-    } else Shows(HeroHops(Place,false,Dt));
+    } else { HeldStands(Place,Dt); Shows(HeroHops(Place,false,Dt)); }
     return true;
 }
 

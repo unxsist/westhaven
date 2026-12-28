@@ -775,7 +775,8 @@ const char* ModelName(Model m)
         "Hendelpaal","Hendelarm","Reuzenhand","Periscoop","Duveldoos","Duvelkop","Put","Emmer","HolleBoom","Ogen","Schelpkruis","Kuil","Schatkist","Deksel","Kroon","Paddenstoel","Dwaallicht",
         "Muur","Ladder","Kwast","Verfpot","Klodder","Laken","PopJas","PopBroek","PopHoofd","PopMuts","PopSleutel","Wonderboom","Spruit","Bergje","Schop","Gieter","Boomhut","Lezenaar","Topvlag","Topdoek","Landingsplek","Zwembad","Schelp","Telescoop",
         "Reus","Reuzenoog","Reuzendeken","Reuzenpalm","Zet","Ei","EiDop","Draakje","Vleugel","Locje","Wagonnetje","Rails","Kanon","KanonKar","Kussens","WolkSip","WolkBlij","Blaadje","Regenboog","Bloempjes","Veer",
-        "Pinguin","Koffer","Bushalte","IJsbaan","Iglo","Slak","Bellenblazer","Blaasarm","Bel","Brievenbus","Brief","Hart","Vis","Goudpot","Munt","Schaap","Hekje","Gans","GansVleugel","Taart","Kaars","Vlam","GansZit"};
+        "Pinguin","Koffer","Bushalte","IJsbaan","Iglo","Slak","Bellenblazer","Blaasarm","Bel","Brievenbus","Brief","Hart","Vis","Goudpot","Munt","Schaap","Hekje","Gans","GansVleugel","Taart","Kaars","Vlam","GansZit",
+        "Wolkster","Mand","Poesje","Tram","Plank","Vangnet","Luchtolifant","Vlieger","Tekening","Sterlamp"};
     static_assert(std::size(Names)==size_t(Model::Count)); return size_t(m)<std::size(Names)?Names[size_t(m)]:"";
 }
 
@@ -792,6 +793,7 @@ const Script* ScriptOf(Story s)
         {Story::Thing,"ding",0.,false,1.e9,nullptr,thing::Run,thing::Offer,thing::Does,[](const Game&,Regie&,Act&,Scene&) {},2,thing::Sits,thing::Wants},
     };
     for(const Script& q:all) if(q.what==s) return &q;
-    const Script* more=MoreOf(s); return more?more:EvenMoreOf(s);
+    const Script* more=MoreOf(s); if(!more) more=EvenMoreOf(s);
+    return more?more:HeroOf(s);
 }
 }

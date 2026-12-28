@@ -46,8 +46,8 @@ struct Mural { int wall=0; V at; double yaw=0.,done=1.; int deed=0,under=0; };
 
 struct Scene
 {
-    std::vector<Prop> props; std::vector<Actor> actors; std::vector<Glim> glims; std::vector<Hum> hums; std::vector<Mural> murals;
-    void Clear() { props.clear(); actors.clear(); glims.clear(); hums.clear(); murals.clear(); }
+    std::vector<Prop> props; std::vector<Actor> actors; std::vector<Glim> glims; std::vector<Hum> hums; std::vector<Mural> murals; std::vector<V> calls;      // calls: what asks for a hero; his net and his rope find it by themselves
+    void Clear() { props.clear(); actors.clear(); glims.clear(); hums.clear(); murals.clear(); calls.clear(); }
     Prop& Put(Model what,double x,double y,double z,double yaw=0.,double size=1.) { Prop p; p.what=what; p.x=x; p.y=y; p.z=z; p.yaw=yaw; p.size=size; props.push_back(p); return props.back(); }
     Actor& Who(Role who,int nth,double x,double y,double z,double yaw,Act_ does) { actors.push_back({who,nth,x,y,z,yaw,does,1.}); return actors.back(); }
     void Light(double x,double y,double z,uint32_t rgb,double power,double reach) { glims.push_back({x,y,z,float(rgb>>16&255u)/255.f,float(rgb>>8&255u)/255.f,float(rgb&255u)/255.f,float(power),float(reach)}); }
@@ -101,7 +101,7 @@ struct Regie
     regie::V Lens(const Game& g) const;                          // that, or about there when nobody told
     double hereX=1.e9,hereY=0.; bool leapt=false;                // he is somewhere else all at once: over the map, or home
 
-    double clock=0.,step=1./60.,rest=230.,free=0.,dice_=0.; int happened=0,ids=0,self=0; uint32_t dice=9u;
+    double clock=0.,step=1./60.,rest=230.,free=0.,dice_=0.,asked=0.; int happened=0,ids=0,self=0; uint32_t dice=9u;      // asked: so many seconds he waits for work as a hero yet, since he lit his star himself
     // Two lanes: the story he leads, and the secret that is awake near him (IslandGeheim.cpp). An owner is a slot, or a slot + Most for the second lane.
     regie::Act mine,nook; std::array<regie::Act,size_t(regie::Most)> theirs,nooks;
     bool Own(const regie::Act& a) const { return a.owner>=0 && a.owner%regie::Most==self; }
@@ -162,7 +162,7 @@ struct Regie
     double Forced=-1.;                                           // for the pictures: so many seconds into it
 
 private:
-    double told=0.,think=0.; int phase_=-1; uint32_t done_=0u; std::vector<int> order; bool wasOn=false;
+    double told=0.,think=0.; int phase_=-1; uint32_t done_=0u; std::vector<int> order; bool wasOn=false,hero=false;
     double hx=0.,hy=0.,hr=0.;                                    // a circle round everything solid
     void Clockwork(Game& g,double dt); void Watch(Game& g,double dt); void Listen(Game& g); void Tell(Game& g); void Direct(Game& g,double dt); void Owner(Game& g,double dt); void Gather(Game& g,regie::Act& a,std::array<int,size_t(regie::Most)>& last,double dt);
     void Start(Game& g,regie::Act&& a);

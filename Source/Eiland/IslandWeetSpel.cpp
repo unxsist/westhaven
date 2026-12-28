@@ -216,8 +216,8 @@ void Show(const Game& g,Regie& r,const Thing& q,Act* a,Scene& s)
     s.Put(Model::Mound,q.x,q.y,q.z,q.yaw,.8+.3*big);
     { Prop& p=s.Put(small?Model::Sprout:Model::Tree,q.x,q.y,q.z+.08,q.yaw,small?std::max(.02,big/.3)*1.05:h/Tall); p.roll=shake+.012*std::sin(now*.9); p.pitch=.010*std::sin(now*.7+1.); p.squash=1.+.02*std::sin(now*1.3); if(!small) { p.round=.42*big; p.tall=3.; } }
     // A fruit for every great deed: a small one of what it was. They swing, and each has its own note.
-    constexpr int Kinds1=int(Gift::Count); constexpr Model Fruit[Kinds1]={Model::Saucer,Model::Duck,Model::Lantern,Model::Whale,Model::Star,Model::Trumpet,Model::Cap,Model::Balloon,Model::Zed,Model::Moon,Model::EggTop,Model::Mouse,Model::Loco,Model::Spark,Model::Cannon,Model::CloudGlad,Model::Duckling,Model::Frog,Model::Penguin,Model::Snail,Model::Pancake,Model::Bubble,Model::Letter,Model::Fish,Model::Coin,Model::Sheep,Model::Goose,Model::Cake};
-    constexpr double Size[Kinds1]={.075,.075,.8,.035,.42,.7,1.1,.55,.6,.34,.6,.9,.32,.8,.24,.26,.7,1.2,.62,.5,.9,.32,1.6,.8,2.2,.5,.5,.16};
+    constexpr int Kinds1=int(Gift::Count); constexpr Model Fruit[Kinds1]={Model::Saucer,Model::Duck,Model::Lantern,Model::Whale,Model::Star,Model::Trumpet,Model::Cap,Model::Balloon,Model::Zed,Model::Moon,Model::EggTop,Model::Mouse,Model::Loco,Model::Spark,Model::Cannon,Model::CloudGlad,Model::Duckling,Model::Frog,Model::Penguin,Model::Snail,Model::Pancake,Model::Bubble,Model::Letter,Model::Fish,Model::Coin,Model::Sheep,Model::Goose,Model::Cake,Model::StarLamp};
+    constexpr double Size[Kinds1]={.075,.075,.8,.035,.42,.7,1.1,.55,.6,.34,.6,.9,.32,.8,.24,.26,.7,1.2,.62,.5,.9,.32,1.6,.8,2.2,.5,.5,.16,.3};
     int n=0; for(int i=0;i<int(Gift::Count);i++) if(r.gifts>>i&1u) {
         const int m=n++; const double out=small?.16+.03*(m%3):(1.15+.55*(m%3))*big,an=m*2.399963+q.yaw,z=small?.62*big/.3+.1*(m%2):h*(.50+.055*(m%6)); const double swing=.12*std::sin(now*1.6+m)+3.*shake*std::sin(m*2.);
         const bool falls=a && f==After && b<2.4 && m==a->beats%std::max(1,int(w.Size()*9.)+1); const double drop=falls?Clamp01(b/.8):0.,grow=falls && b>1.?Spring((b-1.6)/.8):1.;

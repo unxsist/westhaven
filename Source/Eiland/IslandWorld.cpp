@@ -2475,7 +2475,7 @@ FString SolidPlan(const island::Game& G)
     const auto Wall=[](const Block& B) {
         FString Line=FString::Printf(TEXT("%.3f %.3f %.3f %.3f %.3f %.3f %d"),B.x,B.y,B.halfX,B.halfY,B.top,FMath::Max(B.low,-99.),int(B.deck));
         if(B.turn.angle!=0. || B.firm) Line+=FString::Printf(TEXT(" %.5f"),B.turn.angle);        // only what stands askew has an eighth number
-        if(B.firm) Line+=TEXT(" 1");                                                      // and what IslandSolid.cpp made a ninth
+        if(B.firm) Line+=B.stays?TEXT(" 2"):B.goes?TEXT(" 3"):TEXT(" 1");                 // and what IslandSolid.cpp made a ninth: what the lens may do with it, as Tests/Solid.cpp writes it
         return Line;
     };
     const auto Slope=[](const Stair& S) {

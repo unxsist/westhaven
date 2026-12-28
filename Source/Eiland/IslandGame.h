@@ -115,6 +115,8 @@ public:
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Mirrors;      // the dressing room (IslandAlive.cpp)
     UPROPERTY() TObjectPtr<class UPointLightComponent> MirrorLamp;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> PetFaces;      // the six dogs, for the dressing room
+    UPROPERTY() TObjectPtr<UTexture2D> HeldHondBones;         // the little cape of his dog (IslandHeldHond.cpp)
+    UPROPERTY() TArray<TObjectPtr<UTexture2D>> HeldFotos;     // his face in each of the three suits (IslandHeldKast.cpp)
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> GrowthSheets;  // the land as the plants see it, and where something went by (IslandGrowth.cpp)
     UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> GrowthSkins; // the ground and every plant that listens to those two
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Band;      // the rubber ring in which he goes down a river (IslandRivers.inl)
@@ -608,6 +610,7 @@ private:
     // The wardrobe (IslandDress.cpp): what he looks like and what he is called.
     struct FWardrobe {
         int Tab=0, Row=0, Key=0;              // face, clothes, hat, name, dog; the row he is in; the letter he is on
+        int Pak=0, Kast=0;                    // the suit he tries on, and which of the twelve pictures that is
         bool bFirst=false, bStick=false;
         double Turn=0., Time=0., Swap=9., Cheer=9., Denied=9.;
         island::Look Was;
@@ -1234,14 +1237,14 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     // what is behind the gear of the pause. bSky: the weather and the hour as a row of pictures. bKeys: he walks over the pictures of a screen with the arrows.
     struct FWiel {
         island::wiel::Ring Ring; island::wiel::Laatst Last; island::wiel::Lessen Knows[2]; island::wiel::Vandaag Today, Kept;
-        bool bSky=false, bKeys=false, bTell=false, bPen=false, bInRide=false, bMuted=false; int Page=0, Cuts=0; double Haste=0., Went=0., Gear=0., Off=0., No=9., Again=9., Late=0., SkyAge=9.;
+        bool bSky=false, bKast=false, bKeys=false, bTell=false, bPen=false, bInRide=false, bMuted=false; int Page=0, Cuts=0; double Haste=0., Went=0., Gear=0., Off=0., No=9., Again=9., Late=0., SkyAge=9.;
         island::Control Goes; island::Vehicle Was=island::Foot; int NoWhich=-1; double DeedAge=9.; int Asks=-1;      // what he was doing when it opened, and in what he sat a moment ago
         double Drawn=9.; FVector2D Middle=FVector2D(640.,340.), Reach=FVector2D(300.,230.);                          // how it lies on the desk, for the mouse
         bool Busy() const { return Ring.open || bSky; }
     } Wiel;
     // 0: nothing of his; 1: the wheel or the weather has his hands, and C says how he goes on meanwhile; 2: something else happened, this picture is done.
     int WielRead(island::Control& C,class APlayerController* PC,double Lx,double Ly,double Rx,double Ry,double Dt);
-    bool WielMay() const; bool WielCan(int Which) const; void WielDo(int Which,island::Control& C); void WielShut(); void WielSounds();
+    bool WielMay() const; bool WielCan(int Which) const; void WielDo(int Which,island::Control& C); void WielShut(); bool ByKeys() const; void WielSounds();
     bool SkyRead(island::Control& C,class APlayerController* PC,double Lx,double Ly,double Dt); void SkyPick(int Which); int SkyNow() const;
     bool PapaSees() const; int PapaNow(int Row1) const;
     void PapaRead(class APlayerController* PC,double Lx,double Ly,double Dt); void PapaOpen(bool bOpen); void PapaPick(int Row1,int Value);
@@ -1606,7 +1609,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     void SamenStill(TFunctionRef<double(const TCHAR*,double)> Tune);
     void SamenHear(double Dt);
     void SamenSend(double Dt);
-    void SamenDress(FPuppet& One,const island::samen::Face& L);
+    void SamenDress(FPuppet& One,const island::samen::Face& L,int Held=0);      // Held: in which of the three suits (HeldVan)
     void SamenGarage(FRig& Rig,int Model);
     bool SamenWalk(FSamen& S,int Which,double Dt);
     void SamenShow(double Dt);
@@ -1760,6 +1763,15 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     TSharedPtr<struct FTochtShow> TochtShow;
     bool DressTocht(); void AnimateTocht(double Dt); void TochtLicht(bool Binnen,bool Zaal,double Dt); void TochtVuur(double Dt,bool Binnen,bool Zaal); void TochtGeluid(double Dt,bool Binnen,bool Zaal);
     const TCHAR* TochtWords() const;
+    TSharedPtr<struct FHeldShow> HeldShow; bool DressHeld(struct FHeldShow& S); void AnimateHeld(double Dt); void HeldGeluid(double Dt,const FVector* Fist); bool HeldStands(FTransform& Place,double Dt); bool HeldFists(FVector* Out,int Who=-1) const; int HeldSide(int Who=-1) const; int HeldWorn=0;      // his three suits: IslandHeldShow.cpp
+    // The suits of his friends (IslandHeldVriend.cpp): what is told of them, which clothes that gives, and how they are drawn. Who: -1 himself.
+    bool MateHeldFists(int Who,FVector* Out) const; int MateHeldSide(int Who) const; bool MateHeldBot(int Who,int Which,FTransform& Out) const;
+    TSharedPtr<struct FHeldVrienden> HeldMaat; void HeldSamen(double Dt); int HeldVan(int Friend) const; bool HeldAnders(int Friend,int Staat); void HeldAnderen(double Dt); void HeldHoort(const struct FHeldWie& W,struct FHeldShow& S,double Dt); void HeldKlinkt(ESound Which,const FVector& At,double Gain,double Reach,double Rate=1.,double Late=0.); struct FHeldWie HeldIk() const; void HeldTeken(const struct FHeldWie& W,struct FHeldShow& S,double Dt,bool bShown);
+    // What he wears of them and how they come on (IslandHeldKleed.cpp), and where he chooses them: on the wheel under Kleren, and in the dressing room (IslandHeldKast.cpp).
+    static constexpr int HeldKleuren=6; struct { int Kleur[3]{}; int Laatst=1; bool bSnel=false; } HeldKeus;      // his colours for each; the one he had on last; and that is what the arrow to the right puts on
+    static FLinearColor HeldVerf(int Which,int Set,int Part); int HeldMark() const; int HeldStaat() const; bool HeldKleed(island::Look& L) const; const void* HeldPart(int Piece) const; float HeldHaar(float Else) const; void HeldTint(int Piece,FLinearColor* Tint) const; static const void* HeldPart(int Staat,int Piece); static float HeldHaarVan(int Staat); static void HeldTint(int Staat,int Piece,FLinearColor* Tint);
+    bool HeldBot(int Which,FTransform& Out,int Who=-1) const; void HeldStukken(const struct FHeldWie& W,struct FHeldShow& S,double Dt); void HeldLantaarn(const struct FHeldWie& W,struct FHeldShow& S,double Dt,bool bOp); void HeldVertoon(const struct FHeldWie& W,struct FHeldShow& S,double Dt,TFunctionRef<void(int,const FTransform&,const FLinearColor&)> Zet,TFunctionRef<void(const FVector*,int,double,const FLinearColor&)> Lijn);
+    void HeldTrek(int Which); void KastPick(int Which); bool HeldOwns(int Sort,int Index) const; FString HeldTell() const; void HeldRead(const FString& Text); UTexture2D* HeldFoto(int Which); void HeldProef(int Which,int Set,double Aan); TSharedPtr<struct FHeldPoppen> Poppen; void HeldPoppen(); void HeldPopStand(TArray<FTransform>& Bot) const; void KastOpen(); TSharedPtr<struct FHeldHond> HondKaap; void HeldHond(double Dt,const island::paws::Stance& At,const FTransform& Now,const FTransform& Was,bool bSeen);
     TSharedPtr<struct FTochtReisShow> ReisShow; bool DressReis(); void AnimateReis(double Dt); void ReisSpat(double Dt); void ReisGeluid(double Dt); bool TochtZit(int Friend,FTransform& Seat) const; void TochtProef(int Kind,double S);      // the journey after it (IslandTochtReisShow.cpp)
     bool SeatInTocht(double Dt); void TochtCamera(double Dt,const FTransform& Before,double Angle); void TochtUit();
     // Tiny and gigantic (IslandKleinShow.cpp): Game.klein moves it.

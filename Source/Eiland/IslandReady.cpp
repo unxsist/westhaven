@@ -117,6 +117,7 @@ void AIslandPilot::FetchCast()
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Dino/Meshes"),Found,false);   // and the dinosaurs
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Generated/Dieren/Meshes"),Found,false); // and the animals he rides on
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Stadion/Meshes"),Found,false);          // and the two teams of the stadium, with the zebra
+    FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Island/Held"),Found,false);           // and what comes out of the hands of his suits
     for(const FAssetData& Each:Found) {
         Fetching++;
         LoadPackageAsync(Each.PackageName.ToString(),FLoadPackageAsyncDelegate::CreateWeakLambda(this,[this,Name=Each.AssetName](const FName&,UPackage* Pack,EAsyncLoadingResult::Type) {

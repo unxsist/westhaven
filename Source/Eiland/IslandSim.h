@@ -16,6 +16,7 @@
 #include "IslandSlaap.h"
 #include "IslandPan.h"
 #include "IslandKast.h"
+#include "IslandHeld.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -748,6 +749,7 @@ public:
     bool Splashing() const { return splashTimer>0.; }   // a ride that lies in the water comes back in a moment
     bool Resting() const { return pause>0.; }            // and after a first landing it stands still for a moment
     bool Obstructed(double x, double y, double z, double radius, double tall=1.6) const;
+    bool Besides(double x, double y, double z, double radius, double tall=1.6) const;      // of that only what has no wall in `walls`: trains, toys, animals, what moves
     // How well a tyre holds there, against dry asphalt. `paved` knows where the roads lie: the renderer sets it.
     // `rough` gets the size of the little bumps there, in metres.
     double Grip(double x,double y,double z,double* rough=nullptr) const;
@@ -772,7 +774,7 @@ public:
     Railway rail;        // the railway round the island: IslandRail.h
     Park fair;           // the fair and its rides: IslandPark.h
     // Something carries him that is not his own ride: the train, or a ride of the fair.
-    bool Hauled() const { return rail.aboard>=0 || fair.Busy() || dinos.Busy() || dieren.Busy() || werf.Busy() || dorp.Busy() || tocht.Busy() || company.Busy() || pencil.Busy() || spel.busy || regie.Busy() || klein.Busy(); }
+    bool Hauled() const { return rail.aboard>=0 || fair.Busy() || dinos.Busy() || dieren.Busy() || werf.Busy() || dorp.Busy() || tocht.Busy() || company.Busy() || pencil.Busy() || spel.busy || regie.Busy() || klein.Busy() || heldpak.Busy(); }
     pen::Pencil pencil;  // the magic pencil and what he drew: IslandPotlood.h
     Work yards;          // the work machines and their jobs: IslandWork.h
     Herds herds;                     // the beasts in the fields (IslandHerd.cpp)
@@ -795,6 +797,7 @@ public:
     Tocht tocht;         // the long adventure: the volcano from inside, the raft, wings, under water, climbing: IslandTocht.h
     Klein klein;         // one sip and he is as small as a mouse or as big as a tower: IslandKlein.h
     blok::Eiland blokken;     // the island of blocks that he digs in and builds on: IslandBlok.h
+    Heldpak heldpak;        // the three suits: up walls, on a rope, on a cape, still in the air: IslandHeld.h
     Words words;                               // what everybody's own things tell the other islands (IslandSamenWoord.h)
     void Tailwind(double seconds) { padBoost=std::max(padBoost,seconds); }      // a push in the back, as from a boost pad
 private:

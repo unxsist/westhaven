@@ -39,7 +39,7 @@ static void Round(Game& g,double x,double y,double t) { const double w=22./70.,b
 // Somewhere on the island where this story can begin: he is put down here and there until it fits.
 static bool Set(Game& g,Tale s,Dice& d,int tries=400)
 {
-    g.weather.Set(Climate::Sunny,Late1(s)?21.:11.); const bool sea=s==Tale::Duck || s==Tale::Whale;
+    g.weather.Set(Climate::Sunny,Late1(s)?21.:11.); const bool sea=s==Tale::Duck || s==Tale::Whale || s==Tale::Tail;
     for(int n=0;n<tries;n++) {
         double x=d.R(-1340.,900.),y=d.R(-90.,1180.); if(n%3==1) { x=d.R(-3000.,4200.); y=d.R(-2400.,3500.); }
         const double z=Terrain(x,y); if(z<.8 || z>60.) continue;
@@ -259,7 +259,7 @@ static void Hours(double hours,uint64_t seed)
                 if(std::find(evening.begin(),evening.end(),int(a.what))!=evening.end()) twice++; evening.push_back(int(a.what));
                 likes=d.Chance(.6); if(likes) joined++; else ignored++;
                 // It never begins on a road or on top of somebody.
-                Check(far>8. || a.what==Tale::Geese || a.what==Tale::Parade || a.what==Tale::Duck || a.what==Tale::Whale,"not on top of him: "+n);
+                Check(far>8. || a.what==Tale::Geese || a.what==Tale::Parade || a.what==Tale::Duck || a.what==Tale::Whale || a.what==Tale::Tail,"not on top of him: "+n);
                 char b[160]; std::snprintf(b,sizeof b,"  %5.1f min %-9s %4.0f m %+4.0f deg %s%s\n",t/60.,n.c_str(),far,off*180./Pi,seen?"":"NOT SEEN ",likes?"plays":"goes on"); log+=b;
             }
         }

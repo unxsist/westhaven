@@ -285,11 +285,11 @@ V Regie::Lens(const Game& g) const
 bool Regie::Calm(const Game& g) const
 {
     const Pose& p=g.Player();
-    return !busy && g.run==Run::Free && g.call.stage==0 && !g.space.Busy() && !g.toybox.open && g.toybox.round.piece<0 && !g.Splashing() && g.riding<0 && !g.Hauled() && !Busy() && !(nook.On() && nook.phase>0 && nook.phase<regie::secret::After && nook.close) && !(geheim && (geheim->page>=0 || geheim->wisp.On())) && !g.Playing() && !g.Resting() && !g.pencil.open
+    return !busy && g.run==Run::Free && g.call.stage==0 && !g.space.Busy() && !g.toybox.open && g.toybox.round.piece<0 && !g.Splashing() && g.riding<0 && (!g.Hauled() || g.heldpak.Busy()) && !Busy() && !(nook.On() && nook.phase>0 && nook.phase<regie::secret::After && nook.close) && !(geheim && (geheim->page>=0 || geheim->wisp.On())) && !g.Playing() && !g.Resting() && !g.pencil.open
         && !g.romp.Busy() && !g.twosome.Busy() && g.schat.phase==Schat::Phase::None && g.kerst.now.what==Yule::Wonder::None && !g.chute && !g.skydive && !g.framing.hold && !g.aboard && g.Under()<.5 && !g.towing && g.throne<=0. && g.hoist<=0.
         // On a ride, on a toy, in a race, in the middle of a match, with something in his hands: not now.
         && !g.fair.Busy() && !g.dinos.Busy() && !g.dorp.Busy() && !g.werf.Busy() && !g.werf.zwaai.mine && !g.pencil.Busy() && !g.company.Busy() && !g.spel.busy && !g.spel.Play().kart.on && !g.stadion.plays && !g.kussen.holds && !g.pan.holds
-        && !(g.active==Foot && g.airborne && p.z>g.Floor(p.x,p.y,p.z)+6.) && g.Roof(p.x,p.y,p.z)>p.z+14.;
+        && (g.heldpak.Busy() || !(g.active==Foot && g.airborne && p.z>g.Floor(p.x,p.y,p.z)+6.)) && g.Roof(p.x,p.y,p.z)>p.z+14.;
 }
 
 // ---------------------------------------------------------------- over the line
@@ -391,7 +391,7 @@ bool Regie::Begin(Game& g,Story s)
     Act a; a.what=s; a.seed=uint32_t(1.+Luck()*4.e9)|1u; a.owner=self;
     if(!q->fits(g,*this,a)) return false;
     // In a town a house or a fence may stand between: whoever is on foot has to be able to come there. (What happens at the water's edge found its own beach.)
-    if(g.active==Foot && !g.Swimming() && s!=Story::Duck && s!=Story::Whale && s!=Story::Geese) { const Pose& p=g.Player(); regie::Goal to{a.x,a.y,8.}; if(q->goal && !q->goal(g,*this,a,self,to)) to={a.x,a.y,8.}; if(!regie::Comes(g,p.x,p.y,to.x,to.y,std::max(to.close,2.))) return false; }
+    if(g.active==Foot && !g.Swimming() && !g.heldpak.Busy() && s!=Story::Tail && s!=Story::Duck && s!=Story::Whale && s!=Story::Geese) { const Pose& p=g.Player(); regie::Goal to{a.x,a.y,8.}; if(q->goal && !q->goal(g,*this,a,self,to)) to={a.x,a.y,8.}; if(!regie::Comes(g,p.x,p.y,to.x,to.y,std::max(to.close,2.))) return false; }
     if(mine.On()) Ends(mine);
     Start(g,std::move(a)); return true;
 }
@@ -407,18 +407,21 @@ void Regie::Direct(Game& g,double dt)
     for(int i=0;i<self;i++) if(const Body b=Who(g,i);b.here) { const Pose p=g.Real(); if(std::hypot(b.x-p.x,b.y-p.y)<220.) { rest=std::max(rest,30.); return; } }
     for(const Act& a:theirs) if(a.On()) { const Pose p=g.Real(); if(std::hypot(a.x-p.x,a.y-p.y)<420.) { rest=std::max(rest,60.); return; } }
     if(!Calm(g)) { free=0.; return; }
-    free+=dt; rest-=dt; if(rest>0. || free<9.) return;
+    // In a suit there is work for a hero, twice as soon; in the air nothing else fits. And whoever lit his star himself is called at once.
+    const bool suit=g.heldpak.pak!=held::Pak::Geen,only=g.heldpak.Busy() || asked>0.; asked=std::max(0.,asked-dt); if(asked>0.) rest=std::min(rest,1.5); if(only!=hero) { hero=only; order.clear(); }
+    free+=dt; rest-=suit?2.*dt:dt; if(rest>0. || free<(asked>0.?2.:9.)) return;
     think-=dt; if(think>0.) return;
     think=.25;
     if(order.empty()) {
         // What he never saw goes first, then what is longest ago; what fits the last ten minutes a little earlier; and chance has a word in it.
         std::vector<std::pair<double,int>> list;
         for(int k=1;k<Stories+int(Yule::Wonder::Count);k++) {
-            double w=1.; if(k==Stories) continue;
+            double w=1.; if(k==Stories || (only && !(k<Stories && Heroic(Story(k))))) continue;
             if(k<Stories) {
-                const Script* q=ScriptOf(Story(k)); if(!q || (tonight>>k&1u)) continue;
+                const Script* q=ScriptOf(Story(k)); if(!q || ((tonight>>k&1u) && asked<=0.)) continue;
                 if(q->weight<=0.) continue;
                 w=q->weight/(1.+2.2*seen[size_t(k)]); if(q->pair && Together()) w*=1.8;
+                if(Heroic(Story(k))) w*=suit?4.:1.; if(asked>0. && (tonight>>k&1u)) w*=.02;
                 if(Story(k)==Story::Parade) w*=1.+std::min(3.,lately.proud/40.);
                 if(Story(k)==Story::Duck || Story(k)==Story::Whale) w*=1.+std::min(1.5,(lately.boat+lately.swim)/120.);
             } else { const int n=k-Stories; if(tonight>>(48+n)&1u) w*=.12; w*=.4; if(n==int(Yule::Wonder::Santa) && g.kerst.happened==0) w*=.5; }
@@ -428,12 +431,12 @@ void Regie::Direct(Game& g,double dt)
         if(order.empty()) { rest=30.; return; }
     }
     const int k=order.back(); order.pop_back();
-    if(k<Stories) { if(Begin(g,Story(k))) order.clear(); }
+    if(k<Stories) { if(Begin(g,Story(k))) { order.clear(); asked=0.; } }
     else {
         g.kerst.look=look<1.e8?look:g.kerst.look; Yule::Happening h;
         if(g.kerst.now.what==Yule::Wonder::None && g.kerst.Free(g) && g.kerst.Fits(g,Yule::Wonder(k-Stories),h)) { g.kerst.Start(g,h); tonight|=uint64_t(1)<<(48+k-Stories); happened++; rest=230.+160.*Luck(); free=0.; order.clear(); }
     }
-    if(order.empty() && !mine.On() && rest<=0.) rest=12.;          // nothing fits where he is now: a little later
+    if(order.empty() && !mine.On() && rest<=0.) rest=asked>0.?1.5:only?5.:12.;          // nothing fits where he is now: a little later
 }
 void Regie::Gather(Game& g,Act& a,std::array<int,size_t(Most)>& last,double dt)
 {

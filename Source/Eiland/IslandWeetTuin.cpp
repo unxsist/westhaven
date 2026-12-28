@@ -26,7 +26,7 @@ Can Offer(const Thing& q,const Act& a)
     case Gift::Gnome: return {Word::Hello,1}; case Gift::Bunch: return {Word::Up,1}; case Gift::Slipper: return {Word::Tickle,1}; case Gift::Moon: return {Word::Heave,1}; case Gift::Dragon: return {Word::Stroke,1}; case Gift::Mice: return {Word::Knock,1};
     case Gift::Train: return a.v[0]>0.?Can{}:Can{Word::Board,0}; case Gift::Fireflies: return {Word::Hello,1}; case Gift::Cannon: return {Word::Launch,1}; case Gift::Cloud: return {Word::Tickle,1}; case Gift::Ducklings: return {Word::Hello,1};
     case Gift::Choir: return {Word::Sing,1}; case Gift::Penguins: return {Word::Push,1}; case Gift::Snail: return {Word::Cheer,1}; case Gift::Glutton: return {Word::Give,1}; case Gift::Bubbles: return {Word::Pump,1}; case Gift::Post: return {Word::Hello,1};
-    case Gift::Fish: return {Word::Hello,1}; case Gift::Rainbow: return {Word::Knock,1}; case Gift::Sheep: return {Word::Stroke,1}; case Gift::Geese: return {Word::Hello,1}; case Gift::Cake: return {Word::Blow,1}; default: return {Word::Push,1};
+    case Gift::Fish: return {Word::Hello,1}; case Gift::Rainbow: return {Word::Knock,1}; case Gift::Sheep: return {Word::Stroke,1}; case Gift::Geese: return {Word::Hello,1}; case Gift::Cake: return {Word::Blow,1}; case Gift::Hero: return {Word::Look,1}; default: return {Word::Push,1};
     }
 }
 bool Sits(const Thing& q,const Act& a,int k,double clock,Seat& s)
@@ -101,6 +101,9 @@ void Show(const Game& g,Regie& r,const Thing& q,Act* a,Scene& s)
         const double u=a && b<7.?Soft(b/7.):0.; const bool up=a && b<7.; const double e=q.yaw+2.*Pi*2.*u,w=up?2.6*Soft(b/1.2)*(1.-Soft((b-5.8)/1.2)):0.,z=q.z+.20+(up?2.4*Soft(b/1.6)*(1.-Soft((b-5.2)/1.8)):0.),y1=up && w>.3?e+Pi*.5:yaw,flap=std::sin(now*(up?10.:1.4)); const V p=hulp::Off(q.x,q.y,e,w); if(!up) { Prop& m=s.Put(Model::GooseSits,q.x,q.y,q.z+.02+.05*Hop(now,.7)*(close && b>9.),yaw,1.05); m.tint=0xe8463cu; m.round=.35; m.tall=.7; m.squash=1.+.02*std::sin(now*1.6)+(a && b<7.6?.12*std::sin((b-7.)*18.)*(7.6-b):0.); if(hit) r.Say(Hear::Honk,q.x,q.y,q.z+.6,.9,n0); break; } Prop& m=s.Put(Model::Goose,p.x,p.y,z,y1,.95); m.tint=0xe8463cu; for(int k=0;k<2;k++) { const V h=hulp::Off(p.x,p.y,y1,.05,(k?-1.:1.)*.12); Prop& v=s.Put(Model::GooseWing,h.x,h.y,z+.09,k?y1+Pi:y1,.95); v.roll=-(.1+.6*flap); } if(hit) r.Say(Hear::Honk,q.x,q.y,q.z+.6,.9,n0); break; }
     case Gift::Cake: {
         { Prop& m=s.Put(Model::Crate,q.x,q.y,q.z,q.yaw,.7); m.round=.5; m.tall=1.1; } const double top=q.z+.56,size=.27; s.Put(Model::Cake,q.x,q.y,top,q.yaw,size); for(int k=0;k<7;k++) { const double e=q.yaw+k*2.*Pi/7.; const V p=hulp::Off(q.x,q.y,e,1.42*size); s.Put(Model::Candle,p.x,p.y,top+.98*size,0.,.42).tint=Bright[k]; const bool out=a && a->beats>0 && b<7.+.5*k; if(!out) { Prop& f=s.Put(Model::Flame,p.x,p.y,top+.98*size+.26,now+k,.5+.07*std::sin(now*17.+k*3.)); f.glow=1.; } else if(b<1.6) { const double u=b/1.6; s.Put(Model::Smoke,p.x,p.y,top+.7+.7*u,now,.09*Bump(u)); } } s.Light(q.x,q.y,top+1.,0xffb860u,(b<7. && a && n0?0.:.7)*(.3+.7*night),6.); if(hit) { r.Say(Hear::Puff,q.x,q.y,top+.8,1.,n0); r.Say(Hear::Cheer,q.x,q.y,top+1.,.4); } break; }
+    case Gift::Hero: {          // the lamp that puts his star on the clouds: then somebody needs him, soon
+        const double on=b<16.?Soft(b/1.)*Soft((16.-b)/3.):0.; Prop& p=s.Put(Model::StarLamp,q.x,q.y,q.z,q.yaw+(b<1.2?2.*Pi*Soft(b/1.2):0.),1.); p.round=.5; p.tall=1.2; p.glow=std::max(.12+.25*night,on); if(on>.02) { Beacon(g,s,q.x,q.y,q.z,now,on*(.35+.65*night)); s.Light(q.x,q.y,q.z+1.4,0xffe9a8u,1.2*on,9.); }
+        if(hit) { r.Say(Hear::Click,q.x,q.y,q.z+1.,1.); r.Say(Hear::Magic,q.x,q.y,q.z+1.4,1.); if(a->beater==r.self) r.asked=600.; } break; }
     default: break;
     }
 }

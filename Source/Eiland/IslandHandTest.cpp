@@ -207,7 +207,7 @@ bool AIslandPilot::HandTest()
         static const TCHAR* Names[]={TEXT("garage"),TEXT("kaart"),TEXT("speelgoedkist"),TEXT("potlood"),TEXT("kleren"),TEXT("weer"),TEXT("hond"),TEXT("naar huis")};
         const auto Did=[this](int i) {
             switch(i) {
-            case wiel::Garage: return bGarage; case wiel::Kaart: return bMap; case wiel::Speelgoed: return Game.toybox.open; case wiel::Potlood: return Game.pencil.open; case wiel::Kleren: return bDress && Wardrobe.Tab!=4;
+            case wiel::Garage: return bGarage; case wiel::Kaart: return bMap; case wiel::Speelgoed: return Game.toybox.open; case wiel::Potlood: return Game.pencil.open; case wiel::Kleren: return Wiel.bKast || (bDress && Wardrobe.Tab!=4);
             case wiel::Weer: return Wiel.bSky; case wiel::Hond: return bDress && Wardrobe.Tab==4;
             default: for(const Spot& S:Atlas->Spots()) if(!FCStringAnsi::Strcmp(S.name,"Mijn huis")) return std::hypot(Game.Player().x-S.x,Game.Player().y-S.y)<25. && Game.active==Foot; return false;
             }
@@ -396,6 +396,7 @@ bool AIslandPilot::HandTest()
 
     if(Part.IsEmpty() || Part==TEXT("potlood")) Pencil1();
 #include "IslandHandBlok.inl"
+#include "IslandHandHeld.inl"
 
     // What stands in the picture for whoever holds the keyboard, and for whoever holds a controller of the PlayStation 5: nobody presses anything wrong here, it is to look at.
     const auto Pictures=[&] {

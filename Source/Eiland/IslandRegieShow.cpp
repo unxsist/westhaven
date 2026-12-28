@@ -102,9 +102,9 @@ bool AIslandPilot::DressRegie()
         Body->SetupAttachment(GetRootComponent()); Body->SetMobility(EComponentMobility::Movable); Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Body->SetStaticMesh(Mesh); Body->SetHasPerInstancePrevTransforms(true); Body->SetNumCustomDataFloats(Gives); Body->bAffectDistanceFieldLighting=false;
         using M=regie::Model;
-        const M Is=M(k); const bool bAir=Is==M::Beam || Is==M::Smoke || Is==M::Star || Is==M::Bloom || Is==M::Spark || Is==M::Line || Is==M::Ring || Is==M::Popcorn || Is==M::Jet || Is==M::Eyes || Is==M::Step || Is==M::Wisp || Is==M::MouseRoom || Is==M::Zed || Is==M::Leaf || Is==M::Feather || Is==M::Bubble || Is==M::Heart || Is==M::Coin || Is==M::Flame || Is==M::Bow || Is==M::Flowers;
+        const M Is=M(k); const bool bAir=Is==M::Beam || Is==M::Smoke || Is==M::Star || Is==M::Bloom || Is==M::Spark || Is==M::Line || Is==M::Ring || Is==M::Popcorn || Is==M::Jet || Is==M::Eyes || Is==M::Step || Is==M::Wisp || Is==M::MouseRoom || Is==M::Zed || Is==M::Leaf || Is==M::Feather || Is==M::Bubble || Is==M::Heart || Is==M::Coin || Is==M::Flame || Is==M::Bow || Is==M::Flowers || Is==M::Beacon;
         Body->SetCastShadow(!bAir);
-        const bool bFar=Is==M::Saucer || Is==M::Beam || Is==M::Smoke || Is==M::Duck || Is==M::Whale || Is==M::Calf || Is==M::Fluke || Is==M::Star || Is==M::Line || Is==M::Spark || Is==M::Bloom || Is==M::Rocket || Is==M::Balloon || Is==M::Moon || Is==M::Bow || Is==M::Goose || Is==M::GooseWing || Is==M::Dragon || Is==M::Wing;
+        const bool bFar=Is==M::Saucer || Is==M::Beam || Is==M::Smoke || Is==M::Duck || Is==M::Whale || Is==M::Calf || Is==M::Fluke || Is==M::Star || Is==M::Line || Is==M::Spark || Is==M::Bloom || Is==M::Rocket || Is==M::Balloon || Is==M::Moon || Is==M::Bow || Is==M::Goose || Is==M::GooseWing || Is==M::Dragon || Is==M::Wing || Is==M::Beacon || Is==M::Elephant || Is==M::Kite || Is==M::Basket;
         if(!bFar) Body->SetCullDistance(Is==M::Popcorn || Is==M::Windup || Is==M::Pancake?18000.f:60000.f);
         for(int i=0;i<4;i++) Body->AddInstance(Nowhere,false);
         Body->RegisterComponent(); Body->SetVisibility(false);
@@ -379,6 +379,7 @@ void AIslandPilot::RegieSounds(double Dt)
         case H::Growl: Ring(Own(TEXT("wonder_grom"),N::dragon_purr),.75,At,34.,(Big>1.?.72:.9)*Var); break;
         case H::Burp: Ring(Own(TEXT("wonder_boer"),N::boem_boer),.9,At,50.,(Big>1.?.68:1.)*Var); if(bNear) Toon(EToon::Pof,At,1.6*Big); break;
         case H::Bubbles: Ring(Own(TEXT("wonder_bellen"),N::bubbles),.5,At,26.,(1.1+.1*(Big-1.))*Var); break;
+        case H::Meow: Ring(N::cat_meow,.7,At,40.,(1.15+.08*(M.n%4))*Var); break;
         case H::Baa: Ring(Own(TEXT("wonder_mee"),N::sheep_baa),.6,At,34.,(M.n==1?1.35:M.n==2?.82:1.08)*Var); break;
         case H::Puff: Ring(Own(TEXT("wonder_poef"),N::dragon_puff),.55,At,18.,1.5*Var); if(bNear) Toon(EToon::Pof,At,.3); break;
         case H::Note: Ring(Own(TEXT("wonder_koor"),N::lijn_noot),.6*FMath::Min(1.2,Big),At,30.,FMath::Pow(2.,M.n/12.)); if(bNear) Toon(EToon::Glitter,At,.4*Big); break;

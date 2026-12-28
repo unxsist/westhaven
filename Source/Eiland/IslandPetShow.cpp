@@ -126,6 +126,7 @@ void AIslandPilot::AnimatePet(double Dt)
         if(S.Body && S.bSeen) S.Body->SetVisibility(false);
         if(S.Chute && S.Chute->IsVisible()) S.Chute->SetVisibility(false);
         if(Ster.Bowl && Ster.Bowl->IsVisible()) Ster.Bowl->SetVisibility(false);
+        HeldHond(Dt,Dog.Shown(),S.Was,S.Was,false);
         S.bSeen=false; S.Barks=Dog.barks; S.Splashes=Dog.splashes; S.Shakes=Dog.shakes; S.Coins=Dog.coins;
         PetHearts(Dt);
         return;
@@ -182,6 +183,7 @@ void AIslandPilot::AnimatePet(double Dt)
     const bool bShy=Space==-1 && !Game.klein.on && InLens(FVector(At.x,At.y,At.z),.6,.32,S.Body->IsVisible()?0.:.2);       // right before the lens: not drawn for a moment
     if(S.Body->IsVisible()==bShy) S.Body->SetVisibility(!bShy);
     S.Body->BatchUpdateInstancesTransforms(0,TArray<FTransform>{Now},TArray<FTransform>{Jumped?Now:S.Was},true,true,false);
+    HeldHond(Dt,At,Now,Jumped?Now:S.Was,!bShy);                                // its little cape, while he wears a suit
     S.Was=Now; S.bSeen=true; S.Space=Space;
 
     // Its helmet of glass, up there: it goes where the head goes.

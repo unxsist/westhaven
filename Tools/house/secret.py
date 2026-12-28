@@ -98,15 +98,15 @@ def screens(P, k, z):
 
 
 def capsules(P, k, g, z):
-    """Three suits, just his size, in lit glass tubes along the east wall."""
-    for i, (y, a, b) in enumerate(((-10.1, "#27406e", "#c8342b"), (-12.4, "#b3282a", "#f2b933"), (-14.7, "#1f6f5c", "#e8822e"))):
+    """Three lit glass tubes along the east wall, for his three suits: those the game puts in, in the colours he gave them (IslandHeldKleed.cpp, HeldPoppen)."""
+    for y in (-10.1, -12.4, -14.7):
         x = X1 - .78; r = .52
         k.lathe([(0, 0), (r + .1, 0), (r + .1, .1), (r + .04, .14), (r - .03, .14), (r - .05, .12), (0, .12)], "Metal", "#39424c", 48, 30, x, y, z); k.lathe([(r - .06, .124), (r - .14, .124)], "Neon", ICE, 40, x=x, y=y, z=z); k.lathe([(0, 2.1), (r - .05, 2.1), (r + .04, 2.06), (r + .1, 2.12), (r + .1, 2.3), (r * .7, 2.42), (0, 2.42)], "Metal", "#39424c", 48, 30, x, y, z); k.lathe([(0, 2.095), (r * .6, 2.095)], "Lamp", (.75, .9, 1.), 32, x=x, y=y, z=z)
         k.lathe([(r + .105, .04), (r + .115, .05), (r + .105, .06)], "Neon", BLUE, 48, x=x, y=y, z=z)
         an = np.linspace(0, math.tau, 41); Q = np.array([[(x + r * math.cos(u), y + r * math.sin(u), h) for u in an] for h in (z + .14, z + 2.08)]); g.grid(Q, np.array([[(math.cos(u), math.sin(u), 0.) for u in an]] * 2), Q[..., :2], "Clear")
         for u in (PI * .25, PI * .75, -PI * .25, -PI * .75):
             k.rod((x + r * math.cos(u), y + r * math.sin(u), z + .12), (x + r * math.cos(u), y + r * math.sin(u), z + 2.1), .014, "Chrome", STEEL, 8)
-        k.tube([(x, y, z + 2.4), (x, y, C1 - .25), (X1 - .1, y, C1 - .25)], .07, "Metal", "#4a545d", 12, smooth=3); U.hero(k, x - .02, y, z + .13, PI + (.25, 0., -.25)[i], a, b, s=1.28); P.slab(x - .5, x + .5, y - .5, y + .5, z, z + 2.4)
+        k.tube([(x, y, z + 2.4), (x, y, C1 - .25), (X1 - .1, y, C1 - .25)], .07, "Metal", "#4a545d", 12, smooth=3); P.slab(x - .5, x + .5, y - .5, y + .5, z, z + 2.4)
 
 
 def west(P, k, z):
