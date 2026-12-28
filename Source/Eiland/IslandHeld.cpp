@@ -25,6 +25,7 @@ void Heldpak::Trek(Game& g,Pak welk)
     kern->Tell(welk==Pak::Geen?Zeg::Uit:Zeg::Aan,{g.fleet[Foot].x,g.fleet[Foot].y,g.fleet[Foot].z},1.,int(welk==Pak::Geen?pak:welk));
     pak=kern->pak=welk; kern->aan=0.; kern->Zet(Doet::Loopt); kern->rust=.2;
 }
+held::Kern& Heldpak::Kern1() { if(!kern) kern=std::make_unique<Kern>(); return *kern; }
 void Heldpak::Off() { draagt=false; if(kern) { kern->Zet(Doet::Loopt); kern->rust=.3; kern->drukt=kern->laat=kern->werpt=false; } }
 void Heldpak::Drop(Game& g)
 {
@@ -51,7 +52,7 @@ void Heldpak::Keys(Game& g,Control& c)
 void Heldpak::Step(Game& g,const Control& c,double dt)
 {
     if(!kern) return;
-    Kern& k=*kern; k.klok+=dt; k.aan+=dt; if(pak==Pak::Geen) return;
+    Kern& k=*kern; k.klok+=dt; k.aan+=dt; if(pak==Pak::Geen) { if(k.net.vliegt || !k.zeilen.empty()) k.Springt(g,dt); return; }
     if(g.active==Foot && g.swim) { k.zwom=k.klok; k.dobbert=c.up>.5 && g.Under()<.5 && g.hoist<=0.?k.dobbert+dt:0.;
         // Came up with the button down, he does not stop at the surface first: out in one go, like a dolphin.
         k.stijgt=c.up>.5?k.stijgt+(g.Under()>.5?dt:0.):0.; if(k.dobbert>0. && k.stijgt>.35) { k.dobbert=1.; k.stijgt=0.; } } else k.dobbert=k.stijgt=0.;
@@ -304,7 +305,7 @@ Lens Kern::Kijkt(const Game&) const
     }
     return l;
 }
-Stuk1 Kern::Stuk(int i) const { const double t=std::clamp((aan-.1*i)/.6,0.,1.); return {{},Zacht(t)}; }
+double Kern::Sluit(double aan,int i) { return Zacht(std::clamp((aan-.1*i)/.6,0.,1.)); }
 Houding Kern::Staat(const Game& g) const
 {
     Houding h; h.doet=int(doet); h.pak=int(pak); h.beurt=zwaaien+rukken; h.sinds=sinds; h.koers=koers; h.op=op; h.langs=langs; h.bank=bank; h.helling=helling; h.snel=snel; h.klapt=klapt; h.boog=boog.t; h.lucht=lucht; h.trekt=trekt; h.v=v; h.wand=wand; h.knop=knop;

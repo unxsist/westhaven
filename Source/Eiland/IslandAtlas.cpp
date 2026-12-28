@@ -685,22 +685,19 @@ Atlas::Atlas()
         for(Waypoint& q:line) q.z+=g;
         Add(std::move(line),street.half*2.*.9);
     }
-    std::vector<Waypoint> long_;
-    for(double x=-1426.;x<=wijk::Place("nieuw/poort-west").x;x+=24.) long_.push_back({x,shape::Avenue(x),Crossing(clamp(x,EastBridgeStart,EastBridgeEnd))});
+    std::vector<Waypoint> long_;                                                         // the great bridge
+    for(double x=871.;x<=wijk::Place("nieuw/poort-west").x;x+=24.) long_.push_back({x,Main,Crossing(clamp(x,EastBridgeStart,EastBridgeEnd))});
     { const auto gate=wijk::Place("nieuw/poort-west"); if(gate.x-long_.back().x>.5) long_.push_back({gate.x,gate.y,gate.z}); }      // right up to the gate of the new city
     Add(long_,21.);
     // Inside the places: from where the country road arrives to the pad, and to the square of the village.
     Add({{at::raketbasis.X(3300.),at::raketbasis.Y(2.),g},{at::raketbasis.X(3440.),at::raketbasis.Y(2.),g}},14.);
     Add({{VillageX-155.,VillageY+20.,g},{VillageX-90.,VillageY+32.,g},{VillageX-28.,VillageY+2.,g}},8.);
-    Add({{-1430.,0.,g},{-450.,0.,g}},15.);                                               // the first road, up to the big jump
-    Add({{-335.,0.,g},{900.,0.,g}},15.);                                                 // and the runways behind it
-    Add({{-1430.,0.,g},{-1430.,Main,g}},12.);
-    Add({{-492.,83.,g},{871.,83.,g}},12.);
-    for(double x:{-718.,-621.,-500.,-329.,650.,871.}) Add({{x,Main,g},{x,x==-718. || x==-621.?0.:83.,g}},12.);
+    Add({{at::VX(-624.),JumpY,g},{JumpStart-5.,JumpY,g}},15.);                             // on the airfield: up to the big jump
+    Add({{at::VX(-357.),JumpY,g},{at::VX(888.),JumpY,g}},15.);                             // and the runway behind it
+    Add({{618.,-962.,g},{618.,JumpY+4.,g}},12.);      // from the road round the airfield over the grass onto it
     std::vector<Waypoint> arch;
     for(double x=-680.;x<=-141.;x+=11.) arch.push_back({x,242.,Bridge(x)});
     Add(arch,14.);
-    for(double x:{-680.,-141.}) Add({{x,0.,g},{x,242.,g}},14.);
     for(const CountryRoad& w:CountryRoads()) Add(w.line,w.half*2.);                                       // everything outside the cities
     Add({{TownX+163.,TownY,g},{TownX+200.,TownY-12.,g},{TownX+240.,TownY-48.,g},{TownX+300.,TownY-92.,g},{-684.,236.,g}},10.);
     Add({{TownX-163.,TownY,g},{TownX-190.,TownY-18.,g},{-1290.,272.,g},{-1424.,278.,g}},10.);
@@ -928,6 +925,8 @@ std::vector<Atlas::Join> Atlas::Joins(const Feeler& feel,const Foothold& at,doub
             const double d=std::hypot(side.x-at.x,side.y-at.y);
             if(d<about) sides.push_back({d+8.*above(side.z,d),side});
         }
+    // Far from every road: one across the water comes after all those on his own side. (Else the sixteen pieces he tries could all lie on the next island.)
+    if(nearest>150. && feel.kind!=Kind::Boat && feel.kind!=Kind::Heli) for(auto& [order,side]:sides) for(const double t:{.2,.4,.6,.8}) if(Terrain(at.x+(side.x-at.x)*t,at.y+(side.y-at.y)*t)<-.5) order+=nearest*.5;
     std::sort(sides.begin(),sides.end(),[](const auto& p,const auto& q) { return p.first<q.first; });
     std::vector<Mark> marks;
     std::vector<Join> kept;
@@ -962,7 +961,7 @@ std::vector<Atlas::Join> Atlas::Joins(const Feeler& feel,const Foothold& at,doub
     if(way.mark<0 && first>40.) {
         Feeler far=feel;
         far.rough=true; far.step=3.; far.room=feel.bare+.6;
-        way=Seek(far,at,marks,12.,first>150.?16000:6000);
+        way=Seek(far,at,marks,12.,first>110.?16000:6000);
         feel.looks+=far.looks-feel.looks;
         if(way.mark>=0) {
             std::vector<Knot> leg;
@@ -1889,7 +1888,7 @@ const std::vector<Spot>& Atlas::Spots()
         for(const Haven& h:Havens) s.push_back({h.name,h.Along(-8.,0.),h.Across(-8.,0.),Sort::Boat,-1});       // on the beach at the small harbours
         for(size_t i=0;i<s.size();i++) s[i].mark=int(i);        // these are kept by their number in the row, up to 63
         FarSpots(s);
-        { Spot p{"Speelwei",-686.5,62.,Sort::Fun,-1}; p.mark=178; p.lookX=-704.; p.lookY=75.; p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }      // opposite the fair, before the gate of two giant pins (IslandSpelWeide.h)
+        { Spot p{"Speelwei",at::KX(-686.5),at::KY(62.),Sort::Fun,-1}; p.mark=178; p.lookX=at::KX(-704.); p.lookY=at::KY(75.); p.yaw=std::atan2(p.lookY-p.y,p.lookX-p.x); s.push_back(p); }      // opposite the fair, before the gate of two giant pins (IslandSpelWeide.h)
         // The places of wijk that are no hamlet of gevel: marks 174 to 177 are theirs.
         {   // The village on piles (IslandLagune.h): he arrives on the dry beach at the head of its jetty, and the whole village lies before him.
             const Waypoint head=lagune::Jetties().front().line.front();

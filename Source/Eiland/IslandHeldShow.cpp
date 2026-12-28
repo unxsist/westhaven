@@ -12,15 +12,15 @@ using held::Pak; using held::Doet;
 namespace heldshow
 {
 struct FSoort { const TCHAR* Mesh; int Count; float Cull; bool bShadow; };
-constexpr FSoort Soorten[]={{TEXT("Draad"),120,40000.f,true},{TEXT("Knoop"),4,20000.f,false},{TEXT("Klauw"),1,20000.f,true},{TEXT("Zeil"),1,60000.f,true},{TEXT("Net"),1,20000.f,true},{TEXT("Mat"),6,40000.f,true},{TEXT("Blad"),6,20000.f,true}};
+constexpr FSoort Soorten[]={{TEXT("Draad"),120,40000.f,true},{TEXT("Knoop"),4,20000.f,false},{TEXT("Klauw"),1,20000.f,true},{TEXT("Zeil"),1,60000.f,true},{TEXT("Net"),1,20000.f,true},{TEXT("Mat"),14,40000.f,true},{TEXT("Blad"),6,20000.f,true}};
 static_assert(UE_ARRAY_COUNT(Soorten)==FHeldShow::SoortCount);
 const FTransform Ver_(FQuat::Identity,FVector(0.,0.,-90000.),FVector(.0001));
 FVector Mtr(const held::V& A) { return FVector(A.x,A.y,A.z); }
 }
 
-bool AIslandPilot::DressHeld()
+bool AIslandPilot::DressHeld(FHeldShow& S)
 {
-    using namespace heldshow; if(!HeldShow) HeldShow=MakeShared<FHeldShow>(); auto& S=*HeldShow; if(S.bTried) return S.Rows[FHeldShow::Draad].Body!=nullptr;
+    using namespace heldshow; if(S.bTried) return S.Rows[FHeldShow::Draad].Body!=nullptr;
     S.bTried=true;
     for(int k=0;k<FHeldShow::SoortCount;k++) {
         const auto& Wat=Soorten[k]; auto& Row=S.Rows[k]; Row.Body=CastMesh(*FString::Printf(TEXT("/Game/Island/Held/SM_Held%s.SM_Held%s"),Wat.Mesh,Wat.Mesh),Wat.Count,Wat.Cull);
@@ -30,13 +30,30 @@ bool AIslandPilot::DressHeld()
     return S.Rows[FHeldShow::Draad].Body!=nullptr;
 }
 
+// He himself, as the suit has him in this picture.
+FHeldWie AIslandPilot::HeldIk() const
+{
+    using namespace heldshow; FHeldWie W; const auto* K=Game.heldpak.operator->(); const Pose& P=Game.Player(); W.Mark=HeldWorn&15; W.Pak=int(Game.heldpak.pak); W.Set=HeldWorn?HeldWorn>>4&15:W.Pak?HeldKeus.Kleur[W.Pak-1]:0;
+    W.bSpiegel=bDress; W.bZit=Game.active!=Foot && !bDress; W.bBusy=Game.heldpak.Busy(); W.bDoet=W.bBusy || FMath::Abs(P.speed)>4.2 || Game.airborne; W.Lijf=Cast2.Hero.Body; W.Was=Cast2.Hero.Was; W.At=FVector(P.x,P.y,P.z); W.H.koers=P.yaw;
+    if(K) { W.Aan=K->aan; W.H=K->Staat(Game); W.V=Mtr(K->v); if(W.bBusy) W.At=Mtr(K->at); W.bNet=K->net.vliegt; W.Net=Mtr(K->net.at); W.NetT=K->net.t; }
+    return W;
+}
+
 void AIslandPilot::AnimateHeld(double Dt)
 {
-    using K=FHeldShow; using namespace heldshow; const auto* Kern=Game.heldpak.operator->(); const Pak P=Game.heldpak.pak;
-    HeldStukken(Dt); HeldPoppen();                                // what he wears of it, and the cupboard they come from: IslandHeldKleed.cpp
-    const bool Shown=Kern && !bGarage && !bDress && (P!=Pak::Geen || !Kern->zeilen.empty() || (HeldShow && HeldShow->UitAge<1.)); if(!Shown && (!HeldShow || !HeldShow->bShown)) { if(HeldShow && Kern) HeldShow->Heard=Kern->events; return; }
-    if(!DressHeld()) return;
-    auto& S=*HeldShow; const bool New=Shown!=S.bShown; S.bShown=Shown; if(Dt<=0. && !New) return;
+    const auto* Kern=Game.heldpak.operator->(); const Pak P=Game.heldpak.pak; if(!HeldShow && ((HeldWorn&15) || Kern)) HeldShow=MakeShared<FHeldShow>();
+    if(HeldShow) {
+        // What he wears of it, and the cupboard they come from (IslandHeldKleed.cpp); and what comes out of his hands.
+        auto& S=*HeldShow; const FHeldWie W=HeldIk(); HeldStukken(W,S,Dt); const bool Shown=Kern && !bGarage && !bDress && (P!=Pak::Geen || !Kern->zeilen.empty() || Kern->net.vliegt || S.UitAge<1.);
+        if(Shown || S.bShown) HeldTeken(W,S,Dt,Shown); else if(Kern) S.Heard=Kern->events;
+    }
+    HeldPoppen(); HeldAnderen(Dt);
+}
+
+void AIslandPilot::HeldTeken(const FHeldWie& Hij,FHeldShow& S,double Dt,bool Shown)
+{
+    using K=FHeldShow; using namespace heldshow; if(!DressHeld(S)) return;
+    const bool New=Shown!=S.bShown; S.bShown=Shown; if(Dt<=0. && !New) return;
     for(auto& R:S.Rows) { for(auto& One:R.Now) One=Ver_; R.Vol=0; }
     const auto Zet=[&](int Kind,const FTransform& At,const FLinearColor& Verf) { auto& R=S.Rows[Kind]; if(R.Now.IsValidIndex(R.Vol)) { R.Now[R.Vol]=At; R.Verf[R.Vol]=Verf; } ++R.Vol; };
     // A line through these points (metres), so many centimetres thick.
@@ -44,9 +61,9 @@ void AIslandPilot::AnimateHeld(double Dt)
     const auto Lijn=[&](const FVector* A,int N,double Dik,const FLinearColor& Verf) { for(int i=0;i+1<N;i++) { const FVector D=A[i+1]-A[i]; const double L=D.Size(); if(L<.004) continue; // Close to the lens it is thin, and against the lens it is not there: else a thread that he let go lies as a beam over the whole picture.
         const double Ver=(FMath::ClosestPointOnSegment(Oog,A[i],A[i+1])-Oog).Size(),Dun=Dik*FMath::SmoothStep(.7,2.6,Ver); if(Dun<.02*Dik) continue;
         Zet(K::Draad,FTransform(FQuat::FindBetweenNormals(FVector::UpVector,D/L),A[i]*100.,FVector(Dun,Dun,L*1.01)),Verf); } };
-    if(Shown && Kern) {
-        const held::Houding H=Kern->Staat(Game); const FVector At=Mtr(Kern->at),V=Mtr(H.v); const FLinearColor Lint=HeldLijn(); FVector Fist[2]; const bool bFists=HeldFists(Fist); if(!bFists) { Fist[0]=Fist[1]=(At+FVector(0.,0.,1.25))*100.; } for(FVector& F:Fist) F*=.01;
-        const bool bDraagt=Game.heldpak.Busy(),bLijn=bDraagt && (H.draad || H.touw); const int Side=HeldSide(); S.Gooi+=Dt; S.Tril+=Dt; S.Haalt+=Dt;
+    if(Shown) {
+        const held::Houding& H=Hij.H; const FVector At=Hij.At,V=Hij.V; const FLinearColor Lint=HeldVerf(FMath::Max(1,Hij.Pak?Hij.Pak:S.Uit),S.Set,3); FVector Fist[2]; const bool bFists=HeldFists(Fist,Hij.Wie); if(!bFists) { Fist[0]=Fist[1]=(At+FVector(0.,0.,1.25))*100.; } for(FVector& F:Fist) F*=.01;
+        const bool bDraagt=Hij.bBusy,bLijn=bDraagt && (H.draad || H.touw); const int Side=HeldSide(Hij.Wie); S.Gooi+=Dt; S.Tril+=Dt; S.Haalt+=Dt;
         const FVector Hand=Fist[Side];
         if(S.bHad && (!bLijn || S.Turns!=H.beurt)) {
             // He let it go. A thread stays hanging and falls; the hook of the owl comes back to him.
@@ -79,14 +96,15 @@ void AIslandPilot::AnimateHeld(double Dt)
             for(int e=0;e<2;e++) for(double X:{.42,-.42}) { const FVector Pt[2]={Fist[e],Doek.TransformPosition(FVector(X,e?-1.12:1.12,-.05)*100.)*.01}; Lijn(Pt,2,.6,Lint); }
         }
         // His nets: a ball on its way, and what became of it.
-        if(Kern->net.vliegt) Zet(K::Net,FTransform(FRotator(Kern->net.t*900.,Kern->net.t*500.,0.),Mtr(Kern->net.at)*100.),Lint);
-        for(const auto& Z:Kern->zeilen) {
+        if(Hij.bNet) Zet(K::Net,FTransform(FRotator(Hij.NetT*900.,Hij.NetT*500.,0.),Hij.Net*100.),Lint);
+        if(Hij.Wie<0 && Game.heldpak.operator->()) for(const auto& Z:Game.heldpak->zeilen) {      // also those of his friends, in their colours
+            const FLinearColor Touw=HeldVerf(1,Z.kleur>=0?Z.kleur:HeldKeus.Kleur[0],3);
             const double In=FMath::Clamp(Z.oud/.22,0.,1.),Uit=1.-FMath::SmoothStep(238.5,240.,Z.oud),Groot=FMath::Max(.02,(In>=1.?1.:1.-FMath::Pow(1.-In,3.)*FMath::Cos(In*7.))*Uit),Veer=.30*FMath::Exp(-Z.veer*3.6)*FMath::Cos(Z.veer*17.); const FVector A=Mtr(Z.a),B=Mtr(Z.b);
-            if(Z.rond) Zet(K::Mat,FTransform(FQuat::Identity,(A+FVector(0.,0.,.02))*100.,FVector(Z.half*Groot,Z.half*Groot,1.+Veer*3.)),Lint);
-            else { const FVector D=B-A; const double L=FMath::Max(.5,D.Size()); Zet(K::Mat,FTransform(FRotationMatrix::MakeFromXZ(D/L,FVector::UpVector).ToQuat(),(A+B)*50.,FVector(L*.5*Groot,Z.half*Groot,1.+Veer*3.)),Lint); }
+            if(Z.rond) Zet(K::Mat,FTransform(FQuat::Identity,(A+FVector(0.,0.,.02))*100.,FVector(Z.half*Groot,Z.half*Groot,1.+Veer*3.)),Touw);
+            else { const FVector D=B-A; const double L=FMath::Max(.5,D.Size()); Zet(K::Mat,FTransform(FRotationMatrix::MakeFromXZ(D/L,FVector::UpVector).ToQuat(),(A+B)*50.,FVector(L*.5*Groot,Z.half*Groot,1.+Veer*3.)),Touw); }
         }
-        HeldVertoon(Dt,Zet,Lijn);                                 // how it comes on
-        HeldGeluid(Dt,Fist);
+        HeldVertoon(Hij,S,Dt,Zet,Lijn);                           // how it comes on
+        if(Hij.Wie<0) HeldGeluid(Dt,Fist); else HeldHoort(Hij,S,Dt);
     }
     for(auto& R:S.Rows) if(R.Body) {
         for(int i=0;i<R.Now.Num();i++) { if(R.Was[i].GetLocation().Z<-80000. || FVector::DistSquared(R.Was[i].GetLocation(),R.Now[i].GetLocation())>FMath::Square(900.)) R.Was[i]=R.Now[i]; if(i<R.Vol && !R.Verf[i].Equals(R.VerfWas[i],.002f)) { R.VerfWas[i]=R.Verf[i]; R.Body->SetCustomDataValue(i,0,R.Verf[i].R,false); R.Body->SetCustomDataValue(i,1,R.Verf[i].G,false); R.Body->SetCustomDataValue(i,2,R.Verf[i].B,false); } }

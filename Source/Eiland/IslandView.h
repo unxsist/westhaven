@@ -162,6 +162,16 @@ inline bool Tube(const Point& p,double room,double& ground)
     ground=z-Rail::Ballast;
     return true;
 }
+// And how high the vault is there.
+inline bool Ceiling(const Point& p,double& top)
+{
+    if(Grottoes && shape::Roofed(p.x,p.y,p.z,top)) return true;
+    double s=0.,side=0.,z=0.;
+    if(!RailNear(p.x,p.y,Rail::Bore,s,side,z)) return false;
+    const RailSpan* r=RailSpanAt(s);
+    if(!r || r->on!=Footing::Tunnel || p.z<z-.6 || p.z>z+Vault) return false;
+    top=z+Vault; return true;
+}
 // The ground that counts at a height: the road of a bridge for whoever is on it, the land or the water
 // for whoever is below it, the track inside a tunnel and not the top of the hill.
 inline double Bottom(const Point& p,double water=0.)
@@ -244,6 +254,12 @@ struct Swivel {
     double rate=0.;
     double Step(double left,double k,double most,double kick,double dt);
 };
+// Points somewhere that may move, bend and jump: right on it as long as that goes calmly, and when it does not, it catches up as fast as it may.
+struct Pointer {
+    double at=0.,vel=0.,aim=0.;
+    void Set(double v,double speed=0.) { at=aim=v; vel=speed; }
+    void Step(double goal,double most,double kick,double dt);
+};
 // Follows a number that may jump: no lag behind something that moves evenly, and no jerk when it suddenly moves otherwise.
 struct Track {
     double at=0.,vel=0.,seen=0.,lead=0.;
@@ -260,6 +276,11 @@ struct Track {
 // ride) with the least turning away from `toward`, not through a wall and nothing that matters behind another.
 void Watch(const Game& g,Framing& f,const Point* at,int count,double toward,double tilt,double least);
 bool Shows(const Framing& f,const Point* at,int count);      // is all of that still well inside it
+// Beside a looping the lens stands still, somewhat higher than he began, and looks up along with him part of the way, through a narrower
+// lens: so it can stand near, and he is never a speck at the top. (Tests/Vlucht.cpp beeld: never smaller than a third, never faster.)
+constexpr double LoopEyes=.52,LoopLens=73.,LoopQuick=5.,LoopMost=28.;      // the part, degrees of lens, how quick, degrees a second at most
+constexpr double LoopAside=.4,LoopRise=.6,LoopOut=4.;                   // radians beside him, how high (1 is the middle of the round), and where in the round it goes back behind him
+bool Follows(const Framing& f,const Point& eye,const Point& he,double size);      // is he, so large, well inside the picture then
 
 // His hands in this frame: the mouse and the right stick in radians, the button that says "that way", and the wheel.
 struct Hand { double x=0.,y=0.,stickX=0.,stickY=0.; bool hold=false; int wheel=0; };
@@ -363,7 +384,10 @@ private:
     bool engaged=false,aiming=false;
     double wheeled=99.;
     // The turning
-    Swivel turn,nod,bow,tip,lean;
+    Swivel turn,nod,bow,tip,lean,eyes;
+    double vaulted=0.,vaultYaw=0.,vaultPitch=0.,vaultSees=0.,vaultNod=0.,lid=1.5,wings=4.;  // a long ride in a tunnel: 0 to 1, how steep the boom may stand there, and how far aside
+    Pointer swung,glances; Swivel hood,flaps;      // where the boom and the view then point, and what moves those two limits
+    double gaze=0.,seenPitch=0.;         // beside a looping: turned along with him
     double ease=1.,wish=0.,wishing=0.,tumbled=9.,railYaw=1.e9,hauls=0.,pitched=9.,turning=0.,wasYaw=0.;
     // Where he is, smoothed
     double airy=0.;                      // 0 to 1: beside a looping

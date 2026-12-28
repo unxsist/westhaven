@@ -414,6 +414,14 @@ sight::Lens Seat::View(const Game& g,const sight::Lens& outside)
     sight::Lens out=own;
     out.eye=Place(frame,at[0]*(s*s*s)+at[1]*(3.*s*s*t)+at[2]*(3.*s*t*t)+at[3]*(t*t*t));
     out.yaw=Wrap(outside.yaw+Wrap(own.yaw-outside.yaw)*u); out.pitch=Mix(outside.pitch,own.pitch,u); out.roll=Mix(outside.roll,own.roll,u); out.fov=Mix(outside.fov,own.fov,u);
+    if(const double even=Soft(0.,1.,plain);even>0. && Now(g).kind==Kind::Plane) {
+        // Out of his seat into a looping: the plane goes up while the picture is still on its way. From the moment there is room between
+        // the two it stands as far from the middle as it will in the picture beside it; or he would see it leave over the top.
+        const Mover p=Now(g); const Point middle{p.x,p.y,p.z+1.};
+        const auto angle=[&](const Point& from_) { return std::atan2(middle.z-from_.z,std::hypot(middle.x-from_.x,middle.y-from_.y)); };
+        const double size=ModelAt(p.model).length,part=even*Soft(.7*size,2.2*size,sight::Long(middle-out.eye));
+        out.pitch=Mix(out.pitch,angle(out.eye)+outside.pitch-angle(outside.eye),part);
+    }
     out.clip=Mix(outside.clip,.045,Soft(0.,.45,u));
     out.cut=outside.cut;
     // No room beside it, and a roof over his head: then the picture begins where his eyes are, and nothing of the roof is in it.

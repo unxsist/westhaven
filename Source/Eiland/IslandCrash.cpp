@@ -263,7 +263,7 @@ void Crash::Knock(Game& g,double x,double y,double z,double dvx,double dvy,doubl
 void Crash::Hurt(Game& g,double dv,bool blast)
 {
     const int ride=g.active;
-    if(ride==Foot || shield>0. || dv<Hard || lost>=0) return;
+    if(ride==Foot || shield>0. || dv<Hard || lost>=0 || g.blokken.Zacht(g)) return;
     const double mass=Mass(g.Ride());
     const double tough=mass>4.?.5:mass>2.?.8:1.;
     const double loss=std::min(std::min(.7,(dv-Hard)/40.)*tough,blast?1.:std::max(0.,.7-recent));
@@ -494,7 +494,7 @@ void Crash::Players(Game& g,double dt)
         Contact c;
         if(!Touching(me,other,c)) return true;
         const double s=(me.vx-other.vx)*c.nx+(me.vy-other.vy)*c.ny;
-        if(aloft && g.airborne && s>RamLimit) { Boom(g); return false; }
+        if(aloft && g.airborne && s>RamLimit && !g.blokken.Zacht(g)) { Boom(g); return false; }
         if(over && owner!=Owner::Extra && other.high<2.) {
             // Big wheels: up and over, and the springs underneath give way.
             const int i=Throw(g,owner,id,true);
@@ -1318,7 +1318,7 @@ bool Crash::Bounce(Game& g,const Pose& prev,double radius,double gas,double stee
     if(nx==0. && ny==0.) { nx=-std::cos(p.yaw); ny=-std::sin(p.yaw); }
     const double vx=p.speed*std::cos(p.yaw-g.motion.slip)+kickX,vy=p.speed*std::sin(p.yaw-g.motion.slip)+kickY;
     if(flying) {
-        if(-(vx*nx+vy*ny)>RamLimit) { Boom(g); return true; }
+        if(-(vx*nx+vy*ny)>RamLimit && !g.blokken.Zacht(g)) { Boom(g); return true; }
         return false;
     }
     // Only the end of it is in his way, like a door post or the corner of a house: which way
@@ -1486,7 +1486,7 @@ bool Crash::Touchdown(Game& g,const Pose& prev,double)
     const double steep=std::sqrt(1.+sx*sx+sy*sy);
     const double vx=p.speed*std::cos(p.yaw)+kickX,vy=p.speed*std::sin(p.yaw)+kickY;
     const double down=(sx*vx+sy*vy-p.vz)/steep;
-    if(down<=DiveLimit) return false;
+    if(down<=DiveLimit || g.blokken.Zacht(g)) return false;
     Boom(g);
     return true;
 }
@@ -1850,6 +1850,7 @@ void Crash::Boom(Game& g)
 {
     const int ride=g.active;
     if(ride==Foot) return;
+    if(g.blokken.Zacht(g)) { fuse=0.; condition[ride]=1.; g.fleet[ride].speed*=-.3; return; }          // on the island of blocks, and in the car of blocks, nothing goes up: it bounces back
     const Pose at=g.fleet[ride];
     const Model& m=g.Ride(Vehicle(ride));
     const Kind kind=m.kind;
@@ -1963,7 +1964,7 @@ void Crash::Boarded(Game& g,int next)
         break;
     }
     if(next==Foot) return;
-    ejected=false; boarding=-1;
+    ejected=false; boarding=-1; inside=0.; through=false;
     // He took something else meanwhile: the new one waits where it would have come.
     if(lost>=0 && next!=lost) { g.fleet[lost]=spot; g.present[lost]=true; }
     lost=-1;

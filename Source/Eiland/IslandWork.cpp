@@ -12,7 +12,7 @@ namespace work
 {
 using body::Vec; using body::Quat;
 constexpr double Pi=3.14159265358979;
-constexpr double Corner[Work::Sites][2]={{-656.,16.},{572.,104.}};          // multiples of four: the squares of the land
+constexpr double Corner[Work::Sites][2]={{at::zandbak.X(-656.),at::zandbak.Y(16.)},{at::VX(572.),at::VY(104.)}};          // multiples of four: the squares of the land
 constexpr double StandX=12.5,StandY=14.,DigX=15.,DigY=20.4;                 // where the excavator does best to stand
 constexpr double CraneX=-3.5,CraneY=14.;                                    // and the crane, with its nose to the north
 constexpr double TowerX=-8.2,TowerY=5.6;                                    // beside the boom, so that he sees it grow
@@ -242,19 +242,24 @@ static double ShedStop(bool flat)
 
 const std::vector<Work::Bin>& Work::Street()
 {
-    static const std::vector<Bin> all={
-        {-640.,-9.4,0.,0},{-662.,9.4,0.,0},{-700.,-9.4,0.,0},{-729.4,-36.,0.,0},{-629.6,-46.,0.,0},
-        {-610.4,-38.,0.,1},{-652.,-9.4,0.,1},{-666.,9.4,0.,1},{-710.6,-52.,0.,1},{-745.,-9.4,0.,1},
-        {628.,-9.4,0.,2},{596.,9.4,0.,2},{641.2,-44.,0.,2},{658.8,-60.,0.,2},{566.,-9.4,0.,2},
-        {612.,-9.4,0.,3},{580.,9.4,0.,3},{658.8,-34.,0.,3},{641.2,-62.,0.,3},{548.,-9.4,0.,3}};
+    // Two rounds near each of the two yards: along the road past his house to the harbour, and along the ring of the airfield.
+    static const std::vector<Bin> all=[] {
+        struct Stands { const char* way; double along,side; int round; };
+        constexpr Stands Where[]={
+            {"havenwest",48.,-1.,0},{"havenwest",74.,1.,0},{"havenwest",146.,1.,0},{"tuinlaan",46.,-1.,0},{"kust",44.,1.,0},
+            {"havenwest",60.,1.,1},{"havenwest",92.,-1.,1},{"havenwest",164.,1.,1},{"tuinlaan",70.,1.,1},{"kust",66.,-1.,1},
+            {"vliegring",430.,1.,2},{"vliegring",480.,-1.,2},{"vliegring",620.,1.,2},{"vliegring",664.,1.,2},{"vliegring",700.,-1.,2},
+            {"vliegring",404.,-1.,3},{"vliegring",455.,1.,3},{"vliegring",600.,-1.,3},{"vliegring",642.,-1.,3},{"vliegring",684.,1.,3}};
+        std::vector<Bin> out;
+        for(const Stands& w:Where) {
+            const CountryRoad& way=RoadOf(w.way); double yaw=0.; const Waypoint p=RoadAt(way,w.along,&yaw); const double far=w.side*(way.half+1.9);      // a tyre's width off the edge
+            out.push_back({p.x-far*std::sin(yaw),p.y+far*std::cos(yaw),std::remainder(yaw-w.side*Pi*.5,2.*Pi),w.round});
+        }
+        return out;
+    }();
     return all;
 }
-Waypoint Work::Facing(const Bin& b)
-{
-    const bool across=b.y<-20. && b.y>-75.;
-    if(across) { const double road=b.x<-680.?-720.:b.x<-600.?-620.:650.; return {b.x<road?1.:-1.,0.,0.}; }
-    return {0.,b.y<0.?1.:-1.,0.};
-}
+Waypoint Work::Facing(const Bin& b) { return {std::cos(b.yaw),std::sin(b.yaw),0.}; }
 
 // ---- The bones of the arms
 

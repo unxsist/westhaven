@@ -94,7 +94,7 @@ struct FStar
 
 void AIslandPilot::ShowLoading(double Part)
 {
-    bank::Loaded(Part);
+    bank::Loaded(Part); wie::Hap();
     if(Part<=0.) {
 #if PLATFORM_WINDOWS
         DisableProcessWindowsGhosting();        // or Windows lays a white sheet with "not responding" over the painting when he presses something while the island is being built

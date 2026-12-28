@@ -251,6 +251,15 @@ FTransform AIslandPilot::HeroHops(const FTransform& Where,bool bSits,double Dt)
     A.HopLast=Now; A.bHopSat=bSits; A.bHopKnown=true;
     return Now;
 }
+// Where the stiff pieces of a suit hang on. K: how big his head is drawn against his body (Skull).
+static void HeldBotten(const FBody& Bones,double K,FTransform* Out)
+{
+    static constexpr int Van[]={B::Pelvis,B::Chest,B::Head,B::UarmL,B::UarmR,B::FarmL,B::FarmR,B::HandL,B::HandR,B::ShinL,B::ShinR,B::FootL,B::FootR}; static_assert(UE_ARRAY_COUNT(Van)==FHeldShow::BotCount);
+    for(int e=0;e<FHeldShow::BotCount;e++) {
+        const int i=Van[e]; const FQuat4f& Q=Bones.G[i]; FVector3f T=Bones.P[i]-Q.RotateVector(B::Rest[i]); const bool bHead=i==B::Head && K<.999; if(bHead) T=Bones.P[B::Head]*float(1.-K)+T*float(K);
+        Out[e]=FTransform(FQuat(Q),FVector(T),FVector(bHead?K:1.));
+    }
+}
 // In one of his suits: where the figure is drawn when the wall, the thread or the wind has him, and how it is turned. False: he is on his own feet.
 bool AIslandPilot::HeldStands(FTransform& Place,double Dt)
 {
@@ -262,15 +271,15 @@ bool AIslandPilot::HeldStands(FTransform& Place,double Dt)
     A.Pak.Step(W,Dt,HeroTall); if(A.Pak.In<=0.) return false;
     const double In=FMath::SmoothStep(0.,1.,A.Pak.In); Place.SetRotation(FQuat::Slerp(Place.GetRotation(),FQuat(A.Pak.Turn),In).GetNormalized()); Place.SetLocation(FMath::Lerp(Place.GetLocation(),FVector(P.x,P.y,P.z)*100.+FVector(A.Pak.Off),In)); return true;
 }
-bool AIslandPilot::HeldFists(FVector* Out) const { if(!Alive || Alive->PakAge+2<GFrameCounter) return false; Out[0]=Alive->PakVuist[0]; Out[1]=Alive->PakVuist[1]; return true; }
-int AIslandPilot::HeldSide() const { return Alive?Alive->Pak.Side:1; }
+bool AIslandPilot::HeldFists(FVector* Out,int Who) const { if(Who>=0) return MateHeldFists(Who,Out); if(!Alive || Alive->PakAge+2<GFrameCounter) return false; Out[0]=Alive->PakVuist[0]; Out[1]=Alive->PakVuist[1]; return true; }
+int AIslandPilot::HeldSide(int Who) const { return Who>=0?MateHeldSide(Who):Alive?Alive->Pak.Side:1; }
 // The bones that the pieces of a suit hang on, for a doll that stands as he does when he does nothing (IslandHeldKleed.cpp).
 void AIslandPilot::HeldPopStand(TArray<FTransform>& Bot) const
 {
     using namespace alive; static constexpr int Van[]={B::Pelvis,B::Chest,B::Head,B::UarmL,B::UarmR,B::FarmL,B::FarmR,B::HandL,B::HandR,B::ShinL,B::ShinR,B::FootL,B::FootR}; static_assert(UE_ARRAY_COUNT(Van)==FHeldShow::BotCount);
     static FStance S; static FBody Q; Read(EClip::Idle,8.,S); FSeated::All(S,Q); Bot.Reset(); for(int i:Van) Bot.Add(FTransform(FQuat(Q.G[i]),FVector(Q.P[i]-Q.G[i].RotateVector(B::Rest[i]))));
 }
-bool AIslandPilot::HeldBot(int Which,FTransform& Out) const { if(!Alive || Alive->PakBotAge+2<GFrameCounter || Which<0 || Which>=FHeldShow::BotCount) return false; Out=Alive->PakBot[Which]; return true; }
+bool AIslandPilot::HeldBot(int Which,FTransform& Out,int Who) const { if(Who>=0) return MateHeldBot(Who,Which,Out); if(!Alive || Alive->PakBotAge+2<GFrameCounter || Which<0 || Which>=FHeldShow::BotCount) return false; Out=Alive->PakBot[Which]; return true; }
 bool AIslandPilot::HeroHopping() const { return Alive && Alive->Hopping()<1.; }
 
 // The place of his seat in the ride he is in, for his hands (SeatOf in IslandCast.cpp).
@@ -813,14 +822,7 @@ void AIslandPilot::Enliven(FPuppet& One,int Clip,double Frame,double Speed,doubl
     }
 
     // Where the pieces of his suit hang on: each bone as the card gets it, against how he was drawn.
-    if(HeldWorn) {
-        static constexpr int Van[]={B::Pelvis,B::Chest,B::Head,B::UarmL,B::UarmR,B::FarmL,B::FarmR,B::HandL,B::HandR,B::ShinL,B::ShinR,B::FootL,B::FootR}; static_assert(UE_ARRAY_COUNT(Van)==FHeldShow::BotCount); const double K=Skull(Big);
-        for(int e=0;e<FHeldShow::BotCount;e++) {
-            const int i=Van[e]; const FQuat4f& Q=Bones.G[i]; FVector3f T=Bones.P[i]-Q.RotateVector(B::Rest[i]); const bool bHead=i==B::Head && K<.999; if(bHead) T=Bones.P[B::Head]*float(1.-K)+T*float(K);
-            A.PakBot[e]=FTransform(FQuat(Q),FVector(T),FVector(bHead?K:1.));
-        }
-        A.PakBotAge=GFrameCounter;
-    }
+    if(HeldWorn) { HeldBotten(Bones,Skull(Big),A.PakBot); A.PakBotAge=GFrameCounter; }
 
     // ---- To the card.
     A.bFresh=!ToCard(HeroBones,Bones,A.Was,!One.bSeen || A.bFresh,Skull(Big));
@@ -940,14 +942,23 @@ int AIslandPilot::MirrorPose(double Dt,double& Frame,double& Fade)
 // whims nothing: what he does is what he does over there.
 struct FMateAlive
 {
-    FHands Palm;                                               // a giant with somebody on his open hand (IslandKleinReusShow.cpp)
+    FHands Palm; FVector PalmAt=FVector::ZeroVector; uint64 PalmAge=0;      // a giant with somebody on his open hand (IslandKleinReusShow.cpp), and where that is drawn
     FDuoHands Two; FVector3f Hips=FVector3f(0.f,0.f,0.f);
     FEase Gest;                                                // how far his arms do what his movement says, while he sits
     FGang Gang; FSeated Seat; FStands Feet; TArray<float> Was; FEase Yaw, Pitch;
     FVector At=FVector::ZeroVector, Pace=FVector::ZeroVector, Felt=FVector::ZeroVector; int For=0;
     double Phase=0., Clock=0., NextBlink=2., Blink=9., Breath=0., Heading=0.; bool bFresh=true, bSat=false; const char* Ride=nullptr; int Chair=0;
+    FHeldPose Pak; FHeldCape Cape; FHeldWant PakWil; FTransform PakBot[FHeldShow::BotCount]; FVector PakVuist[2]{}; uint64 PakAge=0,PakBotAge=0;      // in one of the three suits, as himself
     FRandomStream Dice;
 };
+bool AIslandPilot::MateHeldFists(int Who,FVector* Out) const { const auto* A=Mates.IsValidIndex(Who)?Mates[Who].Get():nullptr; if(!A || A->PakAge+2<GFrameCounter) return false; Out[0]=A->PakVuist[0]; Out[1]=A->PakVuist[1]; return true; }
+int AIslandPilot::MateHeldSide(int Who) const { return Mates.IsValidIndex(Who)?Mates[Who]->Pak.Side:1; }
+bool AIslandPilot::MateHeldBot(int Who,int Which,FTransform& Out) const { const auto* A=Mates.IsValidIndex(Who)?Mates[Who].Get():nullptr; if(!A || A->PakBotAge+2<GFrameCounter || Which<0 || Which>=FHeldShow::BotCount) return false; Out=A->PakBot[Which]; return true; }
+bool AIslandPilot::MateGrip(int Who,FVector& At) const
+{
+    if(!Mates.IsValidIndex(Who) || !Mates[Who]->PalmAge || GFrameCounter>Mates[Who]->PalmAge+2) return false;
+    At=Mates[Who]->PalmAt; return true;
+}
 bool AIslandPilot::BackOf(int Who,const FTransform& Figure,double Big,FTransform& At) const
 {
     const FVector3f* Hips=Who<0?(Alive?&Alive->Hips:nullptr):Mates.IsValidIndex(Who)?&Mates[Who]->Hips:nullptr;
@@ -1044,6 +1055,13 @@ void AIslandPilot::EnlivenMate(int Who,FPuppet& One,const FMateDoes& Does,double
         A.Two.Lean(bTwo?Does.Duo.What:Does.Grips?EDuo::Hands:EDuo::None,H,Does.Duo.bFirst,[&](const duo::Dot& D) { return FVector3f(Body.InverseTransformPosition(FVector(D.x,D.y,D.z)*100.)); },[&](const duo::Dot& D) { return FVector3f(Body.InverseTransformVectorNoScale(FVector(D.x,D.y,D.z))); },Big,Dt,S,Bones);
     } else A.Two.Forget();
     if(const bool bHoudt=KleinHoudt(Who); bHoudt || A.Palm.Carry.At>.002) { FHandsWant W; if(bHoudt) W.Holds=EHolds::Flat; A.Palm.Do(W,Dt,S,Bones); }
+    // In one of the three suits: what the wall, the thread and the wind make of him, from the little that he tells (IslandHeldSamen.h).
+    const auto* Held=HeldMaat && !Sits && !bTwo?HeldMaat->Praat.Van(Who):nullptr;
+    if(Held) {
+        auto& W=A.PakWil; const FVector V=HeldMaat->Al[Who].V,Haak=(FVector(Held->haak.x,Held->haak.y,Held->haak.z)-Body.GetLocation()*.01); const bool bOn=Held->bezig; W.Does=bOn?Held->doet:0; W.Suit=Held->pak; W.Turns=Held->beurt; W.V=FVector3f(V); W.Up=V.Size(); W.Along=0.; W.Fast=V.Size(); W.Bank=Held->bank; W.Gap=Held->ruimte;
+        using D=island::held::Doet; W.Swing=W.Does==int(D::Zwaai)?Held->getal:0.; W.Arc=W.Does==int(D::Boog)?Held->getal:0.; W.Beat=W.Does==int(D::Zweeft)?Held->getal:9.; const bool bBij=Haak.Size()<90.; W.bThread=bOn && Held->draad && bBij; W.bRope=bOn && Held->touw && bBij; W.bTight=Held->strak; W.bWants=Held->knop; if(bBij) W.Hook=FVector3f(Haak);
+        A.Pak.Follow(W,Dt,FQuat4f(Body.GetRotation())); if(A.Pak.In>0.) A.Pak.Pose(W,Dt,Big,S,Bones);
+    } else if(A.Pak.In>0.) A.Pak.Forget();
     for(int i=0;i<Kinds;i++) Joint(S,i,Bones);
     // He looks at whoever is there, or where he goes.
     {
@@ -1071,11 +1089,17 @@ void AIslandPilot::EnlivenMate(int Who,FPuppet& One,const FMateDoes& Does,double
         Turned(B::Jaw,About(X,-(4.*Does.Joy+(Does.Arms>.3?9.*Does.Arms+2.*FMath::Sin(A.Clock*17.):0.))));
     }
     for(int i=0;i<Kinds;i++) Joint(S,i,Bones);
-    if(Sits || bHangs || !Does.bGround || !OwnFeet(Which)) A.Gang.Feet.Forget();
+    if(Sits || bHangs || !Does.bGround || !OwnFeet(Which) || A.Pak.In>0.) A.Gang.Feet.Forget();
     else A.Gang.Stand(Bones,Body,A.Phase,FMath::Max(0.,Does.Speed),Does.Speed>.12,true,true,false,0.,Dt,[&](double Gx,double Gy,double) { const double F=Game.Floor(Gx,Gy,Body.GetLocation().Z*.01+.35); return F+RoadDeck.Rise(Gx,Gy,F); },Big);
     if(!Sits) A.Two.Take(Bones);
     A.Hips=Bones.P[B::Pelvis];
+    if(A.Palm.Carry.At>.5) { A.Palm.Held(Bones); A.PalmAt=Body.TransformPosition(FVector(A.Palm.Grip)); A.PalmAge=GFrameCounter; }
     A.Gang.Halve(Bones);
+    if(A.Pak.In>0.) { for(int e=0;e<2;e++) A.PakVuist[e]=Body.TransformPosition(FVector(A.Pak.Hold[e])); A.PakAge=GFrameCounter; }
+    if(const int Mark=HeldVan(Who)&15) {
+        if(Held && Mark<3) A.Cape.Lay(Bones,FQuat4f(Body.GetRotation()),FVector3f(HeldMaat->Al[Who].V),Dt,Mark==2 && Held->bezig && Held->doet==int(held::Doet::Zweeft)?1.:0.); else A.Cape.Forget();
+        HeldBotten(Bones,Skull(Big),A.PakBot); A.PakBotAge=GFrameCounter;
+    }
     A.bFresh=!ToCard(Card,Bones,A.Was,A.bFresh,Skull(Big));
     One.Rows[2]=0.f; One.Rows[3]=1.f; One.Rows[4]=0.f; One.Rows[5]=1.f; One.Rows[6]=0.f;
 }

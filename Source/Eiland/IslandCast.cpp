@@ -2,6 +2,7 @@
 // the sea. Their movements live in textures (see IslandHero.inl); here it is decided who does
 // what, and one movement flows into the next.
 #include "IslandGame.h"
+#include "IslandBlokShow.h"
 #include "IslandPotloodShow.h"
 #include "IslandThuis.h"
 #include "IslandSamenGame.h"
@@ -400,7 +401,8 @@ FTransform AIslandPilot::RideBody() const
     if(const FRig* Own=RigOf(Game.active); Own && Own->Root) {
         // The cab of the excavator turns, and he turns along.
         if(Own->Kind==Work::Digger && Own->Limb[limb::House]) return Own->Limb[limb::House]->GetComponentTransform();
-        return Own->Body?FTransform(-Own->Rest)*Own->Body->GetComponentTransform():Own->Root->GetComponentTransform();
+        FTransform Kop; const bool bKop=BlokShow && BlokShow->Rit && BlokShow->Rit->Hoofd(Own->Root,Game.Ride().id,true,Kop);      // he sits in the head of the block robot
+        return bKop?Kop*Own->Body->GetComponentTransform():Own->Body?FTransform(-Own->Rest)*Own->Body->GetComponentTransform():Own->Root->GetComponentTransform();
     }
     const int Story=Game.active==Trail?0:Game.active==Striker?1:Game.active==Rally?2:Game.active==Rio?3:-1;
     return Story>=0 && Bodies[Story]?FTransform(-RestOffsets[Story])*Bodies[Story]->GetComponentTransform():Ride;
@@ -775,8 +777,8 @@ void AIslandPilot::AnimateSealife(double Dt)
     {
         constexpr double Round=1500.;       // seconds for the whole way
         const double A=2.*PI*FMath::Frac(T/Round+.31);
-        FVector At(1000.+FMath::Cos(A)*420.,-1350.+FMath::Sin(A)*260.,0.);                 // the wide water between his island and the mountains
-        const double Yaw=FMath::Atan2(FMath::Cos(A)*260.,-FMath::Sin(A)*420.);
+        FVector At(660.+FMath::Cos(A)*520.,-1640.+FMath::Sin(A)*120.,0.);                  // the wide water between the airport and the mountains
+        const double Yaw=FMath::Atan2(FMath::Cos(A)*120.,-FMath::Sin(A)*520.);
         const double Breath=FMath::Fmod(T,46.);                       // up for air, then away again
         const double Up=FMath::SmoothStep(0.,9.,Breath)*(1.-FMath::SmoothStep(20.,31.,Breath));
         At.Z=FMath::Lerp(-11.,-1.6,Up);

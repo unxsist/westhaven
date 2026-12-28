@@ -9,12 +9,12 @@ namespace { constexpr double PI_=3.141592653589793; double Turn(double a) { retu
 
 const Schijn::Foot_ Schijn::Feet[Lamps]={
     {RocketX-124.,RocketY+27.,Ground,-.30},{RocketX-106.,RocketY+36.,Ground,-.55},       // on the lawn beside the avenue: together for two
-    {PierX+20.,98.,3.,-1.2},{420.,60.,3.,-2.6},{1485.,240.,3.,-2.9},{RigX+22.,RigY+8.,RigDeck,.4}};
+    {PierX+20.,98.,3.,-1.2},{at::VX(420.),at::VY(60.),3.,-2.6},{1485.,240.,3.,-2.9},{RigX+22.,RigY+8.,RigDeck,.4}};
 
 Schijn::V Schijn::Way(int i) const { const Lamp& l=lamps[size_t(i)]; const double c=std::cos(l.pitch); return {std::cos(l.yaw)*c,std::sin(l.yaw)*c,std::sin(l.pitch)}; }
 Schijn::V Schijn::From(int i) const { const V d=Way(i); const Foot_& f=Feet[i]; return {f.x+d.x*.8,f.y+d.y*.8,f.z+Axle+d.z*.8}; }
 bool Schijn::Paints(int i) const { return lamps[size_t(i)].lit>.02 && lamps[size_t(i)].pitch>.30; }
-double Schijn::Far(int i) const { const double s=std::sin(lamps[size_t(i)].pitch); return s>.29?std::min(760.,(Cloud-Feet[i].z-Axle)/s):760.; }
+double Schijn::Far(int i) const { const double s=std::sin(lamps[size_t(i)].pitch); return s>.28?std::min(800.,(Cloud-Feet[i].z-Axle)/s):800.; }     // so far that the lamps of the airfield and the marina reach each other
 Schijn::V Schijn::Sky(int i) const { const V d=Way(i),f=From(i); const double r=Far(i); return {f.x+d.x*r,f.y+d.y*r,f.z+d.z*r}; }
 Schijn::V Schijn::Stands(int i) const { const Lamp& l=lamps[size_t(i)]; const Foot_& f=Feet[i]; return {f.x-std::cos(l.yaw)*Behind,f.y-std::sin(l.yaw)*Behind,f.z+Step_}; }
 

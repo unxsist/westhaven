@@ -737,7 +737,7 @@ Lanes::Lanes(const Atlas& atlas,const RoadNetwork& network):traffic(network),cel
     }
     { const auto& way=dino::Track(); for(size_t i=0;i<way.size();i++) { const Waypoint &p=way[i],&q=way[(i+1)%way.size()]; Add({p.x,p.y,p.z,q.x,q.y,q.z,2.4}); } }
     // A plane is wider than its strip.
-    Add({-420.,0.,Ground,980.,0.,Ground,30.});
+    Add({at::VX(-420.),JumpY,Ground,at::VX(980.),JumpY,Ground,30.});
     Add({dino::X+dino::StripWest.x-20.,dino::Y+dino::StripWest.y,Ground,dino::X+dino::StripEast.x+20.,dino::Y+dino::StripEast.y,Ground,16.});
 }
 void Lanes::Add(const Leg& l)

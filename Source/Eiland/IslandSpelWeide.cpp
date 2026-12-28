@@ -31,13 +31,13 @@ using namespace meadow;
 Weide::Frame Weide::Stands(Toy t,int lane)
 {
     switch(t) {
-    case Reus: return {-704.,124.,Pi*.5};
-    case Wip: return {-722.,84.,0.};
-    case Plons: return {-700.,74.5,Pi*.5};
-    case Trek: return {-714.,104.,0.};
-    case Zwaai: return {-723.,117.,Pi*.5};
-    case Koe: return {-724.,141.5,Pi*.5};
-    default: return {-714.5,lane>1?60.9:59.,Pi};       // clear of the bay road, which is seven metres wide to either side
+    case Reus: return {at::KX(-704.),at::KY(124.),Pi*.5};
+    case Wip: return {at::KX(-722.),at::KY(84.),0.};
+    case Plons: return {at::KX(-700.),at::KY(74.5),Pi*.5};
+    case Trek: return {at::KX(-714.),at::KY(104.),0.};
+    case Zwaai: return {at::KX(-723.),at::KY(117.),Pi*.5};
+    case Koe: return {at::KX(-724.),at::KY(141.5),Pi*.5};
+    default: return {at::KX(-714.5),at::KY(lane>1?60.9:59.),Pi};       // clear of the bay road, which is seven metres wide to either side
     }
 }
 void Weide::Out(const Frame& f,double x,double y,double& wx,double& wy) { const double c=std::cos(f.yaw),s=std::sin(f.yaw); wx=f.x+x*c-y*s; wy=f.y+x*s+y*c; }
@@ -75,7 +75,7 @@ double Weide::Alone(Toy t) const { return lone[t]>-1.e8?now-lone[t]:-1.; }
 bool Weide::Near(const Game& g,Toy& t,int& side) const
 {
     if(me.on!=None || g.active!=Foot || g.airborne || g.swim || g.Hauled() || g.space.Busy() || g.riding>=0) return false;
-    const Pose& p=g.Player(); if(p.x<-740. || p.x>-684. || p.y<40. || p.y>150.) return false;
+    const Pose& p=g.Player(); if(p.x<at::KX(-740.) || p.x>at::KX(-684.) || p.y<at::KY(40.) || p.y>at::KY(150.)) return false;
     double best=1.; bool any=false;
     for(int i=1;i<Toys;i++) for(int s=0;s<2;s++) { const Frame f=Spot(Toy(i),s); const double d=std::hypot(p.x-f.x,p.y-f.y)/Beside(Toy(i),s).reach; if(d<best) { best=d; t=Toy(i); side=s; any=true; } }
     if(!any) return false;

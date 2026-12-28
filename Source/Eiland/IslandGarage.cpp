@@ -1,4 +1,5 @@
 #include "IslandGame.h"
+#include "IslandVerhuis.h"
 #include "IslandBlokShow.h"
 #include "IslandThuis.h"
 #include "IslandFittings.h"
@@ -403,7 +404,7 @@ void AIslandPilot::BrowseGarage(double Dt,int Move,int Jump,bool Colour,bool Con
         CloseHall();
         if(Confirm) {
             Game.Summon(Shelf[ShelfIndex]);
-            if(ShelfPaint>=0) Game.paint[Garage]=PaintAt(ShelfPaint);
+            if(ShelfPaint>=0) Game.paint[Garage]=PaintAt(ShelfPaint); else if(const int His=CadeauVerf(Shelf[ShelfIndex]); His>=0) Game.paint[Garage]=His;      // the colour his brother gave him
             ViewYaw=Game.Player().yaw;
             ViewPitch=-.15;
             ChimeAge=0.;
@@ -433,7 +434,7 @@ void AIslandPilot::LoadProgress()
 void AIslandPilot::ReadProgress(const FString& Text)
 {
     TArray<FString> Lines;
-    Text.ParseIntoArrayLines(Lines);
+    FString(UTF8_TO_TCHAR(island::verhuis::Along(TCHAR_TO_UTF8(*Text)).c_str())).ParseIntoArrayLines(Lines);      // what stood on a place that has moved since, moves along (IslandVerhuis.h)
     SavedSpeech=1;   // saves from before the voice switch open in quiet mode
     int Land=1;      // which island it was written on: 2 since 23 December 2026
     for(const FString& Line:Lines) {
@@ -463,6 +464,7 @@ void AIslandPilot::ReadProgress(const FString& Text)
             if(Value==TEXT("0") || Value==TEXT("1") || Value==TEXT("2")) SavedSpeech=FCString::Atoi(*Value);
         } else if(Key==TEXT("mouse")) {
             SavedPace=MousePace=FMath::Clamp(FCString::Atoi(*Value),0,2);
+        } else if(Key==TEXT("cadeau")) { CadeauLees(Value);
         } else if(Key==TEXT("story")) {
             Saga.Unpack(TCHAR_TO_UTF8(*Value));
             Lore.Shown=Saga.xp; Lore.Saved=Value;
@@ -578,6 +580,7 @@ FString AIslandPilot::SaveMore() const
     if(Game.klein.knopen || Game.klein.rondje>0.) S+=FString::Printf(TEXT("klein=%u,%.2f\n"),Game.klein.knopen,Game.klein.rondje);      // golden buttons and his best race as small as a mouse
     if(Saga.far[0] || Saga.far[1]) S+=FString::Printf(TEXT("plekken=%llu,%llu\n"),Saga.far[0],Saga.far[1]);       // the places of the archipelago that he found
     if(wie::Id()!=spelers::Nobody) S+=FString::Printf(TEXT("wie=%s\n"),UTF8_TO_TCHAR(spelers::Wie(wie::Kleur(),wie::Zelf()).c_str()));      // the colour of his card, and a name if he has one (IslandSpelers.h)
+    if(const FString Kado=CadeauText(); !Kado.IsEmpty()) S+=TEXT("cadeau=")+Kado+TEXT("\n");      // the rides his brother gave him, with their colour (IslandSpelersPost.h)
     S+=FString::Printf(TEXT("speler=%s\n"),UTF8_TO_TCHAR(Game.wens.Pack().c_str()));          // how he likes it (IslandSpeler.h)
     if(Wiel.Kept.day) S+=FString::Printf(TEXT("wiel=%s\n"),UTF8_TO_TCHAR(wiel::Pack(Wiel.Kept,Wiel.Knows).c_str()));     // which buttons he knows, and how long he has played today
     S+=HeldTell();                                                                          // his suit, and the colours he gave each
@@ -590,7 +593,7 @@ FString AIslandPilot::ProgressText(const FString& Tale) const
     for(const auto& Item:Game.pickups) if(Item.kind==Item::Star) Stars+=Item.taken?TEXT("1"):TEXT("0");
     for(double Time:Game.records) Records+=FString::Printf(TEXT("%.3f,"),Time);
     const FString Ride=Shelf.IsValidIndex(ShelfIndex)?FString(ModelAt(Shelf[ShelfIndex]).id):FString();
-    return FString::Printf(TEXT("land=2\nstars=%s\nrecords=%s\nride=%s\ncalls=%d,%d,%d\nmusic=%d\nvoice=%d\nmouse=%d\nwork=%s\nhond=%s\nkermis=%d\ndino=%s\nkerst=%s\n%sstory=%s\nbouw=%s\n"),*Stars,*Records,*Ride,
+    return FString::Printf(TEXT("land=3\nstars=%s\nrecords=%s\nride=%s\ncalls=%d,%d,%d\nmusic=%d\nvoice=%d\nmouse=%d\nwork=%s\nhond=%s\nkermis=%d\ndino=%s\nkerst=%s\n%sstory=%s\nbouw=%s\n"),*Stars,*Records,*Ride,
         Game.rescues[1],Game.rescues[2],Game.rescues[3],Voice.Volume,Voice.Mode(),MousePace,UTF8_TO_TCHAR(Game.yards.Pack().c_str()),UTF8_TO_TCHAR(Game.pet.Pack().c_str()),Game.fair.treats.bears,UTF8_TO_TCHAR(Game.dinos.Pack().c_str()),UTF8_TO_TCHAR(Game.kerst.Save().c_str()),*SaveMore(),*Tale,UTF8_TO_TCHAR(Game.toybox.Text().c_str()));
 }
 
@@ -678,7 +681,7 @@ bool AIslandPilot::TestPlay(Control& Input,bool First,double Frame)
         const Model& M=ModelAt(Chosen);
         if(PlayStage==0) {
             Game.Travel(1);
-            Game.fleet[Foot]={-262.,-34.,Ground,.5};
+            Game.fleet[Foot]={at::VX(-262.),at::VY(-34.),Ground,.5};
             Game.Summon(Chosen);
             Game.paint[Garage]=PlayIndex%3==2?PaintAt(PlayIndex):M.paint;
             ViewYaw=Game.Player().yaw+.9; ViewPitch=-.2; CameraWait=3.;
@@ -709,7 +712,7 @@ bool AIslandPilot::TestPlay(Control& Input,bool First,double Frame)
         break;
     }
     case 2: {
-        if(First) { Game.Travel(1); Game.fleet[Foot]={-262.,-34.,Ground,0.}; Game.Summon(PickModel({"Ecureuil","Chopper"})); UpdateWorld(0.); }
+        if(First) { Game.Travel(1); Game.fleet[Foot]={at::VX(-262.),at::VY(-34.),Ground,0.}; Game.Summon(PickModel({"Ecureuil","Chopper"})); UpdateWorld(0.); }
         if(TestTimer<4.) Input.up=1.;
         else if(TestTimer<5.5) { if(Once(5.4) && (!Game.airborne || P.z<30. || FMath::Abs(P.vz)>1.5)) Fail(TEXT("hover")); }
         else if(TestTimer<9.5) { Input.go=1.; Input.steer=TestTimer>7.5?.5:0.; if(Once(8.6)) Capture(TEXT("48-heli")); }
@@ -725,9 +728,9 @@ bool AIslandPilot::TestPlay(Control& Input,bool First,double Frame)
     }
     case 3: {
         if(First) {
-            Game.Travel(1); Game.fleet[Foot]={-262.,-34.,Ground,0.};
+            Game.Travel(1); Game.fleet[Foot]={at::VX(-262.),at::VY(-34.),Ground,0.};
             Game.Summon(FindModel("Plane"));
-            Game.fleet[Garage]={-60.,40.,340.,.3,0.,0.,52.,0.};
+            Game.fleet[Garage]={at::VX(-60.),at::VY(40.),340.,.3,0.,0.,52.,0.};
             Game.airborne=true;
             UpdateWorld(0.);
         }
@@ -743,19 +746,19 @@ bool AIslandPilot::TestPlay(Control& Input,bool First,double Frame)
         break;
     }
     case 4: {
-        if(First) { Game.Travel(0); Game.fleet[Foot]={-1412.,88.,Ground,0.}; Game.Summon(PickModel({"Aventador","SportGT"})); UpdateWorld(0.); }
+        if(First) { Game.Travel(0); Game.fleet[Foot]={at::PX(-1412.),at::PY(88.),Ground,0.}; Game.Summon(PickModel({"Aventador","SportGT"})); UpdateWorld(0.); }
         Input.go=1.; Input.boost=true;
         if(Game.airTime>.3 && Game.flips<2 && !Game.flip) Input.jump=true;
         if(Game.airTime>1.25 && Game.airTime<=1.25+Frame && PlayStage==0) { Capture(TEXT("51-stunt")); PlayStage=1; }
-        if(P.x> -1095. && PlayStage==1) { Capture(TEXT("52-pins")); PlayStage=2; }
-        if(TestTimer>9. || P.x> -900.) {
+        if(P.x>at::PX(-1095.) && PlayStage==1) { Capture(TEXT("52-pins")); PlayStage=2; }
+        if(TestTimer>9. || P.x>at::PX(-900.)) {
             if(Game.smashed<4 || PlayStage<1) Fail(TEXT("stunt park"));
             Next(TEXT("52-park"));
         }
         break;
     }
     case 5: {
-        if(First) Seat(Striker,{PitchX-34.,0.});
+        if(First) Seat(Striker,{PitchX-34.,PitchY});
         Input.go=Game.goals?0.:.8;
         Input.brake=Game.goals?1.:0.;
         // Frames since the goal. The timer stays: a reset would seat the car at the start again.

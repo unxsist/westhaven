@@ -37,11 +37,13 @@ struct FHeldPose
     }
     void Forget() { *this=FHeldPose(); } double ReachingNow() const { return Reaching.At; }
 
+    // A friend from another island: his figure stands and turns already as it does over there (T), and what the suit does to him is told against that.
+    void Follow(const FHeldWant& W,double Dt,const FQuat4f& T) { Counts(W,Dt); Turn=T; Off=FVector3f::ZeroVector; }
+
     // Once a picture, before his bones: where the figure stands and how it is turned. Tall: how many times as big as the boy.
     void Step(const FHeldWant& W,double Dt,double Tall)
     {
-        const bool bOn=W.Does!=Loopt; const bool bNew=In<=0.; const int Was=Does; Does=W.Does; Clock+=Dt; Since=Was==Does?Since+Dt:0.; bCut=Was!=Does || bNew || (Does==Zwaai && bWasTight!=W.bTight); bWasTight=W.bTight;
-        In=FMath::Clamp(In+(bOn?Dt/.10:-Dt/.16),0.,1.);
+        const bool bNew=In<=0.; const bool bOn=Counts(W,Dt);
         if(!bOn && In<=0.) { Blend=1.; return; }
         const FVector3f Z(0.f,0.f,1.f), F(float(FMath::Cos(W.Yaw)),float(FMath::Sin(W.Yaw)),0.f), R(-F.Y,F.X,0.f);      // R: to his right in the world of the game
         const double Hard=W.V.Size(), Flat=FMath::Sqrt(double(W.V.X)*W.V.X+double(W.V.Y)*W.V.Y);
@@ -53,7 +55,7 @@ struct FHeldPose
             case Vliegt: { const double Long=S1(.35,1.1,W.Air)*S1(7.,16.,-W.V.Z)*S1(5.,11.,W.Gap); Tip(FMath::Clamp(Flat*.8,0.,17.)*(W.V.Z>0.f?1.:.35)+Long*52.,W.Bank*20.); Rate=7.; break; }
             case Muur: {
                 // At a run his feet are on the wall and he stands out from it; standing still he hangs on close, his belly to it.
-                const FVector3f N=W.Wall,T=FVector3f(-N.Y,N.X,0.f); const double V=FMath::Sqrt(W.Up*W.Up+W.Along*W.Along); Goes=FMath::Clamp(Goes+(V>1.6?Dt:-Dt)*5.,bNew?(V>1.6?1.:0.):0.,1.);
+                const FVector3f N=W.Wall,T=FVector3f(-N.Y,N.X,0.f); 
                 const FVector3f Way=Unit(T*float(W.Along)+Z*float(W.Up),Z); const float K=S1(0.,1.,Goes);
                 Ahead=Unit(Way*K-N*(1.f-K),Way); Up=Unit(N*(.90f*K)+Z*(.44f*K*(Way.Z>-.3f?1.f:.2f)+(1.f-K)),N);
                 Pivot=FVector3f(0.f,0.f,65.f*(1.f-K)); At=N*float(-(34.-13.*(1.-K)))+Z*(75.f*(1.f-K)+66.f*K); Rate=12.; break; }
@@ -122,6 +124,13 @@ struct FHeldPose
     FVector3f World(const FVector3f& P,double Tall) const { return Off+Turn.RotateVector(P*float(Tall)); }
 
 private:
+    // How long he does what he does, and how much of him the suit has. True: it has him.
+    bool Counts(const FHeldWant& W,double Dt)
+    {
+        const bool bOn=W.Does!=Loopt; const bool bNew=In<=0.; const int Was=Does; Does=W.Does; Clock+=Dt; Since=Was==Does?Since+Dt:0.; bCut=Was!=Does || bNew || (Does==Zwaai && bWasTight!=W.bTight); bWasTight=W.bTight;
+        if(Does==Muur) { const double V=FMath::Sqrt(W.Up*W.Up+W.Along*W.Along); Goes=FMath::Clamp(Goes+(V>1.6?Dt:-Dt)*5.,bNew?(V>1.6?1.:0.):0.,1.); }
+        In=FMath::Clamp(In+(bOn?Dt/.10:-Dt/.16),0.,1.); return bOn;
+    }
     FGang Gang; FEase Reaching; FVector3f Last=FVector3f(0.f,0.f,9.f), Mid=FVector3f::ZeroVector, Lies=FVector3f::ZeroVector; int Does=0; double Since=0., Goes=0., Blend=1.; bool bCut=true, bRan=false, bHeld=false, bWasTight=false;
 
     // One pose, a little later than now. Base: what his ordinary movements make of it.

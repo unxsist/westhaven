@@ -6,6 +6,7 @@
 #include "IslandStadionShow.h"
 #include "IslandSamenBrug.h"
 #include "IslandSamenBank.h"
+#include "IslandKleinIn.h"
 #include "IslandFittings.h"
 #include "IslandLock.h"
 #include "Camera/CameraComponent.h"
@@ -28,11 +29,11 @@ double Draw(double Low,double High) { return FMath::FRandRange(Low,High); }
 using namespace samenshow;
 
 // The clothes of a friend: the same as DressHero does for himself, from the eleven numbers that came over the line.
-void AIslandPilot::SamenDress(FPuppet& One,const samen::Face& L)
+void AIslandPilot::SamenDress(FPuppet& One,const samen::Face& L,int Held)
 {
     using namespace IslandHero;
     const int Head=FMath::Clamp(int(L.head),0,int(EHead::Count)-1),Outfit=FMath::Clamp(int(L.outfit),0,int(EOutfit::Count)-1),Hat=FMath::Clamp(int(L.hat),0,int(EHat::Count)-1);
-    const FPart* Wanted[]={&Heads[Head],&Outfits[Outfit],&Hats[Hat]};
+    const FPart* Wanted[]={&Heads[Head],&Outfits[Outfit],&Hats[Hat]}; if(Held) for(int k=1;k<3;k++) Wanted[k]=static_cast<const FPart*>(HeldPart(Held,k));      // in one of the three suits
     for(int k=0;k<3;k++) {
         auto*& Part=One.Body[k];
         auto* Mesh=Wanted[k]->Mesh?LoadObject<UStaticMesh>(nullptr,Wanted[k]->Mesh,nullptr,LOAD_NoWarn|LOAD_Quiet):nullptr;
@@ -54,10 +55,11 @@ void AIslandPilot::SamenDress(FPuppet& One,const samen::Face& L)
             if(L.shoes>0) Tint[2]=Colour(Dye(EDye::Shoes,L.shoes));
         }
         if(k==2 && L.hatTint>0) Tint[0]=Colour(Dye(EDye::Hat,L.hatTint));
+        if(Held) HeldTint(Held,k,Tint);
         static const FName Slots[]={TEXT("TintA"),TEXT("TintB"),TEXT("TintC"),TEXT("TintD")};
         for(int i=0;i<Part->GetNumMaterials();i++) if(auto* Look=::Cast<UMaterialInstanceDynamic>(Part->GetMaterial(i))) {
             for(int s=0;s<4;s++) Look->SetVectorParameterValue(Slots[s],Tint[s]);
-            if(k==0) Look->SetScalarParameterValue(TEXT("HideHair"),Hats[Hat].HideHair);
+            if(k==0) Look->SetScalarParameterValue(TEXT("HideHair"),Held?HeldHaarVan(Held):Hats[Hat].HideHair);
         }
     }
 }
@@ -192,9 +194,11 @@ void AIslandPilot::SamenShow(double Dt)
         auto& B=S.Buddies[i]; const auto& M=B.Raw;
         if(!B.bDrawn || !B.bKnown) continue;
         if(Grounds) Grounds->Fellow(i,B.Body.Body[1],B.Body.bSeen,B.bDressed);                 // in the stadium he wears a shirt with his number
-        if(!B.bDressed || !(B.Worn==B.Face)) { SamenDress(B.Body,B.Face); B.Worn=B.Face; B.bDressed=true; }
+        if(const int Held=HeldVan(i); HeldAnders(i,Held) || !B.bDressed || !(B.Worn==B.Face)) { SamenDress(B.Body,B.Face,Held); B.Worn=B.Face; B.bDressed=true; }
         FTransform Place;
-        bool bSeen=B.Size>0. && B.Far<600.;
+        // Somebody as big as a tower is seen from as much further away: from the mountain, wading in the bay.
+        const double Ver=600.*FMath::Max(1.,Game.klein.Van(i)); for(auto* Part:B.Body.Body) if(Part) Part->SetCullDistance(float(Ver*100.));
+        bool bSeen=B.Size>0. && B.Far<Ver;
         const double Clock=S.Clock+i*1.7; bool bStands=false,bDrives=false;
         // As soon as he has once been drawn alive (in a ride, at the fair, with a high five) his clothes play from his own card and from nothing else:
         // so every picture somebody has to fill that card. What says here what he does is remembered, and done just before he is put down (Lives).
@@ -261,7 +265,9 @@ void AIslandPilot::SamenShow(double Dt)
             // Close by and standing still they look at each other. And who is tiny takes many small steps, that nobody can put on the ground one by one.
             const double Maat=Game.klein.Van(i), Small=FMath::Clamp(Maat*2.,.02,1.); const FVector Eyes=Cast2.Hero.Was.TransformPosition(FVector(0.,0.,125.));
             const bool bMeets=Acts.Which==EClip::Idle && Acts.bFeet && B.Pace<.3 && Cast2.Hero.bSeen && !B.bDeck && FVector::Dist(Eyes,Place.GetLocation())<500.;
-            samenbrug::Lives(*this,i,B.Body,int(Acts.Which),Acts.Frame,Acts.Pace<0.?-1.:Acts.Pace/Small,Acts.bFeet && Small>=1.,Grown,bMeets?&Eyes:nullptr,Dt,Place,Acts.Fade);
+            // On somebody's open hand he goes along without a step of his own; and the two of them look at each other, however far that is.
+            const auto* W=Game.klein.in.get(); const bool bGedragen=W && W->samen.al[size_t(i)].is && W->samen.al[size_t(i)].bij>=0, bKijken=W && Cast2.Hero.bSeen && (W->samen.houdt==i || (W->samen.bij==i && B.Pace<.3*Maat));
+            samenbrug::Lives(*this,i,B.Body,int(Acts.Which),Acts.Frame,bGedragen || Acts.Pace<0.?-1.:Acts.Pace/Small,Acts.bFeet && !bGedragen && Small>=1.,Grown,bMeets || bKijken?&Eyes:nullptr,Dt,Place,Acts.Fade);
         }
         if(bSeen || B.Body.bSeen) Stand(B.Body,Aan(Place,B.bDeck),bSeen);
         if(bSeen && M.mode==samen::Mode::Foot && !B.bDeck) SamenFeet(S,i,Dt);

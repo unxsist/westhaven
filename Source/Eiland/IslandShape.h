@@ -41,7 +41,6 @@ namespace shape
 double Land(double x,double y);           // the new land and sea floor, with the roads in it
 bool Fords(double x,double y);             // the sandbar between two islands, with its shallow places: whatever has wheels drives on
 const std::vector<Waypoint>& Bar();        // its middle line, or nothing
-double Avenue(double x);                 // the middle of the boulevard: between the west city and the harbour it swings round the fields
 double Kept(double x,double y);           // 1 where the ground of the old island stays exactly as it was, 0 where it is new
 double SiteGround(const Site& s,double x,double y);      // the ground a place brought along, where it stands now
 double Shore(double x,double y);          // metres from the water's edge: above zero on land

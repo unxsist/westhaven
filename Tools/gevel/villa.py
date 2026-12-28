@@ -1217,6 +1217,7 @@ def huis12():
     # in front: a desert of plants, a bench, a round lamp
     p.box(1.2, w / 2, .15, .85, 0, .42, "blok", steen, .03) if False else None
     plantenbak(p, x_ + 4.9, w / 2 - .2, y0 + .35, y0 + 1.0, 0, .42, rng, "#cdb890", .5, False, "blok")
+    g.doos(x_ + 4.9, w / 2 - .2, y0, y0 + 1.0, .42, 0, True)
     dorpje(p, x_ + .55, y0 + .5, 0, rng, "#ff7a4a", .26, 1.2, False)
     for k in range(3):
         p.ball((x_ + 5.3 + k * 1.0, y0 + .2, 2.0 + .0 * k), .0001, "paint", wit, 4, 3) if False else None

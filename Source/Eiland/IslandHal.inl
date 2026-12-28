@@ -55,5 +55,5 @@ inline constexpr Nook Nooks[]={
 inline constexpr Glide Glides[]={{"kofferband",Band,26,2.1,false}};
 inline constexpr double BeltTurn=22,BeltEnd=17.2,ScanFrom=-3,ScanTo=0.6,BeltY=-9,GateZ=2.4,EastWall=32;
 }
-inline constexpr Inside HalInside{"vlieghal",440.,-64.,3.,hal_::Slabs,97,hal_::Stairs,2,nullptr,0,hal_::Glides,1,hal_::Pieces,3,hal_::Doors,6,hal_::Lamps,6,hal_::Nooks,4};
+inline constexpr Inside HalInside{"vlieghal",at::VX(440.),at::VY(-64.),3.,hal_::Slabs,97,hal_::Stairs,2,nullptr,0,hal_::Glides,1,hal_::Pieces,3,hal_::Doors,6,hal_::Lamps,6,hal_::Nooks,4};
 }

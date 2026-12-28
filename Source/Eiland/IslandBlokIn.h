@@ -128,6 +128,8 @@ void Loop(const Grond& g,Voeten& v,const Wil& w,double dt);
 bool Past(const Grond& g,double x,double y,double z,double hoog=Lang-.05,double half=Dun);     // is there room for him
 double Stahoogte(const Grond& g,double x,double y,double z);   // the highest place at or under z+.6 that carries a foot, metres above the sea; -99: only sea
 double Rijhoogte(const Grond& g,double x,double y,double z);   // the same for wheels: steps of one block become a slope
+double Wielhoogte(const Grond& g,double x,double y,double z,double r);      // and for the fat wheels of the block car: over the tops of the blocks, as smooth as `r` metres to either side make it
+bool Wieldicht(const Grond& g,double x,double y,double z,double r,double tall,double laag);      // and does it stand against something there
 double Spiegel(const Grond& g,double x,double y,double z);    // the surface of the water that covers this point, or -99
 double Stil(const Grond& g,double x,double y,double z,double water);      // how high the water stands above somebody at z: what falls past him with air beside it does not make him deep
 bool Dicht(const Grond& g,double x,double y,double z,double straal,double hoog);               // something solid in that round room, from z up to z+hoog

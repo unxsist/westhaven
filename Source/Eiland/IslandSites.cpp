@@ -15,7 +15,9 @@ double Off(double x,double y,double cx,double cy,const Site& s)
 }
 const Site* SiteOld(double x,double y)
 {
-    const Site* best=nullptr; double least=1.; for(const Site& s:Sites()) if(const double d=Off(x,y,s.x,s.y,s);d<least) { least=d; best=&s; }
+    // The first row that holds it: on the old island the places of the middle lay inside each other. A metre beside one is good enough when none holds it.
+    const Site* best=nullptr; double least=1.;
+    for(const Site& s:Sites()) if(const double d=Off(x,y,s.x,s.y,s);d<least) { if(d<=0.) return &s; least=d; best=&s; }
     return best;
 }
 const Site* SiteAt(double x,double y,double more)

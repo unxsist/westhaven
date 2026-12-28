@@ -32,7 +32,7 @@ BW = np.array([[0, 0, -1.], [0, 1., 0], [1., 0, 0]])                 # its top l
 
 
 class Ride:
-    MOVES = ("fixed", "steer", "wheel", "spin", "drive", "sway", "act", "slide", "boom", "bob", "gas", "wind", "arm", "wagon", "clip", "grow", "fold", "bellows", "skate")
+    MOVES = ("fixed", "steer", "wheel", "spin", "drive", "sway", "act", "slide", "boom", "bob", "gas", "wind", "arm", "wagon", "clip", "grow", "fold", "bellows", "skate", "blok")
 
     def __init__(s, id, paint):
         s.id, s.paint, s.parts, s.info, s.places = id, paint, Parts(), {}, {}

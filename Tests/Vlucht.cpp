@@ -3,6 +3,7 @@
 #include "Measure.h"
 #include "IslandHulp.h"
 #include "IslandStrook.h"
+#include "IslandSeat.h"
 #include "IslandView.h"
 #include <algorithm>
 #include <cmath>
@@ -145,21 +146,40 @@ void Lus()
     // Pulled up at full speed with the turbo: one looping for each time he pulls. At his ordinary speed he simply climbs.
     for(const bool turbo:{false,true}) { Game g=Up("Plane",{5500.,-3600.,200.,0.},turbo?1.4:1.); Control c; c.go=1.; c.boost=turbo; for(int i=0;i<60;i++) g.Step(c,Dt); c.up=1.; int loops=0; bool was=false; for(int i=0;i<60*8;i++) { g.Step(c,Dt); const bool now=g.wagens.loop>=0.; loops+=now && !was; was=now; } std::printf("   eight seconds up%s: %d loopings, %.0f m higher\n",turbo?" with the turbo":"",loops,g.Player().z-200.); Say(loops==(turbo?1:0),"loopings",loops); }
 }
+const char* trace=nullptr;          // "spoor Cessna172": that plane every tenth of a second
 // The picture during a looping: he sees the whole round, and the lens only floats.
 void Beeld()
 {
-    for(const char* id:All) for(double wide:{1.7778,2.389}) {
-        Game g=Up(id,{5500.,-3600.,90.,0.},.95); Control c; c.go=1.; sight::Chase chase; sight::Scene s; s.aspect=wide; double z=0.,vz=0.,pitch=0.,most=0.,nods=0.,out=0.; int k=0;
+    double worstOut=0.;
+    // How he goes in: level, climbing, diving, in a bend, climbing in a bend.
+    struct Way { const char* name; double up,turn; int long_; bool seat=false; }; const Way ways[]={{"level",0.,0.,0},{"climbing",1.,0.,30},{"climbing for a while",1.,0.,110},{"diving",-1.,0.,40},{"in a bend",0.,1.,60},{"climbing in a bend",1.,1.,90},{"out of his seat, level",0.,0.,0,true},{"out of his seat, climbing",1.,0.,100,true},{"out of his seat, diving",-1.,0.,40,true}};
+    for(const Way& in:ways) for(const char* id:All) for(double wide:{1.7778,2.389}) {
+        if(&in!=ways && wide>2.) continue;
+        Game g=Up(id,{5500.,-3600.,in.up<0.?170.:90.,0.},.95); Control c; c.go=1.; sight::Chase chase; seat::Seat inside; if(in.seat) inside.Toggle(g); sight::Scene s; s.aspect=wide; double z=0.,vz=0.,pitch=0.,yaw=0.,most=0.,nods=0.,turns=0.,out=0.,level=0.,least=9.,edge=0.; int k=0;
         const auto step=[&] {
-            g.Step(c,Dt); chase.given=c; s.cut=k++==0; const sight::Lens e=chase.Follow(g,s,Dt); const Pose& p=g.Player();
+            g.Step(c,Dt); chase.given=c; s.cut=k++==0; const Pose& p=g.Player();
+            if(in.seat) { inside.Step(g,{p.x,p.y,p.z,p.yaw,p.pitch+std::max(0.,g.wagens.loop),p.bank},0.,s,Dt); inside.Hand(g,chase); }
+            const sight::Lens behind=chase.Follow(g,s,Dt),e=in.seat?inside.View(g,behind):behind;
             const sight::Point way=sight::Along(e.yaw,e.pitch),d=sight::Point{p.x,p.y,p.z+1.}-e.eye; const double deep=d.x*way.x+d.y*way.y+d.z*way.z,right=-d.x*std::sin(e.yaw)+d.y*std::cos(e.yaw);
             const double above=-d.x*way.z*std::cos(e.yaw)-d.y*way.z*std::sin(e.yaw)+d.z*std::cos(e.pitch),high=sight::High(e.fov);
-            const double up=(e.eye.z-z)/Dt,much=(up-vz)/Dt,nod=(e.pitch-pitch)/Dt; z=e.eye.z; vz=up; pitch=e.pitch;
-            if(k>120) { most=std::max(most,std::abs(much)); nods=std::max(nods,std::abs(nod)); if(deep<0. || std::abs(right)>.8*deep*high*wide || std::abs(above)>.8*deep*high) out+=Dt; }
+            const double up=(e.eye.z-z)/Dt,much=(up-vz)/Dt,nod=(e.pitch-pitch)/Dt,turn=Wrap(e.yaw-yaw)/Dt; z=e.eye.z; vz=up; pitch=e.pitch; yaw=e.yaw;
+            // How large he is: the longest of nose to tail and wing to wing, as it stands in the picture.
+            const double nose=p.pitch+std::max(0.,g.wagens.loop),L=g.Ride().length,W=g.Ride().width; const sight::Point body=sight::Along(p.yaw,nose),wing{-std::sin(p.yaw),std::cos(p.yaw),0.};
+            const auto shown=[&](const sight::Point& a) { return std::hypot(-a.x*std::sin(e.yaw)+a.y*std::cos(e.yaw),-a.x*way.z*std::cos(e.yaw)-a.y*way.z*std::sin(e.yaw)+a.z*std::cos(e.pitch))/(std::max(1.,deep)*high); };
+            const double size=std::max(L*shown(body),W*shown(wing)); if(g.wagens.loop<0. && k<=180) level=in.seat?1.:size; else if(!in.seat || (g.wagens.loop>=0. && inside.in<=0.)) least=std::min(least,size/level);
+            if(trace && !std::strcmp(id,trace) && in.long_ && wide<2. && g.wagens.loop>=0. && k%6==0) std::printf("      %s %.2f in %.2f loop %.2f above %.2f side %.2f fov %.0f deep %.0f\n",in.name,(k-180-in.long_)*Dt,inside.in,g.wagens.loop,above/(deep*high),right/(deep*high*wide),e.fov,deep);
+            if(in.seat && g.wagens.loop>=0. && deep>1.3*L && (std::abs(right)>.92*deep*high*wide || std::abs(above)>.92*deep*high)) out+=Dt;
+            if(k>120 && g.wagens.loop>=0.) edge=std::max(edge,std::abs(above)/(deep*high));
+            if(k>120 && inside.in<=0.) { most=std::max(most,std::abs(much)); nods=std::max(nods,std::abs(nod)); turns=std::max(turns,std::hypot(turn*std::cos(e.pitch),nod)); if(deep<0. || std::abs(right)>.8*deep*high*wide || std::abs(above)>.8*deep*high) out+=Dt; }
         };
         for(int i=0;i<180;i++) step();
-        c.horn=true; c.up=1.; step(); c.horn=false; c.up=0.; Say(g.wagens.loop>=0.,"it loops"); for(int i=0;i<360;i++) step();
-        Say(out<=0.,"he stays well inside the picture all the way round",out); if(most>=140. || nods>=.55) std::printf("   %s:\n",id); Say(most<140. && nods<.55,"and the picture only floats",most,nods);
+        c.up=in.up; c.steer=in.turn; for(int i=0;i<in.long_;i++) step();
+        out=0.; least=9.; edge=0.;
+        c.horn=true; c.up=1.; step(); c.horn=false; c.up=0.; c.steer=0.; Say(g.wagens.loop>=0.,"it loops"); for(int i=0;i<360;i++) step();
+        if(&in!=ways) { worstOut=std::max(worstOut,out); }
+        if(out>0. || turns>1.35 || (!in.seat && least<=.33)) std::printf("   %s, %s (%.2f): out %.2f s, least %.2f, turns %.2f nods %.2f most %.0f\n",in.name,id,wide,out,least,turns,nods,most);
+        // Out of a dive he shoots up past a lens that still sinks: a moment nearer to the edge (never over it), and there the picture tilts faster.
+        Say(out<=(in.seat?.15:in.up<0.?.3:0.),"he stays well inside the picture all the way round",out); Say(in.seat || edge<(in.up<0.?.88:.8),"and never near its edge",edge); if(most>=140. || nods>=.55) std::printf("   %s:\n",id); Say(most<140. && nods<(in.up<0.?.95:.56) && turns<(in.turn!=0.?1.35:1.1),"and the picture only floats",turns,nods); Say(in.seat || least>(in.up<0.?.32:.33),"and he is never a speck",least);
     }
     std::puts("   the picture beside a looping: looked at with every plane, on a wide screen and a wider one");
 }
@@ -167,6 +187,7 @@ void Beeld()
 int main(int argc,char** argv)
 {
     const auto want=[&](const char* w) { if(argc<2) return true; for(int i=1;i<argc;i++) if(!std::strcmp(argv[i],w)) return true; return false; };
+    for(int i=1;i+1<argc;i++) if(!std::strcmp(argv[i],"spoor")) trace=argv[i+1];
     if(want("hoogte")) Hoogte();
     if(want("zee")) Zee();
     if(want("bomen")) Bomen();

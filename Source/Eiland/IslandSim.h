@@ -35,22 +35,22 @@
 namespace island
 {
 constexpr double Ground = 3.0;
-constexpr double PitchX = 761.0;
-constexpr double JumpStart = -445.0, JumpEnd = -418.0, JumpRise = 10.8;
+constexpr double PitchX = at::stadion.X(761.), PitchY = at::stadion.Y(0.);              // the middle of the pitch
+constexpr double JumpStart = at::vliegveld.X(-445.), JumpEnd = at::vliegveld.X(-418.), JumpRise = 10.8, JumpY = at::vliegveld.Y(0.);      // the big jump, on the line of the runway
 constexpr double PierX = -404.0;
 constexpr double EastBridgeStart=898., EastBridgeEnd=1520.;
 
 // Every ride belongs to one family. The family decides the controls and physics.
 enum class Kind : uint8_t { Walk, Car, Plane, Boat, Heli };
-constexpr int ParkedCount=144;
+constexpr int ParkedCount=146;
 // The big airliner stands on its own apron north of the second strip.
-constexpr double JumboX=562., JumboY=56.;
+constexpr double JumboX=at::vliegveld.X(562.), JumboY=at::vliegveld.Y(56.);
 // The fire engine waits in the yard of its station, south of the first road.
-constexpr double StationX=-482., StationY=-28.;
+constexpr double StationX=at::vliegveld.X(-482.), StationY=at::vliegveld.Y(-28.);
 // The ambulance bay of the hospital in the east city.
 constexpr double HospitalX=wijk::Place("ziekenhuis").x, HospitalY=wijk::Place("ziekenhuis").y;      // the bay of the ambulance
 // The fairground with the big wheel, north of the first road.
-constexpr double FairX=-634., FairY=97.;   // clear of the road at x=-680
+constexpr double FairX=at::kermis.X(-634.), FairY=at::kermis.Y(97.);   // clear of the road at x=-680
 // The far corners of the map. Out at sea: a race circuit on its own island, a volcano,
 // a treasure island, a castle in the southern bay and a platform with a helicopter deck.
 // On land: a farm among the hills, a beach on the west coast and a jump from the summit.
@@ -105,15 +105,15 @@ consteval Ramp Leap(const char* name,double run,double rise,double half)
     return {(north?s.y:s.x)-dir*run,north?s.x:s.y,dir,run,rise,half,north,s.z};
 }
 inline constexpr Ramp Ramps[]={
-    {JumpStart,0.,1.,JumpEnd-JumpStart,JumpRise,10.},
-    {-955.,0.,-1.,34.,16.,7.1},
+    {JumpStart,JumpY,1.,JumpEnd-JumpStart,JumpRise,10.},
+    {at::stuntpark.X(-955.),at::stuntpark.Y(0.),-1.,34.,16.,7.1},
     Leap("nieuw/sprong",34.,9.,6.),              // from the edge of the plateau down to the port
     Leap("oud/sprong",22.,7.5,6.),               // over the canal, to the market
     // Stunt park north of the west road: small, medium and giant.
-    {-1330.,38.,1.,24.,7.,6.},
-    {-1080.,38.,-1.,24.,7.,6.},
-    {-1310.,62.,1.,32.,13.,7.},
-    {-1290.,88.,1.,44.,22.,8.5},
+    {at::stuntpark.X(-1330.),at::stuntpark.Y(38.),1.,24.,7.,6.},
+    {at::stuntpark.X(-1080.),at::stuntpark.Y(38.),-1.,24.,7.,6.},
+    {at::stuntpark.X(-1310.),at::stuntpark.Y(62.),1.,32.,13.,7.},
+    {at::stuntpark.X(-1290.),at::stuntpark.Y(88.),1.,44.,22.,8.5},
     // Floating ramps beside the three boat courses.
     {436.,PierX+15.5,1.,15.,4.4,4.6,true,Afloat},      // clear of whoever goes straight on from the berth (PierX+7)
     {at::meerhaven.Y(-1290.),Lakes[0].x+19.,-1.,15.,4.4,4.6,true,Afloat},
@@ -807,7 +807,7 @@ private:
     friend struct wagen::Show;
     friend struct Helper;
     friend struct Klein;
-    friend struct blok::Eiland;
+    friend struct blok::Eiland; friend struct blok::Rit;
     void Interact();
     void Move(const Control& input, double dt);
     void Drive(const Control& input, double dt);

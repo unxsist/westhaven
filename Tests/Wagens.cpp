@@ -31,10 +31,10 @@ Game Seat(int model,double x,double y,double yaw,double from=1000.)
 void Keep(Game& g)
 {
     Pose& p=g.fleet[Garage]; double dx=0.,dy=0.;
-    if(p.x>200.) dx=-400.;
-    if(p.x<-300.) dx=400.;
-    if(p.y>60.) dy=-60.;
-    if(p.y<-60.) dy=60.;
+    if(p.x>at::VX(200.)) dx=-400.;
+    if(p.x<at::VX(-300.)) dx=400.;
+    if(p.y>at::VY(60.)) dy=-60.;
+    if(p.y<at::VY(-60.)) dy=60.;
     p.x+=dx; p.y+=dy;
     for(auto& t:g.wagens.train) { t.x+=dx; t.y+=dy; }
 }
@@ -44,10 +44,10 @@ void Land(int model,const wagen::Row& w)
     const Model& m=ModelAt(model);
     const double top=m.drive.top*w.pace[0];
     Control gas,none,brake,turn,horn,jump; gas.go=1.; brake.brake=1.; turn.go=std::min(.6,14./top); turn.steer=1.;   // the bend: at 50 km/h, as Chassis.cpp measures it
-    horn.horn=true; jump.jump=true;
+    horn.horn=true; jump.jump=true; gas.boost=blok::Rit::Is(m,blok::Rit::Robot);      // that one walks, and with this button it runs
     double most=0.,t80=0.,stop=0.,high=0.;
     {
-        Game g=Seat(model,-250.,0.,0.);
+        Game g=Seat(model,at::VX(-250.),at::VY(0.),0.);
         for(int i=0;i<60*22;i++) { g.Step(gas,Dt); Keep(g); most=std::max(most,g.Player().speed); if(t80==0. && g.Player().speed>.8*top) t80=i*Dt; high=std::max(high,g.Player().z-Ground); }
         need(Sound(g),"numbers");
         need(most>.80*top && most<1.45*top,"top speed",most,top);
@@ -58,7 +58,7 @@ void Land(int model,const wagen::Row& w)
     }
     double round=0.,slip=0.,lean=0.;
     {
-        Game g=Seat(model,0.,0.,0.);
+        Game g=Seat(model,at::VX(0.),at::VY(0.),0.);
         for(int i=0;i<60*3;i++) { g.Step(turn,Dt); Keep(g); }
         double yaw=g.Player().yaw,all=0.,way=0.;
         for(int i=0;i<60*4;i++) { const Pose was=g.Player(); g.Step(turn,Dt); way+=std::hypot(g.Player().x-was.x,g.Player().y-was.y); all+=Wrap(g.Player().yaw-yaw); yaw=g.Player().yaw; slip=std::max(slip,std::abs(g.motion.slip)); lean=std::max(lean,std::abs(g.wagens.lean)); Keep(g); }
@@ -69,16 +69,16 @@ void Land(int model,const wagen::Row& w)
         for(int i=0;i<60*2;i++) { g.Step(none,Dt); Keep(g); }
     }
     // Backwards, out of a corner.
-    { Game g=Seat(model,0.,0.,0.); for(int i=0;i<60*3;i++) g.Step(brake,Dt); need(g.Player().speed<-1.5,"goes back",g.Player().speed); }
+    { Game g=Seat(model,at::VX(0.),at::VY(0.),0.); for(int i=0;i<60*3;i++) g.Step(brake,Dt); need(g.Player().speed<-1.5,"goes back",g.Player().speed); }
     // Off the road, and up a hill.
     double grass=0.;
     { Game g=Seat(model,-1150.,-440.,0.); g.paved=[](double,double,double) { return false; }; for(int i=0;i<60*8;i++) { g.Step(gas,Dt); grass=std::max(grass,g.Player().speed); } need(grass>.35*m.drive.top,"over grass",grass); need(Sound(g),"numbers on grass"); }
     // The button of the horn, standing still and on the move, ten times over; and the jump, with a turn over in the air.
     double up=0.;
     {
-        Game g=Seat(model,0.,0.,0.);
+        Game g=Seat(model,at::VX(0.),at::VY(0.),0.);
         for(int k=0;k<10;k++) { g.Step(k%3?horn:Control{.go=1.,.horn=true},Dt); for(int i=0;i<30+20*k;i++) { g.Step(k>3?gas:none,Dt); Keep(g); up=std::max(up,g.Player().z-Ground); } }
-        need(g.wagens.count>0,"has a trick",g.wagens.count);
+        need(g.wagens.count>0 || g.blokken.rit.gevouwen>2,"has a trick",g.wagens.count);      // or it folds into the other one
         need(up<14.,"comes down again",up);
         need(Sound(g),"numbers of the trick");
         for(int k=0;k<4;k++) { g.Step(jump,Dt); for(int i=0;i<12;i++) { g.Step(gas,Dt); Keep(g); } g.Step(jump,Dt); for(int i=0;i<90;i++) { g.Step(none,Dt); Keep(g); } }
@@ -154,14 +154,14 @@ void Air(int model,const wagen::Row& w)
         if(w.deed.lifts>0.) need(most>8.,"is lifted",most);
         need(Sound(g),"numbers in the air");
         // Beside a hill: a looping never ends in the ground.
-        if(w.deed.loop) { Game h=Seated(m.id,{-140.,0.,Ground,0.}); for(int i=0;i<60*20 && !h.airborne;i++) h.Step(gas,Dt); for(int k=0;k<6;k++) { h.Step(horn,Dt); double low=1e9; for(int i=0;i<60*4;i++) { h.Step(gas,Dt); low=std::min(low,h.Player().z-h.Floor(h.Player().x,h.Player().y,h.Player().z)); } need(low>-.3,"stays above the ground",low); } }
+        if(w.deed.loop) { Game h=Seated(m.id,{at::VX(-140.),at::VY(0.),Ground,0.}); for(int i=0;i<60*20 && !h.airborne;i++) h.Step(gas,Dt); for(int k=0;k<6;k++) { h.Step(horn,Dt); double low=1e9; for(int i=0;i<60*4;i++) { h.Step(gas,Dt); low=std::min(low,h.Player().z-h.Floor(h.Player().x,h.Player().y,h.Player().z)); } need(low>-.3,"stays above the ground",low); } }
     } else {
         const Hovering h=Heli(m.id);
         need(h.top>.8*m.drive.top,"top speed",h.top);
         need(h.stopTime<12.,"stops",h.stopTime,h.stop);
         need(h.climb>3. && h.sink<-3.,"up and down",h.climb,h.sink);
         std::printf("%-14s air    top %5.1f  90%% in %4.1f s  stops in %4.1f s, %4.0f m  climbs %4.1f  sinks %5.1f  turns %.2f rad/s  leans %.2f\n",m.id,h.top,h.quick,h.stopTime,h.stop,h.climb,h.sink,h.turn,h.lean);
-        Game g=Seated(m.id,{-140.,0.,Ground,0.}); Control up,horn,none,down; up.up=1.; horn.horn=true; down.up=-1.;
+        Game g=Seated(m.id,{at::VX(-140.),at::VY(0.),Ground,0.}); Control up,horn,none,down; up.up=1.; horn.horn=true; down.up=-1.;
         for(int i=0;i<60*4;i++) g.Step(up,Dt);
         need(g.airborne && g.Player().z>Ground+8.,"takes off",g.Player().z);
         for(int k=0;k<4;k++) { g.Step(horn,Dt); for(int i=0;i<150;i++) g.Step(none,Dt); }
@@ -197,7 +197,7 @@ void Special(int model,const wagen::Row& w)
         need(wagen::Pace(w,false,1.)>=wagen::Pace(w,true,0.),"and faster there");
     }
     if(w.train) {
-        Game g=Seat(model,0.,0.,0.); double worst=0.,bent=0.;
+        Game g=Seat(model,at::VX(0.),at::VY(0.),0.); double worst=0.,bent=0.;
         for(int i=0;i<60*14;i++) {
             Control c=gas; c.steer=std::sin(i*.012); g.Step(c,Dt); Keep(g);
             const Pose& p=g.Player(); double hx=p.x-std::cos(p.yaw)*w.hitch,hy=p.y-std::sin(p.yaw)*w.hitch,yaw=p.yaw;
@@ -212,7 +212,7 @@ void Special(int model,const wagen::Row& w)
         Game f=g; f.SetActiveForTest(Foot); int through=0;
         for(int i=0;i<many;i++) { const wagen::Slab& b=behind[i]; const double c=std::cos(b.yaw),s=std::sin(b.yaw),side=b.halfW+.6; Pose from; from.x=b.x-s*side; from.y=b.y+c*side; from.z=b.z; from.yaw=b.yaw; through+=!f.Hits(from,b.x-s*(b.halfW-.1),b.y+c*(b.halfW-.1),b.z,.28); }
         need(!through,"walks through its wagons",through);
-        Game r=Seat(model,0.,0.,0.); Control bend; bend.go=.45; bend.steer=1.; std::vector<Pose> track;
+        Game r=Seat(model,at::VX(0.),at::VY(0.),0.); Control bend; bend.go=.45; bend.steer=1.; std::vector<Pose> track;
         for(int i=0;i<60*24;i++) { r.Step(bend,Dt); r.fleet[Garage].speed=std::min(r.fleet[Garage].speed,6.); if(i>60*12) track.push_back(r.Player()); }
         wagen::Behind(r,Garage,behind); const wagen::Slab& last=behind[many-1]; const Pose& p=r.Player();
         // On the inside of the bend, just within the way of the last one, a second ahead of it.
@@ -230,7 +230,7 @@ void Special(int model,const wagen::Row& w)
         // Round the compass in a breeze: slow against the wind and never still, fastest across it, and the boom always hangs away from it.
         double low=1e9,high=0.; int wrong=0;
         for(int k=0;k<12;k++) {
-            Game g=m.kind==Kind::Boat?Seated(m.id,Pose{-1500.,3900.,Afloat,k*Tau/12.}):Seat(model,0.,0.,k*Tau/12.);
+            Game g=m.kind==Kind::Boat?Seated(m.id,Pose{-1500.,3900.,Afloat,k*Tau/12.}):Seat(model,at::VX(0.),at::VY(0.),k*Tau/12.);
             g.weather.Set(Climate::Sunny,12.); g.weather.hold=1e9;
             for(int i=0;i<60*8;i++) { g.Step(gas,Dt); if(m.kind==Kind::Car) Keep(g); }
             low=std::min(low,g.wagens.pull); high=std::max(high,g.wagens.pull);
@@ -242,7 +242,7 @@ void Special(int model,const wagen::Row& w)
     }
     if(w.deed.blows>0.) {
         // The wind behind it: a ball takes off, a duck slides away, a bale of straw does not care; and nothing at all in front of it.
-        Game g=Seat(model,0.,0.,0.); Control horn; horn.horn=true; for(int i=0;i<60;i++) g.Step(none,Dt);
+        Game g=Seat(model,at::VX(0.),at::VY(0.),0.); Control horn; horn.horn=true; for(int i=0;i<60;i++) g.Step(none,Dt);
         const double x=g.Player().x,y=g.Player().y,back=m.length*.5+2.5; const Toy kinds[]{Toy::Ball,Toy::Duck,Toy::Cone,Toy::Bale}; int toys[5]; double way[5];
         for(int k=0;k<4;k++) toys[k]=g.AddProp(kinds[k],x-back-(k%2)*1.6,y+(k-1.5)*1.1);
         toys[4]=g.AddProp(Toy::Ball,x+back+1.,y);
@@ -253,14 +253,14 @@ void Special(int model,const wagen::Row& w)
     }
     if(w.deed.tips!=0.) {
         // On two wheels: well over, for a good while, and back again; what stays on the ground stays there.
-        Game g=Seat(model,0.,0.,0.); Control horn; horn.horn=true; for(int i=0;i<60*3;i++) { g.Step(gas,Dt); Keep(g); }
+        Game g=Seat(model,at::VX(0.),at::VY(0.),0.); Control horn; horn.horn=true; for(int i=0;i<60*3;i++) { g.Step(gas,Dt); Keep(g); }
         g.Step(horn,Dt); double most=0.,over=0.; for(int i=0;i<60*6;i++) { g.Step(gas,Dt); Keep(g); const auto t=g.wagens.Turned(w); most=std::max(most,std::abs(t.lean)); over+=std::abs(t.lean)>.3?Dt:0.; }
         const auto t=g.wagens.Turned(w); need(most>.35 && most<.75 && over>1.2,"goes on two wheels",most,over); need(std::abs(t.lean)<.12 && std::abs(t.rear)<.02,"and comes down",t.lean,t.rear);
         std::printf("%-14s tips   %.2f rad over, %.1f s on two wheels\n",m.id,most,over);
     }
     if(w.deed.lays>=0) {
         // What comes off it is real: it falls, lies still, stays where it fell, and he can drive into it. And there is no end to it.
-        Game g=Seat(model,0.,0.,0.); g.loads.Stock(g); Control horn; horn.horn=true; const size_t all=g.props.size();
+        Game g=Seat(model,at::VX(0.),at::VY(0.),0.); g.loads.Stock(g); Control horn; horn.horn=true; const size_t all=g.props.size();
         const auto out=[&] { int n=0; for(int i:g.loads.stock) n+=int(g.props[size_t(i)].kind)==w.deed.lays && !g.props[size_t(i)].gone; return n; };
         const auto press=[&] { g.Step(horn,Dt); for(int i=0;i<60*std::max(6.,w.deed.secs+1.);i++) { g.Step(none,Dt); Keep(g); } if(w.deed.keeps) { g.Step(horn,Dt); for(int i=0;i<60*5;i++) g.Step(none,Dt); } };
         press(); need(out()==w.deed.many,"lays",out(),w.deed.many);
@@ -296,7 +296,7 @@ void Special(int model,const wagen::Row& w)
         std::printf("%-14s ray    lifts %d of 6, takes %d along over %.0f m, at most %.1f m beside it\n",m.id,first,along,way,off);
     }
     if(w.deed.keeps) {
-        Game g=Seat(model,0.,0.,0.); Control horn; horn.horn=true; g.Step(horn,Dt); for(int i=0;i<60*6;i++) g.Step(none,Dt);
+        Game g=Seat(model,at::VX(0.),at::VY(0.),0.); Control horn; horn.horn=true; g.Step(horn,Dt); for(int i=0;i<60*6;i++) g.Step(none,Dt);
         need(g.wagens.open>.99,"opens",g.wagens.open); for(int i=0;i<60*8;i++) { g.Step(gas,Dt); Keep(g); } need(g.wagens.open<.01,"folds itself when he drives",g.wagens.open);
     }
 }

@@ -322,7 +322,7 @@ void AIslandHUD::DrawHUD()
     else if(Pawn->ButtonAge<Heard && Pawn->ButtonAge<.05) Pawn->Sounds.Click(ESound::pop,.42,1.12);
     else if(Under && Under!=Touched) Pawn->Sounds.Click(ESound::pop,.10,1.75);
     Heard=Pawn->ButtonAge; Touched=Under;
-    ON_SCOPE_EXIT { Pen.Confetti(); Pen.Curtain(); };
+    ON_SCOPE_EXIT { Pen.Cadeaus(); Pen.Erbij(); Pen.Confetti(); Pen.Curtain(); };
     Pawn->Zones.Reset();
     Pawn->Desk=FVector2D(Pen.W,Pen.H);
     if(Pawn->bWie) { Pen.WieBord(); return; }
@@ -496,6 +496,11 @@ void FSketch::Playing()
         Tag(Dives?Dash::Play::Hand:Dash::Play::Ball,Pad?TEXT("A"):TEXT("Spatie"),Dives?TEXT("Duik!"):Shot?TEXT("Schiet!"):TEXT("Speel!"),Pad?226.:282.,Shot || Dives?Lemon:Glass,Shot?Beat*8.:-4.+Beat*3.);
     } else if(Car && G.motion.skid>.58 && FMath::Abs(G.motion.slip)>.1) {      // spinning wheels alone are no drift
         Mark(Dash::Play::Tyre,72.,Ty,96.,84.,-6.+Beat*4.); Shout(TEXT("DRIFT!"),196.,Ty,38.,Lemon);
+    } else if(const int Wenk=Pawn->BlokShow->Rit->Wenk()) {
+        // The block car and the block robot: one of the buttons that he did not find yet.
+        const struct { const TCHAR *Pads,*Keys,*Word; Dash::Part Picture; } Each[]={{TEXT("LB"),TEXT("H"),TEXT("Word een robot!"),Dash::Play::Star},{TEXT("A"),TEXT("Spatie"),TEXT("Leg een weg!"),Dash::Play::Drive},{TEXT("LB"),TEXT("H"),TEXT("Word een auto!"),Dash::Play::Car},
+            {TEXT("X"),TEXT("F"),TEXT("Graven!"),Dash::Play::Hand},{TEXT("X"),TEXT("F"),TEXT("Pak en gooi!"),Dash::Play::Ball},{TEXT("B"),TEXT("C"),TEXT("Dansen!"),Dash::Play::Music}};
+        const auto& Now1=Each[Wenk-1]; Tag(Now1.Picture,Pad?Now1.Pads:Now1.Keys,Now1.Word,(Pad || Now1.Keys[1]==0?170.:226.)+10.5*FCString::Strlen(Now1.Word),Glass,-5.+Beat*3.);
     } else if(Knack==Trick::Own && G.wagens.count<2 && G.wagens.aboard>1.5 && G.wagens.aboard<14.) {
         // What this one can do, until he found it out.
         const FString Word=FString(UTF8_TO_TCHAR(wagen::Word(G.Ride().id)))+TEXT("!");
@@ -600,8 +605,8 @@ void FSketch::Ask() const
     else if(Walking && G.fair.treats.Near(G)>=0) Mark(G.fair.treats.Near(G)==Treats::Throwing?Dash::Play::Ball:Dash::Play::Gift,Px,Py-4.,94.,94.,-4.);
     else if(Deed && Verb==Deed) Mark(NookPicture(G.spots[G.nook].id),Px,Py,96.,90.,-6.);
     else if(Walking && G.company.Busy()) Mark(Dash::Play::StepOut,Px,Py,112.,96.,-3.);
-    else if(Walking && G.company.lift>=0) Kid(Pawn->Samen->Buddies[G.company.lift].Face,G.company.lift,Px,Py+4.,76.);
-    else if(Walking && G.company.hand>=0) Kid(Pawn->Samen->Buddies[G.company.hand].Face,G.company.hand,Px,Py+4.,76.);
+    else if(Walking && Pawn->Samen && G.company.lift>=0) Kid(Pawn->Samen->Buddies[G.company.lift].Face,G.company.lift,Px,Py+4.,76.);
+    else if(Walking && Pawn->Samen && G.company.hand>=0) Kid(Pawn->Samen->Buddies[G.company.hand].Face,G.company.hand,Px,Py+4.,76.);
     else if(const TCHAR* Together=Walking?Pawn->TownWords():nullptr; Together && Verb==Together) {
         if(Verb==TEXT("Knuffel!")) Mark(Dash::Play::Hug,Px,Py-3.,104.,100.,-3.); else if(Verb==TEXT("Dansen!")) Mark(Dash::Play::Music,Px,Py-3.,96.,96.,-4.);
         else if(Verb==TEXT("Selfie!")) Mark(Dash::Play::Photo,Px,Py-3.,100.,92.,-4.); else Mark(Dash::Play::Hand,Px,Py-3.,96.,100.,-8.);

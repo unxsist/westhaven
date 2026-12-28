@@ -126,5 +126,6 @@ void FSketch::Shop()
             Pot(X,Line-10.*Up,D,AIslandPilot::PaintAt(i),On?5.*Beat:0.);
         }
     }
+    CadeauWinkel(W-70.,Line-118.);
     Finger();
 }

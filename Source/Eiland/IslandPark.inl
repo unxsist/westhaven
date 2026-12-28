@@ -59,17 +59,17 @@ void FIslandBuilder::Fairground()
     };
 
     // ---- The ground. A slab under the paving keeps the land below it and the plants off it.
-    Stand(TEXT("Square"),-601.,99.,Z+.004);          // not in the plane of the cobbles
-    Put(Box,0x857c6d,{-608.,94.,2.90},{127.,87.,.18}); Put(Box,0x857c6d,{-611.,145.,2.90},{42.,14.,.18});
-    Put(Box,0x857c6d,{-601.,55.,2.90},{16.,12.,.18});
-    Pawn->RoadDeck.Add({-608.,94.,2.93},{127.,87.,.18},FRotator::ZeroRotator);
+    Stand(TEXT("Square"),at::KX(-601.),at::KY(99.),Z+.004);          // not in the plane of the cobbles
+    Put(Box,0x857c6d,{at::KX(-608.),at::KY(94.),2.90},{127.,87.,.18}); Put(Box,0x857c6d,{at::KX(-611.),at::KY(145.),2.90},{42.,14.,.18});
+    Put(Box,0x857c6d,{at::KX(-601.),at::KY(55.),2.90},{16.,12.,.18});
+    Pawn->RoadDeck.Add({at::KX(-608.),at::KY(94.),2.93},{127.,87.,.18},FRotator::ZeroRotator);
 
     // ---- The way in.
     Stand(TEXT("Gate"),P::GateX,P::GateY,Z);
     for(double S:{-1.,1.}) { Walls.push_back({P::GateX+S*6.6,P::GateY,1.75,1.75,Z+11.}); Walls.push_back({P::GateX+S*10.35,P::GateY,2.4,1.1,Z+3.2}); Glow(P::GateX+S*3.4,P::GateY-8.,Z+6.,Warm,240.f,22.f,0); }
-    Fence(-671.,67.,-614.,67.); Fence(-588.,67.,-546.,67.);
-    for(double X=-668.;X<-615.;X+=2.1) if(FMath::Abs(X+659.)>9.) Set(TEXT("Hedge"),X,66.2,Z,0.,220.f);
-    for(double X=-587.;X<-547.;X+=2.1) Set(TEXT("Hedge"),X,66.2,Z,0.,220.f);
+    Fence(at::KX(-671.),at::KY(67.),at::KX(-614.),at::KY(67.)); Fence(at::KX(-588.),at::KY(67.),at::KX(-546.),at::KY(67.));
+    for(double X=at::KX(-668.);X<at::KX(-615.);X+=2.1) if(FMath::Abs(X-P::SwingX)>9.) Set(TEXT("Hedge"),X,at::KY(66.2),Z,0.,220.f);
+    for(double X=at::KX(-587.);X<at::KX(-547.);X+=2.1) Set(TEXT("Hedge"),X,at::KY(66.2),Z,0.,220.f);
 
     // ---- The carousel.
     Stand(TEXT("CarouselBase"),P::HorseX,P::HorseY,Z);
@@ -132,8 +132,8 @@ void FIslandBuilder::Fairground()
         const FVector Q=At(FMath::RoundToInt(double(k)*N/Pieces)*Full/N);
         Stand(*FString::Printf(TEXT("Track%02d"),k),Q.X,Q.Y,Q.Z);
     }
-    static const struct { const TCHAR* Name; double X,Y,Z; } Lumps[]={{TEXT("Hill0"),-627.17,164.05,4.48},{TEXT("Hill1"),-588.95,164.,25.42},{TEXT("Cave0"),-552.12,188.15,7.33},{TEXT("Cave1"),-536.94,174.92,6.39},
-        {TEXT("Cave2"),-539.77,154.99,5.46},{TEXT("MouthIn"),-552.12,188.15,7.33},{TEXT("MouthOut"),-557.,146.23,4.62}};
+    static const struct { const TCHAR* Name; double X,Y,Z; } Lumps[]={{TEXT("Hill0"),at::KX(-627.17),at::KY(164.05),4.48},{TEXT("Hill1"),at::KX(-588.95),at::KY(164.),25.42},{TEXT("Cave0"),at::KX(-552.12),at::KY(188.15),7.33},{TEXT("Cave1"),at::KX(-536.94),at::KY(174.92),6.39},
+        {TEXT("Cave2"),at::KX(-539.77),at::KY(154.99),5.46},{TEXT("MouthIn"),at::KX(-552.12),at::KY(188.15),7.33},{TEXT("MouthOut"),at::KX(-557.),at::KY(146.23),4.62}};
     for(const auto& L:Lumps) Stand(L.Name,L.X,L.Y,L.Z);
     for(const island::Beam& B:DragonPillars()) {
         FVector A(B.ax,B.ay,B.az),C(B.bx,B.by,B.bz); if(A.Z>C.Z) Swap(A,C);
@@ -168,18 +168,18 @@ void FIslandBuilder::Fairground()
         if(Low<Z+6.) Mark(Mx,My,(X1-X0)*.5+1.6,(Y1-Y0)*.5+1.6,0.,3);
     }
     // ---- Its station.
-    Stand(TEXT("Station"),-611.,146.,Z);
+    Stand(TEXT("Station"),at::KX(-611.),at::KY(146.),Z);
     const double Deck=Dragon::DeckZ;
-    Walls.push_back({-611.,(P::DeckY0+P::DeckY1)*.5,14.,(P::DeckY1-P::DeckY0)*.5,Deck,-1.e9,true}); Walls.push_back({-611.,148.375,14.,.925,Deck,-1.e9,true});
-    Pawn->Game.stairs.push_back({-611.,137.36,Z,-611.,139.4,Deck,4.});
-    Thin(-624.9,139.5,-615.1,139.5,Deck+.95); Thin(-606.9,139.5,-597.1,139.5,Deck+.95);
-    for(double X:{-624.9,-597.1}) Thin(X,139.5,X,144.3,Deck+.95);
-    Fence(-625.,144.33,-597.,144.33,Deck);
-    for(double X:{-12.6,-4.6,4.6,12.6}) for(double Y:{-6.25,2.6}) Walls.push_back({-611.+X,146.+Y,.3,.3,Deck+4.});
-    Walls.push_back({-600.3,148.3,1.2,.7,Deck+1.07}); Walls.push_back({-611.,144.4,15.,8.5,Z+8.4,Z+5.});
-    for(double X:{-4.6,-2.9,2.9,4.6}) Thin(-611.+X,FMath::Abs(X)>4.?137.1:136.2,-611.+X,131.9,Z+1.);
-    for(double X:{-8.6,8.6}) Glow(-611.+X,142.3,Z+4.4,Warm,230.f,17.f,0);
-    Glow(-611.,134.,Z+5.,Warm,240.f,20.f,0);
+    Walls.push_back({at::KX(-611.),(P::DeckY0+P::DeckY1)*.5,14.,(P::DeckY1-P::DeckY0)*.5,Deck,-1.e9,true}); Walls.push_back({at::KX(-611.),at::KY(148.375),14.,.925,Deck,-1.e9,true});
+    Pawn->Game.stairs.push_back({at::KX(-611.),at::KY(137.36),Z,at::KX(-611.),at::KY(139.4),Deck,4.});
+    Thin(at::KX(-624.9),at::KY(139.5),at::KX(-615.1),at::KY(139.5),Deck+.95); Thin(at::KX(-606.9),at::KY(139.5),at::KX(-597.1),at::KY(139.5),Deck+.95);
+    for(double X:{at::KX(-624.9),at::KX(-597.1)}) Thin(X,at::KY(139.5),X,at::KY(144.3),Deck+.95);
+    Fence(at::KX(-625.),at::KY(144.33),at::KX(-597.),at::KY(144.33),Deck);
+    for(double X:{-12.6,-4.6,4.6,12.6}) for(double Y:{-6.25,2.6}) Walls.push_back({at::KX(-611.)+X,at::KY(146.)+Y,.3,.3,Deck+4.});
+    Walls.push_back({at::KX(-600.3),at::KY(148.3),1.2,.7,Deck+1.07}); Walls.push_back({at::KX(-611.),at::KY(144.4),15.,8.5,Z+8.4,Z+5.});
+    for(double X:{-4.6,-2.9,2.9,4.6}) Thin(at::KX(-611.)+X,at::KY(FMath::Abs(X)>4.?137.1:136.2),at::KX(-611.)+X,at::KY(131.9),Z+1.);
+    for(double X:{-8.6,8.6}) Glow(at::KX(-611.)+X,at::KY(142.3),Z+4.4,Warm,230.f,17.f,0);
+    Glow(at::KX(-611.),at::KY(134.),Z+5.,Warm,240.f,20.f,0);
     for(int t=0;t<2;t++) for(int k=0;k<Dragon::Cars;k++) {
         auto* Car=Mover(k==0?TEXT("Head"):k==Dragon::Cars-1?TEXT("Tail"):TEXT("Car"));
         Fair.Train[t].Add(Car);
@@ -189,14 +189,14 @@ void FIslandBuilder::Fairground()
     }
 
     // ---- The log ride: a trough on trestles round a mountain, a pool, and the landing with its beaver.
-    constexpr double StreamX=-527.,StreamY=104.;
-    Stand(TEXT("Flume"),StreamX,StreamY,Z); Stand(TEXT("FlumeRock"),StreamX,StreamY,Z); Stand(TEXT("Beaver"),-547.2,94.55,Z,-72.);
+    constexpr double StreamX=at::KX(-527.),StreamY=at::KY(104.);
+    Stand(TEXT("Flume"),StreamX,StreamY,Z); Stand(TEXT("FlumeRock"),StreamX,StreamY,Z); Stand(TEXT("Beaver"),at::KX(-547.2),at::KY(94.55),Z,-72.);
     if(auto* Wet=Stand(TEXT("FlumeWater"),StreamX,StreamY,Z)) { Wet->SetCastShadow(false); Wet->SetAffectDistanceFieldLighting(false); }
     for(int i=0;i<Flume::Logs;i++) Fair.Logs.Add(Mover(TEXT("Log"),true,420.f));
-    Walls.push_back({-547.2,94.55,1.05,1.05,Z+2.6});
-    Walls.push_back({-546.7,101.2,2.3,4.6,Z+Flume::Landing,-1.e9,true}); Walls.push_back({-545.33,101.35,4.5,5.6,Z+6.8,Z+4.5}); Walls.push_back({-549.8,101.2,.2,4.4,Z+6.5,Z+4.7});
-    for(double X:{-548.7,-541.95}) for(double Y:{97.2,105.2}) Walls.push_back({X,Y,.24,.24,Z+4.6});
-    Thin(-548.88,96.7,-548.88,99.,Z+1.3); Thin(-548.88,103.2,-548.88,105.7,Z+1.3); Thin(-548.88,96.7,-544.9,96.7,Z+1.3); Thin(-548.88,105.7,-544.9,105.7,Z+1.3);
+    Walls.push_back({at::KX(-547.2),at::KY(94.55),1.05,1.05,Z+2.6});
+    Walls.push_back({at::KX(-546.7),at::KY(101.2),2.3,4.6,Z+Flume::Landing,-1.e9,true}); Walls.push_back({at::KX(-545.33),at::KY(101.35),4.5,5.6,Z+6.8,Z+4.5}); Walls.push_back({at::KX(-549.8),at::KY(101.2),.2,4.4,Z+6.5,Z+4.7});
+    for(double X:{at::KX(-548.7),at::KX(-541.95)}) for(double Y:{at::KY(97.2),at::KY(105.2)}) Walls.push_back({X,Y,.24,.24,Z+4.6});
+    Thin(at::KX(-548.88),at::KY(96.7),at::KX(-548.88),at::KY(99.),Z+1.3); Thin(at::KX(-548.88),at::KY(103.2),at::KX(-548.88),at::KY(105.7),Z+1.3); Thin(at::KX(-548.88),at::KY(96.7),at::KX(-544.9),at::KY(96.7),Z+1.3); Thin(at::KX(-548.88),at::KY(105.7),at::KX(-544.9),at::KY(105.7),Z+1.3);
     for(double S=0.;S<FlumeLength();S+=1.6) {
         const FlumeSpot A=FlumeAt(S),B=FlumeAt(S+1.6);
         const double Low=FMath::Min(A.z,B.z)-.62;
@@ -208,18 +208,18 @@ void FIslandBuilder::Fairground()
         const FlumeSpot A=FlumeAt(S); const double Flat=FMath::Sqrt(A.fx*A.fx+A.fy*A.fy),Out=1.02+(A.z-Z)*.09;
         if(A.z>Z+2.8) for(double E:{-1.,1.}) Walls.push_back({A.x+E*A.fy/Flat*Out,A.y-E*A.fx/Flat*Out,.34,.34,FMath::Min(A.z-.7,Z+5.)});
     }
-    Walls.push_back({-536.6,88.2,8.1,2.5,Z+.84}); Walls.push_back({-536.6,88.2,6.6,4.1,Z+.84}); Walls.push_back({-534.7,96.8,2.4,2.4,Z+.6});
-    static const double Steps3[][5]={{-526.4,104.2,8.1,6.2,2.2},{-526.4,104.2,5.6,9.4,2.2},{-526.4,104.2,6.1,5.2,5.},{-526.4,104.2,4.4,7.2,5.},{-526.4,104.2,3.4,3.8,8.7}};
+    Walls.push_back({at::KX(-536.6),at::KY(88.2),8.1,2.5,Z+.84}); Walls.push_back({at::KX(-536.6),at::KY(88.2),6.6,4.1,Z+.84}); Walls.push_back({at::KX(-534.7),at::KY(96.8),2.4,2.4,Z+.6});
+    static const double Steps3[][5]={{at::KX(-526.4),at::KY(104.2),8.1,6.2,2.2},{at::KX(-526.4),at::KY(104.2),5.6,9.4,2.2},{at::KX(-526.4),at::KY(104.2),6.1,5.2,5.},{at::KX(-526.4),at::KY(104.2),4.4,7.2,5.},{at::KX(-526.4),at::KY(104.2),3.4,3.8,8.7}};
     for(const auto& Q:Steps3) Walls.push_back({Q[0],Q[1],Q[2],Q[3],Z+Q[4]});
-    Mark(-526.4,104.2,8.6,10.2,0.,3); Mark(-536.6,88.2,8.4,4.4,0.,3);
-    Glow(-546.,100.8,Z+4.1,Warm,420.f,16.f,0); Glow(-534.,92.5,Z+2.6,FLinearColor(.35f,.8f,1.f),420.f,16.f,0); Glow(-519.,88.,Z+9.,Mint,320.f,18.f,0);
+    Mark(at::KX(-526.4),at::KY(104.2),8.6,10.2,0.,3); Mark(at::KX(-536.6),at::KY(88.2),8.4,4.4,0.,3);
+    Glow(at::KX(-546.),at::KY(100.8),Z+4.1,Warm,420.f,16.f,0); Glow(at::KX(-534.),at::KY(92.5),Z+2.6,FLinearColor(.35f,.8f,1.f),420.f,16.f,0); Glow(at::KX(-519.),at::KY(88.),Z+9.,Mint,320.f,18.f,0);
 
     static const TCHAR* Balls[]={TEXT("BalloonA"),TEXT("BalloonB"),TEXT("BalloonC"),TEXT("BalloonD"),TEXT("BalloonE")};
     for(const TCHAR* Name:Balls) Fair.Balloons.Add(Mover(Name,false,260.f));
 
     // ---- Stalls: sweets, balloons, cans to throw at and ducks to fish along the avenue; ice and chips on the square before De Draak.
-    static const struct { const TCHAR* Name; double X,Y,Turn; } Stalls[]={{TEXT("StallSugar"),-613.4,73.5,90.},{TEXT("StallBalloon"),-613.4,81.5,90.},{TEXT("StallCans"),-588.8,73.5,-90.},{TEXT("StallDucks"),-588.8,81.5,-90.},
-        {TEXT("StallIce"),-622.5,125.5,60.},{TEXT("StallFries"),-592.,125.5,-60.}};
+    static const struct { const TCHAR* Name; double X,Y,Turn; } Stalls[]={{TEXT("StallSugar"),at::KX(-613.4),at::KY(73.5),90.},{TEXT("StallBalloon"),at::KX(-613.4),at::KY(81.5),90.},{TEXT("StallCans"),at::KX(-588.8),at::KY(73.5),-90.},{TEXT("StallDucks"),at::KX(-588.8),at::KY(81.5),-90.},
+        {TEXT("StallIce"),at::KX(-622.5),at::KY(125.5),60.},{TEXT("StallFries"),at::KX(-592.),at::KY(125.5),-60.}};
     for(const auto& S:Stalls) {
         Stand(S.Name,S.X,S.Y,Z,S.Turn);
         const double C=FMath::Cos(FMath::DegreesToRadians(S.Turn)),N2=FMath::Sin(FMath::DegreesToRadians(S.Turn)),Mx=S.X-N2*.65,My=S.Y+C*.65;
@@ -250,7 +250,7 @@ void FIslandBuilder::Fairground()
     if(Fair.Cans) { Fair.Cans->SetAffectDynamicIndirectLighting(false); for(const auto& C:Pawn->Game.fair.treats.cans) Fair.Cans->AddInstance(FTransform(FVector(C.x,C.y,C.z)*100.),true); }
 
     // ---- In a golden frame at the foot of its steps: the photograph that was made of him in the drop.
-    constexpr double PhotoX=-602.6,PhotoY=129.8,PhotoTurn=164.;
+    constexpr double PhotoX=at::KX(-602.6),PhotoY=at::KY(129.8),PhotoTurn=164.;
     Stand(TEXT("Photo"),PhotoX,PhotoY,Z,PhotoTurn);
     for(int i=-2;i<=2;i++) Walls.push_back({PhotoX+i*.86*FMath::Cos(FMath::DegreesToRadians(PhotoTurn)),PhotoY+i*.86*FMath::Sin(FMath::DegreesToRadians(PhotoTurn)),.44,.24,Z+3.8});
     Fair.AlbumAt=FVector(PhotoX,PhotoY,Z+2.55);
@@ -265,7 +265,7 @@ void FIslandBuilder::Fairground()
     // And once more in the frame on the platform, where he steps out.
     if(auto* Print=Fair.Album?Fit(nullptr,TEXT("/Engine/BasicShapes/Plane.Plane")):nullptr) {
         Print->SetCastShadow(false); Print->SetAffectDynamicIndirectLighting(false); Print->SetCullDistance(9000.f);
-        Print->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXY(FVector(1.,0.,0.),FVector(0.,0.,-1.)).ToQuat(),FVector(-603.5,139.4+.33,P::Ground+.98+2.)*100.,FVector(2.66,1.72,1.)));
+        Print->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXY(FVector(1.,0.,0.),FVector(0.,0.,-1.)).ToQuat(),FVector(at::KX(-603.5),at::KY(139.4)+.33,P::Ground+.98+2.)*100.,FVector(2.66,1.72,1.)));
         Print->SetMaterial(0,Fair.Album);
     }
     Glow(PhotoX+.8,PhotoY+2.4,Z+3.4,Warm,150.f,8.f,0);
@@ -288,8 +288,8 @@ void FIslandBuilder::Fairground()
     const auto String=[&](const TCHAR* Name,const FVector& A,const FVector& B,float Cull) {
         const FVector Way=B-A; Row(Name,FTransform(Way.Rotation(),A*100.,FVector(Way.Size()/12.,1.,1.)),Cull,false);
     };
-    constexpr double L=-607.4,R=-594.6,Top=Z+5.15;
-    const double Along[]={57.,72.,85.,113.,124.5};
+    constexpr double L=at::KX(-607.4),R=at::KX(-594.6),Top=Z+5.15;
+    const double Along[]={at::KY(57.),at::KY(72.),at::KY(85.),at::KY(113.),at::KY(124.5)};
     for(int i=0;i<5;i++) {
         Lamp(L,Along[i],180.); Lamp(R,Along[i],0.);
         String(TEXT("Bulbs"),{L,Along[i],Top},{R,Along[i],Top},420.f);
@@ -297,27 +297,27 @@ void FIslandBuilder::Fairground()
         const bool Round=i==2;                  // past the carousel
         if(!Round) { String(TEXT("Flags"),{L,Along[i],Top},{L,Along[i+1],Top},320.f); String(TEXT("Flags"),{R,Along[i],Top},{R,Along[i+1],Top},320.f); String(TEXT("Bulbs"),{L,Along[i],Top},{R,Along[i+1],Top},420.f); }
     }
-    static const double Square2[][3]={{-618.5,87.,200.},{-583.5,99.5,0.},{-583.5,112.,0.},{-641.,121.,90.},{-645.,104.,180.},{-645.5,88.,180.},{-621.5,70.5,180.},{-627.,133.,90.},{-590.,133.,90.},{-569.,106.,90.},{-556.,106.,90.},{-586.,71.,180.}};
+    static const double Square2[][3]={{at::KX(-618.5),at::KY(87.),200.},{at::KX(-583.5),at::KY(99.5),0.},{at::KX(-583.5),at::KY(112.),0.},{at::KX(-641.),at::KY(121.),90.},{at::KX(-645.),at::KY(104.),180.},{at::KX(-645.5),at::KY(88.),180.},{at::KX(-621.5),at::KY(70.5),180.},{at::KX(-627.),at::KY(133.),90.},{at::KX(-590.),at::KY(133.),90.},{at::KX(-569.),at::KY(106.),90.},{at::KX(-556.),at::KY(106.),90.},{at::KX(-586.),at::KY(71.),180.}};
     for(const auto& Q:Square2) Lamp(Q[0],Q[1],Q[2]);
-    String(TEXT("Bulbs"),{-618.5,87.,Top},{L,85.,Top},420.f); String(TEXT("Bulbs"),{R,85.,Top},{-583.5,99.5,Top},420.f); String(TEXT("Bulbs"),{R,113.,Top},{-583.5,112.,Top},420.f);
-    String(TEXT("Flags"),{L,113.,Top},{-617.8,117.,Top},320.f); String(TEXT("Bulbs"),{-645.,104.,Top},{-641.,121.,Top},420.f); String(TEXT("Flags"),{-645.5,88.,Top},{-645.,104.,Top},320.f);
-    String(TEXT("Bulbs"),{-627.,133.,Top},{L,124.5,Top},420.f); String(TEXT("Bulbs"),{R,124.5,Top},{-590.,133.,Top},420.f); String(TEXT("Flags"),{-621.5,70.5,Top},{-618.5,87.,Top},320.f);
-    String(TEXT("Bulbs"),{-583.5,99.5,Top},{-569.,106.,Top},420.f); String(TEXT("Flags"),{-583.5,112.,Top},{-569.,106.,Top},320.f); String(TEXT("Bulbs"),{-569.,106.,Top},{-556.,106.,Top},420.f);
+    String(TEXT("Bulbs"),{at::KX(-618.5),at::KY(87.),Top},{L,85.,Top},420.f); String(TEXT("Bulbs"),{R,85.,Top},{at::KX(-583.5),at::KY(99.5),Top},420.f); String(TEXT("Bulbs"),{R,113.,Top},{at::KX(-583.5),at::KY(112.),Top},420.f);
+    String(TEXT("Flags"),{L,113.,Top},{at::KX(-617.8),at::KY(117.),Top},320.f); String(TEXT("Bulbs"),{at::KX(-645.),at::KY(104.),Top},{at::KX(-641.),at::KY(121.),Top},420.f); String(TEXT("Flags"),{at::KX(-645.5),at::KY(88.),Top},{at::KX(-645.),at::KY(104.),Top},320.f);
+    String(TEXT("Bulbs"),{at::KX(-627.),at::KY(133.),Top},{L,124.5,Top},420.f); String(TEXT("Bulbs"),{R,124.5,Top},{at::KX(-590.),at::KY(133.),Top},420.f); String(TEXT("Flags"),{at::KX(-621.5),at::KY(70.5),Top},{at::KX(-618.5),at::KY(87.),Top},320.f);
+    String(TEXT("Bulbs"),{at::KX(-583.5),at::KY(99.5),Top},{at::KX(-569.),at::KY(106.),Top},420.f); String(TEXT("Flags"),{at::KX(-583.5),at::KY(112.),Top},{at::KX(-569.),at::KY(106.),Top},320.f); String(TEXT("Bulbs"),{at::KX(-569.),at::KY(106.),Top},{at::KX(-556.),at::KY(106.),Top},420.f);
     // ---- Two big pictures before the gate: De Draak for whoever comes, the balloons over the tents on the other.
-    for(double S:{-1.,1.}) { Stand(TEXT("Poster"),P::GateX+S*16.4,57.4,Z,S<0.?0.:180.); Walls.push_back({P::GateX+S*16.4,57.4,2.8,.22,Z+4.9}); }
+    for(double S:{-1.,1.}) { Stand(TEXT("Poster"),P::GateX+S*16.4,at::KY(57.4),Z,S<0.?0.:180.); Walls.push_back({P::GateX+S*16.4,at::KY(57.4),2.8,.22,Z+4.9}); }
     // ---- Flower tubs, benches and bins.
-    static const double Tubs[][2]={{-608.8,64.},{-593.2,64.},{-613.5,88.2},{-588.5,88.5},{-613.6,110.},{-588.4,110.},{-596.,130.2},{-618.,130.4},{-581.8,90.},{-581.8,80.},{-645.6,94.},{-645.6,112.},{-637.8,84.6},{-630.2,84.6},{-625.,121.},{-581.,132.},{-572.,97.8},{-560.,97.8},{-566.,106.4},{-579.,72.},{-566.,70.5},{-553.,72.}};
+    static const double Tubs[][2]={{at::KX(-608.8),at::KY(64.)},{at::KX(-593.2),at::KY(64.)},{at::KX(-613.5),at::KY(88.2)},{at::KX(-588.5),at::KY(88.5)},{at::KX(-613.6),at::KY(110.)},{at::KX(-588.4),at::KY(110.)},{at::KX(-596.),at::KY(130.2)},{at::KX(-618.),at::KY(130.4)},{at::KX(-581.8),at::KY(90.)},{at::KX(-581.8),at::KY(80.)},{at::KX(-645.6),at::KY(94.)},{at::KX(-645.6),at::KY(112.)},{at::KX(-637.8),at::KY(84.6)},{at::KX(-630.2),at::KY(84.6)},{at::KX(-625.),at::KY(121.)},{at::KX(-581.),at::KY(132.)},{at::KX(-572.),at::KY(97.8)},{at::KX(-560.),at::KY(97.8)},{at::KX(-566.),at::KY(106.4)},{at::KX(-579.),at::KY(72.)},{at::KX(-566.),at::KY(70.5)},{at::KX(-553.),at::KY(72.)}};
     for(const auto& Q:Tubs) { Set(TEXT("Planter"),Q[0],Q[1],Z,Q[0]*37.,260.f); Walls.push_back({Q[0],Q[1],.8,.8,Z+.75}); Loose(TEXT("Planter"),Brittle::Bench); }
-    static const double Benches[][3]={{-613.6,92.6,0.},{-613.6,105.4,0.},{-588.4,92.6,180.},{-588.4,105.4,180.},{-601.,112.6,-90.},{-643.2,99.,0.},{-583.8,104.,180.},{-619.,133.8,-90.},{-597.4,133.8,-90.},{-575.6,97.6,90.},{-563.6,97.6,90.},{-572.5,71.4,-90.},{-559.5,71.4,-90.}};
+    static const double Benches[][3]={{at::KX(-613.6),at::KY(92.6),0.},{at::KX(-613.6),at::KY(105.4),0.},{at::KX(-588.4),at::KY(92.6),180.},{at::KX(-588.4),at::KY(105.4),180.},{at::KX(-601.),at::KY(112.6),-90.},{at::KX(-643.2),at::KY(99.),0.},{at::KX(-583.8),at::KY(104.),180.},{at::KX(-619.),at::KY(133.8),-90.},{at::KX(-597.4),at::KY(133.8),-90.},{at::KX(-575.6),at::KY(97.6),90.},{at::KX(-563.6),at::KY(97.6),90.},{at::KX(-572.5),at::KY(71.4),-90.},{at::KX(-559.5),at::KY(71.4),-90.}};
     for(const auto& Q:Benches) { Set(TEXT("Bench"),Q[0],Q[1],Z,Q[2],260.f); const bool Turned=FMath::Abs(FMath::Abs(Q[2])-90.)<1.; Walls.push_back({Q[0],Q[1],Turned?1.:.32,Turned?.32:1.,Z+.85}); Loose(TEXT("Bench"),Brittle::Bench); }
-    static const double Bins[][2]={{-609.4,78.},{-592.6,78.},{-614.4,102.8},{-587.6,95.2},{-621.4,131.8},{-583.6,107.4}};
+    static const double Bins[][2]={{at::KX(-609.4),at::KY(78.)},{at::KX(-592.6),at::KY(78.)},{at::KX(-614.4),at::KY(102.8)},{at::KX(-587.6),at::KY(95.2)},{at::KX(-621.4),at::KY(131.8)},{at::KX(-583.6),at::KY(107.4)}};
     for(const auto& Q:Bins) { Set(TEXT("Bin"),Q[0],Q[1],Z,0.,160.f); Walls.push_back({Q[0],Q[1],.34,.34,Z+.84}); Loose(TEXT("Bin"),Brittle::Bollard); }
     // ---- And something green round the edges.
     bPlanting=true;
-    static const double Trees[][3]={{-672.5,96.,6.4},{-671.5,106.,7.2},{-672.,131.,6.8},{-646.,134.5,6.2},{-655.,135.,7.}};
+    static const double Trees[][3]={{at::KX(-672.5),at::KY(96.),6.4},{at::KX(-671.5),at::KY(106.),7.2},{at::KX(-672.),at::KY(131.),6.8},{at::KX(-646.),at::KY(134.5),6.2},{at::KX(-655.),at::KY(135.),7.}};
     for(const auto& Q:Trees) Tree(Q[0],Q[1],Q[2]);
     // And a few in the paving, each with a round bench about it.
-    static const double Shades[][3]={{-577.5,107.2,6.4},{-561.5,109.4,6.8},{-653.,99.,6.4},{-625.,61.,6.2},{-637.,61.,7.},{-649.,61.,6.4},{-577.,61.,6.6},{-565.,61.,6.2},{-553.,61.,6.8}};
+    static const double Shades[][3]={{at::KX(-577.5),at::KY(107.2),6.4},{at::KX(-561.5),at::KY(109.4),6.8},{at::KX(-653.),at::KY(99.),6.4},{at::KX(-625.),at::KY(61.),6.2},{at::KX(-637.),at::KY(61.),7.},{at::KX(-649.),at::KY(61.),6.4},{at::KX(-577.),at::KY(61.),6.6},{at::KX(-565.),at::KY(61.),6.2},{at::KX(-553.),at::KY(61.),6.8}};
     for(const auto& Q:Shades) {
         const int Before=Saplings.Num();
         Set(TEXT("TreeSeat"),Q[0],Q[1],Z,Q[0]*23.,260.f); Tree(Q[0],Q[1],Q[2]);
@@ -325,7 +325,7 @@ void FIslandBuilder::Fairground()
         Walls.push_back({Q[0],Q[1],1.22,.55,Z+.5}); Walls.push_back({Q[0],Q[1],.55,1.22,Z+.5}); Walls.push_back({Q[0],Q[1],.95,.95,Z+.5});
     }
     // Pines round the log ride.
-    static const double Pines[][3]={{-539.4,111.6,6.2},{-540.,106.6,5.4},{-535.6,113.8,7.},{-513.2,113.4,7.4},{-516.2,96.4,6.6},{-522.8,92.6,5.6},{-531.8,125.4,7.6},{-521.,126.,6.6},{-510.5,124.6,7.},{-542.,122.,6.4},{-544.2,83.2,6.},{-524.6,82.8,6.8},{-513.,83.6,7.2}};
+    static const double Pines[][3]={{at::KX(-539.4),at::KY(111.6),6.2},{at::KX(-540.),at::KY(106.6),5.4},{at::KX(-535.6),at::KY(113.8),7.},{at::KX(-513.2),at::KY(113.4),7.4},{at::KX(-516.2),at::KY(96.4),6.6},{at::KX(-522.8),at::KY(92.6),5.6},{at::KX(-531.8),at::KY(125.4),7.6},{at::KX(-521.),at::KY(126.),6.6},{at::KX(-510.5),at::KY(124.6),7.},{at::KX(-542.),at::KY(122.),6.4},{at::KX(-544.2),at::KY(83.2),6.},{at::KX(-524.6),at::KY(82.8),6.8},{at::KX(-513.),at::KY(83.6),7.2}};
     int Fir=0; for(const auto& Q:Pines) { Species=14+Fir++%3; Tree(Q[0],Q[1],Q[2]); } Species=-1;
     bPlanting=false;
     for(auto& Pair:Rows) if(Pair.Value) Pair.Value->MarkRenderStateDirty();
@@ -342,31 +342,31 @@ void FIslandBuilder::ParkPeople()
     auto& Walls=Pawn->Game.walls;
     const size_t Real=Walls.size();
     Walls.push_back({P::SwingX,P::SwingY,12.6,12.,9.}); Walls.push_back({P::ShipX,P::ShipY,6.6,11.5,9.}); Walls.push_back({P::TowerX,P::TowerY,8.,8.,9.}); Walls.push_back({P::WheelX,P::WheelY,23.,6.6,9.});
-    Walls.push_back({P::RinkX-1.,P::RinkY,P::RinkL+3.4,P::RinkW+2.,9.}); Walls.push_back({P::HorseX,P::HorseY,8.6,8.6,9.}); Walls.push_back({-611.,146.,20.,9.,9.}); Walls.push_back({-611.,134.,5.4,4.,9.});
+    Walls.push_back({P::RinkX-1.,P::RinkY,P::RinkL+3.4,P::RinkW+2.,9.}); Walls.push_back({P::HorseX,P::HorseY,8.6,8.6,9.}); Walls.push_back({at::KX(-611.),at::KY(146.),20.,9.,9.}); Walls.push_back({at::KX(-611.),at::KY(134.),5.4,4.,9.});
     Walls.push_back({P::WheelX,P::WheelY-9.,2.6,3.,9.}); Walls.push_back({P::GateX,P::GateY,7.,4.,9.}); Walls.push_back({P::StageX,P::StageY-1.5,7.,4.2,9.});
-    Mill(-601.,76.,5.4,9.,12,.5,EFigure::Town,Luck,Z); Mill(-601.,99.,19.,17.,22,.5,EFigure::Town,Luck,Z); Mill(-605.,124.,20.,9.,14,.5,EFigure::Town,Luck,Z);
-    Mill(-634.,120.,14.,12.,9,.5,EFigure::Town,Luck,Z); Mill(P::StageX,P::StageY+5.,7.,3.6,9,.5,EFigure::Town,Luck,Z); Mill(-601.,57.,9.,5.,5,.4,EFigure::Town,Luck,Z); Mill(-567.,102.5,13.,5.5,7,.5,EFigure::Town,Luck,Z);
+    Mill(at::KX(-601.),at::KY(76.),5.4,9.,12,.5,EFigure::Town,Luck,Z); Mill(at::KX(-601.),at::KY(99.),19.,17.,22,.5,EFigure::Town,Luck,Z); Mill(at::KX(-605.),at::KY(124.),20.,9.,14,.5,EFigure::Town,Luck,Z);
+    Mill(at::KX(-634.),at::KY(120.),14.,12.,9,.5,EFigure::Town,Luck,Z); Mill(P::StageX,P::StageY+5.,7.,3.6,9,.5,EFigure::Town,Luck,Z); Mill(at::KX(-601.),at::KY(57.),9.,5.,5,.4,EFigure::Town,Luck,Z); Mill(at::KX(-567.),at::KY(102.5),13.,5.5,7,.5,EFigure::Town,Luck,Z);
     Walls.resize(Real);
     int n=0;
     const auto One=[&](EFigure Who,double X,double Y,double High,double Turn) { Pawn->AddFolk(Who,n*7+3,X,Y,High,Turn,0.,n%3==0); n++; };
     // Waiting for De Draak.
-    for(int i=0;i<4;i++) { One(i%2?EFigure::Kids:EFigure::Town,-614.75,136.2-i*1.25,Z,88.); One(i%2?EFigure::Town:EFigure::Kids,-607.25,136.-i*1.3,Z,92.); }
+    for(int i=0;i<4;i++) { One(i%2?EFigure::Kids:EFigure::Town,at::KX(-614.75),at::KY(136.2)-i*1.25,Z,88.); One(i%2?EFigure::Town:EFigure::Kids,at::KX(-607.25),at::KY(136.)-i*1.3,Z,92.); }
     // Along the boards of the bumper cars and the fences of the rides.
     for(int i=0;i<6;i++) One(i%2?EFigure::Kids:EFigure::Town,P::RinkX-10.+i*3.6,P::RinkY+P::RinkW+1.9,Z,-90.);
     for(int i=0;i<3;i++) One(i%2?EFigure::Town:EFigure::Kids,P::SwingX+11.*FMath::Cos(.5+i*.32)+1.8,P::SwingY+11.*FMath::Sin(.5+i*.32)+1.4,Z,215.);
     for(int i=0;i<3;i++) One(i%2?EFigure::Town:EFigure::Kids,P::TowerX-8.2,P::TowerY-4.4-i*1.2,Z,40.);
     for(int i=0;i<3;i++) One(i%2?EFigure::Kids:EFigure::Town,P::ShipX+6.9,P::ShipY+4.+i*1.4,Z,180.);
-    for(int i=0;i<3;i++) One(i%2?EFigure::Town:EFigure::Kids,-550.4,104.4+i*1.2,Z,-20.);
-    for(int i=0;i<4;i++) One(i%2?EFigure::Town:EFigure::Kids,-545.9-.2*(i%2),86.2+i*1.15,Z,4.-i*3.);
+    for(int i=0;i<3;i++) One(i%2?EFigure::Town:EFigure::Kids,at::KX(-550.4),at::KY(104.4)+i*1.2,Z,-20.);
+    for(int i=0;i<4;i++) One(i%2?EFigure::Town:EFigure::Kids,at::KX(-545.9)-.2*(i%2),at::KY(86.2)+i*1.15,Z,4.-i*3.);
     // At the stalls, and somebody behind every counter.
-    static const double Counters[][3]={{-613.4,73.5,90.},{-613.4,81.5,90.},{-588.8,73.5,-90.},{-588.8,81.5,-90.},{-622.5,125.5,60.},{-592.,125.5,-60.}};
+    static const double Counters[][3]={{at::KX(-613.4),at::KY(73.5),90.},{at::KX(-613.4),at::KY(81.5),90.},{at::KX(-588.8),at::KY(73.5),-90.},{at::KX(-588.8),at::KY(81.5),-90.},{at::KX(-622.5),at::KY(125.5),60.},{at::KX(-592.),at::KY(125.5),-60.}};
     for(const auto& Q:Counters) {
         const double A=FMath::DegreesToRadians(Q[2]),Ox=FMath::Sin(A),Oy=-FMath::Cos(A);
         One(EFigure::Town,Q[0]-Ox*.62,Q[1]-Oy*.62,P::Ground+.02,Q[2]-90.);
         One(EFigure::Kids,Q[0]+Ox*1.9-Oy*.5,Q[1]+Oy*1.9+Ox*.5,Z,Q[2]+90.); if(n%2) One(EFigure::Town,Q[0]+Ox*2.1+Oy*.55,Q[1]+Oy*2.1-Ox*.55,Z,Q[2]+80.);
     }
     // On the benches.
-    static const double Benches[][3]={{-613.6,92.6,0.},{-588.4,105.4,180.},{-601.,112.6,-90.},{-643.2,99.,0.},{-619.,133.8,-90.}};
+    static const double Benches[][3]={{at::KX(-613.6),at::KY(92.6),0.},{at::KX(-588.4),at::KY(105.4),180.},{at::KX(-601.),at::KY(112.6),-90.},{at::KX(-643.2),at::KY(99.),0.},{at::KX(-619.),at::KY(133.8),-90.}};
     for(const auto& Q:Benches) One(EFigure::Seated,Q[0],Q[1],P::Ground,Q[2]);
-    Pawn->AddFolk(EFigure::Dog,0,-596.,121.,Z,0.,12.);
+    Pawn->AddFolk(EFigure::Dog,0,at::KX(-596.),at::KY(121.),Z,0.,12.);
 }

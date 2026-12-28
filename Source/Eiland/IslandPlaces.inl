@@ -2,6 +2,15 @@
 // the container port, the rocket base, the frontier town in the red canyons and the winter
 // village in the mountains. And the gear that makes a street a street.
 
+// The faces are chosen one after another, each by its place and by all that stands already. So nobody's face changes when a place moves, what stands on one that moved on
+// 27 December is asked for where it stood before.
+static FVector2D StoodAt(const FVector2D& Where)
+{
+    for(const island::Site& Each:island::Sites()) for(const char* Name:{"stadion","stuntpark","kermis","werkplaats","vliegveld"})
+        if(!FCStringAnsi::Strcmp(Each.name,Name) && FMath::Abs(Where.X-Each.nx)<=Each.hx && FMath::Abs(Where.Y-Each.ny)<=Each.hy) return {Where.X-Each.nx+Each.x,Where.Y-Each.ny+Each.y};
+    return Where;
+}
+
 // Stand a model with the middle of its footprint exactly on a point.
 bool FIslandBuilder::Centre(const FString& Id,double X,double Y,double Z,double Heading,double Scale,bool Stands)
 {
@@ -11,7 +20,7 @@ bool FIslandBuilder::Centre(const FString& Id,double X,double Y,double Z,double 
     if(Stands && Item.Hi.X>Item.Lo.X) if(const char* New=GevelFor(Id,(Item.Hi.X-Item.Lo.X)*Scale,(Item.Hi.Y-Item.Lo.Y)*Scale,{X,Y})) {
         const double A=FMath::DegreesToRadians(Heading),Half=(Item.Hi.Y-Item.Lo.Y)*.5*Scale;
         const FVector2D Front(X+FMath::Cos(A)*Half,Y+FMath::Sin(A)*Half);
-        bSwapped=Gevel(New,Front,A,Z,int(FMath::Abs(X*3.1+Y*1.7))%16);
+        const FVector2D Stood=StoodAt({X,Y}); bSwapped=Gevel(New,Front,A,Z,int(FMath::Abs(Stood.X*3.1+Stood.Y*1.7))%16);
         // In the two cities Gevel sees to its bare side walls itself; here, in the town at the end of his runway and in the villages, it is asked for.
         if(bSwapped && !bDry && !InCityZone(Front.X,Front.Y)) FlankOf(UTF8_TO_TCHAR(New+6),Front,A,Z);
         if(bSwapped) return true;

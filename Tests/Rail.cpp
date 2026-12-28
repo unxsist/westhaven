@@ -1079,6 +1079,21 @@ void Gold()
     std::puts("PASS  the gold of Goudstad");
 }
 
+// The plan of the towns knows the track by a table of points (IslandCityRails.inl). They have to lie on the track that is really there.
+static void InTown()
+{
+    static constexpr double Points[][3]={
+    #include "IslandCityRails.inl"
+    };
+    std::vector<RailPoint> line; for(double s=0.;s<RailLength();s+=1.) line.push_back(RailAt(s));
+    double most=0.; int off=0;
+    for(const auto& p:Points) {
+        double best=1.e9; RailPoint at{}; for(const RailPoint& q:line) if(const double d=std::hypot(q.x-p[0],q.y-p[1])+std::abs(q.z-p[2]);d<best) { best=d; at=q; }
+        if(best<1.4) { most=std::max(most,best); continue; }
+        off++; for(int t=0;t<wijk::Towns();t++) for(const auto& l:wijk::Lots(t)) assert(std::hypot(l.x-at.x,l.y-at.y)>30.);      // on its way into town it may run elsewhere, where no house stands
+    }
+    std::printf("  the track in the towns lies at most %.2f m from where their plan has it, and %d points further on before the first houses\n",most,off); assert(off<40);
+}
 int main()
 {
     std::setvbuf(stdout,nullptr,_IONBF,0);
@@ -1090,6 +1105,7 @@ int main()
 #endif
     if(only) { const std::string w=only; w=="line"?Line():w=="two"?Two():w=="gold"?Gold():w=="out"?Out():w=="hef"?Hef():w=="roads"?Roads():w=="bed"?Bed():w=="tunnel"?(Tunnel(),Bores()):w=="trains"?Trains():w=="traffic"?Traffic():w=="ride"?Ride():w=="cab"?Cab():w=="safety"?Safety():w=="side"?Side():w=="stars"?Stars():w=="decks"?Decks():w=="lids"?Lids():w=="muren"?Walls():w=="bridges"?Bridges():Lever(); return 0; }
     Line();
+    InTown();
     Roads();
     Bed();
     Bores();

@@ -19,7 +19,7 @@ static void Car()
     const int magic=FindModel("Vliegauto");
     assert(magic>0 && ModelAt(magic).shifts && ModelAt(magic).garage);
     Game g;
-    g.fleet[Foot]={-1300.,0.,Ground,0.};
+    g.fleet[Foot]={at::PX(-1300.),at::PY(0.),Ground,0.};
     g.SetActiveForTest(Foot);
     g.Summon(magic);
     assert(g.Shifter() && g.Driving());
@@ -38,7 +38,7 @@ static void Car()
     assert(g.Player().z>70.);
     // Down onto the land: it drives on, without a bump in its speed.
     Control none;
-    g.fleet[Garage]={-1300.,0.,30.,0.,0.,0.,40.,0.};
+    g.fleet[Garage]={at::PX(-1300.),at::PY(0.),30.,0.,0.,0.,40.,0.};
     Control down=gas; down.up=-1.;
     for(int i=0;i<30*12 && g.Hovering();i++) g.Step(down,1./30.);
     assert(g.Driving() && !g.airborne && g.Player().speed>38.);
@@ -75,13 +75,13 @@ static void Car()
     for(int i=0;i<30*12 && !g.Sailing();i++) g.Step(down,1./30.);
     assert(g.Sailing() && !g.airborne);
     // High up he can still jump out, and the car waits on the ground or the water.
-    g.fleet[Garage]={-1300.,-40.,200.,0.,0.,0.,40.,0.};
+    g.fleet[Garage]={at::PX(-1300.),at::PY(-40.),200.,0.,0.,0.,40.,0.};
     g.form[Garage]=Kind::Heli; g.airborne=true;
     Control use=none; use.use=true;
     g.Step(use,1./30.);
     assert(g.active==Foot && g.skydive && g.KindOf(Garage)==Kind::Car);
     // During a race it stays on the road.
-    g.fleet[Garage]={-1300.,0.,Ground,0.}; g.SetActiveForTest(Garage); g.mayFly=false;
+    g.fleet[Garage]={at::PX(-1300.),at::PY(0.),Ground,0.}; g.SetActiveForTest(Garage); g.mayFly=false;
     Go(g,leap,.1);
     assert(g.Driving());
     g.mayFly=true;

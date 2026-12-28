@@ -230,7 +230,8 @@ def politie():
         x = s * (hw + .45)
         p.box(x - .16, x + .16, 0, .42, 3.0, 3.2, "gloss", WHITE, .03)
         p.lathe([(0, 0), (.24, 0), (.24, .55), (.15, .68), (0, .70)], "glow", rgb("#2f7dff"), 18, (x, .30, 3.2))
-        plantenbak(p, s * 9.5 - 1.1, s * 9.5 + 1.1, .5, 1.3, 0, .55, rng, "#33393f", .6)
+        plantenbak(p, s * 9.5 - 1.1, s * 9.5 + 1.1, .5, 1.3, 0, .5, rng, "#33393f", .6)
+        g.doos(s * 9.5 - 1.1, s * 9.5 + 1.1, 0, 1.3, .5, 0, True)          # up to the wall: no slit behind it to get stuck in
     vlaggetje(p, -19, .9, 0, 9.0, ("#d8332a", "#ffffff", "#2f64c0"), 2.4)
     # the roof: a mark for the helicopter, a small lift house and solar panels at the back
     p.box(-20.2, -13.0, -28.5, -22.0, T, T + 2.6, "stuc", "#dfe5ea", .05)

@@ -298,8 +298,18 @@ void Kern::Netten(Game& g,double dt)
         const V m{p.x,p.y,vloer+1.1}; const double dwars=std::atan2(net.v.y,net.v.x)+Pi_*.5; double kost=6.;
         for(int k=-10;k<=10;k++) for(double kant:{0.,Pi_}) { const V r=Richting(dwars+kant+k*.08); if(Dicht(g,m+r*.9,.12,.3)) continue; double d=1.1; while(d<8. && !Dicht(g,m+r*d,.12,.3)) d+=.2; const double k1=std::abs(k)*.15+std::abs(d-4.)*.4; if(d<8. && d>1.9 && k1<kost) { kost=k1; z.rond=false; z.half=1.3; z.a=m; z.b=m+r*d; } }
     }
-    if(zeilen.size()>=6) zeilen.erase(zeilen.begin());
+    if(std::count_if(zeilen.begin(),zeilen.end(),[](const Zeil& q) { return q.van<0; })>=6) zeilen.erase(std::find_if(zeilen.begin(),zeilen.end(),[](const Zeil& q) { return q.van<0; }));
     z.veer=9.; zeilen.push_back(z); Tell(Zeg::Zeil,p,1.,z.rond?1:0);
+}
+// Without a suit a net throws him up just as well, his own or that of his brother: what follows is an ordinary jump.
+void Kern::Springt(Game& g,double dt)
+{
+    Netten(g,dt); const V was=at; Pose& p=g.fleet[Foot]; at={p.x,p.y,p.z}; if(!Kan(g) || std::abs(was.x-p.x)+std::abs(was.y-p.y)>3.) return;
+    if(!g.airborne) {
+        for(Zeil& z:zeilen) if(z.rond && std::hypot(p.x-z.a.x,p.y-z.a.y)<z.half*.8 && std::abs(p.z-z.a.z)<.7) { p.z+=.01; p.vz=9.5; g.airborne=true; z.veer=0.; Tell(Zeg::Veer,z.a,1.); return; }
+        return;
+    }
+    V q{p.x,p.y,p.z},v1{0.,0.,p.vz}; if(Veert(g,was,q,v1)) { p.z=q.z; p.vz=std::min(13.,v1.z); }
 }
 bool Kern::Veert(Game&,const V& van,V& p,V& v1)
 {

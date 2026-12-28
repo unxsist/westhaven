@@ -52,5 +52,5 @@ constexpr std::array Shelves{
 // Headlands on shores that ran too straight: where it leaves the shore, which way it points, how long, half its width at the shore and at its end, how high the rock at the end, and how far it bends aside.
 struct Head { double x,y,dir,far,wide,tip,high,bend,seed; };
 constexpr std::array Heads{
-    Head{966,40,-8,118,50,17,11.,26.,3},Head{964,296,24,84,40,22,5.,-14.,9},      // the beach of the airfield on the strait: a cove between two capes
+    Head{964,296,24,84,40,22,5.,-14.,9},                                            // the south side of the bay of the valley, on the strait
     Head{1236,-742,188,78,52,20,12.,-20.,14}};                                      // across from it, before the dunes

@@ -30,9 +30,9 @@
     {What::Ring,"mushroom_kring",-2702.1,-2876.3,1.45,2.378,1.09,29},      // toadstools that light up when he steps into their ring
     {What::Rocker,"stone_wiebel_kop",-2969.4,-2603.7,3.00,0.746,1.40,30},      // a mossy stone that rocks
     {What::Still,"tree_boot",-2440.8,-441.8,3.37,-1.789,1.00,31},      // a tree that grew through a boat
-    {What::Still,"tree_boot",460.1,-140.6,2.85,1.672,1.03,32},      // a tree that grew through a boat
-    {What::Still,"tree_boot",-449.8,-154.9,2.87,3.022,1.09,33},      // a tree that grew through a boat
-    {What::Ring,"mushroom_kring",431.9,-143.2,3.00,0.756,1.11,34},      // toadstools that light up when he steps into their ring
+    {What::Still,"tree_boot",460.1,-162.6,3.21,1.672,1.03,32},      // a tree that grew through a boat
+    {What::Still,"tree_boot",-449.8,-176.9,14.56,3.022,1.09,33},      // a tree that grew through a boat
+    {What::Ring,"mushroom_kring",431.9,-165.2,3.35,0.756,1.11,34},      // toadstools that light up when he steps into their ring
     {What::Ring,"mushroom_kring",-1918.6,-651.2,2.98,0.687,1.09,35},      // toadstools that light up when he steps into their ring
     {What::Ring,"mushroom_kring",-2522.6,-426.1,3.31,2.970,1.13,36},      // toadstools that light up when he steps into their ring
     {What::Ring,"mushroom_kring",-2819.7,35.8,3.70,1.609,1.13,37},      // toadstools that light up when he steps into their ring
@@ -41,16 +41,16 @@
     {What::Ring,"mushroom_kring",-2031.7,-58.9,4.39,2.899,1.01,40},      // toadstools that light up when he steps into their ring
     {What::Rocker,"stone_wiebel_kop",-1985.9,-336.8,3.01,-1.037,1.47,41},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",-2488.4,-443.4,3.32,1.020,1.13,42},      // a great stone that rocks when he pushes it
-    {What::Rocker,"stone_wiebel_kop",-486.5,-154.0,3.08,0.454,1.29,43},      // a great stone that rocks when he pushes it
-    {What::Rocker,"stone_wiebel_kop",475.8,-138.7,3.01,2.380,1.48,44},      // a great stone that rocks when he pushes it
+    {What::Rocker,"stone_wiebel_kop",-486.5,-154.0,12.49,0.454,1.29,43},      // a great stone that rocks when he pushes it
+    {What::Rocker,"stone_wiebel_kop",475.8,-160.7,3.37,2.380,1.48,44},      // a great stone that rocks when he pushes it
     {What::Still,"stone_spleet",-1930.0,-664.3,2.75,-1.032,1.08,45},      // a boulder as big as a house, split in two
     {What::Still,"stone_spleet",2538.0,-310.6,20.61,-0.857,1.08,46},      // a boulder as big as a house, split in two
     {What::Still,"stone_spleet",-2490.2,-426.9,3.05,0.656,1.10,47},      // a boulder as big as a house, split in two
     {What::Still,"tree_eik_oud_a",-1810.5,-693.1,2.65,1.765,1.24,48},      // the oldest oak of the wood
-    {What::Still,"tree_eik_oud_a",-1446.7,-108.9,2.79,1.013,1.23,49},      // the oldest oak of the wood
+    {What::Still,"tree_eik_oud_a",-1446.7,-108.9,4.99,1.013,1.23,49},      // the oldest oak of the wood
     {What::Still,"tree_eik_oud_a",-2781.7,-238.8,2.82,-2.390,1.13,50},      // the oldest oak of the wood
     {What::Still,"tree_eik_oud_a",-2115.9,-147.3,2.78,-0.719,1.18,51},      // the oldest oak of the wood
-    {What::Still,"tree_eik_oud_a",339.9,-140.8,2.76,-0.798,1.25,52},      // the oldest oak of the wood
+    {What::Still,"tree_eik_oud_a",339.9,-162.8,3.43,-0.798,1.25,52},      // the oldest oak of the wood
     {What::Still,"stone_mieren",-3652.4,-1889.4,34.76,0.119,0.87,53},      // an ant hill as high as he is
     {What::Still,"stone_mieren",-2466.7,-2728.9,3.23,0.984,0.86,54},      // an ant hill as high as he is
     {What::Still,"stone_mieren",-2566.4,-2781.0,2.38,-1.715,1.09,55},      // an ant hill as high as he is
@@ -149,20 +149,20 @@
     {What::Still,"stone_kring_b",-2883.9,-169.6,3.43,5.770,1.41,100},      // a stone of the great ring
     {What::Rocker,"stone_wiebel_kop",-2781.9,-115.1,3.02,2.884,1.15,101},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",-151.0,-637.2,18.49,-0.829,1.11,102},      // a great stone that rocks when he pushes it
-    {What::Mole,"stone_mol",-1334.2,-153.7,2.96,-1.848,0.90,103},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",-1333.5,-154.9,2.96,-2.376,1.21,103},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",-1333.1,-156.4,2.96,0.476,0.99,103},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",-1333.0,-158.0,2.97,-2.342,1.01,103},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",-1333.8,-159.2,2.97,-2.996,0.92,103},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",-1333.8,-160.7,2.97,0.685,0.96,103},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",-1333.1,-161.9,2.97,-0.894,1.17,103},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",225.1,-138.6,2.97,1.900,1.17,104},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",227.0,-138.5,2.97,-2.766,0.81,104},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",228.3,-139.2,2.97,2.110,0.99,104},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",228.9,-140.7,2.97,-1.108,0.96,104},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",228.5,-142.6,2.98,1.191,0.93,104},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",227.9,-144.1,2.99,1.528,0.97,104},      // a mole hill: who is in there?
-    {What::Mole,"stone_mol",227.6,-145.5,3.00,-2.600,1.09,104},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",-1334.2,-153.7,11.31,-1.848,0.90,103},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",-1333.5,-154.9,11.27,-2.376,1.21,103},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",-1333.1,-156.4,11.25,0.476,0.99,103},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",-1333.0,-158.0,11.23,-2.342,1.01,103},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",-1333.8,-159.2,11.26,-2.996,0.92,103},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",-1333.8,-160.7,11.25,0.685,0.96,103},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",-1333.1,-161.9,11.20,-0.894,1.17,103},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",225.1,-138.6,3.27,1.900,1.17,104},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",227.0,-138.5,3.26,-2.766,0.81,104},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",228.3,-139.2,3.24,2.110,0.99,104},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",228.9,-140.7,3.22,-1.108,0.96,104},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",228.5,-142.6,3.19,1.191,0.93,104},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",227.9,-144.1,3.18,1.528,0.97,104},      // a mole hill: who is in there?
+    {What::Mole,"stone_mol",227.6,-145.5,3.17,-2.600,1.09,104},      // a mole hill: who is in there?
     {What::Mole,"stone_mol",-1768.3,-288.6,2.95,-1.685,1.18,105},      // a mole hill: who is in there?
     {What::Mole,"stone_mol",-1767.0,-288.1,2.95,0.464,1.02,105},      // a mole hill: who is in there?
     {What::Mole,"stone_mol",-1765.6,-288.6,2.95,0.322,1.02,105},      // a mole hill: who is in there?
@@ -214,9 +214,9 @@
     {What::Still,"tree_eik_oud_a",2487.9,-459.4,13.05,1.429,1.23,114},      // the lonely oak on the hill
     {What::Still,"tree_eik_oud_a",2767.8,656.9,9.44,-1.002,1.18,115},      // the lonely oak on the hill
     {What::Still,"tree_eik_oud_a",1486.0,-2018.0,85.35,-1.277,1.18,116},      // the lonely oak on the hill
-    {What::Still,"stone_hunebed",-1427.4,-109.3,2.91,-1.547,1.28,117},      // a table of giants: he walks through it upright
+    {What::Still,"stone_hunebed",-1427.4,-109.3,5.00,-1.547,1.28,117},      // a table of giants: he walks through it upright
     {What::Still,"stone_hunebed",2765.8,702.1,6.34,-2.746,1.21,118},      // a table of giants: he walks through it upright
-    {What::Rocker,"stone_wiebel_kop",-1244.4,-140.3,3.00,-1.132,1.30,119},      // a great stone that rocks when he pushes it
+    {What::Rocker,"stone_wiebel_kop",-1244.4,-140.3,10.35,-1.132,1.30,119},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",2772.5,709.6,6.08,2.100,1.16,120},      // a great stone that rocks when he pushes it
     {What::Rocker,"stone_wiebel_kop",2504.7,-514.4,8.86,1.405,1.13,121},      // a great stone that rocks when he pushes it
     {What::Still,"tree_sakura_b",-2109.7,-237.7,3.10,2.402,1.65,122},      // a tunnel of blossom over the road
@@ -315,7 +315,7 @@
     {What::Heap,"leaves_petals_hoop",-1460.2,408.8,2.98,-0.175,1.22,146},      // a heap of petals to jump in
     {What::Heap,"leaves_petals_hoop",-1593.3,-280.3,6.88,0.349,1.49,147},      // a heap of petals to jump in
     {What::Heap,"leaves_petals_hoop",-1957.4,-101.3,3.90,-1.333,1.04,148},      // a heap of petals to jump in
-    {What::Heap,"leaves_petals_hoop",-1437.3,-250.3,8.77,-2.346,1.41,149},      // a heap of petals to jump in
+    {What::Heap,"leaves_petals_hoop",-1437.3,-250.3,9.75,-2.346,1.41,149},      // a heap of petals to jump in
     {What::Heap,"leaves_petals_hoop",-2029.9,-275.2,3.33,-0.950,1.47,150},      // a heap of petals to jump in
     {What::Still,"tree_blauweregen",-1969.5,-319.0,2.92,-2.833,1.10,151},      // wisteria: a green room with walls of purple
     {What::Still,"tree_blauweregen",-1825.1,-290.0,2.91,-0.489,1.10,152},      // wisteria: a green room with walls of purple

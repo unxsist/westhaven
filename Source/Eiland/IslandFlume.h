@@ -1,4 +1,5 @@
 #pragma once
+#include "IslandSites.h"
 // The log ride: hollow logs on a stream, up a belt, round the tops of the trees and down into the pool. Plain arithmetic along
 // one line (IslandFlumeLine.inl, made by Tools/park/flume.py). A log waits at the landing for as long as he stands there.
 namespace island
@@ -13,7 +14,7 @@ struct Flume
 {
     static constexpr int Logs=3,Seats=4;
     static constexpr double Stop=3.6;    // where the middle of a log lies at the landing
-    static constexpr double GateX=-546.6,GateY=101.1,Landing=.30;       // the boards beside it, this high above the square
+    static constexpr double GateX=at::KX(-546.6),GateY=at::KY(101.1),Landing=.30;       // the boards beside it, this high above the square
     FlumeLog logs[Logs];
     int splashes=0,splashed=0,stops=0,leaves=0;
     Flume();

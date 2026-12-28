@@ -53,4 +53,6 @@
 {"Schotel",-.14,0.,1.,true,false,14.},
 {"Zijspan",-.24,-.46,.83,true,false,3.},
 {"Spuitwagen",.36,-.42,1.225,true,false,6.},
-{"Harmonicabus",3.28,-.62,1.045,true,false,6.}
+{"Harmonicabus",3.28,-.62,1.045,true,false,6.},
+{"Blokkenwagen",-.17,0.,1.73,true,false,4.},
+{"Blokkenrobot",-.02,0.,4.23,true,false,4.}

@@ -5,6 +5,7 @@
 #include "Components/ActorComponent.h"
 #include "IslandSim.h"
 #include "IslandBlokOog.h"
+#include "IslandBlokRitShow.h"
 #include "IslandBlokShow.generated.h"
 
 class AIslandPilot;
@@ -49,6 +50,8 @@ public:
     // The robot of the films (IslandFilmTest.cpp): blokweg, blokzet, blokterug 1 or 0, blokvak n, blokkies kind, blokmuur, blokhoog pitch, blokdraai heading.
     bool FilmStep(const FString& Channel,double Value,double Second,island::Control& Input);
     void FilmDraw(island::Control& Input,double Dt);
+    void Spat(const FVector& At,int Hoeveel,double Hard,double Maat,int Tegel,double Glim,double Licht=1.);       // crumbs of a block fly about
+    UPROPERTY() TObjectPtr<UIslandBlokRitShow> Rit;                             // the block car and the block robot
     double DichtBij=9.;                                                        // how far the lens is from his head
 private:
     UPROPERTY() TArray<TObjectPtr<UIslandBlokVel>> Stukken;                     // a skin for every 16 x 16 x 16
@@ -72,6 +75,7 @@ private:
     void Wijs(double Dt);
     void Lucht(double Dt);
     void Poorten(double Dt);
+    double Achter=0.; bool bBoogTe=true;                                        // how long the arch in his garden still hides him, and whether it is drawn
     struct FKruim { FVector P=FVector::ZeroVector,V=FVector::ZeroVector; FRotator R=FRotator::ZeroRotator,W=FRotator::ZeroRotator; double Maat=0.,Oud=0.,Leeft=0.; };
     TArray<FKruim> Bits; int Volgend=0; bool bStil=true;
     struct FDoos { FVector At,Maat; }; TArray<FDoos> Dozen; double Drift=0.,WolkOud=9.;
@@ -81,7 +85,7 @@ private:
     // The picture.
     island::blok::Oog Oog; bool bOns=false,bKnip=false; double Meng=1.; FVector Van=FVector::ZeroVector; FQuat VanDraai=FQuat::Identity;
     // The keys.
-    bool bGraaf=false,bZet=false,bVierkant=false; int Cursor=1; double Loop=0.,StokX=0.,StokY=0.; FVector SlagAt=FVector::ZeroVector; int Groef=0,Bouwde=0,Groep=12;
+    bool bGraaf=false,bZet=false,bVierkant=false; int Cursor=1; double Loop=0.,StokX=0.,StokY=0.,Kon[2]={-9.,-9.}; FVector SlagAt=FVector::ZeroVector; int Groef=0,Bouwde=0,Groep=12;
     double Rij=0.,Muur=0.,Schud=9.,Stapje=.5,Rust=0.; int Vak=-1;
     struct FRobot { bool weg=false,zet=false,terug=false,hoog=false,draai=false; double Hoog=0.,Draai=0.; }; FRobot Robot;
     // The disk.

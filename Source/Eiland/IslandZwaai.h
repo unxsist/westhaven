@@ -22,8 +22,8 @@ struct Zwaai
     struct Body { V at; double yaw=0.,pitch=0.,roll=0.; };                            // pitch above zero: its nose up
     // ---- The field: a round floor of concrete beside the taxiway of the old town. North is where he stands, so that he looks over the plane at the runway.
     // It lies between the taxiway (its edge at y -35.5) and the boulevard (its edge at y -78.3): he and the picture behind him stay clear of the traffic.
-    static constexpr double X=-124.,Y=-53.,Round=18.4,Room=15.2,Floor=3.06,SpotX=X,SpotY=Y-Round-1.6,ManX=X+3.4,ManY=SpotY-.4,HomeX=X,HomeY=Y+2.;
-    static constexpr double PinX=X+11.,PinY=Y+3.,BallX=X-10.,BallY=Y+4.,StripY=-6.,Sky=15.;       // the pins, the great ball, over which line it does its tricks, and how high above the ground
+    static constexpr double X=at::VX(-124.),Y=at::VY(-53.),Round=18.4,Room=15.2,Floor=3.06,SpotX=X,SpotY=Y-Round-1.6,ManX=X+3.4,ManY=SpotY-.4,HomeX=X,HomeY=Y+2.;
+    static constexpr double PinX=X+11.,PinY=Y+3.,BallX=X-10.,BallY=Y+4.,StripY=at::VY(-6.),Sky=15.;       // the pins, the great ball, over which line it does its tricks, and how high above the ground
     static constexpr double Nose=2.75,Half=1.0,High=2.3,ShedX=X+27.,ShedY=Y-6.,BenchX=X+13.,BenchY=SpotY+.2;
     static void Stand(Game& g);                                                        // the floor, the shed, the seat: what he stands on and bumps into
 

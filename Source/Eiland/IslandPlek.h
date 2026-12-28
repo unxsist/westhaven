@@ -65,8 +65,8 @@ struct FPlekShow
     // ---- The airfield.
     UStaticMeshComponent *Radar[2]{},*StuntProp=nullptr,*Guide=nullptr,*GuideLamp[2]{};
     UMaterialInstanceDynamic* Strips[3]{};
-    double StripAge=99.,StripFrom=0.,MotorAge=99.,PropTurn=0.,GuideX=262.,GuideSpeed=0.,GuideTurn=0.,GuideWay=1.,GuideRest=0.,GuideToot=9.,GuideLean=0.,GuideSide=0.,GuideNose=0.;
+    double StripAge=99.,StripFrom=0.,MotorAge=99.,PropTurn=0.,GuideX=island::at::VX(262.),GuideSpeed=0.,GuideTurn=0.,GuideWay=1.,GuideRest=0.,GuideToot=9.,GuideLean=0.,GuideSide=0.,GuideNose=0.;
     bool bOnStrip=false,bGuided=false;
-    static constexpr double GuideLane=20.4;    // between the lamps of the runway and the noses of the planes
+    static constexpr double GuideLane=island::at::VY(20.4);    // between the lamps of the runway and the noses of the planes
     static constexpr int Keeper=1000;          // FFolk::Mate of the goalkeeper
 };

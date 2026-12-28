@@ -345,7 +345,7 @@ void Park::Knocked(const Knock& k)
 void Park::Tells(Game& g)
 {
     Words& w=g.words; Spel& s=g.spel; const Pose& p=g.Player();
-    const bool here=on!=None || std::hypot(p.x-HorseX,p.y-140.)<900.; if(!here) { knocks.clear(); heardAt=-9.; return; }
+    const bool here=on!=None || std::hypot(p.x-HorseX,p.y-at::KY(140.))<900.; if(!here) { knocks.clear(); heardAt=-9.; return; }
     // Where he sits, and what he wants.
     Bag b; const Ride at=on==None?called:None; b.Byte(uint32_t(on)|uint32_t(at)<<4).Byte(uint32_t(asks)|uint32_t(train)<<4).Byte((leaving?1u:0u)|(more?2u:0u)|(learns?4u:0u)).Byte(uint32_t(seat));
     const std::string key=b.bytes; b.Fix(w.clock-clock,.01,4).Byte(uint32_t(std::clamp(cheer,0.,2.)*100.));

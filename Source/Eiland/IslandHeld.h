@@ -42,6 +42,7 @@ struct Heldpak
     held::Lens Kijkt(const Game& g) const;
     held::Kern* operator->() { return kern.get(); }
     const held::Kern* operator->() const { return kern.get(); }
+    held::Kern& Kern1();                                   // the same, made when he has none yet: for a net that his brother shot
 private:
     bool draagt=false;
     std::unique_ptr<held::Kern> kern;                      // made with the first suit

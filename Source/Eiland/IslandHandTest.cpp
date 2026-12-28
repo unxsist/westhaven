@@ -51,8 +51,10 @@ bool AIslandPilot::HandTest()
     // Everything shut and he on foot, whatever the step before it left behind.
     // The screen with the players only opens in a test that asks for it: these steps do, and Clean takes it back.
     static const FString Words=FCommandLine::Get(); const auto Players=[](bool bOn) { FCommandLine::Set(*(bOn?Words+TEXT(" -IslandWieHand"):Words)); };
+    // The wild steps press the button for his own eyes and turn the wheel of the mouse, and the game keeps that choice, as it should: here every step gets the view of the start again.
+    static const FString Views=SeatText();                        // once: this whole plan is made anew for every picture
     const auto Clean=[this,Hold,Players] {
-        Players(false); bWie=false;
+        Players(false); bWie=false; ReadSeat(Views); Zoom=1.;
         for(const FKey& Key:TArray<FKey>(Down.Array())) Hold(Key,false);
         for(auto& Each:Sticks) Each.Value=0.f;
         Game.used=-1; if(bDress) CloseWardrobe(); if(bGarage) BrowseGarage(0.,0,0,false,false,true);
@@ -134,7 +136,7 @@ bool AIslandPilot::HandTest()
     const auto Pencil1=[&] {
         using K=EKeys; using pen::Sort; static double Kept1=0.;
         const auto Photo=[](const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/TEXT("hand")/(FString(Name)+TEXT(".png")),true,false); };
-        const auto Field=[=,this] { Clean(); Game.pencil.Read(Game,""); Game.pencil.sort=Sort::Coaster; Pose P; P.x=-1000.; P.y=62.; P.z=Surface(P.x,P.y); P.yaw=0.; Game.fleet[Foot]=P; ViewYaw=0.; ViewPitch=-.28; UpdateWorld(0.); Tap(K::P); };
+        const auto Field=[=,this] { Clean(); Game.pencil.Read(Game,""); Game.pencil.sort=Sort::Coaster; Pose P; P.x=at::VX(-250.); P.y=at::VY(0.); P.z=Surface(P.x,P.y); P.yaw=0.; Game.fleet[Foot]=P; ViewYaw=0.; ViewPitch=-.28; UpdateWorld(0.); Tap(K::P); };
         const auto Tile=[this](int Value) { for(const FZone& Z:Zones) if(Z.Act==EAct::Pencil && Z.Value==Value) Pointer=Z.Area.GetCenter(); };
         const auto Lines=[this] { return Game.pencil.lines.size(); };
         // The mouse goes to a place in the picture, in parts of it.
@@ -423,7 +425,7 @@ bool AIslandPilot::HandTest()
     // Every way into and out of the pencil, the toy box and the other screens, and the camera never jumps (-IslandDoos measures: WESTHAVEN_SPRONG says which picture).
     const auto Calm=[&] {
         using K=EKeys;
-        const auto Field=[=,this](double Pitch=-.146) { Clean(); Game.pencil.Read(Game,""); Pose P; P.x=-1000.; P.y=62.; P.z=Surface(P.x,P.y); P.yaw=0.; Game.fleet[Foot]=P; ViewYaw=0.; ViewPitch=Pitch; UpdateWorld(0.); };
+        const auto Field=[=,this](double Pitch=-.146) { Clean(); Game.pencil.Read(Game,""); Pose P; P.x=at::VX(-250.); P.y=at::VY(0.); P.z=Surface(P.x,P.y); P.yaw=0.; Game.fleet[Foot]=P; ViewYaw=0.; ViewPitch=Pitch; UpdateWorld(0.); };
         const auto Car=[=,this] { Field(); Pose P=Game.fleet[Foot]; Game.fleet[Rally]=P; const double Off=Game.Ride(Rally).width*.5+1.; P.y+=Off; Game.fleet[Foot]=P; UpdateWorld(0.); };
         struct FDo { double When; FKey Key; int How; };              // How: 0 a tap, 1 down, 2 up
         const auto Way=[&](const TCHAR* Name,double Life,int Where,TArray<FDo> Keys,TFunction<void(double)> More=nullptr) {

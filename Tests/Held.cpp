@@ -2,21 +2,26 @@
 //   (nothing)                     what counts for Tests/run.sh
 //   pad [name...]                 the paths of the manoeuvres, one line for every picture, in tmp/pad/<name>.csv (Tools/held/teken.py draws them)
 //   kind <hours> [from] [threads] [suit] [second]   a wild child for so many hours in every suit, with judges that ask the walls of the game themselves; from that second half a second is told picture by picture
+//   verkeer <hours> [from] [threads] [suit]          the same child, with the traffic of the game round him
 //   waar <x> <y> <z>              what stands there, and which ways are free
+//   samen [part]                  two games with a bad line between them: what the brothers know of each other's suits (part 0 bytes, 1 to 3 a suit, 4 the net; run them beside each other)
 //   keten <metres>                chains of threads through the cities, over the woods and along the beach
 //   beeld <hours> [from]          what the camera does, beside the wings of the long adventure
 #undef NDEBUG
 #include "IslandHeldKern.h"
+#include "IslandHeldSamen.h"
 #include "IslandHeldHond.inl"
 #include "IslandInside.h"
 #include "IslandView.h"
 #include "IslandHouse.inl"
 #include "IslandTochtKern.h"
+#include "IslandTraffic.h"
 #include "WonderWereld.h"
 #include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <cstdarg>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <thread>
@@ -159,8 +164,8 @@ int Teken(int argc,char** argv)
 // ---------------------------------------------------------------- the wild child
 struct Telling
 {
-    double stil=0.,langst=0.; V waar; double uren=0.,vast=0.,diep=0.,snelst=0.,hoogst=0.,sprong=0.,uit=0.; int fouten=0,bevrijd=0,klem=0,zwaaien=0,rukken=0,reuzen=0,muren=0,over=0,plafond=0,zit=0,haak=0,net=0,landt=0,water=0,binnen=0; double in[held::Doeten]={}; double traagst=0.,denkt=0.; long stappen=0,plannen=0,gekeken=0,meestgekeken=0;
-    void Bij(const Telling& o) { stil+=o.stil; if(o.langst>langst) { langst=o.langst; waar=o.waar; } uren+=o.uren; vast=std::max(vast,o.vast); diep=std::max(diep,o.diep); snelst=std::max(snelst,o.snelst); hoogst=std::max(hoogst,o.hoogst); sprong=std::max(sprong,o.sprong); uit=std::max(uit,o.uit); fouten+=o.fouten; bevrijd+=o.bevrijd; klem+=o.klem; zwaaien+=o.zwaaien; rukken+=o.rukken; reuzen+=o.reuzen; muren+=o.muren; over+=o.over; plafond+=o.plafond; zit+=o.zit; haak+=o.haak; net+=o.net; landt+=o.landt; water+=o.water; binnen+=o.binnen; for(int i=0;i<held::Doeten;i++) in[i]+=o.in[i]; traagst=std::max(traagst,o.traagst); denkt+=o.denkt; stappen+=o.stappen; plannen+=o.plannen; gekeken+=o.gekeken; meestgekeken=std::max(meestgekeken,o.meestgekeken); }
+    double stil=0.,langst=0.; V waar; double uren=0.,vast=0.,diep=0.,snelst=0.,hoogst=0.,sprong=0.,uit=0.; int fouten=0,bevrijd=0,klem=0,zwaaien=0,rukken=0,reuzen=0,muren=0,over=0,plafond=0,zit=0,haak=0,net=0,landt=0,water=0,binnen=0; double in[held::Doeten]={}; double traagst=0.,denkt=0.,wagen=0.,wagenlang=0.; long stappen=0,plannen=0,gekeken=0,meestgekeken=0;
+    void Bij(const Telling& o) { stil+=o.stil; if(o.langst>langst) { langst=o.langst; waar=o.waar; } uren+=o.uren; vast=std::max(vast,o.vast); diep=std::max(diep,o.diep); snelst=std::max(snelst,o.snelst); hoogst=std::max(hoogst,o.hoogst); sprong=std::max(sprong,o.sprong); uit=std::max(uit,o.uit); fouten+=o.fouten; bevrijd+=o.bevrijd; klem+=o.klem; zwaaien+=o.zwaaien; rukken+=o.rukken; reuzen+=o.reuzen; muren+=o.muren; over+=o.over; plafond+=o.plafond; zit+=o.zit; haak+=o.haak; net+=o.net; landt+=o.landt; water+=o.water; binnen+=o.binnen; wagen+=o.wagen; wagenlang=std::max(wagenlang,o.wagenlang); for(int i=0;i<held::Doeten;i++) in[i]+=o.in[i]; traagst=std::max(traagst,o.traagst); denkt+=o.denkt; stappen+=o.stappen; plannen+=o.plannen; gekeken+=o.gekeken; meestgekeken=std::max(meestgekeken,o.meestgekeken); }
 };
 // A place to begin: beside something that stands, or anywhere on the land.
 void Ergens(Speler& s,Dobbel& d,Pak pak)
@@ -182,10 +187,12 @@ void Waarin(const Game& g,const V& p)
     g.crash.Walls(g.walls).Near(p.x,p.y,.3,[&](int i) { zeg(g.walls[size_t(i)],"wall",i); }); g.crash.Posts(p.x,p.y,.9,[&](int i,const Frail& f) { Block b{}; if(Crash::Upright(f,b)) zeg(b,"post",i); });
     std::printf("      besides %d (rail %d hef %d toys %d dieren %d werf %d dorp %d tocht %d pencil %d regie %d) terrain %.2f surface %.2f stand %.2f tunnel %d parked %d\n",g.Besides(p.x,p.y,p.z+.12,.2,1.3),g.rail.Solid(p.x,p.y,p.z+.12,.2),g.rail.hef.Solid(p.x,p.y,p.z+.12,.2),g.toybox.Solid(p.x,p.y,p.z+.12,.2,1.3),g.dieren.Solid(p.x,p.y,p.z+.12,.2,1.3),g.werf.Solid(p.x,p.y,p.z+.12,.2,1.3),g.dorp.Solid(p.x,p.y,p.z+.12,.2,1.3),g.tocht.Solid(p.x,p.y,p.z+.12,.2,1.3),g.pencil.Solid(p.x,p.y,p.z+.12,.2,1.3),g.regie.Solid(p.x,p.y,p.z+.12,.2,1.3),Terrain(p.x,p.y),Surface(p.x,p.y),g.Stand(p.x,p.y,p.z),InTunnel(p.x,p.y,p.z),0);
 }
+bool Verkeer=false;        // with cars on the roads
 double SpoorVan=1.e9;      // from here half a second is told picture by picture
 Telling Kind1(Pak pak,uint64_t zaad,double lang,bool praat)
 {
     Speler s; Dobbel d(zaad); Telling u; double nieuw=0.,wissel=0.,go=0.,zij=0.,muis=0.,muisOp=0.; bool knop=false,wasmijn=false; std::vector<V> weg; double wil=0.; int soort=0; V was; bool vers=true; int gered=0; double begonnen=0.,binnen=0.,hing=0.; V hier; const char* p0=Naam(pak);
+    std::unique_ptr<RoadNetwork> wegen; if(Verkeer) { wegen=std::make_unique<RoadNetwork>(); wegen->Build(); s.g->crash.roads=wegen.get(); } double ervoor=0.;
     std::vector<std::pair<std::string,int>> gezegd; const auto fout1=[&](const char* wat,double maat) { ++u.fouten; int* keer=nullptr; for(auto& q:gezegd) if(q.first==wat) keer=&q.second; if(!keer) { gezegd.push_back({wat,0}); keer=&gezegd.back().second; } if(++*keer<=2 || praat) { const V p=s.At(); const held::Kern& k=s.K(); std::printf("  %s zaad %llu t %.1f: %s %.2f at %.2f %.2f %.2f doet %s v %.1f %.1f %.1f\n",p0,(unsigned long long)zaad,s.t,wat,maat,p.x,p.y,p.z,Naam(k.doet),k.v.x,k.v.y,k.v.z); Waarin(*s.g,p); std::printf("      was %.2f %.2f %.2f, start of this place %.1f s ago\n",was.x,was.y,was.z,s.t-begonnen); } };
     while(s.t<lang) {
         if(s.t>=nieuw) { nieuw=s.t+d.R(25.,60.); Ergens(s,d,pak); vers=true; begonnen=s.t; weg.clear(); wil=0.; soort=d.N(6); wissel=0.; gered=s.K().gered; }
@@ -193,7 +200,10 @@ Telling Kind1(Pak pak,uint64_t zaad,double lang,bool praat)
             // Six children: who does everything at once, who only holds the button, who only runs on, who hammers, who holds in a rhythm, and who looks about.
             wissel=s.t+(soort==0?d.R(.1,1.5):soort==3?d.R(.05,.25):soort==4?d.R(.4,1.6):d.R(.8,5.)); go=d.Kans(.75)?1.:d.Kans(.4)?-1.:0.; zij=d.Kans(.35)?(d.Kans(.5)?1.:-1.):0.; knop=soort==1?true:soort==2?false:soort==3?!knop:d.Kans(.6); if(soort==1) go=zij=0.; if(soort==2) go=1.; muis=d.Kans(soort==5?.8:.3)?d.R(-2.5,2.5):0.; muisOp=d.Kans(soort==5?.6:.15)?d.R(-.8,.8):0.; }
         const double wasop=s.c.up; s.c=Control{}; s.c.go=std::max(0.,go); s.c.brake=std::max(0.,-go); s.c.steer=zij; s.c.up=knop?1.:0.; s.c.jump=knop && wasop<.5; s.c.boost=d.Kans(.3); if(!knop && soort==0 && d.Kans(.1)) s.c.up=-1.; if(d.Kans(.004)) s.c.use=true; if(d.Kans(.004)) s.c.horn=true;
+        if(wegen) wegen->Step(Dt,s.g->Player(),s.g->active==Foot,false);
         const auto t0=std::chrono::steady_clock::now(); s.Stap(muis,muisOp); (void)t0; ++u.stappen;
+        // How long something on wheels stands between the lens and his chest.
+        if(wegen) { const V h=s.At(); const sight::Point borst{h.x,h.y,h.z+.95}; double vrij=1.; sight::Crates(*s.g,h.x,h.y,10.,[&](const sight::Crate& c) { vrij=std::min(vrij,sight::Touch(c,borst,s.lens.eye-borst,0.)); }); if(vrij<1. && s.g->active==Foot) { u.wagen+=Dt; ervoor+=Dt; u.wagenlang=std::max(u.wagenlang,ervoor); } else ervoor=0.; }
         const V p=s.At(); const held::Kern& k=s.K(); const Game& g=*s.g; u.in[int(k.doet)]+=Dt;
         if(s.t>SpoorVan && s.t<SpoorVan+.5) { held::Raak c; held::Diepst(g,p,p,held::Dik,held::Lang,c); std::printf("    %.3f %s %.3f %.3f %.3f v %.2f %.2f %.2f deep %.3f way %.2f %.2f %.2f wall %d top %.2f low %.2f floor %.2f mass %d go %.0f %.0f knop %d solid %d%d%d besides %d%d%d\n",s.t,Naam(k.doet),p.x,p.y,p.z,k.v.x,k.v.y,k.v.z,c.diep,c.n.x,c.n.y,c.n.z,c.blok,c.top,c.low,held::Bodem(g,p.x,p.y,p.z),held::Massa(g,p,held::Dik,held::Lang),go,zij,knop,g.Obstructed(p.x,p.y,p.z+.12,.2,1.3),g.Obstructed(p.x,p.y,p.z+.02,.2,1.4),g.Obstructed(p.x,p.y,p.z+.3,.08,.8),g.Besides(p.x,p.y,p.z+.12,.2,1.3),g.Besides(p.x,p.y,p.z+.02,.2,1.4),g.Besides(p.x,p.y,p.z+.3,.08,.8)); if(g.Obstructed(p.x,p.y,p.z+.12,.2,1.3)) Waarin(g,p); }
         for(;s.gehoord<k.events;s.gehoord++) switch(k.ring[size_t(s.gehoord%64)].what) { case Zeg::Muur: ++u.muren; break; case Zeg::Over: ++u.over; break; case Zeg::Hang: ++u.plafond; break; case Zeg::Zit: ++u.zit; break; case Zeg::Haak: ++u.haak; break; case Zeg::Zeil: ++u.net; break; case Zeg::Plof: case Zeg::Knie: ++u.landt; break; default: break; }
@@ -236,6 +246,7 @@ int Wild(int argc,char** argv)
         std::printf("%-9s %.2f hours in %.0f s: %d faults, freed %d, in something %d pictures, stuck %.0f s, fastest %.0f m/s, highest %.0f m; swings %d (pulls %d, giant leaps %d, looked at %ld at most), walls %d over %d, ceilings %d, sat %d, hooks %d, nets %d, landed %d\n          ",Naam(pak),u.uren,std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count(),u.fouten,u.bevrijd,u.binnen,u.vast,u.snelst,u.hoogst,u.zwaaien,u.rukken,u.reuzen,u.meestgekeken,u.muren,u.over,u.plafond,u.zit,u.haak,u.net,u.landt);
         std::printf(" hung still while wanting on: %.1f s in all after the first second, longest %.1f s at %.1f %.1f %.1f;",u.stil,u.langst,u.waar.x,u.waar.y,u.waar.z);
         for(int i=0;i<held::Doeten;i++) if(u.in[i]>0.) std::printf(" %s %.1f%%",Naam(Doet(i)),100.*u.in[i]/som);
+        if(Verkeer) std::printf("\n           something on wheels before him: %.1f s in all, %.1f s at most",u.wagen,u.wagenlang);
         std::printf("\n"); goed&=u.fouten==0; Moet(u.fouten==0,"%s: %d faults of a wild child in %.2f hours",Naam(pak),u.fouten,u.uren);
     }
     return goed?0:1;
@@ -377,6 +388,71 @@ void Zee(int praat)
         Moet(nat && hoog>5. && s.g->heldpak.Busy() && ver>30. && weer<=0.,"%s out of the sea with one button",Naam(pak));
     }
 }
+// ---------------------------------------------------------------- the brothers
+// Two games with a line between them that is late and loses one in five of what is only shown: what the one does the other knows, soon and right.
+struct Lijn
+{
+    struct Post { double komt; int naar; bool toon; double at; std::string bytes; }; std::vector<Post> onderweg; double klok=100.,laat=.04,kwijt=0.; Dobbel d{77}; size_t bytes=0; int stuks=0;
+    void Stap(Game** g,int n)
+    {
+        klok+=Dt;
+        for(int i=0;i<n;i++) {
+            Words& w=g[i]->words; w.on=true; w.me=i; w.clock=klok; w.Creeps(Dt); w.who=uint8_t(((1u<<n)-1u)&~(1u<<i));
+            for(auto& o:w.out) for(int j=0;j<n;j++) if(j!=i && (o.who<0 || o.who==j)) onderweg.push_back({klok+laat,j|i<<4,false,klok,o.bytes}); w.out.clear();
+            if(w.fresh>>int(Topic::Held)&1u) { const auto& b=w.shows[size_t(Topic::Held)]; bytes+=b.size(); ++stuks; for(int j=0;j<n;j++) if(j!=i && !d.Kans(kwijt)) onderweg.push_back({klok+laat+d.R(0.,.02),j|i<<4,true,klok,b}); } w.fresh=0; }
+        for(size_t k=0;k<onderweg.size();) { auto& q=onderweg[k]; if(q.komt>klok || (q.naar&15)>=n) { ++k; continue; } Words& w=g[q.naar&15]->words; if(q.toon) w.Saw(Topic::Held,q.naar>>4,q.at,q.bytes); else w.Heard(Topic::Held,q.naar>>4,q.bytes); onderweg.erase(onderweg.begin()+long(k)); }
+    }
+};
+void Broers(int deel=-1)      // 0 the bytes, 1 to 3 a suit, 4 the net: they do not need each other, so they can run beside each other
+{
+    // Into bytes and back, whatever he does; and rubbish from outside is never a suit that cannot be.
+    if(deel<=0) { Dobbel d(5); size_t langst=0; for(int i=0;i<4000;i++) {
+        held::Maat m,n; m.pak=1+d.N(3); m.set=d.N(6); m.bezig=d.Kans(.7); if(m.bezig) { m.doet=d.N(held::Doeten); m.beurt=d.N(256); m.draad=d.Kans(.4); m.touw=!m.draad && d.Kans(.2); m.strak=d.Kans(.5); m.knop=d.Kans(.5); m.getal=d.R(0.,.99); m.bank=d.R(-1.4,1.4); m.ruimte=d.R(0.,31.); if(m.draad || m.touw) m.haak={d.R(-9000.,9000.),d.R(-9000.,9000.),d.R(-90.,900.)}; }
+        m.werpt=d.Kans(.1); if(m.werpt) m.net={d.R(-9000.,9000.),d.R(-9000.,9000.),d.R(-90.,900.)}; m.aan=d.Kans(.3)?d.R(0.,4.9):9.; const std::string s=held::Schrijf(m); langst=std::max(langst,m.werpt?0:s.size());
+        Moet(held::Lees(s,n) && n.Zelfde(m) && n.knop==m.knop && std::abs(n.aan-m.aan)<.011 && (!m.bezig || (std::abs(n.getal-m.getal)<.011 && std::abs(n.bank-m.bank)<.007 && std::abs(n.ruimte-m.ruimte)<.13)) && held::Lengte(n.haak-m.haak)<.02 && held::Lengte(n.net-m.net)<.02,"a suit comes back as it was written (%d)",i);
+        Moet(!held::Lees(s.substr(0,s.size()-1),n) && !held::Lees(s+"x",n),"a piece of a suit is no suit"); std::string vuil(size_t(d.N(28)),' ');
+        for(char& c:vuil) c=char(d.N(256));
+        held::Maat q; if(held::Lees(vuil,q)) Moet(q.pak>=0 && q.pak<=3 && q.set>=0 && q.set<6 && q.doet>=0 && q.doet<held::Doeten && std::isfinite(q.haak.x+q.haak.y+q.haak.z+q.net.x+q.net.y+q.net.z),"rubbish becomes no suit");
+        held::Zeil z; if(held::LeesNet(vuil,z)) Moet(z.kleur>=0 && z.kleur<6 && held::Lengte(z.b-z.a)<20.1 && std::isfinite(z.a.x+z.b.x),"rubbish becomes no net"); }
+      Moet(langst==16,"the longest is %zu bytes",langst); }
+    // He plays wildly for a minute and a half in each suit; his brother, without one, knows it all the time.
+    Veld v; v.Blok(60.,0.,10.,14.,30.); v.Blok(0.,60.,14.,8.,9.); v.Blok(-30.,-40.,.12,.12,6.); v.Blok(-30.,-34.,.12,.12,6.); v.Blok(-60.,20.,8.,20.,14.);
+    for(const Pak pak:{Pak::Spinner,Pak::Nachtuil,Pak::IJzerpak}) {
+        if(deel>=0 && deel!=int(pak)) continue;
+        Proef p(v),b(v); p.Zet(Pak::Geen,-20.,0.,0.); b.Zet(Pak::Geen,-40.,-60.,0.); Game* g[2]={p.s.g.get(),b.s.g.get()}; Lijn l; l.kwijt=.2; held::Samen a,z; Dobbel d(uint64_t(pak)*31+3); double go=1.,st=0.; bool kn=false; int fouten=0,beeld=0,weg=0,wissels=0; double haak=0.; std::deque<held::Maat> was; bool ooit=false; int anders=0,ergst=0; uint32_t deed=0,zag=0; int neer=0;
+        for(int i=0;i<60*90;i++) {
+            if(i==60) p.s.g->heldpak.Trek(*g[0],pak); if(i%40==0) { go=d.Kans(.8)?1.:0.; st=d.R(-1.,1.); kn=d.Kans(.65); }
+            // Owl and iron would only climb this way: so now and then they come down until they stand, and go up again a second later. The iron one with down and
+            // nothing else, the owl by letting everything go: with down and forward held both keep skimming over the ground.
+            if(pak!=Pak::Spinner && i%900==360) neer=60; if(neer>0 && !p.s.g->heldpak.Busy()) --neer;
+            if(neer>0) { p.s.c=Control{}; p.s.c.by=handje::Number; p.s.c.up=pak==Pak::IJzerpak?-1.:0.; p.s.Stap(); } else p.s.Beeld1(go,st,kn);
+            b.s.Beeld1(0.,0.,false); a.Step(*g[0],2,2,Dt); z.Step(*g[1],0,0,Dt); l.Stap(g,2);
+            const held::Maat* m=z.Van(0); was.push_back(a.ik); if(was.size()>40) was.pop_front(); if(i<60*3) { ooit|=m!=nullptr; continue; } if(!m) { ++weg; continue; } ++beeld; if(a.ik.bezig) deed|=1u<<a.ik.doet; else deed|=1u<<31; if(m->bezig) zag|=1u<<m->doet; else zag|=1u<<31;
+            // What he sees must have been true somewhere in the last third of a second; and the hook lies where it lay.
+            bool waar=false; for(size_t k=was.size()>24?was.size()-24:0;k<was.size();k++) waar|=was[k].doet==m->doet && was[k].bezig==m->bezig && was[k].draad==m->draad && was[k].touw==m->touw; if(!waar) { ++fouten; ergst=std::max(ergst,++anders); } else anders=0; wissels+=was.size()>1 && !was.back().Zelfde(was[was.size()-2]);
+            if(m->draad || m->touw) {
+                double kort=1.e9; for(const auto& w:was) if(w.draad || w.touw) kort=std::min(kort,held::Lengte(w.haak-m->haak)); if(waar) haak=std::max(haak,kort);
+            }
+            Moet(m->pak==int(pak) && m->set==2,"his suit and its colours (%d %d)",m->pak,m->set);
+        }
+        const double per=double(l.bytes)/90.; std::printf("  brothers, %s: %d changes in 90 s, the other one a moment behind; wrong for longer than .4 s %d of %d pictures (at most %d on end), hook off by %.2f m, %.0f bytes a second in %.1f pieces\n",Naam(pak),wissels,fouten,beeld,ergst,haak,per,l.stuks/90.);
+        std::printf("    he did:"); for(int k=0;k<held::Doeten;k++) if(deed>>k&1u) std::printf(" %s%s",Naam(Doet(k)),zag>>k&1u?"":" (NOT SEEN)"); std::printf("%s\n",deed>>31?", and on his feet":""); Moet(deed==zag,"everything he does is seen over there (%x, %x)",deed,zag);
+        Moet(ooit && weg==0,"his suit is never gone while he wears it: %d pictures",weg); Moet(fouten<beeld/60 && ergst<20,"what he does is known: %d of %d pictures wrong, %d on end",fouten,beeld,ergst); Moet(haak<.03,"the hook lies %.2f m off",haak); Moet(per<260. && wissels>5,"%.0f bytes a second",per);
+        // The line falls away for five seconds: he keeps his suit, and hangs still. Then it goes off, and his brother sees that at once.
+        for(int i=0;i<300;i++) { p.s.Beeld1(0.,0.,false); a.Step(*g[0],2,2,Dt); g[0]->words.fresh=0; g[1]->words.clock+=Dt; z.Step(*g[1],0,0,Dt); } Moet(z.Van(0) && !z.Van(0)->bezig,"a bad line does not undress him"); l.klok=g[1]->words.clock;
+        p.s.g->heldpak.Trek(*g[0],Pak::Geen); int uit=-1; for(int i=0;i<120 && uit<0;i++) { p.s.Beeld1(0.,0.,false); a.Step(*g[0],2,2,Dt); z.Step(*g[1],0,0,Dt); l.Stap(g,2); if(!z.Van(0)) uit=i; } Moet(uit>=0 && uit<60,"off is off: after %d pictures",uit);
+        const size_t stil=l.bytes; for(int i=0;i<60*8;i++) { a.Step(*g[0],2,2,Dt); l.Stap(g,2); } const size_t na=l.bytes; for(int i=0;i<600;i++) { a.Step(*g[0],2,2,Dt); l.Stap(g,2); } Moet(l.bytes==na,"without a suit nothing goes over the line (%zu, %zu)",na-stil,l.bytes-na);
+        Moet(!b.s.g->heldpak.Busy() && b.s.g->heldpak.pak==Pak::Geen,"his brother himself notices nothing of it");
+    }
+    // A net that he shoots is there for his brother too, who has no suit: he steps in it and flies up, and it throws him every time. Whoever comes in later finds it there.
+    if(deel<0 || deel==4) { Proef p(v),b(v),c(v); p.Zet(Pak::Spinner,0.,0.,0.); b.Zet(Pak::Geen,0.,0.,0.); c.Zet(Pak::Geen,20.,20.,0.); Game* g[3]={p.s.g.get(),b.s.g.get(),c.s.g.get()}; Lijn l; held::Samen a,z,y; const auto samen=[&](int n) { p.s.Beeld1(0.,0.,false); b.s.Beeld1(0.,0.,false); a.Step(*g[0],1,4,Dt); z.Step(*g[1],0,0,Dt); if(n>2) { c.s.Beeld1(0.,0.,false); y.Step(*g[2],0,0,Dt); } l.Stap(g,n); };
+      for(int i=0;i<30;i++) samen(2); p.s.c=Control{}; p.s.c.horn=true; p.s.oog.yaw=.4; p.s.oog.pitch=-.5; p.s.c.viewYaw=.4; p.s.c.viewPitch=-.5; p.s.Stap(); for(int i=0;i<90;i++) samen(2); const auto& n1=p.s.K().zeilen; const held::Kern* kb=b.s.g->heldpak.operator->();
+      Moet(n1.size()==1 && kb && kb->zeilen.size()==1 && held::Lengte(kb->zeilen[0].a-n1[0].a)<.02 && kb->zeilen[0].rond==n1[0].rond && kb->zeilen[0].kleur==4 && kb->zeilen[0].van==0,"his net is on both islands (%zu and %zu)",n1.size(),kb?kb->zeilen.size():0);
+      if(kb && kb->zeilen.size()==1) { const auto q=kb->zeilen[0]; Pose& f=b.s.g->fleet[size_t(Foot)]; f.x=q.a.x; f.y=q.a.y; f.z=held::Bodem(*b.s.g,q.a.x,q.a.y,q.a.z+.5); double hoog=0.; int hup=0; bool daalt=true; for(int i=0;i<60*8;i++) { samen(2); hoog=std::max(hoog,f.z-q.a.z); if(f.vz>5. && daalt) { ++hup; daalt=false; } if(f.vz<0.) daalt=true; }
+        std::printf("  his brother's net: he steps in it without a suit, %d hops in eight seconds, %.1f m up, busy %d\n",hup,hoog,int(b.s.g->heldpak.Busy())); Moet(hup>=3 && hoog>1.8 && hoog<14. && !b.s.g->heldpak.Busy(),"without a suit his brother's net throws him up: %d hops, %.1f m",hup,hoog); }
+      for(int i=0;i<60;i++) samen(3); const held::Kern* kc=c.s.g->heldpak.operator->(); Moet(kc && kc->zeilen.size()==1,"whoever comes in later finds the net there"); Moet(kb && kb->zeilen.size()==1,"and nobody gets it twice");
+      for(int i=0;i<60*245;i++) samen(3); Moet(p.s.K().zeilen.empty() && kb && kb->zeilen.empty() && kc && kc->zeilen.empty(),"after four minutes it is gone everywhere"); }
+}
 void Proeven()
 {
     Veld v; v.Blok(60.,0.,10.,14.,30.);                               // a tower of thirty metres
@@ -454,6 +530,7 @@ void Proeven()
     Zee(0);
     // Down in a crack: out of it, whatever he does.
     for(int k=0;k<4;k++) for(bool knop:{false,true}) { Proef p(v); p.Zet(Pak::Spinner,73.25,-80.+k,k*Pi/2.,7.); p.s.g->fleet[size_t(Foot)].vz=-3.; double ver=0.; for(int i=0;i<60*9;i++) { p.s.Beeld1(1.,0.,knop && i>10); const V q=p.Bij(); ver=std::max(ver,std::hypot(q.x-73.25,q.y+80.-k)); } Moet(ver>(knop?9.:3.) && p.s.K().gered==0,"out of a crack, way %d button %d: %.1f m, freed %d",k,knop,ver,p.s.K().gered); }
+    Broers();
     // Off, and into something else in between.
     { Proef p(v); p.Zet(Pak::IJzerpak,0.,0.,0.,40.); for(int i=0;i<60;i++) p.s.Beeld1(0.,0.,false); Moet(p.s.g->heldpak.Busy(),"hangs"); Game copy(*p.s.g); p.s.g->heldpak.Trek(*p.s.g,Pak::Geen); for(int i=0;i<60*12;i++) p.s.Beeld1(0.,0.,false); Moet(!p.s.g->heldpak.Busy() && !p.s.g->airborne && p.Bij().z<.5,"off in the air: he comes down as always"); Moet(copy.heldpak.Busy() && copy.heldpak->at.z>v.z+20.,"a copy of the game has its own"); }
 }
@@ -466,8 +543,9 @@ int main(int argc,char** argv)
     if(wat=="eerste") return Eerste();
     if(wat=="waar") return Waar(argc,argv);
     if(wat=="meet") return Meet();
+    if(wat=="samen") { Broers(argc>2?std::atoi(argv[2]):-1); std::printf(fout?"FAILED %d\n":"held samen: fine\n",fout); return fout?1:0; }
     if(wat=="zee") { Zee(argc>2?std::atoi(argv[2]):6); return fout?1:0; }
-    if(wat=="kind") return Wild(argc,argv);
+    if(wat=="kind" || wat=="verkeer") { Verkeer=wat=="verkeer"; return Wild(argc,argv); }
     if(wat=="keten") return Ketens(argc>2?std::atof(argv[2]):1000.,argc>3?argv[3]:nullptr);
     if(wat=="beeld") return Beeld(argc,argv);
     Proeven();

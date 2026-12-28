@@ -536,6 +536,10 @@ void Episode::Watch(const Control& given,const Pose& old,Vehicle rode,double spl
         gave=std::max(g.crash.Given(),poke>.05?gave:0.);
         poked=over>.05?std::max(poked,over):0.; poking=over>.05?poking+dt:0.;
         if(trace && poke>.05 && std::getenv("CHILD_POKE")) std::printf("  %6.2f  steekt %.2f (mag %.2f) wand %d top %.2f | %.2f %.2f %.2f yaw %.2f p %.1f b %.1f v %.1f vz %.1f %s kick %.1f %.1f gas %.0f\n",t,poke,g.crash.Given(),wall,wall>=0?g.walls[size_t(wall)].top:0.,p.x,p.y,p.z,p.yaw,p.pitch*57.3,p.bank*57.3,p.speed,p.vz,g.airborne?"lucht":"",g.crash.kickX,g.crash.kickY,c.go);
+        if(trace && poke>.05 && wall>=0 && std::getenv("CHILD_POKE")) {                     // and why: how deep in plan, how high his underside is above its top, and how high it stands there
+            const Block& b=g.walls[size_t(wall)]; const Outline& o=OutlineOf(g.Ride()); double qx=0.,qy=0.; b.Nearest(p.x,p.y,qx,qy);
+            for(int r=0;r<o.count;r++) { Dent d; const bool meets=Meets(o.rims[r],p,o.reach,b); if(Dented(o.rims[r],p,old,b,d)) std::printf("            ring %d (%.2f-%.2f) raakt %d nu %.2f was %.2f | top-z %.2f vloer %.2f land %.2f deck %d\n",r,o.rims[r].low,o.rims[r].high,int(meets),d.deep,d.was,b.top-p.z,g.Floor(qx,qy,p.z+.3)-p.z,Surface(qx,qy)-p.z,int(b.deck)); }
+        }
         if(poking>.3 && wall>=0) { const Block& at=g.walls[size_t(wall)]; std::snprintf(text,sizeof text,"%.2f m in blok %.2f %.2f half %.2f %.2f van %.2f tot %.2f",poked,at.x,at.y,at.halfX,at.halfY,at.low,at.top); Report("steekt ergens in (rit)",text); poking=0.; }
     } else { poking=poked=0.; gave=0.; }
     // Below the ground: not in a tunnel, a pool, the sea or under a bridge.
@@ -763,7 +767,7 @@ void Spots(const Game& world)
     }
     // Round the mouth of every tunnel, on foot and in a car, from everywhere to everywhere: no lift up the hill.
     {
-        int tries=0,lifted=0; double most=0.; Dice dice(5);
+        int tries=0,lifted=0; double most=0.,sunk=0.; Dice dice(5);
         for(const RailSpan& r:RailSpans()) if(r.on==Footing::Tunnel) for(int end=0;end<2;end++) for(int k=0;k<40;k++) {
             const double along=dice.R(-16.,12.),side=dice.R(-13.,13.),head=dice.R(-Pi,Pi);
             const RailPoint a=RailAt(end?r.to-along:r.from+along);
@@ -785,12 +789,14 @@ void Spots(const Game& world)
                     step=now-was;
                     if(step>.8) std::printf("  mouth at %.1f %.1f, %s heading %.2f: after %.2f s from %.2f %.2f %.2f to %.2f %.2f %.2f, land %.2f and %.2f\n",a.x,a.y,k%2?"car":"on foot",head,t,old.x,old.y,old.z,q.x,q.y,q.z,Surface(old.x,old.y),Surface(q.x,q.y));
                 }
+                // Nor does he sink through the ground that is drawn beside the vault.
+                double s=0.,off=0.,rails=0.; if(const double lid=RailLid(q.x,q.y); !(k%2) && lid>-1.e8 && RailNear(q.x,q.y,13.,s,off,rails) && std::abs(off)>5.2 && q.z>rails+2.) sunk=std::max(sunk,lid-q.z);
                 old=q; was=now;
             }
             lifted+=step>.8; most=std::max(most,step);
         }
-        std::snprintf(text,sizeof text,"%d of %d times lifted at once, the most %.2f m",lifted,tries,most);
-        Check(tries>150 && lifted==0,"the mouths of the tunnels",text);
+        std::snprintf(text,sizeof text,"%d of %d times lifted at once, the most %.2f m; on foot at most %.2f m under the ground beside a vault",lifted,tries,most,sunk);
+        Check(tries>150 && lifted==0 && sunk<.5,"the mouths of the tunnels",text);
     }
     // Onto the furniture: he stands on it and does not sink into it.
     {
@@ -832,7 +838,7 @@ void Spots(const Game& world)
     {
         struct At { double x,y; bool sea; };
         int tries=0,in=0,none=0; double most=0.,slowest=0.; std::string where;
-        for(const At& at:{At{2143.,17.,false},{-698.,534.,false},{-699.,580.,false},{-584.,100.,false},{2185.,598.,false},{-274.,538.,true},{-415.,128.,true},{-397.,593.,true},{2123.,377.,true},{-243.,650.,true}})
+        for(const At& at:{At{2143.,17.,false},{-698.,534.,false},{-699.,580.,false},{at::KX(-584.),at::KY(100.),false},{2185.,598.,false},{-274.,538.,true},{-415.,128.,true},{-397.,593.,true},{2123.,377.,true},{-243.,650.,true}})
             for(const char* id:at.sea?std::vector<const char*>{"SeaRay","Ferry","Vikingschip"}:std::vector<const char*>{"AW139","Boeing747","Luchtschip","Schoolbus"}) for(const double yaw:{.4,2.2}) {
                 Game g(world);
                 Put(g,id,at.x,at.y,at.sea?0.:g.Floor(at.x,at.y,Surface(at.x,at.y)+.3),yaw); g.Step(Control{},dt);

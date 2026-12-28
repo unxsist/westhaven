@@ -119,10 +119,10 @@ void FIslandBuilder::People()
     Mill(CircuitX-60.,CircuitY+40.,60.,18.,30,.3,EFigure::Town,Luck); Mill(CircuitX-10.,CircuitY+72.,40.,8.,8,0.,EFigure::Crew,Luck);
     Mill(CastleX,CastleY,30.,30.,16,.4,EFigure::West,Luck);
     Mill(SummitX+6.,SummitY-32.,24.,7.,6,.3,EFigure::Town,Luck); Mill(SummitX-2.,SummitY+30.,20.,6.,5,.4,EFigure::Travel,Luck);
-    for(int i=0;i<16;i++) { const double X=-1400.+i*41.; if(Roomy(X,116.5,.8)) Pawn->AddFolk(i%2?EFigure::Kids:EFigure::Town,i*3,X,116.5,Height(X,116.5)+.05,-90.,0.,i%3==0); }
+    for(int i=0;i<16;i++) { const double X=at::PX(-1400.+i*41.),Y=at::PY(116.5); if(Roomy(X,Y,.8)) Pawn->AddFolk(i%2?EFigure::Kids:EFigure::Town,i*3,X,Y,Height(X,Y)+.05,-90.,0.,i%3==0); }
     for(int i=0;i<5;i++) Pawn->AddFolk(EFigure::Crew,i,BoomX-8.+i*4.,BoomY-118.,Z+.04,90.,0.,i%2==0);
     // Travellers at the airport, gardeners and dogs in between, and ducks on the water.
-    for(int i=0;i<10;i++) { const double X=-392.+i*9., Y=-34.; if(Roomy(X,Y,.8)) Stroll({X,Y},{X+12.,Y},Height(X,Y)+.06,EFigure::Travel,i); }
+    for(int i=0;i<10;i++) { const double X=at::VX(-292.+i*9.), Y=at::VY(-40.); if(Roomy(X,Y,.8)) Stroll({X,Y},{X+12.,Y},Height(X,Y)+.06,EFigure::Travel,i); }
     for(const Lake& L:Lakes) for(int i=0;i<22;i++) {
         const double A=i*.61, X=L.x+FMath::Cos(A)*L.rx*(.86-.05*(i%3)), Y=L.y+FMath::Sin(A)*L.ry*(.84-.05*(i%3));
         if(Terrain(X,Y)<-.6) Pawn->Folk[Pawn->AddFolk(EFigure::Duck,0,X,Y,.02,i*47.,9.,true)].bDeck=true;

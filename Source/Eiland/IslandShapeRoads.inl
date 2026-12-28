@@ -5,8 +5,8 @@ constexpr double Free=-99.,Join=-88.;
 struct Route { const char* id; const char* name; double half,speed,gap,offset; int rank; bool loop; std::vector<Waypoint> through; };
 struct Spanning { const char* way; double x0,y0,x1,y1,least; const char* name; int look; };   // least: the deck lies at least this high
 #include "IslandFoundRoads.inl"
-// The road over the hill behind the airfield lies where it always lay: drawn by hand, not found.
-inline Route Hillside() { return {"heuvel","De heuvelweg",5,13.4,140,2.38,1,false,{{-500,-90,3},{-440,-123,Free},{-380,-169,Free},{-320,-229,Free},{-260,-291,Free},{-200,-334,Free},{-140,-347,Free},{-80,-332,Free},{-20,-305,Free},{40,-282,Free},{100,-267,Free},{160,-253,Free},{220,-221,Free},{280,-165,Free},{340,-90,3}}}; }
+// The road over the hill lies where it always lay (its feet since 27 December on the road through the valley): drawn by hand, not found.
+inline Route Hillside() { return {"heuvel","De heuvelweg",5,13.4,140,2.38,1,false,{{-478,-118,Join},{-467,-136,10.0},{-430,-153,Free},{-378,-179,Free},{-320,-229,Free},{-260,-291,Free},{-200,-334,Free},{-140,-347,Free},{-80,-332,Free},{-20,-305,Free},{40,-282,Free},{100,-267,Free},{160,-253,Free},{220,-221,Free},{268,-182,Free},{318,-142,Join}}}; }
 // Round the village: the road from the islets, the one to the rockets and the lane to the square all come together in it.
 inline Route Rondweg() { return {"rondweg","Rondweg Zonnedorp",5.5,12,150,2.6,1,true,{{2330,2108,3},{2412,2112,3},{2474,2145,3},{2507,2205,3},{2514,2285,3},{2492,2340,3},{2436,2379,3},{2350,2390,3},{2262,2379,3},{2207,2332,3},{2189,2268,3},{2200,2190,3},{2250,2132,3}}}; }
 // From the jetty of the Giants' Rock round the point and through the gully up to the meadows on top: without it he stands at the foot of the cliffs. As steep as he can walk.

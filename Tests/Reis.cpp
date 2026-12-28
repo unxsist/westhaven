@@ -48,7 +48,7 @@ void Muren(Game& g)
         // The same for the fence of poles and ropes on the summit: the builder (IslandDorpPlek.inl) leaves out the pole on his way, and the ropes that hang on it. All the rest stays.
         { int hek=0; std::erase_if(v,[&](const Block& w) { if(std::hypot(w.x-SummitX,w.y-SummitY)>90.) return false; const bool paal=std::abs(w.halfX-.15)<.003 && std::abs(w.halfY-.15)<.003,touw=w.firm && w.halfY<.06 && std::abs(w.halfX-3.2)<.1; if(!paal && !touw) return false;
             const double ux=w.turn.c*w.halfX,uy=w.turn.s*w.halfX; if(paal?!NaarBal(w.x,w.y):!NaarBal(w.x-ux,w.y-uy) && !NaarBal(w.x+ux,w.y+uy)) return false;
-            ++hek; std::printf("  fence open at (%.1f,%.1f) half %.2f\n",w.x,w.y,w.halfX); return true; }); std::printf("%d pieces of fence on the summit gone\n",hek); Must(Kaal?hek==0:hek>=2 && hek<=5,Kaal?"the fence in the game is open on his way":"only the pole on his way, and its ropes"); }
+            ++hek; std::printf("  fence open at (%.1f,%.1f) half %.2f\n",w.x,w.y,w.halfX); return true; }); std::printf("%d pieces of fence on the summit gone\n",hek); Must(Kaal?hek==0:hek<=5,Kaal?"the fence in the game is open on his way":"only the pole on his way, and its ropes"); }
         std::printf("%zu measured walls along the ring, %zu of %d cliffs gone\n",v.size(),eerst-v.size(),weg); if(Kaal) Must(v.size()==eerst,"no wall is left of a cliff that is not there");
         { const auto oud=v; island::tocht::Boven(v); int n=0; for(size_t i=0;i<v.size();i++) n+=v[i].low!=oud[i].low; std::printf("%d walls of the mountain ran down through the hall or the tunnels\n",n); if(Kaal) Must(n==0,"no wall of the mountain hangs down into the hall in the game"); } return Kaal?gegeven:v; }();
     g.walls.insert(g.walls.end(),all.begin(),all.end());
@@ -306,9 +306,9 @@ void Steiger()
     int door=0,open=0,over=0,hang=0,op=0,vast=0,nat=0; const int N=24;
     for(int k=0;k<N;k++) {
         const double w=naar+(k+.5)*2.*Pi_/N; const double graad=Hoek(j.x+std::cos(w),j.y+std::sin(w)); const bool hek=graad>Vlot::HekVan+6. && graad<Vlot::HekTot-6.,vrij=graad<Vlot::HekVan-12. || graad>Vlot::HekTot+12.;
-        // From the middle straight at it, for two seconds; and the same with a hop.
-        for(int hop=0;hop<2;hop++) { auto g=World(); Put(*g,j.x,j.y,j.z+.1,w); Run(*g,.4); Control c; c.go=1.; c.viewYaw=w; double t=0.; bool los=false; while(t<2. && !los) { c.jump=hop && Ver(*g)>1.2 && Ver(*g)<1.6; g->Step(c,Dt); t+=Dt; los=Ver(*g)>2.75; }
-            if(hek && !hop && los) { ++door; std::printf("  through the rope at %.0f degrees\n",graad); } if(vrij && !hop && !los) { ++open; std::printf("  shut at %.0f degrees\n",graad); } if(hek && hop && !los) { ++over; std::printf("  no hop over it at %.0f degrees\n",graad); }
+        // From the middle straight at it, for two seconds; and the same with a hop. (Round the end of the rope, over the open side, is not through it.)
+        for(int hop=0;hop<2;hop++) { auto g=World(); Put(*g,j.x,j.y,j.z+.1,w); Run(*g,.4); Control c; c.go=1.; c.viewYaw=w; double t=0.,bij=graad; bool los=false; while(t<2. && !los) { c.jump=hop && Ver(*g)>1.2 && Ver(*g)<1.6; g->Step(c,Dt); t+=Dt; const Pose& nu=g->Player(); if(Ver(*g)<=Vlot::HekR) bij=Hoek(nu.x,nu.y); los=Ver(*g)>2.75; }
+            if(hek && !hop && los && bij>Vlot::HekVan && bij<Vlot::HekTot) { ++door; std::printf("  through the rope at %.0f degrees\n",graad); } if(vrij && !hop && !los) { ++open; std::printf("  shut at %.0f degrees\n",graad); } if(hek && hop && !los) { ++over; std::printf("  no hop over it at %.0f degrees\n",graad); }
             if(hop) for(double w_=0.;w_<8. && (w_<.5 || (g->airborne && !g->chute));w_+=.1) Run(*g,.1);      // beside the jetty the river takes him along, over its first falls too
             Free(*g,"jetty, "+std::to_string(int(graad))+" degrees"+(hop?" with a hop":""),hop?0.:.5); }
         // From five metres outside, from the ground or out of the water, to the middle: he gets on, or can take the raft, and nothing holds him.

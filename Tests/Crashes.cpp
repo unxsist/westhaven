@@ -152,10 +152,10 @@ static void traffic() {
 
 static void walls() {      // on the level ground of the old middle: where the city was the land goes up and down now
     Game g;
-    g.walls.push_back({-1100.,62.,200.,1.,12.});   // a long wall along x, its face at y=61
+    g.walls.push_back({at::PX(-1100.),at::PY(62.),200.,1.,12.});   // a long wall along x, its face at y=61
     Control go; go.go=1.;
     // A shallow angle: slide along it without losing much.
-    seat(g,"Sport",-1200.,57.4,.25,40.);      // close to it: from further away he is led along it before he ever touches it
+    seat(g,"Sport",at::PX(-1200.),at::PY(57.4),.25,40.);      // close to it: from further away he is led along it before he ever touches it
     bool scraped=false;
     double far=-1e9;
     for(int i=0;i<90;i++) {
@@ -164,37 +164,37 @@ static void walls() {      // on the level ground of the old middle: where the c
         far=std::max(far,g.Player().y);
     }
     need(scraped,"grazing a wall throws sparks");
-    need(far<61.,"the wall holds",far);
-    need(g.Player().speed>28. && g.Player().x>-1160.,"and he slides on along it",g.Player().speed,g.Player().x);
+    need(far<at::PY(61.),"the wall holds",far);
+    need(g.Player().speed>28. && g.Player().x>at::PX(-1160.),"and he slides on along it",g.Player().speed,g.Player().x);
     need(g.crash.condition[Garage]>.7,"a graze is no disaster",g.crash.condition[Garage]);
     // Straight on: a bounce, and damage that heals.
-    seat(g,"Sport",-1100.,37.,1.5708,30.);
+    seat(g,"Sport",at::PX(-1100.),at::PY(37.),1.5708,30.);
     for(int i=0;i<60;i++) g.Step({},1./60.);
     const double worn=g.crash.condition[Garage];
     need(worn<.85 && worn>.2,"one hard crash dents it",worn);
-    need(g.Player().y<58.,"he bounced off",g.Player().y);
+    need(g.Player().y<at::PY(58.),"he bounced off",g.Player().y);
     for(int i=0;i<60*20;i++) g.Step({},1./60.);
     need(g.crash.condition[Garage]>.99,"and it heals",g.crash.condition[Garage]);
     // Driving gently against it does nothing at all.
-    seat(g,"Sport",-1100.,56.,1.5708,4.);
+    seat(g,"Sport",at::PX(-1100.),at::PY(56.),1.5708,4.);
     for(int i=0;i<30;i++) g.Step({},1./60.);
     need(g.crash.condition[Garage]==1.,"a bump does no damage");
     // With the throttle down he never stays stuck: nose first into the end of a building.
     for(double yaw:{0.,.26,-.26,.02}) for(double off:{0.,4.,-4.}) {
         Game h;
-        h.walls.push_back({-1090.,62.,10.,6.,12.});
-        seat(h,"Sport",-1106.,62.+off,yaw,8.);
-        double most=-1e9;
-        for(int i=0;i<60*12;i++) { h.Step(go,1./60.); most=std::max(most,h.Player().x); }
-        need(most>-1070. || std::hypot(h.Player().x+1090.,h.Player().y-62.)>60.,"he swings clear of a wall by himself",yaw,off);      // past it, or away from it
+        h.walls.push_back({at::PX(-1090.),at::PY(62.),10.,6.,12.});
+        seat(h,"Sport",at::PX(-1106.),at::PY(62.)+off,yaw,8.);
+        double most=-1e9,away=0.;      // how far he got from it at any moment: there is sea in the south, and who drives into that is put back towards the wall
+        for(int i=0;i<60*12;i++) { h.Step(go,1./60.); most=std::max(most,h.Player().x); away=std::max(away,std::hypot(h.Player().x-at::PX(-1090.),h.Player().y-at::PY(62.))); }
+        need(most>at::PX(-1070.) || away>60.,"he swings clear of a wall by himself",yaw,off);      // past it, or away from it
     }
     std::puts("PASS  crash: sliding along walls, dents and healing");
 }
 
 static void bang() {
     Game g;
-    g.walls.push_back({-1100.,92.,60.,2.,12.});
-    seat(g,"Sport",-1100.,62.,1.5708,20.);
+    g.walls.push_back({at::PX(-1100.),at::PY(92.),60.,2.,12.});
+    seat(g,"Sport",at::PX(-1100.),at::PY(62.),1.5708,20.);
     g.crash.condition[Garage]=.05;
     int beeps=0,blasts=0,ejected=0,fresh=0;
     double fuse=-1.,flew=0.,back=-1.;
@@ -227,7 +227,7 @@ static void bang() {
 }
 
 // Fly down onto level ground in every way a child might.
-static bool landing(const char* id,const Control& c,double height,double speed,double yaw=0.,double x=-1085.,double y=62.) {
+static bool landing(const char* id,const Control& c,double height,double speed,double yaw=0.,double x=at::PX(-1400.),double y=at::PY(62.)) {          // a dive takes 600 metres: from one end of the park to the other
     Game g;
     seat(g,id,x,y,yaw,0.);
     g.fleet[Garage]={x,y,Ground+height,yaw,0.,0.,speed,0.};
@@ -248,7 +248,7 @@ static void landings() {
         need(landing(id,gentle,60.,50.),"a gentle descent is fine");
         need(landing(id,red,150.,50.),"holding only the red button is fine");
         need(!landing(id,dive,150.,50.),"a full dive with the throttle open goes bang");
-        need(!landing(id,plummet,150.,50.),"and on the turbo too");
+        need(!landing(id,plummet,100.,50.),"and on the turbo too");
     }
     for(const char* id:{"Chopper"}) {
         need(landing(id,red,80.,0.),"a helicopter may come down as fast as it can");
@@ -256,9 +256,9 @@ static void landings() {
     }
     // Into a building: hard is a bang, brushing past is not.
     Game g;
-    g.walls.push_back({-1000.,62.,20.,20.,400.});
-    seat(g,"Plane",-1300.,62.,0.,0.);
-    g.fleet[Garage]={-1200.,62.,43.,0.,0.,0.,55.,0.}; g.airborne=true; g.hold=43.;
+    g.walls.push_back({at::PX(-1000.),at::PY(62.),20.,20.,400.});
+    seat(g,"Plane",at::PX(-1300.),at::PY(62.),0.,0.);
+    g.fleet[Garage]={at::PX(-1200.),at::PY(62.),43.,0.,0.,0.,55.,0.}; g.airborne=true; g.hold=43.;
     Control go; go.go=1.;
     int bangs=0;
     for(int i=0;i<60*12 && g.active==Garage;i++) g.Step(go,1./60.);
@@ -270,10 +270,10 @@ static void landings() {
     // However far the parachute took him, the new ride comes to him: next to him, not on top of him.
     for(const char* id:{"Plane","Liner","Cessna172","Boeing747","Chopper","Sport"}) {
         Game far;
-        seat(far,id,-1300.,62.,0.,0.);
+        seat(far,id,at::PX(-1300.),at::PY(62.),0.,0.);
         const double half=std::max(far.Ride(Garage).length,far.Ride(Garage).width)*.5;
         far.crash.Boom(far);
-        far.fleet[Foot]={-900.,62.,Surface(-900.,62.)}; far.airborne=false;
+        far.fleet[Foot]={at::PX(-900.),at::PY(62.),Surface(at::PX(-900.),at::PY(62.))}; far.airborne=false;
         for(int i=0;i<60*10 && far.crash.lost>=0;i++) far.Step({},1./60.);
         const double away=std::hypot(far.fleet[Garage].x-far.fleet[Foot].x,far.fleet[Garage].y-far.fleet[Foot].y);
         need(far.crash.lost<0 && away<half+12. && away>half*.8,"the new ride waits beside him",away,half);
@@ -283,10 +283,10 @@ static void landings() {
 
 static void barrels() {
     Game g;
-    for(int i=0;i<8;i++) g.AddBarrel(-1000.+i*5.,62.+(i%2)*2.);
-    g.AddBarrel(-900.,62.);                              // too far to be part of it
-    const int crate=g.AddProp(Toy::Box,-1002.,66.);
-    seat(g,"Sport",-1030.,62.,0.,30.);
+    for(int i=0;i<8;i++) g.AddBarrel(at::PX(-1000.+i*5.),at::PY(62.+(i%2)*2.));
+    g.AddBarrel(at::PX(-900.),at::PY(62.));                              // too far to be part of it
+    const int crate=g.AddProp(Toy::Box,at::PX(-1002.),at::PY(66.));
+    seat(g,"Sport",at::PX(-1030.),at::PY(62.),0.,30.);
     Control go; go.go=1.;
     double first=-1.,last=-1.;
     for(int i=0;i<60*6;i++) {
@@ -300,8 +300,8 @@ static void barrels() {
     need(g.props[crate].moved,"loose things are blown about");
     // On foot a barrel just rolls.
     Game w;
-    w.AddBarrel(-1000.,62.);
-    w.fleet[Foot]={-1003.,62.,Ground,0.};
+    w.AddBarrel(at::PX(-1000.),at::PY(62.));
+    w.fleet[Foot]={at::PX(-1003.),at::PY(62.),Ground,0.};
     Control run; run.go=1.; run.boost=true;
     for(int i=0;i<90;i++) w.Step(run,1./60.);
     need(w.crash.blasts==0 && w.props[0].moved,"walking into one is harmless");
@@ -310,27 +310,27 @@ static void barrels() {
 
 static void scenery() {
     Game g;
-    g.walls.push_back({-1000.,62.,.5,3.,4.});
-    const int post=g.crash.AddFrail(Brittle::Lamp,-1040.,62.,Ground,8.,.15);
-    const int fence=g.crash.AddFrail(Brittle::Barrier,-1000.,62.,Ground,.9,.3,.3,1.6,0);
+    g.walls.push_back({at::PX(-1000.),at::PY(62.),.5,3.,4.});
+    const int post=g.crash.AddFrail(Brittle::Lamp,at::PX(-1040.),at::PY(62.),Ground,8.,.15);
+    const int fence=g.crash.AddFrail(Brittle::Barrier,at::PX(-1000.),at::PY(62.),Ground,.9,.3,.3,1.6,0);
     Control go; go.go=1.;
-    seat(g,"Sport",-1070.,62.,0.,30.);
+    seat(g,"Sport",at::PX(-1070.),at::PY(62.),0.,30.);
     for(int i=0;i<150;i++) g.Step(go,1./60.);
     need(g.crash.frails[post].down,"a lamp post goes over");
     need(std::abs(g.crash.frails[post].tilt-1.5708)<.2,"and lies flat along the way he went",g.crash.frails[post].tilt);
     need(g.crash.frails[fence].down && g.walls[0].top<0.,"a barrier gives way, and its wall with it");
-    need(g.Player().x>-995. && g.Player().speed>20.,"he drove straight through",g.Player().x,g.Player().speed);
+    need(g.Player().x>at::PX(-995.) && g.Player().speed>20.,"he drove straight through",g.Player().x,g.Player().speed);
     need(g.crash.condition[g.active]==1.,"without damage");
     // Standing again a minute later, when he is gone.
-    g.fleet[g.active]={-300.,62.,Ground};
+    g.fleet[g.active]={at::VX(-300.),at::VY(62.),Ground};
     for(int i=0;i<60*70;i++) g.Step({},1./60.);
     need(!g.crash.frails[post].down && !g.crash.frails[fence].down && g.walls[0].top==4.,"everything stands again");
     // Slowly, the barrier just stops him.
-    seat(g,"Sport",-1012.,62.,0.,5.);
+    seat(g,"Sport",at::PX(-1012.),at::PY(62.),0.,5.);
     for(int i=0;i<60;i++) { g.fleet[g.active].speed=std::min(g.fleet[g.active].speed,5.); g.Step(go,1./60.); }
-    need(!g.crash.frails[fence].down && g.Player().x<-1001.,"at walking pace it holds",g.Player().x);
+    need(!g.crash.frails[fence].down && g.Player().x<at::PX(-1001.),"at walking pace it holds",g.Player().x);
     // A restart puts everything back at once.
-    seat(g,"Sport",-1030.,62.,0.,30.);
+    seat(g,"Sport",at::PX(-1030.),at::PY(62.),0.,30.);
     for(int i=0;i<90;i++) g.Step(go,1./60.);
     need(g.crash.frails[fence].down,"down again");
     g.Restart();
@@ -358,11 +358,11 @@ static void caps() {
     roads.Build();
     Game g;
     g.crash.roads=&roads;
-    seat(g,"Sport",100.,-200.,0.,0.);
+    seat(g,"Sport",850.,-60.,0.,0.);        // beside the foot of the great bridge
     size_t most=0;
     int bits=0;
     for(int n=0;n<14;n++) {
-        g.crash.Blast(g,-600.+n*36.,-90.,Ground+.5,1.6);
+        g.crash.Blast(g,900.+n*36.,-90.,Crossing(900.+n*36.)+.5,1.6);
         for(int i=0;i<20;i++) {
             g.Step({},1./60.);
             roads.Step(1./60.,g.Player(),false,false);
@@ -387,7 +387,7 @@ static void caps() {
 // A call goes on when the ride blows up half way.
 static void duty() {
     Game g;
-    g.fleet[Foot]={-1085.,62.,Ground,0.};
+    g.fleet[Foot]={at::PX(-1085.),at::PY(62.),Ground,0.};
     g.Summon(PickModel({"Politie","PoliceSuv"}));
     Control horn; horn.horn=true;
     g.Step(horn,1./60.);
@@ -429,7 +429,7 @@ static void opening() {
         g.crash.roads=&roads;
         for(double t=0.;t<wait;t+=1./30.) roads.Step(1./30.,g.Player(),true,false);
         g.active=Rally;
-        g.fleet[Rally]={-553.,0.,3.};
+        g.fleet[Rally]={at::VX(-553.),at::VY(0.),3.};
         Control go; go.go=1.;
         for(int i=0;i<30*9 && !g.didJump;i++) { roads.Step(1./30.,g.Player(),false,false); g.Step(go,1./30.); }
         need(g.didJump,"the first run reaches the jump",wait,g.Player().x);

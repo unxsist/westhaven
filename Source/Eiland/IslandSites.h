@@ -55,8 +55,14 @@ inline constexpr Shift boerderij=Of("boerderij"),racebaan=Of("racebaan"),strand=
     goudstad=Of("goudstad"),winterdorp=Of("winterdorp"),top=Of("top"),meerhaven=Of("meerhaven"),meereiland1=Of("meereiland1"),
     meereiland2=Of("meereiland2"),lagunehaven=Of("lagunehaven"),laguneeiland1=Of("laguneeiland1"),laguneeiland2=Of("laguneeiland2"),
     kartbaan=Of("kartbaan"),vulkaan=Of("vulkaan"),vulkaanstrand=Of("vulkaanstrand"),kasteel=Of("kasteel"),waterval=Of("waterval"),dinoeiland=Of("dinoeiland"),
-    schateiland=Of("schateiland"),booreiland=Of("booreiland"),vliegveld=Of("vliegveld");
-// The airfield in old coordinates. (Workshop eilanden has the same two lines beside those of the other places that move: when both meet, take theirs.)
+    schateiland=Of("schateiland"),booreiland=Of("booreiland"),
+    stadion=Of("stadion"),stuntpark=Of("stuntpark"),kermis=Of("kermis"),vliegveld=Of("vliegveld"),zandbak=Of("zandbak");      // the middle, since 27 December
+// Short names for these four, whose files are full of old coordinates (Tools/land/verzet.py writes them): S the stadium, P the stunt park, K the fair, V the airfield.
+constexpr double SX(double x) { return stadion.X(x); }   constexpr double SY(double y) { return stadion.Y(y); }
+constexpr double PX(double x) { return stuntpark.X(x); } constexpr double PY(double y) { return stuntpark.Y(y); }
+constexpr double KX(double x) { return kermis.X(x); }    constexpr double KY(double y) { return kermis.Y(y); }
 constexpr double VX(double x) { return vliegveld.X(x); } constexpr double VY(double y) { return vliegveld.Y(y); }
+// The old ship on the bottom of the bay that Flip swims to. It lay where the fair island is now; the story (IslandStory.cpp) and the drawn ship (IslandTale.inl) both ask here.
+inline constexpr double WrakX=-360., WrakY=1400.;
 }
 }

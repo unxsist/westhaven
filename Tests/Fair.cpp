@@ -135,7 +135,7 @@ int main()
         int most=0,least=99;
         for(int game=0;game<40;game++) {
             stand(Treats::Throwing,1.4+(game%4)*.4); const int had=t.wins; int threw=t.throws; double time=0.;
-            while(t.wins==had && time<40.) { press(); for(int i=0;i<60;i++) { g->Step(c,dt); for(const auto& can:t.cans) Check(std::isfinite(can.x) && can.z>Park::Ground && can.z<9. && std::abs(can.x+587.8)<2.6 && std::abs(can.y-73.5)<2.4,"a can flew out of the stall","cans",can.x,can.y); } time+=1.; }
+            while(t.wins==had && time<40.) { press(); for(int i=0;i<60;i++) { g->Step(c,dt); for(const auto& can:t.cans) Check(std::isfinite(can.x) && can.z>Park::Ground && can.z<9. && std::abs(can.x-at::KX(-587.8))<2.6 && std::abs(can.y-at::KY(73.5))<2.4,"a can flew out of the stall","cans",can.x,can.y); } time+=1.; }
             threw=t.throws-threw; most=std::max(most,threw); least=std::min(least,threw);
             Check(t.wins==had+1 && t.holds==Treats::Teddy,"no bear","cans",game,threw);
             for(int i=0;i<60*5;i++) g->Step(c,dt);

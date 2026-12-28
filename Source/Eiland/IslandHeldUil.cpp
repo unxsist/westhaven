@@ -79,9 +79,8 @@ bool Kern::Haak(Game& g,bool ver)
     haakrust=std::max(haakrust,.18); return false;
 }
 
-double Kern::Licht(const Game& g) const
+double Kern::Licht(const Game& g,const V& p,double aan)
 {
-    if(pak!=Pak::Nachtuil) return 0.;
-    const Pose& p=g.fleet[Foot]; const double nacht=1.-g.weather.Daylight(),diep=InTunnel(p.x,p.y,p.z) || Terrain(p.x,p.y)>p.z+2.5?1.:0.; return std::max(Zacht((nacht-.25)/.6),diep)*Zacht(aan/1.2);
+    const double nacht=1.-g.weather.Daylight(),diep=InTunnel(p.x,p.y,p.z) || Terrain(p.x,p.y)>p.z+2.5?1.:0.; return std::max(Zacht((nacht-.25)/.6),diep)*Zacht(aan/1.2);
 }
 }

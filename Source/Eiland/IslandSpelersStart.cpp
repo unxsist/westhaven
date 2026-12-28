@@ -67,12 +67,14 @@ int wie::Asked()
 {
     FScopeLock On(&Lock);
     const auto All=Book().All(); const auto Has=[&](int Id) { return Id==sp::Papa || std::find(All.begin(),All.end(),Id)!=All.end(); };
-    int Id=sp::Nobody; if(FParse::Value(FCommandLine::Get(),TEXT("Speler="),Id) && Has(Id)) return Id;
+    int Id=sp::Nobody;
     if(bank::On()) {
         // Half a screen that chose somebody else a moment ago and was started again by "Samen spelen".
         const FString File=Asks(Side()); FString Text; const double Old=(FDateTime::UtcNow()-IFileManager::Get().GetTimeStamp(*File)).GetTotalSeconds();
         if(FFileHelper::LoadFileToString(Text,*File,FFileHelper::EHashOptions::None,FILEREAD_Silent)) { IFileManager::Get().Delete(*File,false,true,true); if(Old<180. && Has(FCString::Atoi(*Text))) return FCString::Atoi(*Text); }
     }
+    // And what "Samen spelen" says every time it starts this half comes after that (-Speler=, IslandSpelersErbij.cpp).
+    if(FParse::Value(FCommandLine::Get(),TEXT("Speler="),Id) && Has(Id)) return Id;
     // A game that nobody sits in front of has nobody to choose either (-IslandWie: the test that does choose).
     const TCHAR* Words=FCommandLine::Get();
     if((FParse::Param(Words,TEXT("unattended")) || FParse::Param(Words,TEXT("IslandPlay")) || FParse::Param(Words,TEXT("IslandNoWake"))) && !FCString::Stristr(Words,TEXT("-IslandWie"))) {
@@ -120,8 +122,19 @@ void wie::Write(const FString& Text)
     bSaid=!bGood;
 }
 void wie::Note() { FScopeLock On(&Lock); if(Now!=sp::Nobody) Book().Note(Now); }
+// For the photographs (-IslandBroers): four of them, and nobody of these exists.
+namespace { const std::vector<sp::Card>& Verzonnen()
+{
+    static const std::vector<sp::Card> All=[] {
+        std::vector<sp::Card> Out; if(!wie::Verzin()) return Out;
+        for(int i=0;i<3;i++) { sp::Card C=sp::CardOf(sp::Fresh((i*2+1)%sp::Children,(i*2+2)%sp::Tints),i+1); C.stars=100+i*37; C.when=100-i; Out.push_back(C); }
+        sp::Card C=sp::CardOf("",sp::Papa); C.look.grown=1; C.look.head=7; C.look.top=6; Out.push_back(C); return Out;
+    }(); return All;
+} }
+bool wie::Verzin() { static const bool bOn=FParse::Param(FCommandLine::Get(),TEXT("IslandBroers")); return bOn; }
 void wie::Fill(FWieScherm& W)
 {
+    if(Verzin()) { W.Cards=Verzonnen(); W.bRoom=true; return; }
     FScopeLock On(&Lock);
     W.Cards=Book().Cards(Now); W.bBin=Book().Binned(); W.bRoom=Book().Room();
     // On the right half his father has a place from the first time on, also before he has a save.
@@ -131,7 +144,21 @@ void wie::Fill(FWieScherm& W)
     for(size_t i=0;i<W.Cards.size() && W.Cards[size_t(W.At)].taken;i++) W.At=(W.At+1)%int(W.Cards.size());      // not on somebody who sits in the other half
     Told();
 }
-bool wie::Mijn(sp::Card& C) { FScopeLock On(&Lock); if(Now==sp::Nobody) return false; for(const sp::Card& Each:Book().Cards(Now)) if(Each.id==Now) { C=Each; return true; } return false; }
+namespace { sp::Post& Bus() { static sp::Post All(sp::Real(),Book()); return All; } }
+bool wie::Geef(int Aan,const sp::Pakje& P) { FScopeLock On(&Lock); return Now!=sp::Nobody && Bus().Geef(Aan,P,sp::Stamp()); }
+wie::FPost wie::Post(const std::vector<sp::Pakje>& Had) { FPost Out; FScopeLock On(&Lock); if(Now==sp::Nobody) return Out; Out.Lies=Bus().Kijk(Now,Had); Out.Dank=Bus().Bedankt(Now); return Out; }
+void wie::Gelezen(const std::vector<sp::Pakje>& Had) { FScopeLock On(&Lock); if(Now!=sp::Nobody) Bus().Gelezen(Now,Had); }
+void wie::Dank(int Aan) { FScopeLock On(&Lock); if(Now!=sp::Nobody) Bus().Dank(Aan,Now); }
+bool wie::Kaart(int Id,sp::Card& C) { if(Verzin()) { for(const sp::Card& Each:Verzonnen()) if(Each.id==Id) { C=Each; return true; } return false; } FScopeLock On(&Lock); for(const sp::Card& Each:Book().Cards(Now)) if(Each.id==Id) { C=Each; return true; } if(Id!=sp::Papa) return false; C=sp::CardOf("",Id); C.look.grown=1; return true; }
+bool wie::Mijn(sp::Card& C) { if(Verzin()) { C=Verzonnen()[0]; return true; } FScopeLock On(&Lock); if(Now==sp::Nobody) return false; for(const sp::Card& Each:Book().Cards(Now)) if(Each.id==Now) { C=Each; return true; } return false; }
+bool wie::Broer(sp::Card& C)
+{
+    if(!Verzin() && Id()==sp::Nobody) return false;       // a run of the workshop: nobody plays
+    const int Beside=bank::Beside(); if(Beside>=0 && Beside!=sp::Papa && Kaart(Beside,C)) return true;
+    FWieScherm All; Fill(All); const int Me=Id(); bool bAny=false;
+    for(const sp::Card& Each:All.Cards) if(Each.id!=Me && Each.id!=sp::Papa && (!bAny || Each.when>C.when)) { C=Each; bAny=true; }
+    return bAny;
+}
 void wie::Taken(FWieScherm& W) { FScopeLock On(&Lock); for(sp::Card& C:W.Cards) C.taken=C.id!=Now && !Book().Claim(C.id); }
 bool wie::Away(int Id,const FString& Naam,int Kleur) { FScopeLock On(&Lock); const bool bGood=Book().Name(Id,Kleur,To(Naam)); Told(); return bGood; }
 bool wie::Remove(int Id) { FScopeLock On(&Lock); const bool bGood=Id!=Now && Book().Remove(Id,sp::Stamp()); Told(); return bGood; }
@@ -210,9 +237,16 @@ bool AIslandPilot::WieEerst()
     if(FParse::Param(FCommandLine::Get(),TEXT("WieKijk"))) { Wie=MakeShared<FWieScherm>(); bWie=true; Listen(); return true; }      // only pictures of the cards, no player and no disk (IslandSpelersTest.cpp)
     if(bTest) return false;
     wie::Open();
-    if(const int Id=wie::Asked(); Id!=sp::Nobody && wie::Take(Id)) return false;
+    if(const int Id=wie::Asked(); Id!=sp::Nobody && wie::Take(Id)) {
+        if(!bank::Wacht(0.)) return false;
+        // The other half is building: until it is far enough he sees his own card, large, on the painting.
+        Wie=MakeShared<FWieScherm>(); Wie->bFirst=true; bWie=true; wie::Fill(*Wie); Wie->Going=Id; Wie->Page=FWieScherm::EPage::Going; Listen();
+        for(size_t i=0;i<Wie->Cards.size();i++) if(Wie->Cards[i].id==Id) Wie->At=int(i);
+        if(auto* View=GetWorld()->GetGameViewport()) View->bDisableWorldRendering=true;
+        return true;
+    }
     Wie=MakeShared<FWieScherm>(); Wie->bFirst=true; bWie=true; wie::Fill(*Wie);
-    if(Wie->Cards.empty()) Wie->Page=FWieScherm::EPage::Kids;              // nobody yet: straight to the faces
+    if(Wie->Cards.empty() || FParse::Param(FCommandLine::Get(),TEXT("SpelerNieuw"))) Wie->Page=FWieScherm::EPage::Kids;              // nobody yet: straight to the faces
     Listen(); bPad=!bank::Keys() || bank::Pads();
     if(auto* View=GetWorld()->GetGameViewport()) View->bDisableWorldRendering=true;      // nothing to see behind the painting yet
     UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_WIE who plays? %d cards"),int(Wie->Cards.size()));
@@ -229,7 +263,8 @@ void AIslandPilot::WieWacht(double Real)
     W.Age+=Dt; W.PageAge+=Dt; W.NopeAge+=Dt; ButtonAge+=Dt;
     if(W.Page==FWieScherm::EPage::Going) {
         // His card comes forward for a moment; then the building starts, outside of the tick of the world, as it always did.
-        W.GoingAge+=Dt; if(W.GoingAge<.55 || W.bAway) return;
+        W.GoingAge+=Dt; if(W.GoingAge<.55 || W.bAway || bank::Wacht(W.GoingAge)) return;
+        if(W.GoingAge>1.) UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_BEURT waited %.1f s for the other half"),W.GoingAge-.55);
         W.bAway=true;
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this,[this](float) {
             if(auto* View=GetWorld()->GetGameViewport()) View->bDisableWorldRendering=false;
@@ -314,7 +349,7 @@ void AIslandPilot::Listen()
     });
 }
 // He goes while they are still being read (on the cards nobody waits for them): a TFuture does not wait when it is destroyed, so it is done here.
-void wie::HoorDicht() { if(Hearing.IsValid()) { Hearing.Wait(); Hearing.Reset(); } }
+void wie::HoorDicht() { KalmDicht(); PostDicht(); if(Hearing.IsValid()) { Hearing.Wait(); Hearing.Reset(); } }
 // They are there: from now on he can be heard. On the first screen that is as soon as they are ready (bWait false), else when the island is built.
 bool AIslandPilot::Heard(bool bWait)
 {

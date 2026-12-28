@@ -57,8 +57,7 @@ void Vrij1(V& p,V& v,double& worp,double wens,double draai,double dt);          
 
 struct Haken { std::vector<int> muren; std::vector<V> punten; double hoogst=-1.e9; void Zoek(const Game& g,const V& at,double koers,double minst); bool Beste(const Game& g,const V& vast,const V& om,double laag,double minst,V& haak) const; };
 
-struct Zeil { V a,b; double half=1.5,oud=0.,veer=9.; bool rond=false; };                         // a bouncy sheet between two posts, or round on the ground (a is its middle then)
-struct Stuk1 { V at; double dicht=0.; };                                                       // one piece of the iron suit on its way to him: 1 is closed
+struct Zeil { V a,b; double half=1.5,oud=0.,veer=9.; bool rond=false; int van=-1,kleur=-1; bool verteld=false; };                         // a bouncy sheet between two posts, or round on the ground (a is its middle then)
 
 // How he looks from outside in this picture: what his bones and his thread are drawn from (IslandHeldPose.inl, IslandHeldShow.cpp).
 struct Houding { int doet=0,pak=0,beurt=0; double sinds=0.,koers=0.,op=0.,langs=0.,hoek=0.,bank=0.,helling=0.,snel=0.,klapt=9.,boog=0.,ruimte=0.,lucht=0.,trekt=0.; V v,wand,haak; bool draad=false,strak=false,touw=false,knop=false; };      // haak: counted from his feet; ruimte: metres of air under him
@@ -110,10 +109,10 @@ struct Kern
     bool Haak(Game& g,bool ver);                                                                // the hook of the owl; ver: also when he has to look a little aside for it
     bool Paaltop(const Game& g,const V& p,double ver,V& top) const;                             // the top of a post, a lamp or a tree near p
     bool Boogje(const Game& g,const V& naar,double hoog,double duur,Doet dan,const V& weg,const V& buiten);
-    void Netten(Game& g,double dt); void Werp(Game& g); bool Veert(Game& g,const V& van,V& p,V& v1);
-    Stuk1 Stuk(int i) const; static constexpr int Stukken=15;
+    void Netten(Game& g,double dt); void Springt(Game& g,double dt); void Werp(Game& g); bool Veert(Game& g,const V& van,V& p,V& v1);
+    static double Sluit(double aan,int i); static constexpr int Stukken=15;                      // how far piece i of the iron suit is on him, so many seconds after he took it: 1 is shut
     Lens Kijkt(const Game& g) const;
     Houding Staat(const Game& g) const;
-    double Licht(const Game& g) const;                                                          // how much of his warm lantern the owl needs here: 0 by day, 1 in the night and under the ground
+    static double Licht(const Game& g,const V& p,double aan);                                    // how much of its warm lantern the owl needs there: 0 by day, 1 in the night and under the ground
 };
 }

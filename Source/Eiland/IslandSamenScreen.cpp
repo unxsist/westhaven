@@ -3,6 +3,7 @@
 #include "IslandSamenGame.h"
 #include "IslandPaint.h"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "Camera/CameraComponent.h"
 
 using namespace island;
@@ -163,7 +164,8 @@ void FSketch::SamenHeads() const
             if(Pawn->Game.company.host==i || Pawn->SamenSecret(i)) continue;
             const auto& N=B.Now;
             const bool bDrives=N.mode==samen::Mode::Ride;
-            const double Up=bDrives?FMath::Clamp(ModelAt(N.model).length*.34,1.5,6.)+.7:1.75, Far=FVector::Dist(B.Real*100.,Eye)*.01;
+            const double Maat=bDrives?1.:Pawn->Game.klein.Van(i), Bij=Maat>1.?Maat:Maat<.5?.3:1.;            // over the head of a giant, just over a mouse; and close by is further away with the one, nearer with the other
+            const double Up=bDrives?FMath::Clamp(ModelAt(N.model).length*.34,1.5,6.)+.7:Maat>1.?1.55*Maat+.2:Maat<1.?1.32*Maat+.43:1.75, Far=FVector::Dist(B.Real*100.,Eye)*.01;
             const FVector At=(B.Real+FVector(0.,0.,Up))*100.;
             const bool Front=FVector::DotProduct(At-Eye,Ahead)>30.;
             const FVector Flat=Front?Canvas->Project(At):FVector::ZeroVector; const FVector2D P(Flat.X/S,Flat.Y/S);
@@ -172,7 +174,7 @@ void FSketch::SamenHeads() const
             const bool Asleep=(N.flags&samen::Flag::Menu)!=0;
             if(Seen) {
                 // Close by he sees him anyway: then it steps back.
-                const double Alpha=B.Waves>0.?Shown:FMath::SmoothStep(5.,11.,Far)*Shown;
+                const double Alpha=B.Waves>0.?Shown:FMath::SmoothStep(5.,11.,Far/Bij)*Shown;
                 if(Alpha<.03) continue;
                 const double D=FMath::Clamp(50.-Far*.03,34.,48.), Y=P.Y-D*.62;
                 Stamp(Dash::Nav,P.X,Y+D*.60,16.,16.,Faded(White,Alpha),180.);
@@ -297,10 +299,10 @@ void FSketch::SamenBoard()
     const bool bTall=H>940.;
     const double Y=H*(bTall?.335:.44);
     if(!L.In()) {
-        // Nobody else in the house: two on the sofa, side by side on this screen. One press.
-        const bool Over=Spot(EAct::Sofa,0,X0,Y+6.,520.,430.); const double K=Lift(EAct::Sofa,0,Over,.03);
-        Card(X0,Y+6.,520.*K,430.*K,Over?Ink(0x2456c8,.98f):Ink(0x173780,.96f),44.); Sofa(X0,Y-34.,330.*K);
-        Card(X0,Y+168.,300.*K,66.*K,Over?Ink(0xffe763):Lemon,32.); Mark(Dash::Play::Go,X0-104.,Y+165.,58.+3.*Beat,58.+3.*Beat); Label(TEXT("Samen spelen"),X0+30.,Y+168.,26.,Navy,true,200.);
+        // Nobody else in the house: two on the sofa, side by side on this screen. Whoever comes along stands in the row; one press on his face.
+        const double K1=FMath::Clamp(H/900.,.8,1.3), B1=FMath::Min(330.,H*.36); const bool Over=Spot(EAct::Sofa,0,X0,H*.36,B1*1.5,B1*1.1); const double K=Lift(EAct::Sofa,0,Over,.03);
+        Card(X0,H*.36,B1*1.5*K,B1*1.12*K,Over?Ink(0x2456c8,.98f):Ink(0x173780,.96f),44.); Sofa(X0,H*.36-4.,B1*K);
+        if(Pawn->Erbij) ErbijRij(*Pawn->Erbij,X0,H*.36+B1*.56+104.*K1,K1*FMath::Min(1.,(W-60.)/((Pawn->Erbij->Cards.size()+1.)*126.*K1+80.)));
         Finger(); return;
     }
     if(!Who.Num()) {

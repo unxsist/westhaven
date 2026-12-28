@@ -4,6 +4,7 @@
 #include "IslandSamenGame.h"
 #include "IslandSamenBrug.h"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "IslandSamenHelft.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -73,10 +74,11 @@ void AIslandPilot::BrowseSamen(int Step,bool bYes,bool bBack,bool bClick)
     FSamen& S=*Samen;
     // On the sofa the press opens the book when it is open or chosen, else it begins.
     FString Program; const bool bSofa=!S.Book.bOpen && !S.Link.In() && !bank::On() && bank::Starter(Program);
-    if(((bClick && Target.Act==EAct::Sofa) || (bYes && bSofa)) && bank::StartTogether()) {
-        // This game keeps what he has and makes room; the starter waits for that, and opens two beside each other.
-        ButtonAge=0.; Sounds.Click(ESound::magic_sparkle,.6); Lore.SaveAge=9.; SaveProgress(); Globe.Veil.Fall(60.,60.);
-        FPlatformMisc::RequestExit(false); return;
+    if(bSofa && !Erbij) ErbijRoep();
+    if(bSofa && Erbij) {
+        // Who comes and sits beside him? One step along the faces, and one press (IslandSpelersErbij.cpp).
+        const bool bFace=bClick && Target.Act==EAct::ErbijKies; if(bFace) Erbij->At=Target.Value;
+        if(Step || bYes || bFace || (bClick && Target.Act==EAct::Sofa)) { ButtonAge=0.; ErbijKies(Step,bYes || bFace || (bClick && Target.Act==EAct::Sofa),false); return; }
     }
     if(S.Book.bOpen) {
         if(bClick && Target.Act==EAct::SamenPlak) { SamenPlak(Target.Value); return; }

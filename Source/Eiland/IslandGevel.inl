@@ -25,9 +25,10 @@ const char* FIslandBuilder::GevelFor(const FString& Old,double Wide,double Deep_
 {
     using namespace gevel;
     static const bool bOld=FParse::Param(FCommandLine::Get(),TEXT("GevelOud"));      // to photograph what stood there before
-    const FShape* Best=bOld?nullptr:Pick(*Old,Wide,Deep_,Where.X,Where.Y,Swapped,Behind_); if(!Best) return nullptr;
+    const FVector2D Stood=StoodAt(Where);
+    const FShape* Best=bOld?nullptr:Pick(*Old,Wide,Deep_,Stood.X,Stood.Y,Swapped,Behind_); if(!Best) return nullptr;
     if(!Stock(FString(TEXT("gevel/"))+Best->Id).Group) return nullptr;             // not imported here: then what the plan asks for
-    if(!bDry) Swapped.push_back({Best,Where.X,Where.Y});
+    if(!bDry) Swapped.push_back({Best,Stood.X,Stood.Y});
     static TMap<const FShape*,TArray<ANSICHAR>> Kept;
     auto& Text=Kept.FindOrAdd(Best); if(!Text.Num()) { const FString Full=FString(TEXT("gevel/"))+Best->Id; for(TCHAR C:Full) Text.Add(ANSICHAR(C)); Text.Add(0); }
     return Text.GetData();
