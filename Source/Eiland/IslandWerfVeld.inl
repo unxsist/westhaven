@@ -2,13 +2,29 @@
 // lamps, the people. The models come from Tools/werf; what drives and flies is in IslandWerf.cpp and drawn in IslandWerfShow.cpp. Part of IslandWorld.cpp.
 #include "IslandHal.inl"
 
+// The paint of the runway: keys at both ends with the number of the way it points, white blocks where the wheels come down, a dashed middle, a line along each edge.
+void FIslandBuilder::AirStrip()
+{
+    using namespace werfgrond; using namespace island::at;
+    const double Top=3.073,Mid=VY(0.),A=VX(RunwayA),B=VX(RunwayB); constexpr int Paint=0xe9e7df;
+    const auto Bar_=[&](double X,double Y,double Long,double Wide) { Put(Box,Paint,{X,Mid+Y,Top-.01},{Long,Wide,.02}); };
+    for(double S:{-1.,1.}) for(int k=0;k<8;k++) Bar_((A+B)*.5+(k-3.5)*(B-A)/8.,S*17.6,(B-A)/8.-.02,.45);
+    for(double X=A+92.;X<B-90.;X+=50.) Bar_(X+15.,0.,30.,.45);
+    for(int End=0;End<2;End++) {
+        const double From=End?B:A,In=End?-1.:1.;
+        for(int k=0;k<12;k++) Bar_(From+In*21.,(k-5.5)*2.7,30.,1.5);
+        for(double S:{-1.,1.}) { Bar_(From+In*150.,S*6.2,42.,4.6); for(double Out:{232.,312.}) for(int k=0;k<(Out<300.?2:1);k++) Bar_(From+In*Out,S*(5.4+k*2.6),22.,1.7); }
+        if(auto* Number=Label(End?TEXT("27"):TEXT("09"),{From+In*50.,Mid,Top+.004},13.,0.,Paint)) { Number->SetWorldRotation(FRotator(90.,End?0.:180.,0.)); Number->SetCullDistance(90000.f); Number->ComponentTags.Add(TEXT("Zacht")); }
+    }
+}
+
 void FIslandBuilder::WerfField()
 {
-    using namespace werfgrond;
+    using namespace werfgrond; using namespace island::at;                // the numbers are those of the old island; VX and VY put them where the airfield lies now
     const TCHAR* const Kit=TEXT("Werf");
     auto& Show=Pawn->WerfShow;
     const double Z=Ground;
-    const auto Floor_=[&](int Kind,double X0,double X1,double Y0,double Y1,double Top,double Thick=.22) { Put(Box,Kind,{(X0+X1)*.5,(Y0+Y1)*.5,Top-Thick*.5},{X1-X0,Y1-Y0,Thick}); };
+    const auto Floor_=[&](int Kind,double X0,double X1,double Y0,double Y1,double Top,double Thick=.22) { Put(Box,Kind,{VX((X0+X1)*.5),VY((Y0+Y1)*.5),Top-Thick*.5},{X1-X0,Y1-Y0,Thick}); };
     const auto Sheet=[&](const TCHAR* Name,const FVector& At) { if(auto* One=KitPiece(nullptr,Kit,Name,At,0.)) { One->SetCastShadow(false); One->SetCustomPrimitiveDataFloat(7,0.f); } };
     // A piece that brings its own colour.
     const auto Tinted=[&](const TCHAR* Name,const FVector& At,double Heading,int Colour) {
@@ -18,11 +34,14 @@ void FIslandBuilder::WerfField()
     };
 
     // ---- The ground.
-    Floor_(Baan0,-312.,-62.,-19.,19.,3.07); Floor_(Baan1,302.,622.,-19.,19.,3.07);
+    // One runway of 1200 metres since 27 December: where the two short ones lay, the land between them, and a piece further east. In four parts, so that each one's texture stays as sharp.
+    for(int k=0;k<4;k++) Floor_(k%2?Baan1:Baan0,RunwayA+300.*k,RunwayA+300.*(k+1),-19.,19.,3.07);
+    AirStrip();
+    Floor_(Taxi,-78.,338.,-35.5,-23.,3.035,.19);                              // the taxiway goes on between the old two, a green verge beside it
     Floor_(Taxi,-296.,-78.,-35.5,-18.5,3.035,.19); Floor_(Taxi,338.,586.,-35.5,-18.5,3.035,.19);
     Floor_(Plaat,372.,616.,-77.,-35.3,3.012);
-    Sheet(TEXT("VerfBaan0"),{-187.,0.,3.07}); Sheet(TEXT("VerfBaan1"),{462.,0.,3.07}); Sheet(TEXT("VerfTaxi0"),{-187.,-27.,3.035}); Sheet(TEXT("VerfTaxi"),{462.,0.,3.035});
-    Sheet(TEXT("VerfPlaat"),{462.,0.,3.012}); Sheet(TEXT("VerfStand2"),{JumboX-16.,55.,3.03});
+    Sheet(TEXT("VerfTaxi0"),{VX(-187.),VY(-27.),3.035}); Sheet(TEXT("VerfTaxi"),{VX(462.),VY(0.),3.035});
+    Sheet(TEXT("VerfPlaat"),{VX(462.),VY(0.),3.012}); Sheet(TEXT("VerfStand2"),{JumboX-16.,VY(55.),3.03});
 
     // ---- The hall and its bridge.
     Furnish(HalInside,Kit);
@@ -52,14 +71,15 @@ void FIslandBuilder::WerfField()
     Lantern({Sx,Sy-2.8,Z+6.2},FLinearColor(1.f,.86f,.62f),420.,.3);
 
     // ---- What waits for its turn beside the hall: steps, empty carts, another tug.
-    Tinted(TEXT("Trapwagen"),{377.7,-48.4,Z},90.,0x0f8f9c); Wall(377.7,-50.,1.5,5.,Z+1.5); Wall(377.7,-47.9,1.5,2.4,Z+3.4);
+    Tinted(TEXT("Trapwagen"),{VX(377.7),VY(-48.4),Z},90.,0x0f8f9c); Wall(VX(377.7),VY(-50.),1.5,5.,Z+1.5); Wall(VX(377.7),VY(-47.9),1.5,2.4,Z+3.4);
     const int Cloths[]={0xe4572e,0x2f7fd0,0x5b9a3c};
-    for(int k=0;k<3;k++) { Tinted(k==1?TEXT("KarHalf"):TEXT("KarLeeg"),{381.1+3.4*k,-49.,Z},90.,Cloths[k]); Wall(381.1+3.4*k,-49.,1.64,3.2,Z+2.); }
-    Tinted(TEXT("Trekker"),{391.3,-49.2,Z},90.,0xe4572e); Wall(391.3,-49.2,1.3,3.,Z+1.95);
+    for(int k=0;k<3;k++) { Tinted(k==1?TEXT("KarHalf"):TEXT("KarLeeg"),{VX(381.1+3.4*k),VY(-49.),Z},90.,Cloths[k]); Wall(VX(381.1+3.4*k),VY(-49.),1.64,3.2,Z+2.); }
+    Tinted(TEXT("Trekker"),{VX(391.3),VY(-49.2),Z},90.,0xe4572e); Wall(VX(391.3),VY(-49.2),1.3,3.,Z+1.95);
 
     // ---- The fence along the avenue, with a gate he can drive through; high lamps; blue lamps along the taxiway; boards that say where he is.
     auto *Mesh=KitRow(Kit,TEXT("Hek"),260.f),*Rods=KitRow(Kit,TEXT("HekStaaf"),0.f);
     const auto Fence=[&](FVector2D From,FVector2D To) {
+        From={VX(From.X),VY(From.Y)}; To={VX(To.X),VY(To.Y)};
         const FVector2D Way=To-From; const int N=FMath::Max(1,FMath::RoundToInt(Way.Size()/3.)); const FRotator Turn(0.,FMath::RadiansToDegrees(FMath::Atan2(Way.Y,Way.X)),0.);
         for(int k=0;k<N;k++) { const FVector2D At=From+Way*(double(k)/N); const FTransform T(Turn,FVector(At.X,At.Y,Z)*100.,FVector(Way.Size()/N/3.,1.,1.)); if(Mesh) Mesh->AddInstance(T); if(Rods) Rods->AddInstance(T); }
         const FVector2D Mid=(From+To)*.5; Wall(Mid.X,Mid.Y,FMath::Abs(Way.X)+.12,FMath::Abs(Way.Y)+.12,Z+2.2);
@@ -67,26 +87,26 @@ void FIslandBuilder::WerfField()
     Fence({474.,-76.8},{615.8,-76.8}); Fence({615.8,-76.8},{615.8,-46.}); Fence({372.2,-76.8},{384.,-76.8}); Fence({396.,-76.8},{407.,-76.8}); Fence({372.2,-76.8},{372.2,-54.});
     if(Mesh) Mesh->SetCastShadow(false);
     if(auto* Row=KitRow(Kit,TEXT("Mast"),0.f)) for(const FVector2D& At:{FVector2D(403.,-51.),FVector2D(484.,-75.2),FVector2D(531.,-46.6),FVector2D(605.,-47.),FVector2D(604.,-74.6)}) {
-        Row->AddInstance(FTransform(FVector(At.X,At.Y,Z)*100.)); Wall(At.X,At.Y,1.1,1.1,Z+19.);
-        Pawn->Galas.Add({FVector(At.X,At.Y,Z+18.4),FLinearColor(1.f,.93f,.80f),5200.f,46.f,0});
+        Row->AddInstance(FTransform(FVector(VX(At.X),VY(At.Y),Z)*100.)); Wall(VX(At.X),VY(At.Y),1.1,1.1,Z+19.);
+        Pawn->Galas.Add({FVector(VX(At.X),VY(At.Y),Z+18.4),FLinearColor(1.f,.93f,.80f),5200.f,46.f,0});
     }
     if(auto* Row=KitRow(Kit,TEXT("Randlamp"),320.f)) {
         const auto Blue=[&](double X,double Y) { Row->AddInstance(FTransform(FVector(X,Y,Z+.012)*100.)); Lantern({X,Y,Z+.4},FLinearColor(.2f,.45f,1.f),0.,.22); };
-        for(double X=344.;X<588.;X+=12.) if(FMath::Abs(X-Werf::StandX)>7.) Blue(X,-35.0);
-        for(double X=-292.;X<-80.;X+=12.) if(FMath::Abs(X-Zwaai::X)>9.5) Blue(X,-35.9);
+        for(double X=VX(344.);X<VX(588.);X+=12.) if(FMath::Abs(X-Werf::StandX)>7.) Blue(X,VY(-35.0));
+        for(double X=VX(-292.);X<VX(-80.);X+=12.) if(FMath::Abs(X-Zwaai::X)>9.5) Blue(X,VY(-35.9));
         Row->SetCastShadow(false);
     }
-    const auto Board=[&](const TCHAR* Name,double X,double Y) { KitPiece(nullptr,Kit,Name,{X,Y,Z},0.); Wall(X,Y,2.4,.3,Z+1.); };
+    const auto Board=[&](const TCHAR* Name,double X,double Y) { KitPiece(nullptr,Kit,Name,{VX(X),VY(Y),Z},0.); Wall(VX(X),VY(Y),2.4,.3,Z+1.); };
     Board(TEXT("BordA"),554.,-36.6); Board(TEXT("BordB"),482.,-36.0); Board(TEXT("BordC"),352.,-36.9); Board(TEXT("BordA"),-108.,-37.);
     int Nth=0;
-    for(const FVector2D& At:{FVector2D(-54.,-32.),FVector2D(300.,-30.)}) { KitPiece(nullptr,Kit,TEXT("WindzakMast"),{At.X,At.Y,Z},0.); Show.Sock[Nth++]=KitPiece(nullptr,Kit,TEXT("Windzak"),{At.X,At.Y,Z+5.7},205.); Wall(At.X,At.Y,.3,.3,Z+6.); }
-    if(auto* Row=KitRow(Kit,TEXT("Blok"),120.f)) for(const FVector2D& At:{FVector2D(494.2,-58.9),FVector2D(498.9,-58.9)}) Row->AddInstance(FTransform(FRotator(0.,90.,0.),FVector(At.X,At.Y,Z+.012)*100.));
+    for(const FVector2D& At:{FVector2D(-54.,-40.),FVector2D(300.,-40.)}) { KitPiece(nullptr,Kit,TEXT("WindzakMast"),{VX(At.X),VY(At.Y),Z},0.); Show.Sock[Nth++]=KitPiece(nullptr,Kit,TEXT("Windzak"),{VX(At.X),VY(At.Y),Z+5.7},205.); Wall(VX(At.X),VY(At.Y),.3,.3,Z+6.); }
+    if(auto* Row=KitRow(Kit,TEXT("Blok"),120.f)) for(const FVector2D& At:{FVector2D(494.2,-58.9),FVector2D(498.9,-58.9)}) Row->AddInstance(FTransform(FRotator(0.,90.,0.),FVector(VX(At.X),VY(At.Y),Z+.012)*100.));
     // Cones that may fall over, round the nose of the plane and along the road of the carts.
-    for(int k=0;k<9;k++) { const double A=PI*(1.08+.105*k); Pawn->Game.AddProp(Toy::Cone,Werf::StandX+7.2*FMath::Cos(A)+(k<4?-1.4:1.4),-70.4+4.4*FMath::Sin(A)*.8,0.,1.); }
-    for(int k=0;k<5;k++) Pawn->Game.AddProp(Toy::Cone,412.+k*7.,-44.6,0.,1.);
+    for(int k=0;k<9;k++) { const double A=PI*(1.08+.105*k); Pawn->Game.AddProp(Toy::Cone,Werf::StandX+7.2*FMath::Cos(A)+(k<4?-1.4:1.4),VY(-70.4)+4.4*FMath::Sin(A)*.8,0.,1.); }
+    for(int k=0;k<5;k++) Pawn->Game.AddProp(Toy::Cone,VX(412.+k*7.),VY(-44.6),0.,1.);
 
     // ---- The people: men at work round the plane, travellers in the hall and up at the gate, somebody behind every desk.
-    const auto Works=[&](double X,double Y,double Heading,int Which,double Reach=0.,bool Act=true) { Pawn->AddFolk(EFigure::Crew,Which,X,Y,Z+.02,Heading,Reach,Act); };
+    const auto Works=[&](double X,double Y,double Heading,int Which,double Reach=0.,bool Act=true) { Pawn->AddFolk(EFigure::Crew,Which,VX(X),VY(Y),Z+.02,Heading,Reach,Act); };
     Works(507.2,-62.1,180.,1); Works(506.6,-58.0,160.,4); Works(501.2,-73.4,90.,7); Works(489.6,-70.2,60.,2); Works(520.5,-55.4,200.,5,9.,false); Works(471.4,-48.6,120.,3); Works(566.,-74.8,90.,6); Works(545.,-46.8,0.,8,12.,false);
     const auto Inside_=[&](double U,double V,double Heading,EFigure Who,int Which,double Reach=0.,bool Act=false,double High=.07) { Pawn->AddFolk(Who,Which,HalInside.x+U,HalInside.y+V,HalInside.z+High,Heading,Reach,Act); };
     for(int k=0;k<4;k++) Inside_(-28.2+3.4*k,-7.0,90.,EFigure::Station,k*3+1);

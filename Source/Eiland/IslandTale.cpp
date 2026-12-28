@@ -2,6 +2,7 @@
 // IslandAtlas; here the words are spoken, the things stand in the world, the arrows run over
 // the road to wherever he is wanted, and the race gets its lamps and its cars.
 #include "IslandGame.h"
+#include "IslandTaal.h"
 #include "IslandSpelSport.h"
 #include "IslandWay.h"
 #include "Async/Async.h"
@@ -152,6 +153,7 @@ FFerry& Ferries() { static FFerry& One=*new FFerry; return One; }
 void AIslandPilot::BeginTale()
 {
     if(!Atlas) Atlas=MakeUnique<island::Atlas>();      // the walls of small things needed the roads already (IslandSolids.inl)
+    Game.stuurhand.Learn(*Atlas);                      // the light hand on the wheel knows the same roads (IslandHulp.h)
     bStory=!bTest;
     PaintChart();
 }
@@ -1060,6 +1062,11 @@ void AIslandPilot::StageShot(Control& Input,bool First,TFunctionRef<double(const
         }
         bHelp=Has(TEXT("help"));
         SamenStill(Tune);
+        // wiel=1: the wheel, 2..9: and he is on that picture; lucht=1: the weather as a row; papa=1: what is behind the gear, 2: all the buttons; taal=1: English, 0: Dutch again.
+        WielShut(); bPapa=false; if(Has(TEXT("taal")) && int(Tune(TEXT("taal"),0.))!=taal::Nu()) taal::Volgende();
+        if(const int On=int(Tune(TEXT("wiel"),0.)); On>0) { Wiel.Ring.Open({}); Wiel.Ring.pick=On-2; Pointer=Desk*.5; }
+        if(Tune(TEXT("lucht"),0.)>0.) { Wiel.bSky=true; Wiel.SkyAge=0.; Focus={EAct::Lucht,SkyNow()}; }
+        if(const int Page=int(Tune(TEXT("papa"),0.)); Page>0) { PapaOpen(true); Wiel.Page=Page-1; }
         if(Has(TEXT("pinx"))) { Lore.bPin=true; Lore.Pin=FVector(Tune(TEXT("pinx"),0.),Tune(TEXT("piny"),0.),Tune(TEXT("pinz"),0.)); Lore.PinName=TEXT("RACEBAAN"); }
     }
     if(Depth>=0. && Has(TEXT("swim")) && !Has(TEXT("act"))) {

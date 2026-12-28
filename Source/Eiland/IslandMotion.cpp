@@ -66,7 +66,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     const bool Plays=Game.spel.busy && !bPhoto;                 // and on a toy of the play meadow (IslandSpelWeideShow.cpp)
     const FTransform Before=Camera->GetComponentTransform();
     const double Angle=Camera->FieldOfView;
-    bool Beside=BlokShow->Sprong(),Back=false;                   // through a gate of blocks: that is a cut
+    const bool Poort=BlokShow->Sprong(); bool Beside=Poort,Back=false;      // through a gate of blocks: that is a cut
     const bool Bloks=BlokShow->Lens(!bPhoto && OwnEyes.in<.02 && !Mounted && !Thrill && !Drawn && !Plays);      // on foot among the blocks (IslandBlokShow.cpp)
     if(!Bloks && BlokShow->Verlaat() && !Beside) { if(Dt>0. && Game.sound!=Cue::Reset && !bPhoto) { Handover(); Back=true; } else Beside=true; }
     if(Fair.bRiding && !Thrill) {
@@ -88,7 +88,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     }
 
     sight::Scene Around;
-    Around.cut=Dt==0. || Game.sound==Cue::Reset;
+    Around.cut=Dt==0. || Game.sound==Cue::Reset || Poort;       // and with a cut the lens is at the new height at once
     Around.snap=Other || Beside || Back;
     Around.jolt=Wreck.Jolt;
     if(const auto* PC=Cast<APlayerController>(GetController())) {
@@ -175,7 +175,7 @@ void AIslandPilot::ChaseCamera(double Dt)
     LaunchCamera(Dt);
     if(!Own && OwnPerch.in<=0. && !(Mounted && Game.klein.on)) ViewClip=.1;
     KleinPalm(Dt);                                               // somebody as small as a mouse on his hand (IslandKleinReusShow.cpp)
-    PenShow->Above(Dt,Own && !Within && OwnPerch.in<=0.);
+    PenShow->Above(Dt,Own,1.-FMath::SmoothStep(0.,1.,FMath::Max3(OwnSeat.in,OwnEyes.in,OwnPerch.in)),Cut || Other || Beside);      // on the way to his own eyes it comes down along with them
     VeilAspect=Around.aspect;
     { PACE(DrawVeil); DrawVeil(Dt,Own && !Within); }             // from inside nothing has to make way
     { PACE(Growth); UpdateGrowth(Dt,Own && !Within); }

@@ -67,7 +67,7 @@ void seat(Game& g,int model,double x,double y,double yaw,double from=1000.)
     g.SetActiveForTest(Garage);
 }
 // The runway is as long as it has to be.
-void keep(Game& g) { Pose& p=g.fleet[Garage]; if(p.x>200.) p.x-=400.; if(p.x<-300.) p.x+=400.; if(p.y>60.) p.y-=60.; if(p.y<-60.) p.y+=60.; }
+void keep(Game& g) { Pose& p=g.fleet[Garage]; if(p.x>at::VX(200.)) p.x-=400.; if(p.x<at::VX(-300.)) p.x+=400.; if(p.y>at::VY(60.)) p.y-=60.; if(p.y<at::VY(-60.)) p.y+=60.; }
 
 Manners manners(int model,int fps)
 {
@@ -75,7 +75,7 @@ Manners manners(int model,int fps)
     const double dt=1./fps;
     const Model& m=ModelAt(model);
     {
-        Game g; seat(g,model,-250.,0.,0.);
+        Game g; seat(g,model,at::VX(-250.),at::VY(0.),0.);
         Control gas; gas.go=1.;
         for(int i=0;i<fps*40;i++) { g.Step(gas,dt); keep(g); if(d.t80==0. && g.Player().speed>=.8*m.drive.top) d.t80=(i+1)*dt; d.top=std::max(d.top,g.Player().speed); }
         // And stopping, from four fifths of it.
@@ -85,7 +85,7 @@ Manners manners(int model,int fps)
         for(int i=0;i<fps*20 && g.Player().speed>.05;i++) { d.stop+=g.Player().speed*dt; g.Step(brake,dt); keep(g); }
     }
     const auto bend=[&](double v,double steer) {
-        Game g; seat(g,model,0.,0.,0.);
+        Game g; seat(g,model,at::VX(0.),at::VY(0.),0.);
         const double pace=std::min(v,.8*m.drive.top);
         Control go; go.go=pace/m.drive.top;
         g.fleet[Garage].speed=pace;
@@ -99,7 +99,7 @@ Manners manners(int model,int fps)
     d.r14=bend(14.,1.); d.r14half=bend(14.,.5); d.r8=bend(8.,1.);
     // How quickly the nose answers: seconds until it has turned a tenth of a radian at 14 m/s.
     {
-        Game g; seat(g,model,0.,0.,0.);
+        Game g; seat(g,model,at::VX(0.),at::VY(0.),0.);
         const double pace=std::min(14.,.8*m.drive.top); Control go; go.go=pace/m.drive.top; g.fleet[Garage].speed=pace;
         for(int i=0;i<fps*2;i++) { g.Step(go,dt); keep(g); }
         const double was=g.Player().yaw; go.steer=1.;
@@ -180,7 +180,7 @@ void check_rest()
         cars++;
         for(int k=0;k<4;k++) {
             Game g;
-            if(k==0) seat(g,i,0.,0.,.4);
+            if(k==0) seat(g,i,at::VX(0.),at::VY(0.),.4);
             if(k==1) { const Ramp& q=Ramps[2]; seat(g,i,q.start+q.dir*q.run*.5,q.y,.6); }
             if(k==2) seat(g,i,slope().x,slope().y,1.1);
             if(k==3) { g.Furnish(HouseInside); seat(g,i,HomeX-56.2,HomeY-11.,i%2?0.:1.2,5.4); }
@@ -196,14 +196,14 @@ void check_rest()
 void check_transfer()
 {
     double worst=0.; int seen=0;
-    for(int i=0;i<ModelCount();i++) if(ModelAt(i).kind==Kind::Car && !Hops(i) && UndercartOf(ModelAt(i)).wheels==4) {
+    for(int i=0;i<ModelCount();i++) if(ModelAt(i).kind==Kind::Car && !Hops(i) && !blok::Rit::Is(ModelAt(i),blok::Rit::Robot) && UndercartOf(ModelAt(i)).wheels==4) {      // what walks has no springs
         const Undercart& f=UndercartOf(ModelAt(i));
         const double top=ModelAt(i).drive.top,dt=1./120.;
         // Pulling away: a force that stays the same long enough for the springs to come to rest.
         // Then the bend of 50 km/h.
         double along=0.,force=0.,total=0.; int n=0;
         {
-            Game g; seat(g,i,-250.,0.,0.); Control gas; gas.go=1.; g.fleet[Garage].speed=.45*top;
+            Game g; seat(g,i,at::VX(-250.),at::VY(0.),0.); Control gas; gas.go=1.; g.fleet[Garage].speed=.45*top;
             for(int k=0;k<360;k++) { g.Step(gas,dt); keep(g); if(k>=160 && k<300) { const Chassis& b=g.motion.chassis; along+=(b.load[2]+b.load[3]-b.load[0]-b.load[1])*.5; force+=b.pull; total+=b.load[0]+b.load[1]+b.load[2]+b.load[3]; n++; } }
         }
         along/=n; force/=n; total/=n;
@@ -212,7 +212,7 @@ void check_transfer()
         need(std::abs(total-15.)<.15,"and together they carry the car",i,total);
         double across=0.,push=0.; n=0;
         {
-            Game g; seat(g,i,0.,0.,0.); const double pace=std::min(14.,.8*top); Control go; go.go=pace/top; g.fleet[Garage].speed=pace; go.steer=.5;
+            Game g; seat(g,i,at::VX(0.),at::VY(0.),0.); const double pace=std::min(14.,.8*top); Control go; go.go=pace/top; g.fleet[Garage].speed=pace; go.steer=.5;
             for(int k=0;k<600;k++) { g.Step(go,dt); keep(g); if(k>=360) { const Chassis& b=g.motion.chassis; across+=(b.load[0]+b.load[2]-b.load[1]-b.load[3])*.5; push+=b.push; n++; } }
         }
         across/=n; push/=n;
@@ -230,10 +230,10 @@ struct Ride { double up=0.,nod=0.,off=0.; bool flew=false; };
 Ride over(const char* id,double pace,bool board,int fps)
 {
     Game g;
-    const double edge=board?-70.:HomeX-56.2,end=board?-40.:HomeX-44.;
+    const double edge=board?at::VX(-70.):HomeX-56.2,end=board?at::VX(-40.):HomeX-44.;
     if(board) {
-        seat(g,FindModel(id),-95.,0.,0.);
-        g.relief=[](double x,double) { return x>-80.?.02*(1.-std::cos((x+80.)*2.*3.14159265/1.8)):0.; };
+        seat(g,FindModel(id),at::VX(-95.),at::VY(0.),0.);
+        g.relief=[](double x,double) { const double on=x-at::VX(-80.); return on>0.?.02*(1.-std::cos(on*2.*3.14159265/1.8)):0.; };
     } else {
         g.Furnish(HouseInside); seat(g,FindModel(id),edge-9.,HomeY-11.,0.,5.4);
     }
@@ -280,7 +280,7 @@ void check_bends()
     for(int i=0;i<ModelCount();i++) if(ModelAt(i).kind==Kind::Car && !Hops(i)) {
         double lean=0.,slip=0.,took=0.,light=99.,spun=0.;
         {
-            Game g; seat(g,i,0.,0.,0.); const double pace=std::min(14.,.8*g.Ride().drive.top); g.fleet[Garage].speed=pace;
+            Game g; seat(g,i,at::VX(0.),at::VY(0.),0.); const double pace=std::min(14.,.8*g.Ride().drive.top); g.fleet[Garage].speed=pace;
             Control go; go.go=1.; for(int k=0;k<20;k++) { g.Step(go,1./60.); keep(g); }
             go.steer=1.; double turned=0.;
             for(int k=0;k<60*12 && turned<90.*Degree;k++) {
@@ -293,7 +293,7 @@ void check_bends()
         }
         // At the top of its speed, from one side to the other and back.
         {
-            Game g; seat(g,i,0.,0.,0.); g.fleet[Garage].speed=g.Ride().drive.top; Control go; go.go=1.;
+            Game g; seat(g,i,at::VX(0.),at::VY(0.),0.); g.fleet[Garage].speed=g.Ride().drive.top; Control go; go.go=1.;
             for(int k=0;k<60*8;k++) {
                 go.steer=(k/50)%2?-1.:1.; g.Step(go,1./60.); keep(g);
                 spun=std::max(spun,std::abs(g.motion.slip)); lean=std::max(lean,std::abs(g.motion.chassis.side));
@@ -317,7 +317,7 @@ void check_handbrake()
     for(const char* id:{"Sport","Aventador","Taxi","Mini","Rally","GKlasse","Kart","Schoolbus","MonsterTruck","RedBullF1"}) {
         double first=0.;
         for(int fps:{30,60,144}) {
-            Game g; seat(g,FindModel(id),-250.,0.,0.); const double pace=std::min(24.,.8*g.Ride().drive.top); g.fleet[Garage].speed=pace;
+            Game g; seat(g,FindModel(id),at::VX(-250.),at::VY(0.),0.); const double pace=std::min(24.,.8*g.Ride().drive.top); g.fleet[Garage].speed=pace;
             Control c; c.go=.6;
             const auto go=[&](double s) { double top=0.; for(int k=0;k<int(std::lround(s*fps));k++) { const Pose was=g.Player(); g.Step(c,1./fps); const Pose& p=g.Player(); top=std::max(top,std::abs(Wrap(std::atan2(p.y-was.y,p.x-was.x)-p.yaw))); keep(g); } return top; };
             go(1.); c.steer=1.; c.up=-1.; const double out=go(1.); c={}; go(.75);
@@ -440,7 +440,7 @@ void check_ground()
 {
     double far[2]={},spin[2]={},stop[2]={};
     for(int k=0;k<2;k++) {
-        Game g; seat(g,FindModel("Aventador"),-250.,0.,0.); g.paved=[k](double,double,double){ return k==0; };
+        Game g; seat(g,FindModel("Aventador"),at::VX(-250.),at::VY(0.),0.); g.paved=[k](double,double,double){ return k==0; };
         Control gas; gas.go=1.; Control brake; brake.brake=1.;
         for(int i=0;i<30;i++) g.Step({},1./60.);
         const double x=g.Player().x;
@@ -459,7 +459,7 @@ void check_cost()
 {
     using Clock=std::chrono::steady_clock;
     const auto run=[](const char* id,bool drives) {
-        Game g; if(id) seat(g,FindModel(id),-250.,0.,0.);
+        Game g; if(id) seat(g,FindModel(id),at::VX(-250.),at::VY(0.),0.);
         Control c; c.go=drives?1.:0.; for(int i=0;i<600;i++) { g.Step(c,1./60.); if(id) keep(g); }
         const auto from=Clock::now(); for(int i=0;i<3000;i++) { c.steer=drives?std::sin(i*.02):0.; g.Step(c,1./60.); if(id) keep(g); }
         return std::chrono::duration<double,std::micro>(Clock::now()-from).count()/3000.;

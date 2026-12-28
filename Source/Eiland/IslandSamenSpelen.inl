@@ -19,7 +19,7 @@
         const auto Yes=[=,this](double T) { if(Samen->Invite.Who>=0 && T>1. && Rust()) Tap(EKeys::U); };
         Sky(Climate::Sunny,11.);
         Then(TEXT("zoeken"),60.,[=,this](double T,bool F) {
-            if(F) Put(-300.+(Part-1)*2.2,-30.-(Part-1)*2.2,Ground,0.);
+            if(F) Put(at::VX(-300.)+(Part-1)*2.2,at::VY(-30.)-(Part-1)*2.2,Ground,0.);
             if(!Samen) return;
             const auto& Line=Samen->Link;
             if(T>2.5 && !Line.In() && Line.found.here && !Line.Wants() && Rust()) Tap(EKeys::U);
@@ -46,7 +46,7 @@
         };
         if(Deel==1) {
             const auto Fun1=[&](const TCHAR* Name,samen::Fun Sort,double Most,TFunction<void(double)> Plays) {
-                Then(TEXT("bij elkaar"),2.,[=,this](double,bool F) { if(F) Put(-300.+(Part-1)*2.2,-30.-(Part-1)*2.2,Ground,0.); });
+                Then(TEXT("bij elkaar"),2.,[=,this](double,bool F) { if(F) Put(at::VX(-300.)+(Part-1)*2.2,at::VY(-30.)-(Part-1)*2.2,Ground,0.); });
                 Tel(TEXT("tel"));
                 Then(Name,Most,[=,this](double T,bool F) {
                     if(!Samen) return;
@@ -61,7 +61,7 @@
             };
             Fun1(TEXT("tikkertje"),samen::Fun::Tag,130.,[=,this](double T) {
                 const auto& N=He().Now;
-                if(Game.romp.It()) Walks(N.x,N.y,.5); else { const double A=T*.35+Part*2.; Walks(-300.+26.*FMath::Cos(A),-45.+16.*FMath::Sin(A),1.,int(T)%9<5); }
+                if(Game.romp.It()) Walks(N.x,N.y,.5); else { const double A=T*.35+Part*2.; Walks(at::VX(-300.)+26.*FMath::Cos(A),at::VY(-45.)+16.*FMath::Sin(A),1.,int(T)%9<5); }
             });
             Fun1(TEXT("verstoppertje"),samen::Fun::Hide,170.,[=,this](double T) {
                 const auto& N=He().Now; if(Game.romp.It()) { if(T>24.) Walks(N.x,N.y,.8); else Hold(EKeys::W,false); } else Hold(EKeys::W,int(T)%7==1);
@@ -75,7 +75,7 @@
         } else if(Deel==2) {
             using D=Twosome::Does; static const struct { D What; const TCHAR* Name; double Life; } Pairs1[]={{D::Five,TEXT("high five"),6.},{D::Hug,TEXT("knuffel"),8.},{D::Dance,TEXT("dansen"),14.},{D::Hands,TEXT("hand in hand"),12.},{D::Piggyback,TEXT("op de rug"),12.},{D::Ball,TEXT("overgooien"),14.},{D::Selfie,TEXT("selfie"),10.}};
             for(const auto& Each:Pairs1) {
-                Then(TEXT("naast elkaar"),1.4,[=,this](double,bool F) { if(F) { Game.twosome.Let(Game); Put(-300.+(Part-1)*1.5,-60.,Ground,Part==1?0.:PI); } });
+                Then(TEXT("naast elkaar"),1.4,[=,this](double,bool F) { if(F) { Game.twosome.Let(Game); Put(at::VX(-300.)+(Part-1)*1.5,at::VY(-60.),Ground,Part==1?0.:PI); } });
                 Tel(TEXT("tel"));
                 Then(Each.Name,Each.Life,[=,this](double T,bool F) {
                     if(!Samen) return; auto& Two=Game.twosome;
@@ -95,7 +95,7 @@
                 for(const auto& Each:Samen->Kijk.Spots) bMark|=Each.bOn; if(T>6.9) { Did(TEXT("kijk daar"),bMark); ActTime=1.e6; }
             });
             Peek(TEXT("kijk daar"),2.4,1); Peek(TEXT("kijk daar"),4.,1);
-            Then(TEXT("ver weg"),1.5,[=,this](double,bool F) { if(F && Part==2) Put(-300.,-200.,Ground,0.); });
+            Then(TEXT("ver weg"),1.5,[=,this](double,bool F) { if(F && Part==2) Put(at::VX(-300.),at::VY(-100.),Ground,0.); });
             Tel(TEXT("tel"));
             Then(TEXT("kom"),12.,[=,this](double T,bool) {
                 if(!Samen) return; if(Part==2 && At(T,.6)) SamenCall(Samen->Link.slot==0?1:0); if(Part==1 && T>4.) Yes(T);
@@ -137,7 +137,7 @@
             static const TCHAR* Names1[]={TEXT("schat reus"),TEXT("schat eend"),TEXT("schat spring")};
             for(int Nth=0;Nth<3;Nth++) {
                 const TCHAR* Name=Names1[Nth];
-                Then(TEXT("bij elkaar"),2.,[=,this](double,bool F) { if(F) Put(-300.+(Part-1)*2.2,-30.-(Part-1)*2.2,Ground,0.); });
+                Then(TEXT("bij elkaar"),2.,[=,this](double,bool F) { if(F) Put(at::VX(-300.)+(Part-1)*2.2,at::VY(-30.)-(Part-1)*2.2,Ground,0.); });
                 Tel(TEXT("tel"));
                 Then(Name,40.,[=,this](double T,bool F) {
                     if(!Samen) return; auto& C=Game.schat; static double Open1=0.; static bool bAlone=false,bTall=false;

@@ -35,7 +35,7 @@ void Seat(Game& g,const char* id,double x,double y,double yaw)
 void Buttons()
 {
     for(double lost:{0.,.2,.4}) {
-        Game g; Seat(g,"FireVan",-560.,12.,0.); Helper guest; Line line; line.lost=lost;
+        Game g; Seat(g,"FireVan",at::VX(-560.),at::VY(12.),0.); Helper guest; Line line; line.lost=lost;
         int turns=0,hops=0; bool was=g.siren,air=false;
         // Ten presses, one a second: each is felt once.
         for(int i=0;i<60*10;i++) {
@@ -113,7 +113,7 @@ void Water()
 
 void Balls()
 {
-    Game g; Seat(g,"Rally",-560.,12.,0.); const Pose p=g.Player(); int thrown=0;
+    Game g; Seat(g,"Rally",at::VX(-560.),at::VY(12.),0.); const Pose p=g.Player(); int thrown=0;
     for(int i=0;i<300;i++) { thrown+=g.helper.Throw(g,{p.x,p.y+1.2,p.z+1.4},{p.x+3.,p.y+14.,p.z},0.,0.,0.); g.Step({},Dt); g.helper.Step(g,Dt); }
     MUST(thrown>=10 && thrown<=13 && g.kerst.burst>=8,"%d thrown, %d fell apart",thrown,g.kerst.burst);
 }

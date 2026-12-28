@@ -424,6 +424,9 @@ void bank::Begin()
     UE_LOG(LogTemp,Display,TEXT("SAMEN_BANK the %s half"),Side?TEXT("right"):TEXT("left"));
 }
 
+// Behind the curtain: the round over the island may not fill the card, and what a picture needed once goes back after two seconds instead of after half a minute.
+void bank::Calm(bool bOn) { Dials({{TEXT("r.Streaming.PoolSize"),bOn?1800.f:2600.f},{TEXT("RHI.TransientAllocator.GarbageCollectLatency"),bOn?30.f:600.f}}); }
+
 void bank::Picture()
 {
     // Measured with two copies of the package of 22 December, 1720 x 1440 each (Tools/samen/meet2.ps1): the card needs 6 ms a picture for

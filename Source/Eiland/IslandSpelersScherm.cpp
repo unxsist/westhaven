@@ -24,16 +24,18 @@ struct FLay
     {
         Many=FMath::Max(1,N);
         for(int L=1;L<=2;L++) {
-            const int A=(Many+L-1)/L; const double Room=H-240.-(L-1)*40., K1=FMath::Min3(1.12,(W-70.)/(A*Wide+(A-1)*Gap+30.),Room/(L*(Tall+34.)));
+            // Two lines fill everything between the heading and the row of buttons, with room for the one that comes forward.
+            const int A=(Many+L-1)/L; const double K1=FMath::Min3(1.12,(W-70.)/(A*Wide+(A-1)*Gap+30.),L==1?(H-240.)/(Tall+34.):(H-76.-Head(H))/(2.*Tall+100.));
             if(L==1 || K1>K*1.15) { Lines=L; Across=A; K=K1; }
         }
-        Broad=Wide*K; High=Tall*K; X=W*.5; Y=H*.5+22.;
+        Broad=Wide*K; High=Tall*K; X=W*.5; Y=Lines==1?H*.5+22.:(H-76.+Head(H))*.5;
     }
     FVector2D At(int i) const
     {
         const int Line=i/Across, Here=Line==Lines-1?Many-Line*Across:Across;
         return FVector2D(X+(i%Across-(Here-1)*.5)*(Wide+Gap)*K,Y+(Line-(Lines-1)*.5)*(Tall+58.)*K);
     }
+    static double Head(double H) { return H>900.?240.:104.; }        // under the heading
     static constexpr double Wide=272., Tall=392., Gap=32.;
 };
 }

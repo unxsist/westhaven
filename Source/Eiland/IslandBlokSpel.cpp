@@ -50,6 +50,7 @@ bool Eiland::Lees(const std::string& bytes) { return Echt().Lees(bytes); }
 
 void Eiland::Before(Game& g,Control& c,double dt)
 {
+    rit.Before(g,c,dt);
     const Pose& p=g.Player();
     if(!Boven(p.x,p.y,600.)) { loopt=false; if(in) in->muur=false; return; }
     Wereld& w=Echt(); w.spring=false;
@@ -60,6 +61,7 @@ void Eiland::Before(Game& g,Control& c,double dt)
 
 bool Eiland::Walk(Game& g,const Control& c,double dt)
 {
+    if(g.active!=Foot) { loopt=false; return rit.Loop(g,c,dt); }
     Pose& p=g.fleet[Foot]; const Pose prev=p; const bool was=loopt; loopt=false;
     if(!Boven(p.x,p.y,-.7) || p.z<-4.6 || p.z>Dak+4.) return false;
     Wereld& w=Echt(); Voeten& v=w.v; const double x=p.x-HoekX,y=p.y-HoekY;
@@ -101,14 +103,16 @@ bool Eiland::Walk(Game& g,const Control& c,double dt)
 }
 
 // Through a gate he comes out of the other one, as fast as he went in. A ride as well, when it fits between the posts.
-void Eiland::Step(Game& g,double)
+void Eiland::Step(Game& g,double dt)
 {
+    rit.Step(g,dt);
+    rust=g.active==Foot || !Boven(g.Player().x,g.Player().y,24.)?0.:std::clamp(rust+(std::abs(g.Player().speed)<.4?dt:std::abs(g.Player().speed)>2.?-dt:0.),0.,.7);
     // In a ride, or in the hands of somebody else (a parachute, a rope): then his feet are not among the blocks, and the picture and the row are not either.
     if(g.active!=Foot || g.chute || g.skydive || g.Hauled()) loopt=false;
     else if(liep || g.toybox.open || g.pencil.open) stil=0; else if(++stil>3) loopt=false;
     liep=false;
     // Wheels in deep water: a splash, and it stands on the last dry place again. As everywhere, only there the water has edges of blocks.
-    if(g.Driving() && !g.Floater() && g.splashTimer<=0. && Boven(g.Player().x,g.Player().y,24.)) {      // also just beyond the end of the jetty
+    if(g.Driving() && !rit.Mijn() && !g.Floater() && g.splashTimer<=0. && Boven(g.Player().x,g.Player().y,24.)) {      // also just beyond the end of the jetty
         const Pose p=g.Player(); const Grond& w=in?in->g:Basis(); const double s=Spiegel(w,p.x-HoekX,p.y-HoekY,p.z+.6);
         const auto terug=[&] { Pose& q=g.safe; q=p; q.x=droog[0][0]; q.y=droog[0][1]; q.z=droog[0][2]; q.yaw=droog[0][3]; q.speed=q.vz=q.pitch=q.bank=0.; };
         if(s<p.z+.1) { if(!g.airborne && p.z>.3) { const bool begin=!droge; if(begin || std::hypot(p.x-droog[1][0],p.y-droog[1][1])>5.) { const double nu[4]={p.x,p.y,p.z,p.speed<0.?p.yaw:Om(p.yaw+Pi2*.5)};      // with its back to the water
@@ -120,15 +124,18 @@ void Eiland::Step(Game& g,double)
     Pose& p=g.fleet[g.active]; const Doorgang* d[2]={&Tuin(),&Hier()}; int nu=-1;
     for(int n=0;n<2;n++) if(std::abs(p.x-d[n]->x)<14. && std::abs(p.y-d[n]->y)<14. && p.z>d[n]->z-1.2 && p.z<d[n]->z+d[n]->hoog) nu=n;
     if(nu<0) { bij=-1; return; }
-    const Doorgang &van=*d[nu],&naar=*d[1-nu]; const double l=Langs(van,p),o=Opzij(van,p); const bool door1=bij==nu && (l>0.)!=(langs>0.) && std::abs(l-langs)<3. && std::abs(o)<van.half; bij=nu; langs=l;
+    // Who stands there counts as well: getting out inside the gate puts him on its other side, and that is no walk through it (Tests/Escape.cpp, the bus in the garden).
+    const auto deze=[&](int n) { return n+2*(int(g.active)+1); }; const Doorgang &van=*d[nu],&naar=*d[1-nu]; const double l=Langs(van,p),o=Opzij(van,p); const bool door1=bij==deze(nu) && (l>0.)!=(langs>0.) && std::abs(l-langs)<(g.active==Foot?.3+14.*dt:3.) && std::abs(o)<van.half; bij=deze(nu); langs=l;
     if(!door1) return;
     if(naar.x==Hier().x) Echt();
     const double heen=l<0.?van.yaw+Pi2*.5:van.yaw,draai=Om(naar.yaw-heen),uit=g.active==Foot?1.1:g.Ride().length*.5+1.; const double opzij=l<0.?-o:o,snel=g.active!=Foot && naar.x==Tuin().x?Klem(p.speed,-7.,9.):p.speed,yaw=Om(p.yaw+draai);      // at home the fountain is near: a ride comes out calmly
     p.x=naar.x+uit*std::cos(naar.yaw)-Klem(opzij,-1.,1.)*std::sin(naar.yaw); p.y=naar.y+uit*std::sin(naar.yaw)+Klem(opzij,-1.,1.)*std::cos(naar.yaw); p.z=naar.z; p.yaw=yaw; p.vz=p.pitch=p.bank=0.;
-    g.SetActive(g.active); p.speed=snel; g.airborne=g.swim=false; loopt=false; bij=1-nu; langs=uit; ++door; draaide=draai; if(in) in->vers=true; g.safe=p; g.sound=Cue::Star;
+    g.SetActive(g.active); p.speed=snel; g.airborne=g.swim=false; loopt=false; bij=deze(1-nu); langs=uit; ++door; draaide=draai; if(in) in->vers=true; g.safe=p; g.sound=Cue::Star;
     if(in) in->Meld(Wat::Poort,Lucht,p.x-HoekX,p.y-HoekY,p.z);
 }
 
+bool Eiland::Zacht(const Game& g) const { return g.active!=Foot && (rit.Mijn() || (Boven(g.Player().x,g.Player().y,10.) && g.Player().z<Dak+12.)); }
+bool Eiland::Droog(double x,double y,double z) const { return Boven(x,y,0.) && z>Onder-.5 && Spiegel(in?in->g:Basis(),x-HoekX,y-HoekY,z+.3)<z+.75; }
 bool Eiland::Glijdt() const { return loopt && in && in->v.glij>.5 && std::hypot(in->v.vx,in->v.vy)>1.5; }
 bool Eiland::Use(Game& g)
 {
@@ -140,7 +147,10 @@ bool Eiland::Use(Game& g)
 bool Eiland::Land(const Pose& p,Pose& uit,bool wielen) const
 {
     if(!Boven(p.x,p.y,8.)) return false;
-    const Grond& g=in?in->g:Basis(); double x,y,z; if(!Buiten(g,Klem(p.x-HoekX,1.,Zijde-1.),Klem(p.y-HoekY,1.,Zijde-1.),p.z<-4.?12.:p.z,wielen?3:0,x,y,z)) return false;
+    const Grond& g=in?in->g:Basis(); double x=0.,y=0.,z=0.;
+    // Does his ride stand well already, then it stays there: as everywhere.
+    if(wielen && Boven(p.x,p.y,-2.) && Buiten(g,p.x-HoekX,p.y-HoekY,p.z,1,x,y,z) && Vl(x)==Vl(p.x-HoekX) && Vl(y)==Vl(p.y-HoekY) && std::abs(z-p.z)<.3 && !Solid(p.x,p.y,z,1.3,1.6)) { uit=p; uit.z=z; uit.speed=uit.vz=uit.pitch=uit.bank=0.; return true; }
+    if(!Buiten(g,Klem(p.x-HoekX,1.,Zijde-1.),Klem(p.y-HoekY,1.,Zijde-1.),p.z<-4.?12.:p.z,wielen?3:0,x,y,z)) return false;
     uit=p; uit.x=HoekX+x; uit.y=HoekY+y; uit.z=z; uit.speed=uit.vz=uit.pitch=uit.bank=0.; return true;
 }
 
@@ -157,8 +167,8 @@ bool Eiland::Help(Game& g)
 {
     const Pose p=g.Player(); if(!Boven(p.x,p.y) || (g.active!=Foot && !g.Driving()) || (g.active==Foot && !loopt)) return false;
     Wereld& w=Echt(); Pose naar;
-    if(w.hulp<5. || !Land(p,naar,g.active!=Foot)) { const Doorgang& d=Hier(); naar=p; naar.x=d.x+3.*std::cos(d.yaw); naar.y=d.y+3.*std::sin(d.yaw); naar.z=d.z; naar.yaw=d.yaw; }
-    naar.speed=naar.vz=naar.pitch=naar.bank=0.; g.crash.Renew(g); g.fleet[g.active]=naar; g.SetActive(g.active); g.airborne=g.swim=false; w.vers=true; w.hulp=0.; w.Meld(Wat::Hulp,Lucht,naar.x-HoekX,naar.y-HoekY,naar.z); g.safe=naar; g.sound=Cue::Reset; return true;
+    if((w.hulp<5. && std::hypot(p.x-hulpAt[0],p.y-hulpAt[1])<9.) || !Land(p,naar,g.active!=Foot)) { const Doorgang& d=Hier(); naar=p; naar.x=d.x+3.*std::cos(d.yaw); naar.y=d.y+3.*std::sin(d.yaw); naar.z=d.z; naar.yaw=d.yaw; }
+    naar.speed=naar.vz=naar.pitch=naar.bank=0.; g.crash.Renew(g); g.fleet[g.active]=naar; g.SetActive(g.active); g.airborne=g.swim=false; w.vers=true; w.hulp=0.; hulpAt[0]=naar.x; hulpAt[1]=naar.y; w.Meld(Wat::Hulp,Lucht,naar.x-HoekX,naar.y-HoekY,naar.z); g.safe=naar; g.sound=Cue::Reset; return true;
 }
 
 // The gate in his garden: two posts of one block and an arch on top (drawn by FBlokWever::Begin), as solid as they look. How far a place is from the stone of it.
@@ -167,17 +177,21 @@ namespace { double Paal(double x,double y,double radius) { const Doorgang& d=Tui
 double Eiland::Floor(double x,double y,double z,double f) const
 {
     if(const Doorgang& d=Tuin(); std::abs(x-d.x)<5. && std::abs(y-d.y)<5. && z>d.z+d.hoog) { Pose p; p.x=x; p.y=y; if(std::abs(Langs(d,p))<.55 && std::abs(Opzij(d,p))<d.half+1.05) return std::max(f,d.z+d.hoog+(std::abs(Opzij(d,p))<1.5?2.:1.)); }
+    if(!rit.weg.Leeg()) f=std::max(f,rit.wagen?rit.weg.Glad(x,y,z):rit.weg.Vlak(x,y,z));
     if(!Boven(x,y)) return f;
-    return std::max(f,Rijhoogte(in?in->g:Basis(),x-HoekX,y-HoekY,z));
+    const Grond& w=in?in->g:Basis(); return std::max(f,rit.wagen?Wielhoogte(w,x-HoekX,y-HoekY,z,rit.wijd):Rijhoogte(w,x-HoekX,y-HoekY,z));
 }
 
 bool Eiland::Solid(double x,double y,double z,double radius,double tall,const Pose* from) const
 {
     if(const Doorgang& d=Tuin(); std::abs(x-d.x)<12. && std::abs(y-d.y)<12.) return z<d.z+d.hoog+.8 && z+tall>d.z && Paal(x,y,radius)<0. && (!from || Paal(x,y,radius)<Paal(from->x,from->y,radius)-1.e-6);
+    // The road that he laid: not for its own car, that rolls over it.
+    if(!rit.weg.Leeg() && !rit.wagen && rit.weg.Dicht(x,y,z,radius,tall) && (!from || !rit.weg.Dicht(from->x,from->y,z,radius,tall))) return true;
     if(!Boven(x,y,radius) || z>Dak) return false;
     // One block high is no wall: he steps up, and a ride rolls up it as up a slope. On the water it is: a boat lies against the beach.
-    const Grond& g=in?in->g:Basis(); const double laag=tall<1.?0.:radius<.5?.62:z<.6?std::max(.25-z,.2):1.15,x0=x-HoekX,y0=y-HoekY;
-    const auto dicht=[&](double a,double b,double r) { return Dicht(g,a,b,z+laag,r,std::max(.05,tall-laag)); };
+    const Grond& g=in?in->g:Basis(); const double laag=tall<1.?0.:radius<.5?.62:z<.6?std::max(.25-z,.2):rit.wagen?1.7:1.4,x0=x-HoekX,y0=y-HoekY;
+    const bool wielen=rit.wagen && tall>=1. && radius>=.5 && z>=.6;            // the block car: whatever its wheels can reach a block at a time is no wall
+    const auto dicht=[&](double a,double b,double r) { return wielen?Wieldicht(g,a,b,z,r,tall,laag):Dicht(g,a,b,z+laag,r,std::max(.05,tall-laag)); };
     if(!dicht(x0,y0,radius)) return false;
     if(!from) return true;
     // Once in it he may always move out, and only further in is shut.
@@ -185,9 +199,10 @@ bool Eiland::Solid(double x,double y,double z,double radius,double tall,const Po
     return false;
 }
 
-double Eiland::Vrij(double x,double y,double z,double dx,double dy,double dz,double ver,double dik) const
+// Driving by, a trunk or a lantern before the lens is gone before he sees it. Standing still it stays there, right before his car: then it counts, and the water of a fountain too.
+double Eiland::Vrij(double x,double y,double z,double dx,double dy,double dz,double dik) const
 {
-    if(!Boven(x,y,ver)) return ver;
-    return blok::Vrij(in?in->g:Basis(),x-HoekX,y-HoekY,z,dx,dy,dz,ver,dik);
+    const double ver=std::sqrt(dx*dx+dy*dy+dz*dz); if(ver<1.e-6 || !Boven(x,y,ver)) return 1.;
+    return blok::Vrij(in?in->g:Basis(),x-HoekX,y-HoekY,z,dx,dy,dz,ver,dik,rust>=.6?9:2)/ver;
 }
 }

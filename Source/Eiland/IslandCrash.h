@@ -143,9 +143,11 @@ struct Happening {
     bool mine=false;           // the player's own ride was in it
 };
 
+namespace handje { struct Vrij; }
 class Crash
 {
     friend class Work;
+    friend struct handje::Vrij;
 public:
     // Limits, in m/s. The headless tests and the README name them too.
     static constexpr double Tap=4.5;             // below this a car is only nudged, and honks
@@ -209,6 +211,7 @@ public:
     bool Ledge(Game& g,const Pose& prev,double radius,double gas,double steer,double dt);
     // The rest of the ride, by its real outline: corners, flanks, tail and wings come out of whatever they went into (IslandOutline.cpp).
     void Contour(Game& g,const Pose& was,const Control& c,double dt);
+    void ContourOud(Game& g,const Pose& was,const Control& c,double dt);     // as it was in package 8, for Game::wens.oud
     void Shoulder(Game& g,const Control& c,double dt);
     // He himself on foot against what is parked or waits in the street (IslandOutline.cpp).
     void Around(const Game& g,double x,double y,double reach,const std::function<void(const struct Rim&,const Pose&)>& see) const;
@@ -240,7 +243,7 @@ public:
     Body2 Shape(const Game& g,int ride) const;   // the box other things feel of a ride
 private:
     void Hurt(Game& g,double dv,bool blast=false);
-    void Arrive(Game& g);
+    void Arrive(Game& g,double dt);
     void Steer(Game& g,double vx,double vy);     // gives the player's ride this velocity
     void Knock(Game& g,double x,double y,double z,double dvx,double dvy,double spin);   // how his car turns and rocks under a blow
     void Players(Game& g,double dt);
@@ -285,10 +288,13 @@ private:
     // And when that was a corner of the bumper: the wall, which way is out of it, which way it runs, and how far the whole
     // ride would have to go along it, back or forth, to be past its end.
     struct { int wall=-1; double nx=0.,ny=0.,tx=0.,ty=0.,deep=0.,was=0.,past[2]={}; } struck;
+    struct Quest { int at=-1,ride=-1; double due=0.,nearest=1e9; Pose me,best; std::vector<Waypoint> dead; } quest;     // the search for the place of his new ride, one look in a picture
     double pressed=0.; int pushed=-1;           // how long he pushes slowly against a post, and which: then it gives way
     double leaned=0.;          // how long he has been pushing against something with his nose (or, backwards, with his tail)
     double sheer=0.;            // how fast he turns away from what sticks out ahead
     double perch=0.;            // how long he has been lying on top of something he slides off
+    double slipX=0.,slipY=0.;   // and the way to the nearest place beside it, once he does not get off by himself
+    double inside=0.; bool through=false;  // how deep he was in something a step ago; and he was put down in it, so it lets him go
     double wriggle=0.,given=0.,yielded=0.; // how long he has been steering in a spot he does not get out of, and how much the sides give there
     bool squeezed=false;        // something on both sides of him
     double recent=0.;                            // damage of the last two seconds: one pile-up is one crash

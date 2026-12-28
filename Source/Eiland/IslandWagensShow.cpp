@@ -2,6 +2,7 @@
 // IslandWagens.cpp, how they are put together IslandWagensRig.inl. Nothing is made here in the middle of play, and a ride that stands
 // still somewhere costs nothing: it is posed once and then left alone.
 #include "IslandGame.h"
+#include "IslandBlokShow.h"
 #include "IslandShine.h"
 #include "IslandLock.h"
 #include "Camera/CameraComponent.h"
@@ -22,11 +23,18 @@ double Middle(const Model& M,const wagen::Row& Row) { return M.kind==Kind::Plane
 }
 
 // ---------------------------------------------------------------- every piece
-void AIslandPilot::PoseWagen(FRig& R,const wagen::Does& Does,double Dt)
+void AIslandPilot::PoseWagen(FRig& R,const wagen::Does& Does,double Dt,const wagen::Show* Told)
 {
+    const auto* Blokken=BlokShow && BlokShow->Rit?BlokShow->Rit->Staat(R.Root,R.Wagen.Type?R.Wagen.Type->id:nullptr,Game.active!=Foot && &R==RigOf(Game.active),Does.speed,Dt,Told):nullptr;      // the block robot and its car (IslandBlokRitShow.cpp)
     for(auto& B:R.Wagen.Bits) {
         const auto& P=*B.What;
         if(P.move==wagen::Move::Bellows) continue;                  // StretchWagen, once what hangs behind has its place
+        if(P.move==wagen::Move::Blok) {
+            if(!Blokken) continue;
+            const auto& D=Blokken[int(P.phase+.5)]; const FVector To=B.Home+FVector(D.x-P.at[0],D.y-P.at[1],D.z-P.at[2])*100.; const FQuat Turn(D.q[0],D.q[1],D.q[2],D.q[3]);
+            if(!B.At->GetRelativeLocation().Equals(To,.003) || !B.At->GetRelativeRotation().Quaternion().Equals(Turn,2.e-5)) B.At->SetRelativeLocationAndRotation(To,Turn);
+            continue;
+        }
         if(P.move==wagen::Move::Skate) {                             // a boot with its wheels, and his foot in it (IslandWagensStand.inl)
             const double Side=P.amount<0.?-1.:1.; const auto S=wagen::StrideOf(Does.step,Does.push,P.amount<0.?-1:1);
             B.At->SetRelativeLocationAndRotation(B.Home+FVector(S.x,Side*S.y,S.z)*100.,FRotator(-FMath::RadiansToDegrees(S.tip),Side*FMath::RadiansToDegrees(S.yaw),0.));
@@ -76,7 +84,7 @@ void AIslandPilot::WagenAbroad(FRig& R,double Speed,double Turn,double Dt,double
     W.Push+=(wagen::PushOf(Speed,1.)-W.Push)*(1.-FMath::Exp(-Dt*4.)); D.step=wagen::BeatOf(Game.time); D.push=W.Push*(Act<0.?1.:0.);
     if(Told) { D.boom=Told->boom; D.heel=Told->heel; }
     W.Fold=FMath::FInterpConstantTo(W.Fold,FMath::Abs(Speed)>30.?1.:0.,Dt,.75); D.fold=W.Fold;
-    PoseWagen(R,D,Dt);
+    PoseWagen(R,D,Dt,Told);
     const double Want=Row.leans>0.?FMath::Clamp(FMath::Atan(Speed*Turn/13.),-Row.leans,Row.leans):0.;
     W.Stand+=(Want-W.Stand)*(1.-FMath::Exp(-Dt*7.));
     if(!Told) { W.Tilt->SetRelativeRotation(FRotator(0.,0.,FMath::RadiansToDegrees(W.Stand))); return; }
@@ -216,7 +224,7 @@ void AIslandPilot::ShowWagens(double Dt)
         W.Cars=Cars;
         StretchWagen(*R);
         // It may be left alone once nothing on it moves any more.
-        W.bStill=!Active && FMath::Abs(W.Stand-Rests)<.002 && FMath::Abs(W.Squash)<.002 && R->Whirl<.001 && W.Lit<=0. && !W.Cloth.Num();
+        W.bStill=!Active && FMath::Abs(W.Stand-Rests)<.002 && FMath::Abs(W.Squash)<.002 && R->Whirl<.001 && W.Lit<=0. && !W.Cloth.Num() && !(BlokShow && BlokShow->Rit && BlokShow->Rit->Wakker(Type.id,Here));
     }
     WagenTricks(Dt);
     WagenTell();

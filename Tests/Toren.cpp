@@ -38,15 +38,15 @@ int main(int n,char** a)
     }
     if(Want("poort")) {
         // Through it with a car, then with a plane that lands; and one that comes in from far opens it itself.
-        auto g=There(250.,0.,T::Below); auto& t=g->werf.toren; t.Open(*g,false); Loop(*g,3.); const int car=Car(*g); Must(car>0,"no car"); g->SetActiveForTest(Vehicle(car)); g->fleet[size_t(car)]={T::GateX-60.,2.,T::Below,0.}; Control c; c.go=1.; for(int i=0;i<60*12 && g->fleet[size_t(car)].x<T::GateX+20.;i++) g->Step(c,Dt); std::printf("the car: at %.0f, %d times through\n",g->fleet[size_t(car)].x,t.through); Must(t.through==1,"the car does not count"); Must(t.ring[size_t((t.events-1)&7)].what==T::Say::Through && t.ring[size_t((t.events-1)&7)].his,"nobody says it");
-        auto h=There(0.,60.,T::Below); auto& o=h->werf.toren; const int plane=Plane(*h); Must(plane>0,"no plane"); h->SetActiveForTest(Vehicle(plane)); h->airborne=true; auto& p=h->fleet[size_t(plane)]; p={T::GateX+400.,0.,T::Below+34.,3.14159265}; p.speed=42.; for(int i=0;i<60*12 && p.x>T::GateX-30.;i++) { p.z=std::max(T::Below+3.,T::Below+34.-(T::GateX+400.-p.x)*.075); p.y=0.; p.yaw=3.14159265; p.speed=42.; h->airborne=true; Control d; d.go=.6; h->Step(d,Dt); }
+        auto g=There(at::VX(250.),at::VY(0.),T::Below); auto& t=g->werf.toren; t.Open(*g,false); Loop(*g,3.); const int car=Car(*g); Must(car>0,"no car"); g->SetActiveForTest(Vehicle(car)); g->fleet[size_t(car)]={T::GateX-60.,T::LineY+2.,T::Below,0.}; Control c; c.go=1.; for(int i=0;i<60*12 && g->fleet[size_t(car)].x<T::GateX+20.;i++) g->Step(c,Dt); std::printf("the car: at %.0f, %d times through\n",g->fleet[size_t(car)].x,t.through); Must(t.through==1,"the car does not count"); Must(t.ring[size_t((t.events-1)&7)].what==T::Say::Through && t.ring[size_t((t.events-1)&7)].his,"nobody says it");
+        auto h=There(at::VX(0.),at::VY(60.),T::Below); auto& o=h->werf.toren; const int plane=Plane(*h); Must(plane>0,"no plane"); h->SetActiveForTest(Vehicle(plane)); h->airborne=true; auto& p=h->fleet[size_t(plane)]; p={T::GateX+400.,T::LineY,T::Below+34.,3.14159265}; p.speed=42.; for(int i=0;i<60*12 && p.x>T::GateX-30.;i++) { p.z=std::max(T::Below+3.,T::Below+34.-(T::GateX+400.-p.x)*.075); p.y=T::LineY; p.yaw=3.14159265; p.speed=42.; h->airborne=true; Control d; d.go=.6; h->Step(d,Dt); }
         std::printf("who comes in to land: %d gate, force %.2f, %d times through\n",o.count,o.Force(),o.through); Must(o.count==1 && o.through==1,"no gate for him who lands");
         // Room for him: the engines stand clear of the runway.
-        for(double y=-20.;y<=20.;y+=1.) Must(h->Floor(T::GateX,y,T::Below+.4)<T::Below+.1,"something on the runway");
-        for(int s=0;s<2;s++) { double top=0.,last=99.; for(int i=0;i<=40;i++) { const auto d=T::Drop(s,i/40.,1.); top=std::max(top,d.z); last=std::abs(d.y); } Must(last<.5 && top>T::Below+17.,"the bows do not meet"); }
+        for(double y=-20.;y<=20.;y+=1.) Must(h->Floor(T::GateX,T::LineY+y,T::Below+.4)<T::Below+.1,"something on the runway");
+        for(int s=0;s<2;s++) { double top=0.,last=99.; for(int i=0;i<=40;i++) { const auto d=T::Drop(s,i/40.,1.); top=std::max(top,d.z); last=std::abs(d.y-T::LineY); } Must(last<.5 && top>T::Below+17.,"the bows do not meet"); }
     }
     if(Want("langs")) {
-        auto g=There(0.,60.,T::Below); auto& t=g->werf.toren; const int plane=Plane(*g); g->SetActiveForTest(Vehicle(plane)); auto& p=g->fleet[size_t(plane)]; int seen=0; double shake=0.;
+        auto g=There(at::VX(0.),at::VY(60.),T::Below); auto& t=g->werf.toren; const int plane=Plane(*g); g->SetActiveForTest(Vehicle(plane)); auto& p=g->fleet[size_t(plane)]; int seen=0; double shake=0.;
         for(int round_=0;round_<3;round_++) { g->airborne=true; p={T::X-160.,T::Y-19.,T::Deck+3.,0.}; p.speed=40.; g->Step({},Dt); g->Step({},Dt); for(int i=0;i<60*8 && p.x<T::X+150.;i++) { p.z=T::Deck+3.; p.y=T::Y-19.; p.yaw=0.; p.speed=40.; g->airborne=true; Control c; c.go=.6; g->Step(c,Dt); shake=std::max(shake,t.Shakes()); } if(t.past>seen) seen=t.past; }
         std::printf("three times past the glass: %d counted, shakes %.2f\n",t.past,shake); Must(t.past==3 && shake>.8,"they do not see him"); g->SetActiveForTest(Foot); Put(*g,T::X+20.,T::Y-20.,T::Below); for(int i=0;i<600;i++) g->Step({},Dt); Must(t.past==3,"a walker makes the tower shake");
         // A friend does it, he stands up there.
@@ -61,7 +61,7 @@ int main(int n,char** a)
         std::printf("%d rides called from the tower\n",n); Must(n>=12,"no nooks");
     }
     if(Want("samen")) {
-        auto one=There(T::X,T::Y-1.9,T::Deck),two=There(200.,0.,T::Below); one->werf.outside=two->werf.outside=true; one->werf.clock=two->werf.clock=100.; one->words.me=0; two->words.me=1; Control e; e.use=true; std::vector<Werf::Note> post;
+        auto one=There(T::X,T::Y-1.9,T::Deck),two=There(at::VX(200.),at::VY(0.),T::Below); one->werf.outside=two->werf.outside=true; one->werf.clock=two->werf.clock=100.; one->words.me=0; two->words.me=1; Control e; e.use=true; std::vector<Werf::Note> post;
         for(int i=0;i<60*4;i++) { one->werf.clock+=Dt; two->werf.clock+=Dt; one->Step(i==10?e:Control{},Dt); two->Step({},Dt); for(const auto& w:one->werf.told) if(w.kind==T::Opens) post.push_back(w); one->werf.told.clear(); two->werf.told.clear(); if(i==20) for(const auto& w:post) two->werf.Hear(w); }
         std::printf("two: %d and %d gates, force %.2f and %.2f, clocks %.2f apart, %d notes\n",one->werf.toren.count,two->werf.toren.count,one->werf.toren.Force(),two->werf.toren.Force(),std::abs(one->werf.toren.t-two->werf.toren.t),int(post.size())); Must(post.size()==1 && two->werf.toren.count==1 && std::abs(one->werf.toren.t-two->werf.toren.t)<.05,"the other does not see the same gate");
     }

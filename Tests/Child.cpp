@@ -27,6 +27,7 @@
 #include "PetWatch.h"
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -172,6 +173,7 @@ private:
     int door=0;
     void Watch(const Control& given,const Pose& old,Vehicle rode,double splashing,bool carried,int railBits);
     void Report(const char* sort,const std::string& what,double again=12.,double weight=1.);
+    Pose parked; double parkedAt=-1.;
     bool Excused() const { return g.fair.Busy() || g.toybox.round.piece>=0 || g.space.Busy() || g.rail.aboard>=0 || g.riding>=0 || g.Splashing() || g.hoist>0. || (g.active!=Foot && g.crash.lost==g.active); }
     int RandomRide();
     void Call(int model);
@@ -509,9 +511,9 @@ void Episode::Watch(const Control& given,const Pose& old,Vehicle rode,double spl
     const bool hopped=(railBits&(Railway::Hopped|Railway::Tossed|Railway::Left|Railway::Boarded))!=0;
     const double far=std::hypot(p.x-old.x,p.y-old.y),up=std::abs(p.z-old.z);
     const double pace=std::max({std::abs(old.speed),std::abs(p.speed),0.})+std::hypot(g.crash.kickX,g.crash.kickY);
-    if(!moved && !hopped) {
+    if(!moved && !hopped) {                                  // (in a looping it goes straight up, as fast as it flies)
         if(far-pace*dt*1.3>1.5) { std::snprintf(text,sizeof text,"%.1f m opzij in een stap, van %.1f %.1f %.2f",far,old.x,old.y,old.z); Report("sprong in plaats",text,4.); }
-        else if(up-std::max(std::abs(old.vz),std::abs(p.vz))*dt*1.3-far*.75>.6 && !Evenly(old,p)) { std::snprintf(text,sizeof text,"%+.2f m hoogte in een stap, van z %.2f",p.z-old.z,old.z); Report("sprong in hoogte",text,4.); }
+        else if(up-std::max({std::abs(old.vz),std::abs(p.vz),g.wagens.loop>=0.?pace:0.})*dt*1.3-far*.75>.6 && !Evenly(old,p)) { std::snprintf(text,sizeof text,"%+.2f m hoogte in een stap, van z %.2f",p.z-old.z,old.z); Report("sprong in hoogte",text,4.); }
     }
     // In a wall, or halfway down into something he stands on.
     bool in=false; const Block* where=nullptr;
@@ -534,6 +536,10 @@ void Episode::Watch(const Control& given,const Pose& old,Vehicle rode,double spl
         gave=std::max(g.crash.Given(),poke>.05?gave:0.);
         poked=over>.05?std::max(poked,over):0.; poking=over>.05?poking+dt:0.;
         if(trace && poke>.05 && std::getenv("CHILD_POKE")) std::printf("  %6.2f  steekt %.2f (mag %.2f) wand %d top %.2f | %.2f %.2f %.2f yaw %.2f p %.1f b %.1f v %.1f vz %.1f %s kick %.1f %.1f gas %.0f\n",t,poke,g.crash.Given(),wall,wall>=0?g.walls[size_t(wall)].top:0.,p.x,p.y,p.z,p.yaw,p.pitch*57.3,p.bank*57.3,p.speed,p.vz,g.airborne?"lucht":"",g.crash.kickX,g.crash.kickY,c.go);
+        if(trace && poke>.05 && wall>=0 && std::getenv("CHILD_POKE")) {                     // and why: how deep in plan, how high his underside is above its top, and how high it stands there
+            const Block& b=g.walls[size_t(wall)]; const Outline& o=OutlineOf(g.Ride()); double qx=0.,qy=0.; b.Nearest(p.x,p.y,qx,qy);
+            for(int r=0;r<o.count;r++) { Dent d; const bool meets=Meets(o.rims[r],p,o.reach,b); if(Dented(o.rims[r],p,old,b,d)) std::printf("            ring %d (%.2f-%.2f) raakt %d nu %.2f was %.2f | top-z %.2f vloer %.2f land %.2f deck %d\n",r,o.rims[r].low,o.rims[r].high,int(meets),d.deep,d.was,b.top-p.z,g.Floor(qx,qy,p.z+.3)-p.z,Surface(qx,qy)-p.z,int(b.deck)); }
+        }
         if(poking>.3 && wall>=0) { const Block& at=g.walls[size_t(wall)]; std::snprintf(text,sizeof text,"%.2f m in blok %.2f %.2f half %.2f %.2f van %.2f tot %.2f",poked,at.x,at.y,at.halfX,at.halfY,at.low,at.top); Report("steekt ergens in (rit)",text); poking=0.; }
     } else { poking=poked=0.; gave=0.; }
     // Below the ground: not in a tunnel, a pool, the sea or under a bridge.
@@ -635,6 +641,11 @@ Result Episode::Play()
             std::printf("%7.2f %-10s %8.2f %8.2f %6.2f yaw %5.2f v %5.1f vz %5.1f p %4.1f b %4.1f %s| gas %.0f rem %.0f stuur %4.1f op %.0f kijk %5.2f%s%s%s%s\n",t,g.active==Foot?"voet":g.Ride().id,p.x,p.y,p.z,p.yaw,p.speed,p.vz,p.pitch/Degree,p.bank/Degree,
                 g.airborne?"lucht ":g.Swimming()?"zwemt ":g.riding>=0?"glijdt ":g.rail.aboard>=0?"trein ":g.space.Busy()?"raket ":"",given.go,given.brake,given.steer,given.up,given.viewYaw,given.boost?" turbo":"",given.use?" E":"",given.jump?" SPRING":"",given.reset?" R":"");
         }
+        // His own ride while he is out of it: when it moves, somebody shoved it.
+        if(trace && g.active!=Garage && g.present[Garage]) {
+            const Pose& q=g.fleet[Garage];
+            if(std::hypot(q.x-parked.x,q.y-parked.y)+std::abs(q.z-parked.z)>.02 && t>=parkedAt+.25) { std::printf("%7.2f   (%s staat op %.2f %.2f %.2f yaw %.2f%s, %.2f m in iets)\n",t,g.Ride(Garage).id,q.x,q.y,q.z,q.yaw,g.crash.Tossed(Garage)?" los":"",Buried(g,Garage,q)); parked=q; parkedAt=t; }
+        }
         // CHILD_NEAR=1: and what he touches.
         static const bool near=std::getenv("CHILD_NEAR")!=nullptr;
         if(trace && near && g.active!=Foot && int(t*2.)!=int((t-dt)*2.)) {
@@ -643,6 +654,8 @@ Result Episode::Play()
             { const double r=g.Radius(g.active),ca=std::cos(q.yaw),sa=std::sin(q.yaw); std::string who; for(double d:{.3,-.3}) { const double x=q.x+ca*d,y=q.y+sa*d; who+=d>0.?" ahead":" behind";
                 if(g.toybox.Solid(x,y,q.z,r,1.6,&q)) who+=" toys";
                 if(g.dinos.Solid(x,y,q.z,r,1.6,&q)) who+=" dino";
+                if(g.dieren.Solid(x,y,q.z,r,1.6,&q)) who+=" beast"; if(g.schat.Solid(g,x,y,q.z,r,1.6,&q)) who+=" treasure"; if(g.stadion.Solid(x,y,q.z,r,&q)) who+=" stadium"; if(g.rail.hef.Solid(x,y,q.z,r,&q)) who+=" lift";
+                if(g.werf.Solid(x,y,q.z,r,1.6,&q)) who+=" werf"; if(g.dorp.Solid(x,y,q.z,r,1.6)) who+=" dorp"; if(g.tocht.Solid(x,y,q.z,r,1.6)) who+=" tocht"; if(g.space.Solid(x,y,q.z,r,1.6,&q)) who+=" space"; if(g.pencil.Solid(x,y,q.z,r,1.6,&q)) who+=" pencil"; if(g.regie.Solid(x,y,q.z,r,1.6,&q)) who+=" story";
                 if(g.rail.Solid(x,y,q.z,r)) who+=" rail";
                 if(g.crash.Post(q,x,y,q.z,r)) who+=" post";
                 if(g.Hits(q,x,y,q.z,r)) who+=" hits";
@@ -819,6 +832,54 @@ void Spots(const Game& world)
         std::snprintf(text,sizeof text,"%d landings, the nose at most %.1f degrees down when the wheels touch",landed,-lowest);
         Check(landed>=6 && lowest>-8.,"landing with the flying car",text);
     }
+    // After a bang his new ride stands in nothing, by its own outline: on 24 December 2026 a helicopter came back with its tail in a hedge and a boat with its bow in a ship.
+    {
+        struct At { double x,y; bool sea; };
+        int tries=0,in=0,none=0; double most=0.,slowest=0.; std::string where;
+        for(const At& at:{At{2143.,17.,false},{-698.,534.,false},{-699.,580.,false},{at::KX(-584.),at::KY(100.),false},{2185.,598.,false},{-274.,538.,true},{-415.,128.,true},{-397.,593.,true},{2123.,377.,true},{-243.,650.,true}})
+            for(const char* id:at.sea?std::vector<const char*>{"SeaRay","Ferry","Vikingschip"}:std::vector<const char*>{"AW139","Boeing747","Luchtschip","Schoolbus"}) for(const double yaw:{.4,2.2}) {
+                Game g(world);
+                Put(g,id,at.x,at.y,at.sea?0.:g.Floor(at.x,at.y,Surface(at.x,at.y)+.3),yaw); g.Step(Control{},dt);
+                if(g.active!=Garage) continue;
+                const auto began=std::chrono::steady_clock::now();
+                g.crash.Boom(g); ++tries;
+                slowest=std::max(slowest,std::chrono::duration<double>(std::chrono::steady_clock::now()-began).count());
+                bool back=false; for(double t=0.;t<60. && !back;t+=dt) { const auto step=std::chrono::steady_clock::now(); g.Step(Control{},dt); slowest=std::max(slowest,std::chrono::duration<double>(std::chrono::steady_clock::now()-step).count()); back=g.crash.lost<0 && g.present[Garage]; }
+                if(!back) { ++none; continue; }
+                const double deep=Buried(g,Garage,g.fleet[Garage]); in+=deep>.05;
+                if(deep>most) { most=deep; std::snprintf(text,sizeof text," (%s at %.1f %.1f)",id,g.fleet[Garage].x,g.fleet[Garage].y); where=text; }
+            }
+        std::snprintf(text,sizeof text,"%d of %d stand in something, the deepest %.2f m%s; %d did not come back; the slowest step %.0f ms",in,tries,most,where.c_str(),none,slowest*1000.);
+        Check(!in && !none && tries>40,"a new ride after a bang",text);
+    }
+    // A hop in the flying car below the gangway of the cruise ship: he bumps against it, and can still get away.
+    {
+        double least=1e9;
+        for(int k=0;k<8;k++) {
+            Game g(world); Put(g,"Vliegauto",-243.15,735.81,g.Floor(-243.15,735.81,3.5),k*Turn/8.); const Pose start=g.Player();
+            Control up; up.jump=true; g.Step(up,dt); up.jump=false; up.up=1.; for(double t=0.;t<1.5;t+=dt) g.Step(up,dt);
+            // (Ahead there is the wall of the terminal at some of them: then he goes back, as a child does.)
+            double far=0.; for(double t=0.;t<10. && far<5.;t+=dt) { Control c; (t<4.?c.go:c.brake)=1.; g.Step(c,dt); far=std::max(far,Distance(start,g.Player())); }
+            least=std::min(least,far);
+        }
+        std::snprintf(text,sizeof text,"at least %.1f m away within ten seconds, ahead or back, eight ways round",least);
+        Check(least>4.,"a flying car below a gangway",text);
+    }
+    // In the hall of his house the flying car stays below the ceiling, however long he holds the key; and it comes down and drives on.
+    {
+        double high=0.,far=0.;
+        for(int k=0;k<8;k++) {
+            Game g(world); Put(g,"Vliegauto",-698.5,528.2,g.Floor(-698.5,528.2,5.4),k*Turn/8.); const double floor=g.Player().z;
+            Control up; up.jump=true; g.Step(up,dt); up.jump=false;
+            for(double t=0.;t<3.;t+=dt) { g.Step(Control{},dt); high=std::max(high,g.Player().z-floor); }
+            up.up=1.; for(double t=0.;t<6.;t+=dt) { g.Step(up,dt); high=std::max(high,g.Player().z-floor); }
+            Control down; down.up=-1.; for(double t=0.;t<4.;t+=dt) g.Step(down,dt);
+            const Pose start=g.Player(); Control go; go.go=1.; double gone=0.; for(double t=0.;t<5.;t+=dt) { g.Step(go,dt); gone=std::max(gone,Distance(start,g.Player())); }
+            far=k?std::min(far,gone):gone;
+        }
+        std::snprintf(text,sizeof text,"at most %.2f m above the floor, and at least %.1f m on after it",high,far);
+        Check(high<3.2 && far>1.,"a flying car below the ceiling of his house",text);
+    }
     // Big rides at the fountain and round the house: full throttle, and how long nothing happens.
     {
         int tries=0,slow=0; double longest=0.,sum=0.;
@@ -857,6 +918,7 @@ int main()
     const auto number=[](const char* name,double otherwise) { const char* s=std::getenv(name); return s?std::atof(s):otherwise; };
     const std::unique_ptr<Game> world=Build();
     trace=std::getenv("CHILD_TRACE")!=nullptr;
+    if(std::getenv("CHILD_SPOTS")) { Spots(*world); std::puts(wrong?"CHILD SPOTS WRONG":"CHILD SPOTS PASS"); return wrong!=0; }      // only the single places
     builds=number("CHILD_BUILD",1.)>0.;
     withPet|=std::getenv("CHILD_PET")!=nullptr;
     fine=number("CHILD_AT",-1.);
@@ -867,12 +929,14 @@ int main()
     uint64_t seed=from;
     uint64_t count=hours>0.?uint64_t(hours*3600./90.):320;      // eight hours: in four one unlucky afternoon decides
     const int jobs=hours>0.?int(number("CHILD_JOBS",4.)):4;
-    if(std::getenv("CHILD_SEED")) { seed=uint64_t(number("CHILD_SEED",1.)); count=1; }
+    // One afternoon again, or several: CHILD_SEED="48 275", one after the other, for with CHILD_TRACE each tells its own story.
+    std::vector<uint64_t> these;
+    if(const char* at=std::getenv("CHILD_SEED")) { char* end=nullptr; for(uint64_t n=std::strtoull(at,&end,10);end!=at;n=std::strtoull(at,&end,10)) { these.push_back(n); at=end; } count=std::max<uint64_t>(1,these.size()); if(these.empty()) these.push_back(1); }
     std::vector<Result> parts(count);
     std::atomic<uint64_t> next{0};
     std::vector<std::thread> crew;
-    for(int j=0;j<std::max(1,std::min(jobs,int(count)));j++) crew.emplace_back([&] {
-        for(uint64_t k=next++;k<count;k=next++) { auto e=std::make_unique<Episode>(*world,seed+k,only); parts[k]=e->Play(); }
+    for(int j=0;j<std::max(1,std::min(these.empty()?jobs:1,int(count)));j++) crew.emplace_back([&] {
+        for(uint64_t k=next++;k<count;k=next++) { const uint64_t mine=these.empty()?seed+k:these[k]; if(!these.empty()) std::printf("\n==== seed %llu\n",(unsigned long long)mine); auto e=std::make_unique<Episode>(*world,mine,only); parts[k]=e->Play(); }
     });
     for(std::thread& w:crew) w.join();
     Result all;

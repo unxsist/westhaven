@@ -263,7 +263,7 @@ void Crash::Knock(Game& g,double x,double y,double z,double dvx,double dvy,doubl
 void Crash::Hurt(Game& g,double dv,bool blast)
 {
     const int ride=g.active;
-    if(ride==Foot || shield>0. || dv<Hard || lost>=0) return;
+    if(ride==Foot || shield>0. || dv<Hard || lost>=0 || g.blokken.Zacht(g)) return;
     const double mass=Mass(g.Ride());
     const double tough=mass>4.?.5:mass>2.?.8:1.;
     const double loss=std::min(std::min(.7,(dv-Hard)/40.)*tough,blast?1.:std::max(0.,.7-recent));
@@ -494,7 +494,7 @@ void Crash::Players(Game& g,double dt)
         Contact c;
         if(!Touching(me,other,c)) return true;
         const double s=(me.vx-other.vx)*c.nx+(me.vy-other.vy)*c.ny;
-        if(aloft && g.airborne && s>RamLimit) { Boom(g); return false; }
+        if(aloft && g.airborne && s>RamLimit && !g.blokken.Zacht(g)) { Boom(g); return false; }
         if(over && owner!=Owner::Extra && other.high<2.) {
             // Big wheels: up and over, and the springs underneath give way.
             const int i=Throw(g,owner,id,true);
@@ -748,6 +748,14 @@ bool Crash::Settle(Game& g,Loose& l,double dt)
     if(l.owner==Owner::Ride) {
         if(l.rest<=1.2) return false;
         if(!upright) { l.right=0.; return false; }
+        // It came to rest with its tail or its rotor in a hedge, which its body does not feel: it rolls out of that again, before he gets in.
+        double ox=0.,oy=0.,gone=0.; const Pose at=l.Shown();
+        if(l.age<40. && Buried(g,Vehicle(l.id),at)>.05 && Aside(g,Vehicle(l.id),at,4.,ox,oy,gone)) {
+            const double off=std::min(6.,std::sqrt(10.*(gone+.15)));
+            b.v.x=ox*off; b.v.y=oy*off; b.friction=0.; l.rest=0.;
+            g.bodies.Wake(l.body);
+            return false;
+        }
         return true;
     }
     if(hidden && l.rest>1.5) return true;
@@ -1310,16 +1318,29 @@ bool Crash::Bounce(Game& g,const Pose& prev,double radius,double gas,double stee
     if(nx==0. && ny==0.) { nx=-std::cos(p.yaw); ny=-std::sin(p.yaw); }
     const double vx=p.speed*std::cos(p.yaw-g.motion.slip)+kickX,vy=p.speed*std::sin(p.yaw-g.motion.slip)+kickY;
     if(flying) {
-        if(-(vx*nx+vy*ny)>RamLimit) { Boom(g); return true; }
+        if(-(vx*nx+vy*ny)>RamLimit && !g.blokken.Zacht(g)) { Boom(g); return true; }
         return false;
     }
     // Only the end of it is in his way, like a door post or the corner of a house: which way
     // is out, and how far. The side he steers to, or else the nearest.
     double outX=0.,outY=0.,gap=1e9;
+    const double wide=g.Ride().width*.5;
+    // (The other post, that is: the wall he leans on himself does not count, or a wide ride at an angle would never get past the end of anything.)
+    const auto other=[&](double qx,double qy) {
+        bool shut=false;
+        Walls(g.walls).Near(qx,qy,wide,[&](int i) {
+            const Block& b=g.walls[size_t(i)];
+            shut=shut || (i!=sides[0].last[0] && i!=sides[0].last[1] && b.top>p.z+.3 && b.At(p.z) && !(b.deck && b.top<=p.z+.55) && b.Touches(qx,qy,wide));
+        });
+        return shut;
+    };
     if(single) for(int k=0;k<2;k++) {
         const double far=past[k],way=k?1.:-1.,sx=wx*way,sy=wy*way;
         if(far>1.35) continue;
         const double wish=std::abs(steer)>.25 && (sy*std::cos(p.yaw)-sx*std::sin(p.yaw))*steer>0.?1.5:0.;
+        // Past the post of a door that is narrower than he is there is no way: he would only go from the one post to the other and back.
+        const double lead=bumper?far+.05:far+.05+std::max(0.,wide-r),mx=bumper?prev.x+nose*std::cos(prev.yaw):ox-nx*.4,my=bumper?prev.y+nose*std::sin(prev.yaw):oy-ny*.4;
+        if(!g.wens.oud && g.Driving() && wide>r && other(mx+sx*lead,my+sy*lead)) continue;
         if(far-wish>=gap || (bumper?g.Obstructed(prev.x+sx*(far+.05),prev.y+sy*(far+.05),p.z,radius*.98):g.Obstructed(ox+sx*(far+.05)-nx*.4,oy+sy*(far+.05)-ny*.4,p.z,r*.98))) continue;
         gap=far-wish; outX=sx; outY=sy;
     }
@@ -1465,7 +1486,7 @@ bool Crash::Touchdown(Game& g,const Pose& prev,double)
     const double steep=std::sqrt(1.+sx*sx+sy*sy);
     const double vx=p.speed*std::cos(p.yaw)+kickX,vy=p.speed*std::sin(p.yaw)+kickY;
     const double down=(sx*vx+sy*vy-p.vz)/steep;
-    if(down<=DiveLimit) return false;
+    if(down<=DiveLimit || g.blokken.Zacht(g)) return false;
     Boom(g);
     return true;
 }
@@ -1655,7 +1676,7 @@ void Crash::Plough(Game& g,const Pose& prev)
         if(f.down || f.wall<0 || f.wall>=int(g.walls.size())) return;
         const Block& b=g.walls[size_t(f.wall)];
         Dent d;
-        if(b.Away(p.x,p.y)>o.reach || !Meets(o.rims[0],p,o.reach,b) || !Dented(o.rims[0],p,prev,b,d) || d.deep<.02 || Blow(f,me,d.nx,d.ny)<Of(f.kind).speed) return;
+        if(b.Away(p.x,p.y)>o.reach || !(g.wens.oud?oud::Meets(o.rims[0],p,o.reach,b):Meets(o.rims[0],p,o.reach,b)) || !Dented(o.rims[0],p,prev,b,d) || d.deep<.02 || Blow(f,me,d.nx,d.ny)<Of(f.kind).speed) return;
         if(Topple(g,id,me.vx,me.vy,std::hypot(me.vx,me.vy))) weight+=Of(f.kind).mass;
     });
     if(weight<=0.) return;
@@ -1829,15 +1850,16 @@ void Crash::Boom(Game& g)
 {
     const int ride=g.active;
     if(ride==Foot) return;
+    if(g.blokken.Zacht(g)) { fuse=0.; condition[ride]=1.; g.fleet[ride].speed*=-.3; return; }          // on the island of blocks, and in the car of blocks, nothing goes up: it bounces back
     const Pose at=g.fleet[ride];
     const Model& m=g.Ride(Vehicle(ride));
     const Kind kind=m.kind;
     const double size=std::clamp(.85+Mass(m)*.07,1.,1.7);
     // Where the new one comes back, and firm ground in case he lands in the sea.
-    const Pose home=g.Place(kind,at,m.length);
+    const Pose home=g.Place(kind,at,m.length,ride);
     const Pose shore=g.Place(Kind::Walk,at);
     g.present[ride]=false;
-    lost=ride; spot=home; back=0.; boarding=-1;
+    lost=ride; spot=home; back=0.; boarding=-1; quest=Quest{};
     fuse=0.; fused=-1;
     condition[ride]=1.;
     Pose jumper=at;
@@ -1883,31 +1905,43 @@ void Crash::Boom(Game& g)
 }
 
 // The new ride pops up beside him.
-void Crash::Arrive(Game& g)
+void Crash::Arrive(Game& g,double dt)
 {
     const int ride=lost;
     const Kind kind=g.KindOf(Vehicle(ride));
     const double length=g.Ride(Vehicle(ride)).length,wide=g.Ride(Vehicle(ride)).width;
     const Pose& me=g.fleet[Foot];
-    // Beside him, not where it happened: under a parachute he may have come a long way.
-    Pose best=g.Place(kind,me,length);
-    if(std::hypot(best.x-me.x,best.y-me.y)>std::hypot(spot.x-me.x,spot.y-me.y)) best=spot;
-    double nearest=1e9;
-    for(int k=0;k<8;k++) {
+    // Nine places are looked at and the nearest one wins. One of them in a picture: all nine at once made the picture stand still, a third of a second at his house.
+    Quest& q=quest;
+    if(q.at<0 || q.ride!=ride || Distance(q.me,me)>4. || std::abs(q.me.z-me.z)>2.) { q=Quest{}; q.at=0; q.ride=ride; q.me=me; }
+    else if((q.due+=dt)<1./60.-1e-6) return;
+    q.due=0.;
+    if(q.at==0) {
+        // Beside him, not where it happened: under a parachute he may have come a long way.
+        q.best=g.Place(kind,q.me,length,ride,&q.dead);                  // with its own outline: a boat between two quays, a helicopter with its tail clear of a hedge
+        if(std::hypot(q.best.x-q.me.x,q.best.y-q.me.y)>std::hypot(spot.x-q.me.x,spot.y-q.me.y)) q.best=spot;
+        ++q.at;
+        return;
+    }
+    {
         // Ahead of him and to the side first, where he sees it appear.
         static const double order[]={.6,-.6,1.3,-1.3,0.,2.2,-2.2,3.14};
-        const double a=me.yaw+order[k],d=std::max(length,wide)*.5+3.;   // a small plane is wider than it is long
-        Pose want=me;
+        const int k=q.at-1;
+        const double a=q.me.yaw+order[k],d=std::max(length,wide)*.5+3.;   // a small plane is wider than it is long
+        Pose want=q.me;
         want.x+=std::cos(a)*d; want.y+=std::sin(a)*d;
-        want.yaw=Wrap(me.yaw+(k%2?1.2:-1.2));
-        const Pose got=g.Place(kind,want,length);
-        const double away=std::hypot(got.x-me.x,got.y-me.y);
-        if(away<std::max(2.8,wide*.5+1.4)) continue;
-        bool free=true;
-        for(int v=1;v<VehicleCount;v++) if(v!=ride && g.present[v])
-            free=free && std::hypot(g.fleet[v].x-got.x,g.fleet[v].y-got.y)>(length+g.Ride(Vehicle(v)).length)*.5;
-        if(free && away<nearest-2.) { nearest=away; best=got; }
+        want.yaw=Wrap(q.me.yaw+(k%2?1.2:-1.2));
+        const Pose got=g.Place(kind,want,length,ride,&q.dead);
+        const double away=std::hypot(got.x-q.me.x,got.y-q.me.y);
+        if(away>=std::max(2.8,wide*.5+1.4)) {
+            bool free=true;
+            for(int v=1;v<VehicleCount;v++) if(v!=ride && g.present[v])
+                free=free && std::hypot(g.fleet[v].x-got.x,g.fleet[v].y-got.y)>(length+g.Ride(Vehicle(v)).length)*.5;
+            if(free && away<q.nearest-2.) { q.nearest=away; q.best=got; }
+        }
+        if(++q.at<=8) return;
     }
+    Pose best=q.best; q=Quest{};
     best.speed=best.vz=best.pitch=best.bank=0.;
     if(kind!=Kind::Boat) best.z=Ground(g,best.x,best.y,best.z+.5);
     g.fleet[ride]=best;
@@ -1930,7 +1964,7 @@ void Crash::Boarded(Game& g,int next)
         break;
     }
     if(next==Foot) return;
-    ejected=false; boarding=-1;
+    ejected=false; boarding=-1; inside=0.; through=false;
     // He took something else meanwhile: the new one waits where it would have come.
     if(lost>=0 && next!=lost) { g.fleet[lost]=spot; g.present[lost]=true; }
     lost=-1;
@@ -2122,7 +2156,7 @@ void Crash::Step(Game& g,double dt)
                 const Pose at=g.fleet[ride];
                 fused=-1; condition[ride]=1.;
                 g.present[ride]=false;
-                lost=ride; spot=at; back=0.;
+                lost=ride; spot=at; back=0.; quest=Quest{};
                 Blast(g,at.x,at.y,at.z+.6,std::clamp(.85+Mass(g.Ride(Vehicle(ride)))*.07,1.,1.7),ride);
                 g.Announce(Toast::Boom,0);
             }
@@ -2156,12 +2190,12 @@ void Crash::Step(Game& g,double dt)
         }
         const double below=Surface(me.x,me.y);
         if(boat && ejected && g.chute && me.vz<0. && below<.1 && me.z<13.) {
-            // A boat waits right under him, so he does not even get wet.
-            if(boarding<0) {
-                const Pose got=g.Place(Kind::Boat,me,g.Ride(Vehicle(lost)).length);
+            // A boat waits right under him, so he does not even get wet. Over the deck of a ship or a jetty he just lands on that.
+            if(boarding<0 && Ground(g,me.x,me.y,me.z)<.5) {
+                const Pose got=g.Place(Kind::Boat,me,g.Ride(Vehicle(lost)).length,lost);
                 if(std::hypot(got.x-me.x,got.y-me.y)<45.) {
                     boarding=lost;
-                    g.fleet[lost]=got; g.fleet[lost].yaw=me.yaw;
+                    g.fleet[lost]=got;
                     g.present[lost]=true;
                     Say(Happening::Poof,got.x,got.y,1.,g.Ride(Vehicle(lost)).length*.5,0.,0.,lost,true);
                     Say(Happening::Fresh,got.x,got.y,1.,1.,0.,0.,lost,true);
@@ -2169,8 +2203,15 @@ void Crash::Step(Game& g,double dt)
             }
             if(boarding>=0) {
                 const Pose& deck=g.fleet[boarding];
-                const double pull=1.-std::exp(-2.4*dt);
-                me.x+=(deck.x-me.x)*pull; me.y+=(deck.y-me.y)*pull;
+                // The wind carries him there: no faster than he can see it, and round what stands in between instead of through it.
+                const double dx=deck.x-me.x,dy=deck.y-me.y,far=std::hypot(dx,dy),step=std::min(far*(1.-std::exp(-2.4*dt)),18.*dt);
+                bool nears=false;
+                if(far>1e-6) for(double aside:{0.,.6,-.6,1.2,-1.2}) {
+                    const double c=std::cos(aside),n=std::sin(aside),x=me.x+(dx*c-dy*n)/far*step,y=me.y+(dx*n+dy*c)/far*step;
+                    if(!g.Hits(me,x,y,me.z,.28,true)) { me.x=x; me.y=y; nears=true; break; }
+                }
+                // Low over the water already and not there yet: he skims on. Every step brings him nearer, so this ends.
+                if(me.z<1.5 && nears && far>4.) { me.z=1.5; me.vz=-.01; }
                 if(me.z<1.5) {
                     const int ride=boarding;
                     g.SetActive(Vehicle(ride));
@@ -2182,7 +2223,7 @@ void Crash::Step(Game& g,double dt)
         }
         if(!g.airborne && !frozen) {
             back+=dt;
-            if(back>(ejected?.7:3.)) Arrive(g);
+            if(back>(ejected?.7:3.)) Arrive(g,dt);
         }
     }
     Debris(g,dt);

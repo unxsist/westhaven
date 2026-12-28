@@ -5,6 +5,7 @@
 // walks on (the models themselves have no collision). No engine types: the pilot only copies the result into the
 // camera component, and Tests/Camera.cpp plays for hours with it through his house, the ship, the city and the hills.
 #include "IslandSim.h"
+#include "IslandShape.h"
 #include "IslandTraffic.h"
 #include <algorithm>
 #include <cmath>
@@ -88,7 +89,7 @@ inline double Walls(const Game& g,const Point& a,const Point& b,double radius,bo
         if(Small(w) || (Post(w) && !(posts && Within(w,b,.2)))) return;
         free=std::min(free,Touch(w,a,d,radius));
     });
-    return free;
+    return std::min(free,g.blokken.Vrij(a.x,a.y,a.z,d.x,d.y,d.z,radius));          // and the blocks of his island
 }
 // Trains, stations and the railings of the railway bridges.
 inline double Trains(const Game& g,const Point& a,const Point& b,double radius)
@@ -140,15 +141,36 @@ inline double Touch(const Crate& c,const Point& a,const Point& d,double grow)
     }
     return within?1.:in;                               // whoever is inside of it is not stopped by it
 }
-// Inside a railway tunnel: how high the ground is there. `room` is what has to stay free of its walls.
+// Inside a cave or the tunnel of a road: the same, with the floor that somebody at that height stands on. (Without this the lens took the top of the hill for the ground
+// there, and sat in his roof from one mouth to the other.)
+inline bool Grottoes=true;              // Game::wens.oud: the picture as it was in package 8, to compare
+inline bool Grotto(const Point& p,double room,double& ground)
+{
+    constexpr double Rock=1.e6; if(!Grottoes) return false;
+    const double f=shape::Below(p.x,p.y,p.z,Rock); if(f>=Rock) return false;
+    if(room>0.) for(const double d:{-room,room}) if(shape::Below(p.x+d,p.y,p.z,Rock)>=Rock || shape::Below(p.x,p.y+d,p.z,Rock)>=Rock) return false;
+    ground=f; return true;
+}
+// Inside a tunnel: how high the ground is there. `room` is what has to stay free of its walls.
 inline bool Tube(const Point& p,double room,double& ground)
 {
+    if(Grotto(p,room,ground)) return true;
     double s=0.,side=0.,z=0.;
     if(!RailNear(p.x,p.y,Rail::Bore-room,s,side,z)) return false;
     const RailSpan* r=RailSpanAt(s);
     if(!r || r->on!=Footing::Tunnel || p.z<z-.6 || p.z>z+Vault-room) return false;
     ground=z-Rail::Ballast;
     return true;
+}
+// And how high the vault is there.
+inline bool Ceiling(const Point& p,double& top)
+{
+    if(Grottoes && shape::Roofed(p.x,p.y,p.z,top)) return true;
+    double s=0.,side=0.,z=0.;
+    if(!RailNear(p.x,p.y,Rail::Bore,s,side,z)) return false;
+    const RailSpan* r=RailSpanAt(s);
+    if(!r || r->on!=Footing::Tunnel || p.z<z-.6 || p.z>z+Vault) return false;
+    top=z+Vault; return true;
 }
 // The ground that counts at a height: the road of a bridge for whoever is on it, the land or the water
 // for whoever is below it, the track inside a tunnel and not the top of the hill.
@@ -246,6 +268,11 @@ struct Track {
 // ride) with the least turning away from `toward`, not through a wall and nothing that matters behind another.
 void Watch(const Game& g,Framing& f,const Point* at,int count,double toward,double tilt,double least);
 bool Shows(const Framing& f,const Point* at,int count);      // is all of that still well inside it
+// Beside a looping the lens stands still, somewhat higher than he began, and looks up along with him part of the way, through a narrower
+// lens: so it can stand near, and he is never a speck at the top. (Tests/Vlucht.cpp beeld: never smaller than a third, never faster.)
+constexpr double LoopEyes=.52,LoopLens=73.,LoopQuick=5.,LoopMost=28.;      // the part, degrees of lens, how quick, degrees a second at most
+constexpr double LoopAside=.4,LoopRise=.6,LoopOut=4.;                   // radians beside him, how high (1 is the middle of the round), and where in the round it goes back behind him
+bool Follows(const Framing& f,const Point& eye,const Point& he,double size);      // is he, so large, well inside the picture then
 
 // His hands in this frame: the mouse and the right stick in radians, the button that says "that way", and the wheel.
 struct Hand { double x=0.,y=0.,stickX=0.,stickY=0.; bool hold=false; int wheel=0; };
@@ -348,16 +375,19 @@ private:
     bool engaged=false,aiming=false;
     double wheeled=99.;
     // The turning
-    Swivel turn,nod,bow,tip,lean;
+    Swivel turn,nod,bow,tip,lean,eyes;
+    double vaulted=0.,vaultYaw=0.,vaultPitch=0.,lid=1.5,wings=4.,swung=0.,glances=0.;  // a long ride in a tunnel: 0 to 1, how steep the boom may stand there, and how far aside
+    double gaze=0.,seenPitch=0.;         // beside a looping: turned along with him
     double ease=1.,wish=0.,wishing=0.,tumbled=9.,railYaw=1.e9,hauls=0.,pitched=9.,turning=0.,wasYaw=0.;
     // Where he is, smoothed
+    double airy=0.;                      // 0 to 1: beside a looping
     Track x,y,z,heap,over,tail;          // `heap` and `over`: how much higher for the land; `tail`: the height of the lens itself
     Point spot;
     Vehicle ride=Foot;
     bool fresh=true;
     double level=1.31,height=.23,side=0.,fov=76.,roof=0.,room=5.,seat=0.,shoulder=1.,armRate=0.,plunge=0.,wet=-1.e9,reverse=0.,dip=0.,bend=0.,climb=0.,roll=0.;
     Point carry; double carried=1.,carrying=.6;      // from the last picture to this one
-    Point carrySpeed,last,was; bool adopted=false; Point adoptEye;
+    Point carrySpeed,last,was; bool adopted=false; Point adoptEye; double above=0.;             // above: how much further up the other one looked than this one may
     // What the thing he is busy with asks for
     double framedRange=0.,framedPitch=0.; Track asideX,asideY,asideZ;
     double held=0.; Track stillX,stillY,stillZ,stillFar;              // the picture that stands still: 0 behind him, 1 there

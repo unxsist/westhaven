@@ -207,6 +207,7 @@ void wie::Here()
 // Before anything is built. True: first he has to say who he is, and Bouwen() waits until he has.
 bool AIslandPilot::WieEerst()
 {
+    if(FParse::Param(FCommandLine::Get(),TEXT("WieKijk"))) { Wie=MakeShared<FWieScherm>(); bWie=true; Listen(); return true; }      // only pictures of the cards, no player and no disk (IslandSpelersTest.cpp)
     if(bTest) return false;
     wie::Open();
     if(const int Id=wie::Asked(); Id!=sp::Nobody && wie::Take(Id)) return false;
@@ -312,6 +313,8 @@ void AIslandPilot::Listen()
         return Out;
     });
 }
+// He goes while they are still being read (on the cards nobody waits for them): a TFuture does not wait when it is destroyed, so it is done here.
+void wie::HoorDicht() { if(Hearing.IsValid()) { Hearing.Wait(); Hearing.Reset(); } }
 // They are there: from now on he can be heard. On the first screen that is as soon as they are ready (bWait false), else when the island is built.
 bool AIslandPilot::Heard(bool bWait)
 {

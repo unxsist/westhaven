@@ -15,7 +15,7 @@ using std::min;
 namespace
 {
 constexpr uint32_t After(std::initializer_list<int> list) { uint32_t out=0; for(int i:list) out|=1u<<i; return out; }
-constexpr double WreckX=-560., WreckY=1500.;
+constexpr double WreckX=at::WrakX, WreckY=at::WrakY;
 }
 
 const Friend& FriendOf(Who who)
@@ -24,10 +24,10 @@ const Friend& FriendOf(Who who)
         {"","",0.,0.,0.},
         {"Opa Kees","vuurtorenwachter",-222.,386.,-.6},
         {"Snelle Noor","autocoureur",at::racebaan.X(-2796.),at::racebaan.Y(276.),-1.2},
-        {"Piloot Pim","vlieger",-196.,-14.,.4},
+        {"Piloot Pim","vlieger",at::VX(-196.),at::VY(-14.),.4},
         {"Fenna","brandweervrouw",StationX+12.,StationY+9.,1.3},
         {"Professor Pluis","raketbouwer",RocketX-152.,RocketY+22.,2.4},
-        {"Rikkie Raket","snelste van het eiland",-1342.,14.,-.4},
+        {"Rikkie Raket","snelste van het eiland",at::PX(-1342.),at::PY(14.),-.4},
         {"Sanne","duiker",PierX+2.2,166.,2.6},
         {"Flip","dolfijn",PierX+24.,230.,1.5}};
     return friends[int(who)];
@@ -72,7 +72,7 @@ const std::vector<Quest>& Quests()
             "Poeh, niet slecht! Maar in een echte race win ik van jou. Tot op de racebaan!",{
             {D::Talk,W::Rikkie,"Ha! Ik ben Rikkie Raket, de snelste van het hele eiland. Durf jij over de schans?","Praat met Rikkie",rx,ry},
             {D::Board,W::None,"","Stap in een auto",0.,0.,9.,Car},
-            {D::Leap,W::Rikkie,"Rijd heel hard op de schans af, en vliegen maar!","Spring over de schans",-1300.,62.,12.,22},
+            {D::Leap,W::Rikkie,"Rijd heel hard op de schans af, en vliegen maar!","Spring over de schans",at::PX(-1300.),at::PY(62.),12.,22},
             {D::Smash,W::Rikkie,"Oke, dat was cool. Maar durf je dit ook? Rijd alles omver op het boemterrein!","Rijd tien dingen omver",BoomX,BoomY,60.,10}}},
         {"beker","De Grote Prijs",1,W::Noor,250,true,After({2,3}),
             "Jij reed geweldig! En kijk eens wat er in mijn beker zat: een stuk van de Gouden Ster. Die is voor jou. Vrienden?",{
@@ -84,13 +84,13 @@ const std::vector<Quest>& Quests()
             {D::Talk,W::Pim,"Goedemorgen! Ik ben piloot Pim. Wil jij leren vliegen? Dat kan best, het is heel makkelijk.","Praat met piloot Pim",px,py},
             {D::Board,W::Pim,"Stap maar in het vliegtuig.","Stap in het vliegtuig",0.,0.,9.,Plane},
             {D::Rings,W::Pim,"Gas geven, en daar ga je al! Vlieg door de gele ringen.","Vlieg door de ringen",0.,0.,17.,0,0,nullptr,
-                {{260.,0.,42.},{470.,24.,62.},{690.,150.,78.},{730.,380.,92.},{540.,560.,104.},{250.,560.,104.},{0.,420.,92.},{-130.,180.,76.}}},
-            {D::Reach,W::Pim,"Heel goed! Land nu weer op de landingsbaan. Rem maar, dan zakt het vliegtuig vanzelf.","Land op de landingsbaan",240.,0.,330.,1}}},
+                {{at::VX(260.),at::VY(0.),42.},{at::VX(470.),at::VY(24.),62.},{at::VX(690.),at::VY(150.),78.},{at::VX(730.),at::VY(380.),92.},{at::VX(540.),at::VY(560.),104.},{at::VX(250.),at::VY(560.),104.},{at::VX(0.),at::VY(420.),92.},{at::VX(-130.),at::VY(180.),76.}}},
+            {D::Reach,W::Pim,"Heel goed! Land nu weer op de landingsbaan. Rem maar, dan zakt het vliegtuig vanzelf.","Land op de landingsbaan",at::VX(240.),at::VY(0.),330.,1}}},
         {"parachute","Springen maar!",2,W::Pim,150,false,After({5}),
             "Precies in het midden! Wat een held ben jij.",{
             {D::Talk,W::Pim,"Nu gaan we iets spannends doen. We springen uit het vliegtuig, met een parachute!","Praat met piloot Pim",px,py},
-            {D::Climb,W::Pim,"Vlieg eerst maar hoog de lucht in.","Vlieg hoog de lucht in",420.,0.,400.,130},
-            {D::Drop,W::Pim,"Dat is hoog genoeg! Vlieg naar het stadion, spring eruit, en land op het voetbalveld.","Land op het voetbalveld",PitchX,0.,62.}}},
+            {D::Climb,W::Pim,"Vlieg eerst maar hoog de lucht in.","Vlieg hoog de lucht in",at::VX(420.),at::VY(0.),400.,130},
+            {D::Drop,W::Pim,"Dat is hoog genoeg! Vlieg naar het stadion, spring eruit, en land op het voetbalveld.","Land op het voetbalveld",PitchX,PitchY,62.}}},
         {"bergtop","De hoogste berg",2,W::Pim,200,true,After({6}),
             "Het stuk van de berg! De ster wordt steeds mooier. Goed gevlogen!",{
             {D::Talk,W::Pim,"Boven op de hoogste berg glinstert iets goudkleurigs. Daar kun je alleen met een helikopter komen!","Praat met piloot Pim",px,py},
@@ -115,7 +115,7 @@ const std::vector<Quest>& Quests()
             "Een oude schatkaart! Volgens mij wijst die naar het schateiland.",{
             {D::Talk,W::Sanne,"Dit is Flip, mijn vriend de dolfijn. Hij wil je iets laten zien. Pak een boot, en vaar achter hem aan!","Praat met Sanne",sx,sy},
             {D::Board,W::None,"","Stap in een boot",0.,0.,9.,Boat},
-            {D::Follow,W::None,"","Volg Flip de dolfijn",0.,0.,60.,0,0,nullptr,{{PierX+24.,260.,0.},{PierX+30.,520.,0.},{-372.,800.,0.},{-420.,1060.,0.},{-500.,1290.,0.},{WreckX,WreckY,0.}}},
+            {D::Follow,W::None,"","Volg Flip de dolfijn",0.,0.,60.,0,0,nullptr,{{PierX+24.,260.,0.},{PierX+30.,520.,0.},{-372.,800.,0.},{-420.,1060.,0.},{-410.,1250.,0.},{WreckX,WreckY,0.}}},
             {D::Dive,W::Sanne,"Hier ligt een oud schip op de bodem! Spring in het water, en duik naar de schatkist.","Duik naar het oude schip",WreckX+7.,WreckY+5.,3.4}}},
         {"botenrace","De botenrace",4,W::Sanne,150,false,After({10}),
             "Wat ging jij snel over het water! Hier is een echte kapiteinspet.",{
@@ -167,18 +167,18 @@ const std::vector<Quest>& Quests()
                 {{PierX-40.,262.,-99.},{PierX+34.,300.,-99.},{PierX-70.,372.,-99.},{PierX+10.,430.,-99.},{PierX-30.,520.,-99.}}}}},
         {"sprongen","Stuntrijder",-1,W::Rikkie,80,false,After({3}),
             "Jij durft wel, zeg! Respect.",{
-            {D::Leap,W::Rikkie,"Laat nog eens zien hoe ver je kunt springen!","Spring dertig meter ver",-1290.,88.,12.,30},
-            {D::Leap,W::Rikkie,"En nu de allergrootste!","Spring veertig meter ver",JumpStart,0.,12.,40}}},
+            {D::Leap,W::Rikkie,"Laat nog eens zien hoe ver je kunt springen!","Spring dertig meter ver",at::PX(-1290.),at::PY(88.),12.,30},
+            {D::Leap,W::Rikkie,"En nu de allergrootste!","Spring veertig meter ver",JumpStart,JumpY,12.,40}}},
         {"eendjes","De badeendjes",-1,W::None,120,false,After({0}),
             "Alle eendjes zijn terug! Dank je wel, matroos.",{
             {D::Gather,W::None,"Er zijn zes gele badeendjes zoek op mijn schip. Vind jij ze allemaal?","Zoek zes badeendjes",LinerX+43.,LinerY+26.,2.6,0,0,nullptr,
                 {{LinerX+12.4,LinerY+12.8,9.},{LinerX+12.2,LinerY+25.4,43.},{LinerX,LinerY-98.4,43.},{LinerX,LinerY+170.,21.},{LinerX+4.6,LinerY-130.9,37.5},{LinerX,LinerY+124.6,21.5}}}}},
         {"vliegauto","De vliegauto",-1,W::None,150,false,After({0}),
             "Rijden, vliegen en varen. Deze auto kan alles, en jij ook!",{
-            {D::Board,W::Pluis,"Hoi, met Professor Pluis! Ik heb een auto gemaakt die kan vliegen. Echt waar! Stap maar in.","Stap in de vliegauto",-531.,11.,9.,Car,0,"Vliegauto"},
+            {D::Board,W::Pluis,"Hoi, met Professor Pluis! Ik heb een auto gemaakt die kan vliegen. Echt waar! Stap maar in.","Stap in de vliegauto",at::VX(-531.),at::VY(11.),9.,Car,0,"Vliegauto"},
             {D::Climb,W::Pluis,"Doe je gordel om... en nu springen! Omhoog!","Vlieg omhoog",0.,0.,9.,38},
             {D::Rings,W::Pluis,"Het werkt! Vlieg maar door de ringen, over de baai.","Vlieg door de ringen",0.,0.,17.,0,0,nullptr,
-                {{-462.,112.,52.},{-410.,242.,66.},{-404.,390.,80.},{-376.,560.,90.},{-396.,760.,76.},{-440.,900.,52.}}},
+                {{-120.,-985.,52.},{-150.,-800.,80.},{-250.,-420.,150.},{-330.,-60.,120.},{-396.,420.,96.},{-440.,900.,52.}}},
             {D::OnWater,W::Pluis,"En nu komt het mooiste. Land maar op het water!","Land op het water",-430.,760.,60.}}},
         // ---- Added with the railway and the trip to space. New quests only ever go at the end: the save counts them in order.
         {"machinist","Machinist",-1,W::None,100,false,After({0}),

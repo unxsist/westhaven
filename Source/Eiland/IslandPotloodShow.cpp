@@ -777,9 +777,10 @@ void UIslandPenShow::Read(Control& C,APlayerController* PC,double Rx,double Dt)
     const auto Key=[&](FKey K) { return PC->IsInputKeyDown(K); };
     const auto Press=[&](FKey K) { return PC->WasInputKeyJustPressed(K); };
     auto& H=C.pen; const auto& P=Pawn->Game.pencil;
-    H.take=(Press(EKeys::P) || (!P.open && Press(EKeys::Gamepad_DPad_Up))) && !Pawn->Contest.Active();
-    if(Pawn->Game.toybox.open && ((Press(EKeys::LeftMouseButton) && Pawn->Target.Act==AIslandPilot::EAct::Pencil && Pawn->Target.Value==HitTake) || Press(EKeys::Gamepad_DPad_Up))) H.take=true;
+    H.take=Press(EKeys::P) && !Pawn->Contest.Active();
+    if(Pawn->Game.toybox.open && Press(EKeys::LeftMouseButton) && Pawn->Target.Act==AIslandPilot::EAct::Pencil && Pawn->Target.Value==HitTake) H.take=true;
     if(P.open && Pawn->Contest.Active()) H.take=true;                // nobody draws in a race
+    if(!Points()) Veer=0.;                                           // it starts again from rest
     if(!P.open) return;
     // One button does it all: it writes, or rubs when the rubber is in his hand. Letting go is done. Picking a picture says what the next line will be.
     H.easy=true; bRubs=false;
@@ -788,14 +789,14 @@ void UIslandPenShow::Read(Control& C,APlayerController* PC,double Rx,double Dt)
     H.undo=Press(EKeys::Z); H.wild=Press(EKeys::Y);
     Clear=Key(EKeys::Delete)?Clear+Dt:0.; H.clear=FMath::Max(0.,Clear-.35);
     const auto Take=[&]() { if(Want<0 || P.draws) return; if(Want==RowGum?!bGum:(bGum || P.sort!=pen::Row[Want])) { Pawn->Sounds.Play(ESound::lijn_wissel,.35); Jolt=0.; } bGum=Want==RowGum; if(!bGum) H.pick=int(pen::Row[Want]); };
-    if(!Points()) { bGum=false; if(Want<RowGum) Take(); H.take|=Press(EKeys::Gamepad_DPad_Up); return; }            // in a ride the B is for going down
+    if(!Points()) { bGum=false; if(Want<RowGum) Take(); return; }            // in a ride the circle is for going down: the arrow to the right puts it away (IslandWielGame.cpp)
     const FVector2D Desk=Pawn->Desk,At1=Pawn->Pointer; const bool OnRow=Pawn->Target.Act==AIslandPilot::EAct::Pencil,Click=Press(EKeys::LeftMouseButton),Low=At1.Y>Desk.Y-RowTall; const int Value=Pawn->Target.Value;
     if(Click) bOnRow=OnRow||Low;
     if(Click && OnRow) { if(Value<RowAll) Want=Value; else if(Value==HitUndo) H.undo=true; else if(Value==HitWild) H.wild=true; else if(Value==HitRide) C.use=true; else if(Value==HitShut) H.take=true; }
     H.take|=Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right);
-    if(const int By=int(Press(EKeys::MouseScrollDown)||Press(EKeys::Gamepad_RightShoulder))-int(Press(EKeys::MouseScrollUp)||Press(EKeys::Gamepad_LeftShoulder))) Want=((bGum?RowGum:RowOf(P.sort))+By+RowAll)%RowAll;
+    if(const int By=int(Press(EKeys::MouseScrollDown)||Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::Gamepad_DPad_Right))-int(Press(EKeys::MouseScrollUp)||Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_DPad_Left))) Want=((bGum?RowGum:RowOf(P.sort))+By+RowAll)%RowAll;
     Take();
-    H.undo|=Press(EKeys::Gamepad_FaceButton_Left); H.wild|=Press(EKeys::Gamepad_DPad_Up);
+    H.undo|=Press(EKeys::Gamepad_FaceButton_Left); H.wild|=Press(EKeys::Gamepad_RightThumbstick);
     const bool bDoes=(Key(EKeys::LeftMouseButton) && !bOnRow)||PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis)>.3;
     // The other button always rubs, whatever is in his hand.
     bRubs=(bGum && bDoes)||Key(EKeys::RightMouseButton)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.3;
@@ -813,34 +814,45 @@ void UIslandPenShow::Read(Control& C,APlayerController* PC,double Rx,double Dt)
     } else H.aimed=false;
     const double Ox=Pawn->bPad?0.:FMath::Clamp((At1.X-Desk.X*.5)/(Desk.X*.5),-1.,1.),Oy=Pawn->bPad?0.:FMath::Clamp((At1.Y-Desk.Y*.5)/(Desk.Y*.5),-1.,1.);
     const double Goal=FMath::Sign(Ox)*1.5*FMath::SmoothStep(.80,1.,FMath::Abs(Ox)),Rise=Oy<0.?.7*FMath::SmoothStep(.80,1.,-Oy):0.;
-    HandX+=(Goal-HandX)*(1.-FMath::Exp(-Dt*7.));
+    Veer+=(Goal-Veer)*(1.-FMath::Exp(-Dt*7.));
     const double Ry=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY);
-    Pawn->ViewYaw=Wrap(Pawn->ViewYaw+(HandX+Rx*2.4)*Dt);
+    Pawn->ViewYaw=Wrap(Pawn->ViewYaw+(Veer+Rx*2.4)*Dt);
     if(Rise>.001 || FMath::Abs(Ry)>.2) Pawn->ViewPitch=FMath::Clamp(Pawn->ViewPitch+(Rise+(FMath::Abs(Ry)>.2?Ry*1.4:0.))*Dt,-1.05,.55);
     // While he draws standing still the picture stands still as well: he has it in his hand.
-    if(H.draw || H.rub || Rise>.001 || FMath::Abs(HandX)>.01 || FMath::Abs(Ry)>.2) Pawn->CameraWait=FMath::Max(Pawn->CameraWait,1.2);
+    if(H.draw || H.rub || Rise>.001 || FMath::Abs(Veer)>.01 || FMath::Abs(Ry)>.2) Pawn->CameraWait=FMath::Max(Pawn->CameraWait,1.2);
 }
 
 // From behind his back half of the picture is the grass at his feet: a stroke right across the screen was a line of ten metres. With the pencil in his
 // hand the picture comes up, gently, and back down when he puts it away. Under a roof or against a wall it stays as low as it has to.
-void UIslandPenShow::Above(double Dt,bool bMay)
+// It gathers speed and slows down again, up, down and when it has to make way (Swivel: a Track is for following something that moves, and given a goal that
+// jumps it begins at full speed and stops dead). `Much`: 0 when he looks through his own eyes, and all that lies between; `bCut`: a new picture.
+void UIslandPenShow::Above(double Dt,bool bMay,double Much,bool bCut)
 {
-    const auto& G=Pawn->Game; const Pose& Me=G.Player();
-    if(!bMay) { Over.Set(0.); return; }
-    if(Dt<=0.) return;
-    Over.Step(Points() && G.pencil.Table().easy?1.:0.,3.2,Dt);
-    if(Over.at<.002) { Over.at=FMath::Max(0.,Over.at); Free1.Set(-1.); return; }
-    const FVector Low=Pawn->Camera->GetComponentLocation()*.01; FRotator Turn1=Pawn->Camera->GetComponentRotation();
+    const auto& G=Pawn->Game; const Pose& Me=G.Player(); const FVector Here(Me.x,Me.y,Me.z);
+    const bool bRock=Surface(Me.x,Me.y)>Me.z+2.5;                 // in a cave the mountain is his roof
+    const double Want=bMay && !bRock && Points() && G.pencil.Table().easy?1.:0.;
+    if(!bMay || bCut) { Over=Want; Rise.rate=Yield.rate=0.; Free1=-1.; Slip=SlipV=0.; }
+    else if(Dt>0.) Over=FMath::Clamp(Over+Rise.Step(Want-Over,5.,1.25,6.,Dt),0.,1.);
+    // He sits in a ride from one picture to the next. The picture does not: it glides to there.
+    if(Free1>=0. && Dt>0. && FVector::Dist(Here,Mid)>1.+2.*(FMath::Abs(Me.speed)+FMath::Abs(Me.vz))*Dt) { Aside=Mid+Aside*Slip-Here; Slip=1.; SlipV=0.; }
+    Mid=Here;
+    if(Slip>0. && Dt>0.) { const double Q=FMath::Exp(-4.5*Dt),C=SlipV+4.5*Slip; SlipV=(SlipV-4.5*C*Dt)*Q; Slip=(Slip+C*Dt)*Q; if(Slip<.002) Slip=SlipV=0.; }
+    if(Over<.002 && Want<=0.) { Over=0.; Rise.rate=Yield.rate=0.; Free1=-1.; Slip=SlipV=0.; return; }
+    const FVector Low=Pawn->Camera->GetComponentLocation()*.01,Base=Here+Aside*Slip; FRotator Turn1=Pawn->Camera->GetComponentRotation();
     const double Yaw=FMath::DegreesToRadians(Turn1.Yaw),Big=FMath::Clamp(double(Pawn->HeroTall),.6,3.);
-    FVector High(Me.x-13.*Big*FMath::Cos(Yaw),Me.y-13.*Big*FMath::Sin(Yaw),Me.z+8.2*Big);
-    High.Z=FMath::Max(High.Z,Surface(High.X,High.Y)+G.pencil.Raise(High.X,High.Y)+3.);
+    FVector High(Base.X-13.*Big*FMath::Cos(Yaw),Base.Y-13.*Big*FMath::Sin(Yaw),Base.Z+8.2*Big);
+    // Over a hill behind him it rises before it is in it.
+    const double Over1=FMath::Max(0.,Surface(High.X,High.Y)+G.pencil.Raise(High.X,High.Y)+3.-High.Z);
+    if(Free1<0.) Hill.Set(Over1); else if(Dt>0.) Hill.Ease(Over1,Over1>Hill.at?9.:3.,1.5,Dt);
+    High.Z+=FMath::Max(0.,Hill.at);
     const sight::Point A{Low.X,Low.Y,Low.Z},D{High.X-Low.X,High.Y-Low.Y,High.Z-Low.Z}; double Part=1.;
     G.crash.Walls(G.walls).Near((Low.X+High.X)*.5,(Low.Y+High.Y)*.5,FMath::Max(FMath::Abs(D.x),FMath::Abs(D.y))*.5+1.,[&](int I) { const Block& B=G.walls[size_t(I)]; if(B.halfX<.8 && B.halfY<.8) return; Part=FMath::Min(Part,sight::Touch(B,A,D,.6)); });
     if(Part<1.) Part=FMath::Max(0.,Part-.06);
-    if(Free1.at<0.) Free1.Set(Part); else Free1.Step(Part,Part<Free1.at?9.:2.2,Dt);
-    const double On=FMath::Clamp(Over.at,0.,1.)*FMath::Clamp(Free1.at,0.,1.);
-    Turn1.Pitch-=7.5*On;
-    Pawn->Camera->SetWorldLocationAndRotation(FMath::Lerp(Low,High,On)*100.,Turn1);
+    if(Free1<0.) { Free1=Part; Yield.rate=0.; } else if(Dt>0.) { const bool bIn=Part<Free1; Free1=FMath::Clamp(Free1+Yield.Step(Part-Free1,bIn?8.:2.5,bIn?1.9:.9,bIn?22.:6.,Dt),0.,1.); }
+    const double On=Over*Free1*FMath::Clamp(Much,0.,1.);
+    if(On<=0.) return;
+    FVector Eye=FMath::Lerp(Low,High,On); if(!bRock) Eye.Z=FMath::Max(Eye.Z,Surface(Eye.X,Eye.Y)+G.pencil.Raise(Eye.X,Eye.Y)+.5*FMath::Min(1.,4.*On)); Turn1.Pitch-=7.5*On;
+    Pawn->Camera->SetWorldLocationAndRotation(Eye*100.,Turn1);
 }
 
 // ---------------------------------------------------------------- what he hears, and what sprays
@@ -907,6 +919,10 @@ void UIslandPenShow::Hear()
 // The pencil as a drawing: its point at the lower left, D from end to end.
 static void Crayon(const FSketch& K,double X,double Y,double D,double Spin)
 {
+    if(UTexture2D* T=K.Hud->PenSheet) {
+        for(int Pass=0;Pass<2;Pass++) K.Hud->DrawTexture(T,(X-D*.5)*K.S,(Y-D*.5+(Pass?0.:FMath::Max(2.,D*.045)))*K.S,D*K.S,D*K.S,0.f,0.f,1.f,1.f,Pass?FLinearColor::White:FLinearColor(K.Shade.R,K.Shade.G,K.Shade.B,K.Shade.A*.8f),BLEND_Translucent,1.f,false,float(Spin),{.5f,.5f});
+        return;
+    }
     const double A=FMath::DegreesToRadians(-45.+Spin); const FVector2D Way1(FMath::Cos(A),FMath::Sin(A)),Mid(X,Y);
     const auto Piece=[&](double From1,double To1,double Wide,FLinearColor Color) { K.Stroke(TArray<FVector2D>{Mid+Way1*(From1*D),Mid+Way1*(To1*D)},Wide*D,Color); };
     Piece(-.52,.52,.30,K.White);
@@ -922,15 +938,8 @@ void UIslandPenShow::Offer(FSketch& K,double X,double Y)
     static const uint32 Bow[5]={0xff3b3b,0xff9a1c,0xffe22e,0x3fd45a,0x2fa8ff};
     for(int i=0;i<5;i++) K.Disc(X,Y,D+34.-i*6.,Ink(Bow[i]));
     K.Coin(X,Y,D+4.,K.White); K.Coin(X,Y,D-4.,Over?K.Lemon:Ink(0x7b4be0)); Crayon(K,X,Y-Hop*12.,D*.86,Hop*14.);
-    K.Key(K.Pad?TEXT("+"):TEXT("P"),X-D*.42,Y+D*.44,34.);
+    K.Key(K.Pad?TEXT("Touch"):TEXT("P"),X-D*.42,Y+D*.44,34.);
 }
-void UIslandPenShow::Coin(FSketch& K,double X,double Y,double Angle,double Out) const
-{
-    if(Out<.04) return;
-    const double T=FMath::DegreesToRadians(Angle),R=60.+100.*Out,Px=X+FMath::Cos(T)*R,Py=Y+FMath::Sin(T)*R,D=64.*FMath::Min(1.15,Out),Alpha=FMath::Min(1.,Out*1.4);
-    K.Coin(Px,Py,D,Ink(0x7b4be0),Alpha); if(Out>.6) Crayon(K,Px,Py,D*.82,5.*FMath::Sin(K.Now*1.9)); K.Key(K.Pad?TEXT("+"):TEXT("P"),Px-D*.36,Py+D*.38,D*.40,Alpha);
-}
-
 // On the maps: hills as round green heaps, everything else as a line in its own colour, and the trains that run on it.
 void UIslandPenShow::Chart(const FSketch& K,TFunctionRef<bool(double,double,FVector2D&)> On,double Least,double Night) const
 {
@@ -994,7 +1003,7 @@ void UIslandPenShow::Draw(FSketch& K)
     };
     if(Small) {
         const double Bx=K.W-74.,By=K.H*.5+20.*(1.-Up);
-        K.Coin(Bx,By,96.+4.*K.Beat*(P.draws?1.:0.),K.White); K.Coin(Bx,By,88.,P.draws?Ink(0x1f74f5):Ink(0x173780)); Glyph(Now,Bx,By,88.); K.Key(K.Pad?TEXT("+"):TEXT("P"),Bx-34.,By+38.,30.);
+        K.Coin(Bx,By,96.+4.*K.Beat*(P.draws?1.:0.),K.White); K.Coin(Bx,By,88.,P.draws?Ink(0x1f74f5):Ink(0x173780)); Glyph(Now,Bx,By,88.); K.Key(K.Pad?TEXT(">"):TEXT("P"),Bx-34.,By+38.,30.);
         // In a car the road goes where he wants: up into the sky, and down again. Two arrows with their keys.
         if(P.Paves(Pawn->Game)) for(int k=0;k<2;k++) {
             const double E=k?1.:-1.,Ax=Bx,Ay=By+E*104.; const bool bNow=P.carpet.lift*-E>.3,bLift=!k && !P.carpet.on; const double D=70.*(bNow?1.16:1.)+(bLift?5.*FMath::Abs(FMath::Sin(K.Now*3.4)):0.);
@@ -1030,7 +1039,7 @@ void UIslandPenShow::Draw(FSketch& K)
     if(bUndo) Button(HitUndo,K.Pad?TEXT("X"):TEXT("Z"),K.W-62.,K.H-RowTall-74.+Sink,78.,Ink(0xff8a1c),[&](double A,double B,double D) {
         TArray<FVector2D> Bend; for(int i=0;i<=14;i++) { const double T=FMath::DegreesToRadians(-168.+i*17.); Bend.Add({.46*FMath::Cos(T)+.04,.46*FMath::Sin(T)+.08}); }
         Stroke(A,B,D*.5,Bend,K.White,D*.12); Stroke(A,B,D*.5,TArray<FVector2D>{{-.72,-.30},{-.42,.06},{-.08,-.26}},K.White,D*.12); });
-    Button(HitWild,K.Pad?TEXT("+"):TEXT("Y"),62.,K.H-RowTall-74.+Sink,82.,Ink(0x7b4be0),[&](double A,double B,double D) { K.Label(TEXT("?"),A,B,D*.62+3.*K.Beat,K.Lemon,true); });
+    Button(HitWild,K.Pad?TEXT("R3"):TEXT("Y"),62.,K.H-RowTall-74.+Sink,82.,Ink(0x7b4be0),[&](double A,double B,double D) { K.Label(TEXT("?"),A,B,D*.62+3.*K.Beat,K.Lemon,true); });
     Button(HitShut,K.Pad?TEXT("B"):TEXT("P"),K.W-62.,62.,78.,Ink(0x2f6fe0),[&](double A,double B,double D) { Stroke(A,B,D*.5,TArray<FVector2D>{{-.4,.45},{.35,-.4}},K.Lemon,D*.16); Stroke(A,B,D*.5,TArray<FVector2D>{{-.5,.56},{-.4,.45}},K.White,D*.12); });
     // As long as he has not drawn anything: what to do, beside the point.
     if(!P.draws && !bGum && !bRubs && P.lines.empty() && Up>=1.) {

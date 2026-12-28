@@ -28,7 +28,7 @@ void Oog::Stap(const Grond& g,double hx,double hy,double hz,double yaw,double pi
     // As long as his own eyes are dry the lens keeps out of the water as well: not into a fountain behind him, not under the sea when he looks up from the beach. Softly: water never pushes it.
     const double nat=Spiegel(g,hx,hy,hz+.3); const bool droog=nat<hz+1.45*lang-.05; const int water=droog?8:0;
     const double bz=std::max(Klem(borst,hz+.55,hz+1.45*lang),droog?nat+Lens+.06:-99.);
-    const bool voor=achter>.9;      // an awning he stays under counts as a roof after a moment (see below)
+    const bool voor=achter>.45;     // an awning he stays under counts as a roof after a moment (see below)
     const auto vrij=[&](double x0,double y0,double z0,double ex,double ey,double ez,double tot,double dik,int nog=0,bool dak=false) { return Vrij(g,x0,y0,z0,ex,ey,ez,tot,dik,2+nog,dak?1.e9:hz+1.8*lang); };
     const auto echt=[&](double x0,double y0,double z0,double ex,double ey,double ez,double tot,double dik) { return Vrij(g,x0,y0,z0,ex,ey,ez,tot,dik,1); };      // where he is himself everything counts
     const double boven=echt(hx,hy,bz,0.,0.,1.,.95*lang+Kussen,Lens)-.10; double wilh=Klem(boven,.0,.72*lang),hoogst=wilh;
@@ -56,7 +56,13 @@ void Oog::Stap(const Grond& g,double hx,double hy,double hz,double yaw,double pi
     const auto los=[&](double q) { return Vrij(g,ax-dx*q,ay-dy*q,sz-dz*q,-dx,-dy,-dz,.01,voor?Lens-.02:.24,1)>0.; };
     if(const double rust=std::min(zacht,hard);!los(rust)) { double a=rust,b=rust; while(a>.6 && !los(a)) a-=.1; while(b<hard && !los(b)) b+=.1; if(a>1.2 || voor) zacht=std::max(.5,a-.05); else if(b<hard) zacht=b; else if(a>.6) zacht=a-.05; }
     ver=vers?std::min(hard,zacht):zacht<ver?ver+std::max((zacht-ver)*Deel(34.,dt),-16.*dt):ver+std::min((zacht-ver)*Deel(2.6,dt),4.*dt);
-    ver=std::min(ver,hard); vers=false;
-    x=ax-dx*ver; y=ay-dy*ver; z=sz-dz*ver;
+    // A post or a trunk close before the lens, just aside, fills half the picture. As long as he moves it goes by; when he stands still there the lens comes past it, slowly.
+    const bool stil=!vers && std::abs(hx-wasX)+std::abs(hy-wasY)<.004+.25*dt && std::abs(std::remainder(yaw-wasYaw,6.283185307179586))<.002+.12*dt; wasX=hx; wasY=hy; wasYaw=yaw; staat=stil?staat+dt:0.;
+    ver=std::min(ver,hard); double komt=0.;
+    if(staat>.45) for(double af:{.14,.28,.42,.56}) for(int kant:{-1,1}) {
+        const double cz=std::cos(yaw+kant*af),ss=std::sin(yaw+kant*af),d=Vrij(g,ax-dx*ver,ay-dy*ver,sz-dz*ver,cz*cp,ss*cp,dz,1.9,.05); if(d<1.85) komt=std::max(komt,d*std::cos(af)+.45);
+    }
+    komt=Klem(komt,0.,std::max(0.,ver-1.7)); naast=vers?0.:naast+(komt-naast)*Deel(komt>naast?2.6:1.8,dt); naast=std::min(naast,std::max(0.,ver-.5)); vers=false;
+    const double tot2=ver-naast; x=ax-dx*tot2; y=ay-dy*tot2; z=sz-dz*tot2;
 }
 }

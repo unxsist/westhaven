@@ -15,7 +15,7 @@ struct Dot { double x,y; };
 constexpr Dot Back[]={{LinerX,LinerY-300.},{LinerX,LinerY-150.},{LinerX,LinerY},{LinerX-3.,LinerY+170.},{-322.,1055.},{-420.,1235.},{-600.,1350.},{-850.,1385.},{-1100.,1390.}};
 // ... then round the volcano with the sea on her left, past the treasure island and the rim of the Kettle, and in again.
 constexpr Dot Round[]={{-1100.,1390.},{-850.,1385.},{-600.,1350.},{-330.,1345.},{60.,1360.},{480.,1270.},{860.,1190.},{1190.,1270.},{1440.,1510.},{1590.,1860.},{1640.,2260.},{1570.,2640.},
-    {1330.,2910.},{960.,3060.},{560.,3050.},{180.,2960.},{-160.,2730.},{-440.,2430.},{-700.,2120.},{-800.,1800.},{-690.,1500.},{-470.,1270.},{-335.,1070.},{-292.,890.},{LinerX,LinerY},{LinerX,LinerY-150.},{LinerX,LinerY-300.}};
+    {1330.,2910.},{960.,3060.},{560.,3050.},{180.,2960.},{-20.,2740.},{-60.,2430.},{-30.,2120.},{-30.,1810.},{-100.,1540.},{-215.,1310.},{-300.,1100.},{-292.,890.},{LinerX,LinerY},{LinerX,LinerY-150.},{LinerX,LinerY-300.}};
 
 constexpr double Pi=3.14159265358979323846;
 double Hold(double v,double lo,double hi) { return std::max(lo,std::min(hi,v)); }

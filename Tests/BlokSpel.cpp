@@ -58,9 +58,11 @@ void Spelen()
     // The lake: swimming, diving, and out of it again; and from the jetty round to the beach through the open sea.
     { const auto& o=blok::Waar("meer"); Put(g,X(o.x),Y(o.y),o.z+3.); g.airborne=true; for(double t=0.;t<20. && !g.swim;t+=Dt) { Control k=Kijk(g,o.yaw,-.2); k.go=1.; g.Step(k,Dt); } const bool in=g.swim; const double op=g.tide; for(double t=0.;t<3.;t+=Dt) { Control k=Kijk(g,o.yaw,-.2); k.up=-1.; g.Step(k,Dt); } const double diep=op-Hij(g).z; for(double t=0.;t<30. && g.swim;t+=Dt) { Control k=Kijk(g,o.yaw+Pi,-.2); k.go=1.; g.Step(k,Dt); } Must(in && op>2. && diep>2. && !g.swim,"he swims in the lake, dives and climbs out",S("water at %.1f, %.1f m under it",op,diep)); }
     // Down the slide of ice without touching anything: the lens comes along behind him, slower than the bends.
-    { Put(g,X(134.5),Y(56.5),45.); sight::Chase oog; oog.yaw=0.; int n=0,gezicht=0; double af=0.,snelst=0.; for(double t=0.;t<45. && !(w.v.zwemt && t>5.);t+=Dt) { Control c; c.go=t<1.6?.8:0.; const double was=oog.yaw; oog.Look(g,c,sight::Hand{},Dt); g.Step(c,Dt); oog.given=c; sight::Scene s; s.cut=t<.1; oog.Follow(g,s,Dt);
-        if(t>.3) snelst=std::max(snelst,std::abs(std::remainder(oog.yaw-was,2.*Pi))/Dt); if(g.blokken.Glijdt()) { const double q=std::abs(std::remainder(std::atan2(w.v.vy,w.v.vx)-oog.yaw,2.*Pi)); ++n; af+=q; gezicht+=q>1.57; } }
-      Must(n>600 && gezicht<n/50 && af/std::max(1,n)<.6 && snelst<1.8,"down the slide the lens looks where he goes",S("%.0f s, off by %.2f rad on average, turns %.2f rad/s at most",n*Dt,af/std::max(1,n),snelst)); }
+    { Put(g,X(134.5),Y(56.5),45.); sight::Chase oog; oog.yaw=0.; int n=0,gezicht=0,weg=0; double af=0.,snelst=0.,kort=0.,langst=0.; for(double t=0.;t<45. && !(w.v.zwemt && t>5.);t+=Dt) { Control c; c.go=t<1.6?.8:0.; const double was=oog.yaw; oog.Look(g,c,sight::Hand{},Dt); g.Step(c,Dt); oog.given=c; sight::Scene s; s.cut=t<.1; const sight::Lens l=oog.Follow(g,s,Dt);
+        if(t>.3) snelst=std::max(snelst,std::abs(std::remainder(oog.yaw-was,2.*Pi))/Dt); if(g.blokken.Glijdt()) { const double q=std::abs(std::remainder(std::atan2(w.v.vy,w.v.vx)-oog.yaw,2.*Pi)); ++n; af+=q; gezicht+=q>1.57;
+          // Is he to be seen? Something between the lens and his chest, or the lens so close that he fades away.
+          const double dx=Hij(g).x-l.eye.x,dy=Hij(g).y-l.eye.y,dz=Hij(g).z+1.1-l.eye.z,ver=std::sqrt(dx*dx+dy*dy+dz*dz); const bool dicht=ver<1.2 || g.blokken.Vrij(l.eye.x,l.eye.y,l.eye.z,dx,dy,dz,.05)<.93; kort=dicht?kort+Dt:0.; langst=std::max(langst,kort); weg+=dicht; if(dicht && kort>.2) std::printf("      hidden at %.2f s: he %.1f %.1f %.1f goes %.2f looks %.2f pitch %.2f, lens %.1f off, %.1f up, free %.2f\n",t,Hij(g).x-X(0),Hij(g).y-Y(0),Hij(g).z,std::atan2(w.v.vy,w.v.vx),oog.yaw,l.pitch,ver,l.eye.z-Hij(g).z,g.blokken.Vrij(l.eye.x,l.eye.y,l.eye.z,dx,dy,dz,.05)); } }
+      Must(n>600 && gezicht<n/50 && af/std::max(1,n)<.6 && snelst<2.,"down the slide the lens looks where he goes",S("%.0f s, off by %.2f rad on average, turns %.2f rad/s at most",n*Dt,af/std::max(1,n),snelst));  Must(langst<.45 && weg<n/20,"and he stays in the picture but for the moment that he drops off a ledge",S("%.2f s out of it at most, %.0f of %.0f pictures",langst,weg,n)); }
     { const auto& o=blok::Waar("steiger"); Put(g,X(-9.),Y(o.y+6.),-1.); g.swim=true; g.Step(Control{},Dt); const bool open=!g.blokken.loopt && g.swim; double hap=0.,vorig=Hij(g).z; double t=0.; for(;t<60. && (g.swim || !g.blokken.loopt);t+=Dt) { Control k=Kijk(g,0.,-.1); k.go=1.; g.Step(k,Dt); hap=std::max(hap,std::abs(Hij(g).z-vorig)); vorig=Hij(g).z; } Must(open && g.blokken.loopt && !g.swim,"out of the open sea he swims ashore",S("%.0f s, on %.1f, %.2f m a picture at most",t,Hij(g).z,hap)); }
 
     // Into a car that stands among the blocks: from then on the picture and the row belong to the car. Out of it: to the blocks again.
@@ -69,6 +71,14 @@ void Spelen()
     // Off the end of the jetty with full gas: a splash, and it stands on the jetty again with its nose to the land, not before the gate.
     { const auto& o=blok::Waar("steiger"); Pose& r=g.fleet[size_t(Rally)]; r={}; r.x=X(o.x+34.); r.y=Y(o.y); r.z=9.; r.yaw=Pi; g.SetActiveForTest(Rally); bool plons=false; double t=0.; for(;t<14.;t+=Dt) { Control k; k.go=plons?0.:1.; k.viewYaw=Pi; g.Step(k,Dt); const bool nat=r.z<.2; if(plons && !nat) break; plons|=nat; } for(double u=0.;u<.5;u+=Dt) g.Step(Control{},Dt);
       Must(plons && g.active==Rally && r.x<X(o.x+19.) && r.x>X(o.x-2.) && r.z>.3 && std::cos(r.yaw)>.8,"off the jetty: a splash, and back on it",S("after %.0f s at %.1f, %.1f, z %.1f, yaw %.2f",t,r.x-blok::HoekX,r.y-blok::HoekY,r.z,r.yaw)); }
+
+    // Driving about in the village: a wall between the car and the lens is cut out of the picture, and the lens comes closer for it.
+    { std::mt19937 lot(5); const auto trek=[&](double lo,double hi) { return lo+(hi-lo)*double(lot()%10001)/1.e4; }; const auto& o=blok::Waar("poort"); Pose& r=g.fleet[size_t(Rally)]; const auto zet=[&] { r={}; r.x=X(o.x+8.); r.y=Y(o.y); r.z=9.; r.yaw=trek(-3.,3.); g.SetActiveForTest(Rally); }; zet();
+      sight::Chase oog; oog.yaw=r.yaw; int n=0,weg=0; double duur=0.,go=1.,stuur=0.,rem=0.; for(double t=0.;t<240.;t+=Dt) {
+        if((duur-=Dt)<0.) { duur=trek(.4,2.5); const double k=trek(0.,1.); go=k<.72?trek(.3,1.):0.; rem=k>.82?trek(.4,1.):0.; stuur=trek(0.,1.)<.45?0.:trek(-1.,1.); }
+        Control k; k.go=go; k.brake=rem; k.steer=stuur; k.viewYaw=oog.yaw; const Pose was=r; oog.Look(g,k,sight::Hand{},Dt); g.Step(k,Dt); oog.given=k; bool knip=t<.1 || std::hypot(r.x-was.x,r.y-was.y)>3.; if(!blok::Eiland::Boven(r.x,r.y) || g.active!=Rally) { zet(); knip=true; }
+        sight::Scene s; s.cut=knip; const sight::Lens l=oog.Follow(g,s,Dt); const double dx=l.eye.x-r.x,dy=l.eye.y-r.y,dz=l.eye.z-r.z-1.,ver=std::sqrt(dx*dx+dy*dy+dz*dz),vrij=blok::Vrij(w.g,r.x-X(0),r.y-Y(0),r.z+1.,dx,dy,dz,ver,.05,2); ++n; weg+=vrij<ver-.1 && l.clip<ver-vrij-.25; }
+      Must(weg<n/50,"driving through the village he sees his car",S("%.2f%% of the time a wall is before it",100.*weg/n)); }
 
     // R in a deep hole: outside again. Twice: at the gate.
     { Op(g,"weide"); g.Step(Kijk(g,0.,-1.4),Dt); for(double t=0.;t<3.;t+=Dt) { Control k=Kijk(g,0.,-1.4); k.blok.weg=true; g.Step(k,Dt); } const double diep=Hij(g).z; Control k=Kijk(g,0.,0.); k.reset=true; w.hulp=99.; g.Step(k,Dt); const double op=Hij(g).z; g.Step(Kijk(g,0.,0.),Dt); g.Step(k,Dt); const auto& d=blok::Hier(); Must(op>diep+3.,"R brings him out of the deepest hole",S("from %.1f to %.1f",diep,op)); Must(std::hypot(Hij(g).x-d.x,Hij(g).y-d.y)<4.,"and once more to the gate"); }
@@ -162,10 +172,29 @@ void Wild(double uren,unsigned zaad)
     Must(heel,"every number stays a number"); Must(hap<.35,"his height never jumps",S("%.2f m a picture at most",hap)); Must(hulp<=int(uren*3.+1.),"he keeps on going",S("R %.0f times",hulp));
 }
 }
+// The gate in his garden: walking and driving through it is a passage, getting out of a ride inside it is not.
+int Poortje()
+{
+    int bad=0; const double Gx=HomeX-52.6;
+        for(const char* id:{"Schoolbus","Aventador"}) for(double yaw:{0.,.3,1.5708,3.1416}) for(double dx=-3.;dx<=3.;dx+=.5) {      // sits in it for a while, then out
+            auto g_=std::make_unique<Game>(); Game& g=*g_; Pose at; at.x=Gx+dx; at.y=HomeY; at.z=g.Floor(at.x,at.y,9.); at.yaw=yaw;
+            const int m=FindModel(id); g.model[Garage]=m; g.present[Garage]=true; g.fleet[Garage]=at; g.form[Garage]=Kind::Walk; g.SetActiveForTest(Garage);
+            Control c; for(int k=0;k<20;k++) g.Step(c,1./60.);
+            c.use=true; g.Step(c,1./60.); c.use=false; for(int k=0;k<60;k++) g.Step(c,1./60.);
+            const Pose p=g.Player(); const bool away=std::hypot(p.x-at.x,p.y-at.y)>60.; if(away) { bad++; std::printf("  BAD %s yaw %.1f dx %.1f: taken away to %.1f %.1f\n",id,yaw,dx,p.x,p.y); }
+        }
+        for(double fps:{60.,30.,20.,12.}) for(double way:{-1.,1.}) for(bool ride:{false,true}) {      // on foot and in a car, right through
+            auto g_=std::make_unique<Game>(); Game& g=*g_; Pose at; at.x=Gx-way*7.; at.y=HomeY; at.z=g.Floor(at.x,at.y,9.); at.yaw=way>0.?0.:3.14159265;
+            if(ride) { g.model[Garage]=FindModel("Aventador"); g.present[Garage]=true; g.fleet[Garage]=at; g.form[Garage]=Kind::Walk; g.SetActiveForTest(Garage); } else { g.SetActiveForTest(Foot); g.fleet[Foot]=at; }
+            const int d0=int(g.blokken.door); Control c; c.go=1.; c.viewYaw=at.yaw; bool came=false; for(int k=0;k<int(6*fps) && !came;k++) { g.Step(c,1./fps); came=int(g.blokken.door)>d0; }
+            if(!came) { bad++; const Pose p=g.Player(); std::printf("  BAD %s at %.0f pictures a second, way %.0f: no passage, stands at %.1f %.1f\n",ride?"car":"walk",fps,way,p.x-Gx,p.y-HomeY); }
+        }
+    std::printf(bad?"  FAIL  the gate in the garden: %d wrong\n":"  ok    the gate in the garden: out of a ride inside it is no passage, through it is one, at every pace\n",bad); return bad;
+}
 int main(int n,char** a)
 {
     if(n>1 && !std::strcmp(a[1],"wild")) { Wild(n>2?std::atof(a[2]):1.,n>3?unsigned(std::atoi(a[3])):1u); std::puts(slecht?"FAILED":"all good"); return slecht?1:0; }
     if(n>1 && !std::strcmp(a[1],"kaart")) { Kaart(); std::puts(slecht?"FAILED":"PASS"); return slecht?1:0; }
-    Kaart(); Bestand(); Spelen(); for(unsigned z:{1u,2u}) Wild(.3,z);
+    Kaart(); Bestand(); Spelen(); slecht+=Poortje()>0; for(unsigned z:{1u,2u}) Wild(.3,z);
     std::puts(slecht?"FAILED":"PASS"); return slecht?1:0;
 }

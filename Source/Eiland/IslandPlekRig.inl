@@ -16,7 +16,7 @@ void FIslandBuilder::Platform()
     if(auto* Bulbs=KitPiece(nullptr,Kit,TEXT("OLicht"),Tower,0.)) { Bulbs->SetCastShadow(false); Bulbs->SetAffectDynamicIndirectLighting(false); Show.DrillLamps=PlekSkin(Bulbs,TEXT("brugbol")); }
     // A whole plant on the west half, with its own flare. A tower crane unloads on the east side.
     Centre(TEXT("building/industry_refinery_1970_a"),Rx-21.,Ry,Top+.05,90.,.55,false);
-    Wall(Rx-21.,Ry,20.,20.,Top+14.);
+    // (Round it stood one block of 20 by 20 by 14 metres: he flew into nothing above the tanks, and a helicopter set itself down on it in the air. Its own walls are measured, IslandCuts.inl.)
     Pawn->Torches.Add(FVector(Rx-21.+8.7,Ry-8.8,Top+23.4));
     Pawn->Galas.Add({FVector(Rx-21.+8.7,Ry-8.8,Top+26.),FLinearColor(1.f,.5f,.16f),9000.f,90.f,0});
     Pawn->Galas.Add({Tower+FVector(9.,9.,8.),FLinearColor(1.f,.86f,.66f),5200.f,56.f,0});

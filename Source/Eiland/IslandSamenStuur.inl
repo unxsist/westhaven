@@ -22,9 +22,9 @@
             static const char* Rides2[]={"Mini","Suv","SeaRay"}; static const TCHAR* Names2[]={TEXT("mee mini"),TEXT("mee jeep"),TEXT("mee boot")};
             for(int Nth=0;Nth<3;Nth++) {
                 const char* Id2=Rides2[Nth]; const bool bBoat=Nth==2; const TCHAR* Name=Names2[Nth]; const auto& Quay2=Trip(2).start;
-                const double X0=bBoat?Quay2.x:-300.,Y0=bBoat?Quay2.y:-30.;
+                const double X0=bBoat?Quay2.x:at::VX(-300.),Y0=bBoat?Quay2.y:at::VY(-30.);
                 Then(TEXT("mee klaar"),2.,[=,this](double,bool F) { if(!F) return; Loose2(); if(Game.company.Busy()) Game.company.Out(Game); Put(X0+(Part-1)*1.4,Y0-(Part-1)*1.4,FMath::Max(0.,double(Terrain(X0,Y0))),bBoat?Quay2.yaw:0.); }); Tel(TEXT("tel"));
-                Then(TEXT("mee wagen"),1.6,[=,this](double,bool F) { if(!F || Part!=1) return; Game.Summon(Which2(Id2)); if(Game.active!=Foot && !bBoat) { Pose P=Game.Player(); P.x=-300.; P.y=-2.; P.yaw=0.; P.speed=0.; Game.fleet[Game.active]=P; UpdateWorld(0.); } });
+                Then(TEXT("mee wagen"),1.6,[=,this](double,bool F) { if(!F || Part!=1) return; Game.Summon(Which2(Id2)); if(Game.active!=Foot && !bBoat) { Pose P=Game.Player(); P.x=at::VX(-300.); P.y=at::VY(-2.); P.yaw=0.; P.speed=0.; Game.fleet[Game.active]=P; UpdateWorld(0.); } });
                 Then(TEXT("mee instappen"),14.,[=,this](double T,bool F) {
                     if(F) bMark=false; if(!Samen) return;
                     if(Part==1) bMark|=He().Now.mode==samen::Mode::Guest;

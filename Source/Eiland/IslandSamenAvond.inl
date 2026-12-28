@@ -31,10 +31,10 @@
             };
             const auto& City1=Trip(4).start; const auto& Quay1=Trip(2).start;
             Sky(Climate::Sunny,15.6);
-            Then(TEXT("hallo"),2.,[=,this](double,bool F) { if(F) Aside1(-300.,-30.,0.); }); Tel(TEXT("tel"));
+            Then(TEXT("hallo"),2.,[=,this](double,bool F) { if(F) Aside1(at::VX(-300.),at::VY(-30.),0.); }); Tel(TEXT("tel"));
             Then(TEXT("avond hallo"),7.,[=,this](double T,bool) { if(Part==1 && At(T,.6)) Game.twosome.Ask(Twosome::Does::Five,Samen->Link.slot==0?1:0,Game); if(T>6.8) Did(TEXT("hallo"),true); });
             // Onto the fire engine. The child drives, his father sprays; then they change places.
-            Then(TEXT("wagen"),1.2,[=,this](double,bool F) { if(!F) return; Loose1(); if(Part==1) Aside1(-300.,-30.,0.); else Put(-304.,2.2,FMath::Max(0.,double(Terrain(-304.,2.2))),0.);      /* on the side of the engine: a low fence runs along the yard */ if(Part==1) { Game.Summon(Engine1); if(Game.active!=Foot) { Pose P=Game.Player(); P.x=-300.; P.y=-2.; P.yaw=0.; P.speed=0.; Game.fleet[Game.active]=P; UpdateWorld(0.); } } });
+            Then(TEXT("wagen"),1.2,[=,this](double,bool F) { if(!F) return; Loose1(); if(Part==1) Aside1(at::VX(-300.),at::VY(-30.),0.); else Put(at::VX(-304.),at::VY(2.2),Ground,0.);      /* on the side of the engine: a low fence runs along the yard */ if(Part==1) { Game.Summon(Engine1); if(Game.active!=Foot) { Pose P=Game.Player(); P.x=at::VX(-300.); P.y=at::VY(-2.); P.yaw=0.; P.speed=0.; Game.fleet[Game.active]=P; UpdateWorld(0.); } } });
             Then(TEXT("avond instappen"),16.,[=,this](double T,bool F) { if(F) bMark=false; if(!Samen) return; if(Part==2) bMark=Boards1(T); else bMark|=He().Now.mode==samen::Mode::Guest; if(T>15.8) { Did(TEXT("instappen"),bMark); Loose1(); } });
             Then(TEXT("avond stad"),46.,[=,this](double T,bool) {
                 if(!Samen) return; if(Part==1) { if(Game.active!=Foot) Steers1(City1.x,City1.y,19.); if(At(T,3.)) Tap(EKeys::H); }
@@ -44,17 +44,22 @@
             Then(TEXT("avond stuur"),7.,[=,this](double T,bool F) { if(F) { Loose1(); bMark=false; } if(!Samen) return; if(Part==2) { Hold(EKeys::Q,T>.4 && T<1.6); bMark|=Game.active!=Foot; } else { Hold(EKeys::W,T<3.); if(T>1.8) Yes(T); bMark|=Game.company.Busy(); } if(T>6.8) { Did(TEXT("stuur"),bMark); Loose1(); } });
             Then(TEXT("avond papa rijdt"),26.,[=,this](double T,bool) { if(!Samen) return; if(Part==2) { if(Game.active!=Foot) Steers1(City1.x,City1.y,19.); } else { Hold(EKeys::F,int(T)%7<5); Look(FMath::Sin(T*.8)*.5,0.); if(Every(T,6.)) Tap(EKeys::H); } if(T>25.8) Loose1(); });
             // The chest comes down where they stand.
-            Then(TEXT("stil"),2.,[=,this](double,bool F) { if(F) { Loose1(); if(Game.company.Busy()) Game.company.Out(Game); Aside1(-300.,-30.,0.); } }); Tel(TEXT("tel"));
+            Then(TEXT("stil"),2.,[=,this](double,bool F) { if(F) { Loose1(); if(Game.company.Busy()) Game.company.Out(Game); Aside1(at::VX(-300.),at::VY(-30.),0.); } }); Tel(TEXT("tel"));
             Then(TEXT("avond schat"),34.,[=,this](double T,bool F) {
-                if(!Samen) return; auto& C=Game.schat; if(F) { bMark=false; if(Game.words.Leads()) { if(C.phase==Schat::Phase::Stands) C.since-=1000.; C.asks=1; } }      /* one that fell along the way, a kilometre back, goes first */
+                if(!Samen) return; auto& C=Game.schat; if(F) { bMark=false; if(Game.words.Leads()) C.asks=1; }      /* the ordinary one of the evening, a kilometre back, goes first: also when it is still in the air (then this one never came, twice on 28 Dec) */
+                if(C.asks && Game.words.Leads() && (C.phase==Schat::Phase::Falls || C.phase==Schat::Phase::Stands)) C.since-=1000.;
                 if(C.phase==Schat::Phase::Stands) { const double A=Samen->Kist.Yaw+(Part==1?.5:-.5); const bool bThere=Walks(C.x+1.9*FMath::Cos(A),C.y+1.9*FMath::Sin(A),.35); if(bThere) ViewYaw=A+PI; if(bThere && C.Age(Game)>(Part==1?7.:8.5) && Every(T,.8)) Tap(EKeys::E); }
-                else if(C.phase==Schat::Phase::Gift) { bMark=true; const double A=T*.5+Part*PI; Walks(-300.+13.*FMath::Cos(A),-42.+9.*FMath::Sin(A),1.,false); } else Loose1();
-                if(T>33.8) { Loose1(); Did(TEXT("schat"),bMark); C.since-=200.; }
+                else if(C.phase==Schat::Phase::Gift) { bMark=true; const double A=T*.5+Part*PI; Walks(at::VX(-300.)+13.*FMath::Cos(A),at::VY(-42.)+9.*FMath::Sin(A),1.,false); } else Loose1();
+                if(T>33.8) {
+                    // Twice red on 28 Dec while the chest by itself (SamenDeel=8) was three times good: what stood in the way?
+                    if(!bMark) { const Pose& Me=Game.Player(); UE_LOG(LogTemp,Display,TEXT("SAMEN_SCHAT phase %d id %d asks %d age %.1f mine %d locks %d away %.1f up %.1f ride %d busy %d two %d leads %d me %.1f %.1f chest %.1f %.1f"),
+                        int(C.phase),C.id,C.asks,C.Age(Game),C.mine?1:0,int(C.locks),FMath::Sqrt(FMath::Square(C.x-Me.x)+FMath::Square(C.y-Me.y)),C.z-Me.z,Game.active,Game.company.Busy()?1:0,Game.twosome.Busy()?1:0,Game.words.Leads()?1:0,Me.x,Me.y,C.x,C.y); }
+                    Loose1(); Did(TEXT("schat"),bMark); C.since-=200.; ActTime=1.e6; }
             });
             Sky(Climate::Sunny,17.2);
             Race1(1);
             // Snowballs, or water: each behind his own bales.
-            Then(TEXT("stil"),2.,[=,this](double,bool F) { if(F) { Loose1(); Aside1(-300.,-30.,0.); } }); Tel(TEXT("tel"));
+            Then(TEXT("stil"),2.,[=,this](double,bool F) { if(F) { Loose1(); Aside1(at::VX(-300.),at::VY(-30.),0.); } }); Tel(TEXT("tel"));
             Then(TEXT("avond gevecht"),100.,[=,this](double T,bool F) {
                 if(!Samen) return; static double Over1=0.; if(F) { bMark=false; Over1=0.; if(Part==1) SamenFun(int(samen::Fun::Fight)); } if(!Game.romp.In() && !bMark) Yes(T);
                 if(Game.romp.round.phase==samen::Phase::Plays) { bMark=true; const auto& N=He().Now; const Pose& Me=Game.Player(); ViewYaw=FMath::Atan2(N.y-Me.y,N.x-Me.x); Hold(EKeys::A,int(T*.7)%4==1); Hold(EKeys::D,int(T*.7)%4==3); if(Every(T,.9)) Tap(EKeys::E); }

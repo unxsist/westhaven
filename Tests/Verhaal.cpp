@@ -113,7 +113,7 @@ static void Asked()
     mine=b.s.goal; b.d.Join(b.s,b.g); w.Run(.5); Check(b.s.quest==6 && a.d.On() && b.d.On() && a.s.shared,"yes: they do it together");
     { Saga saved; saved.Unpack(b.s.Pack()); Check(saved.wish==0 && !saved.Done(6),"in his save stands his own mission"); }
     for(int n=0;n<40 && a.s.quest==6;n++) Does(w,n&1);
-    Check(a.s.Done(6) && b.s.Done(6),"done for both, although he had not come to it yet"); for(auto& x:w.side) Walk(x->g,560.,-4.5); for(int n=0;n<300 && b.s.quest<0;n++) w.Step();
+    Check(a.s.Done(6) && b.s.Done(6),"done for both, although he had not come to it yet"); for(auto& x:w.side) Walk(x->g,at::VX(560.),at::VY(-4.5)); for(int n=0;n<300 && b.s.quest<0;n++) w.Step();
     Check(b.s.quest==0 && b.s.goal==mine && !b.s.shared,"and his own goes on where it was");
     // The next one begins without a question, until somebody says no.
     w.Run(2.); const int next=b.s.quest; Check(a.s.quest==next && a.d.On() && b.d.On(),"the next one is for both at once");

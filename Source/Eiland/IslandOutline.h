@@ -30,8 +30,11 @@ struct Dent { double deep=0.,was=0.,nx=0.,ny=0.,x=0.,y=0.; bool mine=false; int 
 bool Dented(const Rim& rim,const Pose& p,const Pose& was,const Block& b,Dent& d);
 // The height at which this ride would meet that wall: on a slope its nose is higher than its tail. False when it passes over or under it.
 bool Meets(const Rim& rim,const Pose& p,double reach,const Block& b);
+namespace oud { bool Meets(const Rim& rim,const Pose& p,double reach,const Block& b); }        // as it was in package 8, for Game::wens.oud
 // For the tests: how deep a ride is in anything that stands fast, walls and railway.
 double Buried(const Game& g,Vehicle ride,const Pose& p,int* wall=nullptr);
+// The shortest way aside, at most `far`, to where all of it is clear of everything: for what was shoved or tilted into something. False when there is none.
+bool Aside(const Game& g,Vehicle ride,const Pose& p,double far,double& ox,double& oy,double& gone);
 // A tree stands where it would stand.
 bool Rooted(const Game& g,Vehicle ride,const Pose& p);
 }

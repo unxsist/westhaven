@@ -183,19 +183,3 @@ void FIslandBuilder::Wall_(const FVector& At,double Heading,double HalfX,double 
     Block One{At.X,At.Y,HalfX,HalfY,Top}; One.turn=FMath::DegreesToRadians(Heading); Pawn->Game.walls.push_back(One);
 }
 
-// The avenue between the west city and the harbour: a long swing round the fields, under two rows of trees.
-void FIslandBuilder::Avenue()
-{
-    const auto At=[](double X) { return FVector(X,shape::Avenue(X),Ground); };
-    TArray<FVector> Path; for(int i=0;i<=68;i++) Path.Add(At(FMath::Lerp(-1290.,-742.,i/68.)));
-    Pave(Path,23.4,Road,.06,10.98,0xd1ccbb,.60);
-    for(int i=0;i+1<Path.Num();i++) { const FVector D=Path[i+1]-Path[i]; Beam(Path[i]+D*.2+FVector(0.,0.,.094),Path[i]+D*.7+FVector(0.,0.,.094),.21,0xcac9be,.027); }
-    for(double X=-1284.;X<-748.;X+=17.) {
-        const FVector P=At(X),D=(At(X+1.)-At(X-1.)).GetSafeNormal(),S(-D.Y,D.X,0.); const int Nth=FMath::RoundToInt((X+1284.)/17.);
-        for(double E:{-1.,1.}) {
-            const FVector T=P+S*E*17.2; if(E<0. && FMath::Abs(T.X-(FarmX+24.))<9.) continue;      // the lane of the farm
-            if(!GroundUsed(T.X,T.Y)) Tree(T.X,T.Y,Random.FRandRange(11.5,14.5));
-            if((Nth+(E>0.?1:0))%2==0) { const FVector L=P+D*8.5+S*E*13.6; StreetLight(L.X,L.Y,FMath::RadiansToDegrees(FMath::Atan2(-S.Y*E,-S.X*E)),1,Ground); }
-        }
-    }
-}

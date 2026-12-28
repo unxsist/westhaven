@@ -79,23 +79,23 @@
     {Find::Model,"stone_rots_hoofd",-1438.1,609.9,2.75,3.927,1.00,0.00,0.00},      // a stone head that laughs
     {Find::Model,"stone_rots_hoofd",-1495.1,779.8,7.06,4.451,1.00,0.00,0.00},      // a stone head that laughs
     {Find::Model,"stone_rots_hoofd",-1818.8,-35.9,5.88,4.451,1.00,0.00,0.00},      // a stone head that laughs
-    {Find::Model,"stone_rots_hoofd",-1482.1,-53.0,2.65,5.236,1.00,0.00,0.00},      // a stone head that laughs
+    {Find::Model,"stone_rots_hoofd",-1482.1,-53.0,3.28,5.236,1.00,0.00,0.00},      // a stone head that laughs
     {Find::Model,"stone_rots_hoofd",2560.4,2306.1,6.17,3.927,1.00,0.00,0.00},      // a stone head that laughs
     {Find::Model,"stone_rots_hoofd",-2341.9,312.5,9.09,2.880,1.00,0.00,0.00},      // a stone head that laughs
     {Find::Pool,"cenote",-1470.4,732.0,6.96,0.000,11.00,6.50,1.60},      // a deep round well with lianas over it
     {Find::Pool,"cenote",-2365.7,289.5,9.67,0.000,11.00,6.50,1.60},      // a deep round well with lianas over it
-    {Find::Liana,"tree_liaan_a",-1531.1,-58.7,2.46,0.843,1.00,11.40,10.73},      // a liana to swing on
-    {Find::Liana,"tree_liaan_a",-1513.7,-54.1,2.62,-2.299,1.00,11.40,10.81},      // a liana to swing on
-    {Find::Liana,"tree_liaan_a",-1516.2,-72.0,2.63,0.843,1.00,11.40,10.75},      // a liana to swing on
-    {Find::Liana,"tree_liaan_a",-1498.7,-67.4,2.73,-2.299,1.00,11.40,10.79},      // a liana to swing on
+    {Find::Liana,"tree_liaan_a",-1531.1,-58.7,3.42,0.843,1.00,11.40,10.73},      // a liana to swing on
+    {Find::Liana,"tree_liaan_a",-1513.7,-54.1,3.49,-2.299,1.00,11.40,10.81},      // a liana to swing on
+    {Find::Liana,"tree_liaan_a",-1516.2,-72.0,3.94,0.843,1.00,11.40,10.75},      // a liana to swing on
+    {Find::Liana,"tree_liaan_a",-1498.7,-67.4,3.93,-2.299,1.00,11.40,10.79},      // a liana to swing on
     {Find::Liana,"tree_liaan_a",2618.4,2466.5,4.38,1.206,1.00,11.40,10.73},      // a liana to swing on
     {Find::Liana,"tree_liaan_a",2633.1,2477.0,4.21,-1.935,1.00,11.40,10.44},      // a liana to swing on
     {Find::Liana,"tree_liaan_a",2637.1,2459.4,4.54,1.206,1.00,11.40,10.82},      // a liana to swing on
     {Find::Liana,"tree_liaan_a",2651.8,2469.9,4.62,-1.935,1.00,11.40,11.00},      // a liana to swing on
-    {Find::Liana,"tree_liaan_a",-1361.0,843.9,5.29,-2.117,1.00,11.40,10.66},      // a liana to swing on
-    {Find::Liana,"tree_liaan_a",-1377.3,836.3,5.39,1.024,1.00,11.40,10.84},      // a liana to swing on
-    {Find::Liana,"tree_liaan_a",-1378.1,854.3,5.41,-2.117,1.00,11.40,10.78},      // a liana to swing on
-    {Find::Liana,"tree_liaan_a",-1394.4,846.7,5.60,1.024,1.00,11.40,10.77},      // a liana to swing on
+    {Find::Liana,"tree_liaan_a",-1377.0,851.4,5.40,-2.117,1.00,11.40,10.66},      // a liana to swing on
+    {Find::Liana,"tree_liaan_a",-1393.3,843.8,5.56,1.024,1.00,11.40,10.84},      // a liana to swing on
+    {Find::Liana,"tree_liaan_a",-1394.1,861.8,5.65,-2.117,1.00,11.40,10.78},      // a liana to swing on
+    {Find::Liana,"tree_liaan_a",-1410.4,854.2,5.80,1.024,1.00,11.40,10.77},      // a liana to swing on
     {Find::Liana,"tree_liaan_a",-1478.9,495.4,2.85,-0.629,1.00,11.40,10.81},      // a liana to swing on
     {Find::Liana,"tree_liaan_a",-1472.7,478.5,2.81,2.513,1.00,11.40,10.75},      // a liana to swing on
     {Find::Liana,"tree_liaan_a",-1490.7,479.3,2.93,-0.629,1.00,11.40,10.84},      // a liana to swing on

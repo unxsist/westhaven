@@ -135,6 +135,6 @@ if __name__ == "__main__":
     schrijf("hal.py", "IslandHal.inl", "The hall of the airport: walls, stairs, the belt for the cases that he may ride on, doors and lamps.", "hal_",
             ["inline constexpr Glide Glides[]={{\"kofferband\",Band,%d,2.1,false}};" % len(line), "inline constexpr double BeltTurn=%g,BeltEnd=%g,ScanFrom=%g,ScanTo=%g,BeltY=%g,GateZ=%g,EastWall=%g;" % (BX, OUT, SCAN[0], SCAN[1], BELT, DECK, WX)],
             [("Slab", "Slabs", slabs), ("Stair", "Stairs", stairs), ("Waypoint", "Band", line), ("Piece", "Pieces", pieces), ("Door", "Doors", doors), ("Lamp", "Lamps", lamps), ("Nook", "Nooks", nooks)],
-            "inline constexpr Inside HalInside{\"vlieghal\",440.,-64.,3.,hal_::Slabs,%d,hal_::Stairs,%d,nullptr,0,hal_::Glides,1,hal_::Pieces,%d,hal_::Doors,%d,hal_::Lamps,%d,hal_::Nooks,%d};" % (len(slabs), len(stairs), len(pieces), len(doors), len(lamps), len(nooks)))
+            "inline constexpr Inside HalInside{\"vlieghal\",at::VX(440.),at::VY(-64.),3.,hal_::Slabs,%d,hal_::Stairs,%d,nullptr,0,hal_::Glides,1,hal_::Pieces,%d,hal_::Doors,%d,hal_::Lamps,%d,hal_::Nooks,%d};" % (len(slabs), len(stairs), len(pieces), len(doors), len(lamps), len(nooks)))
     text = Path(__file__).resolve().parents[2] / "Source" / "Eiland" / "IslandHal.inl"
     text.write_text(text.read_text().replace("Tools/plek/", "Tools/werf/"))

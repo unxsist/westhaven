@@ -47,7 +47,7 @@ void AIslandPilot::MapGoesOn(const Control& Input,double Dt)
     if(Dt<=0. || !bMap) return;
     if(Input.weather || Input.clock) { ButtonAge=0.; Sounds.Click(ESound::ding,.35,Input.clock?1.2:.9); }
     if(!Contest.Active() && Game.Rests()) {
-        Control Hands; Hands.weather=Input.weather; Hands.clock=Input.clock; Hands.viewYaw=ViewYaw;
+        Control Hands; Hands.weather=Input.weather; Hands.clock=Input.clock; Hands.viewYaw=ViewYaw; Hands.pen.easy=true;       // still the same pencil in his hand: or the picture sinks behind the map
         Game.Step(Hands,Dt); UpdateWorld(Dt);
     } else {
         Game.Elsewhere(Dt,Input.weather,Input.clock);

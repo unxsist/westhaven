@@ -119,8 +119,10 @@ void FSketch::SamenButton(double X,double Y,double A,double B,bool bKey) const
     const double Come1=FMath::SmoothStep(0.,1.,glass::Slide(Me,1.,7.,0.));
     const bool Over=Spot(EAct::Samen,0,X,Y,A,B);
     const double K=Lift(EAct::Samen,0,Over,.045)*(.6+.4*Come1);
-    const FLinearColor Color=In?Ink(0x2fae5b):Here || Asks?Ink(0xf0820f):Ink(0x4c6ea6);
-    Soft(X,Y,A*K,B*K,28.); Plate(X,Y,A*K+8.,B*K+8.,Over?Lemon:White,30.); Plate(X,Y,A*K,B*K,Color,26.); Shine(X,Y,A*K,B*K,26.);
+    const bool bBig=A>=240.;                                       // one of the five in the pause: there it looks like its neighbours
+    const FLinearColor Color=In?(bBig?Ink(0x1f93b8):Ink(0x2fae5b)):Here || Asks?Ink(0xf0820f):bBig?Ink(0x1f93b8):Ink(0x4c6ea6);
+    const double Round=bBig?32.:26.;
+    Soft(X,Y,A*K,B*K,Round+2.); Plate(X,Y,A*K+8.,B*K+8.,Over?Lemon:White,Round+4.); Plate(X,Y,A*K,B*K,Color,Round); Shine(X,Y,A*K,B*K,Round);
     TArray<TPair<int,samen::Face>> Kids;
     if(In) { for(int i=0;i<samen::Most;i++) if(L.friends[size_t(i)].here) Kids.Add({i,L.friends[size_t(i)].face}); }
     else if(Here) { for(int i=0;i<samen::Most;i++) if(L.found.mask>>i&1) Kids.Add({i,L.found.faces[size_t(i)]}); }
@@ -138,7 +140,7 @@ void FSketch::SamenButton(double X,double Y,double A,double B,bool bKey) const
         }
         Kid(L.face,In?L.slot:0,From,Mid-Hop,D);
     }
-    Label(TEXT("Samen"),X,Y+B*K*.5-15.,16.,White,false,A-20.);
+    if(bBig) Label(TEXT("Samen"),X,Y+B*K*.5-25.,21.,White,true,A-24.); else Label(TEXT("Samen"),X,Y+B*K*.5-15.,16.,White,false,A-20.);
     if(In) Stamp(Dash::Tick,X+A*.40,Y-B*.30,34.,34.,Mint);
     if(bKey && !Pad) Key(TEXT("U"),X-A*K*.5+22.,Y-B*K*.5+20.,30.);
 }
@@ -161,7 +163,8 @@ void FSketch::SamenHeads() const
             if(Pawn->Game.company.host==i || Pawn->SamenSecret(i)) continue;
             const auto& N=B.Now;
             const bool bDrives=N.mode==samen::Mode::Ride;
-            const double Up=bDrives?FMath::Clamp(ModelAt(N.model).length*.34,1.5,6.)+.7:1.75, Far=FVector::Dist(B.Real*100.,Eye)*.01;
+            const double Maat=bDrives?1.:Pawn->Game.klein.Van(i), Bij=Maat>1.?Maat:Maat<.5?.3:1.;            // over the head of a giant, just over a mouse; and close by is further away with the one, nearer with the other
+            const double Up=bDrives?FMath::Clamp(ModelAt(N.model).length*.34,1.5,6.)+.7:Maat>1.?1.55*Maat+.2:Maat<1.?1.32*Maat+.43:1.75, Far=FVector::Dist(B.Real*100.,Eye)*.01;
             const FVector At=(B.Real+FVector(0.,0.,Up))*100.;
             const bool Front=FVector::DotProduct(At-Eye,Ahead)>30.;
             const FVector Flat=Front?Canvas->Project(At):FVector::ZeroVector; const FVector2D P(Flat.X/S,Flat.Y/S);
@@ -170,7 +173,7 @@ void FSketch::SamenHeads() const
             const bool Asleep=(N.flags&samen::Flag::Menu)!=0;
             if(Seen) {
                 // Close by he sees him anyway: then it steps back.
-                const double Alpha=B.Waves>0.?Shown:FMath::SmoothStep(5.,11.,Far)*Shown;
+                const double Alpha=B.Waves>0.?Shown:FMath::SmoothStep(5.,11.,Far/Bij)*Shown;
                 if(Alpha<.03) continue;
                 const double D=FMath::Clamp(50.-Far*.03,34.,48.), Y=P.Y-D*.62;
                 Stamp(Dash::Nav,P.X,Y+D*.60,16.,16.,Faded(White,Alpha),180.);

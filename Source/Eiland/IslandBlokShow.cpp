@@ -106,7 +106,7 @@ UIslandBlokVel* UIslandBlokShow::Nieuw(const FVector& At,bool bSchaduw)
 
 void UIslandBlokShow::Ready(AIslandPilot* Owner)
 {
-    Pawn=Owner;
+    Pawn=Owner; Rit=NewObject<UIslandBlokRitShow>(Pawn); Rit->RegisterComponent(); Rit->Ready(Pawn);
     static const TCHAR* Namen[VAantal]={TEXT("Vol"),TEXT("Gaten"),TEXT("Nat"),TEXT("Kruim"),TEXT("Poort"),TEXT("Lijn"),TEXT("Spook"),TEXT("Wolk")};
     for(const TCHAR* Each:Namen) { const FString Naam=FString::Printf(TEXT("/Game/Blok/M_Blok%s.M_Blok%s"),Each,Each); Verf.Add(LoadObject<UMaterialInterface>(nullptr,*Naam)); if(!Verf.Last()) UE_LOG(LogTemp,Error,TEXT("WESTHAVEN_BLOK_MISSING %s"),Each); }
     Kaart=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Blok/T_BlokKaart.T_BlokKaart"));
@@ -200,7 +200,7 @@ void UIslandBlokShow::Update(double Dt)
 {
     if(!Pawn || !Wever) return;
     const double T0=FPlatformTime::Seconds();
-    PlaatOud+=Dt; Weef(); Hoor(Dt); Kruim(Dt); Wijs(Dt); if(InHand->IsVisible() && GFrameCounter>HandBeeld+2) InHand->SetVisibility(false); Lucht(Dt); Poorten(Dt); Wacht+=Dt; Keep(false);
+    PlaatOud+=Dt; Weef(); Hoor(Dt); Rit->Update(Dt); Kruim(Dt); Wijs(Dt); if(InHand->IsVisible() && GFrameCounter>HandBeeld+2) InHand->SetVisibility(false); Lucht(Dt); Poorten(Dt); Wacht+=Dt; Keep(false);
     const double Took=FPlatformTime::Seconds()-T0; Kost+=Took; if(Nog()==0) Meest=FMath::Max(Meest,Took); Beelden++;
     if(Pawn->bTest && Beelden>=300 && blok::Eiland::Boven(Pawn->Game.Player().x,Pawn->Game.Player().y,60.)) { UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_BLOKKEN_TEL %s"),*Tel()); Kost=Meest=0.; Beelden=0; }
 }
@@ -221,10 +221,7 @@ void UIslandBlokShow::Hoor(double Dt)
         const blok::Gebeurd& G=W.gebeurd[Gehoord-W.gebeurdEerder]; const blok::Aard& A=blok::Van(G.soort); const FVector At=Punt(G.x,G.y,G.z); const bool bHoor=Geluid<3; const double Toon=Lot.FRandRange(.94f,1.07f);
         const auto Spat=[&](int Hoeveel,double Hard,double Maat,int Tegel,double Glim) {
             double Licht=1.; for(int K=1;K<26;K++) if(blok::Van(W.g.At(Vl(G.x),Vl(G.y),Vl(G.z-blok::Onder)+K)).Dicht()) { Licht=.35; break; }
-            for(int N=0;N<Hoeveel;N++) {
-                FKruim& K=Bits[Volgend]; const FVector Uit(Lot.FRandRange(-1.f,1.f),Lot.FRandRange(-1.f,1.f),Lot.FRandRange(-.6f,1.f)); K.P=At*.01+Uit*.42; K.V=FVector(Uit.X*2.1,Uit.Y*2.1,2.1+Uit.Z*1.7)*Hard; K.R=FRotator(Lot.FRandRange(0.f,360.f),Lot.FRandRange(0.f,360.f),0.); K.W=FRotator(Lot.FRandRange(-420.f,420.f),Lot.FRandRange(-420.f,420.f),0.);
-                K.Maat=Maat*Lot.FRandRange(.6f,1.35f); K.Oud=0.; K.Leeft=Lot.FRandRange(.55f,1.15f); Kruimels->SetCustomData(Volgend,TArray<float>{float(Tegel),Lot.FRand()*.999f,float(Licht),float(Glim)},false); Volgend=(Volgend+1)%Bij; bStil=false;
-            }
+            this->Spat(At,Hoeveel,Hard,Maat,Tegel,Glim,Licht);
         };
         const auto Klink=[&](ESound S,double Hard,double Snel=1.) { if(bHoor) { Pawn->Sounds.PlayAt(S,Hard,At,Pawn->ViewYaw,14.,Snel*Toon); Geluid++; } };
         switch(G.wat) {
@@ -242,6 +239,15 @@ void UIslandBlokShow::Hoor(double Dt)
         }
     }
     if(W.sinds<.05) Pawn->CameraWait=FMath::Max(Pawn->CameraWait,1.6);            // as long as he digs and builds the view stays where he turned it
+}
+
+void UIslandBlokShow::Spat(const FVector& At,int Hoeveel,double Hard,double Maat,int Tegel,double Glim,double Licht)
+{
+    auto& Lot=Pawn->Effects.Random;
+    for(int N=0;N<Hoeveel;N++) {
+        FKruim& K=Bits[Volgend]; const FVector Uit(Lot.FRandRange(-1.f,1.f),Lot.FRandRange(-1.f,1.f),Lot.FRandRange(-.6f,1.f)); K.P=At*.01+Uit*.42; K.V=FVector(Uit.X*2.1,Uit.Y*2.1,2.1+Uit.Z*1.7)*Hard; K.R=FRotator(Lot.FRandRange(0.f,360.f),Lot.FRandRange(0.f,360.f),0.); K.W=FRotator(Lot.FRandRange(-420.f,420.f),Lot.FRandRange(-420.f,420.f),0.);
+        K.Maat=Maat*Lot.FRandRange(.6f,1.35f); K.Oud=0.; K.Leeft=Lot.FRandRange(.55f,1.15f); Kruimels->SetCustomData(Volgend,TArray<float>{float(Tegel),Lot.FRand()*.999f,float(Licht),float(Glim)},false); Volgend=(Volgend+1)%Bij; bStil=false;
+    }
 }
 
 void UIslandBlokShow::Kruim(double Dt)
@@ -309,6 +315,15 @@ void UIslandBlokShow::Poorten(double Dt)
 {
     const Pose& P=Pawn->Game.Player(); const blok::Doorgang* D[2]={&blok::Tuin(),&blok::Hier()};
     for(int N=0;N<2 && N<SchijnVerf.Num();N++) { const double Ver=FMath::Sqrt(FMath::Square(P.x-D[N]->x)+FMath::Square(P.y-D[N]->y)); if(Ver<60. && SchijnVerf[N]) SchijnVerf[N]->SetScalarParameterValue(TEXT("Wakker"),float(FMath::Clamp((9.-Ver)/6.,0.,1.))); }
+    // He has just come out of the gate in the garden and stands there as a robot of five metres: the arch hangs between the lens and him. Then it is not drawn, like everything else that stands loose
+    // (IslandVeil.cpp); its shadow stays. As long as he can be seen through the opening it is.
+    const blok::Doorgang& T=*D[0]; const FVector Oog_=Pawn->Camera->GetComponentLocation()*.01; const double C=FMath::Cos(T.yaw),S=FMath::Sin(T.yaw); const auto Langs=[&](double X,double Y) { return (X-T.x)*C+(Y-T.y)*S; }; const auto Opzij=[&](double X,double Y) { return (Y-T.y)*C-(X-T.x)*S; };
+    const double A=Langs(Oog_.X,Oog_.Y),B=Langs(P.x,P.y); Achter-=Dt;
+    if(A*B<0. && FMath::Abs(A)<40. && FMath::Abs(B)<40.) {
+        const auto& R=Pawn->Game.blokken.rit; const double Top=Pawn->Game.active==Foot?1.7:R.robot?4.9:2.2,Half=Pawn->Game.active==Foot?.2:R.robot?1.:.9,F=A/(A-B),Oa=Opzij(Oog_.X,Oog_.Y),Ob=Opzij(P.x,P.y);
+        for(double H:{.15,.5,.95}) for(double K:{-1.,0.,1.}) { const double O=FMath::Abs(FMath::Lerp(Oa,Ob+K*Half,F)),Z=FMath::Lerp(Oog_.Z,P.z+H*Top,F)-T.z; if((O>T.half-.1 && O<T.half+1.1 && Z<T.hoog+.1) || (O<T.half+1.1 && Z>T.hoog-.1 && Z<T.hoog+2.1)) Achter=.4; }
+    }
+    if(const bool bBoog=Achter<=0.;bBoog!=bBoogTe) { bBoogTe=bBoog; for(int N=1;N<Vaste.Num();N++) if(Vaste[N]) { Vaste[N]->bCastHiddenShadow=true; Vaste[N]->SetVisibility(bBoog); } if(Schijn.Num() && Schijn[0]) Schijn[0]->SetVisibility(bBoog); }
 }
 
 // ---------------------------------------------------------------- the picture
@@ -334,6 +349,7 @@ void UIslandBlokShow::Read(Control& C,APlayerController* PC,double Dt)
 {
     auto& B=Pawn->Game.blokken; auto& H=C.blok;
     const auto Key=[&](FKey K) { return PC->IsInputKeyDown(K); }; const auto Press=[&](FKey K) { return PC->WasInputKeyJustPressed(K); }; const auto As=[&](FKey K) { return double(PC->GetInputAnalogKeyState(K)); };
+    Rit->Read(C,PC,Dt);
     if(!Op() || Pawn->Game.toybox.open || Pawn->Game.pencil.open) { bGraaf=bZet=bVierkant=false; return; }
     const blok::Wereld& W=*B.in; const bool Water=W.v.zwemt;
     {   // Where the picture looks.
@@ -377,7 +393,7 @@ void UIslandBlokShow::Read(Control& C,APlayerController* PC,double Dt)
 bool UIslandBlokShow::FilmStep(const FString& Channel,double Value,double,Control& Input)
 {
     if(!Channel.StartsWith(TEXT("blok"))) return false;
-    const FString C=Channel.Mid(4); auto& H=Input.blok;
+    const FString C=Channel.Mid(4); auto& H=Input.blok; if(Rit->FilmStep(C,Value)) return true;
     if(C==TEXT("weg")) Robot.weg=Value>0.; else if(C==TEXT("zet")) Robot.zet=Value>0.; else if(C==TEXT("terug")) Robot.terug=Value>0.;
     else if(C==TEXT("vak")) H.vak=int(Value); else if(C==TEXT("kies")) H.kies=int(Value); else if(C==TEXT("muur")) { H.muur=true; if(const auto* W=Pawn->Game.blokken.in.get()) Cursor=W->Hand(); }
     else if(C==TEXT("hoog")) { Robot.hoog=true; Robot.Hoog=Value; } else if(C==TEXT("draai")) { Robot.draai=true; Robot.Draai=Value; } else if(C==TEXT("los")) { Robot=FRobot(); if(auto* W=Pawn->Game.blokken.in.get()) W->muur=false; }
@@ -387,6 +403,7 @@ bool UIslandBlokShow::FilmStep(const FString& Channel,double Value,double,Contro
 void UIslandBlokShow::FilmDraw(Control& Input,double Dt)
 {
     const double Mee=1.-FMath::Exp(-5.*Dt); if(Robot.hoog) Pawn->ViewPitch+=(Robot.Hoog-Pawn->ViewPitch)*Mee; if(Robot.draai) Pawn->ViewYaw+=FMath::FindDeltaAngleRadians(Pawn->ViewYaw,Robot.Draai)*Mee; if(Robot.hoog||Robot.draai) Pawn->CameraWait=1.35;
+    Rit->FilmDraw(Input);
     if(!Op()) return;
     auto& H=Input.blok; const FVector E=Pawn->Camera->GetComponentLocation()*.01,D=Pawn->Camera->GetForwardVector();
     H.richt=true; H.oog[0]=E.X; H.oog[1]=E.Y; H.oog[2]=E.Z; H.lijn[0]=D.X; H.lijn[1]=D.Y; H.lijn[2]=D.Z; H.weg=Robot.weg; H.zet=Robot.zet && !Robot.weg; H.terug=Robot.terug;
@@ -431,12 +448,14 @@ void UIslandBlokShow::Draw(FSketch& K)
     if(!W.v.zwemt) K.Key(K.Pad?TEXT("B"):TEXT("C"),Wx+Stap*.36,Y+Stap*.36,24.);      // in the water that key dives
     if(K.Pad) { const double E=Stap*(blok::Vakken+.25)*.5; K.Key(TEXT("LB"),K.X0-E-4.,Y-Stap*.46,24.); K.Key(TEXT("RB"),K.X0+E+4.,Y-Stap*.46,24.); }
     // Until he has done it a few times: which button takes one away, and which puts one down.
+    const bool Vraagt=!Pawn->Prompt().IsEmpty();                              // the yellow card of the E key stands there now
     const auto Les=[&](bool Rechts,int Vaak) {
-        const double T=glass::Slide(glass::Id(78,Rechts),Vaak<4?1.:0.,5.); if(T<.02) return; const double Lx=K.X0+FMath::Min(Stap*(blok::Vakken+.25)*.5-58.,K.W*.5-70.)-(Rechts?0.:124.),Ly=Y-Stap*.5-42.+2.*K.Beat*(Rechts?-1.:1.);      // side by side above the right end of the row: he himself walks left of the middle and stays free
+        if(Rechts?W.kan:W.wijst) Kon[Rechts]=K.Now;                                // only where there is something to take away, or a place to put one; a glance aside does not make it blink
+        const double T=glass::Slide(glass::Id(78,Rechts),Vaak<4 && !Vraagt && K.Now-Kon[Rechts]<.6 && K.Now>=Kon[Rechts]?1.:0.,5.); if(T<.02) return; const double Lx=K.X0+FMath::Min(Stap*(blok::Vakken+.25)*.5-58.,K.W*.5-70.)-(Rechts?0.:124.),Ly=Y-Stap*.5-42.+2.*K.Beat*(Rechts?-1.:1.);      // side by side above the right end of the row: he himself walks left of the middle and stays free
         K.Card(Lx,Ly,116.,56.,K.Faded(K.Glass,T),20.,T); if(K.Pad) K.Key(Rechts?TEXT("LT"):TEXT("RT"),Lx-27.,Ly,34.,T); else if(T>.6) Muis(K,Lx-28.,Ly,42.,Rechts);
         const double Ga=FMath::Frac(K.Now*.8); const int Soort=Rechts?W.Hand():int(blok::Gras);
-        if(Rechts) Blokje(K,Kaart,Soort,Lx+27.,Ly-16.*(1.-FMath::Min(1.,Ga*2.2)),42.,T*FMath::Min(1.,Ga*3.));
-        else if(Ga<.55) Blokje(K,Kaart,Soort,Lx+27.+(Ga>.3?1.6*FMath::Sin(Ga*90.):0.),Ly,42.,T); else for(int N=0;N<5;N++) { const double A=N*1.257+.5,R=(Ga-.55)*58.; Blokje(K,Kaart,Soort,Lx+27.+R*FMath::Cos(A),Ly+R*FMath::Sin(A)*.8+R*R*.012,13.,T*(1.-(Ga-.55)/.45),A*57.); }
+        if(Rechts) Blokje(K,Kaart,Soort,Lx+27.,Ly-16.*(1.-FMath::Min(1.,Ga*2.2)),42.,T*FMath::Min(1.,.45+Ga*3.));
+        else if(Ga<.55) Blokje(K,Kaart,Soort,Lx+27.+(Ga>.3?1.6*FMath::Sin(Ga*90.):0.),Ly,42.,T); else for(int N=0;N<5;N++) { const double A=N*1.257+.5,R=(Ga-.55)*58.; Blokje(K,Kaart,Soort,Lx+27.+R*FMath::Cos(A),Ly+R*FMath::Sin(A)*.8+R*R*.012,13.,T*(1.-.6*(Ga-.55)/.45),A*57.); }
     };
     if(!W.v.zwemt) { Les(false,Groef); Les(true,Bouwde); }
 }

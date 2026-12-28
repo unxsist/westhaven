@@ -102,8 +102,8 @@ struct FSketch
         Now=Owner->GetWorld()->GetRealTimeSeconds();
         Dt=FMath::Clamp(double(Owner->GetWorld()->GetDeltaSeconds()),0.,.05);
         Beat=FMath::Sin(Now*4.);
-        Pad=Pawn->bPad;
-        Pointing=Pad?Pawn->bHelp:Pawn->PointerAge<6.;           // a pad walks over the pictures of the pause
+        Pad=Pawn->Knoppen();                                    // which buttons he sees: of what he touched last, unless his father chose
+        Pointing=Pawn->bPad || Pawn->Wiel.bKeys?Pawn->bHelp || Pawn->bPapa || Pawn->Wiel.bSky:Pawn->PointerAge<6.;           // a pad and the arrows walk over the pictures of the pause
     }
     static FLinearColor Faded(FLinearColor C,double Alpha) { C.A*=float(Alpha); return C; }
     static FLinearColor Mixed(FLinearColor A,FLinearColor B,double T) { return FMath::Lerp(A,B,float(FMath::Clamp(T,0.,1.))); }
@@ -333,7 +333,7 @@ struct FSketch
     // The glove. Its finger tip is what points.
     void Finger() const
     {
-        if(!Pointing || Pad) return;
+        if(!Pointing || Pawn->bPad || Pawn->Wiel.bKeys) return;
         const double Gone=glass::Tapped(1u), Press=Gone<.22?FMath::Sin(PI*Gone/.22):0., D=54.*(1.-.14*Press);
         if(Gone<.4) Stamp(Dash::Thin,Pawn->Pointer.X,Pawn->Pointer.Y,24.+90.*Gone/.4,24.+90.*Gone/.4,Faded(Lemon,1.-Gone/.4));
         Mark(Dash::Play::Hand,Pawn->Pointer.X+D*.44,Pawn->Pointer.Y+D*.39,D,D);
@@ -401,6 +401,9 @@ struct FSketch
     void Cinema();           // the opening film
     void Shop();             // IslandShop.cpp: the garage
     void Pause();            // IslandPause.cpp
+    // One button, eight pictures (IslandWielShow.cpp), the weather as a row, the button beside what it is for, and what is behind the gear (IslandWielPapa.cpp).
+    void Wielen(); void Skies(); bool Wijzer(bool bRoom); void WielPlaat(int Which,double X,double Y,double D,double Turn=0.,float Alpha=1.f) const; void WielSign(double X,double Y,double D,float Alpha=1.f) const;
+    Dash::Part Air() const; void Papa(); void Buttons(double Open); double W1280() const { return FMath::Min(W,1500.); }
     void Trips();            // and the old list of trips
     void Curtain();          // IslandTitle.cpp: the picture while the island wakes up, and the moment with the logo after it
     void Weg(double Alpha,double Part) const;           // the road under the painting, with a car on it as far as Part
