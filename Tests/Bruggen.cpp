@@ -80,6 +80,7 @@ int main(int argc,char** argv)
             auto g=std::make_unique<Game>(*fresh); const double yaw=l.Koers(l.L*at)/57.29578; Pose q; const Waypoint w=l.Op(l.L*at); q.x=w.x; q.y=w.y; q.z=w.z; q.yaw=yaw+hoek; q.speed=v==Foot?4.:snel; g->active=Vehicle(v); g->fleet[size_t(v)]=q; g->airborne=false; Control go; go.go=1.; if(v==Foot) go.viewYaw=q.yaw; runs++;
             for(int i=0;i<60*4;i++) {
                 g->Step(go,1./60.); const Pose& t=g->Player(); double s=0.,z=0.; if(g->active!=Vehicle(v) || !l.Waar(t.x,t.y,s,z) || s<2. || s>l.L-2.) break;
+                if(g->hoist>0.) break;                                         // he stood across it and is being lifted out: that is not going off
                 if(v==Foot || t.z>l.Boven(s)+1.4) continue;                 // on foot he may climb over it or walk onto a balcony; in the air he may fly
                 if(std::abs(z)>l.rand+.4 || t.z<l.Boven(s)-1.) { bool deck=false; for(const Block& b:p.muur) deck|=b.deck && b.Away(t.x,t.y)<1.2; if(!deck) { off++; NEED(false,"%s: ride %d at %.0f m/s, angle %.2f, went off at %.0f, %.1f to the side, %.1f above the deck",naam,v,snel,hoek,s,z,t.z-l.Boven(s)); } break; }
             }

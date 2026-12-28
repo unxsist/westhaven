@@ -68,11 +68,12 @@ void Begin(int Wide,int High,bool bHadGame)
     Kies=Standen; Zet(bHadGame?int(Ultra):Raad()); Schrijf();
 }
 
-void Volgende()
+void Kiezen(int Welke)
 {
     if(!bBegun) return;
-    Kies=Kies==Standen?int(Laag):Kies+1; Zet(Kies==Standen?Raad():Kies); Schrijf();
+    Kies=FMath::Clamp(Welke,int(Laag),int(Standen)); Zet(Kies==Standen?Raad():Kies); Schrijf();
 }
+void Volgende() { Kiezen(Kies==Standen?int(Laag):Kies+1); }
 
 // Twenty seconds in a row under forty pictures a second, although the picture is as coarse as it may be: a step down. Never up by itself: that would go to and fro.
 void Kijk(double Seconds,bool bCalm)

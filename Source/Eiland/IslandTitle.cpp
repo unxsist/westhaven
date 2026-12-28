@@ -4,6 +4,7 @@
 // Tests, films and measurements never see any of it (Intro.Stage stays 5), unless they ask: -IslandTitle, or title=1.
 #include "IslandPaint.h"
 #include "IslandSamenBank.h"
+#include "IslandSpelersSpel.h"
 #include "IslandPace.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -29,7 +30,7 @@ using namespace island;
 
 namespace
 {
-constexpr double TitleLife=7.5, Closing=.34, Opening=.55;
+constexpr double Closing=.34, Opening=.55;
 // What the camera looks at, how far away it stands, from which side and how high.
 constexpr double TitleX=-560., TitleY=470., TitleZ=10., TitleFar=430., TitleFrom=2.3, TitleUp=120.;
 // Where the car drives while everything is built, on the desk of 720 high: from the left end to the flag.
@@ -64,13 +65,17 @@ public:
         const double Y=H-RoadUp, X=W*.5-RoadHalf+2.*RoadHalf*Part;
         Box(Plain,W*.5,Y,2.*RoadHalf+52.,30.,Ink(0x04102d,.72f));
         Box(Plain,(W*.5-RoadHalf-20.+X)*.5,Y,X-W*.5+RoadHalf+20.,18.,Ink(0xffd92e));
+        if(Sheet.GetResourceObject()) {              // whose game it is, where FSketch::WieGezicht had him too
+            const double D=FMath::Min(210.,H*.29), Fy=H-62.-D*.5-74.; Box(Plain,W*.5,Fy,D+26.,D+26.,FLinearColor::White); Box(Plain,W*.5,Fy,D+14.,D+14.,Frame); Box(Plain,W*.5,Fy,D+7.,D+7.,FLinearColor::White); Box(Plain,W*.5,Fy,D,D,Ink(0x72b4f5));
+            Layer=wie::Schilder(Out,Layer,G,Sheet,Face,FVector2D(W*.5,Fy),D,S);
+        }
         if(!Car.GetResourceObject()) return Layer;
         Box(Flag,W*.5+RoadHalf+20.,Y-24.,62.,62.*Dash::Play::Flag.H/Dash::Play::Flag.W,FLinearColor::White);
         Box(Car,X,Y-17.,92.,92.*Dash::Play::Car.H/Dash::Play::Car.W,FLinearColor::White);
         return Layer;
     }
-    double Part=0.;
-    FSlateBrush Painting,Plain,Car,Flag;
+    double Part=0.; Look Face; FLinearColor Frame;
+    FSlateBrush Painting,Plain,Car,Flag,Sheet;
 };
 TSharedPtr<SPainting> Wall;
 TArray<UTexture2D*> Paints;
@@ -96,15 +101,18 @@ void AIslandPilot::ShowLoading(double Part)
 #endif
         const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("IslandTitle"));
         bTitle=!FParse::Param(FCommandLine::Get(),TEXT("IslandNoWake")) && !bTest && !bank::On() && (Asked || !bSession);      // two halves have one picture over both of them (Tools/samen/starter)
-        if(!bTitle) return;
+        // A half that chose who plays has its own painting now: the picture over both of them has gone by then.
+        const bool bPainted=bTitle || (bank::On() && Wie.IsValid());
+        if(!bPainted) return;
         Intro.Stage=0;
         if(!GEngine || !GEngine->GameViewport || !FSlateApplication::IsInitialized()) return;
         for(const TCHAR* Name:{Dash::Logo::Picture,Dash::Play::Asset}) { auto* Each=LoadObject<UTexture2D>(nullptr,Name); if(Each) Each->AddToRoot(); Paints.Add(Each); }
         if(!Paints[0]) return;
         Wall=SNew(SPainting,Paints[0],Paints[1]);
+        if(spelers::Card His; wie::Mijn(His) && wie::Koppen()) { Wall->Sheet.SetResourceObject(wie::Koppen()); Wall->Face=His.look; Wall->Frame=Ink(spelers::Tint[FMath::Clamp(His.kleur,0,spelers::Tints-1)]); }
         GEngine->GameViewport->AddViewportWidgetContent(Wall.ToSharedRef(),100);
     }
-    if(!bTitle || !Wall) return;
+    if(!Wall) return;
     Intro.Load=Wall->Part=Part;
     Wall->Invalidate(EInvalidateWidgetReason::Paint);
     // Only the drawing, twice: what Windows has to say waits until there is a game to say it to.
@@ -147,7 +155,7 @@ void AIslandPilot::DropTitle()
 // His own bay from the air: the camera drifts along the coast.
 void AIslandPilot::TitleView()
 {
-    const double T=Intro.Stage==1?Intro.Age:Intro.Stage==2?TitleLife+Intro.Age:0.;
+    const double T=Intro.Stage==1?Intro.Age:Intro.Stage==2?Intro.Life+Intro.Age:0.;
     const double A=TitleFrom+T*.012, R=TitleFar-T*1.6;
     const FVector Mid(TitleX,TitleY,TitleZ), Eye=Mid+FVector(FMath::Cos(A)*R,FMath::Sin(A)*R,TitleUp-T*.7);
     Camera->SetWorldLocationAndRotation(Eye*100.,(Mid-Eye).Rotation());
@@ -168,9 +176,11 @@ void AIslandPilot::PlayTitle(double Dt)
 {
     auto& T=Intro;
     T.Age+=Dt;
+    // In half a screen there is no title: the star opens on the island at once, and on his father's side as soon as he stands beside his child.
+    if(T.Stage==0) { if(!bWaking && !Globe.Veil.shut) { T.Stage=4; T.Age=0.; Globe.Veil.cover=0.; } return; }      // and without the dark cloth behind it, as at Stage 3
     if(T.Stage==1) { if(T.Age>5.) StartPhoto(TEXT("5-lang")); else if(T.Age>2.) StartPhoto(TEXT("4-titel")); else if(T.Age>.62) StartPhoto(TEXT("3-valt")); else if(T.Age>.2) StartPhoto(TEXT("2-open")); }
     if(T.Stage==5 || (T.Stage==4 && T.Age>.35)) StartPhoto(TEXT("6-thuis"));
-    if(T.Stage==1 && ((T.bGo && T.Age>.3) || T.Age>TitleLife)) { T.Stage=2; T.Age=0.; Sounds.Click(ESound::whoosh,.5,1.15); }
+    if(T.Stage==1 && ((T.bGo && T.Age>.3) || T.Age>T.Life)) { T.Stage=2; T.Age=0.; Sounds.Click(ESound::whoosh,.5,1.15); }
     if(T.Stage==1 || T.Stage==2) {
         const Control Still;
         Game.Step(Still,Dt); UpdateWorld(Dt); TitleView();
@@ -186,6 +196,15 @@ void AIslandPilot::PlayTitle(double Dt)
     }
     if(T.Stage==3 && !Globe.Veil.shut) { T.Stage=4; T.Age=0.; Globe.Veil.cover=0.; }
     else if(T.Stage==4 && T.Age>Opening) T.Stage=5;
+}
+
+void FSketch::Weg(double Alpha,double Part) const
+{
+    const double Y=H-RoadUp, X=X0-RoadHalf+2.*RoadHalf*Part;
+    Plate(X0,Y,2.*RoadHalf+52.,30.,Ink(0x04102d,float(.72*Alpha)),15.); const double Long=X-X0+RoadHalf+20.;
+    Plate(X0-RoadHalf-20.+Long*.5,Y,Long,18.,Faded(Lemon,Alpha),9.);
+    const FLinearColor Seen(1.f,1.f,1.f,float(Alpha));
+    Mark(Dash::Play::Flag,X0+RoadHalf+20.,Y-24.,62.,90.,3.*Beat,Seen); Mark(Dash::Play::Car,X,Y-17.-1.5*FMath::Abs(FMath::Sin(Now*13.)),92.,92.,FMath::Sin(Now*9.)*1.5,Seen);
 }
 
 void FSketch::Curtain()
@@ -230,13 +249,7 @@ void FSketch::Curtain()
         FCanvasTileItem Item(FVector2D(0.,0.),Skin,FVector2D(W*S,H*S),Uv(FVector2D(0.,0.)),Uv(FVector2D(W,H)),FLinearColor::White);
         Item.BlendMode=SE_BLEND_Opaque; Canvas->DrawItem(Item);
     };
-    const auto Road=[&](double Alpha,double Part) {
-        const double Y=H-RoadUp, X=X0-RoadHalf+2.*RoadHalf*Part;
-        Plate(X0,Y,2.*RoadHalf+52.,30.,Ink(0x04102d,float(.72*Alpha)),15.); const double Long=X-X0+RoadHalf+20.;
-        Plate(X0-RoadHalf-20.+Long*.5,Y,Long,18.,Faded(Lemon,Alpha),9.);
-        const FLinearColor Seen(1.f,1.f,1.f,float(Alpha));
-        Mark(Dash::Play::Flag,X0+RoadHalf+20.,Y-24.,62.,90.,3.*Beat,Seen); Mark(Dash::Play::Car,X,Y-17.-1.5*FMath::Abs(FMath::Sin(Now*13.)),92.,92.,FMath::Sin(Now*9.)*1.5,Seen);
-    };
+    const auto Road=[&](double Alpha,double Part) { Weg(Alpha,Part); };
     if(T.Stage==0) {
         Painting(); if(T.Load>.8) StartPhoto(TEXT("1-schilderij"));
         Road(1.,glass::Slide(glass::Id(701),T.Load,5.,.62));

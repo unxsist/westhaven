@@ -13,6 +13,7 @@ namespace samen
 constexpr wchar_t HalvesName[]=L"Local\\WesthavenSamen";
 struct Halves
 {
+    static constexpr unsigned char Again=77;       // with this number a half goes away to come back as somebody else: that is not the end, and no fall either
     static constexpr uint32_t Known=0x57484834;    // the shape of all this
     std::atomic<uint32_t> known;
     struct One {

@@ -266,6 +266,7 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
         else if(PenShow->FilmStep(C,S.Value,S.Second,Input,Roll.From,Roll.Heading)) {}                         // the magic pencil: IslandPotloodFilm.cpp
         else if(C==TEXT("free")) { Roll.Held.Remove(TEXT("toX")); Roll.Held.Remove(TEXT("heading")); Roll.Held.Remove(TEXT("road")); }
         else if(C==TEXT("look")) { ViewYaw=P.yaw+S.Value; CameraWait=1.35; }
+        else if(C==TEXT("oud")) Game.wens.oud=On; else if(C==TEXT("hulp")) Game.wens.hulp=On?speler::Gewoon:speler::Groot;      // rides as in package 8; and the light hand (IslandHulp.h)
         else if(C==TEXT("hold")) { Roll.Held.Add(TEXT("pace"),S.Value); Roll.Held.Remove(TEXT("go")); Roll.Held.Remove(TEXT("brake")); }
         else {
             if(C==TEXT("go") || C==TEXT("brake")) Roll.Held.Remove(TEXT("pace"));
@@ -348,6 +349,15 @@ bool AIslandPilot::FilmInput(Control& Input,bool First,const TArray<FString>& Ce
             Input.go=Pace*FMath::Max(0.,FMath::Cos(Roll.Way)); Input.brake=Pace*FMath::Max(0.,-FMath::Cos(Roll.Way)); Input.steer=Pace*FMath::Sin(Roll.Way);
             for(double* Each:{&Input.go,&Input.brake,&Input.steer}) if(FMath::Abs(*Each)<.01) *Each=0.;
         } else Input.steer=FMath::Clamp(Wrap(Aim-P.yaw)*2.6,-1.,1.);
+    }
+    // `keys 1`: what steers him are keys, all or nothing. `keys .3`: a child on those keys, that sees three tenths of a second too late where the road goes.
+    if(const double Late=Roll.Hold(TEXT("keys")); Late>0. && Game.active!=Foot) {
+        static std::vector<double> Seen; static double Pressed=0.; if(First) { Seen.clear(); Pressed=0.; }
+        if(Late<1. && Aim<1.e8) {
+            Seen.push_back(Wrap(Aim-P.yaw)); const double Off=Seen[size_t(FMath::Max(0,int(Seen.size())-1-int(Late/TestStep)))];
+            Pressed=Pressed!=0.?(FMath::Abs(Off)>.03?(Off>0.?1.:-1.):0.):FMath::Abs(Off)>.1?(Off>0.?1.:-1.):0.; Input.steer=Pressed;
+        }
+        Input.by=Input.steer!=0.?handje::Keys:handje::Number;
     }
     // mx, my: the mouse in radians a second; press: its button; turn: the right stick.
     Chase.Look(Game,Input,{Roll.Hold(TEXT("mx"))*TestStep,Roll.Hold(TEXT("my"))*TestStep,Roll.Hold(TEXT("turn"))*TestStep,0.,Roll.Hold(TEXT("press"))>0. && Game.active!=Foot,0},TestStep);

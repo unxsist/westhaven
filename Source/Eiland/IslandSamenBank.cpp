@@ -321,7 +321,20 @@ bool bank::Piped()
     return false;
 #endif
 }
-FString bank::Folder() { return Side==1?FPaths::ProjectSavedDir()/TEXT("Papa"):FPaths::ProjectSavedDir(); }
+static FString PlaysIn; static bool bAgain=false;
+FString bank::Folder() { return !PlaysIn.IsEmpty()?PlaysIn:Side==1?FPaths::ProjectSavedDir()/TEXT("Papa"):FPaths::ProjectSavedDir(); }
+void bank::Plays(const FString& Folder) { PlaysIn=Folder; }
+void bank::Again()
+{
+    if(bAgain) return;
+    bAgain=true;
+#if PLATFORM_WINDOWS
+    // An engine that stops in the ordinary way always says 0, whatever it was asked to say (27 Dec 2026), and for "Samen spelen" that is the end of both
+    // halves. So the number is said here, at the very end: everything has been put away by then.
+    FCoreDelegates::OnExit.AddLambda([] { if(GLog) GLog->Flush(); TerminateProcess(GetCurrentProcess(),Halves::Again); });
+#endif
+    FPlatformMisc::RequestExitWithStatus(false,uint8(Halves::Again));
+}
 Halves* bank::Shared() { return Both; }
 
 FIntRect bank::Place()
@@ -407,7 +420,7 @@ void bank::Begin()
         {TEXT("r.Streaming.PoolSize"),2600.f},{TEXT("r.Streaming.MaxEffectiveScreenSize"),950.f}});      // the picture is drawn at 45 to 80 % of its height: 650 to 1150 lines
     FCoreDelegates::OnBeginFrame.AddStatic(&Frame);
     // Whoever closes his half in the ordinary way says so: the starter then never takes it for one that fell over.
-    FCoreDelegates::OnEnginePreExit.AddLambda([] { if(Both && !Both->stop.load()) Both->stop=1u; });
+    FCoreDelegates::OnEnginePreExit.AddLambda([] { if(Both && !bAgain && !Both->stop.load()) Both->stop=1u; });
     UE_LOG(LogTemp,Display,TEXT("SAMEN_BANK the %s half"),Side?TEXT("right"):TEXT("left"));
 }
 

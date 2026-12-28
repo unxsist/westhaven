@@ -839,6 +839,7 @@ Racen?|Race?
 Kom je?|Coming?
 Erheen!|Go there!
 SAMEN|TOGETHER
+Samen|Together
 Wachten op een vriendje|Waiting for a friend
 Kom hier!|Come here!
 Alleen|Alone
@@ -1119,3 +1120,90 @@ Regenboog|Rainbow
 Gum|Eraser
 Vol! Gum eerst iets uit|Full! Rub something out first
 Houd vast en teken|Hold and draw
+Speelgoedkist|Toy box
+Weer|Weather
+Zon|Sun
+Regen|Rain
+Sneeuw|Snow
+Onweer|Thunder
+Ochtend|Morning
+Dag|Day
+Kerst|Christmas
+Wie speelt er?|Who is playing?
+Stoppen|Stop
+Voor papa|For Dad
+Twee tellen vasthouden|Hold for two seconds
+Alle knoppen|All the buttons
+Vandaag gespeeld: # minuten|Played today: # minutes
+Vandaag gespeeld: # uur en # minuten|Played today: # h # min
+Stem|Voice
+Muziek|Music
+Kijksnelheid|Look speed
+Helpende hand|Helping hand
+Rijden voelt|Driving feel
+Nieuw|New
+Zoals eerst|As before
+Plaatjes van knoppen|Button pictures
+Vanzelf|Automatic
+Controller|Controller
+Toetsen|Keys
+Beeld|Picture
+Laag|Low
+Middel|Medium
+Hoog|High
+Ultra|Ultra
+Taal|Language
+Pijlen op de weg|Arrows on the road
+Uit|Off
+Aan|On
+Rustig|Calm
+Extra|Extra
+Zacht|Soft
+Gewoon|Normal
+Snel|Fast
+Spelers|Players
+Wat moest ik doen?|What was I to do?
+Altijd|Always
+Te voet|On foot
+In de auto|In the car
+In de lucht en op zee|In the air and at sea
+Het wiel|The wheel
+Nog een keer|Once more
+Gooien|Throw
+Drift|Drift
+Toeter|Horn
+Water spuiten|Spray water
+Wolken|Clouds
+Mist|Mist
+Avond|Evening
+Nacht|Night
+WIE SPEELT ER?|WHO IS PLAYING?
+NIEUW|NEW
+Spelen|Play
+Kiezen|Choose
+WELKE KLEUR?|WHICH COLOUR?
+Kleur|Colour
+Haal terug|Bring back
+Vasthouden: weg|Hold: remove
+SPELERS|PLAYERS
+Rood|Red
+Groen|Green
+Blauw|Blue
+Oranje|Orange
+Paars|Purple
+Zeegroen|Teal
+Grote broer|Big brother
+Kleine broer|Little brother
+Grote zus|Big sister
+Kleine zus|Little sister
+Papa|Dad
+Mama|Mum
+Opa|Grandpa
+Oma|Grandma
+Vriend|Friend
+Vriendin|Best friend
+Piloot|Pilot
+Bouwer|Builder
+View|View
+LS in|LS in
+RS in|RS in

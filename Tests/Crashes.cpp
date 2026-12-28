@@ -186,7 +186,7 @@ static void walls() {      // on the level ground of the old middle: where the c
         seat(h,"Sport",-1106.,62.+off,yaw,8.);
         double most=-1e9;
         for(int i=0;i<60*12;i++) { h.Step(go,1./60.); most=std::max(most,h.Player().x); }
-        need(most>-1070. || std::abs(h.Player().y-62.)>60.,"he swings clear of a wall by himself",yaw,off);      // past it, or away along it
+        need(most>-1070. || std::hypot(h.Player().x+1090.,h.Player().y-62.)>60.,"he swings clear of a wall by himself",yaw,off);      // past it, or away from it
     }
     std::puts("PASS  crash: sliding along walls, dents and healing");
 }

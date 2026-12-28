@@ -1,6 +1,8 @@
 #pragma once
 
 // The simulation is independent of the renderer. Positions are metres, angles radians.
+#include "IslandSpeler.h"
+#include "IslandHulp.h"
 #include "IslandHockey.h"
 #include "IslandReis.h"
 #include "IslandDek.h"
@@ -162,6 +164,7 @@ struct Control
     build::Making make{};                  // what he does with the toy box while it is open: IslandBuild.h
     pen::Hand pen{};                       // and with the magic pencil: IslandPotlood.h
     int grip = 0;                         // a controller has two buttons for what is one key: 1 the ride goes first, 2 only what stands here, never a ride
+    handje::By by = handje::Number;           // what gave `steer`: keys, a stick, or a number that is taken as it is (IslandHulp.h)
 };
 
 // What the thing he is busy with asks of the camera. All zero: the ordinary picture behind him.
@@ -623,6 +626,8 @@ public:
     bool CanTow() const;
     Pose spray;
     Motion motion;
+    speler::Wensen wens;                  // how the one who plays likes it: the helping hand, the old feel (IslandSpeler.h)
+    handje::Hand stuurhand;                 // from his fingers to the wheel, and the light hand beside them (IslandHulp.h)
     Framing framing;
     // Swimming. Water deeper than his chest lifts him off the bottom and he floats by himself.
     // He dives for as long as he holds the button, and there is no air to run out of.
@@ -696,6 +701,7 @@ public:
     Yule kerst;          // snow, Christmas and the big moments: IslandKerst.h
     void NextWeather();   // the weather button
     void NextDaypart();   // the clock button: the sun races to the next part of the day
+    void SkyTo(Climate kind); void HourTo(Daypart part); void SkyOn(double seconds) { Skies(seconds); }      // the row of pictures: this weather, this part of the day, and quickly
     void Elsewhere(double seconds,bool other,bool later);   // he waits (over the big map), and the sky and the trains go on; the two buttons
     // From his map straight to what moves there: a seat in that train (the cab, when it carries no people), or in his own boat or plane beside another one.
     bool Catch(int train);
@@ -706,7 +712,7 @@ public:
     void Teleport(double x,double y,double yaw);
     void Restart();
     // `size` is the length of the ride that has to fit there.
-    Pose Place(Kind kind,const Pose& around,double size=0.) const;
+    Pose Place(Kind kind,const Pose& around,double size=0.,int mover=-1,std::vector<Waypoint>* dead=nullptr) const;         // mover: the ride it is for, so that its real outline has to fit; dead: rooms without a way out, for whoever searches more than once
     // Call once the scenery exists: moves any parked ride that ended up inside it.
     void Settle();
     double Radius(Vehicle v) const;
@@ -790,6 +796,7 @@ public:
     void Tailwind(double seconds) { padBoost=std::max(padBoost,seconds); }      // a push in the back, as from a boost pad
 private:
     friend struct Spaceport;
+    friend struct handje::Vrij;
     friend struct wagen::Show;
     friend struct Helper;
     friend struct Klein;
