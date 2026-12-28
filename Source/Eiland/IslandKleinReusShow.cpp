@@ -37,7 +37,10 @@ void AIslandPilot::KleinInHand(int Friend,FTransform& Place) const
     }
     if(Game.klein.in->samen.houdt!=Friend) return;
     const auto& V=Game.klein.in->samen.al[size_t(Friend)]; const auto H=Game.klein.in->reus.Hand(Game); const double K=FMath::SmoothStep(0.,1.,V.til);
-    FVector Palm=FVector(H.x,H.y,H.z)*100.,Grip,Axis; if(HeroGrip(Grip,Axis) && FVector::Dist(Grip,Palm)<FMath::Max(40.,24.*HeroTall)) Palm=Grip;      // as the hand is drawn, with every step he takes
+    // As the hand is drawn, with every step he takes. He himself is drawn after his friends, so that hand is one picture old: what he went since then is added.
+    static FVector Was=FVector::ZeroVector; static uint64 Toen=0; const FVector Hier=FVector(H.x,H.y,H.z)*100.; FVector Palm=Hier,Grip,Axis;
+    if(HeroGrip(Grip,Axis)) { if(GFrameCounter==Toen+1) Grip+=Hier-Was; if(FVector::Dist(Grip,Palm)<FMath::Max(40.,24.*HeroTall)) Palm=Grip; }
+    Was=Hier; Toen=GFrameCounter;
     Place.SetLocation(FMath::Lerp(Place.GetLocation(),Palm,K));
 }
 

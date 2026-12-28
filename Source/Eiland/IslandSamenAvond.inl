@@ -46,10 +46,15 @@
             // The chest comes down where they stand.
             Then(TEXT("stil"),2.,[=,this](double,bool F) { if(F) { Loose1(); if(Game.company.Busy()) Game.company.Out(Game); Aside1(at::VX(-300.),at::VY(-30.),0.); } }); Tel(TEXT("tel"));
             Then(TEXT("avond schat"),34.,[=,this](double T,bool F) {
-                if(!Samen) return; auto& C=Game.schat; if(F) { bMark=false; if(Game.words.Leads()) { if(C.phase==Schat::Phase::Stands) C.since-=1000.; C.asks=1; } }      /* one that fell along the way, a kilometre back, goes first */
+                if(!Samen) return; auto& C=Game.schat; if(F) { bMark=false; if(Game.words.Leads()) C.asks=1; }      /* the ordinary one of the evening, a kilometre back, goes first: also when it is still in the air (then this one never came, twice on 28 Dec) */
+                if(C.asks && Game.words.Leads() && (C.phase==Schat::Phase::Falls || C.phase==Schat::Phase::Stands)) C.since-=1000.;
                 if(C.phase==Schat::Phase::Stands) { const double A=Samen->Kist.Yaw+(Part==1?.5:-.5); const bool bThere=Walks(C.x+1.9*FMath::Cos(A),C.y+1.9*FMath::Sin(A),.35); if(bThere) ViewYaw=A+PI; if(bThere && C.Age(Game)>(Part==1?7.:8.5) && Every(T,.8)) Tap(EKeys::E); }
                 else if(C.phase==Schat::Phase::Gift) { bMark=true; const double A=T*.5+Part*PI; Walks(at::VX(-300.)+13.*FMath::Cos(A),at::VY(-42.)+9.*FMath::Sin(A),1.,false); } else Loose1();
-                if(T>33.8) { Loose1(); Did(TEXT("schat"),bMark); C.since-=200.; }
+                if(T>33.8) {
+                    // Twice red on 28 Dec while the chest by itself (SamenDeel=8) was three times good: what stood in the way?
+                    if(!bMark) { const Pose& Me=Game.Player(); UE_LOG(LogTemp,Display,TEXT("SAMEN_SCHAT phase %d id %d asks %d age %.1f mine %d locks %d away %.1f up %.1f ride %d busy %d two %d leads %d me %.1f %.1f chest %.1f %.1f"),
+                        int(C.phase),C.id,C.asks,C.Age(Game),C.mine?1:0,int(C.locks),FMath::Sqrt(FMath::Square(C.x-Me.x)+FMath::Square(C.y-Me.y)),C.z-Me.z,Game.active,Game.company.Busy()?1:0,Game.twosome.Busy()?1:0,Game.words.Leads()?1:0,Me.x,Me.y,C.x,C.y); }
+                    Loose1(); Did(TEXT("schat"),bMark); C.since-=200.; ActTime=1.e6; }
             });
             Sky(Climate::Sunny,17.2);
             Race1(1);

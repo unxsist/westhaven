@@ -862,12 +862,12 @@ void Lifts(const Game& world)
         const Waypoint w=top?c.line.back():c.line.front();
         const double a=side*Pi*.5;
         Stage s(world,rate); s.Walk(w.x-2.4*std::cos(a),w.y-2.4*std::sin(a),w.z,a); s.c.go=.5;
-        bool rode=false; double in=0.,hidden=0.; sight::Point was;
+        bool rode=false,inside=false; double in=0.,hidden=0.; sight::Point was;
         s.For(34.,[&] {
-            if(!s.g.Lifting()) return;
+            if(!s.g.Lifting()) { inside=false; return; }
             const Pose& p=s.g.Player(); const sight::Point at=s.lens.eye-sight::Point{p.x,p.y,p.z};
-            if(!rode) s.Calm();
-            rode=true; in+=s.dt;
+            if(!inside) { s.Calm(); in=0.; }                 // (out of the one and into the next beside it: a new ride)
+            rode=inside=true; in+=s.dt;
             if(in>1.2) { step=std::max(step,sight::Long(at-was)/s.dt); nod=std::max(nod,s.nodded); turn=std::max(turn,s.turned); }
             MUST(s.Seen(false),"in a lift he is out of the picture"); hidden=s.Seen()?0.:hidden+s.dt; longest=std::max(longest,hidden);
             was=at;

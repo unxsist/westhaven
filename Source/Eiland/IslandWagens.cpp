@@ -377,7 +377,8 @@ void Show::Blow(Game& g,const Row& w,double dt)
 }
 
 // How long the round is: about three seconds of flying, for a fast one as well.
-static double Round(const Game& g,double v) { return std::clamp(v*2.5,60.,g.wens.oud?150.:380.); }
+// (With the turbo it is flown faster, not larger: or he would be a speck at the top.)
+static double Round(const Game& g,double v) { return std::clamp((g.wens.oud?v:std::min(v,g.Ride().drive.top))*2.5,60.,g.wens.oud?150.:380.); }
 bool Show::Loop(Game& g)
 {
     if(loop>=0. || !g.Flying() || !g.airborne || g.roll>0.) return false;
@@ -390,18 +391,21 @@ bool Show::Loop(Game& g)
         if(z>865. || Terrain(x,y)+4.>z || g.Obstructed(x,y,z-1.,half,3.)) return false;
     }
     loop=0.; loopZ=p.z; loopV=v;
-    // From where the whole round is to be seen, nearly behind him.
-    sight::Point ring[8]; for(int k=0;k<8;k++) { const double a=k*inner::Tau/8.; ring[k]={p.x+std::cos(p.yaw)*r*std::sin(a),p.y+std::sin(p.yaw)*r*std::sin(a),p.z+r*(1.-std::cos(a))}; }
+    // From where the whole round is to be seen, half behind him still. The lens stays where it stands and as high as it was: so it looks up
+    // at it. It turns along with him part of the way (sight::LoopEyes) through a narrower lens, and therefore stands much nearer.
     beside=Framing{};
-    // The lens stays as high as it was: so it looks up at it.
-    const double rest=p.z+7.*std::clamp(std::max(g.Ride().length/7.6,g.Ride().width/12.5),.82,5.2);
+    const double rest=p.z+7.*std::clamp(std::max(g.Ride().length/7.6,g.Ride().width/12.5),.82,5.2)+sight::LoopRise*r;
     for(double way:{1.,-1.}) {
-        // Half behind him still, as near as it can be with the whole round in it.
-        Framing f; f.hold=true; f.x=p.x; f.y=p.y; f.z=p.z+r; f.yaw=Wrap(p.yaw+way*.6);
-        for(f.away=1.7*r+2.*half;f.away<260.;f.away*=1.08) { f.tilt=std::asin(std::clamp((f.z-rest)/f.away,-.4,.6)); if(sight::Shows(f,ring,8)) break; }
-        const double ex=f.x-f.away*std::cos(f.yaw),ey=f.y-f.away*std::sin(f.yaw);
-        if(beside.hold && (Terrain(ex,ey)>rest-3. || g.Obstructed(ex,ey,rest,1.5,2.))) continue;
-        beside=f; if(way>0. && Terrain(ex,ey)<rest-3. && !g.Obstructed(ex,ey,rest,1.5,2.)) break;
+        Framing f; f.hold=true; f.x=p.x; f.y=p.y; f.z=p.z+r; f.yaw=Wrap(p.yaw+way*sight::LoopAside);
+        sight::Point eye;
+        for(f.away=std::max(1.1*r,1.6*half)+half;f.away<260.;f.away*=1.05) {
+            f.tilt=std::asin(std::clamp((f.z-rest)/f.away,-.4,.75)); eye=sight::Point{f.x,f.y,f.z}+sight::Along(f.yaw,f.tilt)*-f.away;
+            bool all=true;
+            for(int k=0;k<16 && all;k++) { const double a=k*inner::Tau/16.; all=sight::Follows(f,eye,{p.x+std::cos(p.yaw)*r*std::sin(a),p.y+std::sin(p.yaw)*r*std::sin(a),p.z+r*(1.-std::cos(a))+1.},.4*half); }
+            if(all) break;
+        }
+        if(beside.hold && (Terrain(eye.x,eye.y)>rest-3. || g.Obstructed(eye.x,eye.y,rest,1.5,2.))) continue;
+        beside=f; if(way>0. && Terrain(eye.x,eye.y)<rest-3. && !g.Obstructed(eye.x,eye.y,rest,1.5,2.)) break;
     }
     return true;
 }
@@ -415,7 +419,7 @@ bool Show::Looping(Game& g,double dt)
     if(g.wens.oud?!w || !w->deed.loop || !g.airborne:!g.Flying() || !g.airborne) { loop=-1.; height=0.; return false; }
     const double round=Round(g,loopV);                             // metres along the way
     // Slower over the top, as it is.
-    const double pace=loopV*(1.-.28*std::sin(loop*.5)*std::sin(loop*.5));
+    const double pace=loopV*(1.-(g.wens.oud?.28:1.-.72*std::min(1.,g.Ride().drive.top/loopV))*std::sin(loop*.5)*std::sin(loop*.5));
     loop+=pace/round*inner::Tau*dt;
     if(loop>=inner::Tau) { loop=-1.; height=0.; p.speed=loopV; p.vz=0.; if(!g.wens.oud) { g.aloft.lift=g.aloft.nod=0.; g.stuurhand.vlucht.Stays(g,loopZ); } return false; }
     const double c=std::cos(loop),s=std::sin(loop);
@@ -426,7 +430,7 @@ bool Show::Looping(Game& g,double dt)
     height=round/inner::Tau*(1.-c);
     p.pitch+=(0.-p.pitch)*(1.-std::exp(-dt*4.)); p.bank+=(0.-p.bank)*(1.-std::exp(-dt*6.));
     if(g.wens.oud) g.framing.range=std::max(g.framing.range,16.*std::sin(loop*.5));
-    else if(loop<4.9 && beside.hold) { g.framing=beside; }        // the picture stands still beside it, and is behind him again when he comes out
+    else if(loop<sight::LoopOut && beside.hold) { g.framing=beside; }        // the picture stands still beside it, and is behind him again when he comes out
     return true;
 }
 

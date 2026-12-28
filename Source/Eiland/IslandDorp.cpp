@@ -1213,9 +1213,15 @@ double Dorp::Floor(double x,double y,double z,double f) const
     return f;
 }
 
-bool Dorp::Solid(double x,double y,double z,double radius,double tall) const
+bool Dorp::Solid(double x,double y,double z,double radius,double tall,const Pose* from) const
 {
     if(on!=None) return false;
+    if(from) {
+        if(!Solid(x,y,z,radius,tall)) return false;
+        if(!Solid(from->x,from->y,z,radius,tall)) return true;
+        for(double part:{.75,.5,.25,.05}) if(Solid(x,y,z,radius*part,tall) && !Solid(from->x,from->y,z,radius*part,tall)) return true;
+        return false;
+    }
     // The carts and the cabins, where they stand or go by; the little train while it stands.
     if(wakeZon && z<Ground+3.8 && Stoom(stoomklok).staat) for(int k=0;k<Rijtuigen;k++) { const Punt q=Rijtuig(k,stoomklok); const double dx=x-q.at.x,dy=y-q.at.y; if(std::abs(dx*q.ahead.x+dy*q.ahead.y)<(k?5.5:6.5)+radius && std::abs(dy*q.ahead.x-dx*q.ahead.y)<1.42+radius) return true; }
     if(wakeGold) for(int k=0;k<Carts;k++) { const V q=InCart(k,0.,0.,0.).at; if(std::hypot(x-q.x,y-q.y)<radius+.72 && z<q.z+1.1 && z+tall>q.z) return true; }
