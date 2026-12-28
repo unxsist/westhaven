@@ -68,6 +68,9 @@ struct Rit
     double v=0.,draai=0.,vz=0.,wacht=0.,stil=0.,opAdem=0.; bool los=false,spring=false,doe=false,wilDans=false,houdt=false,wasDans=false; int slagen=0; double staat=0.;
     double duw=0.;                                             // how long he walks against something that stays put
     double omweg=0.,omPad[2][2]{}; int omHoek=0;                // out of a narrow nook: how long still, where to, and which of the two places
+    double kuil=0.,kuilX=0.,kuilY=0.,kuilZ=0.;                 // how long he has been trying to get away from this spot; and out of a pit: from where and to where, seconds since it began, and how long it takes
+    double klimT=-1.,klimDuur=1.,klimVan[3]{},klimNaar[3]{};
+    bool Eruit(const class Grond& g,double x,double y,double z,double yaw,double* uit) const;
     int pakt=-1; bool eigen=false; double sinds=9.;            // which of Game::props is in its hands
     double zwaait=0.;                                          // seconds that it still waves
     int weet=0; double erin=0.;                                // what he found out by himself: 1 folding, 2 the road, 4 its fists, 8 dancing; and seconds since it is what it is now

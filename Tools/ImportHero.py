@@ -35,6 +35,8 @@ F1, F3 = u.CustomMaterialOutputType.CMOT_FLOAT1, u.CustomMaterialOutputType.CMOT
 man = json.loads((ART / "hero.json").read_text(encoding="utf8"))
 if (ART / "town.json").exists():
     man["parts"] += json.loads((ART / "town.json").read_text(encoding="utf8"))["parts"]          # the people of the town and their things (Tools/hero/town.py)
+if (ART / "blok.json").exists():
+    man["parts"] += json.loads((ART / "blok.json").read_text(encoding="utf8"))["parts"]          # himself as a figure of blocks, for the island of blocks (Tools/hero/blok.py)
 count = dict(textures=0, meshes=0, kept=0)
 
 
@@ -526,7 +528,7 @@ def part(p, solid, glass, hair):
     kind = i.split("_")[0]
     more = {"NeckAt": (*p["neck"], float(man["neck_bone"]))} if p.get("neck") else {}
     vary = {"Vary": (*p["vary"], 0.0, 0.0)} if p.get("vary") and any(p["vary"]) else {}
-    skin = {"head": (1, 0, 0, 0), "outfit": (0, 0, 0, 1), "town": (0, 0, 0, 1), "char": (0, 0, 0, 1)}.get(kind, (0, 0, 0, 0))
+    skin = {"head": (1, 0, 0, 0), "outfit": (0, 0, 0, 1), "town": (0, 0, 0, 1), "char": (0, 0, 0, 1), "blokhead": (1, 0, 0, 0), "blokheadh": (1, 0, 0, 0), "blokoutfit": (0, 0, 0, 1)}.get(kind, (0, 0, 0, 0))
     own = {"": instance(solid, "MI_" + i, pics, p["tints"], skin=skin, vectors=dict(more, **vary))}
     if p["glass"]:
         own["glass"] = instance(glass, f"MI_{i}_Glass", {"Bones": pics["Bones"]}, vectors=more)

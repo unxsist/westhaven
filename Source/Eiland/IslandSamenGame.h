@@ -49,7 +49,7 @@ struct FSamen
         FVector Real=FVector::ZeroVector;                     // and in the world, in metres
         double Since=0., Gone=9., Size=0.;                    // Gone: seconds since he left. Size: 0 to 1, he comes and goes with a plop
         AIslandPilot::FPuppet Body;
-        island::samen::Face Face, Worn; bool bDressed=false;
+        island::samen::Face Face, Worn; bool bDressed=false,bBlok=false;
         AIslandPilot::FRig Rig; int Model=-1; uint32 Paint=0xffffffffu;
         float Said[shine::Count]{}; bool bFresh=false; double Free=1.;      // of snow (IslandShine.h)
         FTransform Place=FTransform::Identity, Ride=FTransform::Identity;      // of his figure, and of what he sits in
@@ -62,7 +62,7 @@ struct FSamen
         double Claps=0.;                                      // seconds that he still claps
         struct {
             island::paws::Dog Paws; UInstancedStaticMeshComponent* Body=nullptr; TStrongObjectPtr<UTexture2D> Bones;
-            int Breed=-1, Collar=-1; bool bSeen=false, bIn=false; double Sole=0.;
+            int Breed=-1, Collar=-1; bool bSeen=false, bIn=false, bBlok=false; double Sole=0.;
             TArray<float> Rows; FTransform Was=FTransform::Identity; FVector Stood=FVector::ZeroVector;
         } Dog;                                                // and his dog
     } Buddies[island::samen::Most];

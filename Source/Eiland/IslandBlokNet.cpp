@@ -122,7 +122,18 @@ void Naai(const Grond& g,const Schijnsel& s,int si,int sj,int sk,Net& uit)
                 } else w.Kist_(uit.vol,a,i,j,k,t);
             }
             break; }
-        case Vorm::Plat: w.Zijde(uit.gaten,i,j,k,0,tegel(0),gl,0.,0.,0.,1.,1.,.94,false); break;
+        case Vorm::Plat:
+            if(b==Spoor) {
+                // Rails lie the way they go: on to the one beside them, round a corner, and up to the one that lies a block higher.
+                constexpr int R[4][2]={{1,0},{-1,0},{0,1},{0,-1}}; bool heen[4]={}; int op=-1; for(int d=0;d<4;d++) for(int h=-1;h<=1;h++) if(f.cel[Bij(i+R[d][0],j+R[d][1],k+h)]==Spoor) { heen[d]=true; if(h==1) op=d; }
+                const bool ew=heen[0]||heen[1],ns=heen[2]||heen[3],bocht=op<0 && ew && ns && heen[0]!=heen[1] && heen[2]!=heen[3],dwars=op>=0?op<2:ew && (!ns || (heen[0] && heen[1])); const Glans l=Uit_(f.licht[Bij(i,j,k)]); Punt p[4];
+                for(int c=0;c<4;c++) {
+                    const Kantje& q=Kant[0]; const double cu=c&1?1.:0.,cv=c&2?1.:0.,x=q.o[0]+q.u[0]*cu+q.v[0]*cv,y=q.o[1]+q.u[1]*cu+q.v[1]*cv,t=op==0?x:op==1?1.-x:op==2?y:op==3?1.-y:0.;
+                    p[c]=w.Maak(i+x,j+y,k+.06+t*.98,bocht?(heen[0]?x:1.-x):dwars?y:x,bocht?(heen[2]?y:1.-y):dwars?x:y,0,bocht?int(T_spoorBocht):int(a.boven),l,gl,0.);
+                }
+                Schrijver::Vier(uit.gaten,p,false); break;
+            }
+            w.Zijde(uit.gaten,i,j,k,0,tegel(0),gl,0.,0.,0.,1.,1.,.94,false); break;
         case Vorm::Kruis: {
             const Glans l=Uit_(f.licht[Bij(i,j,k)]); const uint32_t h=uint32_t((i0+i)*73856093)^uint32_t((j0+j)*19349663)^uint32_t((k0+k)*83492791); const double dx=((h>>4&15)/15.-.5)*.28,dy=((h>>9&15)/15.-.5)*.28;       // not all of them in a row
             for(int q=0;q<2;q++) { Punt p[4]; for(int c=0;c<4;c++) { const double t=c&1?.92:.08; p[c]=w.Maak(i+t+dx,j+(q?1.-t:t)+dy,k+(c&2?0.:1.),c&1?1.:0.,c&2?1.:0.,6,a.zij,l,gl*.7,c&2?0.:1.); } Schrijver::Vier(uit.gaten,p,false); }

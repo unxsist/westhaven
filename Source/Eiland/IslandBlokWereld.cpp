@@ -78,6 +78,7 @@ bool Wereld::Weg(const Cel& c,bool nieuw)
     const uint8_t s=g.At(c); if(s==Lucht || s==Bodem) { if(nieuw && s==Bodem) Meld(Wat::Kan,s,c.i+.5,c.j+.5,Onder+c.k+.5); return false; }
     if(s==Kist && nieuw) for(size_t n=0;n<Kisten().size();n++) if(Kisten()[n]==Plek(c.i,c.j,c.k) && !(open>>n&1)) { Open(int(n)); return false; }
     if(s==Kist && !nieuw) return false;                                             // a chest never goes by accident, in the middle of a stroke
+    if(s==Boemblok) { if(nieuw) Steek(Plek(c.i,c.j,c.k)); return nieuw; }              // a hit, and it begins to tremble
     std::vector<Ruil>& bij=stappen.back(); Zet(Plek(c.i,c.j,c.k),Lucht,&bij); Meld(Wat::Weg,s,c.i+.5,c.j+.5,Onder+c.k+.5);
     // What grew on it falls off.
     if(c.k+1<Hoog && Plant(g.At(c.i,c.j,c.k+1))) { const uint8_t p=g.At(c.i,c.j,c.k+1); Zet(Plek(c.i,c.j,c.k+1),Lucht,&bij); Meld(Wat::Weg,p,c.i+.5,c.j+.5,Onder+c.k+1.5); }
@@ -97,7 +98,8 @@ bool Wereld::Terug()
     while(!stappen.empty() && stappen.back().empty()) stappen.pop_back();
     if(stappen.empty()) return false;
     const std::vector<Ruil> s=std::move(stappen.back()); stappen.pop_back();
-    for(size_t n=s.size();n-->0;) { Zet(s[n].plek,s[n].oud,nullptr); if(n<12) { const Cel c=Uit(s[n].plek); Meld(Wat::Terug,s[n].oud?s[n].oud:s[n].nieuw,c.i+.5,c.j+.5,Onder+c.k+.5); } }
+    for(size_t n=s.size();n-->0;) { if(g.Alles()[size_t(s[n].plek)]!=s[n].nieuw) continue;      // Bouwbot did something there since: that stays
+        Zet(s[n].plek,s[n].oud,nullptr); if(n<12) { const Cel c=Uit(s[n].plek); Meld(Wat::Terug,s[n].oud?s[n].oud:s[n].nieuw,c.i+.5,c.j+.5,Onder+c.k+.5); } }
     return true;
 }
 
@@ -105,6 +107,16 @@ int Wereld::KistBij(double x,double y,double z,double ver) const
 {
     int beste=-1; for(size_t n=0;n<Kisten().size();n++) if(!(open>>n&1)) { const Cel c=Uit(Kisten()[n]); if(g.At(c)!=Kist) continue; const double d=std::sqrt((c.i+.5-x)*(c.i+.5-x)+(c.j+.5-y)*(c.j+.5-y)+(Onder+c.k-z)*(Onder+c.k-z)); if(d<ver) { ver=d; beste=int(n); } }
     return beste;
+}
+
+int Wereld::Knop() const
+{
+    if(kar.zit) return 4;
+    if(KistBij(v.x,v.y,v.z,2.4)>=0) return 1;
+    if(kar.bij) return 4;
+    if(volk.bij<0) return bot.bij?2:0;
+    if(!bot.bij) return 3;
+    double a=std::atan2(bot.y-v.y,bot.x-v.x)-volk.kijkt; while(a>3.14159265) a-=6.2831853; while(a<-3.14159265) a+=6.2831853; return std::hypot(bot.x-v.x,bot.y-v.y)+std::abs(a)*.9<volk.kost+.15?2:3;
 }
 
 void Wereld::Open(int n)
@@ -149,6 +161,47 @@ void Wereld::Handel(const Handen& h,double dt)
         else if(begin) wacht=.12;
     }
     wasWeg=h.weg; wasZet=h.zet;
+}
+
+// ---- The block that goes boom. Everything loose within three metres and a half goes up in paper snow; a chest, the bottom of the island and the threshold of the gate stay. Whoever stands
+// beside it makes a great leap, and R brings back all of it at once.
+void Wereld::Steek(int p,double duur)
+{
+    if(g.Alles()[size_t(p)]!=Boemblok) return;
+    for(const Boem& b:boem) if(b.plek==p) return;
+    boem.push_back({p,0.,duur}); const Cel c=Uit(p); Meld(Wat::Tril,Boemblok,c.i+.5,c.j+.5,Onder+c.k+.5);
+}
+void Wereld::Knal(int p)
+{
+    const Cel m=Uit(p); const double mx=m.i+.5,my=m.j+.5,mz=Onder+m.k+.5; if(g.Alles()[size_t(p)]!=Boemblok) return;
+    // One after the other in a row belongs to one undo: a chain is one bang.
+    if(stappen.empty() || knalt<=0.) { stappen.emplace_back(); if(stappen.size()>400) stappen.erase(stappen.begin(),stappen.begin()+100); } knalt=.9; std::vector<Ruil>& bij=stappen.back(); bezig=false;
+    Zet(p,Lucht,&bij); Meld(Wat::Boem,Boemblok,mx,my,mz); int stuk=0;
+    for(int k=m.k+4;k>=m.k-4;k--) for(int j=m.j-4;j<=m.j+4;j++) for(int i=m.i-4;i<=m.i+4;i++) {
+        const uint8_t s=g.At(i,j,k); if(!Binnen(i,j,k) || k<=0 || s==Lucht || s==Bodem || s==Kist || s==Water || s==Lava) continue; const double d=std::sqrt((i+.5-mx)*(i+.5-mx)+(j+.5-my)*(j+.5-my)+(Onder+k+.5-mz)*(Onder+k+.5-mz)); const int lot=int((unsigned(i)*73856093u^unsigned(j)*19349663u^unsigned(k)*83492791u)%100u); if(d>2.9+lot*.008) continue;
+        if(std::hypot(i+.5-(Hier().x-HoekX),j+.5-(Hier().y-HoekY))<3.2 && k<=int(Hier().z-Onder)-1 && k>=int(Hier().z-Onder)-3) continue;
+        if(s==Boemblok) { Steek(Plek(i,j,k),.12+d*.07); continue; }
+        Zet(Plek(i,j,k),Lucht,&bij); if(lot%3==0 && stuk<26) { ++stuk; Meld(Wat::Weg,s,i+.5,j+.5,Onder+k+.5); }
+        if(k+1<Hoog && Plant(g.At(i,j,k+1))) Zet(Plek(i,j,k+1),Lucht,&bij);
+    }
+    // And up he goes, as from a bouncy block, away from the middle.
+    const double dx=v.x-mx,dy=v.y-my,dz=v.z+.8-mz,ver=std::sqrt(dx*dx+dy*dy+dz*dz); if(ver<5.2 && !v.zwemt) { const double f=1.-ver/6.5,vlak=std::max(.3,std::hypot(dx,dy)); v.vz=std::max(v.vz,5.5+6.5*f); v.vx=dx/vlak*4.5*f; v.vy=dy/vlak*4.5*f; v.hup=.55; v.los=true; v.stoot|=Veer; }
+    for(Wezen& q:volk.wie) if(q.is && std::hypot(q.x-mx,q.y-my)<9.) { q.blij=1.2; if(q.z>-2. && std::hypot(q.x-mx,q.y-my)<4.5) q.vz=5.; }
+    sinds=0.;
+}
+void Wereld::Leeft(double dt)
+{
+    knalt=std::max(0.,knalt-dt); std::vector<int> nu; for(size_t n=0;n<boem.size();) { boem[n].tijd+=dt; if(g.Alles()[size_t(boem[n].plek)]!=Boemblok) { boem.erase(boem.begin()+ptrdiff_t(n)); continue; } if(boem[n].tijd>=boem[n].duur) { nu.push_back(boem[n].plek); boem.erase(boem.begin()+ptrdiff_t(n)); continue; } ++n; }
+    for(int p:nu) Knal(p);
+}
+
+// ---- Kept beside his island, in a store of its own: what Bouwbot built, and the wool of the sheep.
+std::string Wereld::BewaarLeven() const { const std::string b=bot.Bewaar(),v1=volk.Bewaar(); std::string s="LEVEN1"; for(int n=0;n<4;n++) s+=char(b.size()>>8*n&255u); return s+b+v1; }
+bool Wereld::LeesLeven(const std::string& s)
+{
+    if(s.size()<10 || std::memcmp(s.data(),"LEVEN1",6)) return false;
+    size_t n=0; for(size_t k=0;k<4;k++) n|=size_t(uint8_t(s[6+k]))<<8*k; if(10+n>s.size()) return false;
+    const bool a=bot.Lees(s.substr(10,n)); volk.Lees(s.substr(10+n)); return a;
 }
 
 // ---- Kept: a mark, the row, the chests, and what is different from the island as it came.

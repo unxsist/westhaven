@@ -70,7 +70,7 @@ SOORT(GlimGroen,   Vol,  0x151, glimGroen,   glimGroen,   glimGroen,   Kristal,0
 SOORT(GlimBlauw,   Vol,  0x035, glimBlauw,   glimBlauw,   glimBlauw,   Kristal,0x4cb8ff, true)
 SOORT(GlimIndigo,  Vol,  0x225, glimIndigo,  glimIndigo,  glimIndigo,  Kristal,0x5a68f0, true)
 SOORT(GlimPaars,   Vol,  0x415, glimPaars,   glimPaars,   glimPaars,   Kristal,0xb060f0, true)
-SOORT(Spoor,       Plat, 0x000, spoor,       spoor,       spoor,       Hout,   0x9aa0aa, false)
+SOORT(Spoor,       Plat, 0x000, spoor,       spoor,       spoor,       Hout,   0x9aa0aa, true)
 SOORT(Hooi,        Vol,  0x000, hooiTop,     hooi,        hooiTop,     Blad,   0xe8c04a, true)
 SOORT(Mos,         Vol,  0x000, mos,         mos,         mos,         Steen,  0x6a8a52, true)
 SOORT(Akker,       Vol,  0x000, akker,       aarde,       aarde,       Aarde,  0x7a5030, false)
@@ -80,3 +80,4 @@ SOORT(PaddoKlein,  Kruis,0x132, paddoKlein,  paddoKlein,  paddoKlein,  Zacht,  0
 SOORT(HalfPlank,   Half, 0x000, plankLicht,  plankLicht,  plankLicht,  Hout,   0xdba965, true)
 SOORT(HalfSteen,   Half, 0x000, steenGlad,   steenGlad,   steenGlad,   Steen,  0xc3c8d0, true)
 SOORT(HalfPad,     Half, 0x000, pad,         padZij,      aarde,       Aarde,  0xd3b27a, false)
+SOORT(Boemblok,    Vol,  0x000, boemTop,     boemZij,     boemTop,     Zacht,  0xff8a3c, true)

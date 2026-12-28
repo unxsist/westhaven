@@ -54,6 +54,14 @@ void Eiland::Before(Game& g,Control& c,double dt)
     const Pose& p=g.Player();
     if(!Boven(p.x,p.y,600.)) { loopt=false; if(in) in->muur=false; return; }
     Wereld& w=Echt(); w.spring=false;
+    // Bouwbot goes on with what he does, whether somebody looks or not; his book and the place he points at take the hands of the player.
+    if(c.blok.boek && w.muur) { w.muur=false; c.blok.muur=false; }           // from the wall straight to his book
+    const bool hij=loopt && g.active==Foot; std::vector<Bezet> bezet; if(w.bot.kiest>=0) for(size_t n=0;n<g.fleet.size();n++) if(n!=size_t(Foot) && g.present[n] && Boven(g.fleet[n].x,g.fleet[n].y)) bezet.push_back({g.fleet[n].x-HoekX,g.fleet[n].y-HoekY,ModelAt(g.model[n]).length*.5+.6});
+    w.bot.Stap(w,c.blok,hij,bezet,dt); w.volk.Stap(w,p.x-HoekX,p.y-HoekY,p.z,p.yaw,hij,dt); w.Leeft(dt);
+    w.kar.Stap(w,w.kar.zit?Klem(c.go,0.,1.)-Klem(c.brake,0.,1.):0.,p.x-HoekX,p.y-HoekY,p.z,p.yaw,hij,dt); if(w.kar.zit && (g.active!=Foot || !loopt)) w.kar.zit=false;
+    if(w.kar.zit) { w.wijst=w.kan=w.bezig=w.muur=false; w.wasWeg=w.wasZet=true; w.sinds+=dt; c.blok.boek=false; if(c.horn) { c.horn=false; w.Meld(Wat::KarBel,Spoor,w.kar.x,w.kar.y,w.kar.z+.6); } if(c.jump) { c.jump=false; Uitkar(g); } return; }
+    if(hij && (w.bot.boek || w.bot.kiest>=0)) {
+        w.wijst=w.kan=w.bezig=false; w.wasWeg=w.wasZet=true; w.sinds+=dt; if(w.bot.boek) { c.go=c.brake=c.steer=c.up=0.; c.jump=c.use=false; } else { w.spring=c.jump; c.use=false; } return; }
     if(!loopt || g.active!=Foot) { w.muur=false; w.wijst=w.kan=w.bezig=false; w.wasWeg=c.blok.weg; w.wasZet=c.blok.zet; return; }
     w.spring=c.jump && !w.muur; w.Richt(c.blok); w.Handel(c.blok,dt);
     if(w.muur) { c.go=c.brake=c.steer=c.up=0.; c.use=false; }                 // his hands are at the wall with all the blocks
@@ -75,6 +83,10 @@ bool Eiland::Walk(Game& g,const Control& c,double dt)
     if(std::abs(p.z-v.z)>.4 && was) v.los=!v.zwemt;                           // somebody lifted him
     v.x=x; v.y=y; v.z=p.z;
     loopt=liep=true;
+    if(w.kar.zit) {
+        // In the mine cart: where that goes, he goes.
+        const Kar& k=w.kar; v=Voeten{}; v.x=k.x; v.y=k.y; v.z=v.grond=k.z+Kar::Zit; v.vx=k.v*std::cos(k.yaw); v.vy=k.v*std::sin(k.yaw); p.x=HoekX+v.x; p.y=HoekY+v.y; p.z=v.z; p.yaw=k.v<-.3?k.yaw:k.yaw; p.speed=k.v; p.vz=p.bank=0.; p.pitch=k.helt; g.swim=g.airborne=false; g.tide=g.wade=0.; g.airTime=0.; return true;
+    }
 
     // His legs want what they want everywhere; where they get is up to the blocks.
     Wil wil; wil.spring=w.spring; w.spring=false; wil.houdt=c.up>.2; wil.sprong=6.9*g.schat.Jump(); wil.nat=0.;
@@ -136,11 +148,22 @@ void Eiland::Step(Game& g,double dt)
 
 bool Eiland::Zacht(const Game& g) const { return g.active!=Foot && (rit.Mijn() || (Boven(g.Player().x,g.Player().y,10.) && g.Player().z<Dak+12.)); }
 bool Eiland::Droog(double x,double y,double z) const { return Boven(x,y,0.) && z>Onder-.5 && Spiegel(in?in->g:Basis(),x-HoekX,y-HoekY,z+.3)<z+.75; }
-bool Eiland::Glijdt() const { return loopt && in && in->v.glij>.5 && std::hypot(in->v.vx,in->v.vy)>1.5; }
+bool Eiland::Blokmens(bool was,double x,double y,double z) const
+{
+    if(!Boven(x,y,was?6.:0.)) return false;
+    const double h=Stahoogte(in?in->g:Basis(),x-HoekX,y-HoekY,z);
+    return was?z-std::max(0.,h)<34.:h>-50. && z-h<2.2;
+}
+bool Eiland::Glijdt() const { return loopt && in && in->kar.zit?std::abs(in->kar.v)>1.:loopt && in && in->v.glij>.5 && std::hypot(in->v.vx,in->v.vy)>1.5; }
+void Eiland::Uitkar(Game& g) { double x=0.,y=0.,z=0.; in->kar.Uit(*in,x,y,z); Pose& p=g.fleet[Foot]; p.x=HoekX+x; p.y=HoekY+y; p.z=z; p.vz=p.speed=p.pitch=p.bank=0.; in->vers=true; }
+bool Eiland::InKar() const { return loopt && in && in->kar.zit; }
 bool Eiland::Use(Game& g)
 {
-    if(!loopt || !in || g.active!=Foot || in->v.los) return false;
-    const int n=in->KistBij(in->v.x,in->v.y,in->v.z,2.4); if(n<0) return false;
+    if(!loopt || !in || g.active!=Foot || (in->v.los && !in->kar.zit)) return false;
+    const int knop=in->Knop(); if(!knop) return false; if(knop==3) return in->volk.Aai(*in);
+    if(knop==4) { if(!in->kar.zit) in->kar.In(*in); else Uitkar(g); return true; }
+    if(knop==2) { in->bot.boek=true; in->Meld(Wat::Boek,1,in->v.x,in->v.y,in->v.z+1.); return true; }
+    const int n=in->KistBij(in->v.x,in->v.y,in->v.z,2.4);
     in->Open(n); g.sound=Cue::Star; return true;
 }
 

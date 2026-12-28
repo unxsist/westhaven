@@ -25,6 +25,7 @@ using namespace island;
 
 namespace
 {
+constexpr float KaartRij=1.f/float((blok::Soorten+9)/10);                          // the picture of all kinds: ten in a row, so many rows (Tools/blok/plaatjes.py)
 UE::Tasks::FPipe Bewaarpijp{TEXT("BlokkenSave")};
 constexpr int Zij=blok::Breed/blok::Stuk,Lagen=blok::Hoog/blok::Stuk,Alle=Zij*Zij*Lagen,Bij=280;      // pieces, and as many crumbs as there can be
 enum { VVol,VGaten,VNat,VKruim,VPoort,VLijn,VSpook,VWolk,VAantal };
@@ -43,8 +44,6 @@ ESound Zetgeluid(blok::Klank K)
     static_assert(UE_ARRAY_COUNT(All)==int(blok::Klank::Count)); return All[int(K)];
 }
 }
-
-struct FBlokKluis { blok::Kluis K; };
 
 // The weaver. One order at a time; between two orders everything in it belongs to the game.
 struct FBlokWever
@@ -152,15 +151,15 @@ void UIslandBlokShow::Ready(AIslandPilot* Owner)
         const bool bHad=Kluis->K.Lees(spelers::Real(),spelers::Stamp(),[this](const std::string& B) { return Pawn->Game.blokken.Lees(B); },Verteld); Bewaard=Pawn->Game.blokken.Stempel();
         UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_BLOKKEN %s%s"),bHad?TEXT("he built here before"):TEXT("new"),UTF8_TO_TCHAR(Verteld.c_str()));
     }
-    Weef();
+    BotKlaar1(); Weef();
 }
 
-void UIslandBlokShow::EndPlay(const EEndPlayReason::Type Why) { if(Wever && Wever->Taak.IsValid()) Wever->Taak.Wait(); Super::EndPlay(Why); }
-bool UIslandBlokShow::Open() const { return Pawn && Pawn->Game.blokken.loopt && Pawn->Game.blokken.in->muur; }
+void UIslandBlokShow::EndPlay(const EEndPlayReason::Type Why) { if(Wever && Wever->Taak.IsValid()) Wever->Taak.Wait(); BotStop(); Super::EndPlay(Why); }
+bool UIslandBlokShow::Open() const { return Pawn && Pawn->Game.blokken.loopt && (Pawn->Game.blokken.in->muur || Pawn->Game.blokken.in->bot.boek); }
 bool UIslandBlokShow::Op() const { return Pawn && Pawn->Game.blokken.loopt; }
 int UIslandBlokShow::Nog() const { return Wever?Wever->Rest:Alle; }
 FString UIslandBlokShow::Tel() const { int N=0; for(const auto& Each:Stukken) N+=Each && !Each->Bloot(); return FString::Printf(TEXT("%d pieces drawn, %d to go, the last order %.2f ms beside the game; in the game %.3f ms a picture, %.2f at most"),N,Nog(),Wever?Wever->Duur*1000.:0.,Beelden?Kost/Beelden*1000.:0.,Meest*1000.); }
-const TCHAR* UIslandBlokShow::Woord() const { if(!Op()) return nullptr; const auto& W=*Pawn->Game.blokken.in; return W.KistBij(W.v.x,W.v.y,W.v.z,2.4)>=0?TEXT("Openmaken!"):nullptr; }
+const TCHAR* UIslandBlokShow::Woord() const { if(!Op()) return nullptr; const auto& W=*Pawn->Game.blokken.in; switch(W.Knop()) { case 1: return TEXT("Openmaken!"); case 2: return TEXT("Bouwen!"); case 4: return W.kar.zit?TEXT("Uitstappen!"):TEXT("Instappen!"); case 3: return W.volk.wie[size_t(W.volk.bij)].dier==blok::Dier::Mens?TEXT("Praten!"):TEXT("Aaien!"); default: return nullptr; } }
 
 // ---------------------------------------------------------------- the pieces
 void UIslandBlokShow::Weef()
@@ -200,7 +199,7 @@ void UIslandBlokShow::Update(double Dt)
 {
     if(!Pawn || !Wever) return;
     const double T0=FPlatformTime::Seconds();
-    PlaatOud+=Dt; Weef(); Hoor(Dt); Rit->Update(Dt); Kruim(Dt); Wijs(Dt); if(InHand->IsVisible() && GFrameCounter>HandBeeld+2) InHand->SetVisibility(false); Lucht(Dt); Poorten(Dt); Wacht+=Dt; Keep(false);
+    PlaatOud+=Dt; Weef(); Hoor(Dt); BotTeken(Dt); VolkTeken(Dt); Rit->Update(Dt); Kruim(Dt); Wijs(Dt); if(InHand->IsVisible() && GFrameCounter>HandBeeld+2) InHand->SetVisibility(false); Lucht(Dt); Poorten(Dt); Wacht+=Dt; Keep(false);
     const double Took=FPlatformTime::Seconds()-T0; Kost+=Took; if(Nog()==0) Meest=FMath::Max(Meest,Took); Beelden++;
     if(Pawn->bTest && Beelden>=300 && blok::Eiland::Boven(Pawn->Game.Player().x,Pawn->Game.Player().y,60.)) { UE_LOG(LogTemp,Display,TEXT("WESTHAVEN_BLOKKEN_TEL %s"),*Tel()); Kost=Meest=0.; Beelden=0; }
 }
@@ -218,7 +217,7 @@ void UIslandBlokShow::Hoor(double Dt)
     if(Gehoord<W.gebeurdEerder) Gehoord=W.gebeurdEerder;
     int Geluid=0; auto& Lot=Pawn->Effects.Random;
     for(;Gehoord<Tot;Gehoord++) {
-        const blok::Gebeurd& G=W.gebeurd[Gehoord-W.gebeurdEerder]; const blok::Aard& A=blok::Van(G.soort); const FVector At=Punt(G.x,G.y,G.z); const bool bHoor=Geluid<3; const double Toon=Lot.FRandRange(.94f,1.07f);
+        const blok::Gebeurd& G=W.gebeurd[Gehoord-W.gebeurdEerder]; const blok::Aard& A=blok::Van(G.soort); const FVector At=Punt(G.x,G.y,G.z); const bool bHoor=Geluid<3; const double Toon=Lot.FRandRange(.94f,1.07f); if(BotHoor(G,At)) continue;
         const auto Spat=[&](int Hoeveel,double Hard,double Maat,int Tegel,double Glim) {
             double Licht=1.; for(int K=1;K<26;K++) if(blok::Van(W.g.At(Vl(G.x),Vl(G.y),Vl(G.z-blok::Onder)+K)).Dicht()) { Licht=.35; break; }
             this->Spat(At,Hoeveel,Hard,Maat,Tegel,Glim,Licht);
@@ -236,6 +235,7 @@ void UIslandBlokShow::Hoor(double Dt)
         case blok::Wat::Poort: Pawn->Sounds.Play(ESound::blok_poort,.70); break;
         case blok::Wat::Hulp: Klink(ESound::pop,.40,.9); break;
         case blok::Wat::Rol: Pawn->Sounds.Play(ESound::blok_tik,.26,0.,.95+.03*W.vak); Schud=0.; break;
+        default: break;
         }
     }
     if(W.sinds<.05) Pawn->CameraWait=FMath::Max(Pawn->CameraWait,1.6);            // as long as he digs and builds the view stays where he turned it
@@ -355,7 +355,13 @@ void UIslandBlokShow::Read(Control& C,APlayerController* PC,double Dt)
     {   // Where the picture looks.
         const FVector E=Pawn->Camera->GetComponentLocation()*.01,D=Pawn->Camera->GetForwardVector(); H.richt=true; H.oog[0]=E.X; H.oog[1]=E.Y; H.oog[2]=E.Z; H.lijn[0]=D.X; H.lijn[1]=D.Y; H.lijn[2]=D.Z;
     }
+    if(BotRead(C,PC,Dt)) { Pawn->bMouseGo=Pawn->bMouseStop=false; if(!W.bot.boek) { const double Voor1=FMath::Max(0.,As(EKeys::Gamepad_LeftY)); C.go=Key(EKeys::W)||Key(EKeys::Up)?1.:Voor1>.12?Voor1:0.; C.jump=Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom); } return; }
     Pawn->bMouseGo=Pawn->bMouseStop=false;                                   // here the buttons of the mouse are his hands
+    if(W.kar.zit) {                                                          // the mine cart drives like everything else with wheels: W and S, the mouse, the stick or R2 and L2
+        const auto Duw1=[&](double Knop,FKey A,FKey Pijl,FKey Muis1,double Stok) { return FMath::Max3(Key(A)||Key(Pijl)||Key(Muis1)?1.:0.,Knop>.1?Knop:0.,Stok>.2?Stok:0.); }; const double Ly=As(EKeys::Gamepad_LeftY);
+        C.go=Duw1(As(EKeys::Gamepad_RightTriggerAxis),EKeys::W,EKeys::Up,EKeys::LeftMouseButton,Ly); C.brake=Duw1(As(EKeys::Gamepad_LeftTriggerAxis),EKeys::S,EKeys::Down,EKeys::RightMouseButton,-Ly);
+        C.steer=C.up=0.; C.jump=Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom); C.horn=Press(EKeys::H)||Press(EKeys::MiddleMouseButton)||Press(EKeys::Gamepad_LeftShoulder); C.build=false; bGraaf=bZet=bVierkant=false; return;
+    }
     const double Voor=FMath::Max(0.,As(EKeys::Gamepad_LeftY)); C.go=Key(EKeys::W)||Key(EKeys::Up)?1.:Voor>.12?Voor:0.;
     C.jump=Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom); C.horn=Press(EKeys::H);
     if(!W.muur) C.up=double(Key(EKeys::SpaceBar)||(!Pawn->Fingers.Hush && Key(EKeys::Gamepad_FaceButton_Bottom)))-double(Water && (Key(EKeys::LeftControl)||Key(EKeys::RightControl)||Key(EKeys::C)||(!Pawn->Fingers.Hush && Key(EKeys::Gamepad_FaceButton_Right))));
@@ -370,11 +376,14 @@ void UIslandBlokShow::Read(Control& C,APlayerController* PC,double Dt)
         const double Sx=FMath::Abs(As(EKeys::Gamepad_LeftX))>FMath::Abs(As(EKeys::Gamepad_RightX))?As(EKeys::Gamepad_LeftX):As(EKeys::Gamepad_RightX),Sy=FMath::Abs(As(EKeys::Gamepad_LeftY))>FMath::Abs(As(EKeys::Gamepad_RightY))?As(EKeys::Gamepad_LeftY):As(EKeys::Gamepad_RightY);
         int Dx=int(Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::Right)||Press(EKeys::D))-int(Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Left)||Press(EKeys::A))+Rol,Dy=int(Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Down)||Press(EKeys::S))-int(Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Up)||Press(EKeys::W));
         Loop-=Dt; if(FMath::Abs(Sx)<.45 && FMath::Abs(Sy)<.45) Loop=0.; else if(Loop<=0.) { if(FMath::Abs(Sx)>=FMath::Abs(Sy)) Dx+=Sx>0.?1:-1; else Dy+=Sy>0.?-1:1; Loop=Loop<-.5?.30:.16; }
-        if(Dx) Cursor=Ernaast(Cursor,Dx>0?1:-1);
-        for(int K=0;Dy && K<Groep;K++) Cursor=Ernaast(Cursor,Dy>0?1:-1);
+        // Above the first row stands Bouwbot: with him he goes to the picture book.
+        int Eerder1=0; for(int S=1;S<Cursor;S++) Eerder1+=blok::Van(uint8_t(S)).kies; if(Cursor==0) { if(Dy>0||Dx) { Cursor=Ernaast(0,1); for(int K=0;Dy>0 && K<Groep/2;K++) Cursor=Ernaast(Cursor,1); } } else if(Dy<0 && Eerder1<Groep) Cursor=0; else {
+            if(Dx) Cursor=Ernaast(Cursor,Dx>0?1:-1);
+            for(int K=0;Dy && K<Groep;K++) Cursor=Ernaast(Cursor,Dy>0?1:-1); }
         if(Dx||Dy) Pawn->Sounds.Click(ESound::blok_tik,.2);
         const bool Klik=Press(EKeys::LeftMouseButton);
-        if(Klik && Pawn->Target.Act==AIslandPilot::EAct::Blok) { if(Pawn->Target.Value>=1000) H.vak=Pawn->Target.Value-1000; else { H.kies=Pawn->Target.Value; H.muur=true; } }
+        if((Klik && Pawn->Target.Act==AIslandPilot::EAct::Blok && Pawn->Target.Value==2999) || (Cursor==0 && (Press(EKeys::Gamepad_FaceButton_Bottom)||Press(EKeys::Enter)||Press(EKeys::SpaceBar))) || Press(EKeys::B)) { H.muur=true; H.boek=true; Cursor=W.Hand(); }
+        else if(Klik && Pawn->Target.Act==AIslandPilot::EAct::Blok) { if(Pawn->Target.Value>=1000) H.vak=Pawn->Target.Value-1000; else { H.kies=Pawn->Target.Value; H.muur=true; } }
         else if(Press(EKeys::Gamepad_FaceButton_Bottom)||Press(EKeys::Enter)||Press(EKeys::SpaceBar)) { H.kies=Cursor; H.muur=true; }
         else if(Muurknop||Press(EKeys::Escape)||Press(EKeys::RightMouseButton)||Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Top)||Press(EKeys::Gamepad_FaceButton_Left)) H.muur=true;
         for(int K=0;K<blok::Vakken;K++) if(Press(Cijfers[K])) H.vak=K;
@@ -384,6 +393,7 @@ void UIslandBlokShow::Read(Control& C,APlayerController* PC,double Dt)
     bGraaf=(bGraaf||Press(EKeys::LeftMouseButton)) && Key(EKeys::LeftMouseButton); bZet=(bZet||Press(EKeys::RightMouseButton)) && Key(EKeys::RightMouseButton);
     H.weg=bGraaf||Trek; H.zet=(bZet||Duw) && !H.weg; H.rol=Rol; for(int K=0;K<blok::Vakken;K++) if(Press(Cijfers[K])) H.vak=K;
     if(Muurknop) { H.muur=true; Cursor=W.Hand(); }
+    if(Press(EKeys::B)) { H.boek=true; C.build=false; }                       // the B of building: on this island that is the book of Bouwbot
     // The square does what there is to do here; otherwise it takes the last block back.
     const bool Vierkant=Press(EKeys::Gamepad_FaceButton_Left); if(Vierkant && !Woord()) { bVierkant=true; C.use=false; C.grip=0; }
     bVierkant=bVierkant && Key(EKeys::Gamepad_FaceButton_Left); H.terug=Key(EKeys::Z)||bVierkant;
@@ -397,6 +407,7 @@ bool UIslandBlokShow::FilmStep(const FString& Channel,double Value,double,Contro
     if(C==TEXT("weg")) Robot.weg=Value>0.; else if(C==TEXT("zet")) Robot.zet=Value>0.; else if(C==TEXT("terug")) Robot.terug=Value>0.;
     else if(C==TEXT("vak")) H.vak=int(Value); else if(C==TEXT("kies")) H.kies=int(Value); else if(C==TEXT("muur")) { H.muur=true; if(const auto* W=Pawn->Game.blokken.in.get()) Cursor=W->Hand(); }
     else if(C==TEXT("hoog")) { Robot.hoog=true; Robot.Hoog=Value; } else if(C==TEXT("draai")) { Robot.draai=true; Robot.Draai=Value; } else if(C==TEXT("los")) { Robot=FRobot(); if(auto* W=Pawn->Game.blokken.in.get()) W->muur=false; }
+    else if(C==TEXT("boek")) H.boek=true; else if(C==TEXT("bouw")) { Blad=int(Value); H.bouw=Blad; } else if(C==TEXT("blad")) Blad=int(Value); else if(C==TEXT("hier")) H.bouwhier=true; else if(C==TEXT("af")) H.af=true; else if(C==TEXT("bloem")) { if(auto* W=Pawn->Game.blokken.in.get()) W->bot.Snel(); }
     else UE_LOG(LogTemp,Warning,TEXT("ISLAND_FILM does not know %s"),*Channel);
     return true;
 }
@@ -415,7 +426,7 @@ namespace
 void Blokje(FSketch& K,UTexture2D* Kaart,int Soort,double X,double Y,double D,double Alpha=1.,double Spin=0.)
 {
     if(!Kaart || Soort<=0) return;
-    for(int Pas=0;Pas<2;Pas++) K.Hud->DrawTexture(Kaart,float((X-D*.5)*K.S),float((Y-D*.5+(Pas?0.:D*.05))*K.S),float(D*K.S),float(D*K.S),Soort%10*.1f,Soort/10*.125f,.1f,.125f,Pas?FLinearColor(1.f,1.f,1.f,float(Alpha)):FLinearColor(0.f,.01f,.04f,float(.45*Alpha)),BLEND_Translucent,1.f,false,float(Spin),{.5f,.5f});
+    for(int Pas=0;Pas<2;Pas++) K.Hud->DrawTexture(Kaart,float((X-D*.5)*K.S),float((Y-D*.5+(Pas?0.:D*.05))*K.S),float(D*K.S),float(D*K.S),Soort%10*.1f,Soort/10*KaartRij,.1f,KaartRij,Pas?FLinearColor(1.f,1.f,1.f,float(Alpha)):FLinearColor(0.f,.01f,.04f,float(.45*Alpha)),BLEND_Translucent,1.f,false,float(Spin),{.5f,.5f});
 }
 // A mouse with one of its buttons lit.
 void Muis(FSketch& K,double X,double Y,double D,bool Rechts)
@@ -427,7 +438,7 @@ void Muis(FSketch& K,double X,double Y,double D,bool Rechts)
 bool UIslandBlokShow::Embleem(FSketch& K,const FString& Naam,double X,double Y,double D,FLinearColor Tint) const
 {
     if(Naam!=TEXT("Blokkeneiland") || !Kaart) return false;
-    const int Soort=blok::KristalBlauw; K.Hud->DrawTexture(Kaart,float((X-D*.5)*K.S),float((Y-D*.5)*K.S),float(D*K.S),float(D*K.S),Soort%10*.1f,Soort/10*.125f,.1f,.125f,Tint,BLEND_Translucent); return true;
+    const int Soort=blok::KristalBlauw; K.Hud->DrawTexture(Kaart,float((X-D*.5)*K.S),float((Y-D*.5)*K.S),float(D*K.S),float(D*K.S),Soort%10*.1f,Soort/10*KaartRij,.1f,KaartRij,Tint,BLEND_Translucent); return true;
 }
 void UIslandBlokShow::Draw(FSketch& K)
 {
@@ -435,6 +446,7 @@ void UIslandBlokShow::Draw(FSketch& K)
     const blok::Wereld& W=*Pawn->Game.blokken.in; Rij=FMath::Min(1.,Rij+K.Dt*4.); Schud+=K.Dt; const double In1=1.-FMath::Square(1.-Rij);
     // The middle of the picture: a dot, so that he sees where he points.
     if(W.recht || W.wijst) { const double D=W.recht?7.:5.; K.Disc(K.X0,K.H*.5,D+4.,K.Faded(K.Navy,.55)); K.Disc(K.X0,K.H*.5,D,K.Faded(K.White,W.recht?.95:.55)); }
+    if(W.bot.kiest>=0) { BotRij(K); return; }
     const double Stap=FMath::Min(66.,(K.W-150.)/(blok::Vakken+.4)),Y=K.H-Stap*.5-12.+(1.-In1)*110.; double X=K.X0-Stap*(blok::Vakken-1)*.5;
     K.Card(K.X0,Y,Stap*(blok::Vakken+.25),Stap+10.,K.Glass,20.);
     for(int I=0;I<blok::Vakken;I++,X+=Stap) {
@@ -462,10 +474,15 @@ void UIslandBlokShow::Draw(FSketch& K)
 
 void UIslandBlokShow::Wand(FSketch& K)
 {
-    const blok::Wereld& W=*Pawn->Game.blokken.in; Muur=glass::Slide(glass::Id(79,1),1.,10.,0.); TArray<int> Al; for(int S=1;S<blok::Soorten;S++) if(blok::Van(uint8_t(S)).kies) Al.Add(S);
-    const double B=K.W-56.,Hh=K.H-150.; int Kol=12; double Vak1=0.; for(int N=6;N<=16;N++) { const int R=(Al.Num()+N-1)/N; const double E=FMath::Min(B/N,Hh/R); if(E>Vak1+.01) { Vak1=E; Kol=N; } } Vak1=FMath::Min(Vak1,92.); Groep=Kol;
-    const int Rijen=(Al.Num()+Kol-1)/Kol; const double X0=K.X0-Vak1*(Kol-1)*.5,Y0=(K.H-96.)*.5-Vak1*(Rijen-1)*.5+4.;
-    K.Rect(Ink(0x030c24,.45f),0.,0.,K.W,K.H); K.Card(K.X0,(K.H-96.)*.5+4.,Vak1*Kol+34.,Vak1*Rijen+34.,K.Glass,34.);
+    if(Pawn->Game.blokken.in->bot.boek) { BotBoek(K); return; }
+    const blok::Wereld& W=*Pawn->Game.blokken.in; Muur=glass::Slide(glass::Id(79,1),1.,10.,0.); constexpr double Kopje=78.; TArray<int> Al; for(int S=1;S<blok::Soorten;S++) if(blok::Van(uint8_t(S)).kies) Al.Add(S);
+    const double B=K.W-56.,Hh=K.H-150.-Kopje; int Kol=12; double Vak1=0.; for(int N=6;N<=16;N++) { const int R=(Al.Num()+N-1)/N; const double E=FMath::Min(B/N,Hh/R); if(E>Vak1+.01) { Vak1=E; Kol=N; } } Vak1=FMath::Min(Vak1,92.); Groep=Kol;
+    const int Rijen=(Al.Num()+Kol-1)/Kol; const double X0=K.X0-Vak1*(Kol-1)*.5,Y0=(K.H-96.+Kopje)*.5-Vak1*(Rijen-1)*.5+4.;
+    K.Rect(Ink(0x030c24,.45f),0.,0.,K.W,K.H); K.Card(K.X0,(K.H-96.+Kopje)*.5+4.,Vak1*Kol+34.,Vak1*Rijen+34.,K.Glass,34.);
+    {   // Bouwbot looks over the edge: to his picture book.
+        const double Yb=Y0-Vak1*.5-17.-34.; const bool Over=K.Spot(AIslandPilot::EAct::Blok,2999,K.X0,Yb,150.,72.); if(Over) Cursor=0; const double Up=glass::Spring(glass::Id(80,0),Cursor==0?1.:0.,420.,22.);
+        K.Card(K.X0,Yb+6.,136.+10.*Up,62.+6.*Up,Up>.5?K.Blue:K.Glass,22.); BotGezicht(K,K.X0-34.,Yb+6.,50.+8.*Up); if(Prenten.Num() && Prenten[0] && Prenten[0]->GetResource()) { const double D=62.+8.*Up; K.Hud->DrawTexture(Prenten[0],float((K.X0+32.-D*.5)*K.S),float((Yb+4.-D*.5)*K.S),float(D*K.S),float(D*K.S),0.f,0.f,1.f,1.f,FLinearColor::White,BLEND_Translucent); }
+        if(!K.Pad) K.Key(TEXT("B"),K.X0+72.,Yb+30.,24.); }
     for(int N=0;N<Al.Num();N++) {
         const int S=Al[N]; const double X=X0+N%Kol*Vak1,Y=Y0+N/Kol*Vak1; const bool Over=K.Spot(AIslandPilot::EAct::Blok,S,X,Y,Vak1,Vak1); if(Over && Cursor!=S) { Cursor=S; }
         const bool Mijn=S==Cursor; const double Up=glass::Spring(glass::Id(80,S),Mijn?1.:0.,420.,22.),D=Vak1*(.98+.12*Up);
@@ -503,7 +520,7 @@ void UIslandBlokShow::Keep(bool bNow)
 {
     if(!Pawn || Pawn->bTest || Map.IsEmpty() || !Kluis) return;
     const auto& B=Pawn->Game.blokken; if(!B.in || B.in->stempel==Bewaard || (!bNow && (Wacht<4. || B.in->sinds<.6))) { if(bNow) Bewaarpijp.WaitUntilEmpty(); return; }
-    Wacht=0.; Bewaard=B.in->stempel; const blok::Wereld& W=*B.in; auto G=MakeShared<blok::Grond,ESPMode::ThreadSafe>(W.g);          // a copy costs a fifth of a millisecond; packing it goes on the side
+    Wacht=0.; if(BotKluis && B.in->bot.stempel+B.in->volk.stempel!=BotBewaard) { BotBewaard=B.in->bot.stempel+B.in->volk.stempel; Bewaarpijp.Launch(TEXT("BouwbotSave"),[S=B.in->BewaarLeven(),K=BotKluis] { if(!K->K.Schrijf(spelers::Real(),spelers::Stamp(),S)) UE_LOG(LogTemp,Warning,TEXT("WESTHAVEN_BLOKKEN the list of Bouwbot was not written")); },UE::Tasks::ETaskPriority::BackgroundNormal); } Bewaard=B.in->stempel; const blok::Wereld& W=*B.in; auto G=MakeShared<blok::Grond,ESPMode::ThreadSafe>(W.g);          // a copy costs a fifth of a millisecond; packing it goes on the side
     Bewaarpijp.Launch(TEXT("BlokkenSave"),[G,Rij1=W.rij,Vak1=W.vak,Open1=W.open,K=Kluis] { if(!K->K.Schrijf(spelers::Real(),spelers::Stamp(),blok::Wereld::Bewaar(*G,Rij1,Vak1,Open1))) UE_LOG(LogTemp,Warning,TEXT("WESTHAVEN_BLOKKEN his island was not written")); },UE::Tasks::ETaskPriority::BackgroundNormal);
     if(bNow) Bewaarpijp.WaitUntilEmpty();
 }

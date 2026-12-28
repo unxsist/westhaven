@@ -3,6 +3,9 @@
 // draws it, tests it or moves it reads this; the game itself knows IslandBlok.h.
 #include "IslandBlok.h"
 #include "IslandBlokIn.h"
+#include "IslandBlokBot.h"
+#include "IslandBlokKar.h"
+#include "IslandBlokVolk.h"
 
 namespace island::blok
 {
@@ -14,8 +17,7 @@ struct Doorgang { double x,y,z,yaw,half,hoog; };
 const Doorgang& Tuin();                                        // in his garden
 const Doorgang& Hier();                                        // on the island
 
-struct Ruil { int plek; uint8_t oud,nieuw; };
-enum class Wat : uint8_t { Weg,Zet,Terug,Kist,Kan,Heet,Veer,Plons,Poort,Hulp,Rol };      // Kan: that cannot be done here
+enum class Wat : uint8_t { Weg,Zet,Terug,Kist,Kan,Heet,Veer,Plons,Poort,Hulp,Rol,BotZet,BotWeg,BotKlaar,BotBloem,BotHoi,BotNee,BotJa,Boek,BotGooi,BotHaal,Dier,Aai,Hoi,Ja,Wijs,Tril,Boem,KarKomt,KarIn,KarUit,KarRolt,KarStoot,KarBel };      // Kan: that cannot be done here. Bot: what Bouwbot does (IslandBlokBot.h). Dier: an animal says something (soort: which); Aai: it is stroked; Hoi, Ja: somebody of the village waves or nods; Wijs: he points to chest `soort`; Tril, Boem: the block that goes boom
 struct Gebeurd { Wat wat; uint8_t soort; double x,y,z; };      // metres from the corner
 
 constexpr int Vakken=9;
@@ -38,6 +40,13 @@ struct Wereld
     double sinds=99.;                                          // seconds since he dug or built
     double hulp=99.;                                           // and since R helped him
     bool spring=false;                                         // the jump was asked for in this picture
+    Bot bot;                                                   // and who helps him
+    Volk volk;                                                 // who lives there
+    Kar kar;                                                   // the mine cart
+    std::vector<Boem> boem; double knalt=0.;                   // blocks that tremble; and a chain goes on
+    void Steek(int plek1,double duur=1.7);
+    void Knal(int plek1);
+    std::string BewaarLeven() const; bool LeesLeven(const std::string& b);      // Bouwbot's buildings and the wool of the sheep, in a store of their own
     std::string Bewaar() const; bool Lees(const std::string& bytes);
     static std::string Bewaar(const Grond& g,const std::array<uint8_t,Vakken>& rij,int vak,uint32_t open);      // from any thread
 
@@ -45,11 +54,13 @@ struct Wereld
     void Meld(Wat w,uint8_t soort,double x,double y,double z);
     void Richt(const Handen& h);
     void Handel(const Handen& h,double dt);
+    void Leeft(double dt);                                     // what goes on by itself: trembling blocks
     bool Weg(const Cel& c,bool nieuw);
     bool Bouw1(const Cel& c,bool omhoog);
     bool Terug();
     int KistBij(double x,double y,double z,double ver) const;     // the nearest chest that is still shut: its number, or -1
     void Open(int kist);
+    int Knop() const;                                          // what the button would do here: 1 a chest, 2 the book of Bouwbot, 3 an animal or somebody of the village, 4 the mine cart, 0 nothing
     uint8_t Hand() const { return rij[size_t(vak)]; }
 };
 constexpr double Bereik=6.;                                    // so far his arms reach

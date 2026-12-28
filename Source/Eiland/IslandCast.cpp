@@ -87,8 +87,10 @@ int AIslandPilot::HeroClip() const
 
 void AIslandPilot::Stand(FPuppet& One,const FTransform& Place,bool bSeen)
 {
-    const FTransform Now=Aan(Place,&One==&Cast2.Hero && Game.aboard);       // on board of the ship he sails along with her
+    FTransform Now=Aan(Place,&One==&Cast2.Hero && Game.aboard);       // on board of the ship he sails along with her
     if(bSeen && &One!=&Cast2.Hero && InLens(Now.GetLocation()*.01,1.8,.35,One.bSeen?0.:.25)) bSeen=false;       // too close to the lens
+    // Just changed into a figure of blocks, or back: he squeezes and stretches like a jelly for half a second.
+    if(One.Hup>0.) { One.Hup=FMath::Max(0.,One.Hup-(GetWorld()?FMath::Min(.1,double(GetWorld()->GetDeltaSeconds())):0.)); const double T=1.-One.Hup/.55,Rek=.24*FMath::Sin(T*PI*3.+.9)*FMath::Exp(-2.6*T)*(1.-T); Now.SetScale3D(Now.GetScale3D()*FVector(1.-Rek*.6,1.-Rek*.6,1.+Rek)); }
     // Put somewhere else, or only going fast? A plane does more than three metres in one picture, and that is no jump.
     const double Leap=300.+15000.*(GetWorld()?FMath::Min(.1,double(GetWorld()->GetDeltaSeconds())):0.);
     const bool Far=FVector::DistSquared(Now.GetLocation(),One.Was.GetLocation())>Leap*Leap || !One.bSeen;
@@ -156,18 +158,23 @@ void AIslandPilot::DressHero()
     // Whoever drives the sleigh of the Kerstman wears his hat, for as long as the ride lasts.
     if(Game.active!=Foot && Game.Ride().trick==Trick::Gift && !bDress) { Suited.hat=int(EHat::Santa); Suited.hatTint=0; }
     const Look& L=Suited;
-    if(C.bDressed && C.Worn==L) return;
+    // On the island of blocks he is made of blocks himself, in the same clothes and colours (IslandBlokLevenShow.cpp).
+    const Pose& Hier=Game.Player(); const bool Blok=!bDress && !bGarage && Kit<=0 && BlokShow && BlokShow->Mens(UIslandBlokShow::Zelf,FVector(Hier.x,Hier.y,Hier.z));
+    if(C.bDressed && C.Worn==L && C.bBlok==Blok) return;
+    const bool Wisselt=C.bDressed && C.bBlok!=Blok && C.Hero.bSeen; C.bBlok=Blok; TArray<FLinearColor> Bont;
     const int Head=FMath::Clamp(L.head,0,int(EHead::Count)-1),Outfit=FMath::Clamp(L.outfit,0,int(EOutfit::Count)-1),Hat=FMath::Clamp(L.hat,0,int(EHat::Count)-1);
     FPart Shirt=Outfits[0]; Shirt.Mesh=FStadionShow::Shirt();
     const FPart* Wanted[]={&Heads[Head],Kit>0?&Shirt:&Outfits[Outfit],&Hats[Hat]};
     const FTransform Old=C.Hero.Was;
+    const bool Hoed=Wanted[2]->Mesh && Hat!=int(EHat::Snorkel);
     for(int k=0;k<3;k++) {
         auto*& Part=C.Hero.Body[k];
         auto* Mesh=Wanted[k]->Mesh?LoadObject<UStaticMesh>(nullptr,Wanted[k]->Mesh):nullptr;
+        bool bVierkant=false; if(Blok && UIslandBlokShow::Kaal(Wanted[k]->Mesh)) Mesh=nullptr; if(Blok && Mesh) if(auto* Van=UIslandBlokShow::Deel(Wanted[k]->Mesh,Hoed)) { Mesh=Van; bVierkant=true; }
         if(!Mesh) { if(Part) { Part->SetVisibility(false); Part->DestroyComponent(); Part=nullptr; } continue; }
         if(!Part || Part->GetStaticMesh()!=Mesh) {
             if(Part) Part->DestroyComponent();
-            Part=CastMesh(Wanted[k]->Mesh,1,0.f);
+            Part=CastMesh(*Mesh->GetPathName(),1,0.f);
             C.Hero.bSeen=false;
             for(int i=0;i<Part->GetNumMaterials();i++) Part->CreateDynamicMaterialInstance(i);
         }
@@ -182,17 +189,19 @@ void AIslandPilot::DressHero()
             if(L.shoes>0) Tint[2]=Tone(Dye(EDye::Shoes,L.shoes));
         }
         if(k==2 && L.hatTint>0) Tint[0]=Tone(Dye(EDye::Hat,L.hatTint));
+        if(k==0) Bont={Tint[0],Tint[1]}; if(k==1) { const FLinearColor Huid=Bont.Num()?Bont[0]:Skin,Haar=Bont.Num()>1?Bont[1]:Skin; Bont={Tint[2],Tint[1],Tint[1],Tint[0],Tint[0],Huid,Haar}; }      // from his shoes up: for the moment that he changes
         static const FName Slots[]={TEXT("TintA"),TEXT("TintB"),TEXT("TintC"),TEXT("TintD")};
         Wire(Part);
         for(int i=0;i<Part->GetNumMaterials();i++) if(auto* Skin2=::Cast<UMaterialInstanceDynamic>(Part->GetMaterial(i))) {
             for(int s=0;s<4;s++) Skin2->SetVectorParameterValue(Slots[s],Tint[s]);
-            if(k==0) Skin2->SetScalarParameterValue(TEXT("HideHair"),Hats[Hat].HideHair);
+            if(k==0) Skin2->SetScalarParameterValue(TEXT("HideHair"),bVierkant?UIslandBlokShow::HaarWeg(Hat):Hats[Hat].HideHair);
             if(k==1 && Kit>0) Grounds->Kit(Skin2);
             Skin2->SetForceMipLevelsToBeResident(true,true,30.f,0,true);       // sharp at once: no blurred or black boy in the first pictures of a game or of a new coat
         }
     }
     C.Hero.Was=Old;
     C.Worn=L; C.bDressed=true;
+    if(Wisselt) { C.Hero.Hup=.55; BlokShow->Wissel(FVector(Hier.x,Hier.y,Hier.z)*100.,1.5*HeroTall,Bont); }
 }
 
 // False when his models are not there: then the older figure is drawn.
@@ -249,6 +258,9 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
         if(Game.OnVine()) { Now=Clip(EClip::Chute); Rise=0.; Lean=FMath::RadiansToDegrees(P.pitch); About=130.; }      // he hangs on a liana by his hands
         // Under the cable from his tree house: both hands on the bar, his legs trailing and kicking.
         if(Slides && (!FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"kabelbaan") || !FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"stadskabel") || !FCStringAnsi::Strcmp(Game.chutes[Game.riding].id,"schatkabel"))) { Now=Clip(EClip::Chute); Rise=0.; Lean=-20.-7.*FMath::Sin(C.Time*3.1); About=165.; Fade=.12; }
+    } else if(Game.blokken.InKar()) {
+        // In the mine cart: he sits on the bottom, and his head and hands look over the edge.
+        Now=Clip(EClip::Ride); Rise=-SeatHeight*HeroTall+4.; Lean=FMath::RadiansToDegrees(P.pitch)*.9; About=SeatHeight; Fade=.2;
     } else if(Game.blokken.Glijdt()) {
         // Down the slide of ice on the island of blocks: he sits, and leans back.
         Now=Clip(EClip::Ride); Rise=-SeatHeight*HeroTall+6.; Lean=-16.; About=SeatHeight; Fade=.25;
@@ -370,7 +382,7 @@ bool AIslandPilot::AnimateCast(double Dt,bool Seen)
     // His soles on the asphalt as it is drawn, a hand above the ground that the simulation knows. In the air that fades.
     const double Sole=Game.Swimming() || Game.space.trip==Spaceport::Floating?0.:RoadDeck.Rise(P.x,P.y,Game.Floor(P.x,P.y,P.z));
     SoleLift+=(Sole-SoleLift)*(Dt<=0. || !C.Hero.bSeen?1.:1.-FMath::Exp(-Dt*(Game.airborne?6.:26.)));
-    const bool OnFeet=!Slides && !Round && !Game.blokken.Glijdt() && !Game.airborne && Game.airTime<=.06 && !Game.Swimming() && !Game.slaap.On() && Game.space.trip!=Spaceport::Floating;
+    const bool OnFeet=!Slides && !Round && !Game.blokken.Glijdt() && !Game.blokken.InKar() && !Game.airborne && Game.airTime<=.06 && !Game.Swimming() && !Game.slaap.On() && Game.space.trip!=Spaceport::Floating;
     double Yaw=P.yaw,Z=P.z+SoleLift,Forward=0.,Aside=0.;
     HeroWeighs(Dt,Speed,OnFeet,SoleLift,Yaw,Z,Forward,Aside);
     const FRotator Turn(C.Tilt+Over+(OnFeet?0.:-FMath::RadiansToDegrees(M.squat)*.6)+Forward,FMath::RadiansToDegrees(Yaw+HeroSpin(Dt))+Round2,Aside);

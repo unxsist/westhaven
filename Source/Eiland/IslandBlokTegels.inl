@@ -11,3 +11,4 @@ TEGEL(steenKristal) TEGEL(hoedRood) TEGEL(hoedOnder) TEGEL(steel) TEGEL(hoedGloe
 TEGEL(bloemGeel) TEGEL(bloemBlauw) TEGEL(hoogGras) TEGEL(varen) TEGEL(koren) TEGEL(pompoenZij) TEGEL(pompoenTop) TEGEL(pompoenLach)
 TEGEL(stuiter) TEGEL(glimRood) TEGEL(glimOranje) TEGEL(glimGeel) TEGEL(glimGroen) TEGEL(glimBlauw) TEGEL(glimIndigo) TEGEL(glimPaars)
 TEGEL(spoor) TEGEL(hooi) TEGEL(hooiTop) TEGEL(mos) TEGEL(akker) TEGEL(lantaarn) TEGEL(hek) TEGEL(paddoKlein)
+TEGEL(huidLicht) TEGEL(huidMidden) TEGEL(huidDonker) TEGEL(boemTop) TEGEL(boemZij) TEGEL(spoorBocht)

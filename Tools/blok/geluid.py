@@ -88,4 +88,32 @@ for n in range(16):
 x=np.tanh(m.x/np.abs(m.x).max()*1.3)/np.tanh(1.3)*.46; x[-200:]*=np.linspace(1,0,200)
 with wave.open(f'{UIT}/robot_dans.wav','wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype('<i2').tobytes())
 for n in range(2): m=Maker(40+n); m.toon(0,523.3,.11,.7); m.toon(0,523.3*3.93,.03,.16); m.toon(0,180,.03,.4,130); m.ruis(0,.006,900,4000,.2); m.x=m.x[:int(SR*.6)]; m.klaar('weg_leg'+(f'_{n+1}' if n else ''),.36)
-print(tel+6+15,'sounds in',UIT)
+# He becomes a figure of blocks: a run of small wooden knocks upwards, and a soft spring at the end.
+m=Maker(50); L=[392,440,523.3,587.3,659.3,784]; [(m.toon(.042*n,g,.05,.55),m.toon(.042*n,g*2.9,.018,.16),m.ruis(.042*n,.006,900,4200,.22)) for n,g in enumerate(L)]; t=np.arange(int(SR*.3))/SR; m.bij(np.sin(2*np.pi*np.cumsum(330+260*np.minimum(1,t/.1)+26*np.sin(2*np.pi*15*t)*np.exp(-t/.12))/SR)*env(len(t),.004,.09),.24,.45); m.klaar('blok_mens',.46)
+# Bouwbot: a small voice, higher and rounder than that of the large robot.
+m=Maker(51); piep(m,0,784,1046,.09,.5); piep(m,.13,880,830,.07,.4); piep(m,.22,988,1319,.15,.55); m.klaar('bot_hoi',.36)
+m=Maker(52); piep(m,0,880,988,.07,.5); piep(m,.10,1175,1319,.12,.55); m.klaar('bot_ja',.36)
+m=Maker(53); piep(m,0,622,587,.10,.5); piep(m,.15,523,466,.17,.5); m.klaar('bot_nee',.34)
+m=Maker(54); [(m.toon(q,g,.22,.42),m.toon(q,g*2,.10,.14),m.toon(q,g*3.9,.03,.06)) for q,g in((0,523.3),(.11,659.3),(.22,784),(.36,1046.5),(.36,784),(.36,659.3))]; piep(m,.52,1046,1568,.16,.22); m.korrels(.36,16,.5,.006,4000,9500,.10); m.klaar('bot_klaar',.52)
+m=Maker(55); [(m.toon(.10*n,g,.30,.40),m.toon(.10*n,g*2.76,.07,.05)) for n,g in enumerate((659.3,784,988,1319))]; m.korrels(.1,14,.5,.006,4500,9500,.07); m.klaar('bot_bloem',.42)
+# The people of the village: no words, a friendly hum with an open mouth. A buzzing voice through the hollows of a throat.
+def stem(m,t,tonen,duur,klinker,hard):
+    n=int(SR*duur); u=np.arange(n)/SR; x=np.interp(u,np.linspace(0,duur,len(tonen)),tonen)*(1+.012*np.sin(2*np.pi*5.5*u)); f=np.cumsum(x)/SR; b=sum(np.sin(2*np.pi*k*f)/k**1.15 for k in range(1,22)); X=np.fft.rfft(b); q=np.fft.rfftfreq(n,1/SR); g=sum(h*np.exp(-((q-c)/w)**2) for c,w,h in klinker)+.02; y=np.fft.irfft(X*g,n); y/=abs(y).max()+1e-9; m.bij(y*np.minimum(1,u/.03)*np.minimum(1,(duur-u)/.07),t,hard)
+OO=((430,130,1.),(900,160,.5),(2400,300,.10)); II=((330,110,1.),(2150,260,.45),(2900,300,.2)); AA=((760,170,1.),(1250,200,.6),(2600,300,.14)); MM=((260,90,1.),(1100,200,.06))
+m=Maker(56); stem(m,0,[196,248],.17,AA,.55); stem(m,.15,[262,214],.24,II,.5); m.klaar('blok_hoi',.40)
+m=Maker(57); stem(m,0,[180,196],.13,MM,.5); stem(m,.17,[232,190,176],.27,AA,.5); m.klaar('blok_ja',.38)
+for a,(b,c) in enumerate(((0,.17),(.21,.15))):
+    pass
+m=Maker(58); u=np.arange(int(SR*.42))/SR; r=band(m.r.normal(0,1,len(u)),160,1500); g=(np.maximum(0,np.sin(2*np.pi*(38-9*u)*u))**3)*(np.exp(-((u-.10)/.065)**2)+.8*np.exp(-((u-.29)/.06)**2)); m.bij(r*g,0,.9); m.bij(np.sin(2*np.pi*np.cumsum(150+40*np.sin(2*np.pi*3*u))/SR)*g,0,.45); m.klaar('blok_knor',.42)
+# The block that goes boom: it shivers quicker and quicker, and then a soft thick thump, a paper horn and paper snow.
+m=Maker(59); t=0.; n=0
+while t<1.55: m.toon(t,330*2**(t*.62),.045,.42); m.toon(t,990*2**(t*.62),.02,.12); t+=.20-.095*t; n+=1
+m.klaar('blok_tril',.40)
+m=Maker(60); u=np.arange(int(SR*.9))/SR; m.bij(np.sin(2*np.pi*np.cumsum(46+96*np.exp(-u/.055))/SR)*env(len(u),.003,.19),0,1.); m.bij(band(m.r.normal(0,1,len(u)),60,1100)*env(len(u),.002,.10),0,.55); h=np.arange(int(SR*.46))/SR; f=np.cumsum(430+190*np.minimum(1,h/.16)-60*np.maximum(0,(h-.3)/.16))/SR; m.bij(sum(np.sin(2*np.pi*k*f)/k for k in range(1,9))*np.minimum(1,h/.02)*np.minimum(1,(.46-h)/.09)*(.75+.25*np.sin(2*np.pi*31*h)),.10,.17); m.korrels(.05,46,1.1,.006,3500,9500,.10); m.klaar('blok_boem',.72)
+# The mine cart: its wheels over a joint in the rails (twice, for two axles), its bell, and the buffer.
+m=Maker(61)
+for t,h in ((0,.6),(.075,.5)): m.toon(t,176,.05,h); m.toon(t,1240,.018,.20*h); m.toon(t,2130,.012,.14*h); m.ruis(t,.02,300,2600,.28*h)
+u=np.arange(int(SR*.24))/SR; m.bij(band(m.r.normal(0,1,len(u)),180,900)*np.sin(np.pi*u/.24)**2,0,.12); m.klaar('kar_rol',.34)
+m=Maker(62); [(m.toon(t,1568,.34,.40),m.toon(t,1568*2.76,.10,.10),m.toon(t,1568*1.5,.2,.07)) for t in (0,.16)]; m.klaar('kar_bel',.36)
+m=Maker(63); m.toon(0,120,.11,.8,.5*120); m.ruis(0,.05,200,1800,.4); m.toon(.01,860,.09,.16); m.toon(.015,1330,.06,.10); m.klaar('kar_stoot',.44)
+print(tel+6+15+6+5+3,'sounds in',UIT)

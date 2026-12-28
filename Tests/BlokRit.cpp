@@ -231,6 +231,33 @@ void Poort()
 
 bool Overdekt(const Pose& p) { double dak=0.; return shape::Roofed(p.x,p.y,p.z,dak); }      // in a hall or a cave
 // A child that never lets go of anything.
+// In a pit of its own: after some three seconds of trying it climbs out, smoothly, and nowhere where it can walk away.
+void Kuil()
+{
+    std::puts("out of a pit:"); auto g_=std::make_unique<Game>(); Game& g=*g_; auto& w=g.blokken.Echt();
+    const int ci=60,cj=84;     // on the square
+    for(const int straal:{1,2}) for(const int diep:{5,8}) for(const double yaw:{0.,2.}) {
+        for(int k=0;k<20;k++) for(int j=-6;j<=6;j++) for(int i=-6;i<=6;i++) w.g.Zet(ci+i,cj+j,int(9-blok::Onder)-10+k,k>=10?blok::Lucht:std::max(std::abs(i),std::abs(j))<=straal && k>=10-diep?blok::Lucht:blok::Steen);
+        Pose& p=In(g,Robot,blok::HoekX+ci+.5,blok::HoekY+cj+.5,9.-diep,yaw); Tik(g,{},.5); const double onder=p.z; Control c; c.go=1.; double uit=-1.,snelst=0.,ruk=0.,was=p.z,vwas=0.; Oog oog;
+        for(double t=0.;t<9.;t+=Dt) { c.steer=.5*std::sin(t*1.7); g.Step(c,Dt); oog.Kijk(g,c); const double vz=(p.z-was)/Dt; was=p.z; snelst=std::max(snelst,vz); ruk=std::max(ruk,std::abs(vz-vwas)/Dt); vwas=vz; if(uit<0. && p.z>8.5 && !g.airborne) uit=t; }
+        Must(onder<9.5-diep && uit>2.5 && uit<7.5 && snelst<14.,S("a pit %.0f wide and %.0f deep",2.*straal+1.,diep),S("out after %.1f s, up at %.1f m/s at most, lens %.2f",uit,snelst,oog.schok));
+    }
+    // Round and round on the open square it is not in a pit; and before a long high wall it turns away by itself.
+    { Pose& p=In(g,Robot,blok::HoekX+44.,blok::HoekY+88.,9.,0.); Control c; c.go=.5; c.steer=1.; bool op=false; for(double t=0.;t<12.;t+=Dt) { g.Step(c,Dt); op|=g.blokken.rit.klimT>=0.; } Must(!op,"round and round on the square it stays on its feet",S("z %.1f",p.z)); }
+}
+
+// The car straight at the pillar of the fountain, and nobody steers: it does not go on bouncing.
+void Fontein()
+{
+    std::puts("against the fountain:"); int bots=0; double langst=0.; const bool toon=spoor;
+    for(const double opzij:{-.6,-.3,0.,.3,.6}) for(const int kant:{0,1}) {
+        auto g_=std::make_unique<Game>(); Game& g=*g_; const double y=blok::HoekY+84.5+opzij; Pose& p=In(g,Auto,blok::HoekX+(kant?63.:44.),y,9.,kant?Pi:0.); Control c; c.go=1.; double x0=p.x; int om=0; bool terug=false; double t=0.,ver=0.;
+        for(;t<12.;t+=Dt) { g.Step(c,Dt); const double v=(p.x-x0)*(kant?-1.:1.)/Dt; if(v<-.3 && !terug) { ++om; terug=true; } if(v>.3) terug=false; ver=std::max(ver,std::hypot(p.x-(blok::HoekX+(kant?63.:44.)),p.y-y)); if(toon && int(t*60.)%15==0) std::printf("%5.2f  x %.2f y %.2f z %.2f v %.2f yaw %.2f\n",t,p.x-blok::HoekX,p.y-blok::HoekY,p.z,p.speed,p.yaw); x0=p.x; if(ver>16.) break; }
+        std::printf("    %+.1f from %s: back %d times, %.1f m on after %.1f s, now at %.1f %.1f, %.1f m/s\n",opzij,kant?"the east":"the west",om,ver,t,p.x-blok::HoekX,p.y-blok::HoekY,p.speed); bots=std::max(bots,om); langst=std::max(langst,t);
+    }
+    Must(bots<=2,"it does not go on bouncing against the pillar",S("%.0f times back at the most, %.1f s",bots,langst));
+}
+
 int Wild(double uren,unsigned zaad)
 {
     std::mt19937 r(zaad); auto g_=std::make_unique<Game>(); Game& g=*g_; const auto R=[&](double a,double b) { return a+(b-a)*(r()%10000)*.0001; }; long uit=0,plons=0,vast=0,diep=0,vouw=0; double t=0.,stil=0.; Control c; double wissel=0.; Pose toen=g.Player(); double sinds=0.; Oog oog;
@@ -261,6 +288,8 @@ int main(int argc,char** argv)
     if(wat.empty() || wat=="loop") Lopen();
     if(wat.empty() || wat=="staan") Staan();
     if(wat.empty() || wat=="poort") Poort();
+    if(wat.empty() || wat=="kuil") Kuil();
+    if(wat.empty() || wat=="fontein") Fontein();
     if(wat.empty()) slecht+=Wild(.25,1);
     std::puts(slecht?"WRONG":"good"); return slecht>0;
 }

@@ -304,6 +304,24 @@ void Rit::Leg(Game& g)
     }
 }
 
+// Is it in a pit, and if so: where does it get out best? A pit is a place from which it cannot walk or jump six metres away in any direction.
+bool Rit::Eruit(const Grond& g,double x,double y,double z,double yaw,double* uit) const
+{
+    const int M=9,B=2*M+1,ci=Vl(x),cj=Vl(y); const auto ruim=[&](int i,int j,double h) { return Past(g,i+.5,j+.5,h,robot::Lang-.3,robot::Romp-.2); };
+    std::vector<double> op(size_t(B*B),-99.); std::vector<int> rij; op[size_t(M*B+M)]=z; rij.push_back(M*B+M);
+    for(size_t n=0;n<rij.size();n++) {
+        const int a=rij[n]%B-M,b=rij[n]/B-M; if(a*a+b*b>=36) return false;                       // it walks out of here by itself
+        for(int d=0;d<4;d++) { const int a2=a+(d==0)-(d==1),b2=b+(d==2)-(d==3); if(std::abs(a2)>M || std::abs(b2)>M || op[size_t((b2+M)*B+a2+M)]>-90.) continue; const double van=op[size_t(rij[n])],h=Stahoogte(g,ci+a2+.5,cj+b2+.5,van+3.1); if(h<-90. || !ruim(ci+a2,cj+b2,h)) continue; op[size_t((b2+M)*B+a2+M)]=h; rij.push_back((b2+M)*B+a2+M); }
+    }
+    // The nearest edge in the direction he looks, not too high, with a free shaft above it to get there.
+    double best=1.e9; double boven=0.; while(boven<22. && Past(g,x,y,z+boven,robot::Lang-.3,robot::Romp-.35)) boven+=1.;
+    for(int b=-6;b<=6;b++) for(int a=-6;a<=6;a++) {
+        const double px=ci+a+.5,py=cj+b+.5,ver=std::hypot(px-x,py-y); if(ver<1.2 || ver>6.5) continue; const double hoek=std::abs(Om(std::atan2(py-y,px-x)-yaw));
+        for(double h=z+boven-1.;h>z+2.;) { h=Stahoogte(g,px,py,h-.6); if(h<z+2.) break; const double kost=(h-z)*1.2+ver+hoek*1.6; if(kost<best && h+1.<z+boven && ruim(ci+a,cj+b,h)) { bool vrij=true; for(double t=.2;t<1. && vrij;t+=.2) vrij=Past(g,x+(px-x)*t,y+(py-y)*t,h+.8,robot::Lang-1.1,robot::Romp-.35); if(vrij) { best=kost; uit[0]=HoekX+px; uit[1]=HoekY+py; uit[2]=h; } } h-=1.; }
+    }
+    return best<1.e8;
+}
+
 // ---------------------------------------------------------------- the robot on its feet
 bool Rit::Loop(Game& g,const Control& c,double dt)
 {
@@ -365,12 +383,25 @@ bool Rit::Loop(Game& g,const Control& c,double dt)
     // Against something for a while: a small step back and aside, so that it never stands there running on the spot.
     duw=vast && std::abs(wilGa)>.4?duw+dt:std::max(0.,duw-dt*3.);
     // It climbs by itself: a wall of blocks, a quay or a rock that it can jump onto, it jumps onto.
-    if(vast && wilGa>.4 && !doe && !los && duw>(thuis?.9:2.4)) if(const double op=g.Floor(p.x+1.7*cy,p.y+1.7*sy,p.z+3.);op>p.z+1. && op<p.z+3.7) { spring=houdt=true; duw=0.; }
+    if(vast && wilGa>.4 && !doe && !los && duw>(thuis?.9:1.)) if(const double op=g.Floor(p.x+1.7*cy,p.y+1.7*sy,p.z+3.);op>p.z+1. && op<p.z+3.7) { spring=houdt=true; duw=0.; }
+
+    // In a pit of its own it does not stay. Three seconds of trying and still on the same spot, with walls all round that are too high to jump: up along the wall it goes, and over the edge.
+    if(thuis && klimT<0.) {
+        if(los || graaft || Bezig() || std::hypot(p.x-kuilX,p.y-kuilY)>3. || std::abs(p.z-kuilZ)>2.2) { if(!los) { kuilX=p.x; kuilY=p.y; kuilZ=p.z; } if(graaft || !los) kuil=0.; }
+        else if(std::abs(wilGa)>.4) kuil+=dt; else kuil=std::max(0.,kuil-dt*.3);
+        if(kuil>3.) { kuil=0.; if(van_->in && Eruit(van_->in->g,p.x-HoekX,p.y-HoekY,p.z,p.yaw,klimNaar)) { klimVan[0]=prev.x; klimVan[1]=prev.y; klimVan[2]=p.z; klimT=0.; klimDuur=.7+(klimNaar[2]-p.z)/7.; omweg=duw=0.; Meld(Knal::Spring,0,p.x,p.y,p.z); } }
+    } else if(!thuis) kuil=0.;
+    if(klimT>=0.) {
+        klimT+=dt; const double t=std::min(1.,klimT/klimDuur),op=Klem(t/.78,0.,1.),over=Klem((t-.62)/.38,0.,1.),eo=op*op*(3.-2.*op),ev=over*over*(3.-2.*over),bol=.75*std::sin(Pi*Klem((t-.45)/.55,0.,1.)),was=p.z;
+        p.x=klimVan[0]+(klimNaar[0]-klimVan[0])*ev; p.y=klimVan[1]+(klimNaar[1]-klimVan[1])*ev; p.z=klimVan[2]+(klimNaar[2]-klimVan[2])*eo+bol; vz=(p.z-was)/std::max(1.e-6,dt); v=std::hypot(p.x-prev.x,p.y-prev.y)/std::max(1.e-6,dt); los=true; spring=false;
+        if(t>=1.) { klimT=-1.; p.z=klimNaar[2]; vz=-1.; v=2.; kuilX=p.x; kuilY=p.y; kuilZ=p.z; }
+    }
 
     // ---- Up and down.
     double f=vloer(p.x,p.y,p.z); for(const double u:{-.45,.45}) { const double h=vloer(p.x+u*cy,p.y+u*sy,p.z); if(h>f && h<p.z+1.7) f=std::max(f,h-.25); }
     const bool nat=Water(g,p.x,p.y,p.z)>-90.;
-    if(!los) {
+    if(klimT>=0.) {}
+    else if(!los) {
         if(spring) { spring=false; los=true; vz=13.; v+=std::copysign(std::min(4.,std::abs(v)*.5),v); f=-1.e9; Meld(Knal::Spring,0,p.x,p.y,p.z); }
         else if(p.z-f>1.15) { los=true; vz=0.; }
         else {
@@ -379,7 +410,7 @@ bool Rit::Loop(Game& g,const Control& c,double dt)
             if(!thuis) if(const double land=Terrain(p.x,p.y);land<=f+.05 && land>p.z+.3) p.z+=std::min(land-.3-p.z,dt*24.);
         }
     } else spring=false;
-    if(los) {
+    if(los && klimT<0.) {
         vz-=Zwaar*(vz>0. && !houdt?1.35:1.)*dt; vz=std::max(vz,-34.); p.z+=vz*dt;
         if(vz>0.) if(const double dak=g.Roof(p.x,p.y,prev.z)-robot::Lang;p.z>dak && dak>-1.e6) { p.z=std::max(prev.z,dak); vz=0.; }
         const double onder=vloer(p.x,p.y,std::max(p.z,prev.z)-.5);

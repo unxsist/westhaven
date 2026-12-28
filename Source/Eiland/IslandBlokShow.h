@@ -19,6 +19,8 @@ class UStaticMeshComponent;
 class UTexture2D;
 struct FSketch;
 struct FBlokWever;
+namespace island::blok { struct Gebeurd; }
+class UStaticMesh;
 
 UCLASS()
 class UIslandBlokShow : public UActorComponent
@@ -51,9 +53,16 @@ public:
     bool FilmStep(const FString& Channel,double Value,double Second,island::Control& Input);
     void FilmDraw(island::Control& Input,double Dt);
     void Spat(const FVector& At,int Hoeveel,double Hard,double Maat,int Tegel,double Glim,double Licht=1.);       // crumbs of a block fly about
+    // Whoever walks on the island is made of blocks himself for as long as he is there, and so is his dog (IslandBlokLevenShow.cpp; models: Tools/hero/blok.py, Tools/pet/blok.py).
+    enum { Zelf=8, Honden=9 };                                                 // 0 to 7: a friend; 8: he himself; and their dogs, nine further on
+    bool Mens(int Wie,const FVector& Metres);                                  // is he one now? Asked once a picture
+    static UStaticMesh* Deel(const TCHAR* Mesh,bool bHoed);                    // this part of him, made of blocks: null when there is none
+    static float HaarWeg(int Hoed); static bool Kaal(const TCHAR* Mesh);                                            // and how much hair goes under that hat then
+    void Wissel(const FVector& At,double Hoog,const TArray<FLinearColor>& Kleuren);      // he changes, in a burst of little blocks in his own colours
     UPROPERTY() TObjectPtr<UIslandBlokRitShow> Rit;                             // the block car and the block robot
     double DichtBij=9.;                                                        // how far the lens is from his head
 private:
+    friend class AIslandPilot;                                                 // its test with the real keys looks at the hand in the book
     UPROPERTY() TArray<TObjectPtr<UIslandBlokVel>> Stukken;                     // a skin for every 16 x 16 x 16
     UPROPERTY() TArray<TObjectPtr<UIslandBlokVel>> Vaste;                       // what never changes: under the island, the gate in his garden
     UPROPERTY() TObjectPtr<UIslandBlokVel> Spook;                               // where the block in his hand would come
@@ -80,6 +89,16 @@ private:
     TArray<FKruim> Bits; int Volgend=0; bool bStil=true;
     struct FDoos { FVector At,Maat; }; TArray<FDoos> Dozen; double Drift=0.,WolkOud=9.;
     double PlaatOud=9.; bool bPlaat=true;                                      // the picture from above is behind, and since when it stands
+    // Bouwbot, his book and what flies out of his belly (IslandBlokLevenShow.cpp).
+    void BotKlaar1(); void BotStop(); void BotTeken(double Dt); bool BotHoor(const island::blok::Gebeurd& G,const FVector& At); void BotBoek(FSketch& Sketch); void BotRij(FSketch& Sketch); void BotGezicht(FSketch& Sketch,double X,double Y,double D,double Alpha=1.) const;
+    bool BotRead(island::Control& C,APlayerController* PC,double Dt);
+    // The animals, the people of the village, and the blocks that tremble before they go boom.
+    void VolkTeken(double Dt); void VolkKlaar();
+    UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Levend;
+    struct FBeest { int Van=0,Veel=0,Kleur=-1; bool bWas=false; TArray<FTransform> Was; }; TArray<FBeest> Beesten; int TrilVan=0,KarVan=0,KarVeel=0; TArray<FTransform> KarWas; bool bKarWas=false; bool bTrilde=false; double WijsTijd=9.,WijsVer=0.; unsigned Gewezen=0; double VolkTik=0.;
+    UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Losse; UPROPERTY() TObjectPtr<UIslandBlokVel> BouwSpook; UPROPERTY() TObjectPtr<UIslandBlokVel> BotHand; UPROPERTY() TArray<TObjectPtr<UTexture2D>> Prenten; UPROPERTY() TObjectPtr<UMaterialInterface> LosVerf;
+    TSharedPtr<struct FBlokBoek,ESPMode::ThreadSafe> Boek; int BouwVan=-1,BotVan=-1,Blad=0; double BotTik=0.,BotToon=0.,Blader=0.; int BotTel=0; bool bBotVan=false; struct FWolkje { FVector Van=FVector::ZeroVector,Naar=FVector::ZeroVector; double Oud=9.; int Soort=0; bool bTerug=false; }; TArray<FWolkje> Vliegt; int VliegtNa=0; TArray<FTransform> LosWas; int LosTel=0;
+    bool bMens[18]={}; TSharedPtr<struct FBlokKluis,ESPMode::ThreadSafe> BotKluis; unsigned BotBewaard=0;
     size_t Gehoord=0; int Deur=0; bool bGeteld=false;
     int SpookVan=-1,HandVan=-1; uint64 HandBeeld=0;
     // The picture.

@@ -1581,13 +1581,14 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
         const void *Clip=nullptr, *Old=nullptr;       // the movement he is in, and the one before
         double At=0., Rate=0., OldAt=0., OldRate=0., Mix=1.;
         float Rows[7]={.3f,1.f,-1.f,-1.f,-1.f,-1.f,0.f};
-        bool bSeen=false;
+        bool bSeen=false; double Hup=0.;              // Hup: he has just changed into a figure of blocks, or back
     };
     struct FHerd { UInstancedStaticMeshComponent* Mesh=nullptr; TArray<FTransform> Was; TArray<float> Old; };
     enum class EAnimal2 : uint8 { Dolphin, Whale, Turtle, Clown, Tang, Butterfly, Manta, Crab, Seal, Shark, Whaleshark, Hammerhead, Count };
     struct FEnsemble {
         FPuppet Hero, Friends[7], Spacemen[2];
         island::Look Worn;
+        bool bBlok=false;                             // he is made of blocks now (IslandBlokLevenShow.cpp)
         bool bDressed=false, bMissing=false, bSea=false, bAway=false;   // bAway: he was out of sight, and comes back without a blend
         uint32 Tried=0;
         int Cheers=0;
@@ -1606,7 +1607,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
     void SamenStill(TFunctionRef<double(const TCHAR*,double)> Tune);
     void SamenHear(double Dt);
     void SamenSend(double Dt);
-    void SamenDress(FPuppet& One,const island::samen::Face& L);
+    void SamenDress(FPuppet& One,const island::samen::Face& L,bool bBlok=false,TArray<FLinearColor>* Bont=nullptr);
     void SamenGarage(FRig& Rig,int Model);
     bool SamenWalk(FSamen& S,int Which,double Dt);
     void SamenShow(double Dt);
@@ -1683,6 +1684,7 @@ public: static bool OfShip(double X,double Y,double Z); private:          // is 
         TArray<float> Rows;                           // the bones of the picture before
         int Breed=-1, Collar=-1, Space=-1, Barks=0, Splashes=0, Shakes=0, Coins=0, Hearts=0, Next=0;
         double Sole=0., Soak=0., Wet=-1., NextRing=0., Fresh=0.;
+        bool bBlok=false;                             // made of blocks
         bool bMissing=false, bSeen=false, bHome=false, bNew=false;      // bNew: they met for the first time just now
         double Ready=0., Quiet=0., Near=0.; uint32 Told=0;
         static constexpr int Most=8;

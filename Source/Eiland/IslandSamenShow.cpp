@@ -3,6 +3,7 @@
 // ride whose wheels roll and stand on the road, with its lamps, its siren and its springs. Nothing here knows how that ride drives:
 // it only looks at how the thing moves.
 #include "IslandSamenGame.h"
+#include "IslandBlokShow.h"
 #include "IslandStadionShow.h"
 #include "IslandSamenBrug.h"
 #include "IslandSamenBank.h"
@@ -29,18 +30,20 @@ double Draw(double Low,double High) { return FMath::FRandRange(Low,High); }
 using namespace samenshow;
 
 // The clothes of a friend: the same as DressHero does for himself, from the eleven numbers that came over the line.
-void AIslandPilot::SamenDress(FPuppet& One,const samen::Face& L)
+void AIslandPilot::SamenDress(FPuppet& One,const samen::Face& L,bool bBlok,TArray<FLinearColor>* Bont)
 {
     using namespace IslandHero;
     const int Head=FMath::Clamp(int(L.head),0,int(EHead::Count)-1),Outfit=FMath::Clamp(int(L.outfit),0,int(EOutfit::Count)-1),Hat=FMath::Clamp(int(L.hat),0,int(EHat::Count)-1);
     const FPart* Wanted[]={&Heads[Head],&Outfits[Outfit],&Hats[Hat]};
+    const bool Hoed=Wanted[2]->Mesh && Hat!=int(EHat::Snorkel);
     for(int k=0;k<3;k++) {
         auto*& Part=One.Body[k];
         auto* Mesh=Wanted[k]->Mesh?LoadObject<UStaticMesh>(nullptr,Wanted[k]->Mesh,nullptr,LOAD_NoWarn|LOAD_Quiet):nullptr;
+        bool bVierkant=false; if(bBlok && Mesh) if(auto* Van=UIslandBlokShow::Deel(Wanted[k]->Mesh,Hoed)) { Mesh=Van; bVierkant=true; }      // on the island of blocks
         if(Part && Part->GetStaticMesh()!=Mesh) { Part->DestroyComponent(); Part=nullptr; }
         if(!Mesh) continue;
         if(!Part) {
-            Part=CastMesh(Wanted[k]->Mesh,1,60000.f);
+            Part=CastMesh(*Mesh->GetPathName(),1,60000.f);
             if(!Part) continue;
             One.bSeen=false;
             for(int i=0;i<Part->GetNumMaterials();i++) Part->CreateDynamicMaterialInstance(i);
@@ -55,10 +58,11 @@ void AIslandPilot::SamenDress(FPuppet& One,const samen::Face& L)
             if(L.shoes>0) Tint[2]=Colour(Dye(EDye::Shoes,L.shoes));
         }
         if(k==2 && L.hatTint>0) Tint[0]=Colour(Dye(EDye::Hat,L.hatTint));
+        if(Bont && k==0) *Bont={Tint[0],Tint[1]}; if(Bont && k==1) { const FLinearColor Haar=Bont->Num()>1?(*Bont)[1]:Skin; *Bont={Tint[2],Tint[1],Tint[1],Tint[0],Tint[0],Skin,Haar}; }      // from his shoes up
         static const FName Slots[]={TEXT("TintA"),TEXT("TintB"),TEXT("TintC"),TEXT("TintD")};
         for(int i=0;i<Part->GetNumMaterials();i++) if(auto* Look=::Cast<UMaterialInstanceDynamic>(Part->GetMaterial(i))) {
             for(int s=0;s<4;s++) Look->SetVectorParameterValue(Slots[s],Tint[s]);
-            if(k==0) Look->SetScalarParameterValue(TEXT("HideHair"),Hats[Hat].HideHair);
+            if(k==0) Look->SetScalarParameterValue(TEXT("HideHair"),bVierkant?UIslandBlokShow::HaarWeg(Hat):Hats[Hat].HideHair);
         }
     }
 }
@@ -193,7 +197,11 @@ void AIslandPilot::SamenShow(double Dt)
         auto& B=S.Buddies[i]; const auto& M=B.Raw;
         if(!B.bDrawn || !B.bKnown) continue;
         if(Grounds) Grounds->Fellow(i,B.Body.Body[1],B.Body.bSeen,B.bDressed);                 // in the stadium he wears a shirt with his number
-        if(!B.bDressed || !(B.Worn==B.Face)) { SamenDress(B.Body,B.Face); B.Worn=B.Face; B.bDressed=true; }
+        const FVector Hier=B.bDressed?B.Place.GetLocation()*.01:FVector(M.x,M.y,M.z); const bool Blok=BlokShow->Mens(i,Hier);      // on the island of blocks he is made of blocks
+        if(!B.bDressed || !(B.Worn==B.Face) || B.bBlok!=Blok) {
+            const bool Wisselt=B.bDressed && B.bBlok!=Blok && B.Body.bSeen; TArray<FLinearColor> Bont; SamenDress(B.Body,B.Face,Blok,&Bont); B.Worn=B.Face; B.bDressed=true; B.bBlok=Blok;
+            if(Wisselt) { B.Body.Hup=.55; BlokShow->Wissel(Hier*100.,1.5*SamenTall(i,1.),Bont); }
+        }
         FTransform Place;
         // Somebody as big as a tower is seen from as much further away: from the mountain, wading in the bay.
         const double Ver=600.*FMath::Max(1.,Game.klein.Van(i)); for(auto* Part:B.Body.Body) if(Part) Part->SetCullDistance(float(Ver*100.));

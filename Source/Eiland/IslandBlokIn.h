@@ -45,6 +45,7 @@ const Aard& Van(uint8_t soort);
 inline int Plek(int i,int j,int k) { return (k*Breed+j)*Breed+i; }
 inline bool Binnen(int i,int j,int k) { return unsigned(i)<unsigned(Breed) && unsigned(j)<unsigned(Breed) && unsigned(k)<unsigned(Hoog); }
 struct Cel { int i=0,j=0,k=0; bool operator==(const Cel&) const=default; };
+struct Ruil { int plek; uint8_t oud,nieuw; };                 // one block that became another
 inline Cel Uit(int plek) { return {plek%Breed,plek/Breed%Breed,plek/(Breed*Breed)}; }
 
 // Names of places on the island, for the gate, the map, the tests and the pictures. Metres from the corner, z above the sea, and where he looks.

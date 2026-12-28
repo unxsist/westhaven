@@ -361,6 +361,7 @@ Kijken!|Look!
 In bad!|Bath time!
 Schat!|Treasure!
 Klim erop!|Climb on!
+Bouwen!|Build!
 Kussengevecht!|Pillow fight!
 Kussengevecht|Pillow fight
 Voeren!|Feed!
@@ -1221,3 +1222,13 @@ Bouwer|Builder
 View|View
 LS in|LS in
 RS in|RS in
+Word een robot|Become a robot
+Word een auto|Become a car
+Word een robot!|Become a robot!
+Word een auto!|Become a car!
+Leg een weg!|Build a road!
+Pak en gooi!|Grab and throw!
+Blokkenwagen|Block car
+Blokkenrobot|Block robot
+Praten!|Talk!
+Uitstappen!|Get out!

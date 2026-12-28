@@ -1,6 +1,7 @@
 // Playing together: the dog that goes with a friend. Where it is and what it feels like comes over the line; how its legs move is
 // worked out here, by the same sums as for his own dog (IslandPaws.cpp), so that its paws stay where they are put down.
 #include "IslandSamenGame.h"
+#include "IslandBlokShow.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -58,11 +59,13 @@ void AIslandPilot::SamenDog(FSamen& S,int Which,double Dt)
         D.Bones->SRGB=false; D.Bones->Filter=TF_Nearest; D.Bones->NeverStream=true; D.Bones->AddressX=D.Bones->AddressY=TA_Clamp;
         D.Bones->UpdateResource();
     }
-    if(D.Breed!=Breed) {
+    const bool Blok=BlokShow->Mens(UIslandBlokShow::Honden+Which,FVector(M.dog.x,M.dog.y,M.dog.z)+((M.dog.doing&3)==AsRides?B.Place.GetLocation()*.01:FVector(M.x,M.y,M.z)));      // on the island of blocks it is made of blocks
+    if(D.Breed!=Breed || D.bBlok!=Blok) {
         if(D.Body) { D.Body->DestroyComponent(); D.Body=nullptr; }
         const FString Name=FString(TEXT("SM_"))+ANSI_TO_TCHAR(paws::BreedId[Breed]);
-        D.Body=CastMesh(*FString::Printf(TEXT("/Game/Generated/Pet/Meshes/%s.%s"),*Name,*Name),1,14000.f);
-        D.Breed=Breed; D.Collar=-1; D.bSeen=false;
+        const FString Gewoon=FString::Printf(TEXT("/Game/Generated/Pet/Meshes/%s.%s"),*Name,*Name); auto* Blokken=Blok?UIslandBlokShow::Deel(*Gewoon,false):nullptr;
+        D.Body=CastMesh(Blokken?*Blokken->GetPathName():*Gewoon,1,14000.f);
+        D.bBlok=Blok; D.Breed=Breed; D.Collar=-1; D.bSeen=false;
         if(D.Body) {
             const float Row[]={.3f,1.f,0.f,1.f,0.f,1.f,0.f};
             for(int i=0;i<7;i++) D.Body->SetCustomDataValue(0,i,Row[i],i==6);

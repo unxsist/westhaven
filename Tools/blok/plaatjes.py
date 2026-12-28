@@ -293,6 +293,15 @@ def spoor():
     for y in range(N):
         for x,c in ((3,'#d5dae2'),(4,'#9aa1ae'),(11,'#d5dae2'),(12,'#9aa1ae')): t.px(x,y,c)
     return t
+def spoorBocht():                                # from the lower edge to the right one, round the corner at the lower right
+    t=T('spoor','#8a5630'); t.p[...,3]=0
+    for y in range(N):
+        for x in range(N):
+            u,v=16-(x+.5),16-(y+.5); d=(u*u+v*v)**.5; a=np.degrees(np.arctan2(v,u))
+            if 1.6<d<14.6 and abs((a%30)-15)*np.pi/180*d<1.05: t.px(x,y,'#9a6438' if (a%30)<15 else '#7a4a26')
+            if 11.5<=d<13.5: t.px(x,y,'#d5dae2' if d>=12.5 else '#9aa1ae')
+            if 3.5<=d<5.5: t.px(x,y,'#d5dae2' if d>=4.5 else '#9aa1ae')
+    return t
 def hooi(top):
     t=T('hooi','#e8c24c')
     for y in range(N):
@@ -331,6 +340,27 @@ def paddoKlein():
             for x in range(cx-w+1,cx+w+1): t.px(x,y,'#8dffe8' if y<top+1 else '#4ff0d0' if y<top+2 else '#28c4b0')
         t.px(cx,top,'#ffffff')
     return t
+def huid(name,a):
+    t=T(name,a); a=C(a); t.spots(9,[np.clip(a*.985,0,255),np.clip(a*1.02+2,0,255)],(2,5),(1,2)); return t
+def boem(top):                                   # stripes like a party cracker; on top a red button that asks to be pushed, on the sides a burst with a star in it
+    t=T('boem','#ff9436')
+    for y in range(N):
+        for x in range(N): t.px(x,y,'#ffb04a' if (x+y)//2%4==0 else '#fff3d6' if (x+y)//2%4<3 and (x+y)//2%4>1 else '#ff8a2e')
+    if top:
+        for y in range(N):
+            for x in range(N):
+                d=((x-7.5)**2+(y-7.5)**2)**.5
+                if d<5.6: t.px(x,y,'#8a2f4a' if d>4.7 else '#f0405a' if d>3.4 else '#ff6a7c')
+        t.px(6,5,'#ffd9de'); t.px(7,5,'#ffd9de'); t.px(5,6,'#ffd9de')
+    else:
+        r=[6.8,3.9]
+        for y in range(N):
+            for x in range(N):
+                u,v=x-7.5,y-7.5; d=(u*u+v*v)**.5; a=np.arctan2(v,u)/(2*np.pi)*8%1; g=r[1]+(r[0]-r[1])*abs(a-.5)*2
+                if d<g: t.px(x,y,'#c23a86' if d>g-1.1 else '#ff62b0')
+        for x,y0,y1 in ((5,7,7),(6,6,8),(7,4,10),(8,4,10),(9,6,8),(10,7,7)): t.rect(x,y0,x,y1,'#fff07a')
+        for x,y in ((4,7),(11,7),(6,9),(9,9)): t.px(x,y,'#fff07a')
+    t.edge(.06,.12); return t
 make={'grasTop':grasTop,'grasZij':grasZij,'aarde':aarde,'steen':steen,'kei':kei,'zand':zand,'sneeuw':sneeuw,'sneeuwZij':sneeuwZij,'ijs':ijs,'pad':pad,'padZij':padZij,
 'kleiRood':lambda:klei('kr','#cf5f3f','#c2543a','#db7050'),'kleiOranje':lambda:klei('ko','#ea9145','#e08339','#f2a25a'),'kleiGeel':lambda:klei('kg','#f3c565','#eab852','#f9d47e'),
 'zandsteenTop':zandsteenTop,'zandsteenZij':zandsteenZij,'plankLicht':lambda:plank('pl','#e0ae69','#d8a45e','#a9743a','#f3cd92'),'plankDonker':lambda:plank('pd','#965f37','#8b5630','#5f381d','#b57a4c'),
@@ -345,7 +375,7 @@ make={'grasTop':grasTop,'grasZij':grasZij,'aarde':aarde,'steen':steen,'kei':kei,
 'bloemRood':lambda:bloem('b1','#f4504c','#ff7a6c','#ffe066'),'bloemGeel':lambda:bloem('b2','#ffdb4d','#ffe985','#f08a2c'),'bloemBlauw':lambda:bloem('b3','#6f92ff','#96b2ff','#fff3a8'),
 'hoogGras':lambda:sprieten('hg2',['#66b140','#559f38','#7dc24e']),'varen':varen,'koren':lambda:sprieten('ko2',['#e0b84a','#cfa53a','#eccb66'],['#fbe08a','#f0c552']),
 'pompoenZij':pompoenZij,'pompoenTop':pompoenTop,'pompoenLach':lambda:pompoenZij(True),'stuiter':stuiter,
-'spoor':spoor,'hooi':lambda:hooi(False),'hooiTop':lambda:hooi(True),'mos':mos,'akker':akker,'lantaarn':lantaarn,'hek':hek,'paddoKlein':paddoKlein}
+'spoor':spoor,'hooi':lambda:hooi(False),'hooiTop':lambda:hooi(True),'mos':mos,'akker':akker,'lantaarn':lantaarn,'hek':hek,'paddoKlein':paddoKlein,'huidLicht':lambda:huid('h1','#f9cda6'),'huidMidden':lambda:huid('h2','#cf9466'),'huidDonker':lambda:huid('h3','#8a5a3c'),'spoorBocht':spoorBocht,'boemTop':lambda:boem(True),'boemZij':lambda:boem(False)}
 for n,c in dict(wolWit='#f7f5ef',wolGrijs='#a3a9b3',wolZwart='#3a3d47',wolRood='#e6443b',wolOranje='#f8912f',wolGeel='#ffd43c',wolLimoen='#9adb40',wolGroen='#35a352',wolHemel='#66caf4',wolBlauw='#4169dd',wolPaars='#9a58d6',wolRoze='#f98cbf').items(): make[n]=lambda n=n,c=c: wol(n,c)
 for n,c in dict(glimRood='#ff5148',glimOranje='#ff9a38',glimGeel='#ffe148',glimGroen='#58df5e',glimBlauw='#46b4ff',glimIndigo='#5a63f2',glimPaars='#b35cf2').items(): make[n]=lambda n=n,c=c: glim(n,c)
 miss=[n for n in names if n not in make]

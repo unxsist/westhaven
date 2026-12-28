@@ -2,6 +2,7 @@
 // the card: a small texture of two rows, this picture and the one before, so that the moving legs blur as they should. Its voice,
 // the drops it shakes off, the hearts, its parachute, and its kennel, basket and bowl at the house are here too.
 #include "IslandGame.h"
+#include "IslandBlokShow.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -16,6 +17,8 @@ namespace petshow
 constexpr int Data=7;
 constexpr int Wide=paws::BoneCount*3, Floats=Wide*4;
 FString MeshOf(const char* Id) { const FString Name=FString(TEXT("SM_"))+ANSI_TO_TCHAR(Id); return FString::Printf(TEXT("/Game/Generated/Pet/Meshes/%s.%s"),*Name,*Name); }
+// The colour of its coat, for the moment that it becomes a dog of blocks.
+FLinearColor Vacht(int Breed) { static constexpr uint32 Kleur[6]={0xe2ab5c,0x9a5f34,0x8b95a6,0xf2efe8,0x5a3826,0xd9c3a2}; const uint32 C=Kleur[FMath::Clamp(Breed,0,5)]; return FLinearColor::FromSRGBColor(FColor((C>>16)&255,(C>>8)&255,C&255)); }
 // The models look along +Y, the game along +X.
 FTransform Put(const FVector& Metres,double Yaw,double Size=1.) { return FTransform(FRotator(0.,-90.,0.))*FTransform(FRotator(0.,FMath::RadiansToDegrees(Yaw),0.),Metres*100.,FVector(Size)); }
 void Feed(UTexture2D* Sheet,const float* Now,const float* Was)
@@ -49,10 +52,12 @@ bool AIslandPilot::DressPet()
         PetBones->SRGB=false; PetBones->Filter=TF_Nearest; PetBones->NeverStream=true; PetBones->AddressX=PetBones->AddressY=TA_Clamp;
         PetBones->UpdateResource();
     }
-    if(!S.Body || S.Breed!=Breed) {
+    const Pose Hier=Dog.World(Game); const bool Blok=!bDress && BlokShow->Mens(UIslandBlokShow::Honden+UIslandBlokShow::Zelf,FVector(Hier.x,Hier.y,Hier.z)),Wisselt=S.Body && S.bSeen && S.bBlok!=Blok;      // on the island of blocks it is a dog of blocks
+    if(!S.Body || S.Breed!=Breed || S.bBlok!=Blok) {
         if(S.Body) { S.Body->SetVisibility(false); S.Body->DestroyComponent(); S.Body=nullptr; }
-        S.Body=CastMesh(*petshow::MeshOf(paws::BreedId[Breed]),1,14000.f);
-        S.Breed=Breed; S.Collar=-1; S.bSeen=false; S.Wet=-1.;
+        const FString Gewoon=petshow::MeshOf(paws::BreedId[Breed]); auto* Blokken=Blok?UIslandBlokShow::Deel(*Gewoon,false):nullptr;
+        S.Body=CastMesh(Blokken?*Blokken->GetPathName():*Gewoon,1,14000.f);
+        S.Breed=Breed; S.bBlok=Blok; S.Collar=-1; S.bSeen=false; S.Wet=-1.;
         if(!S.Body) { S.bMissing=true; return false; }
         const float Row[petshow::Data]={.3f,1.f,0.f,1.f,0.f,1.f,0.f};
         for(int d=0;d<petshow::Data;d++) S.Body->SetCustomDataValue(0,d,Row[d],d==petshow::Data-1);
@@ -65,6 +70,7 @@ bool AIslandPilot::DressPet()
         Coat->SetScalarParameterValue(TEXT("Wet"),float(S.Soak));
     }
     S.Collar=Collar; if(Wetter) S.Wet=S.Soak;
+    if(Wisselt) { const uint32 C=Dye(EDye::Collar,Collar); BlokShow->Wissel(FVector(Hier.x,Hier.y,Hier.z)*100.,.7,{petshow::Vacht(Breed),petshow::Vacht(Breed),FLinearColor::FromSRGBColor(FColor((C>>16)&255,(C>>8)&255,C&255)),petshow::Vacht(Breed)}); }
     return true;
 }
 

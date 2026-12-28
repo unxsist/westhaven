@@ -30,6 +30,7 @@ struct Handen
     bool muur=false;                            // the wall with all of them, open or shut
     bool terug=false;                           // the last thing he did, undone; held down: and the one before that
     bool richt=false; double oog[3]={},lijn[3]={};      // where he looks from, and which way: world metres
+    bool boek=false,af=false,bouwhier=false; int bouw=-1;      // the picture book of Bouwbot: open or shut, away with it, here, and this one
     double op=0.; bool doe=false;               // in the block car and the block robot: up or down, -1 to 1; and its fists
 };
 
@@ -50,8 +51,11 @@ struct Eiland
     bool Use(Game& g);                          // E: a chest
     bool Help(Game& g);                         // R: a good place near by; again: at the gate
     void Off() { loopt=false; rit=Rit{}; }
+    bool Blokmens(bool was,double x,double y,double z) const;        // is somebody at that place made of blocks? As soon as he stands on them; and until he has left the island
     bool Zacht(const Game& g) const;            // whatever he rides in cannot break here: it bounces back softly, and never throws him out
     bool Droog(double x,double y,double z) const;                // below the level of the sea and dry all the same: a cave, or a hole that he dug
+    bool InKar() const;                         // in the mine cart
+    void Uitkar(Game& g);
     bool Glijdt() const;                        // down the slide of ice, fast: the lens comes round behind him
     double Floor(double x,double y,double z,double f) const;
     bool Solid(double x,double y,double z,double radius,double tall,const Pose* from=nullptr) const;

@@ -55,6 +55,27 @@
         }
         Then(TEXT("en hij kan eruit"),2.5,[=,this](double T,bool F) { if(F) { Rijd(Robot,-540.,19.6,-99.,.26); } if(At(T,.6)) Tap(K::E); },[this] { return Game.active==Foot; });
     }
+    // What lives there with real keys, the mouse and the controller: Bouwbot and his book, a sheep, somebody of the village, the mine cart: -HandDeel=blokleven.
+    if(Part==TEXT("blokleven")) {
+        const auto Naast=[this](blok::Dier D) {                                 // the first of that kind stands before his feet
+            auto& W=Game.blokken.Echt(); for(auto& Q:W.volk.wie) if(Q.dier==D && Q.is) { const Pose& P=Game.fleet[Foot]; Q.x=P.x-blok::HoekX+1.3*FMath::Cos(P.yaw); Q.y=P.y-blok::HoekY+1.3*FMath::Sin(P.yaw); Q.z=blok::Stahoogte(W.g,Q.x,Q.y,P.z+1.); Q.gaat=false; Q.rust=9.; return; } };
+        for(const bool bStok:{false,true}) {
+            const FString H=bStok?TEXT("controller: "):TEXT("toetsen: "); const FKey Doe=bStok?K::Gamepad_FaceButton_Left:K::E,Kies=bStok?K::Gamepad_FaceButton_Bottom:K::Enter;
+            const auto Boek=[=,this](double T) { if(!bStok) { if(At(T,.4)) Tap(K::B); return; } if(At(T,.4)) Tap(K::Gamepad_FaceButton_Right); for(int N=0;N<12;N++) if(At(T,.9+N*.12) && Game.blokken.in->muur && BlokShow->Cursor!=0) Tap(K::Gamepad_DPad_Up); if(At(T,2.6)) Tap(K::Gamepad_FaceButton_Bottom); };
+            Then(H+TEXT("het boek van Bouwbot gaat open"),3.4,[=,this](double T,bool F) { if(F) { Clean(); Er("weide",0.,-.22,0.,0.); Hoogte=double(Game.blokken.in->bot.werk.size()); } Boek(T); },[this] { return Game.blokken.in->bot.boek; });
+            Then(H+TEXT("hij kiest een plaatje"),2.,[=,this](double T,bool F) { if(F) BlokShow->Blad=0; if(At(T,.4)) Tap(bStok?K::Gamepad_DPad_Right:K::Right); if(At(T,1.)) Tap(Kies); },[this] { return !Game.blokken.in->bot.boek && Game.blokken.in->bot.kiest==1; });
+            Then(H+TEXT("en zegt waar"),2.4,[=](double T,bool) { if(At(T,1.2)) Tap(Doe); },[this] { UE_LOG(LogTemp,Display,TEXT("HAND_GOOD bot: %d werken, kan %d"),int(Game.blokken.in->bot.werk.size()),int(Game.blokken.in->bot.kan)); return Game.blokken.in->bot.werk.size()==size_t(Hoogte)+1; });
+            Then(H+TEXT("Bouwbot bouwt het af"),44.,[](double,bool) {},[this] { const auto& Q=Game.blokken.in->bot.werk; if(Q.empty()) return false; UE_LOG(LogTemp,Display,TEXT("HAND_GOOD bot: %d van %d blokken"),int(Q.back().n),int(Q.back().ruil.size())); return Q.back().n>=Q.back().ruil.size(); });
+            Then(H+TEXT("de bezem"),4.4,[=,this](double T,bool F) { Boek(T); if(At(T,3.2)) { BlokShow->Blad=blok::Bot::Weghalen; Tap(Kies); } },[this] { return Game.blokken.in->bot.kiest==blok::Bot::Weghalen; });
+            Then(H+TEXT("en weg is het huis"),17.,[=](double T,bool) { if(At(T,1.)) Tap(Doe); },[this] { for(const auto& Q:Game.blokken.in->bot.werk) if(!Q.weg) return false; return true; });
+            Then(H+TEXT("een schaap krijgt de kleur van zijn blok"),2.6,[=,this](double T,bool F) { if(F) { Clean(); Er("weide",0.,-.2,0.,0.); Game.blokken.in->rij[size_t(Game.blokken.in->vak)]=blok::WolRood; } if(At(T,.8)) Naast(blok::Dier::Schaap); if(At(T,1.4)) Tap(Doe); },[this] { for(const auto& Q:Game.blokken.in->volk.wie) if(Q.dier==blok::Dier::Schaap && Q.kleur==blok::WolRood) return true; return false; });
+            Then(H+TEXT("iemand van het dorp wijst de weg"),2.6,[=,this](double T,bool F) { if(F) Er("weide",0.,-.2,0.,0.); if(At(T,.8)) Naast(blok::Dier::Mens); if(At(T,1.4)) Tap(Doe); },[this] { for(const auto& Q:Game.blokken.in->volk.wie) if(Q.dier==blok::Dier::Mens && Q.wijst>0.) return true; return false; });
+            Then(H+TEXT("hij stapt in de mijnkar"),2.6,[=,this](double T,bool F) { if(F) { Clean(); auto& W=Game.blokken.Echt(); Pose P; P.x=blok::HoekX+103.5; P.y=blok::HoekY+61.5; P.z=blok::Stahoogte(W.g,103.5,61.5,12.); Game.active=Foot; Game.fleet[Foot]=P; Game.airborne=Game.swim=false; Game.blokken.Off(); ViewYaw=0.; ViewPitch=-.2; UpdateWorld(0.); } if(At(T,1.6)) Tap(Doe); },[this] { return Game.blokken.in->kar.zit; });
+            Then(H+TEXT("hij geeft gas en remt"),7.,[=,this](double T,bool F) { if(F) Hoogte=0.; Hoogte=FMath::Max(Hoogte,FMath::Abs(Game.blokken.in->kar.v)); if(At(T,.3)) { if(bStok) Push(K::Gamepad_RightTriggerAxis,1.); else Hold(K::W,true); } if(At(T,6.6)) Stil(); },[this] { UE_LOG(LogTemp,Display,TEXT("HAND_GOOD kar: %.1f m/s"),Hoogte); return Hoogte>7.; });
+            Then(H+TEXT("en springt eruit"),1.6,[=](double T,bool) { if(At(T,.4)) Tap(bStok?K::Gamepad_FaceButton_Bottom:K::SpaceBar); },[this] { return !Game.blokken.in->kar.zit; });
+        }
+        Then(TEXT("en weer weg"),1.,[=,this](double,bool F) { if(F) { Stil(); Clean(); } },[this] { return !Game.blokken.loopt; });
+    }
     if(Part==TEXT("blokbeeld")) for(const int Sort:{0,3}) for(const bool bWand:{false,true}) {
         const FString Naam=FString(bWand?TEXT("blok-wand"):TEXT("blok-rij"))+(Sort?TEXT("-ps5"):TEXT("-toetsen"));
         Then(TEXT("foto ")+Naam,4.,[=,this](double T,bool F) {

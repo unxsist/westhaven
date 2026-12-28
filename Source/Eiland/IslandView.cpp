@@ -102,6 +102,16 @@ double Swivel::Step(double left,double k,double most,double kick,double dt)
     return moved;
 }
 
+void Pointer::Step(double goal,double most,double kick,double dt)
+{
+    if(dt<=0.) return;
+    double own=Wrap(goal-aim)/dt; aim=goal;
+    if(std::abs(own)>6.) own=0.;                 // it was put somewhere else
+    const double left=Wrap(goal-at)-own*dt,catches=std::min(std::abs(left)/dt,std::sqrt(1.4*kick*std::abs(left)));
+    vel+=std::clamp(std::clamp(own+(left<0.?-catches:catches),-most,most)-vel,-kick*dt,kick*dt);
+    at=Wrap(at+vel*dt);
+}
+
 void Track::Step(double goal,double w,double dt)
 {
     if(dt<=0.) return;
@@ -744,31 +754,36 @@ Lens Chase::Follow(const Game& g,const Scene& scene,double dt)
             if(double back=0.;in && Grottoes && shape::Vault(p.x-std::cos(p.yaw)*b.range,p.y-std::sin(p.yaw)*b.range,back)) top=std::min(top,back);
             if(in) { b.focus.z-=std::max(0.,b.focus.z+b.height+1.-top)*Soft(0.,1.,vaulted); headroom=std::max(1.,top-p.z-.9); }
             const double tilts=std::asin(std::clamp((top-.75-b.focus.z-b.height)/std::max(4.,b.range),-.3,.9));
-            if(cut || vaulted<=dt*2.) lid=tilts; else lid+=(tilts-lid)*Part(3.,dt);
+            if(cut || vaulted<=dt*2.) { lid=tilts; hood.rate=0.; } else lid+=hood.Step(tilts-lid,3.,1.2,NodKick,dt);
             // How far it may swing aside before it is in the wall.
             double free=0.; const double away=b.range*std::cos(lid),height1=b.focus.z+b.height+b.range*std::sin(lid)-.2;
             const double way=Wrap(yaw-p.yaw)<0.?-1.:1.;
             for(double a=.06;a<.75;a+=.06) { double floor=0.; if(!Tube({b.focus.x-std::cos(p.yaw+way*a)*away,b.focus.y-std::sin(p.yaw+way*a)*away,height1},.7,floor)) break; free=a; }
-            if(cut || vaulted<=dt*2.) wings=free; else wings+=(free-wings)*Part(2.5,dt);
+            for(double a=.03;a>.007;a*=.5) { double floor=0.; if(free>.05 && Tube({b.focus.x-std::cos(p.yaw+way*(free+a))*away,b.focus.y-std::sin(p.yaw+way*(free+a))*away,height1},.7,floor)) free+=a; }
+            if(cut || vaulted<=dt*2.) { wings=free; flaps.rate=0.; } else wings+=flaps.Step(free-wings,2.5,1.5,TurnKick*.5,dt);
         }
     } else {
-        // Out of the ride in the middle of a tunnel: on from what he saw, and no jerk back to where the stick was.
-        if(vaulted>0. && !cut) { ownYaw=yaw=Wrap(yaw+vaultYaw); ownPitch=pitch+=vaultPitch; }
-        vaulted=vaultYaw=vaultPitch=0.;
+        // Out of the ride in the middle of a tunnel: on from what he saw and just as fast, and no jerk back to where the stick was. (And it was not he who turned it: `seen`.)
+        vaulted=0.;
+    }
+    if(vaulted<=0.) {
+        if(!cut && std::abs(vaultYaw)+std::abs(vaultPitch)>1.e-3) { ownYaw=yaw=seen=Wrap(glances.at+glances.vel*dt); turn.rate=glances.vel; ownPitch=pitch=vaultSees+vaultNod*dt; nod.rate=lens::Keep(vaultNod,NodMost); if(foot && !walking) frame=yaw; }
+        vaultYaw=vaultPitch=0.;
     }
     Point eye;
     if(vaulted<=0.) eye=Swing(g,b,snap,dt);
     else {
         const auto past=[](double x) { constexpr double knee=.09; return x<=-knee?0.:x>=knee?x:(x+knee)*(x+knee)/(4.*knee); };        // what is over the limit, and no jerk where it begins
         const double part=Soft(0.,1.,vaulted),aside=Wrap(yaw-p.yaw),high=part*past(-pitch-lid),wide=part*past(std::abs(aside)-wings)*(aside<0.?-1.:1.);
-        // (Looking right round he comes to the other side of it: it swings there, it does not jump.)
+        // (Looking right round he comes to the other side of it: it swings there, it does not jump. What he turns himself, with a mouse or a stick, comes at once.)
         // And never so far that he loses his ride over the side: on half a screen that is sooner.
-        const double to=aside-wide,sees=to+lens::Keep(.4*wide,std::min(.4,std::atan(.42*High(fov)*scene.aspect)));
-        if(cut || vaulted<=dt*2.) { swung=to; glances=sees; } else { swung=Wrap(swung+lens::Keep(Wrap(to-swung),2.4*dt)); glances=Wrap(glances+lens::Keep(Wrap(sees-glances),2.4*dt)); }
-        yaw=Wrap(p.yaw+swung); pitch+=high;
+        const double to=aside-wide,sees=to+lens::Keep(.4*wide,std::min(.4,std::atan(.42*High(fov)*scene.aspect))),kicks=pitched<.15?60.:TurnKick*.85,quick=pitched<.15?2.4:std::max(.8,2.05-share*std::abs(lean.rate));
+        if(cut || vaulted<=dt*2.) { swung.Set(cut?Wrap(p.yaw+to):yaw,cut?0.:turn.rate); glances.Set(cut?Wrap(p.yaw+sees):yaw,cut?0.:turn.rate); }
+        else { swung.Step(Wrap(p.yaw+to),quick,kicks,dt); glances.Step(Wrap(p.yaw+sees),quick,kicks,dt); }
+        yaw=swung.at; pitch+=high;
         eye=Swing(g,b,snap,dt);
-        yaw=Wrap(p.yaw+glances); pitch-=lens::Keep(.25*high,.2);
-        vaultYaw=Wrap(yaw-ownYaw); vaultPitch=pitch-ownPitch;
+        yaw=glances.at; pitch-=lens::Keep(.25*high,.2);
+        vaultYaw=Wrap(yaw-ownYaw); vaultPitch=pitch-ownPitch; vaultNod=cut || vaulted<=dt*2.?nod.rate:(pitch-vaultSees)/dt; vaultSees=pitch;
     }
     if(adopted || (swap && !cut)) {
         carry=(adopted?adoptEye:last)-eye;
