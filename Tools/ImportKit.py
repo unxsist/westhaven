@@ -126,16 +126,21 @@ def run(kind, own=(), clear=(), other=None):
         n.set_editor_property("enabled", solid)
         model.set_editor_property("nanite_settings", n, u.PropertyAccessChangeNotifyMode.NEVER)
         kept = u.Array(u.StaticMaterial)
+        whole = True
         for e, slot in zip(entries, slots):
             m = material(slot)
             if not m:
+                whole = False
                 problems.append("%s has a slot %s that the ship does not have" % (mesh, slot))
             else:
                 e.set_editor_property("material_interface", m)
             kept.append(e)
         model.set_editor_property("static_materials", kept, u.PropertyAccessChangeNotifyMode.ALWAYS)
         lib.save_loaded_asset(model, False)
-        marks[mesh] = mark
+        if whole:                                          # with a material missing it is not done: marked all the same it was passed over the next time and stayed grey (28 Dec, 20 models)
+            marks[mesh] = mark
+        else:
+            marks.pop(mesh, None)
         marks_file.write_text(json.dumps(marks, indent=1, sort_keys=True))
         count += 1
         u.log("%s_MESH %s %d slots, %d tris, nanite %d, off by %.1f cm" % (tag, mesh, len(slots), model.get_num_triangles(0), solid, miss))
